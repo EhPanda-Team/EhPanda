@@ -81,8 +81,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `e5500fcf` | Lock gallery-list request behavior |
-| 2 | `f2923185` | Lock gdata metadata behavior |
+| 1 | `f52f37886e` | Lock gallery-list request behavior |
+| 2 | `ebf769ee3b` | Lock gdata metadata behavior |
 
 ## Deviations from Plan
 

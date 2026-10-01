@@ -85,8 +85,8 @@ status: complete
 
 Each task was committed atomically:
 
-1. **Task 1: LogsClient + LibraryClient + ImageClient sweep (12)** - `e692331b` (refactor)
-2. **Task 2: SettingFeature activity-logs reducers sweep (5)** - `cd4e8730` (refactor)
+1. **Task 1: LogsClient + LibraryClient + ImageClient sweep (12)** - `d36803ccd5` (refactor)
+2. **Task 2: SettingFeature activity-logs reducers sweep (5)** - `4b2c9c231e` (refactor)
 
 ## Files Created/Modified
 
@@ -139,7 +139,7 @@ None - no external service configuration required.
 ## Self-Check: PASSED
 
 - All five modified source files exist.
-- Task commits `e692331b` and `cd4e8730` exist in git history.
+- Task commits `d36803ccd5` and `4b2c9c231e` exist in git history.
 - Every remaining `try?` in the five scoped files has an immediately adjacent just-cause comment.
 - No new `swiftlint:disable` directive was introduced.
 

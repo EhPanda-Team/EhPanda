@@ -89,8 +89,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `e1657b13` | Switch Home effects to typed async |
-| 2 | `eb1f41fa` | Switch Search and Favorites effects to typed async |
+| 1 | `d3061eb142` | Switch Home effects to typed async |
+| 2 | `88f2fe7109` | Switch Search and Favorites effects to typed async |
 
 ## Deviations from Plan
 

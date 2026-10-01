@@ -81,8 +81,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `bf66cc35` | Lock routine request behavior |
-| 2 | `94d994c0` | Lock account request behavior |
+| 1 | `fff27e3fea` | Lock routine request behavior |
+| 2 | `cd167b09c0` | Lock account request behavior |
 
 ## Deviations from Plan
 

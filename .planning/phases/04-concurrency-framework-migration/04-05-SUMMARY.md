@@ -81,8 +81,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `a76ee454` | Lock detail request behavior |
-| 2 | `9dabc05c` | Lock image request behavior |
+| 1 | `6286b09d24` | Lock detail request behavior |
+| 2 | `107b559ff3` | Lock image request behavior |
 
 ## Deviations from Plan
 

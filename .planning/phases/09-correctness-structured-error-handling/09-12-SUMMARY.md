@@ -77,10 +77,10 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1 RED: Add failing gallery context sanitizer tests** — `afcf2fe7`
-2. **Task 1 GREEN: Sanitize gallery diagnostic context** — `8e41881a`
-3. **Task 2 RED: Add failing sanitized toast route tests** — `de5c6bf6`
-4. **Task 2 GREEN: Route gallery failures through sanitizer** — `afec2460`
+1. **Task 1 RED: Add failing gallery context sanitizer tests** — `c76bc1f5bf`
+2. **Task 1 GREEN: Sanitize gallery diagnostic context** — `7b24cce3b9`
+3. **Task 2 RED: Add failing sanitized toast route tests** — `bc03f4a820`
+4. **Task 2 GREEN: Route gallery failures through sanitizer** — `5e14f3dbad`
 
 ## Files Created/Modified
 

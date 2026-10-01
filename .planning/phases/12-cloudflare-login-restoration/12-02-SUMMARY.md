@@ -124,10 +124,10 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1 (RED): failing classification matrix** — `2e4de0ca` (test)
-2. **Task 1 (GREEN): response-driven challenge classifier** — `b6f3c3e2` (feat)
-3. **Task 2 (RED): failing header-carriage assertions** — `4e2610df` (test)
-4. **Task 2 (GREEN): clearance-carrying LoginRequest** — `faeb7bd0` (feat)
+1. **Task 1 (RED): failing classification matrix** — `c42960e1d8` (test)
+2. **Task 1 (GREEN): response-driven challenge classifier** — `b01cb6c323` (feat)
+3. **Task 2 (RED): failing header-carriage assertions** — `1db63e2f96` (test)
+4. **Task 2 (GREEN): clearance-carrying LoginRequest** — `290fbd58b7` (feat)
 
 ## Files Created/Modified
 

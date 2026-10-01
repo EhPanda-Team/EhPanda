@@ -88,8 +88,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `25a53ac8` | Switch Detail effects to typed async |
-| 2 | `aa75ad81` | Switch Reading and App effects to typed async |
+| 1 | `40d90dddcd` | Switch Detail effects to typed async |
+| 2 | `f0d30f3269` | Switch Reading and App effects to typed async |
 
 ## Deviations from Plan
 

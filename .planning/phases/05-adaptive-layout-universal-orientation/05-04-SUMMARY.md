@@ -91,8 +91,8 @@ status: complete
 
 Each task was committed atomically:
 
-1. **Task 1: AlertView + Placeholder window-fraction widths to container-relative** - `f69202a5` (refactor)
-2. **Task 2: CategoryView grid breakpoint to size-class; NewDawnView offsets + idiom to native** - `83aaf65a` (refactor)
+1. **Task 1: AlertView + Placeholder window-fraction widths to container-relative** - `1193dfad6e` (refactor)
+2. **Task 2: CategoryView grid breakpoint to size-class; NewDawnView offsets + idiom to native** - `b6b13d475b` (refactor)
 
 ## Files Created/Modified
 

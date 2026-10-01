@@ -87,8 +87,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `04cdc78f` | Switch Setting effects to typed async |
-| 2 | `0248a6e5` | Migrate final DownloadClient consumers |
+| 1 | `a9f33fac60` | Switch Setting effects to typed async |
+| 2 | `1abc741a8e` | Migrate final DownloadClient consumers |
 
 ## Deviations from Plan
 

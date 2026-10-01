@@ -93,8 +93,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `72032d33` | Remove the Combine request layer and migrate the parser test double |
-| 2 | `97d1701c` | Remove the final dead client Combine imports |
+| 1 | `d93d8cc13e` | Remove the Combine request layer and migrate the parser test double |
+| 2 | `8bca23aff6` | Remove the final dead client Combine imports |
 
 ## Deviations from Plan
 

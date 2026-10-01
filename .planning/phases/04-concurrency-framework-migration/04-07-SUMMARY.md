@@ -82,8 +82,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `24e10fea` | Add the first seven account async bodies |
-| 2 | `60fdfa16` | Complete account bodies and flip parity tests |
+| 1 | `c9d4b0bf8c` | Add the first seven account async bodies |
+| 2 | `01b0f57faf` | Complete account bodies and flip parity tests |
 
 ## Deviations from Plan
 

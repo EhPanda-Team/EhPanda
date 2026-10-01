@@ -88,7 +88,7 @@ Evidence for the plan's work (table carried from the 2026-09-08 reconciliation; 
 | --- | --- | --- | --- |
 | Round-1 report | `cbaf78f4` | yes | Report committed |
 | Pattern suggestions under D-01 amendment | `6b327c57` | yes | Reference catalogue and suggestions committed |
-| Layout fixes and subsequent verification records | `3624f80f` (object resolves; pre-rewrite) / `3b51dca2` (on branch, same subject and date) | `3624f80f` no; `3b51dca2` yes | Existing implementation and batch evidence retained; the branch was rewritten after batch 1 |
+| Layout fixes and subsequent verification records | `3b51dca253` (object resolves; pre-rewrite) / `3b51dca2` (on branch, same subject and date) | `3b51dca253` no; `3b51dca2` yes | Existing implementation and batch evidence retained; the branch was rewritten after batch 1 |
 | Plan key-link metadata | `e7e88c60` | yes | Metadata only; not implementation evidence |
 | Task 2 closure: D13-4 and #28 dispositions recorded | `3304409f` | yes | docs(16): record D13-4 and #28 owner dispositions |
 | Round-1 closure consistency check (with 16-11 Task 3) | `cd9b26bf` | yes | docs(16): close round-1 findings loop |
@@ -134,4 +134,4 @@ None.
 
 ## Self-Check: PASSED
 
-All referenced files exist; commits `cbaf78f4`, `6b327c57`, `e7e88c60`, `3b51dca2`, `3304409f`, `cd9b26bf` resolve on `feature/gsd-phase-16`; `3624f80f` resolves as an object but is not an ancestor of HEAD, exactly as stated above. `minimumScaleFactor` live count 0. No Swift, asset, lint-config or image file was changed; no absolute home path was written.
+All referenced files exist; commits `cbaf78f4`, `6b327c57`, `e7e88c60`, `3b51dca2`, `3304409f`, `cd9b26bf` resolve on `feature/gsd-phase-16`; `3b51dca253` resolves as an object but is not an ancestor of HEAD, exactly as stated above. `minimumScaleFactor` live count 0. No Swift, asset, lint-config or image file was changed; no absolute home path was written.

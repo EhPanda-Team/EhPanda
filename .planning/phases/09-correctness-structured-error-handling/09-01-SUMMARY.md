@@ -95,9 +95,9 @@ status: complete
 
 Each task was committed atomically, including required TDD gates:
 
-1. **Task 1: Structured context types** — `2b31ca8d` (test RED), `5e8839ab` (feat GREEN)
-2. **Task 2: Recovery suggestions and LocalizedError** — `85ff52e8` (test RED), `02f5caef` (feat GREEN)
-3. **Task 3: Wave-0 parity tests** — `c4f20e6b` (test)
+1. **Task 1: Structured context types** — `7481c7e1bf` (test RED), `de1efbab04` (feat GREEN)
+2. **Task 2: Recovery suggestions and LocalizedError** — `bd6a29bcac` (test RED), `38226e31ab` (feat GREEN)
+3. **Task 3: Wave-0 parity tests** — `7294b23f9e` (test)
 
 ## Files Created/Modified
 
@@ -125,7 +125,7 @@ Each task was committed atomically, including required TDD gates:
 - **Fix:** Changed seven existing representable method signatures to `Self.Context`, preserving behavior and API intent.
 - **Files modified:** `ActivityView.swift`, `LinkedText.swift`, `LiveTextView.swift`, `WebView.swift`
 - **Verification:** AppModels tests built the complete app dependency graph and all 59 AppModels tests passed.
-- **Committed in:** `02f5caef`
+- **Committed in:** `38226e31ab`
 
 ---
 

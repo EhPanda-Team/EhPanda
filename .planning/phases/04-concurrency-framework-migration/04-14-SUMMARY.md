@@ -97,11 +97,11 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `86c8ed78` | Enable the two TCA deprecation traits and record the positive-control inventory |
-| 2 | `9980b69d` | Migrate the seven planned primary projected-scope files |
-| 3 | `fe34416a` | Migrate the remaining authorized view and reducer deprecations |
+| 1 | `aa839b78d5` | Enable the two TCA deprecation traits and record the positive-control inventory |
+| 2 | `8211d52e6a` | Migrate the seven planned primary projected-scope files |
+| 3 | `147a1f5859` | Migrate the remaining authorized view and reducer deprecations |
 
-The intermediate D-11 checkpoint record was committed as `824677b0` before the owner authorized the expanded scope.
+The intermediate D-11 checkpoint record was committed as `bf407913c7` before the owner authorized the expanded scope.
 
 ## Deviations from Plan
 

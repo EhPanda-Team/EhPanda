@@ -98,9 +98,9 @@ status: complete
 
 Each task was committed atomically:
 
-1. **Task 1: Declare the privacyMaskBlur shared in-memory key** - `b58fee00` (feat)
-2. **Task 2: Add the self-sourcing privacyMask() modifier** - `e5189e7d` (feat)
-3. **Task 3: Add the two new SettingFeature l10n keys** - `e166ddc4` (feat)
+1. **Task 1: Declare the privacyMaskBlur shared in-memory key** - `d63fa9e854` (feat)
+2. **Task 2: Add the self-sourcing privacyMask() modifier** - `d37eb8e5da` (feat)
+3. **Task 3: Add the two new SettingFeature l10n keys** - `6d32b90157` (feat)
 
 ## Files Created/Modified
 

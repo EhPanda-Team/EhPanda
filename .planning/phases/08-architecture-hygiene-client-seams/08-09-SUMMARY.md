@@ -84,8 +84,8 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1: Expose DataCache as an injected dependency** - `f11f907c`
-2. **Task 2: Migrate cache consumers and prove coherence** - `a4458c7c`
+1. **Task 1: Expose DataCache as an injected dependency** - `c0269eddc3`
+2. **Task 2: Migrate cache consumers and prove coherence** - `7aaa83c4fc`
 
 **Plan metadata:** committed with this summary
 
@@ -115,7 +115,7 @@ status: complete
 - **Fix:** Added Composable Architecture as an AppTools target dependency.
 - **Files modified:** `AppPackage/Package.swift`
 - **Verification:** AppTools and the complete package build successfully.
-- **Committed in:** `f11f907c`
+- **Committed in:** `c0269eddc3`
 
 **2. [Rule 3 - Blocking] Migrated existing capture tests away from the removed singleton**
 - **Found during:** Task 2 verification
@@ -123,7 +123,7 @@ status: complete
 - **Fix:** Created a cache per test and supplied it with `withDependencies`.
 - **Files modified:** `AppPackage/Tests/DownloadClientTests/DownloadCoordinatorCaptureTests.swift`
 - **Verification:** `DownloadsFeatureTests` passes.
-- **Committed in:** `a4458c7c`
+- **Committed in:** `7aaa83c4fc`
 
 ---
 

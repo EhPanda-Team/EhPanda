@@ -109,9 +109,9 @@ status: complete
 
 Each task was committed atomically:
 
-1. **Task 1: Inject container size and gesture location into GestureHandler** - `b1080410` (refactor)
-2. **Task 2: Baseline-lock reader gesture geometry** - `9bd76e73` (test, committed by the orchestrator at the verified task boundary)
-3. **Task 3: Require explicit reader landscape context** - `3e8d088c` (refactor, committed by the orchestrator at the verified task boundary)
+1. **Task 1: Inject container size and gesture location into GestureHandler** - `bf04b1079f` (refactor)
+2. **Task 2: Baseline-lock reader gesture geometry** - `0ffa75dfce` (test, committed by the orchestrator at the verified task boundary)
+3. **Task 3: Require explicit reader landscape context** - `db0019ef97` (refactor, committed by the orchestrator at the verified task boundary)
 
 ## Files Created/Modified
 
@@ -135,7 +135,7 @@ None - plan executed exactly as written.
 ## Issues Encountered
 
 - The Swift Testing clamp assertions initially compared `CGFloat` expectations with the handler's `Double` results; making the expected arithmetic explicitly `Double` removed misleading equal-looking failures without changing production code.
-- Sandbox permissions prevented two local task commits. The orchestrator committed the already verified, task-scoped files atomically as `9bd76e73` and `3e8d088c`; no task boundaries were combined.
+- Sandbox permissions prevented two local task commits. The orchestrator committed the already verified, task-scoped files atomically as `0ffa75dfce` and `db0019ef97`; no task boundaries were combined.
 
 ## Accessibility Review
 

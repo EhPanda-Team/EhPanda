@@ -84,8 +84,8 @@ status: complete
 
 | Task | Commit | Description |
 |------|--------|-------------|
-| 1 | `4cb44890` | Add typed async fetch retry helper |
-| 2 | `2774c140` | Migrate routine requests and flip parity tests |
+| 1 | `3370bc3e0a` | Add typed async fetch retry helper |
+| 2 | `f7b3bf71fd` | Migrate routine requests and flip parity tests |
 
 ## Deviations from Plan
 
