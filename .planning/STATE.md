@@ -1,20 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v3.0.0
-milestone_name: )
 current_phase: 17
 current_phase_name: Screenshot Automation, Visual Regression & OS 27 Modernization
 status: executing
 stopped_at: 17-06 revision re-shot (2026-10-13), 16/16 captured; waiting for the owner's visual review; agent prepares both gallery sets
-last_updated: "2026-10-13T10:50:00Z"
+last_updated: "2026-10-15T06:46:16.904Z"
 last_activity: 2026-10-13
-state_head: d7d14f390c48af57a30db85139594342453aa4a2
+state_head: 40020aaeba6330f47bd764463d9248c5f5709890
 progress:
   total_phases: 17
   completed_phases: 10
   total_plans: 298
   completed_plans: 280
   percent: 59
+milestone_name: )
 source_head: 14725743d9
 last_activity_desc: "17-06 revision (2026-10-13): capture changes 9352e1e03e..95ff6f45ac, Detail strip drawingGroup removed (a6c0bc8111), sheet screens compared within the sheet (14725743d9); third re-shoot 16/16 captured"
 ---
@@ -993,6 +993,7 @@ None yet.
 | 260923-shl | Restore gallery cell vertical centering; remove the uncommitted spacer/minimum-height attempt; zero build/lint diagnostics and iPhone/iPad Dynamic Type visual checks passed | 2026-09-23 | 2da84a63b0 | [260923-shl-restore-vertical-centering-in-gallery-de](./quick/260923-shl-restore-vertical-centering-in-gallery-de/) |
 | 260930-o3m | Align Live Text with Apple's localized names (de Live-Text, ja テキスト認識表示, zh-Hant 原況文字; en/ko/zh-Hans already matched); audit found no other string naming it; builds clean, 1,057 feature passes plus 11 expected failures, UI tests 51 + 2 skips on iPhone Air and 53 on a fresh iPad mini 6; 24 localized reader toolbar and Large Content Viewer captures untruncated | 2026-09-30 | 68af5832 | [260930-o3m-align-live-text-localized-names-with-app](./quick/260930-o3m-align-live-text-localized-names-with-app/) |
 | 261013-ja0 | Live Text translation overlay accepted and integrated; translate symbol uses monochrome off and accent palette with repeating pulse on; 336 tests and 16 revert-isolation checks passed; JA0-D1 first-request stall remains deferred | 2026-10-14 | 67b0d356a2 | [261013-ja0-live-text-translation-overlay](./quick/261013-ja0-live-text-translation-overlay/261013-ja0-SUMMARY.md) |
+| 14 | Translate the single-pass proposal into English; verify all 11 GSD documents from the appshot integration task, preserving commands, paths, commit IDs and evidence. | 2026-10-15 | 40020aaeba | [Proposal](./phases/17-localized-screenshot-capture-harness/17-SINGLE-PASS-PROPOSAL.md) |
 
 ### Roadmap Evolution
 
