@@ -3,7 +3,8 @@ type: retrospective-session-context
 recorded: 2026-10-15
 session_dates: [2026-10-14, 2026-10-15]
 status: implemented-with-unselected-proposals
-source_branch: claude/iphone-duo-support-c0b23d
+original_source_branch: claude/iphone-duo-support-c0b23d
+working_branch: agent/iphone-duo-support
 implementation_head: c7abd101776ed60b5709840e8b97a47bdd2f6698
 ---
 
