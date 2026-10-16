@@ -286,3 +286,14 @@ D87 implementation: `fcda9196078e87a14ee15fea65ebaa085f72d293`. Native iPad over
 D88 rollback implementation: `0d99d18d67da0b6e776ea119f54c5b231403dc0a`.
 Validation: exact pre-trial non-docs tree, 32/32 feature tests, 1/1 iPad management UI test and clean
 build/lint; original review iPad updated in place.
+
+## Library tap actions — 2026-10-17
+
+| ID | Owner request | Disposition |
+|---|---|---|
+| D89 | Library should open reading on double tap and Detail on single tap. | Implement for Favorites and Downloads, row and grid. Preserve pre-trial presentation rules; provide Read through context menus and accessibility actions. Native gesture arbitration must prevent single-tap Detail during a double tap. |
+
+[Implementation plan and verification](../261015-tx1-implement-library-with-shared-favorites-/LIBRARY-TAP-ACTIONS.md).
+
+D89 implementation: `04a7962fea4059a46e171156f4cfacf7c59b807e`. Fifty feature tests and five final native iPad/iPhone UI tests pass;
+strict lint and builds are clean. Review iPad updated in place; evidence boundaries are in the linked record.

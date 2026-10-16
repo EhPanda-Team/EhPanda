@@ -280,3 +280,14 @@ owner’s rejection reasons. Trial docs and screenshots are retained.
 Rollback `0d99d18d67da0b6e776ea119f54c5b231403dc0a` restores exact pre-trial source equality.
 All 32 selected feature tests and one iPad management UI test pass with clean builds/lint; the
 original review iPad is updated in place. See [verification](PRESENTATION-TRIAL-ROLLBACK.md).
+
+## Library gallery tap behavior — D89
+
+`04a7962fea4059a46e171156f4cfacf7c59b807e` implements single-tap Detail and double-tap direct reading for both Library
+sources and layouts. Native Buttons retain default activation, with Read in context menus and
+accessibility actions. Local/remote Favorites reading preserves progress; Downloads reuses its
+existing local-reader route. Existing Detail presentation and the D88 rollback remain unchanged.
+
+All 50 selected feature tests and five final iPad/iPhone UI tests pass, with clean builds and strict
+lint. The review iPad is updated without replacing its data. See [tap behavior and evidence](LIBRARY-TAP-ACTIONS.md)
+for the feature/native source boundary and accessibility/remote-image verification limits.
