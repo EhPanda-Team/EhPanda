@@ -463,3 +463,13 @@ captures and three browser comparisons are retained. Normal review iPad settings
 Implementation: `99260c1a69dc8e9a856fba1977227657543e7146`. Source hash matches the reviewed A prototype, strict lint and
 fresh native build pass, and the review iPad is updated in place with its data/settings preserved.
 [Evidence and verification scope](../../sketches/003-slideshow-tag-containers/README.md).
+
+## Frontpage cover fill — 2026-10-22
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D115 | Frontpage covers should fill rather than fit too. | Set HomeFrontpageCell's native content mode to aspect-fill for rich and compact Home cover walls. Preserve aspect ratio and crop to the existing frame/rounded clip; leave shared cover defaults and separate row/grid lists unchanged. |
+
+Implementation: `821907dcf566449c909a1988e6b99de7e0c812df`. Strict lint and the native iPad build pass with zero compiler/analyzer
+warnings or errors. Review iPad updated in place and launched normally with its data/settings
+preserved. [Verification scope](../261017-pjj-implement-b-home-sections-with-selected-/HOME-CELL-FINISHES.md).
