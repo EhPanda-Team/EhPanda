@@ -433,3 +433,13 @@ Implementation: `9179cf0d2586a58e7589c2001c0643949a8eec8d`. Nine selected native
 
 [Evidence and scope](../261017-pjj-implement-b-home-sections-with-selected-/HOME-CELL-FINISHES.md).
 This documentation-only decision leaves prior implementation verification and Phase 17 gates unchanged.
+
+## Comment metadata alignment — 2026-10-22
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D112 | Align the time/metadata row to trailing after the header switches to a VStack. | Fill the fallback metadata row's available width and align it to trailing; keep the author leading and the horizontal candidate unchanged. |
+
+Implementation: `69b823e23a9cf16670b22cdcf85a353db5a0507b`. Strict lint/build pass; two existing native rendering tests pass
+with 16 configurations. Stacked and single-line screenshots visually confirm alignment. Review iPad
+updated in place. [Verification and native image](../261022-comment-card-background/SUMMARY.md).
