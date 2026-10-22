@@ -5,9 +5,9 @@ current_phase: 17
 current_phase_name: Screenshot Automation, Visual Regression & OS 27 Modernization
 status: executing
 stopped_at: 17-06 revision re-shot (2026-10-13), 16/16 captured; waiting for the owner's visual review; agent prepares both gallery sets
-last_updated: "2026-10-22T06:30:20Z"
+last_updated: "2026-10-22T06:46:07Z"
 last_activity: 2026-10-22
-state_head: 345b4c10795f478cbfd3b8028a9a558c3fb40085
+state_head: 9179cf0d2586a58e7589c2001c0643949a8eec8d
 progress:
   total_phases: 17
   completed_phases: 10
@@ -16,7 +16,7 @@ progress:
   percent: 59
 milestone_name: )
 source_head: 14725743d9
-last_activity_desc: "D107-D109 implement flexible ranking gaps, slideshow aspect-fill and adaptive tags; native layout and light/dark checks recorded; review iPad updated; Phase 17 unchanged"
+last_activity_desc: "D110 fixes comment preview background/frame mismatch; 9 native tests pass with 16 light/dark/text-size renders; review iPad updated; Phase 17 unchanged"
 ---
 
 # Project State
@@ -1131,3 +1131,8 @@ D107–D109 (`345b4c10795f478cbfd3b8028a9a558c3fb40085`) refine ranking spacing,
 tag backgrounds. [Native evidence and final-build scope](quick/261017-pjj-implement-b-home-sections-with-selected-/HOME-CELL-FINISHES.md)
 record the three passing behavioral cases and final foreground-only visual verification. Review
 iPad updated in place; card-wide gradient dimming remains a separate pending proposal.
+
+
+D110 (`9179cf0d2586a58e7589c2001c0643949a8eec8d`) reproduces and fixes the comment preview background/frame mismatch.
+[Investigation and native comparisons](quick/261022-comment-card-background/SUMMARY.md) record nine
+passing test identities and sixteen render configurations; review iPad updated in place.
