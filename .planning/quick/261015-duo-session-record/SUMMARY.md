@@ -2,8 +2,8 @@
 type: retrospective-summary
 recorded: 2026-10-15
 historical_duo_implementation_commits: 21
-library_implementation_commits: 34
-decision_records: 123
+library_implementation_commits: 35
+decision_records: 126
 ---
 
 # Delivery and commit ledger
@@ -450,3 +450,13 @@ device is removed. [Screenshot and verification limits](../261022-search-section
 
 `2175706dbd7bca50db6e752e3667d05ab967843f` changes the three empty frames to `.topLeading`, retaining the 96-point minimum
 height and existing section spacing. [Verification and delivery](../261022-search-section-placeholders/SUMMARY.md).
+
+
+## Search spacing and history actions — D124–D126
+
+`c30f3d0d3b1ed8eb5683094002d3b961e9e32b41` adds 24-point section gaps, equal keyword-control minimum heights and
+native header Remove All actions. Both confirmations anchor correctly. Search removal retains
+saved searches; browsing removal follows existing History semantics, explicitly including resume
+positions. Sixteen Search tests, clean builds/lint and isolated iPad clear/relaunch checks pass.
+[Decisions, policy assumption, screenshots and delivery](../261022-search-section-placeholders/SEARCH-ACTIONS.md).
+Review iPad updated normally, original data preserved; task device removed. Phase 17 unchanged.

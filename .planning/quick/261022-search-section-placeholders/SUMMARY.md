@@ -5,7 +5,9 @@
 Date: 2026-10-22
 
 Implementation: `75b460cbba4b7a54edbe335f87caed477752411e`.
-Status: D123 complete; review iPad updated.
+Status: D124–D126 complete; review iPad updated.
+
+Current follow-up: [section spacing, equal row height and Remove All actions](SEARCH-ACTIONS.md).
 
 **Current follow-up — D123:** retain D122's 96-point minimum empty-content height, but align
 placeholder text to the top leading edge. The D121/D122 screenshots below are historical;
@@ -142,3 +144,12 @@ Base source: `2175706dbd7bca50db6e752e3667d05ab967843f` (documentation HEAD at c
 `5a30539d7384ee950c053bec306fc12a753c3aea`). Commands, lint/build results, the original and seeded
 source hashes, capture parameters and cleanup evidence are in `.build/library/search-populated-review/`.
 No new automated suite, behavior verification or Phase 17 gate change is claimed.
+
+
+## Search spacing and history actions — D124–D126
+
+`c30f3d0d3b1ed8eb5683094002d3b961e9e32b41` adds 24-point section spacing, equal 44-point minimum keyword-control
+heights and native header Remove All actions. Confirmations anchor to their triggers. Sixteen
+Search tests, clean native builds, catalog/lint checks and isolated iPad actions pass. The review
+iPad is updated normally and its data is preserved.
+[Behavior, history-policy assumption, screenshots and precise verification](SEARCH-ACTIONS.md).
