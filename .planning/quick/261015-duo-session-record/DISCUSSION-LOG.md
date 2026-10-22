@@ -622,3 +622,13 @@ Phase 17 gates are unchanged.
 Implementation: `4df5b23ac4ea37bafb2bb6f29fc2277040c9dcd9`.
 [Scope and verification](../261022-search-section-placeholders/EQUAL-SECTION-SPACING.md#larger-shared-gap--d128).
 Phase 17 gates remain unchanged.
+
+
+## Double Search section spacing — 2026-10-23
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D129 | Double the spacing shown in the 32-point screenshot. | Set the shared inter-section gap to 64 points. Preserve equal gaps around Recently Seen and all section-internal geometry. |
+
+Implementation: `1dda0ee37986f81bfc91010856c640552628ecbd`.
+[Verification](../261022-search-section-placeholders/EQUAL-SECTION-SPACING.md#double-the-shared-gap--d129).
