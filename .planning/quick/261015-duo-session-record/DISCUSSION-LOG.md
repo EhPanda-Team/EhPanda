@@ -537,3 +537,16 @@ Source inspection at `7e7f3e8b60b65e82f3a659a1835ca542bc8895b8` confirms:
 This is a documentation-only owner decision. No app code, tests, screenshot baseline, navigation
 or Phase 17 gate changes. The old proposal and browser preview remain comparison material.
 The verbatim owner note is [retained here](../../notes/2026-10-22-retain-current-search-design.md).
+
+
+## Search section order and empty text — 2026-10-22
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D121 | Order Search as Recently Searched, Recently Seen, Quick Search; show a secondary-text placeholder even when a section is empty. | Keep all three headings visible in that order, use short localized secondary text for empty content and retain Quick Search's Show All/editor action. Refines D120 without adopting Search A/B. |
+
+Implementation: `75b460cbba4b7a54edbe335f87caed477752411e`. Pinned SwiftLint, catalog checks and the generic Simulator SDK build
+pass with zero compiler/analyzer warnings or errors. Original device-specific build and creation
+were interrupted by simulator-service unavailability. Native empty-state capture and Show All
+interaction subsequently pass; review iPad updated normally and the task device is removed.
+[Exact verification, tooling interruptions and delivery](../261022-search-section-placeholders/SUMMARY.md).
