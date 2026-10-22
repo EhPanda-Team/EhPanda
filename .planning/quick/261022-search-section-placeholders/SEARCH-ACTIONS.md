@@ -4,6 +4,8 @@
 
 Implementation: `c30f3d0d3b1ed8eb5683094002d3b961e9e32b41`. Date: 2026-10-22.
 Status: implemented and delivered to the existing review iPad.
+Spacing is subsequently corrected by [D127](EQUAL-SECTION-SPACING.md), which removes nested
+keyword padding and invisible last-row separator space; the actions and their behavior remain.
 
 ## Owner direction and behavior
 
