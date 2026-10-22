@@ -473,3 +473,13 @@ fresh native build pass, and the review iPad is updated in place with its data/s
 Implementation: `821907dcf566449c909a1988e6b99de7e0c812df`. Strict lint and the native iPad build pass with zero compiler/analyzer
 warnings or errors. Review iPad updated in place and launched normally with its data/settings
 preserved. [Verification scope](../261017-pjj-implement-b-home-sections-with-selected-/HOME-CELL-FINISHES.md).
+
+## Toplists cover fill — 2026-10-22
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D116 | Apply the same fill change to Toplists. | Use aspect-fill in Home GalleryRankingCell for rich and compact covers, including the accessibility arrangement. Keep cover geometry, ranking information and spacing. Shared defaults and separate row/grid lists retain their existing behavior. |
+
+Implementation: `55ce5864e64364ff003a670c3b5ec1016a632f4c`. Strict lint and a native iPad build pass with zero compiler/analyzer
+warnings or errors. Review iPad updated in place and launched normally.
+[Verification scope](../261017-pjj-implement-b-home-sections-with-selected-/HOME-CELL-FINISHES.md).
