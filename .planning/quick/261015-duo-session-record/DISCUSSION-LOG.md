@@ -644,3 +644,14 @@ Implementation: `1dda0ee37986f81bfc91010856c640552628ecbd`.
 
 [Scope, native screenshot and verification](PHONE-HOME-LIBRARY.md). Home: `e3db3af54728b820377be682bfb0c4ecd7c6f49d`.
 Library: `ea263c5057aa00ba78eb94dbd55fca30c6725d9e`. Both are installed on the three retained review devices; owner visual acceptance is pending.
+
+
+## Symbol-only phone Library source switch — 2026-10-24
+
+| ID | Owner direction | Disposition |
+|---|---|---|
+| D133 | Define both text and symbol for the lower-right toggle, but display only the symbol. | Retain localized Downloads/Favorites Labels and their symbols; apply native icon-only label style to the segmented Picker. |
+
+D131/D132 placement, source state and device/posture routing remain unchanged.
+Implementation: `a6803fd582306ac6c166d3a0d30aca0b245789f4`. Clean build/lint and a native iPhone screenshot confirm symbol-only rendering.
+[Verification and screenshot](PHONE-HOME-LIBRARY.md#symbol-only-source-picker--d133).
