@@ -5,10 +5,10 @@ current_phase: 17
 current_phase_name: Screenshot Automation, Visual Regression & OS 27 Modernization
 status: executing
 stopped_at: 17-06 revision re-shot (2026-10-13), 16/16 captured; waiting for the owner's visual review; agent prepares both gallery sets
-last_updated: "2026-10-28T08:12:05.697777Z"
+last_updated: "2026-10-31T15:09:20.485Z"
 last_activity: 2026-10-28
 last_activity_desc: Quick task 261028-hi0 adopts bottom edges and Archives safeAreaBar, restores persistent Library title menu; Release -O restored and preview cleanup retained; serial exceptions discussion deferred; 12 unpushed commits with in-place GSD SHA repairs
-state_head: fe53fc4eeacc260a987d814b10461f0557fde472
+state_head: 679cd7031b75becbe7231e82cf835356208367ce
 progress:
   total_phases: 17
   completed_phases: 10
@@ -1126,6 +1126,7 @@ None yet.
 | 16 | Integrate all 107 app-design commits into feature/gsd-phase-17 by fast-forward; preserve SHAs and pending prototype boundaries | 2026-10-27 | 7d344f01ec | [D143 integration](./quick/261015-duo-session-record/SUMMARY.md#phase-17-integration--d143) |
 | 261027-ci-cleanup | Remove unrequested privacy, disclosure and toolchain checks, visual tooling checks from app tests, and the visual capture workflow; squash all five prior CI commits | 2026-10-27 | 47bf250806 | — |
 | 261027-vgt | Make CI builds independent of private local capture tooling while preserving local captures | 2026-10-27 | fe53fc4eea | [261027-vgt-make-ci-builds-independent-of-private-lo](./quick/261027-vgt-make-ci-builds-independent-of-private-lo/) |
+| 261031-sim | Record the iOS simulator rule in AGENTS.md: create a project-prefixed simulator when a task needs one, delete it when no task does, and never delete simulators outside this project's scope (owner request) | 2026-10-31 | 679cd7031 | — |
 
 ### Roadmap Evolution
 
