@@ -15,7 +15,7 @@ are not recorded.
 
 ## View layouts (17-16)
 
-Source HEAD: `c5bc2c98b`. Landing commits `2be928b784` ("pick layouts by size class, not idiom")
+Source HEAD: `b7f52fd38`. Landing commits `2be928b784` ("pick layouts by size class, not idiom")
 and `bff5b0d8ca` ("size NewDawn sun for wide sheets") are both ancestors of HEAD (exit 0 each).
 Decisions: `261015-duo-session-record` DISCUSSION-LOG D01 (size classes for ordinary layout),
 D28 (NewDawn ratio by canvas width).
@@ -59,7 +59,7 @@ after the runs: none (`git status --short` lists only the owner's untracked `.cl
 
 ## Home and Library routing (17-17)
 
-Source HEAD: `4ea5dbd22` (no app source change since `c5bc2c98b`). Landing commit `36c38fdea5`
+Source HEAD: `4b8a0e127` (no app source change since `b7f52fd38`). Landing commit `36c38fdea5`
 ("route screens by window size classes") is an ancestor of HEAD (exit 0). Decisions:
 `261015-duo-session-record` DISCUSSION-LOG D01–D02 (modal only when both window size classes are
 regular), D63–D64 (Favorites lives in the merged Library tab, which keeps its own Favorites and
@@ -116,7 +116,7 @@ App source diff after the runs: none.
 
 ## Search and Downloads routing (17-18)
 
-Source HEAD: `d37f4bd19` (no app source change since `c5bc2c98b`). Landing commit `36c38fdea5` is an
+Source HEAD: `c5afa4b40` (no app source change since `b7f52fd38`). Landing commit `36c38fdea5` is an
 ancestor of HEAD (exit 0). Decisions: `261015-duo-session-record` DISCUSSION-LOG D01–D02.
 
 | Item | File and line at HEAD | Behavior at HEAD |
