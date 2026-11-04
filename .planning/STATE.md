@@ -5,10 +5,10 @@ current_phase: 17
 current_phase_name: Screenshot Automation, Visual Regression & OS 27 Modernization
 status: executing
 stopped_at: Phase 17 verified (human_needed, 3ade7ed8b); records corrected per owner decision; next the verifier's update, then UAT, secure-phase and validate-phase
-last_updated: "2026-11-04T16:48:39.000Z"
+last_updated: "2026-11-04T17:10:19.000Z"
 last_activity: 2026-11-05
-last_activity_desc: Phase 17 records corrected per owner decisions
-state_head: d9e1cbee5bf623ece65ab1d3faa916fe50c7502e
+last_activity_desc: Live Text fixtures retained; fixture repository reduced to the current set
+state_head: 91141a71642a2e97f3805994b4123bb1a309ec18
 progress:
   total_phases: 18
   completed_phases: 15
@@ -20,6 +20,22 @@ source_head: 14725743d9
 ---
 
 # Project State
+
+## Live Text fixtures retained; fixture repository holds only the current set — 2026-11-05
+
+Re-verification human item 3 is decided. The owner kept the six Live Text fixture versions behind the
+current website set and their translation records. Then the owner asked that the fixture
+repository keep only the latest copies. Fixture repository commit `8ee4fc2`:
+
+- **Added.** The six Live Text versions, with their translation records.
+- **New index.** `website-capture-20261104.json` names the fixture behind each of the 118 approved
+  files. It is built from the website provenance record at `d4393bd`.
+- **Removed.** The 11 versions the current set does not use, and `website-capture-20261102.json`.
+  The `data/` archive stays.
+
+17-FINAL-VALIDATION.md section 3 names the versions. ROADMAP Phase 17 criterion 2 now also cites the
+2026-11-04 approval. The reader root-cause analysis is committed as 17-READER-ROOT-CAUSE.md;
+Phase 18 Step 4b points to it.
 
 ## Phase 17 records corrected per owner decisions - 2026-11-05
 
