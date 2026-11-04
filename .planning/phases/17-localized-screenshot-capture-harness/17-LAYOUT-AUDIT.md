@@ -239,6 +239,10 @@ the first pass. Result bundles: `/tmp/ehp-17finish/runs/1719-pass-{phone,tablet}
 
 Command, at HEAD `8e1be0afe`:
 
+> **Note, 2026-11-05.** The `ReadingView.swift` line numbers in this section (204, 212, 229, 232; 38,
+> 75, 76, 163) are from `8e1be0afe`. Later reader commits moved them. They have not been re-derived
+> here. 17-VERIFICATION.md reports the census unchanged at `a9b6e1185` (same files, no new idiom read).
+
 ```sh
 git grep -nE "userInterfaceIdiom|deviceState|deviceType|== \.pad|case \.pad" -- AppPackage/Sources
 ```
