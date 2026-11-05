@@ -5,7 +5,7 @@
 **Amended:** 2026-11-05, during planning: D-06a, D-06b, DD-09a (owner decision; analytics "Minimal"),
 D-06c (owner decision; the install signal carries the install source), D-06d (owner decision; Basic's
 description builds on Minimal), D-06e (owner decision; the short analytics intro), D-06f (owner decision; screens and
-features move to Basic, Basic marked Recommended), D-06g (owner decision; the analytics footer joins the intro), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
+features move to Basic, Basic marked Recommended), D-06g (owner decision; the analytics footer joins the intro), D-17b (owner and designer decisions; Continue pinned at every size), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
 original decisions are kept as written; where an amendment differs, the amendment wins.
 **Sources:** the discussion prep [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) (locked decisions L1 to L46, gray areas GA-1 to GA-8, developer defaults, outside blockers, split proposal); the owner's answers to two cards (owner decision); the owner's copy approvals. Where the owner answered, the answer overrides the prep. All dates are UTC.
 
@@ -221,6 +221,9 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
   zh-Hant. The Privacy Policy link moves up under that paragraph (8pt), and the cards follow 16pt below the link;
   nothing sits under the cards. No string changes. The en intro is now expected to wrap to three lines on iPhone at
   default size. UI-SPEC C-3 items 3 to 6 are the contract.
+- **D-17b (owner decision):** Continue pinned at every size; at AX sizes the age-wall footnote is
+  the last scroll item (16pt under the checkbox card). UI-SPEC C-1 (Continue bar) and C-2 item 6 are the contract;
+  mockups 16, 17 and 18 refreshed.
 - **D-07:** Settings follows the copy file's "Settings (replaces today's toggle)" section:
   - The row label `shareAnalyticsData` stays, now as a picker with the three level labels.
   - The footer shows the selected level's description.
