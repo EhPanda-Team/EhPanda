@@ -1,3 +1,6 @@
+> **Superseded in part:** None strings and consent.body superseded by [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md)
+> (owner decision).
+
 # EhPanda 3.0: first-launch copy (age wall + analytics choice)
 
 APPROVED by the owner (2026-11-05), all six languages. Author: the copywriter. Delivered .
