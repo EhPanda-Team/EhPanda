@@ -3,7 +3,8 @@
 **Gathered:** 2026-11-05
 **Status:** Ready for planning. UI execution waits for the UI-SPEC (D-17).
 **Amended:** 2026-11-05, during planning: D-06a, D-06b, DD-09a (owner decision; analytics "Minimal"),
-D-06c (owner decision; the install signal carries the install source), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
+D-06c (owner decision; the install signal carries the install source), D-06d (owner decision; Basic's
+description builds on Minimal), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
 original decisions are kept as written; where an amendment differs, the amendment wins.
 **Sources:** the discussion prep [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) (locked decisions L1 to L46, gray areas GA-1 to GA-8, developer defaults, outside blockers, split proposal); the owner's answers to two cards (owner decision); the owner's copy approvals. Where the owner answered, the answer overrides the prep. All dates are UTC.
 
@@ -152,7 +153,18 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     marketplace build and on a device, and adds the source to the Basic/Full signals (D-02 as amended).
   - **Copy:** the Minimal description is now "Sends only a signal that EhPanda is installed, and where you installed
     the app from." (Revision 2 in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), owner decision). `consent.body` and the
-    level name are unchanged.
+    level name are unchanged. Copy precedence: Revision 3 of the same file (owner decision, D-06d) supersedes the
+    first-launch Basic description.
+- **D-06d (amends the Basic copy only; owner decision):** the owner noted that Basic's description repeated
+  Minimal's install line. Basic's description now builds on Minimal the way Full builds on Basic:
+  "Everything in Minimal, plus how often the app is used, technical details such as device model and app version, and
+  which kinds of errors occur." (Revision 3 in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), drafted,
+  approved in an owner decision, six languages). It supersedes `consent.level.basic.description` in
+  [18-COPY-FIRST-LAUNCH.md](18-COPY-FIRST-LAUNCH.md); that file's Basic line is retired and must not appear in any
+  catalog or README. **What Basic sends does not change** (D-06's Basic bullet, D-06b, D-06c): the install signal
+  and its source come through "Everything in Minimal". Minimal (Revision 2), Full, `consent.title` and
+  `consent.body` are unchanged. The Settings footer rule is unchanged, so at Basic it now starts "Everything in
+  Minimal".
 - **D-07:** Settings follows the copy file's "Settings (replaces today's toggle)" section:
   - The row label `shareAnalyticsData` stays, now as a picker with the three level labels.
   - The footer shows the selected level's description.
@@ -215,8 +227,9 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     saves on tap, are the designer's.
 - **D-17a (amends D-17's status):** the UI-SPEC exists. The designer delivered it, revised it for D-06a/D-14a in
   the draft, finalised it and refreshed the Minimal line and mockups 03, 04, 13 and 21 for D-06c
-  in a later revision, and added the title line-break rule (owner decision; C-3: a title's last line is never a single
-  word, or for zh/ja/ko never a single character, in any locale or text size): [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
+  in a later revision, added the title line-break rule (owner decision; C-3: a title's last line is never a single
+  word, or for zh/ja/ko never a single character, in any locale or text size), and took the Revision 3
+  Basic line (D-06d, owner decision) into the spec and refreshed mockups 03, 04, 12 and 21 in a later revision: [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
   design contract for every UI task; `/gsd-ui-phase` is not run. His layout calls: a separate Continue on the
   analytics choice, dimmed until a level is picked; a `…` menu on each comment in the list with the same items on
   long-press and as VoiceOver actions, long-press only on the Detail strip; Report, Block and the posting warning are
@@ -317,7 +330,8 @@ layout, test structure and the bundled filter list's contents.
 - `.planning/phases/18-in-app-3-0-readiness-age-wall-analytics-choice-comment-moder/18-COPY-MINIMAL.md` (**D-06a**):
   the approved Minimal level name and description and the new `consent.body`, six languages (owner decision). It
   supersedes the None strings and `consent.body` in the first-launch copy file. Its Revision 2 (owner decision,
-  **D-06c**) supersedes the Minimal description in its own first table.
+  **D-06c**) supersedes the Minimal description in its own first table. Its Revision 3 (owner decision, **D-06d**)
+  supersedes the Basic description in the first-launch copy file.
 - `.planning/phases/18-in-app-3-0-readiness-age-wall-analytics-choice-comment-moder/18-COPY-COMMENTS.md`: report,
   posting warning, blocking and Blocked Users strings in six languages (owner decision).
 - Age-wall sentence source: owner decision (the website's adult-mode sentence). Its text is
