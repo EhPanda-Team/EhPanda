@@ -247,7 +247,8 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
   the draft, finalised it and refreshed the Minimal line and mockups 03, 04, 13 and 21 for D-06c
   in a later revision, added the title line-break rule (owner decision; C-3: a title's last line is never a single
   word, or for zh/ja/ko never a single character, in any locale or text size), and took the Revision 3
-  Basic line (D-06d, owner decision) into the spec and refreshed mockups 03, 04, 12 and 21 in a later revision: [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
+  Basic line (D-06d, owner decision) into the spec and refreshed mockups 03, 04, 12 and 21 in a later revision, and took
+  the short intro (D-06e, owner decision) into the spec and refreshed mockups 03, 04 and 21: [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
   design contract for every UI task; `/gsd-ui-phase` is not run. His layout calls: a separate Continue on the
   analytics choice, dimmed until a level is picked; a `…` menu on each comment in the list with the same items on
   long-press and as VoiceOver actions, long-press only on the Detail strip; Report, Block and the posting warning are
