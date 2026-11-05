@@ -719,7 +719,7 @@ adds the failing tests. No framework install is needed.
 
 - Code at `a9d3f5da7` (files cited inline); TelemetryDeck SwiftSDK 2.14.2 resolved checkout.
 - `18-CONTEXT.md` (incl. amendments D-06a, D-06b, D-06c, D-06d, D-06e, D-06f, DD-09a, D-14a, D-17a), `18-COPY-FIRST-LAUNCH.md`,
-  `18-COPY-MINIMAL.md` (with Revision 2, Revision 3, Revision 5, and Revision 6), `18-COPY-COMMENTS.md`, `18-UI-SPEC.md` (final; Basic line refreshed), `18-DISCUSSION-PREP.md`,
+  `18-COPY-MINIMAL.md` (with Revision 2, Revision 3, Revision 5, and Revision 6), `18-COPY-COMMENTS.md`, `18-UI-SPEC.md` (final; refreshed with the last refresh adding the Recommended label), `18-DISCUSSION-PREP.md`,
   `18-DISCUSSION-LOG.md`.
 - iOS 27.2 SDK `MarketplaceKit.framework` Swift interface (`AppDistributor`).
 - TelemetryDeck SwiftSDK 2.14.2 at `AppPackage/.build/checkouts/SwiftSDK`: `TelemetryDeck.swift`,
