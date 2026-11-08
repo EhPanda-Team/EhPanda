@@ -12,6 +12,8 @@ Developer confirmation: under Minimal the analytics SDK never starts; the app se
 
 **Revision 6 APPROVED by the owner (2026-11-05):** the owner moves the screens and features from Full to Basic (developer mapping; D-06f). Revision 6 at the end of this file supersedes the Basic description of Revision 3 and the Full description (`consent.level.full.description`) in 18-COPY-FIRST-LAUNCH.md, in all six languages; both are retired. Its `consent.level.recommended` table is approved as well: the owner chose "Basic marked Recommended" (owner decision). Nothing is pre-selected; Basic only carries the label. The pre-selected variant was not chosen, so the section heading's "Basic is the default" (the owner's ask) means recommended, not pre-selected. Minimal (Revision 2), `consent.title`, `consent.body` (Revision 5) and the level names are unchanged.
 
+**Revision 7 (2026-11-08):** the owner drops the install-source lookup; the app now knows only which download it is (its distribution channel), not how it was installed. The copywriter's wording replaces "where you installed the app from" with "where you got the app from"; the owner was told by the developer and did not object. Revision 7 at the end of this file supersedes Revision 2's `consent.level.minimal.description` in de, en, ko, zh-Hans and zh-Hant; ja already said 入手元 and is unchanged. Nothing else changes.
+
 ## What changes
 
 1. The level name and its description (key renamed `consent.level.none` -> `consent.level.minimal`).
@@ -95,3 +97,15 @@ Only if the owner takes the "Recommended" label option:
 | Key | en | de | ko | ja | zh-Hans | zh-Hant |
 |---|---|---|---|---|---|---|
 | consent.level.recommended | Recommended | Empfohlen | 권장 | おすすめ | 推荐 | 推薦 |
+
+## Revision 7 (owner decision: report the distribution channel only; copywriter)
+
+Only `consent.level.minimal.description` changes.
+
+| Key | en | de | ko | ja | zh-Hans | zh-Hant |
+|---|---|---|---|---|---|---|
+| consent.level.minimal.description | Sends only a signal that EhPanda is installed, and where you got the app from. | Sendet nur, dass EhPanda installiert ist, und woher du die App hast. | EhPanda가 설치되어 있다는 사실과 앱을 받은 곳만 보냅니다. | EhPanda がインストールされていることと、アプリの入手元だけを送信します。 | 仅发送 EhPanda 已安装的信息，以及应用的获取来源。 | 僅傳送 EhPanda 已安裝的資訊，以及 App 的取得來源。 |
+
+Notes:
+- The signal carries only the channel the download was published for (GitHub, AltStore, SideStore, AltStore PAL, EhPanda Beta, or `source`), so "got the app from" is what the app knows; "installed from" claimed more.
+- The READMEs' Analytics sections use the same line (copywriter decision).
