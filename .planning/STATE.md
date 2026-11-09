@@ -21,6 +21,8 @@ source_head: a9b6e1185
 
 # Project State
 
+**Phase 20 in discussion** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; the product lead): `20-CONTEXT.md` written, one owner question open (OQ-1).
+
 ## Phase 19 executing — 2026-11-07
 
 - **19-01 complete** (`9ef8c8cc4`, `4d8c0e5ea`, `190dc0fab`; `19-01-SUMMARY.md`, `19-01-MEASURE.md`): hosted-window
