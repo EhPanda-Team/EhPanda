@@ -131,6 +131,15 @@ source_head: a9b6e1185
   - **Deferred** (Deferred Items below): the green gate run, owed before release day, and the hosted runs of
     19-12, 19-13 and 19-17 (owner decision).
   - VIS-18-01 stays Pending.
+- **19-17 done, with deferred parts** (`8416dd796`, `ac5a56d1c`, `40749fcc9`, closing docs; `19-17-SUMMARY.md`,
+  `19-VALIDATION.md`):
+  - README rewritten; preview review procedure and validator (8 tests) done; the real preview render is open (needs a
+    running Xcode with the preview tools).
+  - Controlled regression (Task 3) deferred (owner decision). Required check: not required for now (owner decision).
+  - Local gate: FeatureTests and UITests passed on both devices (0 failures); lint 0; Python suites 384 and 27 OK;
+    Release build and `verify-release.py` PASS. UITests had 2 Repetition nodes per device (flaky first runs of two
+    accessibility audits, passed on retry), so `nyquist_compliant` stays false.
+  - Phase 19 is not marked complete.
 
 ## Phase 19 planned: Visual Regression & Daily Live-Parsing Check — 2026-11-07
 
