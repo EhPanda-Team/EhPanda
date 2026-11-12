@@ -48,6 +48,7 @@ source_head: a9b6e1185
   `AltStorePAL.json` is not created. The public address will be https://ehpanda.app/AltStorePAL.json (owner decision).
   Open items: the template still has the Classic copy, which 20-10 replaces with the PAL copy (D-25); 20-10's
   `pal/` screenshot paths are stale (`app-marketplace/`). DIST-18-02 stays Pending.
+  **Identifier changed (owner decision, 2026-11-13):** the marketplace flavor's bundle ID is now `app.ehpanda.store` (`BUNDLE_ID_SUFFIX = .store`) and its extension `app.ehpanda.store.ShareExtension`; the flavor's names, scheme `ehpanda-marketplace` and `MARKETPLACE_*` variables are unchanged. The `.marketplace` / `app.ehpanda.marketplace` mentions in the 20-01 and 20-03 records above are history.
 - **20-04 complete** (`4254e2e98`, `218e15d09`, `b359d1eff`, `3c8d95db4`, `2e06cff00`; `20-04-SUMMARY.md`):
   `actions-tool/asc.py` (stdlib + openssl ES256; `check-build`, `wait-build`, `ensure-version` with
   NOTARIZATION/MANUAL, `attach-build`, `submit`, `adp-id`; method-scoped allow-list with no record-making path;
