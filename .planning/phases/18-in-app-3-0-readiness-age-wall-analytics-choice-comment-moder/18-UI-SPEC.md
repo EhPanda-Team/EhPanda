@@ -13,7 +13,7 @@ author: the designer
 > Visual and interaction contract for the Phase 18 screens: the age wall, the analytics choice, the comment
 > report and block UI (menu items, confirmations, posting warning, collapsed row) and the Settings changes
 > (analytics picker and Privacy Policy row in General; Blocked Users row and list in Account). Written by the designer for
-> D-17. Revised after owner decision: None → Minimal, Blocked Users moved to Account.
+> D-17. Revised after an owner decision: None → Minimal, Blocked Users moved to Account.
 >
 > **Contract nature: new screens inside a shipped design language.** Nothing here restyles an existing screen.
 > New screens reuse the app's system typography, its existing AccentColor, its 15pt card radius and its existing
@@ -181,7 +181,7 @@ the catalog may rename them, never the text. Nothing on any screen below may say
 | Continue hint while dimmed (VoiceOver) | `age_wall.continue_hint` (age wall only — see C-2) |
 | Age wall footnote (always visible) | `age_wall.footnote` |
 | Analytics title / body | `consent.title` / `consent.body` |
-| Level names / descriptions | `consent.level.{minimal,basic,full}` / `…description`. Minimal replaces None (owner decision); its name and description and the new `consent.body` are the copywriter's wording: name and `consent.body` (approved), Minimal's description from Revision 2 (**approved**, replaces the earlier line), Basic's and Full's descriptions from Revision 6 (**approved**; screens and features moved from Full to Basic, replaces the earlier Basic line), `consent.body` from the Revision 5 fallback (**approved**, replaces the earlier body), as shown in the mockups |
+| Level names / descriptions | `consent.level.{minimal,basic,full}` / `…description`. Minimal replaces None (owner decision); its name and description and the new `consent.body` are the copywriter's wording: name and `consent.body` (approved), Minimal's description from Revision 2 (**approved**, replaces the 1805 line), Basic's and Full's descriptions from Revision 6 (**approved**; screens and features moved from Full to Basic, replaces the 1839 Basic line), `consent.body` from the Revision 5 fallback (**approved**, replaces the 1805 body), as shown in the mockups |
 | Analytics footer | `consent.footer` |
 | Privacy link (both places) | `consent.privacy_link` |
 | Settings analytics row | `shareAnalyticsData` (existing key, now a picker); section header `analytics` (existing) |
@@ -350,7 +350,7 @@ Entry points (all three show the same `CommentModerationMenu` content):
 
 Existing swipe actions (vote up/down, edit) are unchanged.
 
-**Report** (owner decision): no alert any more. Report opens EhPanda's own form sheet directly - see C-13.
+**Report** (owner decision): no alert any more. Report opens EhPanda's own form sheet directly — see C-13.
 
 **Block confirmation** [07]: alert. Title `comment.block.confirm_title`, message `comment.block.confirm_body`.
 Buttons: `cancel` (`.cancel`), `comment.block.confirm` (`.destructive`). Alerts (not confirmation dialogs) for both

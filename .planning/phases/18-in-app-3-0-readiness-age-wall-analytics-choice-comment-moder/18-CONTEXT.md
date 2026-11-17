@@ -5,9 +5,9 @@
 **Amended:** 2026-11-05, during planning: D-06a, D-06b, DD-09a (owner decision; analytics "Minimal"),
 D-06c (owner decision; the install signal carries the install source), D-06d (owner decision; Basic's
 description builds on Minimal), D-06e (owner decision; the short analytics intro), D-06f (owner decision; screens and
-features move to Basic, Basic marked Recommended), D-06g (owner decision; the analytics footer joins the intro), D-17b (owner and designer decisions; Continue pinned at every size), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
+features move to Basic, Basic marked Recommended), D-06g (owner decision; the analytics footer joins the intro), D-17b (owner decision, designer; Continue pinned at every size), D-14a (owner decision; Blocked Users in Account settings), D-17a (UI-SPEC delivered). The
 original decisions are kept as written; where an amendment differs, the amendment wins.
-**Sources:** the discussion prep [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) (locked decisions L1 to L46, gray areas GA-1 to GA-8, developer defaults, outside blockers, split proposal); the owner's answers to two cards (owner decision); the owner's copy approvals. Where the owner answered, the answer overrides the prep. All dates are UTC.
+**Sources:** the discussion prep [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) (locked decisions L1 to L46, gray areas GA-1 to GA-8, developer defaults, outside blockers, split proposal); the owner's answers (owner decision) and (owner decision); the owner's copy approvals. Where the owner answered, the answer overrides the prep. All dates are UTC.
 
 <domain>
 ## Phase Boundary
@@ -69,7 +69,7 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
   not started. Nothing else in the app works. There is no skip and no "No" button: Continue stays dimmed until the
   checkbox is ticked, as on the website's adult-mode box. The footnote ("If this isn't true for you, please close
   EhPanda.") is always visible. Nothing on the screen may say or suggest that the age was checked. The answer is
-  stored on the device. Sources: prep L9, L11, L12; owner decisions; copy file, Screen 1.
+  stored on the device. Sources: prep L9, L11, L12; owner decision; copy file, Screen 1.
 - **D-05:** The checkbox sentence is the owner-approved website sentence, word for word and
   unchanged. The approved text has **no list of examples** (owner decision). Prep L10 is updated accordingly. The
   examples in L10 and AGE-18-01 (where they are, where they live, their citizenship) explain the intent; they are not
@@ -162,12 +162,12 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     the app from." (Revision 2 in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), owner decision). `consent.body` and the
     level name are unchanged. Copy precedence: Revision 3 of the same file (owner decision, D-06d) supersedes the
     first-launch Basic description; Revision 5 (owner decision, D-06e) supersedes `consent.body`; Revision 6 (owner
-    owner decision, D-06f) supersedes Revision 3's Basic description and the first-launch Full description.
+    decision, D-06f) supersedes Revision 3's Basic description and the first-launch Full description.
 - **D-06d (amends the Basic copy only; owner decision; its Basic line is superseded by D-06f):** the owner noted that Basic's description repeated
   Minimal's install line. Basic's description now builds on Minimal the way Full builds on Basic:
   "Everything in Minimal, plus how often the app is used, technical details such as device model and app version, and
   which kinds of errors occur." (Revision 3 in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), drafted,
-  approved in an owner decision, six languages). It supersedes `consent.level.basic.description` in
+  approved by the owner, six languages). It supersedes `consent.level.basic.description` in
   [18-COPY-FIRST-LAUNCH.md](18-COPY-FIRST-LAUNCH.md); that file's Basic line is retired and must not appear in any
   catalog or README. **What Basic sends does not change** (D-06's Basic bullet, D-06b, D-06c; D-06f changes it later): the install signal
   and its source come through "Everything in Minimal". Minimal (Revision 2), Full, `consent.title` and
@@ -176,8 +176,8 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
 - **D-06e (amends the analytics intro only; owner decision):** the owner found the intro under the
   analytics title too verbose and asked for something like "what you have searched or viewed are never
   sent". `consent.body` is now one short line: "Anonymous analytics. Your searches and the galleries you
-  view are never sent." (Revision 5, version B, in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), approved by the owner
-  in six languages). It supersedes the earlier `consent.body` in that file's first table and, with it, the
+  view are never sent." (Revision 5, version B, in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), approved in owner
+ decision, six languages). It supersedes the msg-1805 `consent.body` in that file's first table and, with it, the
   original first-launch `consent.body`; both are retired and must not appear in any catalog. Revision 4
   was not approved and is not used.
   - **Why it is true (developer check):** at no level does any gallery ID, title, link, tag name or search
@@ -188,10 +188,10 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     (`consent.privacy_link`). The intro no longer says why analytics are collected or who receives them, so the
     website's privacy page must say both when it is rewritten for 3.0 (website, Phase 20; see the knock-on note
     under Specifics).
-  - **Layout:** about 77 characters in en, two lines on iPhone at default size (designer decision); German may
+  - **Layout:** about 77 characters in en, two lines on iPhone at default size (designer); German may
     wrap to three lines on the smallest iPhones, which is acceptable. `consent.title`, the level names and
     descriptions, `consent.footer` and the Settings footer rule are unchanged.
-- **D-06f (amends D-06, D-06d and Research A-3; owner decision):** the
+- **D-06f (amends D-06, D-06d and Research A-3; owner decision; developer mapping):** the
   owner moved the screens and features from Full to Basic ("move screen + features to basic") and chose to
   mark Basic as recommended.
   - **Copy (Revision 6 in [18-COPY-MINIMAL.md](18-COPY-MINIMAL.md), approved by the owner, six languages):**
@@ -201,8 +201,7 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     and the first-launch Full line ("Everything in Basic, plus which screens and features you use, your reading and
     download activity, and your main settings."); both are retired in all six languages and must not appear in any
     catalog or README. Minimal (Revision 2), `consent.title`, `consent.body` (Revision 5) and the names are unchanged.
-  - **What each level sends** (replaces D-06's Basic/Full bullets and Research A-3; the developer's mapping,
-    matches the copywriter's lines):
+  - **What each level sends** (replaces D-06's Basic/Full bullets and Research A-3; the developer's mapping, matches the copywriter's lines):
     - **Minimal:** unchanged (D-06b, D-06c): the one install signal; the SDK is never initialised.
     - **Basic:** the SDK's session and acquisition signals; the screens and features: `tabOpened`,
       `homeSectionViewed`, `filterPanelOpened`, `quickSearchPanelOpened`, `savedSearchUsed`, `tagTapped`,
@@ -211,7 +210,7 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     - **Full:** everything in Basic, plus reading and download activity: `galleryDetailOpened`,
       `readingSessionEnded`, `downloadStateChanged`; plus the main settings: the five `App.*` default parameters.
     - Research OI-3 is closed: `cloudflareChallengeEncountered` is Basic (developer decision).
-  - **Recommended, not pre-selected (owner decision):** Basic shows a
+  - **Recommended, not pre-selected (owner decision; options):** Basic shows a
     "Recommended" label (`consent.level.recommended`, six languages in Revision 6). Nothing is pre-selected (D-06,
     D-06a stay true) and Continue stays disabled until a level is tapped. The pre-selected variant was not
     chosen. The order stays Minimal, Basic, Full (designer's call): the descriptions are a ladder that reads
@@ -219,13 +218,13 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     selected) and the same whether Basic is selected or not; it drops under the name at accessibility sizes; VoiceOver
     reads it as part of the card ("Basic, Recommended, ..."). The Settings picker is unchanged (UI-SPEC C-9: the three
     names only, no label); its footer shows the Revision 6 descriptions.
-- **D-06g (layout only; owner decision):** on the analytics choice `consent.footer` ("You can
+- **D-06g (layout only; owner decision; designer):** on the analytics choice `consent.footer` ("You can
   change this anytime in Settings.") sat under the cards, off screen on most phones. It now follows `consent.body` in
   the same `Text`, as one paragraph: joined by one space in en, de and ko and with no space in ja, zh-Hans and
   zh-Hant. The Privacy Policy link moves up under that paragraph (8pt), and the cards follow 16pt below the link;
   nothing sits under the cards. No string changes. The en intro is now expected to wrap to three lines on iPhone at
   default size. UI-SPEC C-3 items 3 to 6 are the contract.
-- **D-17b (owner decision):** Continue pinned at every size; at AX sizes the age-wall footnote is
+- **D-17b (owner decision, designer):** Continue pinned at every size; at AX sizes the age-wall footnote is
   the last scroll item (16pt under the checkbox card). UI-SPEC C-1 (Continue bar) and C-2 item 6 are the contract;
   mockups 16, 17 and 18 refreshed.
 - **D-07:** Settings follows the copy file's "Settings (replaces today's toggle)" section:
@@ -270,8 +269,8 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
 - **D-14a (amends D-14's location; owner decision):** the Blocked Users row and list live in **Account** settings
   (`AccountSettingView`), not General: a section between the account section and the cookie section, shown whether
   or not the user is signed in (UI-SPEC C-10).
-- **D-15:** All comment-moderation strings come **verbatim** from [18-COPY-COMMENTS.md](18-COPY-COMMENTS.md) (owner decision).
-  `{site}` may be the gallery's site name or a fixed form, whichever the developer finds simpler; the copy file
+- **D-15:** All comment-moderation strings come **verbatim** from [18-COPY-COMMENTS.md](18-COPY-COMMENTS.md) (owner
+ decision). `{site}` may be the gallery's site name or a fixed form, whichever the developer finds simpler; the copy file
   allows either. Cancel reuses the existing `cancel` key.
 - **D-16:** Moderation ships to all users in every build, not only the marketplace build (prep L4; owner decision).
 
@@ -279,7 +278,7 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
 
 - **D-17:** The designer owns the layout spec and mockups for the age wall, the analytics choice, the comment
   report and block UI (menu items, confirmations, the posting warning, the collapsed row) and the Blocked Users list
-  The project has `workflow.ui_phase: true`. Requirements for plan-phase:
+. The project has `workflow.ui_phase: true`. Requirements for plan-phase:
   - A UI-SPEC (`18-UI-SPEC.md`) must exist before any UI execution task: either run `/gsd-ui-phase 18` to produce the
     design contract the designer fills or reviews, or take a UI-SPEC the designer supplies.
   - Plans must leave that spec input for him (screens, states, approved strings, constraints such as "no default
@@ -288,15 +287,14 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     store, the reader rework, IN-02/IN-03 and `MKSellsDigitalGoods`.
   - Layout choices left open by the copy, such as whether the analytics choice uses a separate Continue button or
     saves on tap, are the designer's.
-- **D-17a (amends D-17's status):** the UI-SPEC exists. The designer delivered it, revised it for D-06a/D-14a in
-  the draft, finalised it and refreshed the Minimal line and mockups 03, 04, 13 and 21 for D-06c
-  in a later revision, added the title line-break rule (owner decision; C-3: a title's last line is never a single
+- **D-17a (amends D-17's status):** the UI-SPEC exists. The designer delivered it, revised it for D-06a/D-14a, finalised it and refreshed the Minimal line and mockups 03, 04, 13 and 21 for D-06c
+  , added the title line-break rule (owner decision; C-3: a title's last line is never a single
   word, or for zh/ja/ko never a single character, in any locale or text size), and took the Revision 3
-  Basic line (D-06d, owner decision) into the spec and refreshed mockups 03, 04, 12 and 21 in a later revision, and took
+  Basic line (D-06d, owner decision) into the spec and refreshed mockups 03, 04, 12 and 21, and took
   the short intro (D-06e, owner decision) into the spec and refreshed mockups 03, 04 and 21, and added Basic's Recommended label and the Revision 6
   lines (D-06f, owner decision; order stays Minimal, Basic, Full) and refreshed mockups 03, 04, 12, 18 and 21
-  in a later revision, and joined `consent.footer` to the intro with the Privacy Policy link under it, above the cards
-  (D-06g, owner decision), refreshing mockups 03, 04, 18 and 21: [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
+  , and joined `consent.footer` to the intro with the Privacy Policy link under it, above the cards
+  (D-06g, owner decision), refreshing mockups 03, 04, 18 and 21 : [18-UI-SPEC.md](18-UI-SPEC.md) with 24 mockups in `mockups/`. It is the
   design contract for every UI task; `/gsd-ui-phase` is not run. His layout calls: a separate Continue on the
   analytics choice, dimmed until a level is picked; a `…` menu on each comment in the list with the same items on
   long-press and as VoiceOver actions, long-press only on the Detail strip; Report, Block and the posting warning are
@@ -500,8 +498,8 @@ These notes come from the approved copy files and keep their intent:
   (Withdrawn with None itself: D-06a, 18-COPY-MINIMAL.md.)
 - **Blocking terms:** zh-Hans uses 屏蔽 for blocking, matching "Excluded Uploaders"; zh-Hant uses 封鎖.
 - **The website's privacy page:** it says sharing is on by default and that a switch turns it off. It must be
-  rewritten for the three levels when 3.0 ships, not before (website, Phase 20). Knock-on of D-06e (owner decision):
-  the in-app intro no longer names TelemetryDeck or says why analytics are collected, so the rewritten page,
+  rewritten for the three levels when 3.0 ships, not before (website, Phase 20). Knock-on of D-06e (owner
+ decision): the in-app intro no longer names TelemetryDeck or says why analytics are collected, so the rewritten page,
   linked from the analytics screen, must name TelemetryDeck as the recipient and state the purpose (seeing which
   features matter).
 

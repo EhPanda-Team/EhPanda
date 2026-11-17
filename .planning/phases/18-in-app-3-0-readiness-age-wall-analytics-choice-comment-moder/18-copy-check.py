@@ -59,8 +59,8 @@ DETAIL_CATALOG = "AppPackage/Sources/DetailFeature/Resources/Localizable.xcstrin
 CATALOG_GLOB = "AppPackage/Sources/**/*.xcstrings"
 
 # Research A-6: the privacy page URL, untranslated (`shouldTranslate: false`). Each locale links its own page on the
-# website, `/<locale>/privacy/` with that exact case and the trailing slash; there is no page at `/privacy` (owner decision,
-# addresses in the website).
+# website, `/<locale>/privacy/` with that exact case and the trailing slash; there is no page at `/privacy` (owner
+# decision, addresses).
 PRIVACY_KEY = "contact.privacy_policy"
 PRIVACY_URL = "https://ehpanda.app/{locale}/privacy/"
 

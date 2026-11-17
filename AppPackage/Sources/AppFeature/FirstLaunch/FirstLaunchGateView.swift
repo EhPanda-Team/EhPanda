@@ -48,8 +48,8 @@ struct FirstLaunchGateView: View {
 }
 
 /// One first-launch screen's frame (UI-SPEC C-1): a scrolling column capped at 560pt with 24pt margins, and the
-/// screen's Continue (with anything under it) in a bar pinned to the bottom at every text size (D-17b, owner decision),
-/// so Continue is one tap away without scrolling. The last scroll item ends 24pt above the bar.
+/// screen's Continue (with anything under it) in a bar pinned to the bottom at every text size (D-17b, owner
+/// decision), so Continue is one tap away without scrolling. The last scroll item ends 24pt above the bar.
 ///
 /// The top padding reads only the horizontal size class, never the device. `identifier` names the scroll view, for
 /// UI tests.

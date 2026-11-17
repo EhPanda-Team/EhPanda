@@ -57,7 +57,7 @@ Recorded 2026-11-06 (owner decision; product lead decision). These items do not 
 
 - **Native tag management page**: EhPanda's own screen for watched and hidden tags, replacing the E-Hentai My Tags web page that Account settings opens today. This closes the last feature reachable only through the website; the remaining web pages (the sign-in and E-Hentai settings globe shortcuts, the Cloudflare check page, the report page fallback) are optional or required by the site.
 - **Tag context menu actions**: long-pressing a tag on a gallery page offers its actions in a menu; today voting is only through the buttons on the tag.
-- **Loading skeletons everywhere** (recorded 2026-11-12, owner decision): every page that loads shows a skeleton of its content while it waits, Live Text included, instead of a spinner or an empty page. Deferred: it never blocks 3.0. It is LOAD-01 under v2 Requirements.
+- **Loading skeletons everywhere** (recorded 2026-11-12, owner decision; product lead decision): every page that loads shows a skeleton of its content while it waits, Live Text included, instead of a spinner or an empty page. Deferred: it never blocks 3.0. It is LOAD-01 under v2 Requirements.
 
 ## Phase Details
 
@@ -1364,7 +1364,7 @@ Phase 17 is complete (2026-11-05) at the reduced scope above. The moved plans ar
 
 **Scope and owner decisions** (context: [18-CONTEXT.md](phases/18-in-app-3-0-readiness-age-wall-analytics-choice-comment-moder/18-CONTEXT.md)):
 
-1. Split (owner decision-11-05): the original Phase 18 becomes three phases. This phase is the in-app work; Phase 19 takes visual regression and the marketing export, Phase 20 distribution. The split map is at the end of this section.
+1. Split (owner decision, 2026-11-05): the original Phase 18 becomes three phases. This phase is the in-app work; Phase 19 takes visual regression and the marketing export, Phase 20 distribution. The split map is at the end of this section.
 2. First launch (owner decision): two screens, everyone once: the age wall, then the analytics choice. Upgraders from 2.x and the 3.0.0 pre-release see both too. The age-wall checkbox sentence is the owner-approved website sentence, unchanged and with no list of examples.
 3. Analytics (owner decision): levels None / Basic / Full, none pre-selected. The SDK does not start before the choice, and never with None. A Settings picker replaces today's toggle.
 4. Comments (owner decision): reporting goes to E-Hentai only (the gallery's report page; no email). No in-app contact option now (the release manager); the published contact link is Phase 20 work. A comment that trips the filter gets a warning and can be posted anyway, edits included. A blocked user's comments collapse into "Comment from a user you've blocked" (Show / Unblock, name not shown). Settings gets a Blocked Users list.
@@ -1403,7 +1403,7 @@ Ordered plan outline (old step numbers are the original Phase 18's):
 - Scope items: 1 → 19 (snapshot tests, 384 export) and 20 (promotional images). 2 → 20 (the analytics revision is the last plan of Phase 20). 3 → 18 (contact details → 20). 4 → 18. 5 and 6 → 20. 7 → 18. 8 → 19.
 - Success criteria: 1 → 20 (its `MKSellsDigitalGoods` part → 18; tag wording replaced, owner decision). 2, 3 and 4 → 18 (criterion 4's contact part → 20; its support-contact fallback dropped, owner decision). 5 → 19. 6 → 19 (export, selection, 384) and 20 (promotional images). 7, 8, 9 and 10 → 20.
 
-*Note (2026-11-06, owner decision):* the parts of this map that send the 384 export, its tooling, the final gallery selection, the 384 regeneration and the six-per-period Toplists fixtures to Phase 19 no longer apply: they were dropped, not moved. Phase 19 is now the screenshot check plus a daily live-parsing check (owner decision).
+*Note (2026-11-06, owner decision; lead decision):* the parts of this map that send the 384 export, its tooling, the final gallery selection, the 384 regeneration and the six-per-period Toplists fixtures to Phase 19 no longer apply: they were dropped, not moved. Phase 19 is now the screenshot check plus a daily live-parsing check (owner decision).
 
 Plans:
 
@@ -1425,7 +1425,7 @@ Plans:
 - [x] 18-11-PLAN.md — comment moderation UI, report sheet with the app's sign-in
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [x] 18-12-PLAN.md — README Analytics sections, the phase gate, the owner's live report-page check *(gate passed on `c46b381f0`; Task 3's live report-page check verified by an agent per the owner's rule, 2026-11-05)*
+- [x] 18-12-PLAN.md — README Analytics sections, the phase gate, the owner's live report-page check *(gate passed on `c46b381f0`; Task 3's live report-page check verified by an agent per owner rule, 2026-11-05)*
 
 **Cross-cutting constraints:**
 - Every UI task here follows the committed `18-UI-SPEC.md` (the final spec, with the C-3 title rule) as the design contract; layout calls are the designer's and are not changed in execution (D-17, D-17a).
@@ -1545,14 +1545,14 @@ Cross-cutting constraints:
 ### Phase 20: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
 
 **Goal**: Make 3.0 distributable on the GitHub/AltStore Classic channel and on AltStore PAL: the marketplace build (same features as the GitHub IPA), the PAL source and listing with store screenshots decorated by the designer, the notarization pipeline through the collaborator's App Store Connect account, the website dependencies (the privacy policy and the PAL source URL; the support URL is the GitHub repository page), the fixed release mechanics and the two real-device checks. The last plan revises analytics for every 3.0 change, including the install source; the closing gate repeats the Release isolation scan on that final build. Tag creation and release order are not planned (owner decision).
-**Depends on**: Phase 19, relaxed by owner decision: only store screenshots from the approved reference set and the release's reliance on the screenshot check wait for it (product lead; CONTEXT D-13, D-14). Phases 18 and 18.1 are complete.
+**Depends on**: Phase 19, relaxed by an owner decision: only store screenshots from the approved reference set and the release's reliance on the screenshot check wait for it (product lead decision; CONTEXT D-13, D-14). Phases 18 and 18.1 are complete.
 **Requirements**: DIST-18-01 (marketplace build flavor), DIST-18-02, DIST-18-03, DEV-18-01, REL-18-01, MKT-18-01 (promotional images and store screenshots), UGC-18-01 (its published contact link is dropped, owner decision), ANALYTICS-02 (last plan); moved from Phase 17: CAP-17-05.
 
-**Scope and owner decisions** (context: [20-CONTEXT.md](phases/20-3-0-distribution-marketplace-build-notarization-listing-rele/20-CONTEXT.md); discussed 2026-11-09, decisions D-01 to D-22; OQ-1, the marketplace build's primary icon, resolved by D-22 (the product lead: the current icon is kept); items 3 and 5 are amended there by D-04, D-17 and D-19):
+**Scope and owner decisions** (context: [20-CONTEXT.md](phases/20-3-0-distribution-marketplace-build-notarization-listing-rele/20-CONTEXT.md); discussed 2026-11-09, decisions D-01 to D-22; OQ-1, the marketplace build's primary icon, resolved by D-22 (product lead decision: the current icon is kept); items 3 and 5 are amended there by D-04, D-17 and D-19):
 
 1. Marketplace build (owner decision): same features as the GitHub IPA, listed on AltStore PAL only; something is hidden only if Apple objects. Its own bundle ID comes through the existing `BUNDLE_ID_SUFFIX` setting, for the app and the share extension.
 2. Apple-service actions (App IDs, the app record, certificates, API keys, marketplace registration, trader status) happen in the collaborator's App Store Connect account, by the collaborator or with the owner's explicit OK at that time; agents never create them on their own.
-3. Store screenshots (owner decision; the owner's answers): the website screenshots plus extra decorations by the designer, who starts when this phase starts. The AltStore listing uses only non-adult pictures (guideline 2.3.8). This covers the AltStore promotional images moved from Phase 17 (17-22). No "Apple-approved" wording anywhere.
+3. Store screenshots (owner decision): the website screenshots plus extra decorations by the designer, who starts when this phase starts. The AltStore listing uses only non-adult pictures (guideline 2.3.8). This covers the AltStore promotional images moved from Phase 17 (17-22). No "Apple-approved" wording anywhere.
 4. Website dependencies (the web developer): the privacy policy URL and the PAL source's public URL, and a support URL, needed before the AltStore build goes to Apple (the release manager). The website privacy page is rewritten for the three analytics levels when 3.0 ships, not before.
    *Amended 2026-11-11 (owner decision; product lead decision):* The website gets no GitHub Issues link (owner decision; product lead decision): its existing GitHub link is enough, and installation questions are not answered. The published contact link is out of the 3.0 plan. The App Store Connect Support URL is the GitHub repository page, https://github.com/EhPanda-Team/EhPanda, whose Issues tab is the contact route; no website change is needed for it. Basis: Apple's guideline 1.5 (Developer Information: the app and its Support URL include an easy way to contact you) is one of the Notarization Review Guidelines; guideline 1.2 (UGC, published contact information) is not (checked 2026-11-11 at https://developer.apple.com/app-store/review/guidelines/).
 5. Release mechanics (REL-18-01): build number above 158; `AltStore.json` keeps its version history and shows non-explicit screenshots; the AltStore download URL resolves to the release's actual asset. Owner decision, "Tagging is not your business": no tag-style decision, no plan to remove or rename the `3.0.0` tag, no tag creation and no release order in the plans.
@@ -1572,7 +1572,7 @@ Cross-cutting constraints:
   8. As the last plan, analytics record every 3.0 flow under the consent levels, within ANALYTICS-01's rules: the install signal carries the distribution channel at every level, Minimal sends nothing else, and nothing is sent before a level is chosen. *(Wording revised at 20-12, OQ-E: there is no level called None since Phase 18.)*
   9. The final 3.0 Release build, including the analytics revision, passes the Release isolation scan with 0 findings.
 
-**Plans**: 14 plans in 8 waves (the waves follow the fixed order below, with two exceptions: 20-07, 20-09 and 20-12 start in wave 1 (CONTEXT D-23, the product lead answering OQ-G), and 20-08, the PAL submission, comes last, after the Classic release (CONTEXT D-26, owner decision)).
+**Plans**: 14 plans in 8 waves (the waves follow the fixed order below, with two exceptions: 20-07, 20-09 and 20-12 start in wave 1 (CONTEXT D-23, product lead decision answering OQ-G), and 20-08, the PAL submission, comes last, after the Classic release (CONTEXT D-26, owner decision)).
 
 Ordered plan outline (CONTEXT D-14; product lead decision; old step numbers are the original Phase 18's):
 
@@ -1610,8 +1610,8 @@ Plans:
 
 **Wave 5** *(blocked on 20-03, 20-05, 20-09 and Phase 19)* — (f)
 
-- [x] 20-10-PLAN.md — store screenshots from Phase 19's approved references *(checkpoints: owner's screens, decoration and wording; owner approval, push and upload)* — *closed 2026-11-10 by the product lead (owner decision) with the owner's seven decorated iPhone screenshots (owner decision; assets `41f9a13`), now in the PAL template; no longer depends on Phase 19. The App Store Connect upload, the PAL copy approval and any iPad set move to 20-08 (`20-10-SUMMARY.md`).*
-- [x] 20-11-PLAN.md — the release and the PAL submission require the screenshot check's verdict *(checkpoint: OQ-F, answered by owner decision: main-first; `main` merged 2026-11-11; the live reads exit 1 because Phase 19's gate pass is deferred, `20-11-GATE.md`)*
+- [x] 20-10-PLAN.md — store screenshots from Phase 19's approved references *(checkpoints: owner's screens, decoration and wording; owner approval, push and upload)* — *closed 2026-11-10 by a product lead decision (owner decision) with the owner's seven decorated iPhone screenshots (owner decision; assets `41f9a13`), now in the PAL template; no longer depends on Phase 19. The App Store Connect upload, the PAL copy approval and any iPad set move to 20-08 (`20-10-SUMMARY.md`).*
+- [x] 20-11-PLAN.md — the release and the PAL submission require the screenshot check's verdict *(checkpoint: OQ-F, answered by an owner decision: main-first; `main` merged 2026-11-11; the live reads exit 1 because Phase 19's gate pass is deferred, `20-11-GATE.md`)*
 
 **Wave 6** *(blocked on Wave 5 and 20-12)* — (g)
 

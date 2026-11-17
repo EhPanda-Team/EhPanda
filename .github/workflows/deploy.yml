@@ -1,7 +1,7 @@
 name: Deploy
 # Started by hand on main only, after the release pull request is merged (owner decision). Merging or
-# pushing to main never releases. The title and notes come from ReleaseNotes/<version>.md (owner decision),
-# so nothing is typed in or read from a pull request.
+# pushing to main never releases. The title and notes come from ReleaseNotes/<version>.md (owner
+# decision), so nothing is typed in or read from a pull request.
 on:
   workflow_dispatch:
 env:

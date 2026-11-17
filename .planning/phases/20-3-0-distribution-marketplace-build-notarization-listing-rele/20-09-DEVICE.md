@@ -8,7 +8,7 @@ which includes the driver's own time. The 30-second ceiling was never close.
 ### Consent and setup
 
 - Consent: owner decision, answering a card: "I will connect the iPad but you run the verification". The owner
-  only connected the iPad. The agent did the build, the install and all ten launches. The owner then named the
+  only connected the iPad. The agent did the build, the install and all ten launches. Owner decision then named the
   device and allowed control of it through the Device MCP app. The owner tapped nothing.
 - Device: the owner's iPad mini (6th generation, iPad14,1), iPadOS 27.2 (24B119), Developer Mode on, connected over
   the local network. Portrait, 744 x 1133 points. Phase 16's stall was seen on iPadOS 27 beta simulators of an

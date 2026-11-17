@@ -45,7 +45,7 @@ key-files:
 key-decisions:
   - "Widow guard (lead decision): at render time, in languages that separate words with spaces, the title's last two words are joined with a no-break space when the pair, measured in bold `.title1` at the current Dynamic Type size, fits the title's width (read with `onGeometryChange`). Otherwise the title is left as is. Catalog strings, visible words and the VoiceOver label are unchanged; there is no `\\n`, scaling, line limit or fixed width"
   - "Accepted exception (owner decision): on the iPhone at AX5 the en analytics title ends on \"shares\" and the de age-wall title on \"Erwachsene\". In both, the last two words are wider than the screen, so no layout can join them"
-  - "D-17b (owner decision, designer decision): Continue stays pinned in the bottom bar at every text size. At accessibility sizes the age-wall footnote leaves the bar and becomes the last scroll item, 16pt under the checkbox card. The last scroll item ends 24pt above the bar"
+  - "D-17b (owner decision, designer): Continue stays pinned in the bottom bar at every text size. At accessibility sizes the age-wall footnote leaves the bar and becomes the last scroll item, 16pt under the checkbox card. The last scroll item ends 24pt above the bar"
   - "The Privacy Policy link uses `.tint(.primary)`: UI-SPEC C-3 draws it in the primary colour, not the accent"
   - "`RootView` keeps 18-01's IN-03 `#if DEBUG` import of AppComponents. The gate views import AppComponents themselves, so RootView needs nothing new in Release"
 
@@ -116,7 +116,8 @@ the owner accepted.**
   - The cards are Minimal, Basic and Full, with none selected. Basic alone shows Recommended.
   - Continue stays dimmed until a level is picked.
 - **Transitions:** the step slides, or crossfades under Reduce Motion. VoiceOver focus moves to each title.
-- **Titles:** `FirstLaunchTitle` (bold `.title`, centred, wrapping freely) carries `TitleWidowGuard` (lead decision).
+- **Titles:** `FirstLaunchTitle` (bold `.title`, centred, wrapping freely) carries `TitleWidowGuard` (lead
+ decision).
 - **D-17b:** `FirstLaunchPage` pins Continue in the `.safeAreaBar` at every size.
 
 ## Task Commits
@@ -222,7 +223,7 @@ phone it runs past the first screen.
 | 48 | pad | zh-Hant | AX5 | analytics | 要分享的內容 | 4 | pass |
 
 Result: 46 pass and 2 accepted (rows 4 and 7). On the phone at default size:
-- The en intro is three lines, as the designer expects.
+- The en intro is three lines, as designer expects.
 - The de intro is four lines, which the plan allows.
 - The Privacy Policy link shows above the cards without scrolling in every locale.
 
@@ -241,7 +242,7 @@ shots differed only in the link colour, which `49a51afb8` fixed after that run.
    moved from `AnalyticsChoiceView` into a shared `FirstLaunchLanguage.code`.
 2. **Two phone-AX5 rows accepted rather than passing (owner decision).** See rows 4 and 7.
 3. **D-17b came in during execution.** The plan built 18-UI-SPEC's earlier rule, where the bar is removed at AX sizes
-   and Continue joins the scroll content. The owner and the designer changed it:
+   and Continue joins the scroll content. Owner decision and designer changed it:
    - The spec, `18-CONTEXT.md` (D-17b) and mockups 16 to 18 were committed as `146466ebc` at the lead's direction.
      These files are outside `files_modified`.
    - `11bc3b1c3` implements the change.

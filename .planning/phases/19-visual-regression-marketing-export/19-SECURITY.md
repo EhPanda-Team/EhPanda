@@ -53,7 +53,7 @@ updated. No code was changed and no check was re-run; the audit evidence above i
 | test bundle → Release product | capture and snapshot code must not ship | binary, resources |
 | results files → gate verdict | missing or malformed file must never read as a pass | `results.jsonl`, `shard.json` |
 | proof commits → phase branch | fault switches and the token change must not land | commits |
-| owner's sign-in → GitHub | pushes, repo creation, install | owner consent (message ids) |
+| owner's sign-in → GitHub | pushes, repo creation, install | owner consent |
 
 ---
 
@@ -69,7 +69,7 @@ updated. No code was changed and no check was re-run; the audit evidence above i
 | T-19-05 | Information disclosure | probe output and logs | high | mitigate | `runner-probe.yml:50-61` full log kept on the runner, only counts and `: error:` lines without URLs printed; `:69-76` uploads `probe.json` only (no `.xcresult`); `ProbeReportTests.swift:34` title-like body test; `PageObservation.swift:4-8` records status and `cf-mitigated` only | closed |
 | T-19-06 | Elevation of privilege | network guard removed elsewhere | high | mitigate | `Scripts/live-check/test_network_guard.py` (both directions; 6 tests OK); `Package.swift:225-226` | closed |
 | T-19-07 | Denial of service (site) | probe traffic | low | mitigate | `RunnerProbeTests.swift:21,23` two 5 s sleeps between three GETs; one run on a `ci/runner-probe` push | closed |
-| T-19-08 | Repudiation | probe push without consent | medium | mitigate | 19-03-SUMMARY: the owner authorised the push and deletion | closed |
+| T-19-08 | Repudiation | probe push without consent | medium | mitigate | 19-03-SUMMARY: owner decision authorised the push and deletion | closed |
 | T-19-09 | Denial of service (cost) | billed runner | medium | mitigate | 19-04-SUMMARY R-1: `billable: {}` in every run, runner group GitHub Actions, label `xcode-27` | closed |
 | T-19-10 | Repudiation | measure push without consent | medium | mitigate | 19-04-SUMMARY: owner decision | closed |
 | T-19-11 | Information disclosure | real content in a picture (19-05) | high | mitigate | factories use `PublicVisualFixtures` / `FixtureArtwork` only (`Sources/VisualSnapshotSupport/PublicVisualFixtures.swift`, `Tests/VisualSnapshotTests/FixtureArtwork.swift`); `.invalid` and synthetic URLs in `ScenarioCatalog+*.swift`. The second layer (agent pre-check, 19-13) is tracked under T-19-26 | closed |
@@ -112,9 +112,9 @@ before any baseline publication.
 
 | Threat | Severity | File / evidence | Close by |
 |--------|----------|-----------------|----------|
-| T-19-24 | high | 19-VALIDATION.md rows 19-12-01..03; no `Scripts/visual/snapshot_publish.py` | Execute 19-12 (publisher never pushes by itself; owner checkpoint with message id before repository creation) |
+| T-19-24 | high | 19-VALIDATION.md rows 19-12-01..03; no `Scripts/visual/snapshot_publish.py` | Execute 19-12 (publisher never pushes by itself; owner checkpoint before repository creation) |
 | T-19-26 | high | 19-VALIDATION.md row 19-13-01; no `test_snapshot_precheck.py` | Execute 19-13 Task 1 (machine check plus agent view of every picture) before any push |
-| T-19-27 | high | 19-VALIDATION.md rows 19-13-02..03 | Execute 19-13 Task 2; record the owner's exact approval message id; a partial answer is not approval |
+| T-19-27 | high | 19-VALIDATION.md rows 19-13-02..03 | Execute 19-13 Task 2; record the owner's exact approval; a partial answer is not approval |
 | T-19-25 | medium | 19-VALIDATION.md rows 19-12-01..03, 19-13-01 | Execute 19-12/19-13; grep the new repository README for names and paths before pushing |
 
 These four share one cause, the owner's deferral. They stay on the books until the deferred plans
@@ -152,17 +152,17 @@ pictures and logs are synthetic; deploy gating is `needs: snapshot-gate` with th
 
 | Risk ID | Threat Ref | Rationale | Accepted By | Date |
 |---------|------------|-----------|-------------|------|
-| AR-19-01 | T-19-SC | No new dependency; SnapshotTesting stays at exact 1.19.6 (`Package.swift:36`) | plan 19-01 (planning decision; no owner message id recorded) | 2026-11-11 (audit) |
-| AR-19-02 | T-19-21 | The gate may hold all 5 macOS slots for about 9 hours; documented in `Scripts/visual/README.md:107-112`; superseded PR runs are cancelled | plan 19-10 (planning decision; no owner message id recorded) | 2026-11-11 (audit) |
+| AR-19-01 | T-19-SC | No new dependency; SnapshotTesting stays at exact 1.19.6 (`Package.swift:36`) | plan 19-01 (planning decision; no owner decision recorded) | 2026-11-11 (audit) |
+| AR-19-02 | T-19-21 | The gate may hold all 5 macOS slots for about 9 hours; documented in `Scripts/visual/README.md:107-112`; superseded PR runs are cancelled | plan 19-10 (planning decision; no owner decision recorded) | 2026-11-11 (audit) |
 
 ### Accepted-deferred (conditional; not closed)
 
 | Risk ID | Threat Ref | Rationale and condition | Accepted By | Date |
 |---------|------------|-------------------------|-------------|------|
-| AR-19-03 | T-19-24 | Public repository creation needs the publisher script and the owner's go-ahead, both in deferred 19-12. Carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Nothing can be published meanwhile | owner decision | 2026-11-11 |
-| AR-19-04 | T-19-25 | The snapshot repository README and the pre-check before any push do not exist yet. Same condition (owner decision) | owner decision | 2026-11-11 |
-| AR-19-05 | T-19-26 | The machine real-content check and the agent view of every picture are 19-13 Task 1. Same condition (owner decision). Primary control (synthetic fixtures only) is verified under T-19-11/13/14/16 | owner decision | 2026-11-11 |
-| AR-19-06 | T-19-27 | The decision checkpoint recording the owner's exact approval message is 19-13 Task 2. Same condition (owner decision). No approval has been given or inferred | owner decision | 2026-11-11 |
+| AR-19-03 | T-19-24 | Public repository creation needs the publisher script and the owner's go-ahead, both in deferred 19-12. Carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Nothing can be published meanwhile | owner | 2026-11-11 |
+| AR-19-04 | T-19-25 | The snapshot repository README and the pre-check before any push do not exist yet. Same condition (owner decision) | owner | 2026-11-11 |
+| AR-19-05 | T-19-26 | The machine real-content check and the agent view of every picture are 19-13 Task 1. Same condition (owner decision). Primary control (synthetic fixtures only) is verified under T-19-11/13/14/16 | owner | 2026-11-11 |
+| AR-19-06 | T-19-27 | The decision checkpoint recording the owner's exact approval message is 19-13 Task 2. Same condition (owner decision). No approval has been given or inferred | owner | 2026-11-11 |
 
 ---
 

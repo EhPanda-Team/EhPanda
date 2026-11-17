@@ -285,7 +285,7 @@ local script) before it ever reaches `main`.
 
 ## 10. Open questions
 
-- **OQ-6 (owner, pending card decision):** the probe's go-ahead. Plan 19-03 waits for it at its checkpoint.
+- **OQ-6 (owner, pending):** the probe's go-ahead. Plan 19-03 waits for it at its checkpoint.
 - **OQ-3 (owner, only if the probe shows a block):** where the daily check runs instead; asked at 19-15's runner
   checkpoint with the recommendation from CONTEXT (the owner's Mac on a timer).
 - **OQ-4 (owner, low):** review format; the planning default is the short packet, changeable at 19-13's checkpoint.

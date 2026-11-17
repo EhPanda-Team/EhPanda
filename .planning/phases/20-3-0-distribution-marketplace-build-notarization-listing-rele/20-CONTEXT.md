@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-11-09 (discussion refresh; owner decisions first recorded 2026-11-05 during the Phase 18 discussion)
 **Status:** Discussion done. No owner question is open: OQ-1 (the marketplace build's primary icon) was resolved
-on 2026-11-09 by product lead (D-22). Research questions OQ-C, OQ-D and OQ-G were answered by product lead
+on 2026-11-09 by a product lead decision (D-22). Research questions OQ-C, OQ-D and OQ-G were answered by product lead
 decision (D-23 to D-25). Owner decision set the channel order (D-26): GitHub and AltStore Classic first, then the
 AltStore PAL submission.
 **Branch:** `feature/gsd-phase-20`, from `3ca34f2be` (the `feature/gsd-phase-19` tip), in parallel with Phase 19
@@ -74,15 +74,14 @@ does not redo them.
   question). A published contact link, GitHub Issues on the website, is needed before the AltStore build
   goes to Apple. The website owner is the web developer. The privacy policy and support URLs are website work too (prep L7).
   *Amended 2026-11-11 (owner decision; product lead decision):* The website gets no GitHub Issues link: its existing GitHub link is
-  enough, and installation questions are not answered (owner decision). The published contact link
+  enough, and installation questions are not answered (owner decision; product lead decision). The published contact link
   is out of the 3.0 plan. The App Store Connect Support URL is the GitHub repository page,
   https://github.com/EhPanda-Team/EhPanda; its Issues tab is the contact route, and no website change is needed for it.
   Guideline 1.5 (Developer Information: "Make sure your app and its Support URL include an easy way to contact you") is
   one of the Notarization Review Guidelines; guideline 1.2 (UGC, "published contact information") is not (checked
   2026-11-11 at https://developer.apple.com/app-store/review/guidelines/). The earlier support URL, the website home page
   (owner decision), is replaced.
-- **D-06:** **The analytics revision is the last plan before the closing scan** (ANALYTICS-02; owner decision).
-  It adds the signals for every 3.0 flow under the consent levels, within ANALYTICS-01's rules.
+- **D-06:** **The analytics revision is the last plan before the closing scan** (ANALYTICS-02; owner decision). It adds the signals for every 3.0 flow under the consent levels, within ANALYTICS-01's rules.
   *Amended 2026-11-09:* the install-source part is done. Owner decision replaced the install source with the
   distribution channel. The install signal, sent once at every level (Minimal, Basic and Full), carries
   `App.distributionChannel` (`a4d3680c8`). `altstorePAL` is already on the closed list. So the revision no longer
@@ -91,7 +90,7 @@ does not redo them.
   level descriptions true (`18-COPY-MINIMAL.md` Revision 7).
 - **D-07:** **Apple-service actions** (App IDs, the app record, certificates, API keys, marketplace registration,
   trader status) happen in the collaborator's App Store Connect account. The collaborator does them, or the owner OKs
-  them explicitly at the time. Agents never create them on their own (prep L6). The product lead restates this
+  them explicitly at the time. Agents never create them on their own (prep L6). Product lead decision restates this
   for Phase 20: anything that touches Apple accounts waits for the owner's OK at that time.
 - **D-08:** The real-device checks on owner hardware (prep L43): the iPad Gallery Detail stall on a Release build, and
   continued background downloads on an iPhone.
@@ -149,7 +148,7 @@ does not redo them.
 - **D-13:** **Phase 20 runs now, without waiting for Phase 19** (owner decision, 2026-11-09). It runs on its own
   branch, `feature/gsd-phase-20`, created from `3ca34f2be`. Phase 19 work continues on `feature/gsd-phase-19` in the
   main checkout and is not touched from here.
-- **D-14:** **"Depends on Phase 19" is relaxed by owner decision** (the product lead). Only two parts
+- **D-14:** **"Depends on Phase 19" is relaxed by an owner decision** (the product lead). Only two parts
   truly need Phase 19 finished:
   1. the store screenshots built from Phase 19's approved reference set;
   2. a release that relies on Phase 19's screenshot check.
@@ -164,12 +163,13 @@ does not redo them.
   longer read. *Landed:* `029aa00d3`, `0ca03cb2f`, `80d6431e7`, `6a69c20c8`.
 - **D-16:** **The sources' metadata matches the website** (owner decision). The subtitle and description are the
   website copy from the web developer's, in six languages, with English in the plain fields (`023fb27b2`, `ae8410d9f`).
-  The website link is https://ehpanda.app (`63b64fc5e`). The tint color is `#557F72` (designer, owner decision;
-  `be379478a`, `95cf1987c`, `b679dc731`). The PAL source reuses all of this (developer defaults).
+  The website link is https://ehpanda.app (`63b64fc5e`). The tint color is `#557F72` (designer, owner
+ decision; `be379478a`, `95cf1987c`, `b679dc731`). The PAL source reuses all of this (developer defaults).
 - **D-17:** **Classic and SideStore screenshots** (owner decision).
   - **Content.** Non-explicit, English, iPhone (owner decision), and decorated, not plain (owner decision). An
     outside designer, dispatched by the owner, made the decorated set (owner decision). The light originals came
-    first (owner decision); the owner asked for the dark originals, and the delivered set is dark (owner decision).
+    first (owner decision); owner decision asked for the dark originals, and the delivered set is dark (owner
+ decision).
   - **Format.** Seven 1260 x 2736 PNGs: home, detail, reading, comments, downloads, filters, more. `AltStore.json`
     and the SideStore and beta templates list them in order, as `{imageURL, width, height}`, by their raw URLs in
     `EhPanda-Team/ehpanda-assets` (`2611e86bd`). `check_source` checks them (`a0331632e`). The repository name is
@@ -235,22 +235,22 @@ does not redo them.
   - **Recorded at the test.** The test records which key type and role made each call, and whether creating the
     version, attaching the build and submitting worked with an App Manager key alone.
 
-- **D-22:** **The marketplace build keeps the current primary icon** (product lead, 2026-11-09; OQ-1
+- **D-22:** **The marketplace build keeps the current primary icon** (product lead decision, 2026-11-09; OQ-1
   option A). The panda holding a rose (`App/EhPanda.icon`, and `docs/altstore/appicon-512.png` for the listing) is
   judged to meet guideline 2.3.8's 4+ rule, so every build and every listing uses it, and the marketplace flavor
   does not set `ASSETCATALOG_COMPILER_APPICON_NAME`. No icon task is planned. It changes only if Apple's review
   objects: if the notarization review rejects the icon under 2.3.8, step (c) pauses and the owner asks the designer
   The designer for an all-ages variant; the flavor then points at it and the build is submitted again.
-- **D-23:** **The website check, the device checks and the analytics proposal may start now** (product lead decision,
-  2026-11-09; OQ-G answered yes). 20-07 (step (d)), 20-09 (step (e)) and 20-12 (step (g), the vocabulary
+- **D-23:** **The website check, the device checks and the analytics proposal may start now** (product lead
+ decision, 2026-11-09; OQ-G answered yes). 20-07 (step (d)), 20-09 (step (e)) and 20-12 (step (g), the vocabulary
   proposal) run in wave 1, in parallel with the build steps, instead of waiting for 20-08 and the steps before it;
   none of them needs code from an earlier step. Everything that depends on them keeps its place: 20-08 still waits
   for 20-07 (the privacy pages and the support URL are live before the first submission, D-05 amended), 20-10, 20-11 and 20-14 for 20-09, and
   20-13 for 20-12's sign-off. 20-09 checks the branch head as it is when it runs; the final build is still checked
   by the closing scan (D-09).
-- **D-24:** **The PAL source's `developerName` is "EhPanda Team"**, the same as the Classic source (product lead decision,
-  2026-11-09; OQ-C).
-- **D-25:** **The PAL listing gets its own subtitle and description** (product lead, 2026-11-09; OQ-D). The
+- **D-24:** **The PAL source's `developerName` is "EhPanda Team"**, the same as the Classic source (product lead
+ decision, 2026-11-09; OQ-C).
+- **D-25:** **The PAL listing gets its own subtitle and description** (product lead decision, 2026-11-09; OQ-D). The
   copywriter writes them from the website's neutral line, for guideline 2.3.8 (the listing suits all audiences).
   The owner approves them at the listing step (step (f), 20-10). The "adult comics" caption on the first decorated
   screenshot is checked in that same approval (D-04).
@@ -264,7 +264,7 @@ does not redo them.
     upload carries the Classic release's version and build number, which App Store Connect has not seen.
   - **Website (D-05, 20-07 Task 2):** the site goes live with the Classic release, before the PAL build goes to
     Apple, so the privacy pages are live in time. 20-07's live check runs when the site goes live. *Amended 2026-11-11 (owner
-    owner decision):* there is no contact link to be live (D-05).
+    decision):* there is no contact link to be live (D-05).
   - **D-17 holds by order:** the GitHub release for the version exists before the PAL job uploads to it. The job
     still fails cleanly if it does not.
   - **D-22:** an icon rejection now pauses only the PAL submission. The Classic 3.0 release is already out.
@@ -293,7 +293,7 @@ does not redo them.
 
 ### Plan order (D-14; product lead decision)
 
-*Amended 2026-11-09 (D-23):* (d), (e) and the vocabulary proposal of (g) may start now, in
+*Amended 2026-11-09 (D-23, product lead decision):* (d), (e) and the vocabulary proposal of (g) may start now, in
 parallel with (a) to (c); the order below still holds for everything else. *Amended again (D-26, owner decision):*
 (c)'s first submission (20-08) comes last, after (h) and the Classic release.
 
@@ -321,7 +321,7 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
 - **(d) Website dependencies check** (the web developer):
   - the privacy policy URL (each language's own page, `/<language>/privacy/`; owner decision);
   - the support URL: the GitHub repository page, https://github.com/EhPanda-Team/EhPanda (D-05 amended, owner decision);
-  - ~~the published contact link (GitHub Issues), live before the build goes to Apple (D-05)~~ dropped, the owner's decision
+  - ~~the published contact link (GitHub Issues), live before the build goes to Apple (D-05)~~ dropped, owner decision
     (*amended 2026-11-11*);
   - the PAL source's public URL.
   The privacy page rewrite stays at 3.0 ship (D-10).

@@ -67,7 +67,7 @@ evidence: "Agent-run. All 192 coordinates map to the 118 files in ehpanda-websit
 expected: You agree that Phase 17 closes with: the screenshot capture tooling, the approved 192-image website set, the size-class layout that already landed together with the five device-specific behaviors you chose to keep, and a clean check that the Release app ships no capture or test code. You agree that these move to Phase 18 and are not done here: the visual-regression snapshots and baselines, the CI snapshot check, the preview tooling, the 384-image marketing export and final gallery choice, the AltStore promotional images, the reader page-tracking rework with its UI tests, and the two deferred code-review clean-ups. You accept the known limits: the reader page-sync stress test ran 5 times per device instead of 20; it does not cover right-to-left reading or iPad two-page spreads; the slider seeks live during a drag; and a rotation or a two-page spread can cause one quick page correction.
 result: pass
 source: owner
-evidence: "Owner accepted the reduced Phase 17 with the moved work and known limits (owner decision)."
+evidence: "Owner accepted the reduced Phase 17 with the moved work and known limits (scope listed)."
 
 ### 10. Genuine app-hosted capture preserves native viewport pixels and captures all finite content on 32 coordinates.
 expected: Genuine app-hosted capture preserves native viewport pixels and captures all finite content on 32 coordinates.

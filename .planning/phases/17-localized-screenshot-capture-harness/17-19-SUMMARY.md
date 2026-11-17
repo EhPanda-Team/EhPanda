@@ -22,7 +22,7 @@ key-files:
   modified:
     - .planning/phases/17-localized-screenshot-capture-harness/17-LAYOUT-AUDIT.md
 key-decisions:
-  - "Owner, 2026-11-03 (owner decision): keep all five remaining device-idiom places (reader lower Close, Library sidebar, Home title, device name in error details, Duo/iPad capability). Nothing goes to a separate change plan."
+  - "Owner, 2026-11-03: keep all five remaining device-idiom places (reader lower Close, Library sidebar, Home title, device name in error details, Duo/iPad capability). Nothing goes to a separate change plan."
   - "The optional Home-title cleanup (dropping the redundant `.pad` term) is not taken."
 patterns-established: []
 requirements-completed: [CAP-17-06, CAP-17-07]

@@ -12,7 +12,7 @@ public import Sharing
 /// each scope one in, so a comment behaves the same in the comments list and in the Detail strip; the views only send
 /// these actions and read this state.
 ///
-/// Five actions send an analytics signal, the ones signed off in `20-12-VOCABULARY.md` (product lead): the
+/// Five actions send an analytics signal, the ones signed off in `20-12-VOCABULARY.md` (product lead decision): the
 /// answer to the posting warning, a confirmed block, an unblock, and showing a collapsed comment. Each carries a closed
 /// value (the choice, or the surface) and nothing else, so no author name, member ID or comment text leaves the device
 /// this way. Reporting is the Report form's signal, not this reducer's.

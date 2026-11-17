@@ -210,7 +210,7 @@ python3 Scripts/visual/snapshot_report.py --aggregate OUT/aggregate.json --pictu
    before approval, never waved through.
 3. **Owner approval.** The owner reviews and approves the whole set once, against the final UI, in the format he
    chooses (the planning default is the short packet beside the full report). Silence, a partial answer or the
-   approval of a sample is not approval. The approval is recorded with its message number, the run ID and the
+   approval of a sample is not approval. The approval is recorded with the run ID and the
    fingerprints' digest.
 4. **Push and pin.** After a separate go-ahead for the push series, the approved set is pushed to the snapshot
    repository and pinned by `fingerprints.json` and `manifest.json`. A compare run on the hosted runner must then

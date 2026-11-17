@@ -27,10 +27,10 @@ before planning.
 | L1 | Phase 18 is the last 3.0 phase. Snapshot tests (17-08 to 17-13, 17-14 T1/T3, 17-15, 17-20), the 384 export (17-07, 17-21) and the AltStore promotional images (17-22) move here. They are not deferred past 3.0. | Owner decision; ROADMAP scope 1 |
 | L2 | Phase 18 takes all the work needed for AltStore PAL and other potential marketplaces. | Owner decision; ROADMAP scope 2 |
 | L3 | Analytics also tracks the marketplace or install source. The analytics revision is the **last** plan. | Owner decision; ANALYTICS-02; Step 12 |
-| L4 | Comment report, block user, contact details and a posting filter ship to **all users in every build**, not just the marketplace build. | Owner decision, research; UGC-18-01 |
+| L4 | Comment report, block user, contact details and a posting filter ship to **all users in every build**, not just the marketplace build. | Owner decision; UGC-18-01 |
 | L5 | The age wall and analytics consent are standard in **every build**. | STATE Deferred Items (2026-11-02); AGE-18-01, CONSENT-18-01 |
 | L6 | Apple-service actions (App IDs, app record, certificates, API keys, marketplace registration, trader status) happen in the collaborator's App Store Connect account, by the collaborator or with the owner's explicit OK at the time. Agents never create them on their own. | ROADMAP scope 5; DIST-18-03 |
-| L7 | The privacy policy and support pages are website work owned by another team member. This phase records the URLs it needs and waits for them. The website's adult-mode declaration uses the age-wall wording. | ROADMAP scope 6; DIST-18-02; team spec |
+| L7 | The privacy policy and support pages are website work owned by another team member. This phase records the URLs it needs and waits for them. The website's adult-mode declaration uses the age-wall wording. | ROADMAP scope 6; DIST-18-02; team decision |
 | L8 | No "Apple-approved" wording anywhere. | DIST-18-02 |
 
 ### Age wall (AGE-18-01)
@@ -38,10 +38,10 @@ before planning.
 | # | Decision | Source |
 |---|---|---|
 | L9 | Shown on first launch, before any content is shown or any network request is made. | Owner decision; AGE-18-01 |
-| L10 | The user confirms that they are an adult **and** that they may legally view explicit content under every law that applies to them. Not just "18 or older". *Updated 2026-11-05 (owner decision):* the on-screen text is the owner-approved website sentence, unchanged, with **no list of examples**; the earlier examples (where they are, where they live, their citizenship) describe the intent only. | Owner decision; team spec |
+| L10 | The user confirms that they are an adult **and** that they may legally view explicit content under every law that applies to them. Not just "18 or older". *Updated 2026-11-05 (owner decision):* the on-screen text is the owner-approved website sentence, unchanged, with **no list of examples**; the earlier examples (where they are, where they live, their citizenship) describe the intent only. | Owner decision; team decision |
 | L11 | No skip. Answering no keeps the user on that screen. Nothing else in the app works until they confirm. | Same |
 | L12 | The answer is stored on the device. | Same |
-| L13 | Reference: the reference app's onboarding named in STATE.md Deferred Items, and the notarization rule on an honest age rating and declared age. | Team; STATE Deferred Items |
+| L13 | Reference: the reference app's onboarding named in STATE.md Deferred Items, and the notarization rule on an honest age rating and declared age. | Team decision; STATE Deferred Items |
 
 ### Analytics consent (CONSENT-18-01)
 
@@ -49,7 +49,7 @@ before planning.
 |---|---|---|
 | L14 | No analytics are collected until the user chooses. The SDK is **not started** before consent. | Owner decision; CONSENT-18-01; criterion 3 |
 | L15 | A first-launch screen offers a few levels of sharing. One of them is **none**. The choice can be changed in Settings. | Same |
-| L16 | This replaces Phase 14's "on by default, switch off in Settings" (ANALYTICS-01 D-01 reversal). Guideline 5.1.1 applies even to anonymous data. | CONSENT-18-01; team |
+| L16 | This replaces Phase 14's "on by default, switch off in Settings" (ANALYTICS-01 D-01 reversal). Guideline 5.1.1 applies even to anonymous data. | CONSENT-18-01; team decision |
 | L17 | ANALYTICS-01's rules stay: type-closed vocabulary, no bare `String`, buckets, never-send list, credential-less builds no-op, reducer-only emission. | ANALYTICS-02; 14-CONTEXT D-06 to D-14 |
 
 ### Comment moderation (UGC-18-01)
@@ -91,7 +91,7 @@ before planning.
 
 | # | Decision | Source |
 |---|---|---|
-| L38 | Replace the reader's separate copies of "the current page" with one source of truth for the page shown and the number displayed. One task, not more patches. | Owner decision, product lead; Step 4b |
+| L38 | Replace the reader's separate copies of "the current page" with one source of truth for the page shown and the number displayed. One task, not more patches. | Owner decision, product lead decision; Step 4b |
 | L39 | Add the missing UI tests: Reload All Images then a page turn; a reading-direction change during Auto-Play; an LTR/RTL switch (closes Phase 17 Nyquist gaps G1/G2). | Step 4b; 17-VALIDATION G1/G2; 17-VERIFICATION R5-1 |
 | L40 | IN-02 (`captureSystemOverlay` token in `verify-release.py` `FORBIDDEN_CONTENT` plus a `test_release.py` case) and IN-03 (RootView's `import AppComponents` into its `#if DEBUG` block) close before the final Release scan. | Owner decision; Step 7 |
 | L41 | The release gate repeats the Release isolation scan on the final 3.0 build. | REL-18-01; Step 7 |

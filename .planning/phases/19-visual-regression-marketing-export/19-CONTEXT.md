@@ -1,11 +1,11 @@
 # Phase 19: Visual Regression & Daily Live-Parsing Check - Context
 
-**Gathered:** 2026-11-07 (owner decisions from the Phase 18 discussion and other owner decisions;
+**Gathered:** 2026-11-07 (owner decisions from the Phase 18 discussion and an owner decision;
 the capture spike; the runner-IP desk check). Replaces the 2026-11-05 context and its 2026-11-06 scope-change notes,
 and absorbs the uncommitted 2026-11-06 discussion prep, which predated the scope change.
-**Amended:** 2026-11-07, three times the same day. First, one picture per screen and state on one setup (owner decision;
-lead decision). Then, superseding that, the matrix in D-04 (owner decision; product lead
-decision), which resolves OQ-1. Then the baseline store and parallel runs (owner decision),
+**Amended:** 2026-11-07, three times the same day. First, one picture per screen and state on one setup (owner
+ decision; lead decision; team decision). Then, superseding that, the matrix in D-04 (owner decision; product lead
+decision; team decision), which resolves OQ-1. Then the baseline store and parallel runs (owner decision),
 which resolve OQ-2 (D-13 to D-15). OQ-4 (review format) stays open at low priority. A fourth amendment the same
 day, at planning: 20 smaller shards with retries and error handling (owner decision, D-15), and planning notes on
 D-14 (push size), D-21 (GET only) and OQ-4 (the planning default).
@@ -14,7 +14,7 @@ low priority; OQ-3 only if the probe shows a block; OQ-5 later. None blocks the 
 directory name is unchanged.
 **Sources:** ROADMAP.md Phase 19 (scope items 1 to 9); REQUIREMENTS.md VIS-18-01, VIS-19-01; the owner decisions
 recorded during the Phase 18 discussion (owner decision); owner decision;
-lead; the snapshot spike (worktree
+lead decision; team decision; the snapshot spike (worktree
 the `snap-spike` worktree, branch `spike/snapshot-testing`, uncommitted).
 
 <domain>
@@ -36,7 +36,7 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
 
 **Not in this phase:**
 
-- **Dropped (owner decision):** all marketing pictures. No
+- **Dropped (owner decision; lead decision; restated by the product lead):** all marketing pictures. No
   regenerated iPhone marketing set, no iPad marketing set, no 384-coordinate export tooling or handoff validator
   (17-07), no final gallery selection and no 384 regeneration (17-21). MKT-18-01's Phase 19 part and CAP-17-04's
   moved 384 export go with them. The "six galleries per Toplists period" fixture rule existed only for those pictures
@@ -53,8 +53,8 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
 
 ### Phase organisation and order
 
-- **D-01:** This phase runs after all in-app work, so the baseline is approved once, against final UI (owner decision).
-  No baseline is recorded while any Phase 18 or 18.1 UI is still changing.
+- **D-01:** This phase runs after all in-app work, so the baseline is approved once, against final UI (owner
+ decision). No baseline is recorded while any Phase 18 or 18.1 UI is still changing.
 - **D-02:** The screenshot check goes first; the daily live-parsing check follows, except its runner-IP probe (D-25),
   which runs early because its answer may need an owner decision (owner decision; ROADMAP scope item 9).
 
@@ -66,10 +66,10 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
   confirmation); the posting warning; the blocked-comment row, collapsed and shown; Blocked Users, filled and empty.
   All six languages use the approved copy (18-COPY-FIRST-LAUNCH.md, 18-COPY-MINIMAL.md, 18-COPY-COMMENTS.md).
   Blocked comments in fixtures use member IDs (18-12, owner decision).
-- **D-04 (owner decision):** every scenario is captured across **six
+- **D-04 (owner decision; lead decision; team decision):** every scenario is captured across **six
   languages × iPhone and iPad × portrait and landscape × light and dark × three text sizes: the smallest (xSmall),
   the default (Large) and the largest accessibility size (AX5)**, which is 144 pictures per scenario. This supersedes
-  both Phase 17's axes (17-CONTEXT D-07, all 12 text sizes) and the one-setup reading of the owner's decision. ROADMAP
+  both Phase 17's axes (17-CONTEXT D-07, all 12 text sizes) and the one-setup reading of owner decision. ROADMAP
   success criterion 1 and VIS-18-01 were amended to match on 2026-11-07.
   Other sizes were offered (about 4,900, 23,900 and 78,300 pictures) and not chosen. Every coordinate ends as
   captured, failed, or not applicable with a written reason in the manifest.

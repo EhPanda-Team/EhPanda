@@ -78,5 +78,5 @@ The collapsed row never shows the blocked user's name, so the block also takes t
 
 ## Not covered here
 
-- Contact details: not added now (the release manager decision): reporting stays E-Hentai only; a published contact link (GitHub Issues on the website) belongs to the distribution phase.
+- Contact details: not added now (the release manager): reporting stays E-Hentai only; a published contact link (GitHub Issues on the website) belongs to the distribution phase.
 - VoiceOver labels for the comment menu: the visible labels above work as they are.

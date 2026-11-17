@@ -42,7 +42,7 @@ phase records.
 | Debug capture code to the Release build | Release must contain no capture or test code and ignore capture keys | Compiled code, payload files, linked libraries |
 | Simulator observations to tracked metadata | The rendering pin is tracked; device IDs and local paths stay in run-only output | Rendering characteristics, simulator UDIDs |
 | Generated results and landed source to the verification record | Records describe HEAD as read and tested, never intent | Commit IDs, result counts, owner decisions |
-| Verification evidence to owner decisions | Evidence never implies owner acceptance | Owner message IDs and dates |
+| Verification evidence to owner decisions | Evidence never implies owner acceptance | Owner decisions and their dates |
 
 ---
 
@@ -88,7 +88,7 @@ phase records.
 | 17-19 | T-17-19-R | Repudiation | Owner decisions | medium | mitigate | The keep decision is recorded verbatim with its date and message (owner decision, 2026-11-03). | closed |
 | 17-23 | T-17-23-T | Tampering | Verification record | high | mitigate | All 14 commits cited in 17-23-SUMMARY and 20 in 17-FINAL-VALIDATION.md are ancestors of HEAD. §9 states that no Debug negative control ran at `a9b6e1185`. The reader fixes `3325b3fb7..a9b6e1185` touch no DEBUG, capture or environment code (diff checked), and the scanner did not change. | closed |
 | 17-23 | T-17-23-I | Information disclosure | Logs/screenshots | medium | mitigate | Result bundles (`f23c-*`, `f23d-*`, `stress9-*`) stay local; simulator UDIDs are recorded as not recorded. | closed |
-| 17-23 | T-17-23-R | Repudiation | Owner decisions | medium | mitigate | Owner decisions carry message IDs and dates. Known limits (×5 page-sync stress) are recorded as owner-accepted, not as passes. | closed |
+| 17-23 | T-17-23-R | Repudiation | Owner decisions | medium | mitigate | Owner decisions carry their dates. Known limits (×5 page-sync stress) are recorded as owner-accepted, not as passes. | closed |
 
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on (high) count toward threats_open*
@@ -130,7 +130,7 @@ No security weight.
 
 | ID | Severity | Where | Finding | Status |
 |---|---|---|---|---|
-| F-17-FX-01 | low | Private fixture repository `ehpanda-fixture`, `data/objects/` (original acquisition archive) | 160 saved image-page responses keep their static-link (`/r/`) and `/fullimg/` path access tokens unzeroed. These tokens are in neither `fixtures/versions/` (0 nonzero of 680) nor `overrides/`. In the same archive, `apikey`, `showkey` and `keystamp` are all zeroed, and every page has `apiuid = -1`. So the tokens were issued to an anonymous visitor and are not account credentials. This contradicts the fixture repo's own `AGENTS.md` ("transient access values scrubbed") and the 17-03 `SECRETS` list. The tokens have been in `6d5c308` since 2026-11-01, and that commit is already on the private remote. | accepted: owner, 2026-11-05; see Accepted Risks Log |
+| F-17-FX-01 | low | Private fixture repository `ehpanda-fixture`, `data/objects/` (original acquisition archive) | 160 saved image-page responses keep their static-link (`/r/`) and `/fullimg/` path access tokens unzeroed. These tokens are in neither `fixtures/versions/` (0 nonzero of 680) nor `overrides/`. In the same archive, `apikey`, `showkey` and `keystamp` are all zeroed, and every page has `apiuid = -1`. So the tokens were issued to an anonymous visitor and are not account credentials. This contradicts the fixture repo's own `AGENTS.md` ("transient access values scrubbed") and the 17-03 `SECRETS` list. The tokens have been in `6d5c308` since 2026-11-01, and that commit is already on the private remote. | accepted — owner, 2026-11-05; see Accepted Risks Log |
 | F-17-DOC-01 | informational | `17-REVIEW-FIX.md:108` | A tracked phase record contained the absolute local checkout path, including the macOS user name. It was not a credential, LAN address or simulator ID. | fixed in `678e4c05d` (now the main checkout) |
 
 ---
@@ -160,7 +160,7 @@ No threat in the register needed acceptance. One unregistered finding is accepte
 
 | ID | Severity | Risk | Rationale | Accepted By | Date |
 |----|----------|------|-----------|-------------|------|
-| F-17-FX-01 | low | 160 original acquisition responses in the private fixture repo's `data/objects/` keep anonymous `/r/` and `/fullimg/` image access tokens | Issued to an anonymous visitor (`apiuid = -1`), not account credentials; each is tied to one public image the repo already holds; the copies the app reads (`fixtures/versions/`) are zeroed; the tokens are already in pushed history (`6d5c308`), so scrubbing now would not remove them without a history rewrite. | owner decision | 2026-11-05 |
+| F-17-FX-01 | low | 160 original acquisition responses in the private fixture repo's `data/objects/` keep anonymous `/r/` and `/fullimg/` image access tokens | Issued to an anonymous visitor (`apiuid = -1`), not account credentials; each is tied to one public image the repo already holds; the copies the app reads (`fixtures/versions/`) are zeroed; the tokens are already in pushed history (`6d5c308`), so scrubbing now would not remove them without a history rewrite. | owner | 2026-11-05 |
 
 ---
 

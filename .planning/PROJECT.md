@@ -2,7 +2,7 @@
 
 ## What This Is
 
-EhPanda is an open-source iOS / iPadOS client for E-Hentai / ExHentai - browsing, searching, favorites, gallery detail, reading, and downloading - built in SwiftUI on The Composable Architecture, modularized into a thin app shell (`App/`) plus a local Swift package (`AppPackage/`). This milestone is a **dependency-reduction & modernization** pass ahead of the unreleased **v3.0.0**: shrink the third-party surface to a minimal, justified set; move networking to async/await and TCA toward 2.0; retire legacy UI/architecture patterns (screen-metric math, global helpers, parameter drilling); and ratchet up lint - all with **behavior parity**, no user-facing regressions. The milestone closes with **3.0 release readiness**, split on 2026-11-05 (owner decision) into Phases 18 to 20. Phase 18 adds the only planned user-facing features (a first-launch age wall, an analytics choice and comment moderation) and the reader page-tracking rework; Phase 19 the visual-regression and marketing work moved from Phase 17; Phase 20 marketplace distribution (AltStore PAL), release mechanics and the final analytics revision.
+EhPanda is an open-source iOS / iPadOS client for E-Hentai / ExHentai — browsing, searching, favorites, gallery detail, reading, and downloading — built in SwiftUI on The Composable Architecture, modularized into a thin app shell (`App/`) plus a local Swift package (`AppPackage/`). This milestone is a **dependency-reduction & modernization** pass ahead of the unreleased **v3.0.0**: shrink the third-party surface to a minimal, justified set; move networking to async/await and TCA toward 2.0; retire legacy UI/architecture patterns (screen-metric math, global helpers, parameter drilling); and ratchet up lint — all with **behavior parity**, no user-facing regressions. The milestone closes with **3.0 release readiness**, split on 2026-11-05 (owner decision) into Phases 18 to 20. Phase 18 adds the only planned user-facing features (a first-launch age wall, an analytics choice and comment moderation) and the reader page-tracking rework; Phase 19 the visual-regression and marketing work moved from Phase 17; Phase 20 marketplace distribution (AltStore PAL), release mechanics and the final analytics revision.
 
 ## Core Value
 
@@ -62,7 +62,7 @@ The load-bearing paths must keep working: reliably **fetch, parse, read, and dow
 
 <!-- item 9 (Lint hardening, LINT-01) shipped in Phase 11 → Validated -->
 
-**G · 3.0 release readiness (Phases 18 to 20, split 2026-11-05 by owner decision; emerged during Phase 17, owner decision and the 2026-11-02 standards)**
+**G · 3.0 release readiness (Phases 18 to 20, split 2026-11-05 by an owner decision; emerged during Phase 17, owner decision and the 2026-11-02 standards)**
 - [ ] First-launch age wall and analytics choice in every build (AGE-18-01, CONSENT-18-01) — Phase 18
 - [ ] Comment report, posting warning and blocking in every build (UGC-18-01) — Phase 18; the published contact link — Phase 20
 - [ ] Release mechanics, marketplace build, listing and notarization pipeline (REL-18-01, DIST-18-01..03) — Phase 20 (`MKSellsDigitalGoods` in Phase 18)
@@ -125,7 +125,7 @@ The load-bearing paths must keep working: reliably **fetch, parse, read, and dow
 | Reduce Phase 17 and move snapshot regression, the 384 export and AltStore images to Phase 18 (owner decision) | 3.0 needed the capture foundation and website screenshots first; moved work is recorded as moved, never as satisfied | ✓ Phase 17 closed 2026-11-05; moved parts pending in Phase 19 (AltStore images: Phase 20) since the 2026-11-05 split |
 | The website image set satisfies the screenshot-export requirement (CAP-17-04, amended) | The communicated website contract is iPhone-only: 192 coordinates, current set from the 2026-11-04 recapture (owner decision) | ✓ Phase 17 |
 | Accept the idiom → size-class migration that landed before snapshot coverage, verified by reducer tests, one simulator pass and an owner idiom census | The migration had already landed in quick task `261015-duo-session-record`; the owner kept all five remaining idiom reads | ✓ Phase 17; snapshot measurement in Phase 19 |
-| Rework reader page tracking to one source of truth instead of more patches (owner decision, product lead) | Several copies of "the current page" reconciled by timing rules caused the WR-01 class of bugs | Pending (Phase 18) |
+| Rework reader page tracking to one source of truth instead of more patches (owner decision, product lead decision) | Several copies of "the current page" reconciled by timing rules caused the WR-01 class of bugs | — Pending (Phase 18) |
 
 ## Evolution
 

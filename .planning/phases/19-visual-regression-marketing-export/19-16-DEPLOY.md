@@ -85,7 +85,7 @@ log checked: no content
 
 ## Clean-up (Task 2)
 
-- **Remote branch:** `ci/live-check` was deleted under owner decision, after the run was recorded.
+- **Remote branch:** `ci/live-check` was deleted under an owner decision, after the run was recorded.
   `git ls-remote --heads origin 'ci/*'` now lists only another plan's branch, and no `ci/live-check`.
 - **Worktree:** the `live-check` worktree was removed with `git worktree remove`, and its local
   `ci/live-check` branch was deleted. Commit `3d58637e6` is on no branch now.

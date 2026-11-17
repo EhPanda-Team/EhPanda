@@ -21,7 +21,7 @@ source_head: a9b6e1185
 
 # Project State
 
-**Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; the product lead): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (the product lead: the current icon is kept). The product lead answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. The owner (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead; owner decision).
+**Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; product lead decision): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (product lead decision: the current icon is kept). Product lead decision answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. Owner decision (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead decision; owner decision).
 
 ## Phase 20 executing — 2026-11-09
 
@@ -45,8 +45,8 @@ source_head: a9b6e1185
   `altstore-add-version.jq` takes optional `assetURLs` (manifest = `downloadURL`, no `sha256`), `entitlements`
   (replace, without the two identity keys) and `marketplaceID` (set once, then must match). Golden files prove the
   Classic, SideStore and beta output byte-identical. `check_source(pal=True)` checks the PAL source.
-  `AltStorePAL.json` is not created. The public address will be https://ehpanda.app/AltStorePAL.json (owner decision).
-  Open items: the template still has the Classic copy, which 20-10 replaces with the PAL copy (D-25); 20-10's
+  `AltStorePAL.json` is not created. The public address will be https://ehpanda.app/AltStorePAL.json (owner
+ decision). Open items: the template still has the Classic copy, which 20-10 replaces with the PAL copy (D-25); 20-10's
   `pal/` screenshot paths are stale (`app-marketplace/`). DIST-18-02 stays Pending.
   **Identifier changed (owner decision, 2026-11-13):** the marketplace flavor's bundle ID is now `app.ehpanda.store` (`BUNDLE_ID_SUFFIX = .store`) and its extension `app.ehpanda.store.ShareExtension`; the flavor's names, scheme `ehpanda-marketplace` and `MARKETPLACE_*` variables are unchanged. The `.marketplace` / `app.ehpanda.marketplace` mentions in the 20-01 and 20-03 records above are history.
 - **20-04 complete** (`4254e2e98`, `218e15d09`, `b359d1eff`, `3c8d95db4`, `2e06cff00`; `20-04-SUMMARY.md`):
@@ -76,21 +76,21 @@ source_head: a9b6e1185
   version still pending release is undocumented, an open item for the owner at 20-08 (no release call was added).
   Nothing contacted AltStore, Apple or GitHub. DIST-18-02 and DIST-18-03 stay Pending.
 - **20-12 complete** (`c29454b7d` proposal; sign-off in the 20-12 docs commit; `20-12-SUMMARY.md`):
-  `20-12-VOCABULARY.md` is signed off (OQ-E). The product lead approves the §2 signals (seven, all Basic).
-  The owner's decision drops `Moderation.reportReason` (3-i): the report signal carries the outcome only and the README
-  line loses "with its reason". The owner puts `App.distributionChannel` on every signal at Basic and Full (§3
+  `20-12-VOCABULARY.md` is signed off (OQ-E). Product lead decision approves the §2 signals (seven, all Basic).
+  Owner decision drops `Moderation.reportReason` (3-i): the report signal carries the outcome only and the README
+  line loses "with its reason". Owner decision puts `App.distributionChannel` on every signal at Basic and Full (§3
   option 1), with one README Basic line. OI-4 answer A and the SC8 wording are developer calls; ROADMAP SC8 now
   reads "nothing is sent before a level is chosen". No level description changes; no code changed. 20-13
   implements it.
 - **20-10 closed (2026-11-10)** (`b9a4e95a4` RED, `aee178608` GREEN; `20-10-SUMMARY.md`): by product lead
-  after the owner's approval ("Screenshots for PAL? Approved."), with the owner's seven decorated iPhone
+  decision, after an owner decision ("Screenshots for PAL? Approved."), with the owner's seven decorated iPhone
   screenshots (owner decision; pushed, assets `41f9a13`). The PAL template lists them exactly as the
   other sources do; the source-template tests hold it to that. No Phase 19 renders; 20-10 no longer depends on
   Phase 19 (20-11 still does). Moved to 20-08: the collaborator's App Store Connect upload, the PAL copy
   (copywriter) and its owner approval, and the iPad 13-inch question (no iPad set exists). MKT-18-01,
   DIST-18-02 and CAP-17-05 stay Pending.
 - **20-11 complete (2026-11-11)** (merge `5246b41e9`; RED `b44ed449b`, `a39c7ebe1`, `72922aeb9`; GREEN `7de1d2cc6`,
-  `f4a049f57`; `20-11-GATE.md`, `20-11-SUMMARY.md`): OQ-F answered by the owner's decision (main-first); this branch merged
+  `f4a049f57`; `20-11-GATE.md`, `20-11-SUMMARY.md`): OQ-F answered by an owner decision (main-first); this branch merged
   `main` (Phase 19 closed with deferred items; conflicts in `deploy.yml`, `actionlint.yaml`, ROADMAP and STATE
   resolved, both phases' work kept). `actions-tool/require-snapshot-gate.sh <sha> aggregate [--merged-pr]
   [--compare-only]` passes only for a GitHub Actions run of that name that is `success`; `deploy.yml` (PR head,
@@ -119,7 +119,7 @@ source_head: a9b6e1185
   recorded references exist, none re-recorded). `20-VALIDATION.md` rows updated, `nyquist_compliant` stays false
   (20-10-02 superseded, 20-11-03 live read exits 1, 20-08-02 not yet run). 20-09 ticked in the roadmap (`6aac35375`).
   Left: 20-06, 20-07, 20-08 and the release order (Classic release, then the PAL submission, D-26).
-- **Decision (2026-11-11, owner decision):** the website gets no GitHub Issues link. The
+- **Decision (2026-11-11, owner decision; product lead decision):** the website gets no GitHub Issues link. The
   published contact link is out of the 3.0 plan (ROADMAP Phase 20 item 4 and SC4, D-05, 20-07, 20-08 amended), and
   UGC-18-01 is marked complete. The App Store Connect Support URL is the GitHub repository page,
   https://github.com/EhPanda-Team/EhPanda (guideline 1.5 is a Notarization guideline; 1.2 is not).
@@ -137,8 +137,8 @@ Phase 17 was: the executed work is verified and the rest is recorded as deferred
   T-19-26 and T-19-27 are accepted-deferred by the owner. Condition: carried with the deferred
   19-12/19-13 screenshot publishing; must be closed before any baseline publication. UF-3 stays open (low): delete
   `origin/ci/snapshot-gate` after run 42951290351 ends.
-- **Validation:** `19-VALIDATION.md` is `validated`, `nyquist_compliant: true` under the accepted rules (owner decisions
-  for the UITests first-run flakes and iPad retries, the deferred hosted rows and the
+- **Validation:** `19-VALIDATION.md` is `validated`, `nyquist_compliant: true` under the accepted rules (owner
+ decision for the UITests first-run flakes and iPad retries; 3425, 3428 for the deferred hosted rows; 3431 for the
   required check). Seven rows stay deferred.
 - **Requirements:** VIS-18-01, VIS-19-01, CAP-17-02 and CAP-17-03 stay Pending in REQUIREMENTS.md: the hosted gate
   proof, the baseline and the post-merge live-check runs are still owed.
@@ -168,7 +168,7 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
   `EHPANDA_VISUAL_COORDINATE` (fails at the base too). VIS-18-01 and CAP-17-01 stay Pending (later plans share them).
 - **19-03 complete** (`0ff380922`, `61e4fd692`, `8dbf5d0c2`; `19-03-SUMMARY.md`, `19-03-PROBE.md`): the guard-free
   `LiveCheckTests` target (skips unless `EHPANDA_LIVE_CHECK=1`; `test_network_guard.py` checks both directions),
-  `runner-probe.yml` and the probe. The owner allowed the push; hosted run 42433098473 on `xcode-27-arm64`
+  `runner-probe.yml` and the probe. Owner decision allowed the push; hosted run 42433098473 on `xcode-27-arm64`
   `20261104.0337.1`: front page, Popular and one gallery 200, no `cf-mitigated`, parsed. Verdict: reachable, so OQ-3
   is not needed and 19-15 can choose the hosted runner. `ci/runner-probe` deleted. The list pages use the app's URL
   builders and parser over a plain GET (their request types POST the gdata title query). VIS-19-01 stays Pending.
@@ -222,7 +222,7 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
   `ci/live-check`; contents read, issues write, actions read), the `launchd` template (not installed). Local dry
   run: nine guest pages ok, the fake `gh` got only `issue list`. Nothing pushed; `ci/live-check` is 19-16's, with
   the owner's go-ahead. VIS-19-01 stays Pending.
-- **19-16 complete** (`894f31c55`, `af8d4a124`; `19-16-SUMMARY.md`, `19-16-DEPLOY.md`): the owner allowed one
+- **19-16 complete** (`894f31c55`, `af8d4a124`; `19-16-SUMMARY.md`, `19-16-DEPLOY.md`): owner decision allowed one
   push of `ci/live-check` (empty signed `[skip test]` commit `3d58637e6` built in a worktree; `test.yml` skipped).
   Hosted run 42443815779 (`xcode-27-arm64` `20261104.0337.1`, 12 min 34 s) succeeded: nine guest pages 200 `ok`,
   Watched, Favorites and ExHentai `skipped`. The reporter found no previous run and took no action, so no issue or
@@ -246,7 +246,7 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
   - `ci/snapshot-measure` deleted.
   - **Owner decision open:** fix these and measure once more, or accept 2 workers on the model.
   - VIS-18-01 stays Pending.
-- **19-10 closed; its green hosted run is deferred** (owner decision; `19-10-SUMMARY.md`,
+- **19-10 closed; its green hosted run is deferred** (owner decision, product lead decision; `19-10-SUMMARY.md`,
   `19-10-PROOF.md`):
   - Tasks 1 to 3 done (`7897426a9` to `55a08ed33`; the Login gap closed by `2b45c6626`, `48751d22d`): the closed
     inventory, `run-shard.sh`, `snapshot_fetch.py`, `hosted-simulator.sh`, `snapshot-gate.yml` (27 shards, triage,
@@ -311,8 +311,8 @@ mockups (01–04, 16–18 and 20 re-rendered; 25–31, 33 and 34 added; 32 withd
 - **Decisions:** comment reasons are child and other illegal content only (owner decision); the pinned bar has no
   background (owner decision); the copywriter's copy is approved (owner decision) and its six
   gallery-only strings do not ship; there are no gallery reports, now or later, unless distribution is blocked
-  without them (owner decision 1975); the live test runs on the real site with Proxyman blocking the report (owner decision),
-  run by an agent (owner decision).
+  without them (owner decision); the live test runs on the real site with Proxyman blocking the report (owner
+ decision), run by an agent (owner decision).
 - **Plans:** Wave 1: 18.1-01 (parser, report URL, requests), 18.1-02 (23 strings, copy check). Wave 2: 18.1-03
   (reducer, routing). Wave 3: 18.1-04 (view, stubs, a UI test per C-13 state). Wave 4: 18.1-05 (gate, then the
   agent-run live check, the phase's only checkpoint).
@@ -357,7 +357,7 @@ Owner decisions of 2026-11-05:
   (`/gsd-ui-phase 18` or his spec).
 
 Phase 18's discuss step is done: `18-CONTEXT.md` and `18-DISCUSSION-LOG.md`, with the prep kept as
-`18-DISCUSSION-PREP.md` (L10 updated per the owner's decision). `19-CONTEXT.md` and `20-CONTEXT.md` hold the owner decisions for
+`18-DISCUSSION-PREP.md` (L10 updated). `19-CONTEXT.md` and `20-CONTEXT.md` hold the owner decisions for
 those phases; their discussions have not run yet. Planning documents only; no app code.
 
 Next: `/gsd-plan-phase 18`. UI tasks depend on the UI-SPEC.
@@ -415,7 +415,7 @@ repository keep only the latest copies. Fixture repository commit `8ee4fc2`:
 2026-11-04 approval. The reader root-cause analysis is committed as 17-READER-ROOT-CAUSE.md;
 Phase 18 Step 4b points to it.
 
-## Phase 17 records corrected per owner decisions - 2026-11-05
+## Phase 17 records corrected per owner decisions — 2026-11-05
 
 The verifier's 17-VERIFICATION.md (`3ade7ed8b`) is `human_needed`. The owner decided five of its human
 items (2, 3, 4, 6 and 7) on 2026-11-05; the records now say so (docs only).
@@ -425,7 +425,7 @@ items (2, 3, 4, 6 and 7) on 2026-11-05; the records now say so (docs only).
 - **Stale `requirements-completed`.** 17-01, 17-02 and 17-24 no longer claim CAP-17-02, CAP-17-03 or
   CAP-17-06; each summary has a correction note.
 - **CAP-17-04** means the current website image set: the 2026-11-04 recapture (118 files serving the
-  192 coordinates, the owner's decision; website repository `d4393bd`). See 17-FINAL-VALIDATION.md section 3.
+  192 coordinates, owner decision; website repository `d4393bd`). See 17-FINAL-VALIDATION.md section 3.
 - **Accepted:** the CAP-17-07 unclassified-edge classification and the synthetic-comment exception
   (comment 9000000001 by CedarComet91 on gallery 2758456, and the edited image B).
 
@@ -439,13 +439,12 @@ Next: the verifier updates 17-VERIFICATION.md, then UAT, secure-phase and valida
 ## Phase 17 code review fixed; gate repeated at `a9b6e1185` — 2026-11-04
 
 The phase code review found 0 critical, 2 warnings, 3 info. WR-01 (the reader's page-turn gate
-survived a pager rebuild) and IN-01 are fixed (`a8e9e9c3d`, `fa1b986c9`); WR-02 is not a gap (owner,
-decision); IN-02 and IN-03 are deferred to Phase 18. Every 17-23 check except the Debug negative-control
+survived a pager rebuild) and IN-01 are fixed (`a8e9e9c3d`, `fa1b986c9`); WR-02 is not a gap (owner); IN-02 and IN-03 are deferred to Phase 18. Every 17-23 check except the Debug negative-control
 scan passed again at `a9b6e1185`, with ReaderPageSyncUITests ×5 on phone (40 of 40 passed, 0 retries)
 and iPad (40 of 40 passed, 0 retries). Known limit: both devices ran ×5 at `a9b6e1185`, not just the
 iPad (owner-accepted).
 
-**Carried to Phase 18 (owner and product lead decisions).** Rework how the reader tracks its
+**Carried to Phase 18 (owner decision, product lead decision).** Rework how the reader tracks its
 current page: one source of truth for the page shown and the number displayed, as one task, not more
 patches.
 
@@ -524,7 +523,7 @@ A second simulator pass at HEAD's source recorded what the first pass couldn't, 
 then had no `api.php` route. Detail is a 580×660 pt sheet at iPad full width. It pushes, with Back
 and the tab bar, in a 375 pt iPad window and in iPhone landscape. Settings is a sheet only at full
 width. All of this matches D02. Every hit of the idiom grep has a census row. On 2026-11-03 the
-owner chose to keep all five places (the owner's answer): the reader lower Close, the
+owner chose to keep all five places: the reader lower Close, the
 Library sidebar, the Home title, the device name in error details and the Duo/iPad capability. No
 change plan follows, and no app source changed.
 [Audit](phases/17-localized-screenshot-capture-harness/17-LAYOUT-AUDIT.md),
@@ -580,7 +579,7 @@ source change. [Audit](phases/17-localized-screenshot-capture-harness/17-LAYOUT-
 
 ## Phase 17 reduced, Phase 18 added — 2026-11-03
 
-The owner closes Phase 17 small. CAP-17-04 is amended to the 192 owner-approved website images
+Owner decision closes Phase 17 small. CAP-17-04 is amended to the 192 owner-approved website images
 of 2026-11-02 and CAP-17-07 to the size-class migration that already landed through quick task
 `261015-duo-session-record`, before snapshot coverage existed. Plans 17-07 to 17-13, 17-15 and
 17-20 to 17-22 carry `status: superseded` with a pointer to Phase 18; 17-14 keeps only its T2
@@ -1894,8 +1893,8 @@ Recent decisions affecting current work:
 - [Phase 18]: 18-03: AnalyticsClient.start is now apply(level). No level does nothing; Minimal sends only the own InstallSignalSender's App.installed request (seven fields, payload App.installSource only, settled once per install) and never initialises the SDK, terminating it if running; Basic and Full initialise it once. send reads the stored level live; minimumLevel puts the 10 screen, feature and error signals at Basic and the 3 reading and download signals at Full; the five App.* parameters ride at Full only. TelemetryDeck is imported only by TelemetrySDK.swift and MarketplaceKit only by InstallSourceClient.swift. AppReducer applies the stored level in the deferred launch and the chosen level on levelChosen once that has run. CONSENT-18-01 stays Pending: 18-09 and 18-10 share it. Phase 20 carries OI-4 (newInstallDetected vs App.installed) and ANALYTICS-02 (reuse InstallSourceClient, verify on the marketplace build and a device, add the source to Basic/Full). — Minimal's description promises only an install signal, so the SDK's device payload must never leave under it (D-06b, D-06c, D-06f).
 - [Phase 18]: 18-05: one CommentModerationFeature child, scoped as `moderation` into CommentsReducer and DetailReducer, owns the posting warning, Report, Block, Unblock and Show/Hide. postTapped checks CommentFilter before anything is sent; the reducer (not the view) closes the editor after .postComment, and Edit keeps the text and refocuses (P-8). Report asks with the site and author, then presents Destination.reportPage(?report=select); a gallery with no report target gets no alert (owner to confirm). Block adds the author once and re-collapses their revealed comments; Unblock is immediate; revealedCommentIDs is per screen and never stored. Own comments (editable or the signed-in name) get neither action; no moderation action sends a signal. Alerts use AppAlertState (one mechanism per screen). UGC-18-01 stays Pending: 18-10, 18-11 and Phase 20 share it. — The views (18-11) only send these actions and read this state.
 - [Phase 18]: 18-08: five DEBUG-only launch keys, read only for stubbed launches: EHPANDA_UITEST_FIRST_LAUNCH=analytics (age answered, level cleared), EHPANDA_UITEST_BLOCKED_AUTHORS (JSON array; absent or malformed is empty) and EHPANDA_UITEST_DISPLAY_NAME (absent is none), both reset at every stubbed launch that is not the visual host, EHPANDA_UITEST_REQUEST_LOG (one `METHOD host path` line per stubbed request) and EHPANDA_UITEST_DROP_INITIAL_IDLE (sets ReaderUITestOptions, the default of 18-07's seam; ReadingFeature reads no key). LocalizedLaunch uses launch arguments only. ReaderRebuildUITests guards G1 (reload then turn, with and without the first idle report; direction change after auto-play, restarted because a sheet stops it) and G2 (LTR/RTL/LTR). — Later UI plans (18-09 to 18-11) isolate storage through these keys, never test order; 18-12 re-checks the keys stay out of Release.
-- [Phase 18]: 18-09: RootView renders FirstLaunchGateView (age wall, then analytics choice) instead of TabBarView until both answers exist, so nothing of the app renders and no request is made before the age wall's Continue; links opened at the gate are queued (DD-07). Continue is pinned in a .safeAreaBar at every text size (D-17b, owner decision, designer decision); at AX sizes the age-wall footnote is the last scroll item. The titles carry a widow guard (lead decision): the last two words are joined with U+00A0 when the pair fits the measured width in bold .title1, otherwise left as is; catalog strings unchanged. 48-row title table: 46 pass, 2 phone-AX5 rows (en analytics "shares", de age wall "Erwachsene") accepted by the owner. AGE-18-01 and CONSENT-18-01 stay Pending: 18-10 and 18-12 share them. — Later UI plans reuse FirstLaunchPage/FirstLaunchTitle patterns; 18-12 reruns both first-launch UI suites and carries the two accepted rows.
-- [Phase 18]: 18-10: General → Analytics is a menu Picker over Minimal, Basic and Full (no Recommended label) with the selected level's approved description as its footer and a Privacy Policy row; shareAnalyticsDataFooter is gone. A pick sends analyticsLevelPicked, and GeneralSettingReducer stores the level and calls analyticsClient.apply once (picking the current level does nothing), so lowering to Minimal stops the SDK at once (DD-09a). Account has a Blocked Users row (count, signed in or out) pushing SettingPath.blockedUsers; the list is in localizedStandardCompare order, unblocks by full swipe or context menu with no confirmation, and switches in place to the C-12 empty state. TitleWidowGuard moved to AppComponents (with ResolvedAppLanguage) and guards the empty-state title in bold .title3. 24-row title table: 22 pass, 2 phone-AX5 rows (en "anyone.", de "blockiert.") accepted by the lead under the same principle as the owner's decision. CONSENT-18-01 and UGC-18-01 stay Pending: 18-11, 18-12 and Phase 20 share them. — 18-11 can reuse TitleWidowGuard from AppComponents; 18-12 reruns SettingsModerationUITests and BlockedUsersTitleLayoutUITests and carries the two accepted rows.
+- [Phase 18]: 18-09: RootView renders FirstLaunchGateView (age wall, then analytics choice) instead of TabBarView until both answers exist, so nothing of the app renders and no request is made before the age wall's Continue; links opened at the gate are queued (DD-07). Continue is pinned in a .safeAreaBar at every text size (D-17b, owner decision, designer); at AX sizes the age-wall footnote is the last scroll item. The titles carry a widow guard (lead decision): the last two words are joined with U+00A0 when the pair fits the measured width in bold .title1, otherwise left as is; catalog strings unchanged. 48-row title table: 46 pass, 2 phone-AX5 rows (en analytics "shares", de age wall "Erwachsene") accepted by the owner. AGE-18-01 and CONSENT-18-01 stay Pending: 18-10 and 18-12 share them. — Later UI plans reuse FirstLaunchPage/FirstLaunchTitle patterns; 18-12 reruns both first-launch UI suites and carries the two accepted rows.
+- [Phase 18]: 18-10: General → Analytics is a menu Picker over Minimal, Basic and Full (no Recommended label) with the selected level's approved description as its footer and a Privacy Policy row; shareAnalyticsDataFooter is gone. A pick sends analyticsLevelPicked, and GeneralSettingReducer stores the level and calls analyticsClient.apply once (picking the current level does nothing), so lowering to Minimal stops the SDK at once (DD-09a). Account has a Blocked Users row (count, signed in or out) pushing SettingPath.blockedUsers; the list is in localizedStandardCompare order, unblocks by full swipe or context menu with no confirmation, and switches in place to the C-12 empty state. TitleWidowGuard moved to AppComponents (with ResolvedAppLanguage) and guards the empty-state title in bold .title3. 24-row title table: 22 pass, 2 phone-AX5 rows (en "anyone.", de "blockiert.") accepted by the lead under the same principle as an owner decision. CONSENT-18-01 and UGC-18-01 stay Pending: 18-11, 18-12 and Phase 20 share them. — 18-11 can reuse TitleWidowGuard from AppComponents; 18-12 reruns SettingsModerationUITests and BlockedUsersTitleLayoutUITests and carries the two accepted rows.
 - [Phase 18]: 18-11: comment moderation UI on 18-05's reducers. Report opens ReportPageSheet, a SessionWebView (AppComponents) on WKWebsiteDataStore.nonPersistent() seeded, before load, with sessionCookies(for:) for the report host only; nothing is written back, and stubbed launches never load. CommentModerationMenu is one item table (Report, Block / Unblock, Hide on a revealed card) for the list's AX-hidden `…` Menu, the cell and strip-card context menus and their accessibilityActions, which are declared reversed because SwiftUI hands them over last first. BlockedCommentRow (C-6/C-7) and BlockedCommentCard (C-8) take no author. The strip lost .drawingGroup() and takes a scoped StoreOf<CommentModerationFeature> (a state copy went stale on Show/Hide). PostCommentView sends postTapped and the views no longer dismiss the editor (P-8). The parser now trims the author (the site's trailing &nbsp; broke every name match). CommentModerationUITests 7/7 on phone and pad; mockups 05 to 11 match on both; the list `…` renders in the tint, not .secondary (left for the lead). UGC-18-01 stays Pending: 18-12 and Phase 20 share it. — 18-12 reruns CommentModerationUITests on both devices.
 - [Phase 18]: 18-12 (owner decision): comment blocking matches the poster's E-Hentai member ID, read from the `forums.e-hentai.org/index.php?showuser=<digits>` link on the author line (GalleryComment.authorMemberID), never the display name. The list is [BlockedCommentUser] (member ID + name last seen) under the new key blockedCommentUsers; blockedCommentAuthors is dropped without migration (it never shipped in a release tag). A comment without a member ID gets no Block and never collapses; Report stays. A blocked ID seen under a new name stays blocked and its stored name is refreshed by the Detail fetch. CommentModerationMenu takes CommentBlockStatus (.blocked, .notBlocked, .noMemberID). The decode is strict, so a malformed list resets to []. EHPANDA_UITEST_BLOCKED_AUTHORS became EHPANDA_UITEST_BLOCKED_USERS (JSON array of {memberID, name}). The 18-12 gate passed on c46b381f0 (FeatureTests and UITests on phone and pad, lint 0, copy checks, Release scan PASS, no network before Continue). AGE-18-01, CONSENT-18-01 and UGC-18-01 stay Pending until the owner's report-page check. — Phase 19/20 screenshots and fixtures use member IDs for blocked comments.
 - [Phase 18.1]: 18.1-01: the report POST is sent once (attempts: 1) to the gallery's ?report=<type> URL, never the page's form action; a reply is sent only when it is not a site error page and no longer shows #reportform. The form GET keeps the default retries. — Research F-1 and DD-02/DD-03: a retried POST can file duplicate reports, a page's action could point elsewhere, and an error page has no #reportform.
@@ -2023,7 +2022,7 @@ Items acknowledged and carried forward from previous milestone close:
 | Comments | Keep a comment's styles and link targets when editing it. The edit form pre-fills `GalleryComment.plainTextContent`, plain text without BBCode, so saving an edit in the app removes them. Prefer the source text the site's own edit form uses; verifying a save needs a logged-in account. See `quick/261102-comment-parser/SUMMARY.md`. | Open | 2026-11-02 |
 | Compliance | **Age wall (standard for every build, not only AltStore).** On first launch, before any content is shown or any network request is made, the user must confirm they are an adult, and legally allowed to view explicit content under every law that applies to them, wherever it comes from (for example where they are, where they live, or their citizenship). Owner decision: not just "18 or older", and not only the law of the place they live; e.g. an American citizen living abroad. Until they do, nothing else in the app works, and there is no skip. Answering no keeps them on that screen. The answer is stored on the device. Reference: Hot Tub's onboarding; notarization guideline on honest age rating and verified or declared age (the release manager). Owner decision, spec from the product lead. The website's adult-mode declaration should use this same wording (the product lead), which today says only "declares they are an adult" (the product lead). | Planned: Phase 18 (AGE-18-01) | 2026-11-02 |
 | Privacy | **Analytics consent (standard for every build).** No analytics are collected until the user chooses. A first-launch screen offers a few levels of sharing, including none, as in Hot Tub. The choice can be changed later in Settings. This replaces today's "on by default, switch off in Settings". Guideline 5.1.1: consent is needed even for anonymous usage data (per the release manager). Owner decision, spec by the product lead. | Planned: Phase 18 (CONSENT-18-01) | 2026-11-02 |
-| CI / release gate | **19-10 Task 4: a green snapshot-gate run.** A hosted run of `snapshot-gate.yml` whose `aggregate` job passes and whose `triage` names only the injected shards (their retries pass); plan step 4's persistent-crash run is owed too. **No longer a release blocker, still deferred work (owner decision):** `deploy.yml`, `deploy-beta.yml` and `deploy-pal.yml` no longer call the gate or read the `aggregate` check (the `snapshot-gate` job, its `needs:` and the `require-snapshot-gate.sh` steps are removed; `snapshot-gate.yml` and its scripts stay for pull requests and manual dispatch; restore by re-adding the job and the step, see the git history of the commit that turned it off). Run 42951290351 (`a100173b5`, faults `s03=crash,s20=no-artifact`) ended `failure`: all 27 shards captured; `native policy` failed on iPhone and iPad (UI-test failures, e.g. "Home is off screen at AX5", "Cold Large: height=0.0"), the `s03` retry lost its runner, so `aggregate` failed. Owner decision, the product lead; `19-10-SUMMARY.md`. | Deferred (not blocking the release) | 2026-11-11 |
+| CI / release gate | **19-10 Task 4: a green snapshot-gate run.** A hosted run of `snapshot-gate.yml` whose `aggregate` job passes and whose `triage` names only the injected shards (their retries pass); plan step 4's persistent-crash run is owed too. **No longer a release blocker, still deferred work (owner decision):** `deploy.yml`, `deploy-beta.yml` and `deploy-pal.yml` no longer call the gate or read the `aggregate` check (the `snapshot-gate` job, its `needs:` and the `require-snapshot-gate.sh` steps are removed; `snapshot-gate.yml` and its scripts stay for pull requests and manual dispatch; restore by re-adding the job and the step, see the git history of the commit that turned it off). Run 42951290351 (`a100173b5`, faults `s03=crash,s20=no-artifact`) ended `failure`: all 27 shards captured; `native policy` failed on iPhone and iPad (UI-test failures, e.g. "Home is off screen at AX5", "Cold Large: height=0.0"), the `s03` retry lost its runner, so `aggregate` failed. Owner decision, product lead decision; `19-10-SUMMARY.md`. | Deferred (not blocking the release) | 2026-11-11 |
 | CI / visual regression | **19-12: the full hosted candidate run and the public snapshot repository.** Every shard in candidate mode on the hosted runner, and `EhPanda-Team/ehpanda-snapshot` created with its README. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-24 (repository created without consent) and T-19-25 (personal data in the repository), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
 | CI / visual regression | **19-13: the owner's approval, the pinned baseline and a green compare run.** The owner approves the candidate set once; the approved pictures are pushed and pinned (`fingerprints.json`, `manifest.json`); a hosted compare run is green. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-26 (real content in a public picture) and T-19-27 (inferred approval), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
 | Security (Phase 19) | **T-19-24, T-19-25, T-19-26, T-19-27, accepted-deferred:** carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Each closes with its evidence when 19-12 or 19-13 runs (`19-SECURITY.md`, Accepted-deferred threats). UF-3 stays open (low): delete `origin/ci/snapshot-gate` after run 42951290351 ends. | Accepted-deferred | 2026-11-11 |

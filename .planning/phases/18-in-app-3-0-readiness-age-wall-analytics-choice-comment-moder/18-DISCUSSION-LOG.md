@@ -7,7 +7,7 @@
 **Phase:** 18-in-app-3-0-readiness-age-wall-analytics-choice-comment-moder
 **Areas discussed:** Phase organisation, First-launch flow (GA-1), Analytics levels (GA-2), Report and contact (GA-3), Filter and blocking (GA-4), Reader behavior (GA-5), Marketplace build (GA-6), Release mechanics (GA-7), Listing content (GA-8)
 
-The options come from [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) section 2. The owner answered on two cards, and both were answered. Copy approvals came from the owner.
+The options come from [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) section 2. The owner answered on two cards. Copy approvals are owner decision.
 
 ---
 
@@ -87,7 +87,7 @@ The options come from [18-DISCUSSION-PREP.md](18-DISCUSSION-PREP.md) section 2. 
 **User's choice:**
 - Warn, allow posting anyway, edits included (owner decision). The release manager flagged the Guideline 1.2 risk; the owner made the call.
 - Blocked comments collapse into "Comment from a user you've blocked" (Show / Unblock), without the name (owner decision).
-- The Blocked Users list in Settings is included (owner decision). Comment copy approved in owner decision.
+- The Blocked Users list in Settings is included (owner decision). Comment copy approved by the owner.
 
 ---
 

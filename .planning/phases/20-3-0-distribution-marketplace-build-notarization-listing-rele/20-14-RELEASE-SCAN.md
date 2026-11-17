@@ -90,7 +90,7 @@ iPad landscape.
 
 1. **The Classic release (D-26).** Phase 19's passing `snapshot-gate / aggregate` check, which `deploy.yml` and
    `deploy-pal.yml` require, does not exist yet: no approved baseline and no green hosted run (deferred items, owner
-   the owner's decision). Until then every release and PAL dispatch is refused by design (`20-11-GATE.md`). Then the
+   decision). Until then every release and PAL dispatch is refused by design (`20-11-GATE.md`). Then the
    3.0 GitHub release and AltStore Classic, with ehpanda.app going live.
 2. **The PAL submission of the same build, 20-08 (D-03, D-26):** the App Manager key test, Apple's verdict, and a dry-run
    publish.
