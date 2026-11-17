@@ -10,8 +10,8 @@
 
 # EhPanda 3.0: first-launch copy (age wall + analytics choice)
 
-APPROVED by the owner (2026-11-05), all six languages. Author: the copywriter. Delivered .
-Decisions this is written for (owner card answers): two screens, everyone sees both once on the first 3.0 launch; analytics levels None / Basic / Full; agents draft, owner approves.
+APPROVED by the owner (2026-11-05), all six languages. Author: the copywriter.
+Decisions this is written for (owner decisions): two screens, everyone sees both once on the first 3.0 launch; analytics levels None / Basic / Full; agents draft, owner approves.
 Tone per locale, as in the rest of the app and site: de "du", ko -습니다, ja です/ます, zh plain 你.
 
 ## One term per concept

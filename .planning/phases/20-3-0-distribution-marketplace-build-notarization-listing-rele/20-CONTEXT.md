@@ -51,7 +51,7 @@ does not redo them.
   AltStore download URL must still resolve to the release's actual asset.
   *Amended 2026-11-09:* answered by D-19; for Classic, SideStore and the beta it is already true in the workflows.
 - **D-04:** **Store screenshots** are the website screenshots plus extra decorations (owner decision). An AltStore
-  listing can use only non-adult pictures (the release manager, guideline 2.3.8). These are the AltStore promotional
+  listing can use only non-adult pictures (the compliance advisor, guideline 2.3.8). These are the AltStore promotional
   images moved from Phase 17 (17-22). The listing icon is all-ages (prep L28), and no "Apple-approved" wording
   appears anywhere (prep L8).
   *Partly superseded 2026-11-09:*
@@ -70,9 +70,9 @@ does not redo them.
       feeds iOS's install sheet, so App Store Connect's screenshots must also be all-ages. The current Classic
       set's first picture is headed "Over a million adult comics and doujinshi"; whether that wording suits an
       all-ages listing is for the same checkpoint.
-- **D-05:** **Published contact link:** there is no in-app contact option for now (the release manager, after the owner's
-  question). A published contact link, GitHub Issues on the website, is needed before the AltStore build
-  goes to Apple. The website owner is the web developer. The privacy policy and support URLs are website work too (prep L7).
+- **D-05:** **Published contact link:** there is no in-app contact option for now (the compliance advisor, after the
+  owner's question). A published contact link, GitHub Issues on the website, is needed before the AltStore build
+  goes to Apple. The webmaster owns the website. The privacy policy and support URLs are website work too (prep L7).
   *Amended 2026-11-11 (owner decision; product lead decision):* The website gets no GitHub Issues link: its existing GitHub link is
   enough, and installation questions are not answered (owner decision; product lead decision). The published contact link
   is out of the 3.0 plan. The App Store Connect Support URL is the GitHub repository page,
@@ -162,7 +162,7 @@ does not redo them.
   (`release-notes.yml`) and `deploy.yml` both run `actions-tool/release_notes.py check`. The PR description is no
   longer read. *Landed:* `029aa00d3`, `0ca03cb2f`, `80d6431e7`, `6a69c20c8`.
 - **D-16:** **The sources' metadata matches the website** (owner decision). The subtitle and description are the
-  website copy from the web developer's, in six languages, with English in the plain fields (`023fb27b2`, `ae8410d9f`).
+  website copy from the webmaster's, in six languages, with English in the plain fields (`023fb27b2`, `ae8410d9f`).
   The website link is https://ehpanda.app (`63b64fc5e`). The tint color is `#557F72` (designer, owner
  decision; `be379478a`, `95cf1987c`, `b679dc731`). The PAL source reuses all of this (developer defaults).
 - **D-17:** **Classic and SideStore screenshots** (owner decision).
@@ -240,7 +240,7 @@ does not redo them.
   judged to meet guideline 2.3.8's 4+ rule, so every build and every listing uses it, and the marketplace flavor
   does not set `ASSETCATALOG_COMPILER_APPICON_NAME`. No icon task is planned. It changes only if Apple's review
   objects: if the notarization review rejects the icon under 2.3.8, step (c) pauses and the owner asks the designer
-  The designer for an all-ages variant; the flavor then points at it and the build is submitted again.
+  for an all-ages variant; the flavor then points at it and the build is submitted again.
 - **D-23:** **The website check, the device checks and the analytics proposal may start now** (product lead
  decision, 2026-11-09; OQ-G answered yes). 20-07 (step (d)), 20-09 (step (e)) and 20-12 (step (g), the vocabulary
   proposal) run in wave 1, in parallel with the build steps, instead of waiting for 20-08 and the steps before it;
@@ -318,7 +318,7 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
     - the GitHub environment secrets;
     - the first submission, including the App Manager key test (D-21), made after the Classic release (D-26). If
       the review rejects the icon under guideline 2.3.8, this step pauses for a design request to the designer (D-22).
-- **(d) Website dependencies check** (the web developer):
+- **(d) Website dependencies check** (the webmaster):
   - the privacy policy URL (each language's own page, `/<language>/privacy/`; owner decision);
   - the support URL: the GitHub repository page, https://github.com/EhPanda-Team/EhPanda (D-05 amended, owner decision);
   - ~~the published contact link (GitHub Issues), live before the build goes to Apple (D-05)~~ dropped, owner decision
@@ -373,7 +373,7 @@ These were not put to the owner (prep section 3).
     entry has `downloadURL` (the manifest), `assetURLs` and `size` (one variant's size, as AltStore advises) and no
     single-IPA `sha256`. `altstore-add-version.jq` is extended for that rather than forked.
   - **Not yet.** Screenshots are added in step (f). The public URL (an ehpanda.app redirect like `AltStore.json`'s)
-    is agreed with the web developer in step (d). Making the source discoverable is deferred.
+    is agreed with the webmaster in step (d). Making the source discoverable is deferred.
 - **Notarization CI:**
   - **The workflow.** A separate `workflow_dispatch` workflow behind a protected GitHub environment with a
     required reviewer. The collaborator's signing material and API key live only in that environment's secrets.
