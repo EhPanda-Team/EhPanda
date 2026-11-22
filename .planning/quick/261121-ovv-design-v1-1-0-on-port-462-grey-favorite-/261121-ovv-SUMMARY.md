@@ -40,8 +40,8 @@ actuals:
   tokens: 8900
   tasks: 4
   commits: 4
-plan_head_before: a5110244d5fcbd4df2e85289faadff65b8a67d62
-plan_head_after: b55d7eeec66141f93107acf9725ff83a390612a8
+plan_head_before: e85b60e05402ce2bdf19ab48b01626a846bb77bf
+plan_head_after: 13fde0d882cd57fc9ccf2498f877e206268a1397
 ---
 
 # Phase 261121-ovv Plan 01: Screens v1.1.0 design on port/462 Summary
@@ -54,12 +54,12 @@ All four are signed (`G`) with author and committer dates at +08:00. `git rev-li
 
 | Task | Hash | Message | Signature line |
 | ---- | ---- | ------- | -------------- |
-| 1 | 6496b2e59 | lists: grey favorite hearts on the count line | G 2026-11-21T17:18:30+08:00 2026-11-21T17:37:42+08:00 |
-| 2 | f6df17563 | lists, detail: stars in the plain colour | G 2026-11-21T18:16:44+08:00 2026-11-21T18:16:44+08:00 |
-| 3 | 435ee2e88 | detail: Edit Rating once the gallery is rated | G 2026-11-21T18:18:30+08:00 2026-11-21T18:18:30+08:00 |
-| 4 | b55d7eeec | detail: the Read ring's stroke is 2.5 pt | G 2026-11-21T18:59:06+08:00 2026-11-21T18:59:06+08:00 |
+| 1 | ef3e9cc88 | lists: grey favorite hearts on the count line | G 2026-11-21T17:18:30+08:00 2026-11-21T17:37:42+08:00 |
+| 2 | c91e5c3ad | lists, detail: stars in the plain colour | G 2026-11-21T18:16:44+08:00 2026-11-21T18:16:44+08:00 |
+| 3 | da0f1effa | detail: Edit Rating once the gallery is rated | G 2026-11-21T18:18:30+08:00 2026-11-21T18:18:30+08:00 |
+| 4 | 13fde0d88 | detail: the Read ring's stroke is 2.5 pt | G 2026-11-21T18:59:06+08:00 2026-11-21T18:59:06+08:00 |
 
-Plan base is `a5110244d` (the orchestrator rewrote the history below Task 1 during the run; see Deviations).
+Plan base is `e85b60e05` (the orchestrator rewrote the history below Task 1 during the run; see Deviations).
 
 ## Gates
 
@@ -74,7 +74,7 @@ Plan base is `a5110244d` (the orchestrator rewrote the history below Task 1 duri
 
 ## Deviations from Plan
 
-**1. [Orchestrator-fixed rebase defect] Task 2 TEST blocked at the first attempt.** The test target did not compile: `HeaderSectionDownloadLabelTests` built `HeaderSection(...)` without `readingProgress` and `isReaderOnScreen`. Task 2 TEST was blocked by a rebase defect in `HeaderSectionDownloadLabelTests`; fixed by the orchestrator in the introducing commits (fixup and autosquash, with two test-build warning fixes in `DetailReadingProgressTests` and `DetailFavoriteStateTests`). The history below Task 1 was rewritten, so the plan base `7268c40bc` became `a5110244d` and Task 1's `5994fb2a0` became `6496b2e59` (same content). Where the plan's gates name `7268c40bc`, I used `a5110244d`. The commit ledger was updated to the new base. I made no code decision of my own.
+**1. [Orchestrator-fixed rebase defect] Task 2 TEST blocked at the first attempt.** The test target did not compile: `HeaderSectionDownloadLabelTests` built `HeaderSection(...)` without `readingProgress` and `isReaderOnScreen`. Task 2 TEST was blocked by a rebase defect in `HeaderSectionDownloadLabelTests`; fixed by the orchestrator in the introducing commits (fixup and autosquash, with two test-build warning fixes in `DetailReadingProgressTests` and `DetailFavoriteStateTests`). The history below Task 1 was rewritten, so the plan base `7268c40bc` became `e85b60e05` and Task 1's `5994fb2a0` became `ef3e9cc88` (same content). Where the plan's gates name `7268c40bc`, I used `e85b60e05`. The commit ledger was updated to the new base. I made no code decision of my own.
 
 **2. Re-run of Task 2's build gate not repeated after the rewrite.** The orchestrator reported a clean `build-for-testing`; Task 2's test run (which builds everything) then passed. Tasks 3 and 4 each had a fresh build and lint.
 
@@ -119,22 +119,22 @@ Before this task, `port/462` was rebased from `4b4490139` onto develop `8095822f
 
 | Old | New | Commit |
 | --- | --- | ------ |
-| 712941ade | bc053ac0f | docs(state): mark the age wall and analytics choice as shipped in 3.0 (owner decision) |
-| 4b5a04b6c | 6ddd05d76 | favorites: read the sort order from the page's select and never overwrite it with nil |
-| de74c968a | cfaa218e2 | cache: cap the reader byte cache at 2 GiB and the Kingfisher and SDWebImage disk caches at 1 GiB |
-| b57a1ac0b | 59f92b42b | search: tag suggestions understand the ~tag and -tag prefixes |
-| 3e0db3fc7 | ddcb3a5e5 | about: credit dyphire among the code contributors |
-| cbeb137b8 | 84cb14038 | docs(quick-261113-h72): Port #462 (dyphire) part 1: favorites sort order, cache caps, tag prefixes |
-| 9b5234543 | 11d0516ac | search: tag suggestions in the saved search editor |
-| b1ceb1a29 | 05b651d34 | lists, detail: favorite slot, the user's own rating and expunged galleries |
-| 65937a9d0 | 82d50596b | lists: leave rows that are not favorites structurally unchanged |
-| b9175ef6c | 755ea993b | detail: the Read button shows the page the reader resumes at |
-| b40c94fd8 | 115b2b7aa | docs(quick-261113-h72): part 2 summary and the #462 progress row |
-| 30fab27a3 | 960271fc6 | cache: the owner's disk limits, 1 GiB reader cache, 512 MiB Kingfisher, 128 MiB SDWebImage |
-| 2b0476faa | 5e325037d | detail: the Read button shows reading progress as a ring, not a capsule |
-| 0ad794440 | 072521a80 | docs(quick-261113-h72): the Read button's progress ring replaces the capsule |
-| 0f96f02fc | d4d6e9021 | test: the Reduce Motion inventory counts the Read button's ring |
-| 30bcf9243 | c90cd8ad9 | detail: the Read button's ring grows once the reader has closed |
-| e8fe132c6 | 64e672fa7 | docs(quick-261113-h72): rebased hashes, the ring's timing and the CJK typing check |
-| b53da3062 | 1e475a437 | lists, detail: the user's rating in the site's own colour, set per appearance |
-| cc586344a | a5110244d | docs(quick-261113-h72): the user's rating colour per the designer |
+| 712941ade | 73c6b33ba | docs(state): mark the age wall and analytics choice as shipped in 3.0 (owner decision) |
+| 4b5a04b6c | 7ff89410d | favorites: read the sort order from the page's select and never overwrite it with nil |
+| de74c968a | bb6c53423 | cache: cap the reader byte cache at 2 GiB and the Kingfisher and SDWebImage disk caches at 1 GiB |
+| b57a1ac0b | 1bc1b1070 | search: tag suggestions understand the ~tag and -tag prefixes |
+| 3e0db3fc7 | a1f29dd6f | about: credit dyphire among the code contributors |
+| cbeb137b8 | 713cb4717 | docs(quick-261113-h72): Port #462 (dyphire) part 1: favorites sort order, cache caps, tag prefixes |
+| 9b5234543 | bfbfceae2 | search: tag suggestions in the saved search editor |
+| b1ceb1a29 | 51d95a4fb | lists, detail: favorite slot, the user's own rating and expunged galleries |
+| 65937a9d0 | 1616e8ba6 | lists: leave rows that are not favorites structurally unchanged |
+| b9175ef6c | 86b67fafd | detail: the Read button shows the page the reader resumes at |
+| b40c94fd8 | 807b922ea | docs(quick-261113-h72): part 2 summary and the #462 progress row |
+| 30fab27a3 | a15d8a44f | cache: the owner's disk limits, 1 GiB reader cache, 512 MiB Kingfisher, 128 MiB SDWebImage |
+| 2b0476faa | 4710e07e6 | detail: the Read button shows reading progress as a ring, not a capsule |
+| 0ad794440 | d6fd6e0fc | docs(quick-261113-h72): the Read button's progress ring replaces the capsule |
+| 0f96f02fc | e5e63c58d | test: the Reduce Motion inventory counts the Read button's ring |
+| 30bcf9243 | 2c5eb32b8 | detail: the Read button's ring grows once the reader has closed |
+| e8fe132c6 | 81731b8db | docs(quick-261113-h72): rebased hashes, the ring's timing and the CJK typing check |
+| b53da3062 | 008f84d78 | lists, detail: the user's rating in the site's own colour, set per appearance |
+| cc586344a | e85b60e05 | docs(quick-261113-h72): the user's rating colour per the designer |
