@@ -168,7 +168,7 @@ source_head: a9b6e1185
   with the publish filter and passes `check_source(pal=True)`. Owner decision: the source identifier is
   `app.ehpanda.altstore.pal`. The four ADP files are `EhPanda-AltStorePAL-*` assets of the 3.0.0 release
   (re-downloaded, hashes equal), and the owner's install on iPhone worked. On `main` through #476 (merge
-  `ec39cc9a8`, owner bypass of the code-owner review; #475 withdrawn), so https://ehpanda.app/AltStorePAL.json is
+  `52c34d931`, owner bypass of the code-owner review; #475 withdrawn), so https://ehpanda.app/AltStorePAL.json is
   live. Record: `20-08-SUBMISSION.md`. **Entitlements rule (owner decision, 2026-11-21):** the source lists only
   the project's entitlements files and leaves out what Apple's signing adds, so 3.0.0 lists `[]` on `develop` and
   `main`; no install with `[]` tried yet. `pal_publish.py publish` follows the rule (2026-11-21): facts from

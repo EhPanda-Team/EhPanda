@@ -105,7 +105,7 @@ All three carry +0800 author and committer dates; nothing was pushed.
 
 ### Plan acceptance items that cannot hold literally
 
-- Task 3 acceptance "`git log 0d2f52d4f..HEAD` lists exactly three commits": the range also contains the planning docs commit `73324e245` (+0800), so it lists four. The three execution commits are exactly those above (`git rev-list --count 73324e245..HEAD` is 3).
+- Task 3 acceptance "`git log 4eb3e317b..HEAD` lists exactly three commits": the range also contains the planning docs commit `73324e245` (+0800), so it lists four. The three execution commits are exactly those above (`git rev-list --count 73324e245..HEAD` is 3).
 - Task 2's `build-for-testing` gate greps VisualSnapshotTests for any warning and so trips on the pre-existing `ScenarioCatalog+Library.swift:208:13 'quickSearch' was never mutated` (not touched by this plan). The build itself succeeded; no warning comes from a file this plan changed.
 
 ## Warnings seen in build logs (all pre-existing, not touched)
@@ -137,7 +137,7 @@ On a simulator with network, Settings > About > Code Contributors should show aa
 
 ## Landing on develop (2026-11-23)
 
-The task branch was cut from `main` (`0d2f52d4f`), a snapshot that shares no history with `develop`, so the
+The task branch was cut from `main` (`4eb3e317b`), a snapshot that shares no history with `develop`, so the
 commits were replayed onto `develop` instead of merged; the hashes above are the replayed ones. Conflicts
 resolved while replaying:
 

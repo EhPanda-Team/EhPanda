@@ -106,8 +106,8 @@ So AltStore accepted the listed entitlements.
 ## Publication
 
 - `develop`: `7e85aa491` (identifier) and `df0410012` (`AltStorePAL.json`).
-- `main`: the same two commits as `c1f2e6087` and `d651d9b2c`, through
-  [EhPanda-Team/EhPanda#476](https://github.com/EhPanda-Team/EhPanda/pull/476), merged locally as `ec39cc9a8` with an
+- `main`: the same two commits as `dc992b23a` and `639690e4a`, through
+  [EhPanda-Team/EhPanda#476](https://github.com/EhPanda-Team/EhPanda/pull/476), merged locally as `52c34d931` with an
   owner bypass of the code-owner review (owner decision). The wider develop-to-main pull request #475 was withdrawn
   (owner decision): only the PAL source went to `main`.
 - `https://ehpanda.app/AltStorePAL.json` returns 200 with the same bytes as `main`.
