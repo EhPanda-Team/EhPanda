@@ -7,7 +7,7 @@ module, `TagSuggestionView` and a new suggestion request, and runs after quick 2
 ## The design (owner-approved 2026-11-26)
 
 EhPanda App Design canvas, page "Screens v1.1.0", section 21, canvas version 1795703968-3cc3, and its behaviour file
-`app/behavior/21-my-tags.md` in the local `ehpanda-design` repository (sections named below). The boards and the
+`app/behavior/21-my-tags.md` in the local design repository (sections named below). The boards and the
 behaviour file are the spec for layout, states and interaction; where they and this file differ on copy, this file
 wins (the design's English is placeholder). Owner decisions that stay (2026-11-26): a swipe removes one tag at once
 (D-05), a tag without a colour shows "No Color" (D-06), Enabled and Default Color save at once (no Save button), New

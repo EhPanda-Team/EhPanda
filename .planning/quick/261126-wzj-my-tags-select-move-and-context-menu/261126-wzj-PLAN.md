@@ -34,13 +34,15 @@ files_modified:
   - AppPackage/Tests/SettingFeatureTests/MyTagsSelectTests.swift
   - AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift
   - AppPackage/Tests/SettingFeatureTests/MyTagsDeleteTagsTests.swift
-autonomous: false
-requirements: [J-0, J-1, J-2, J-3, J-4, J-5, J-6, J-7]
+  - AppPackage/Tests/SettingFeatureTests/MyTagsInFlightTests.swift
+  - AppPackage/Sources/DetailFeature/DetailView+Subviews.swift
+autonomous: true
+requirements: [J-0, J-1, J-2, J-3, J-4, J-5, J-6, J-7, J-8, J-9]
 
 estimate:
-  tokens: 260000
-  raw_tokens: 260000
-  tasks: 9
+  tokens: 310000
+  raw_tokens: 310000
+  tasks: 10
   confidence: low
 
 must_haves:
@@ -50,7 +52,8 @@ must_haves:
     - "Each tag set's count is read from the picker's `Name (N)` and kept in memory only, never in the stored cache; the shown set counts its tags (J-0)."
     - "Move is a menu headed Move to Tag Set listing every other set with its count (No tags for none), disabled with one set; a choice posts the mass form with that set's id as the target; success shows the set without the tags and ends select mode, then the target set's page is read into the cache in the background (no loading view, the shown set unchanged; a failed read changes nothing, G-1); a reason or a failure keeps select mode and the selection and shows Couldn't Move Tags on Move (J-3, J-5)."
     - "Delete asks in a confirmation dialog on the Delete button (title hidden, the count and the set's name), then posts the mass form with target 0; success and failure as for Move, the alert Couldn't Delete Tags on Delete (J-4, J-5)."
-    - "While a move or a delete is on its way, Move, Delete, Select All and Done are disabled and the reducer refuses them; the list stays in select mode so every alert anchor exists; what else the page shows meanwhile waits for the design answer (J-6, Task 9)."
+    - "While a move or a delete is on its way the page stays in select mode with the title, the list and the selection unchanged and the rows taking no input; a progress view, read with the control's label, takes the place of Move or Delete, whichever started the request, and the other three controls are disabled, the reducer refusing each; one request at a time; no full-page loading view (J-6, J-8)."
+    - "A tag chip's context menu in Gallery Detail leads with Show Galleries (magnifyingglass, the shared `my_tags.show_galleries` string), signed in and signed out, before Detail, the vote items, the divider and the My Tags item; it pushes what a tap on the chip pushes, Detail Search for `namespace:\"tag$\"` (inside Detail's sheet on iPad), and is one of the chip's accessibility actions (J-9)."
     - "The reducer, request, parser and model tests listed in the tasks pass in parallel; the 14 copy keys carry CONTEXT's values in all six locales (J-7, Copy)."
   artifacts:
     - path: "AppPackage/Sources/AppModels/Tags/MyTags.swift"
@@ -69,14 +72,20 @@ must_haves:
       provides: "The gallery drill-down nested on the Settings stack"
       contains: "case gallery(GalleryPath.Body = GalleryPath.body)"
     - path: "AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift"
-      provides: "Show Galleries, select mode, move and delete of the selected tags"
-      contains: "public var isChangingSelectedTags = false"
+      provides: "Show Galleries, select mode, move and delete of the selected tags, and the request on its way"
+      contains: "public var selectedTagsRequest: SelectedTagsRequest?"
     - path: "AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift"
-      provides: "The context menu, List selection, the select-mode bars, Move menu and Delete dialog"
+      provides: "The context menu, List selection, the select-mode bars, Move menu and Delete dialog, and their progress views"
       contains: "List(selection: $store.selectedTagIDs.sending(\\.tagSelectionChanged))"
     - path: "AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings"
-      provides: "The 14 copy keys"
+      provides: "13 of the 14 copy keys (Show Galleries moves to the shared catalog in Task 10)"
       contains: "\"my_tags.delete_tags.message\" : {"
+    - path: "AppPackage/Sources/Resources/Resources/Localizable.xcstrings"
+      provides: "Show Galleries, shared by My Tags and Gallery Detail"
+      contains: "\"my_tags.show_galleries\" : {"
+    - path: "AppPackage/Sources/DetailFeature/DetailView+Subviews.swift"
+      provides: "Show Galleries first in a tag chip's context menu and accessibility actions"
+      contains: "Label(.RLocalizable.myTagsShowGalleries, systemSymbol: .magnifyingglass)"
   key_links:
     - from: "AppPackage/Sources/SettingFeature/SettingReducer+Body.swift"
       to: "AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift"
@@ -98,6 +107,10 @@ must_haves:
       to: "AppPackage/Sources/ParserFeature/Parser+MyTags.swift"
       via: "MyTags.applying(_:) takes page.tagCounts, which the parser reads from the picker"
       pattern: "tagSet\\.listedTagCount = page\\.tagCounts\\[id\\]"
+    - from: "AppPackage/Sources/DetailFeature/DetailView+Subviews.swift"
+      to: "AppPackage/Sources/DetailFeature/DetailReducer+Actions.swift"
+      via: "Show Galleries and the chip's tap call showGalleries(_:), whose navigateSearchAction DetailView sends as .tagSearchTapped, which pushes Detail Search"
+      pattern: "showGalleries\\(content\\)"
 ---
 
 ## Points for the orchestrator before execution
@@ -105,9 +118,10 @@ must_haves:
 The plan follows CONTEXT's J-0 to J-7 and copy table. These readings are the planner's, each final for the executor
 unless the orchestrator changes them; the ones marked **(confirm)** touch what the owner sees or a design question.
 
-- **P-1 Task shape.** Eight green commits, domain first (counts and keyword, the move request), then Settings learning
+- **P-1 Task shape.** Ten green commits, domain first (counts and keyword, the move request), then Settings learning
   to host the gallery drill-down, then the page slices (Show Galleries, Edit and Remove, select mode, Move, Delete),
-  and Task 9 as the checkpoint the executor must not start. Tasks 3 and 4 together are the first end-to-end slice.
+  then the owner's decisions of 2026-11-28: Task 9, Move's and Delete's progress view (J-8), last among the My Tags
+  tasks, and Task 10, Show Galleries on Gallery Detail (J-9). Tasks 3 and 4 together are the first end-to-end slice.
 - **P-2 Done and Edit (confirm).** No shared "Done" or "Edit" key exists. Done is the system's confirm button,
   `Button(role: .confirm)` in `.confirmationAction`, as Edit Tag, Post Comment and Quick Search use it (the design
   says "Done (confirm)"); it has no string key. Edit is QuickSearchFeature's `edit` key (Edit, Bearbeiten, 編集, 편집,
@@ -151,25 +165,41 @@ unless the orchestrator changes them; the ones marked **(confirm)** touch what t
 - **P-13 Title and bars.** In select mode the title display mode is `.inline` (the design), the back button and the
   tab bar are hidden; outside it nothing changes (`.automatic`).
 - **P-14 `removeSwiped` becomes `removeTapped`.** The swipe and the context menu's Remove send it.
-- **P-15 Task 9, the in-flight presentation (design).** Until the design answer, the list stays in select mode with
-  J-6's controls disabled and nothing else shown. For the design session: Move and Delete are toolbar items attached
-  outside the page's content, so a full-page `LoadingView` swap would not remove their alert anchors; it would drop
-  the List (scroll position, selection circles) until the answer. Task 9 lists both shapes.
+- **P-15 Task 9, the in-flight presentation: decided (owner, 2026-11-28; J-8).** No full-page loading view. The page
+  stays in select mode with the title, the list and the selection unchanged, the rows take no input, a progress view
+  read with the control's label takes the place of Move or Delete (whichever started the request), and the other
+  three controls are disabled. The swap follows Edit Tag's confirm item: the control leaves while its own request is
+  on its way and comes back with that request's failure alert, if any, so the alert stays on its control.
+- **P-16 The request on its way names its control (Task 9).** `selectedTagsRequest` (`.move` or `.delete`) replaces
+  the stored flag of Tasks 7 and 8, which stays as the computed `isChangingSelectedTags`; one stored value then says
+  both that a request is on its way and which control shows the progress view. The move and delete tests change by
+  that rename only. A selection change is refused meanwhile, and the select-mode rows carry `.selectionDisabled`.
+- **P-17 Show Galleries on Detail (Task 10, confirm).** The menu item calls what the chip's tap calls, which sends
+  `.tagSearchTapped`, so it pushes what a tap pushes and records the tap's `tagTapped(namespace:)` analytics signal; no
+  new signal. The string moves unchanged from SettingFeature's catalog to the shared one with an
+  `RLocalizable.myTagsShowGalleries` forwarder, as Detail's other My Tags strings are shared, and My Tags then uses the
+  shared key.
 - **G-1 Decided: option (b) (orchestrator decision, 2026-11-28; planned in Task 7).** Without it, after a move the
   cache's target set would lack the moved tags until the next full read (launch, sign-in, host change), so their My
   Tags symbol on Detail and in lists would be missing meanwhile. After a move succeeds, the target set's page is read
   into the cache in the background: no loading view, the shown set unchanged; a failed read shows no alert and changes
   nothing (the cache stays as it was until the next full read). Option (a), leaving it, was not taken.
+- **G-2 Pull to refresh in select mode (design difference, open).** The design turns it off in select mode; Task 6
+  keeps it, its selection pruned to what the answer still lists (P-8). The iOS 27.2 SDK offers no native switch for a
+  live List's `refreshable` (only `refreshable(action:)`; `EnvironmentValues.refresh` is get-only). Reported to the
+  orchestrator on 2026-11-28; Tasks 6 to 8 are not changed here.
 
-CONTEXT and the design behaviour file disagree only on copy (CONTEXT wins: `my_tags.selected_count`,
-`my_tags.move_to`, `my_tags.delete_tags`, and `my_tags.no_tags` in place of a zero plural) and on the in-flight
-presentation, which Task 9 holds. Nothing else is unresolved.
+CONTEXT and the design behaviour file disagree on copy (CONTEXT wins: `my_tags.selected_count`, `my_tags.move_to`,
+`my_tags.delete_tags`, and `my_tags.no_tags` in place of a zero plural) and on pull to refresh in select mode (G-2,
+open). The in-flight presentation is the owner's decision J-8 (Task 9).
 
 <objective>
 Give the native My Tags page the tags section of the site's /mytags page, exactly as CONTEXT's J-0 to J-7 and copy
 table say: a tag row's context menu (Show Galleries, Edit, Select, Remove), select mode (Select All or Deselect All,
 Done), Move of the selected tags to another tag set (each set with its tag count) and their bulk Delete after a
-confirmation. Eight signed commits on `develop` (nothing pushed), then a checkpoint for the in-flight presentation:
+confirmation; then, by the owner's decisions of 2026-11-28 (CONTEXT J-8, J-9), Move's and Delete's progress view
+while their request is on its way, and Show Galleries in Gallery Detail's tag menu. Ten signed commits on `develop`
+(nothing pushed):
 
 1. Tag counts and a tag's search in the model and parser (J-0, J-1).
 2. `MoveMyTagsRequest` and `MyTagsClient.moveTags` (J-3).
@@ -179,12 +209,13 @@ confirmation. Eight signed commits on `develop` (nothing pushed), then a checkpo
 6. Select mode (J-2).
 7. Move (J-3, J-5, J-6).
 8. Delete (J-4, J-5, J-6).
-9. Checkpoint: what the page shows while a move or a delete is on its way (waits for the design answer).
+9. Move's and Delete's progress view while their request is on its way (J-8, J-6).
+10. Show Galleries in Gallery Detail's tag menu (J-9).
 
-Every task carries its tests (J-7).
+Every task carries its tests (J-7); Task 10 adds no reducer behaviour and runs the chip tap's existing tests.
 
 Purpose: the native page offers what the site's tags form offers, so it can replace the site's /mytags page.
-Output: eight signed `+08:00` commits; `261126-wzj-SUMMARY.md` (not committed) with the owner's device checks.
+Output: ten signed `+08:00` commits; `261126-wzj-SUMMARY.md` (not committed) with the owner's device checks.
 </objective>
 
 <execution_context>
@@ -209,11 +240,12 @@ line this plan gives when it would pass 120 columns, and the formatting of Swift
 the lint rules (the identifiers, signatures, conditions, order of statements and comment wording are fixed). Comment
 text in quotes is written as given.
 
-Do not start Task 9. Stop after Task 8's commit and the final verification, write the SUMMARY, and report.
+Run Tasks 1 to 10 in order (Tasks 9 and 10 are the owner's decisions of 2026-11-28, CONTEXT J-8 and J-9). Stop after
+Task 10's commit and the final verification, write the SUMMARY, and report.
 
 ### Precondition (check before Task 1; halt if any does not hold)
 
-- `git rev-parse --abbrev-ref HEAD` prints `develop`, and `git merge-base --is-ancestor 7a7dcdbef HEAD && echo ok`
+- `git rev-parse --abbrev-ref HEAD` prints `develop`, and `git merge-base --is-ancestor 1166d719a HEAD && echo ok`
   prints `ok`.
 - `git status --short` prints nothing but paths under `.planning/quick/261126-wzj-my-tags-select-move-and-context-menu/`
   (or nothing).
@@ -244,7 +276,7 @@ Do not start Task 9. Stop after Task 8's commit and the final verification, writ
 - `.scrollEdgeEffectStyle(.soft, for: .top)` stays on the page's `content` and on the browser sheet (2 lines in
   `MyTagsView.swift`).
 
-### COMMIT (each of Tasks 1 to 8 ends with exactly one)
+### COMMIT (each of Tasks 1 to 10 ends with exactly one)
 
 Stage only the task's own files by path (`git add <path> ...`, whole files, never `-A`, `-p` or `-U0` hunks), check
 `git diff --cached --stat` lists exactly them, then `TZ=Asia/Shanghai git commit -m "<subject>"` with the subject the
@@ -277,7 +309,7 @@ then retry the same commit.
 - Every new SettingFeatureTests file carries `@Suite(.isolatedAppStorage)` and imports TestingSupport; members are
   `@MainActor`, never the suite type. AppModels, Parser and Networking suites carry no trait.
 
-### Settled facts (checked by the planner against the tree at 7a7dcdbef; do not re-derive)
+### Settled facts (checked by the planner against the tree at 1166d719a; do not re-derive)
 
 1. `MyTagSet` keeps its stored fields in a private `CodingKeys` (id, name, isEnabled, color, tags); `isDeletable` is
    in memory only. `MyTags.applying(_:)` rebuilds `tagSets` in the page's picker order, the page's own set from the
@@ -549,12 +581,17 @@ saying what it covers and that the sets are invented.
 | CONTEXT | J-3 Move menu with counts, success, failure on Move | Tasks 2, 7 (P-6, P-11) |
 | CONTEXT | J-4 Delete dialog on Delete, target 0, failure on Delete | Task 8 |
 | CONTEXT | J-5 success detection, answer page into the cache, refusal keeps the selection | Tasks 7, 8 (P-10) |
-| CONTEXT | J-6 one request at a time, four controls disabled | Tasks 7, 8; presentation Task 9 (P-15) |
+| CONTEXT | J-6 one request at a time, four controls disabled | Tasks 7, 8, 9 (P-16) |
+| CONTEXT | J-8 no loading view; progress view in the started control's place, rows take no input, the rest disabled | Task 9 (P-15, P-16) |
+| CONTEXT | J-9 Show Galleries first in Detail's tag menu, every session, the tap's search, an accessibility action, shared string | Task 10 (P-17) |
 | CONTEXT | J-7 reducer, request and push tests | Tasks 1 to 8 |
 | CONTEXT | Copy: 14 keys verbatim, COUNT keys as `%#@count@`, Edit, Done and Cancel reused | Tasks 4 to 8 (S1, P-2) |
 | CONTEXT | Rules: lint, Feature suffix, dialog placement, scroll edge, parallel tests, WHY, emptied actions, commits | every task |
 | Design | VoiceOver: Show Galleries and Remove custom actions, Selected state, labelled Move and Delete | Tasks 4, 6, 7, 8 (P-12) |
-| Design | In-flight loading view | Task 9 (checkpoint) |
+| Design | While the site answers: progress view, rows without input, the other controls disabled | Task 9 (J-8) |
+| Design | A delete answered signed out ends select mode and shows Log In, no alert | Tasks 8, 9 (test in Task 9) |
+| Design | The Detail tag menu opens above a chip low on the screen | Task 10 (iOS places it; device check 8) |
+| Design | Pull to refresh off in select mode | Not planned: G-2, reported to the orchestrator 2026-11-28 |
 | Gap | target set's cached tags after a move | Task 7 (G-1, orchestrator decision: option b) |
 </context>
 
@@ -1200,29 +1237,157 @@ Per J-4, J-5, J-6, P-11.
   <done>Delete confirms on its button, deletes the selection, and ends or keeps select mode as Move does; committed as `settings: delete selected tags from My Tags`.</done>
 </task>
 
-<task type="checkpoint:decision" gate="blocking">
-  <name>Task 9: What the page shows while a move or a delete is on its way (DO NOT START; waits for the design answer)</name>
-  <files>AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift, AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift</files>
-  <decision>The in-flight presentation of a move or a delete (J-3's "the loading view shows" against the alert anchors J-3, J-4 and the CLAUDE.md dialog placement rule need, and J-6).</decision>
-  <context>After Task 8 the list stays in select mode while `isChangingSelectedTags` is true, with Move, Delete, Select All and Done disabled and nothing else shown. The Move and Delete controls are toolbar items attached outside the page's content (P-15), so their alerts keep their anchors whatever the content shows.</context>
-  <options>
-    <option id="list-with-progress">
-      <name>The list stays in select mode, with a progress indication</name>
-      <pros>Scroll position, the selection circles and every anchor stay; the answer replaces the rows in place.</pros>
-      <cons>Not the design's literal loading view; the indication's form (for example a `ProgressView` in the bottom bar between Move and Delete, or in the title) comes from the design board.</cons>
-    </option>
-    <option id="full-loading-view">
-      <name>The page's `LoadingView` replaces the list until the answer</name>
-      <pros>The design's and J-3's wording; one loading look for every wait on the page.</pros>
-      <cons>The List leaves the hierarchy, so its scroll position resets and the selection circles vanish until the answer; the bars stay (toolbar), so the alerts keep their anchors.</cons>
-    </option>
-  </options>
-  <action>The executor does not start this task: stop after Task 8's commit, the final verification and the SUMMARY, and report. The orchestrator resumes it with the design answer, stated as one of the options above or a new shape, and its exact view change, test changes (a view-level change is checked on device; a state-level one by a reducer test in MyTagsMoveTests), copy (none unless the answer adds a key, which then comes through CONTEXT), commit subject and verify commands. Implement exactly what the resume message states; anything it leaves open is a stop.</action>
+<task type="auto" tdd="true">
+  <name>Task 9: Move's and Delete's progress view while their request is on its way (J-8, J-6)</name>
+  <files>AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift, AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift, AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift, AppPackage/Tests/SettingFeatureTests/MyTagsDeleteTagsTests.swift, AppPackage/Tests/SettingFeatureTests/MyTagsInFlightTests.swift</files>
+  <read_first>AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift, AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift, AppPackage/Sources/MyTagEditor/MyTagEditorView.swift (lines 36 to 52: the confirm item's progress view, the shape this task follows), AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift, AppPackage/Tests/SettingFeatureTests/MyTagsDeleteTagsTests.swift</read_first>
+  <behavior>
+    - Move's tap records `.move` as the request on its way and the delete confirmation `.delete`; every answer clears it (the move and delete tests, renamed).
+    - While either is on its way the rows take no input: a selection change is refused.
+    - While a move is on its way Delete is refused, and while a delete is on its way Move is refused (one request at a time).
+    - A delete answered signed out clears the request, ends select mode and shows Log In with no alert, as a move does.
+  </behavior>
+  <action>
+Per J-8 (the owner's decision of 2026-11-28, which supersedes J-3's loading view), J-6, P-15 and P-16. No full-page
+loading view is added; the page's `LoadingView` keeps its present uses only.
+1. `MyTagsFeature.swift`:
+   - Directly below `DeleteTagsDialog` add `public enum SelectedTagsRequest: Equatable, Sendable` with `case move` and
+     `case delete` on their own lines, doc "The bottom bar's request on its way for the selected tags: Move's or
+     Delete's (J-8 of quick 261126-wzj)."
+   - `State`: the stored in-flight flag Task 7 added is replaced, in its place and with a new doc, by
+     `public var selectedTagsRequest: SelectedTagsRequest?`, doc "The move or the delete of the selected tags on its
+     way (J-6, J-8 of quick 261126-wzj), one at a time: a progress view takes its control's place, the rows take no
+     input, and the other three controls are disabled, the reducer refusing each, until the site answers. Select mode,
+     the title, the list and the selection stay meanwhile, so the failure alert has its control to show on (J-3,
+     J-4)." Directly above `canMoveTags` add the computed `public var isChangingSelectedTags: Bool {
+     selectedTagsRequest != nil }`, doc "A move or a delete of the selected tags is on its way (J-6 of quick
+     261126-wzj)." `canMoveTags`, `canDeleteTags` and every guard that reads the flag keep reading it by that name.
+   - The five statements that set the stored flag set `selectedTagsRequest` instead: Move's tap (Task 7 step 5) sets
+     `state.selectedTagsRequest = .move`; the delete confirmation (Task 8 step 4) sets `state.selectedTagsRequest =
+     .delete`; the move's failure case, the delete's failure case and `selectedTagsChanged` set
+     `state.selectedTagsRequest = nil`. Nothing else in those cases changes.
+   - `.tagSelectionChanged`'s guard gains `!state.isChangingSelectedTags`; its comment becomes "The list's selection,
+     kept to the shown set's tags (P-8), and left as it is while a move or a delete is on its way: the rows take no
+     input (J-8)."
+   - The type's doc comment gains "While a move or a delete is on its way, a progress view takes its control's place
+     and the rows take no input; the page stays in select mode (J-8 of quick 261126-wzj)."
+2. `MyTagsView.swift`, in select mode:
+   - The bottom bar item that holds `moveMenu` holds instead, as Edit Tag's confirm item does, `if
+     store.selectedTagsRequest == .move` a `ProgressView()` with `.accessibilityLabel(.myTagsMove)`, `else`
+     `moveMenu`, with the comment "While its move is on its way a progress view takes Move's place and reads its
+     label; a failed move's alert shows on Move once it is back (J-8, J-3 of quick 261126-wzj)."
+   - The bottom bar item that holds `deleteButton` likewise: `if store.selectedTagsRequest == .delete` a
+     `ProgressView()` with `.accessibilityLabel(.RLocalizable.delete)`, `else` `deleteButton`, with the comment "While
+     its delete is on its way a progress view takes Delete's place and reads its label; the confirmation's own Delete
+     started it, and a failed delete's alert shows on Delete once it is back (J-8, J-4 of quick 261126-wzj)."
+   - Task 6's select-mode row gains `.selectionDisabled(store.isChangingSelectedTags)` directly above its
+     `.tag(tag.id)`, with the comment "The rows take no input while a move or a delete is on its way (J-8)."
+   - `moveMenu`, `deleteButton` and their `.disabled`, `.confirmationDialog` and `.appAlert`, the leading item, Done,
+     the title and the List stay as Tasks 6 to 8 wrote them.
+3. `MyTagsMoveTests.swift` and `MyTagsDeleteTagsTests.swift`, the rename and nothing else: `makeStore`'s in-flight
+   parameter becomes `selectedTagsRequest: MyTagsFeature.SelectedTagsRequest? = nil`, copied into the state where the
+   flag was copied; a call that passed the flag as true passes `selectedTagsRequest: .move` in MyTagsMoveTests and
+   `selectedTagsRequest: .delete` in MyTagsDeleteTagsTests; in every state assertion the flag set true becomes
+   `$0.selectedTagsRequest = .move` (MyTagsMoveTests) or `$0.selectedTagsRequest = .delete` (MyTagsDeleteTagsTests),
+   and the flag set false becomes `$0.selectedTagsRequest = nil`. Reads of `isChangingSelectedTags` stay.
+4. `MyTagsDeleteTagsTests.swift` gains a seventh `@MainActor @Test`, `aDeleteAnsweredSignedOutShowsLogInAndEndsSelectMode`:
+   in select mode with `[101]`, `removeTags` throws `AppError.loginRequired`; `.deleteTagsTapped` sets
+   `deleteTagsDialog(tagIDs: [101])`; `.deleteTagsDialog(.presented(.delete(tagSetID: 1, tagIDs: [101])))` clears the
+   dialog and sets `selectedTagsRequest = .delete`; the received `deleteTagsDone` makes the state changes that
+   MyTagsMoveTests' `aMoveAnsweredSignedOutShowsLogInAndEndsSelectMode` asserts at its `moveTagsDone` (the request
+   cleared, `loadingState = .failed(.loginRequired)`, select mode ended), and no alert.
+5. New `MyTagsInFlightTests.swift` (S2 without `refusal`, its `makeStore` taking step 3's `selectedTagsRequest`
+   parameter; opening comment "What the My Tags page refuses while a move or a delete is on its way (J-6, J-8 of quick
+   261126-wzj). The sets are invented."). Two `@MainActor @Test`s, exhaustive stores:
+   - `whileAMoveOrADeleteIsOnItsWayTheRowsTakeNoInput`: in select mode with `[101]` and `selectedTagsRequest: .move`,
+     `.tagSelectionChanged([101, 102])` changes nothing; a second store with `.delete`, the same.
+   - `oneMoveOrDeleteAtATime`: in select mode with `[101]` and `.move`, `canDeleteTags` is false and
+     `.deleteTagsTapped` changes nothing; a second store with `.delete`: `canMoveTags` is false and
+     `.moveTagsTapped(toTagSetID: 2)` changes nothing.
+  </action>
   <verify>
-    <automated>The resume message's commands; at least the TEST of SettingFeatureTests, the BUILD and the LINT of AppPackage/Sources/SettingFeature AppPackage/Tests/SettingFeatureTests as in the shared rules.</automated>
+    <automated>grep -hv '^[[:space:]]*//' AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift | grep -cE 'isChangingSelectedTags +=[^=]'   [HEAD=0 EXPECT==0; GUARD MUTATION: 0 at planning, 6 after Task 8 as planned (the declaration and five assignments), which this task replaces]</automated>
+    <automated>grep -c 'selectedTagsRequest = \.move' AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift   [HEAD=0 EXPECT==1]</automated>
+    <automated>grep -c 'selectedTagsRequest = \.delete' AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift   [HEAD=0 EXPECT==1]</automated>
+    <automated>grep -c 'selectedTagsRequest = nil' AppPackage/Sources/SettingFeature/MyTags/MyTagsFeature.swift   [HEAD=0 EXPECT==3]</automated>
+    <automated>grep -hv '^[[:space:]]*//' AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift AppPackage/Tests/SettingFeatureTests/MyTagsDeleteTagsTests.swift | grep -cE 'isChangingSelectedTags( =|:)'   [HEAD=0 EXPECT==0; GUARD MUTATION: both files are absent at planning, Tasks 7 and 8 create them with the flag, this task renames it]</automated>
+    <automated>grep -c 'selectedTagsRequest = \.move' AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift   [HEAD: file absent; EXPECT>=1]</automated>
+    <automated>grep -c 'selectedTagsRequest = \.delete' AppPackage/Tests/SettingFeatureTests/MyTagsDeleteTagsTests.swift   [HEAD: file absent; EXPECT>=2]</automated>
+    <automated>grep -c 'ProgressView()' AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift   [HEAD=0 EXPECT==2]</automated>
+    <automated>grep -c 'selectionDisabled(store.isChangingSelectedTags)' AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift   [HEAD=0 EXPECT==1]</automated>
+    <automated>mkdir -p .capture/261126-wzj && set -o pipefail && xcodebuild build -scheme EhPanda -destination 'generic/platform=iOS Simulator' 2>&1 | tee .capture/261126-wzj/task9-build.log | grep -E '\*\* BUILD (SUCCEEDED|FAILED) \*\*'   [EXPECT: ** BUILD SUCCEEDED **]</automated>
+    <automated>grep -E ': warning: ' .capture/261126-wzj/task9-build.log | sort -u   [EXPECT: no output]</automated>
+    <automated>mkdir -p .capture/261126-wzj && set -o pipefail && xcodebuild test -scheme EhPanda -testPlan FeatureTests -destination 'id=19DB23C0-8C35-49C7-9A7D-5D99566BF092' -collect-test-diagnostics never -only-testing:SettingFeatureTests 2>&1 | tee .capture/261126-wzj/task9-tests.log | grep -E '\*\* TEST (SUCCEEDED|FAILED) \*\*'   [EXPECT: ** TEST SUCCEEDED **]</automated>
+    <automated>grep -cE "Test case '.*' failed" .capture/261126-wzj/task9-tests.log   [EXPECT=0]</automated>
+    <automated>grep -E ': warning: ' .capture/261126-wzj/task9-tests.log | sort -u   [EXPECT: no output]</automated>
+    <automated>grep -oE "Test case 'MyTagsInFlightTests/[A-Za-z]+" .capture/261126-wzj/task9-tests.log | sort -u | wc -l | tr -d ' '   [EXPECT==2]</automated>
+    <automated>grep -oE "Test case 'MyTagsMoveTests/[A-Za-z]+" .capture/261126-wzj/task9-tests.log | sort -u | wc -l | tr -d ' '   [EXPECT==9]</automated>
+    <automated>grep -oE "Test case 'MyTagsDeleteTagsTests/[A-Za-z]+" .capture/261126-wzj/task9-tests.log | sort -u | wc -l | tr -d ' '   [EXPECT==7]</automated>
+    <automated>grep -c "Test case 'MyTagsDeleteTagsTests/aDeleteAnsweredSignedOutShowsLogInAndEndsSelectMode()' passed" .capture/261126-wzj/task9-tests.log   [EXPECT==1]</automated>
+    <automated>SWIFTLINT="$(ls -d "$HOME"/Library/Developer/Xcode/DerivedData/EhPanda-*/SourcePackages/artifacts/swiftlintplugins/SwiftLintBinary/SwiftLintBinary.artifactbundle/macos/swiftlint | head -n 1)" && "$SWIFTLINT" lint --strict --quiet AppPackage/Sources/SettingFeature AppPackage/Tests/SettingFeatureTests   [EXPECT: no output, exit 0]</automated>
+    <automated>python3 -I Scripts/lint/app_storage_isolation.py check   [EXPECT: 0 break(s) of the app-storage isolation rule.]</automated>
   </verify>
-  <done>Resumed by the orchestrator with the design answer, implemented exactly, verified and committed as the resume message says.</done>
-  <resume-signal>The orchestrator relays the design session's answer for section 21's in-flight state.</resume-signal>
+  <done>While a move or a delete is on its way, a progress view read with its label takes the place of the control that started it, the rows take no input and the other three controls are disabled, with no loading view; committed as `settings: show progress on Move and Delete`.</done>
+</task>
+
+<task type="auto">
+  <name>Task 10: Show Galleries in a Gallery Detail tag's context menu (J-9)</name>
+  <files>AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings, AppPackage/Sources/Resources/Resources/Localizable.xcstrings, AppPackage/Sources/Resources/ResourceStringSymbols.swift, AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift, AppPackage/Sources/DetailFeature/DetailView+Subviews.swift</files>
+  <read_first>AppPackage/Sources/DetailFeature/DetailView+Subviews.swift (lines 440 to 600: `TagsSection.TagRow`, its chip and `tagContextMenu`), AppPackage/Sources/DetailFeature/DetailView.swift (lines 156 to 170: `navigateSearchAction` sends `.tagSearchTapped`), AppPackage/Sources/Resources/ResourceStringSymbols.swift (lines 20 to 45), AppPackage/Sources/Resources/Resources/Localizable.xcstrings (lines 1 to 82)</read_first>
+  <action>
+Per J-9 (the owner's decision of 2026-11-28) and P-17.
+1. Move the `my_tags.show_galleries` entry, unchanged, from SettingFeature's catalog into the shared one, so
+   SettingFeature and DetailFeature both use it, as the My Tags strings Detail already shows (`my_tags.remove_from_my_tags`,
+   `my_tags.removed`, `my_tags.remove_failed`) are shared:
+   - `AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings`: delete the entry's 41 lines, from
+     `    "my_tags.show_galleries" : {` to its closing `    },`; `my_tags.tag_count` then follows
+     `my_tags.selected_count`.
+   - `AppPackage/Sources/Resources/Resources/Localizable.xcstrings`: directly below the `my_tags.remove_failed` entry
+     (above `open_in_browser`) insert the entry in its neighbours' form, 11 lines: `    "my_tags.show_galleries" : {`,
+     `      "extractionState" : "manual",`, `      "localizations" : {`, one line per locale in the order de, en, ja,
+     ko, zh-Hans, zh-Hant, each `        "<locale>" : { "stringUnit" : { "state" : "translated", "value" : "<value>" } },`
+     with no comma after zh-Hant's, then `      }` and `    },`. Each value is the deleted entry's value for that
+     locale, CONTEXT's: de `Galerien mit diesem Tag anzeigen`, en `Show Galleries`, ja `このタグのギャラリーを表示`, ko
+     `이 태그가 붙은 갤러리 보기`, zh-Hans `查看带有此标签的画廊`, zh-Hant `顯示含有此標籤的畫廊`.
+   - Do not run S1's `check-unchanged` in this task: it refuses a key leaving SettingFeature's catalog, as it should
+     for Tasks 4 to 8. This task's own checks below stand in for it.
+2. `ResourceStringSymbols.swift`: directly below the `myTagsRemoveFailed` forwarder (a blank line between, as the
+   file's style) add `public static var myTagsShowGalleries: LocalizedStringResource { .myTagsShowGalleries }`.
+3. `MyTagsView.swift`: the two uses of the module's own Show Galleries string (Task 4's context menu `Label` and
+   `.accessibilityAction(named:)`) become `.RLocalizable.myTagsShowGalleries`. Nothing else changes.
+4. `DetailView+Subviews.swift`, `TagsSection.TagRow`:
+   - New `private func showGalleries(_ content: GalleryTag.Content)` calling `navigateSearchAction(content
+     .serachKeyword(tag: tag), tag.namespace)`, doc "Detail Search for the tag's `namespace:"tag$"` search, pushed as
+     Detail pushes it (inside Detail's sheet on iPad): what a tap on the chip and its menu's Show Galleries do (J-9 of
+     quick 261126-wzj)." The chip's `Button` action calls `showGalleries(content)` in place of its
+     `navigateSearchAction` line.
+   - `tagContextMenu(content:translation:)` opens, before `if let detail = translation?.detail`, with a `Button`
+     calling `showGalleries(content)`, labelled `Label(.RLocalizable.myTagsShowGalleries, systemSymbol:
+     .magnifyingglass)`, outside `if didLogin`, so it shows signed in and signed out. Give `tagContextMenu` the doc
+     comment "The chip's context menu and its accessibility actions: Show Galleries first, in every session, so every
+     tag has a menu (J-9 of quick 261126-wzj, design section 13); then Detail when the translation has one, and,
+     signed in, the vote items, a divider and the My Tags item." The accessibility actions take Show Galleries through
+     the same builder; the rest of the menu is unchanged.
+   - No code places the menu: iOS opens it above a chip low on the screen (design section 13); it is device check 8.
+  </action>
+  <verify>
+    <automated>python3 -I -c "import json,subprocess;S='AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings';R='AppPackage/Sources/Resources/Resources/Localizable.xcstrings';K='my_tags.show_galleries';old=lambda p:json.loads(subprocess.run(['git','show','HEAD:'+p],check=True,capture_output=True,text=True).stdout)['strings'];new=lambda p:json.loads(open(p,encoding='utf-8').read())['strings'];s0,s1,r0,r1=old(S),new(S),old(R),new(R);t=open(S,encoding='utf-8').read();n=list(r1);assert K in s0 and K not in s1 and K not in r0,'key';assert r1[K]==s0[K],'value';assert {k:v for k,v in s0.items() if k!=K}==s1,'setting';assert [k for k in n if k!=K]==list(r0) and {k:v for k,v in r1.items() if k!=K}==r0,'shared';assert n[n.index(K)-1]=='my_tags.remove_failed','place';assert json.dumps(json.loads(t),indent=2,ensure_ascii=False,separators=(',',' : '))==t,'canonical';print('ok')"   [EXPECT: ok]</automated>
+    <automated>python3 -I -c "import json,runpy;g=runpy.run_path('.capture/261126-wzj/copy.py',run_name='copy_keys');k='my_tags.show_galleries';s=json.load(open(g['SHARED'],encoding='utf-8'))['strings'];assert s[k]==g['entry'](g['copy_table']()[k]),k;print('ok')"   [HEAD: KeyError, the shared catalog has no such key; EXPECT: ok]</automated>
+    <automated>python3 -I .capture/261126-wzj/copy.py check my_tags.select my_tags.select_tags my_tags.selected_count my_tags.select_all my_tags.deselect_all my_tags.move my_tags.move_to my_tags.delete_tags.message my_tags.delete_tags my_tags.no_tags my_tags.tag_count my_tags.move_failed my_tags.delete_tags_failed   [EXPECT: ok]</automated>
+    <automated>git diff --numstat -- AppPackage/Sources/Resources/Resources/Localizable.xcstrings AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings   [HEAD: no output; EXPECT exactly two lines, "11	0	AppPackage/Sources/Resources/Resources/Localizable.xcstrings" and "0	41	AppPackage/Sources/SettingFeature/Resources/Localizable.xcstrings"]</automated>
+    <automated>grep -c 'RLocalizable.myTagsShowGalleries' AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift   [HEAD=0 EXPECT==2]</automated>
+    <automated>grep -c 'RLocalizable.myTagsShowGalleries' AppPackage/Sources/DetailFeature/DetailView+Subviews.swift   [HEAD=0 EXPECT==1]</automated>
+    <automated>grep -c 'showGalleries(content)' AppPackage/Sources/DetailFeature/DetailView+Subviews.swift   [HEAD=0 EXPECT==2]</automated>
+    <automated>grep -n -E 'myTagsShowGalleries|richtextPage' AppPackage/Sources/DetailFeature/DetailView+Subviews.swift   [HEAD: one line, the `richtextPage` label; EXPECT: two lines, the `myTagsShowGalleries` label first]</automated>
+    <automated>mkdir -p .capture/261126-wzj && set -o pipefail && xcodebuild build -scheme EhPanda -destination 'generic/platform=iOS Simulator' 2>&1 | tee .capture/261126-wzj/task10-build.log | grep -E '\*\* BUILD (SUCCEEDED|FAILED) \*\*'   [EXPECT: ** BUILD SUCCEEDED **]</automated>
+    <automated>grep -E ': warning: ' .capture/261126-wzj/task10-build.log | sort -u   [EXPECT: no output]</automated>
+    <automated>mkdir -p .capture/261126-wzj && set -o pipefail && xcodebuild test -scheme EhPanda -testPlan FeatureTests -destination 'id=19DB23C0-8C35-49C7-9A7D-5D99566BF092' -collect-test-diagnostics never -only-testing:DetailFeatureTests -only-testing:SettingFeatureTests 2>&1 | tee .capture/261126-wzj/task10-tests.log | grep -E '\*\* TEST (SUCCEEDED|FAILED) \*\*'   [EXPECT: ** TEST SUCCEEDED **]</automated>
+    <automated>grep -cE "Test case '.*' failed" .capture/261126-wzj/task10-tests.log   [EXPECT=0]</automated>
+    <automated>grep -E ': warning: ' .capture/261126-wzj/task10-tests.log | sort -u   [EXPECT: no output]</automated>
+    <automated>grep -cE "Test case 'AnalyticsEmissionTests/tagSearchTapRecordsTheNamespaceAndForwardsTheKeyword\(namespace:\)' passed" .capture/261126-wzj/task10-tests.log   [EXPECT>=1; the tap's action, which Show Galleries sends]</automated>
+    <automated>SWIFTLINT="$(ls -d "$HOME"/Library/Developer/Xcode/DerivedData/EhPanda-*/SourcePackages/artifacts/swiftlintplugins/SwiftLintBinary/SwiftLintBinary.artifactbundle/macos/swiftlint | head -n 1)" && "$SWIFTLINT" lint --strict --quiet AppPackage/Sources/DetailFeature AppPackage/Sources/SettingFeature AppPackage/Sources/Resources   [EXPECT: no output, exit 0]</automated>
+  </verify>
+  <done>Every tag chip in Gallery Detail has a context menu that leads with Show Galleries, signed in or not, pushing what a tap pushes and offered as an accessibility action; My Tags and Detail share the one Show Galleries string; committed as `detail: add Show Galleries to tag menus`.</done>
 </task>
 
 </tasks>
@@ -1244,22 +1409,22 @@ Per J-4, J-5, J-6, P-11.
 | T-261126-wzj-02 | Spoofing | an answer page read as a move or a delete that took | medium | mitigate | Success only with no `#msg`, the sent set shown and none of the ids listed (J-5, P-10); tested by the refused, unknown and failed tests of MyTagsMoveTests and MyTagsDeleteTagsTests |
 | T-261126-wzj-03 | Tampering | concurrent mass operations | medium | mitigate | One move or delete at a time through `isChangingSelectedTags`, refused in the reducer and disabled in the view (J-6); the delete's confirmation names its set and tags; tested by the two in-flight tests |
 | T-261126-wzj-04 | Repudiation | a replayed move after a lost response | low | accept | Four attempts as the remove has; a replay asks for tags the set no longer holds, which the site is assumed to leave alone (P-6) |
-| T-261126-wzj-05 | Information disclosure | Show Galleries' search | low | accept | The same search a Detail tag tap already sends, on the host chosen in Account |
+| T-261126-wzj-05 | Information disclosure | Show Galleries' search (My Tags and Detail) | low | accept | The same search a Detail tag tap already sends, on the host chosen in Account; Detail's menu item sends the tap's own action and analytics signal, which carries the namespace only (P-17) |
 | T-261126-wzj-06 | Elevation of privilege | a mass write answered signed out | medium | mitigate | `loginRequired` ends select mode and shows the page's own Log In (P-8, W-5 of quick 261126-wzf); tested by `aMoveAnsweredSignedOutShowsLogInAndEndsSelectMode` |
 | T-261126-wzj-SC | Tampering | npm/pip/cargo installs | high | accept | No package installs; `Package.swift` gains only local module dependencies (DetailFeature for SettingFeature; DetailFeature and GalleryClient for its tests) |
 </threat_model>
 
 <verification>
-After Task 8, once, from the repository root (the shared rules apply), before the SUMMARY:
+After Task 10, once, from the repository root (the shared rules apply), before the SUMMARY:
 - Full plan: `mkdir -p .capture/261126-wzj && set -o pipefail && xcodebuild test -scheme EhPanda -testPlan FeatureTests -destination 'id=19DB23C0-8C35-49C7-9A7D-5D99566BF092' -collect-test-diagnostics never -skip-testing:VisualSnapshotTests 2>&1 | tee .capture/261126-wzj/full-plan.log | grep -E '\*\* TEST (SUCCEEDED|FAILED) \*\*'` prints `** TEST SUCCEEDED **`; `grep -cE "Test case '.*' failed" .capture/261126-wzj/full-plan.log` prints `0`; `grep -E ': warning: ' .capture/261126-wzj/full-plan.log | sort -u` prints nothing.
 - Lint over every source tree: `SWIFTLINT="$(ls -d "$HOME"/Library/Developer/Xcode/DerivedData/EhPanda-*/SourcePackages/artifacts/swiftlintplugins/SwiftLintBinary/SwiftLintBinary.artifactbundle/macos/swiftlint | head -n 1)" && "$SWIFTLINT" lint --strict --quiet App AppPackage/Sources AppPackage/Tests EhPandaUITests ShareExtension` prints nothing.
 - `python3 -I Scripts/lint/app_storage_isolation.py check` prints `0 break(s) of the app-storage isolation rule.`
-- `python3 -I .capture/261126-wzj/copy.py check my_tags.select my_tags.select_tags my_tags.selected_count my_tags.select_all my_tags.deselect_all my_tags.move my_tags.move_to my_tags.delete_tags.message my_tags.delete_tags my_tags.no_tags my_tags.tag_count my_tags.move_failed my_tags.delete_tags_failed my_tags.show_galleries` prints `ok`, and `check-edit` prints `ok`.
+- `python3 -I .capture/261126-wzj/copy.py check my_tags.select my_tags.select_tags my_tags.selected_count my_tags.select_all my_tags.deselect_all my_tags.move my_tags.move_to my_tags.delete_tags.message my_tags.delete_tags my_tags.no_tags my_tags.tag_count my_tags.move_failed my_tags.delete_tags_failed` prints `ok`, `check-edit` prints `ok`, and Task 10's second check (`runpy` over S1, the shared catalog's `my_tags.show_galleries` against CONTEXT's table) prints `ok`.
 - Invariant (no suppression, no serialization added): `git diff <BASE> -- AppPackage | grep -cE '^\+.*(swiftlint:|\.serialized)'` prints `0`.
 - Invariant (the tag set controls untouched): `git diff <BASE> -- AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift | grep -cE '^[-+].*(Picker\(|pickerStyle|AppToggle|HexColorField)'` prints `0`.
 - Invariant (scroll-edge policy kept): `git diff <BASE> -- AppPackage | grep -cE '^-.*scrollEdgeEffectStyle'` prints `0`.
 - `git diff --stat <BASE> -- EhPanda.xcodeproj App ShareExtension` prints nothing.
-- `git log -8 --format='%G? %aI %cI %s'` shows the eight subjects, each `G` with two `+08:00` instants; `git status --short` shows nothing but planning files under `.planning/`; nothing is pushed.
+- `git log -10 --format='%G? %aI %cI %s'` shows the ten subjects, each `G` with two `+08:00` instants; `git status --short` shows nothing but planning files under `.planning/`; nothing is pushed.
 </verification>
 
 <success_criteria>
@@ -1269,17 +1434,19 @@ After Task 8, once, from the repository root (the shared rules apply), before th
 - J-3: Move's menu lists every other set with its count (No tags for none), disabled with one set; success ends select mode and reads the target set into the cache in the background, a failed read changing nothing (G-1); failure keeps select mode with the alert on Move.
 - J-4: Delete's confirmation on its button with the count and the set's name; target 0; failure alert on Delete.
 - J-5: success is no reason, the sent set shown and none of the ids listed; the answer is taken into the cache; a refusal keeps the selection.
-- J-6: one move or delete at a time; Move, Delete, Select All and Done disabled meanwhile, with the list kept in select mode; Task 9 waits for the design answer.
+- J-6: one move or delete at a time; Move, Delete, Select All and Done disabled meanwhile, with the list kept in select mode.
 - J-7: the listed reducer, request, parser and model tests pass in parallel.
-- Copy: the 14 keys carry CONTEXT's values in all six locales; Edit is the moved shared key; Done is the system's confirm button.
-- Eight signed `+08:00` commits, 0 warnings, lint clean, full FeatureTests plan green (VisualSnapshotTests skipped).
+- J-8: no full-page loading view during a move or a delete; the title, the list and the selection stay, the rows take no input, a progress view read with the control's label takes the place of Move or Delete (whichever started it), and the other three controls are disabled.
+- J-9: Gallery Detail's tag menu leads with Show Galleries in every session, before Detail, the vote items, the divider and the My Tags item; it pushes what a tap pushes (inside Detail's sheet on iPad) and is one of the chip's accessibility actions.
+- Copy: the 14 keys carry CONTEXT's values in all six locales; Show Galleries is in the shared catalog, used by My Tags and Detail; Edit is the moved shared key; Done is the system's confirm button.
+- Ten signed `+08:00` commits, 0 warnings, lint clean, full FeatureTests plan green (VisualSnapshotTests skipped).
 </success_criteria>
 
 <output>
-Create `.planning/quick/261126-wzj-my-tags-select-move-and-context-menu/261126-wzj-SUMMARY.md` when Task 8 and the
-final verification are done (not committed). Record: BASE; the eight commit hashes and subjects with their
+Create `.planning/quick/261126-wzj-my-tags-select-move-and-context-menu/261126-wzj-SUMMARY.md` when Task 10 and the
+final verification are done (not committed). Record: BASE; the ten commit hashes and subjects with their
 `%G? %aI %cI`; each build and test run (log name, targets, result, failed-case count, the new test names seen as
-passed); the gate outputs; Task 9 as not started, waiting for the design answer; and, for the orchestrator:
+passed); the gate outputs; and, for the orchestrator:
 
 - **Owner's device checks**, not done by the executor because the live site needs the owner's signed-in account. On
   iPhone and on iPad (Settings as a sheet, and in compact width as a tab), in Account, My Tags:
@@ -1294,15 +1461,23 @@ passed); the gate outputs; Task 9 as not started, waiting for the design answer;
      bottom, the window's tab bar stays. The bars at Accessibility 3 and 5.
   4. Move: the menu headed Move to Tag Set lists the other sets with their counts (No tags for an empty one); after a
      move the set shows without the tags and select mode ends; choose the other set: the tags are there. Offline:
-     Couldn't Move Tags on Move, select mode and the selection kept. During the request Move, Delete, Select All and
-     Done are disabled.
+     Couldn't Move Tags on Move, select mode and the selection kept. During the request (J-8; a slow network shows it
+     longest): no loading view, the title, the list and the selection stay, a tap on a row changes nothing, a progress
+     view stands where Move was, and Select All, Done and Delete are disabled; Move is back when the site answers.
   5. Delete: the confirmation's arrow points at Delete on iPad; its message names the count and the set; Delete Tags
-     (Delete Tag for one) deletes; offline: Couldn't Delete Tags on Delete.
+     (Delete Tag for one) deletes; offline: Couldn't Delete Tags on Delete. During the request a progress view stands
+     where Delete was, and Select All, Done and Move are disabled.
   6. VoiceOver: a row's actions offer Show Galleries and Remove; in select mode a selected row reads Selected once and
-     no "Edits the tag." hint; Move and Delete read their labels.
+     no "Edits the tag." hint; Move and Delete read their labels; during a request the progress view reads Move or
+     Delete and the other controls read as dimmed.
   7. After a move, look at a moved tag on a gallery's Detail: its My Tags symbol shows at once, in the target set's
      colour and state (G-1); with the device offline right after the move, the page shows no alert and stays on the
      set the tags left.
-- The planner readings P-1 to P-15 and G-1, one line each, noting P-2, P-3, P-7, P-10, P-11 and P-15 for the owner
-  and the design session.
+  8. Gallery Detail (J-9), on iPhone and in Detail's sheet on iPad, signed in and signed out: long-press a tag chip
+     low on the screen; the menu opens above it and leads with Show Galleries (magnifyingglass), then Detail when the
+     tag has one, and, signed in, the vote items, a divider and Add to or Remove from My Tags. Show Galleries pushes
+     what a tap on the chip pushes (iPad: inside the sheet). Signed out, a tag without a translation detail now has a
+     menu. VoiceOver: the chip's actions offer Show Galleries.
+- The planner readings P-1 to P-17, G-1 and G-2, one line each, noting P-2, P-3, P-7, P-10, P-11, P-15, P-17 and G-2
+  for the owner and the design session.
 </output>
