@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
+import DetailFeature
 import FileClient
 import Foundation
 import LibraryClient
@@ -58,6 +59,25 @@ extension SettingReducer {
 
             case .path(.element(id: _, action: .appearance(.delegate(.pushAppIcon)))):
                 return present(&state, .appIcon(.init()))
+
+            // The gallery drill-down on this stack, as on Home's (quick 261126-wzj): a vote's answer goes to the
+            // detail's own copy of the comment, a comment action reads the detail again, and every other push follows
+            // `GalleryNavigation`.
+            case let .path(.element(
+                id: _, action: .gallery(.comments(.delegate(.commentVoted(gid, commentID, score, vote))))
+            )):
+                guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.detail(
+                    .applyCommentVote(commentID: commentID, score: score, vote: vote)
+                )))))
+
+            case let .path(.element(id: _, action: .gallery(.comments(.delegate(.performedCommentAction(gid)))))):
+                guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.detail(.fetchGalleryDetail)))))
+
+            case let .path(.element(id: _, action: .gallery(galleryAction))):
+                guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
+                return present(&state, .gallery(next))
 
             // Dismissal interception, the teardown counterpart of `present`. `forEach` runs this
             // reducer *before* it pops the element, so the popped screen's final state is still

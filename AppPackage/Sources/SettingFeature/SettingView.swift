@@ -1,6 +1,7 @@
 import AppComponents
 import AppTools
 public import ComposableArchitecture
+import DetailFeature
 import ReadingSettingFeature
 import Resources
 import SFSafeSymbols
@@ -106,6 +107,9 @@ public struct SettingView: View {
 
         case .myTags(let myTagsStore):
             MyTagsView(store: myTagsStore)
+
+        case .gallery(let galleryStore):
+            galleryDestination(galleryStore)
         }
     }
 }
