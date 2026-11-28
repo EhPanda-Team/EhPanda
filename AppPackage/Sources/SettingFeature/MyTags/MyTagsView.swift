@@ -102,11 +102,26 @@ struct MyTagsView: View {
                 .disabled(store.isChangingSelectedTags)
             }
             ToolbarItem(placement: .bottomBar) {
-                moveMenu
+                // While its move is on its way a progress view takes Move's place and reads its label; a failed
+                // move's alert shows on Move once it is back (J-8, J-3 of quick 261126-wzj).
+                if store.selectedTagsRequest == .move {
+                    ProgressView()
+                        .accessibilityLabel(.myTagsMove)
+                } else {
+                    moveMenu
+                }
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
-                deleteButton
+                // While its delete is on its way a progress view takes Delete's place and reads its label; the
+                // confirmation's own Delete started it, and a failed delete's alert shows on Delete once it is back
+                // (J-8, J-4 of quick 261126-wzj).
+                if store.selectedTagsRequest == .delete {
+                    ProgressView()
+                        .accessibilityLabel(.RLocalizable.delete)
+                } else {
+                    deleteButton
+                }
             }
         } else {
             if showsSelect {
@@ -245,6 +260,8 @@ struct MyTagsView: View {
             MyTagRow(tag: tag, tagSetColor: tagSet.color)
                 .accessibilityAddTraits(store.selectedTagIDs.contains(tag.id) ? .isSelected : [])
                 .appAlert(alert(for: .tag(tag.id)))
+                // The rows take no input while a move or a delete is on its way (J-8).
+                .selectionDisabled(store.isChangingSelectedTags)
                 .tag(tag.id)
         } else {
             Button {

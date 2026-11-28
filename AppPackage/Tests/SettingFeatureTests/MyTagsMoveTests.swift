@@ -101,7 +101,7 @@ struct MyTagsMoveTests {
         let cacheAfterTheTargetRead = store.state.user.myTags?.applying(answer).applying(target)
 
         await store.send(.moveTagsTapped(toTagSetID: 2)) {
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .move
         }
         // The stubbed read answers at once, so its action is reduced before the move's answer is asserted, and the
         // shared cache is compared against its live value, the target page's too: that one assertion states both
@@ -110,7 +110,7 @@ struct MyTagsMoveTests {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
             $0.$user.withLock({ $0.myTags = cacheAfterTheTargetRead })
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.isSelecting = false
             $0.selectedTagIDs = []
         }
@@ -139,13 +139,13 @@ struct MyTagsMoveTests {
         }
 
         await store.send(.moveTagsTapped(toTagSetID: 2)) {
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .move
         }
         await store.receive(\.moveTagsDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
             $0.$user.withLock({ $0.myTags = $0.myTags?.applying(answer) })
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.isSelecting = false
             $0.selectedTagIDs = []
         }
@@ -167,13 +167,13 @@ struct MyTagsMoveTests {
         }
 
         await store.send(.moveTagsTapped(toTagSetID: 2)) {
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .move
         }
         await store.receive(\.moveTagsDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
             $0.$user.withLock({ $0.myTags = $0.myTags?.applying(answer) })
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.alertSource = .moveTags
             $0.alert = .failure(title: .myTagsMoveFailed, message: Self.refusal)
         }
@@ -190,13 +190,13 @@ struct MyTagsMoveTests {
             }
 
             await store.send(.moveTagsTapped(toTagSetID: 2)) {
-                $0.isChangingSelectedTags = true
+                $0.selectedTagsRequest = .move
             }
             await store.receive(\.moveTagsDone) {
                 $0.apiuid = 1234567
                 $0.apikey = "0123456789abcdef"
                 $0.$user.withLock({ $0.myTags = $0.myTags?.applying(answer) })
-                $0.isChangingSelectedTags = false
+                $0.selectedTagsRequest = nil
                 $0.alertSource = .moveTags
                 $0.alert = .failure(title: .myTagsMoveFailed, message: AppError.unknown.alertText)
             }
@@ -215,10 +215,10 @@ struct MyTagsMoveTests {
         }
 
         await store.send(.moveTagsTapped(toTagSetID: 2)) {
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .move
         }
         await store.receive(\.moveTagsDone) {
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.alertSource = .moveTags
             $0.alert = .failure(title: .myTagsMoveFailed, message: AppError.networkingFailed.alertText)
         }
@@ -236,10 +236,10 @@ struct MyTagsMoveTests {
         }
 
         await store.send(.moveTagsTapped(toTagSetID: 2)) {
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .move
         }
         await store.receive(\.moveTagsDone) {
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.loadingState = .failed(.loginRequired)
             $0.isSelecting = false
             $0.selectedTagIDs = []
@@ -250,7 +250,7 @@ struct MyTagsMoveTests {
     @MainActor
     @Test
     func whileAMoveIsOnItsWayMoveSelectAllAndDoneSendNothing() async {
-        let store = makeStore(isSelecting: true, selectedTagIDs: [101], isChangingSelectedTags: true)
+        let store = makeStore(isSelecting: true, selectedTagIDs: [101], selectedTagsRequest: .move)
         #expect(!store.state.canMoveTags)
 
         await store.send(.moveTagsTapped(toTagSetID: 2))
@@ -281,7 +281,7 @@ struct MyTagsMoveTests {
         myTags: MyTags = MyTags(tagSets: [Self.set1, Self.set2, Self.set3], selectedTagSetID: 1),
         isSelecting: Bool = false,
         selectedTagIDs: Set<Int> = [],
-        isChangingSelectedTags: Bool = false,
+        selectedTagsRequest: MyTagsFeature.SelectedTagsRequest? = nil,
         isChangingTagSets: Bool = false,
         client: (inout MyTagsClient) -> Void = { _ in }
     ) -> TestStoreOf<MyTagsFeature> {
@@ -291,7 +291,7 @@ struct MyTagsMoveTests {
         state.$user.withLock({ $0.myTags = myTags })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
-        state.isChangingSelectedTags = isChangingSelectedTags
+        state.selectedTagsRequest = selectedTagsRequest
         state.isChangingTagSets = isChangingTagSets
         return TestStore(initialState: state, reducer: MyTagsFeature.init) {
             $0.myTagsClient = myTagsClient

@@ -73,13 +73,13 @@ struct MyTagsDeleteTagsTests {
         }
         await store.send(.deleteTagsDialog(.presented(.delete(tagSetID: 1, tagIDs: [101, 102])))) {
             $0.deleteTagsDialog = nil
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .delete
         }
         await store.receive(\.deleteTagsDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
             $0.$user.withLock({ $0.myTags = $0.myTags?.applying(answer) })
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.isSelecting = false
             $0.selectedTagIDs = []
         }
@@ -100,13 +100,13 @@ struct MyTagsDeleteTagsTests {
         }
         await store.send(.deleteTagsDialog(.presented(.delete(tagSetID: 1, tagIDs: [101])))) {
             $0.deleteTagsDialog = nil
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .delete
         }
         await store.receive(\.deleteTagsDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
             $0.$user.withLock({ $0.myTags = $0.myTags?.applying(answer) })
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.alertSource = .deleteTags
             $0.alert = .failure(title: .myTagsDeleteTagsFailed, message: Self.refusal)
         }
@@ -128,10 +128,10 @@ struct MyTagsDeleteTagsTests {
         }
         await store.send(.deleteTagsDialog(.presented(.delete(tagSetID: 1, tagIDs: [101])))) {
             $0.deleteTagsDialog = nil
-            $0.isChangingSelectedTags = true
+            $0.selectedTagsRequest = .delete
         }
         await store.receive(\.deleteTagsDone) {
-            $0.isChangingSelectedTags = false
+            $0.selectedTagsRequest = nil
             $0.alertSource = .deleteTags
             $0.alert = .failure(title: .myTagsDeleteTagsFailed, message: AppError.networkingFailed.alertText)
         }
@@ -141,11 +141,36 @@ struct MyTagsDeleteTagsTests {
 
     @MainActor
     @Test
+    func aDeleteAnsweredSignedOutShowsLogInAndEndsSelectMode() async {
+        let store = makeStore(isSelecting: true, selectedTagIDs: [101]) {
+            $0.removeTags = { (_: GalleryHost, _: [Int], _: Int) async throws(AppError) -> MyTagsPage in
+                throw .loginRequired
+            }
+        }
+
+        await store.send(.deleteTagsTapped) {
+            $0.deleteTagsDialog = Self.deleteTagsDialog(tagIDs: [101])
+        }
+        await store.send(.deleteTagsDialog(.presented(.delete(tagSetID: 1, tagIDs: [101])))) {
+            $0.deleteTagsDialog = nil
+            $0.selectedTagsRequest = .delete
+        }
+        await store.receive(\.deleteTagsDone) {
+            $0.selectedTagsRequest = nil
+            $0.loadingState = .failed(.loginRequired)
+            $0.isSelecting = false
+            $0.selectedTagIDs = []
+        }
+        #expect(store.state.alert == nil)
+    }
+
+    @MainActor
+    @Test
     func whileADeleteIsOnItsWayDeleteAndAConfirmationSendNothing() async {
         let store = makeStore(
             isSelecting: true,
             selectedTagIDs: [101],
-            isChangingSelectedTags: true,
+            selectedTagsRequest: .delete,
             deleteTagsDialog: Self.deleteTagsDialog(tagIDs: [101])
         )
 
@@ -193,7 +218,7 @@ struct MyTagsDeleteTagsTests {
         myTags: MyTags = MyTags(tagSets: [Self.set1, Self.set2, Self.set3], selectedTagSetID: 1),
         isSelecting: Bool = false,
         selectedTagIDs: Set<Int> = [],
-        isChangingSelectedTags: Bool = false,
+        selectedTagsRequest: MyTagsFeature.SelectedTagsRequest? = nil,
         isChangingTagSets: Bool = false,
         deleteTagsDialog: ConfirmationDialogState<MyTagsFeature.DeleteTagsDialog>? = nil,
         client: (inout MyTagsClient) -> Void = { _ in }
@@ -204,7 +229,7 @@ struct MyTagsDeleteTagsTests {
         state.$user.withLock({ $0.myTags = myTags })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
-        state.isChangingSelectedTags = isChangingSelectedTags
+        state.selectedTagsRequest = selectedTagsRequest
         state.isChangingTagSets = isChangingTagSets
         state.deleteTagsDialog = deleteTagsDialog
         return TestStore(initialState: state, reducer: MyTagsFeature.init) {
