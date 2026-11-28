@@ -19,8 +19,8 @@ public import SwiftUI
 /// answered with into the cached My Tags. The edit API's credentials of the last page read stay in this state and are
 /// never persisted.
 ///
-/// A tag row's context menu shows the tag's galleries: Detail Search for its `namespace:"tag$"` search, pushed on the
-/// Settings stack (J-1 of quick 261126-wzj).
+/// A tag row's context menu shows the tag's galleries, Detail Search for its `namespace:"tag$"` search pushed on the
+/// Settings stack, and edits or removes the tag as a tap and the swipe do (J-1 of quick 261126-wzj).
 ///
 /// New Tag Set asks for a name in an alert, then has the site create the set from the form of the set shown; the
 /// page then chooses the new set and reads it, and a refusal or a failure shows the alert on the row (quick
@@ -168,7 +168,7 @@ public struct MyTagsFeature: Sendable {
         case addTagTapped
         case tagTapped(MyTag)
         case showGalleriesTapped(MyTag)
-        case removeSwiped(MyTag)
+        case removeTapped(MyTag)
         case removeTagDone(tagID: Int, result: Result<MyTagsPage, AppError>)
         case newTagSetTapped
         case newTagSetNameChanged(String)
@@ -294,7 +294,8 @@ public struct MyTagsFeature: Sendable {
             case .showGalleriesTapped(let tag):
                 return .send(.delegate(.showGalleries(keyword: tag.searchKeyword)))
 
-            case .removeSwiped(let tag):
+            // The swipe's Remove and the context menu's, at once (D-05; J-1 of quick 261126-wzj).
+            case .removeTapped(let tag):
                 guard let tagSetID = state.selectedTagSet?.id else { return .none }
                 let host = state.setting.galleryHost
                 return .run { send in

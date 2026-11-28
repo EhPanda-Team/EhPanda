@@ -156,7 +156,7 @@ public struct QuickSearchView: View {
                 Button {
                     store.send(.toggleListEditing)
                 } label: {
-                    Label(.edit, systemSymbol: .pencilCircle)
+                    Label(.RLocalizable.edit, systemSymbol: .pencilCircle)
                         .symbolVariant(store.isListEditing ? .fill : .none)
                 }
             }

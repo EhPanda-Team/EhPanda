@@ -238,7 +238,7 @@ struct MyTagsFeatureTests {
             }
         }
 
-        await store.send(.removeSwiped(Self.glasses))
+        await store.send(.removeTapped(Self.glasses))
         await store.receive(\.removeTagDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
@@ -256,7 +256,7 @@ struct MyTagsFeatureTests {
             }
         }
 
-        await store.send(.removeSwiped(Self.glasses))
+        await store.send(.removeTapped(Self.glasses))
         await store.receive(\.removeTagDone) {
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"

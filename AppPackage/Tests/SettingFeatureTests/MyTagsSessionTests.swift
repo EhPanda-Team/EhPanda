@@ -111,7 +111,7 @@ struct MyTagsSessionTests {
             $0.loadingState = .failed(.loginRequired)
         }
 
-        await store.send(.removeSwiped(Self.glasses))
+        await store.send(.removeTapped(Self.glasses))
         await store.receive(\.removeTagDone)
 
         await store.send(.newTagSetTapped) {
