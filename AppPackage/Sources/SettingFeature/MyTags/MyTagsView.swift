@@ -104,6 +104,10 @@ struct MyTagsView: View {
             ToolbarItem(placement: .bottomBar) {
                 moveMenu
             }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                deleteButton
+            }
         } else {
             if showsSelect {
                 ToolbarItem(placement: .primaryAction) {
@@ -143,6 +147,19 @@ struct MyTagsView: View {
         // On the control whose move failed (AGENTS.md dialog placement); the bar stays in select mode, so it does
         // (J-3).
         .appAlert(alert(for: .moveTags))
+    }
+
+    private var deleteButton: some View {
+        Button {
+            store.send(.deleteTagsTapped)
+        } label: {
+            Label(.RLocalizable.delete, systemSymbol: .trash)
+        }
+        .disabled(!store.canDeleteTags)
+        // On the button that opens them, the confirmation and its failure alert (AGENTS.md dialog placement): on iPad
+        // the confirmation is a popover whose arrow points at this button (J-4).
+        .confirmationDialog($store.scope(\.$deleteTagsDialog, action: \.deleteTagsDialog))
+        .appAlert(alert(for: .deleteTags))
     }
 
     private func list(_ tagSet: MyTagSet) -> some View {
