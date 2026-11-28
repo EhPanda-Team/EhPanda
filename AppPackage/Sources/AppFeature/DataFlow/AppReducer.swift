@@ -729,6 +729,13 @@ private extension AppReducer {
             effects.append(.send(.searchRoot(.path(.element(id: id, action: action)))))
         }
 
+        // Settings nests the gallery stack under a `.gallery` element too: Detail Search opened from My Tags, and the
+        // galleries it opens (quick 261126-wzj).
+        if let id = state.settingState.path.ids.last,
+           let action = state.settingState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.setting(.path(.element(id: id, action: action)))))
+        }
+
         // Favorites' list reader and the Downloads tab present a reader directly.
         if let action = state.favoritesState.reading.flushAction {
             effects.append(.send(.favorites(.reading(action))))
