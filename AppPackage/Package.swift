@@ -1072,6 +1072,7 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .module(.detailFeature),
             .module(.fileClient),
+            .module(.galleryClient),
             .module(.hapticsClient),
             .module(.logsClient),
             .module(.myTagEditor),

@@ -19,6 +19,9 @@ public import SwiftUI
 /// answered with into the cached My Tags. The edit API's credentials of the last page read stay in this state and are
 /// never persisted.
 ///
+/// A tag row's context menu shows the tag's galleries: Detail Search for its `namespace:"tag$"` search, pushed on the
+/// Settings stack (J-1 of quick 261126-wzj).
+///
 /// New Tag Set asks for a name in an alert, then has the site create the set from the form of the set shown; the
 /// page then chooses the new set and reads it, and a refusal or a failure shows the alert on the row (quick
 /// 261126-pfh).
@@ -72,8 +75,12 @@ public struct MyTagsFeature: Sendable {
         case delete(tagSetID: Int)
     }
 
+    @CasePathable
     public enum Delegate: Equatable, Sendable {
         case pushLogin
+        /// Show Galleries asks for Detail Search with the tag's search, which Settings pushes on its stack (J-1 of
+        /// quick 261126-wzj).
+        case showGalleries(keyword: String)
     }
 
     private enum CancelID {
@@ -160,6 +167,7 @@ public struct MyTagsFeature: Sendable {
         case updateTagSetDone(AlertSource, Result<MyTagsPage, AppError>)
         case addTagTapped
         case tagTapped(MyTag)
+        case showGalleriesTapped(MyTag)
         case removeSwiped(MyTag)
         case removeTagDone(tagID: Int, result: Result<MyTagsPage, AppError>)
         case newTagSetTapped
@@ -281,6 +289,10 @@ public struct MyTagsFeature: Sendable {
                     MyTagEditorFeature.State(editing: tag, tagSet: tagSet, apiuid: apiuid, apikey: apikey)
                 )
                 return .none
+
+            // The search a tap on the tag in Detail makes (J-1 of quick 261126-wzj).
+            case .showGalleriesTapped(let tag):
+                return .send(.delegate(.showGalleries(keyword: tag.searchKeyword)))
 
             case .removeSwiped(let tag):
                 guard let tagSetID = state.selectedTagSet?.id else { return .none }
