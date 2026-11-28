@@ -3,8 +3,9 @@ public import ComposableArchitecture
 import NetworkingFeature
 
 /// Every My Tags call a reducer makes: the reads of every tag set or one, the writes of a tag or a tag set, the
-/// create, the rename and the delete of a tag set, and the site's tag suggestions (port of PR 462 item 10; the create,
-/// quick 261126-pfh; the delete, quick 261126-udx; the suggestions, quick 261126-wzg; the rename, quick 261126-wzf).
+/// create, the rename and the delete of a tag set, the move of tags (quick 261126-wzj), and the site's tag
+/// suggestions (port of PR 462 item 10; the create, quick 261126-pfh; the delete, quick 261126-udx; the suggestions,
+/// quick 261126-wzg; the rename, quick 261126-wzf).
 ///
 /// One dependency, so a test states each outcome and the unimplemented test value reports any call a test did not
 /// expect. `live` builds the requests with their own defaults on the host the caller has selected.
@@ -31,6 +32,14 @@ public struct MyTagsClient: Sendable {
         _ host: GalleryHost,
         _ tagIDs: [Int],
         _ tagSetID: Int
+    ) async throws(AppError) -> MyTagsPage
+    /// Moves tags from the set `tagSetID` into the set `targetTagSetID`; answers the page the site returned, the set
+    /// they left (`MoveMyTagsRequest`).
+    public var moveTags: @Sendable (
+        _ host: GalleryHost,
+        _ tagIDs: [Int],
+        _ tagSetID: Int,
+        _ targetTagSetID: Int
     ) async throws(AppError) -> MyTagsPage
     /// Sets a set's Enabled flag and default colour; answers the page the site returned.
     public var updateTagSet: @Sendable (
@@ -74,6 +83,7 @@ extension MyTagsClient {
         addTag: requestAddTag,
         updateTag: requestUpdateTag,
         removeTags: requestRemoveTags,
+        moveTags: requestMoveTags,
         updateTagSet: requestUpdateTagSet,
         createTagSet: requestCreateTagSet,
         renameTagSet: requestRenameTagSet,
@@ -112,6 +122,16 @@ extension MyTagsClient {
         tagSetID: Int
     ) async throws(AppError) -> MyTagsPage {
         try await RemoveMyTagsRequest(host: host, tagSetID: tagSetID, tagIDs: tagIDs).response()
+    }
+
+    private static func requestMoveTags(
+        host: GalleryHost,
+        tagIDs: [Int],
+        tagSetID: Int,
+        targetTagSetID: Int
+    ) async throws(AppError) -> MyTagsPage {
+        try await MoveMyTagsRequest(host: host, tagSetID: tagSetID, tagIDs: tagIDs, targetTagSetID: targetTagSetID)
+            .response()
     }
 
     private static func requestUpdateTagSet(
@@ -188,6 +208,9 @@ extension MyTagsClient {
         removeTags: { (_: GalleryHost, _: [Int], _: Int) async throws(AppError) -> MyTagsPage in
             throw .notFound
         },
+        moveTags: { (_: GalleryHost, _: [Int], _: Int, _: Int) async throws(AppError) -> MyTagsPage in
+            throw .notFound
+        },
         updateTagSet: { (_: GalleryHost, _: Int, _: Bool, _: SiteColor?) async throws(AppError) -> MyTagsPage in
             throw .notFound
         },
@@ -220,6 +243,9 @@ extension MyTagsClient {
         ),
         removeTags: IssueReporting.unimplemented(
             "MyTagsClient.removeTags", throwing: AppError.unknown
+        ),
+        moveTags: IssueReporting.unimplemented(
+            "MyTagsClient.moveTags", throwing: AppError.unknown
         ),
         updateTagSet: IssueReporting.unimplemented(
             "MyTagsClient.updateTagSet", throwing: AppError.unknown
@@ -255,6 +281,9 @@ extension MyTagsClient {
                 throw error
             },
             removeTags: { (_: GalleryHost, _: [Int], _: Int) async throws(AppError) -> MyTagsPage in
+                throw error
+            },
+            moveTags: { (_: GalleryHost, _: [Int], _: Int, _: Int) async throws(AppError) -> MyTagsPage in
                 throw error
             },
             updateTagSet: { (_: GalleryHost, _: Int, _: Bool, _: SiteColor?) async throws(AppError) -> MyTagsPage in

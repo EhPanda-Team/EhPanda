@@ -175,6 +175,34 @@ struct MyTagsRequestTests: TestHelper {
         )
     }
 
+    // A move posts the mass form of the set the tags are in, with the other set's id as the target (J-3 of quick
+    // 261126-wzj).
+    @Test
+    func aMovePostsTheMassActionWithTheTargetSetToTheSetsPage() async throws {
+        let url = try #require(Self.tagSet1URL)
+        let page = try fixture(.myTagsTagSet1)
+        let (session, handle) = makeStubbedSession(script: StubScript([url: [.http(status: 200, data: page)]]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let answer = try await capture { () async throws(AppError) -> MyTagsPage in
+            try await MoveMyTagsRequest(
+                host: .ehentai, tagSetID: 1, tagIDs: [101, 103], targetTagSetID: 2, urlSession: session
+            )
+            .response()
+        }
+        .get()
+
+        #expect(answer.tagSet.id == 1)
+        let request = try #require(handle.receivedRequests.first)
+        expectEquivalentURL(request.url, url)
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded")
+        #expect(
+            body(of: request)
+                == "usertag_action=mass&modify_usertags%5B%5D=101&modify_usertags%5B%5D=103&usertag_target=2"
+        )
+    }
+
     // An unchecked Enabled box sends no field, as a browser does; no colour sends the field empty.
     @Test
     func aTagSetUpdatePostsTheFormsFieldsInOrder() async throws {

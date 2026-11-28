@@ -7,7 +7,8 @@ import ParserFeature
 // The My Tags reads and writes (port of PR 462 item 10; the site contract read live on 2026-11-22). Every request but
 // the create, the rename and the delete keeps `fetch`'s default four attempts: the reads are GETs, and a replayed
 // write asks the site for the same end state (an add of a tag the set holds is taken unchanged, a remove of a tag the
-// set no longer holds removes nothing, an edit or a tag set update sets the same values), so a lost response is safe
+// set no longer holds removes nothing, a move of a tag the set no longer holds moves nothing (quick 261126-wzj), an
+// edit or a tag set update sets the same values), so a lost response is safe
 // to ask for again. A replayed create would make another set (N-4 of quick 261126-pfh), a replayed delete would find
 // its set gone and come back refused though the delete took (U-5 of quick 261126-udx), and a replayed rename would
 // ask the site for the name the set already has, whose answer is unknown here (W-2 of quick 261126-wzf), so all
@@ -57,6 +58,15 @@ extension Request {
         }
         fields.append(URLQueryItem(name: "tagset_color", value: color?.hex ?? ""))
         return fields
+    }
+
+    /// The tags form's mass action as the site's `do_usertags_mass` submits it: the action, one `modify_usertags[]`
+    /// per tag in the given order, and the target, `0` to delete them or a tag set's id to move them there (J-3 of
+    /// quick 261126-wzj).
+    fileprivate func massFormFields(tagIDs: [Int], target: Int) -> [URLQueryItem] {
+        [URLQueryItem(name: "usertag_action", value: "mass")]
+            + tagIDs.map({ URLQueryItem(name: "modify_usertags[]", value: String($0)) })
+            + [URLQueryItem(name: "usertag_target", value: String(target))]
     }
 }
 
@@ -171,9 +181,37 @@ public struct RemoveMyTagsRequest: Request {
     public let urlSession: URLSession
 
     public func response() async throws(AppError) -> MyTagsPage {
-        let fields = [URLQueryItem(name: "usertag_action", value: "mass")]
-            + tagIDs.map({ URLQueryItem(name: "modify_usertags[]", value: String($0)) })
-            + [URLQueryItem(name: "usertag_target", value: "0")]
+        let fields = massFormFields(tagIDs: tagIDs, target: 0)
+        let url = Defaults.URL.myTags(host: host, tagSetID: tagSetID)
+        return try await postMyTagsForm(fields, to: url, in: urlSession)
+    }
+}
+
+/// Moves tags from a tag set into another through the page's Move to action (J-3 of quick 261126-wzj): the mass form
+/// of the set they are in, posted to that set's page, with the other set's id as the target. Answers the page the
+/// site returns, the set the tags left.
+public struct MoveMyTagsRequest: Request {
+    public init(
+        host: GalleryHost,
+        tagSetID: Int,
+        tagIDs: [Int],
+        targetTagSetID: Int,
+        urlSession: URLSession = .shared
+    ) {
+        self.host = host
+        self.tagSetID = tagSetID
+        self.tagIDs = tagIDs
+        self.targetTagSetID = targetTagSetID
+        self.urlSession = urlSession
+    }
+    public let host: GalleryHost
+    public let tagSetID: Int
+    public let tagIDs: [Int]
+    public let targetTagSetID: Int
+    public let urlSession: URLSession
+
+    public func response() async throws(AppError) -> MyTagsPage {
+        let fields = massFormFields(tagIDs: tagIDs, target: targetTagSetID)
         let url = Defaults.URL.myTags(host: host, tagSetID: tagSetID)
         return try await postMyTagsForm(fields, to: url, in: urlSession)
     }
