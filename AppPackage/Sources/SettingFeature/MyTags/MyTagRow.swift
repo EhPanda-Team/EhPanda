@@ -5,7 +5,8 @@ import SwiftUI
 /// A tag's row on My Tags (port of PR 462 item 10, design approved 2026-11-22). Line 1: the weight, signed, in a
 /// capsule at least 36 wide, then the tag as the site keeps it, `namespace:tag`. Line 2: a dot in the tag's colour
 /// (its own, else its set's; an empty ring with neither), the colour's code and a watched or hidden tag's state. No
-/// symbol. One VoiceOver element: the tag, its state, its weight and its colour.
+/// symbol. One VoiceOver element: the tag, its state, its weight and its colour; the page adds the hint, or in select
+/// mode the selected state (P-12 of quick 261126-wzj).
 struct MyTagRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var dotSize = 12.0
@@ -38,7 +39,6 @@ struct MyTagRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint(.myTagsRowHint)
     }
 
     /// Above Large the tag wraps, up to three lines, as a tag chip does.
