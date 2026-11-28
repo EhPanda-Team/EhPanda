@@ -508,7 +508,7 @@ extension TagsSection {
         private func tagContentView(content: GalleryTag.Content) -> some View {
             let translation = translateAction(content.rawNamespace + content.text).translation
             Button {
-                navigateSearchAction(content.serachKeyword(tag: tag), tag.namespace)
+                showGalleries(content)
             } label: {
                 TagCloudCell(
                     text: translation?.displayValue ?? content.text,
@@ -531,11 +531,25 @@ extension TagsSection {
             }
         }
 
+        /// Detail Search for the tag's `namespace:"tag$"` search, pushed as Detail pushes it (inside Detail's sheet on
+        /// iPad): what a tap on the chip and its menu's Show Galleries do (J-9 of quick 261126-wzj).
+        private func showGalleries(_ content: GalleryTag.Content) {
+            navigateSearchAction(content.serachKeyword(tag: tag), tag.namespace)
+        }
+
+        /// The chip's context menu and its accessibility actions: Show Galleries first, in every session, so every
+        /// tag has a menu (J-9 of quick 261126-wzj, design section 13); then Detail when the translation has one, and,
+        /// signed in, the vote items, a divider and the My Tags item.
         @ContentBuilder
         private func tagContextMenu(
             content: GalleryTag.Content,
             translation: TagTranslation?
         ) -> some View {
+            Button {
+                showGalleries(content)
+            } label: {
+                Label(.RLocalizable.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+            }
             if let detail = translation?.detail {
                 Button {
                     navigateTagDetailAction(detail)

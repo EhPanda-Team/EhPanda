@@ -41,6 +41,8 @@ public nonisolated extension LocalizedStringResource {
 
         public static var myTagsRemoveFailed: LocalizedStringResource { .myTagsRemoveFailed }
 
+        public static var myTagsShowGalleries: LocalizedStringResource { .myTagsShowGalleries }
+
         public static var openInBrowser: LocalizedStringResource { .openInBrowser }
 
         public static var actions: LocalizedStringResource { .actions }
