@@ -95,6 +95,19 @@ public struct MyTag: Codable, Equatable, Hashable, Identifiable, Sendable {
             isHidden = newValue == .hidden
         }
     }
+
+    /// The search a tap on the tag in Detail makes, for My Tags' Show Galleries (J-1 of quick 261126-wzj): the
+    /// name split at its first colon, as `GalleryTag.Content.myTagsName` joins it. A name without a colon is a bare
+    /// tag, which the site files under temp.
+    public var searchKeyword: String {
+        guard let colon = name.firstIndex(of: ":") else {
+            return GalleryTag.searchKeyword(rawNamespace: TagNamespace.temp.rawValue, text: name)
+        }
+        return GalleryTag.searchKeyword(
+            rawNamespace: String(name[..<colon]),
+            text: String(name[name.index(after: colon)...])
+        )
+    }
 }
 
 /// A tag to add to a tag set, as the site's add row takes it.
@@ -132,8 +145,18 @@ public struct MyTagSet: Codable, Equatable, Hashable, Identifiable, Sendable {
     /// and a set read back from storage offers nothing until a page of it is read again. A stored offer could outlive
     /// the page that made it.
     public private(set) var isDeletable = false
+    /// How many tags the set holds as the picker of the page read last listed it (`Name (N)`, J-0 of quick
+    /// 261126-wzj), when that page showed another set; nil when the set's own page was read last, whose tags are then
+    /// the count. A move adds tags to a set whose page has not been read since, which the Move menu's count must show.
+    ///
+    /// Never stored, as `isDeletable` is not: `CodingKeys` leaves it out, so a stored set keeps the shape it always
+    /// had, and a set read back from storage counts its stored tags.
+    public internal(set) var listedTagCount: Int?
+    /// The set's tag count, as the Move menu shows it (J-0 of quick 261126-wzj): the count its picker listed, else
+    /// its tags'.
+    public var tagCount: Int { listedTagCount ?? tags.count }
 
-    /// The stored fields; `isDeletable` is left out on purpose (see its note).
+    /// The stored fields; `isDeletable` and `listedTagCount` are left out on purpose (see their notes).
     private enum CodingKeys: String, CodingKey {
         case id
         case name
@@ -210,10 +233,14 @@ public struct MyTags: Codable, Equatable, Hashable, Sendable {
     /// The cache with `page`'s set in place of the one stored, in the order of the page's picker. The page's own set
     /// takes its place even when the cache lacks it, as the set New Tag Set made does when the page reads it (N-6 of
     /// quick 261126-pfh); any other set the picker lists but the cache lacks stays out until the next fetch, and a set
-    /// the picker no longer lists is dropped.
+    /// the picker no longer lists is dropped. Every other set takes the tag count the page's picker lists for it, none
+    /// when it lists none (J-0 of quick 261126-wzj).
     public func applying(_ page: MyTagsPage) -> MyTags {
-        let tagSets = page.tagSetIDs.compactMap { id in
-            id == page.tagSet.id ? page.tagSet : self.tagSets.first(where: { $0.id == id })
+        let tagSets = page.tagSetIDs.compactMap { id -> MyTagSet? in
+            if id == page.tagSet.id { return page.tagSet }
+            guard var tagSet = self.tagSets.first(where: { $0.id == id }) else { return nil }
+            tagSet.listedTagCount = page.tagCounts[id]
+            return tagSet
         }
         return MyTags(tagSets: tagSets, selectedTagSetID: selectedTagSetID)
     }
@@ -253,15 +280,26 @@ public struct MyTagsPage: Equatable, Sendable {
     public let tagSet: MyTagSet
     /// Every set the page's picker lists, in its order.
     public let tagSetIDs: [Int]
+    /// Every set's tag count as the page's picker lists it (`Name (N)`), by set id; a set listed without one has none
+    /// (J-0 of quick 261126-wzj).
+    public let tagCounts: [Int: Int]
     /// The edit API's credentials the page's script carries; they are kept in memory only.
     public let apiuid: Int
     public let apikey: String
     /// The site's reason for refusing a posted form (`#msg`), nil when it took it.
     public let message: String?
 
-    public init(tagSet: MyTagSet, tagSetIDs: [Int], apiuid: Int, apikey: String, message: String?) {
+    public init(
+        tagSet: MyTagSet,
+        tagSetIDs: [Int],
+        apiuid: Int,
+        apikey: String,
+        message: String?,
+        tagCounts: [Int: Int] = [:]
+    ) {
         self.tagSet = tagSet
         self.tagSetIDs = tagSetIDs
+        self.tagCounts = tagCounts
         self.apiuid = apiuid
         self.apikey = apikey
         self.message = message

@@ -30,7 +30,8 @@ struct MyTagsParserTests: TestHelper {
             tagSetIDs: [1, 2],
             apiuid: 1234567,
             apikey: "0123456789abcdef",
-            message: nil
+            message: nil,
+            tagCounts: [1: 4, 2: 1]
         ))
     }
 
@@ -45,6 +46,25 @@ struct MyTagsParserTests: TestHelper {
             ]
         ))
         #expect(page.tagSetIDs == [1, 2])
+        #expect(page.tagCounts == [1: 4, 2: 1])
+    }
+
+    // An option without its count keeps its whole text as the name and lists no count (J-0 of quick 261126-wzj).
+    @Test
+    func anOptionWithoutACountKeepsItsNameAndListsNone() throws {
+        let unlisted = try myTagsPage(
+            replacing: "<option value=\"2\">Fixture Picks (1)</option>",
+            with: "<option value=\"2\">Fixture Picks</option>"
+        )
+        #expect(try Parser.parseMyTags(doc: unlisted).tagCounts == [1: 4])
+
+        let selected = try myTagsPage(
+            replacing: "<option value=\"1\" selected=\"selected\">Tagset #1 (4)</option>",
+            with: "<option value=\"1\" selected=\"selected\">Tagset #1</option>"
+        )
+        let page = try Parser.parseMyTags(doc: selected)
+        #expect(page.tagSet.name == "Tagset #1")
+        #expect(page.tagCounts == [2: 1])
     }
 
     // A control in the tag set form whose `onclick` calls `do_tagset_delete` offers deleting the shown set (U-1 of
@@ -58,7 +78,8 @@ struct MyTagsParserTests: TestHelper {
             tagSetIDs: [1, 2, 3],
             apiuid: 1234567,
             apikey: "0123456789abcdef",
-            message: nil
+            message: nil,
+            tagCounts: [1: 4, 2: 1, 3: 0]
         ))
     }
 

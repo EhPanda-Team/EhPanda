@@ -3,11 +3,15 @@ import Foundation
 import Testing
 
 // The My Tags model (port of PR 462 item 10): site colours, the kind, the highlight (design approved 2026-11-22), the
-// cache's selection and updates, a set's delete offer, which is never stored (quick 261126-udx), and the optional
-// field on the stored user. The tags and sets are invented.
+// cache's selection and updates, a set's delete offer, which is never stored (quick 261126-udx), the tag counts the
+// picker lists, kept in memory only, and a tag's search (quick 261126-wzj), and the optional field on the stored
+// user. The tags and sets are invented.
 struct MyTagsTests {
     private static let glasses = MyTag(
         id: 101, name: "female:sample glasses", isWatched: true, isHidden: false, color: nil, weight: 10
+    )
+    private static let beard = MyTag(
+        id: 102, name: "male:sample beard", isWatched: false, isHidden: true, color: nil, weight: 10
     )
     private static let artist = MyTag(
         id: 201, name: "artist:sample artist", isWatched: false, isHidden: false, color: nil, weight: 5
@@ -224,6 +228,73 @@ struct MyTagsTests {
         #expect(uncoloured.myTagHighlight(in: myTags) == nil)
     }
 
+    // A tag's Show Galleries makes the search a tap on the tag in Detail makes (J-1 of quick 261126-wzj).
+    @Test(arguments: zip(
+        [
+            "female:sample glasses", "parody:sample", "location:sample place", "temp:sample note", "sample bare",
+            "other:re:sample"
+        ],
+        [
+            #"f:"sample glasses$""#, "p:sample$", #"location:"sample place$""#, #""sample note$""#,
+            #""sample bare$""#, "o:re:sample$"
+        ]
+    ))
+    func aTagsSearchIsTheOneATapInDetailMakes(name: String, keyword: String) {
+        let tag = MyTag(id: 1, name: name, isWatched: false, isHidden: false, color: nil, weight: 0)
+
+        #expect(tag.searchKeyword == keyword)
+        if let colon = name.firstIndex(of: ":") {
+            let rawNamespace = String(name[..<colon])
+            let content = GalleryTag.Content(
+                rawNamespace: rawNamespace,
+                text: String(name[name.index(after: colon)...]),
+                isVotedUp: false,
+                isVotedDown: false
+            )
+            let detailTag = GalleryTag(rawNamespace: rawNamespace, contents: [])
+            #expect(tag.searchKeyword == content.serachKeyword(tag: detailTag))
+        }
+    }
+
+    // The picker's counts reach the other sets, and the page's own set counts its tags (J-0 of quick 261126-wzj).
+    @Test
+    func aPagesPickerCountsReachTheOtherSetsAndItsOwnSetCountsItsTags() {
+        let first = MyTagSet(id: 1, name: "Tagset #1", isEnabled: true, color: nil, tags: [Self.glasses])
+        let second = MyTagSet(id: 2, name: "Fixture Picks", isEnabled: false, color: Self.green, tags: [Self.artist])
+        let third = MyTagSet(id: 3, name: "Fixture Holds", isEnabled: false, color: nil, tags: [Self.beard])
+        let emptied = MyTagSet(id: 1, name: "Tagset #1", isEnabled: true, color: nil, tags: [])
+        let cache = MyTags(tagSets: [first, second, third], selectedTagSetID: 1)
+
+        let applied = cache.applying(Self.page(emptied, tagSetIDs: [1, 2, 3], tagCounts: [1: 0, 2: 4]))
+        let unlisted = applied.applying(Self.page(emptied, tagSetIDs: [1, 2, 3]))
+
+        #expect(cache.tagSets.map(\.tagCount) == [1, 1, 1])
+        #expect(applied.tagSets.map(\.tagCount) == [0, 4, 1])
+        #expect(applied.tagSets.map(\.listedTagCount) == [nil, 4, nil])
+        #expect(unlisted.tagSets.map(\.tagCount) == [0, 1, 1])
+    }
+
+    // A set's listed count is never stored, so a stored set decodes without it and counts its tags (J-0 of quick
+    // 261126-wzj).
+    @Test
+    func aSetsListedCountIsNeverStoredAndAStoredSetCountsItsTags() throws {
+        let first = MyTagSet(id: 1, name: "Tagset #1", isEnabled: true, color: nil, tags: [Self.glasses])
+        let second = MyTagSet(id: 2, name: "Fixture Picks", isEnabled: false, color: Self.green, tags: [Self.artist])
+        let cache = MyTags(tagSets: [first, second], selectedTagSetID: 1)
+
+        let applied = cache.applying(Self.page(first, tagSetIDs: [1, 2], tagCounts: [2: 7]))
+
+        let listed = try #require(applied.tagSets.last)
+        #expect(listed.tagCount == 7)
+        let encoded = try JSONEncoder().encode(listed)
+        let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(object.keys.sorted() == ["color", "id", "isEnabled", "name", "tags"])
+
+        let decoded = try JSONDecoder().decode(MyTagSet.self, from: encoded)
+        #expect(decoded.listedTagCount == nil)
+        #expect(decoded.tagCount == 1)
+    }
+
     @Test
     func aUserStoredBeforeMyTagsDecodesWithoutThemAndTheyRoundTrip() throws {
         let older = try JSONDecoder().decode(User.self, from: Data(#"{"schemaVersion": 1}"#.utf8))
@@ -235,7 +306,14 @@ struct MyTagsTests {
         #expect(decoded == user)
     }
 
-    private static func page(_ tagSet: MyTagSet, tagSetIDs: [Int]) -> MyTagsPage {
-        MyTagsPage(tagSet: tagSet, tagSetIDs: tagSetIDs, apiuid: 1234567, apikey: "0123456789abcdef", message: nil)
+    private static func page(_ tagSet: MyTagSet, tagSetIDs: [Int], tagCounts: [Int: Int] = [:]) -> MyTagsPage {
+        MyTagsPage(
+            tagSet: tagSet,
+            tagSetIDs: tagSetIDs,
+            apiuid: 1234567,
+            apikey: "0123456789abcdef",
+            message: nil,
+            tagCounts: tagCounts
+        )
     }
 }
