@@ -173,3 +173,20 @@ secrets were removed; the owner adds `APP_STORE_CONNECT_KEY_ID` and `APP_STORE_C
 key after quick 261126-dkv. So the `AltStorePAL` job, now in `marketplace-upload.yml`, and that workflow's header name
 seven environment secrets, and `APP_STORE_CONNECT_ISSUER_ID` is not among them. This change did not check the
 environment live.
+
+### Live check (2026-11-28, as `chihchy`, names and timestamps only)
+
+Run during `/gsd-execute-phase 20` against `app-marketplace`, with the same commands as the 2026-11-25 check. The
+protection rule is `required_reviewers`, reviewer `chihchy`. The environment holds seven secrets, the same seven
+`marketplace-upload.yml` uses from it: `APPLE_TEAM_ID` (2026-11-22T07:27:39Z), `APP_STORE_CONNECT_KEY_ID`
+(2026-11-26T00:48:45Z), `APP_STORE_CONNECT_PRIVATE_KEY` (2026-11-26T00:49:03Z), `DISTRIBUTION_CERTIFICATE`
+(2026-11-26T00:15:23Z), `DISTRIBUTION_CERTIFICATE_PASSWORD` (2026-11-26T00:15:34Z), `PROVISIONING_PROFILE_APP`
+(2026-11-26T00:15:51Z) and `PROVISIONING_PROFILE_SHARE_EXTENSION` (2026-11-26T00:16:00Z).
+`APP_STORE_CONNECT_ISSUER_ID` is gone, as the 2026-11-26 amendment says. No secret value was read. Task 3 is verified
+against the current workflow.
+
+## Open item (2026-11-28)
+
+Asked at the App Privacy checkpoint, the owner said the App Privacy answers in App Store Connect are not yet entered,
+or do not yet match the four manifest types in Task 2. The owner or the collaborator enters them. 20-06 stays open
+until the owner confirms they match; then this record gets the confirmation and the plan gets its SUMMARY.
