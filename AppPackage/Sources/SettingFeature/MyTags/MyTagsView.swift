@@ -14,7 +14,8 @@ import SystemNotification
 /// The My Tags page (port of PR 462 item 10, design approved 2026-11-22): the tag set (its picker, Enabled and default
 /// colour, New Tag Set, Rename Tag Set, and Delete Tag Set while the site offers it) and its tags, one row each; a row
 /// opens Edit Tag and a trailing swipe removes the tag. Add Tag sits in the toolbar. Signed out, or once the site
-/// answers as signed out, it shows Log In; loading, the loading view; failed, the error with Open in Browser.
+/// answers as signed out, it shows Log In; loading, the loading view; failed, the error with Open in Browser. A row's
+/// context menu shows the tag's galleries (quick 261126-wzj).
 struct MyTagsView: View {
     @Bindable private var store: StoreOf<MyTagsFeature>
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -155,6 +156,17 @@ struct MyTagsView: View {
                                 Label(.myTagsRemove, systemSymbol: .trash)
                             }
                             .tint(.red)
+                        }
+                        .contextMenu {
+                            Button {
+                                store.send(.showGalleriesTapped(tag))
+                            } label: {
+                                Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+                            }
+                        }
+                        // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.
+                        .accessibilityAction(named: .myTagsShowGalleries) {
+                            store.send(.showGalleriesTapped(tag))
                         }
                         // On the row whose request failed (AGENTS.md dialog placement).
                         .appAlert(alert(for: .tag(tag.id)))

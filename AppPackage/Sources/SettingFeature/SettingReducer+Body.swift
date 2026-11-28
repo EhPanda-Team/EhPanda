@@ -47,6 +47,11 @@ extension SettingReducer {
             case .path(.element(id: _, action: .myTags(.delegate(.pushLogin)))):
                 return present(&state, .login(.init()))
 
+            // Show Galleries on My Tags pushes Detail Search for the tag on this stack, in the Settings sheet on iPad
+            // (J-1 of quick 261126-wzj).
+            case .path(.element(id: _, action: .myTags(.delegate(.showGalleries(let keyword))))):
+                return present(&state, .gallery(.detailSearch(.init(keyword: keyword))))
+
             case .path(.element(id: _, action: .general(.delegate(.pushAppActivityLogs)))):
                 return present(&state, .appActivityLogs(.init()))
 
