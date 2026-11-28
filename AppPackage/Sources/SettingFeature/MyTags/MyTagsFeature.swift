@@ -38,6 +38,10 @@ public import SwiftUI
 /// 261126-wzj): List selection in edit mode, the tag set section disabled, Select All or Deselect All and Done in the
 /// bar. It ends with Done and wherever the list ends (P-8).
 ///
+/// Move sends the selected tags to another set from its menu, each set listed with its tag count (J-3 of quick
+/// 261126-wzj); select mode ends when the site's answer shows them gone (J-5), and the target set's page is then read
+/// into the cache in the background, a failed read changing nothing (G-1).
+///
 /// A read or a write the site answers as signed out shows Log In, as the page does signed out, instead of the error or
 /// an alert; so does Edit Tag's, beneath its sheet. A sign-in then reads every set again (W-5 of quick 261126-wzf).
 @Reducer
@@ -61,6 +65,8 @@ public struct MyTagsFeature: Sendable {
         case renameTagSet
         /// The Delete Tag Set row, whose delete was refused or failed.
         case deleteTagSet
+        /// Move, whose move was refused or failed (J-3 of quick 261126-wzj).
+        case moveTags
     }
 
     /// The New Tag Set alert's action besides Cancel.
@@ -91,6 +97,7 @@ public struct MyTagsFeature: Sendable {
         case fetch
         case observeLogin
         case updateTagSet
+        case moveTargetFetch
     }
 
     @ObservableState
@@ -131,6 +138,11 @@ public struct MyTagsFeature: Sendable {
         /// The selected tags in select mode; only ids of the shown set's tags, since every page taken into the cache
         /// drops the ones it no longer lists (P-8 of quick 261126-wzj).
         public var selectedTagIDs: Set<Int> = []
+        /// A move or a delete of the selected tags is on its way (J-6 of quick 261126-wzj): Move, Delete, Select All,
+        /// Deselect All and Done are disabled, and the reducer refuses each, until the site answers, one such request
+        /// at a time. Select mode and the selection stay meanwhile, so the failure alert has its control to show on
+        /// (J-3, J-4).
+        public var isChangingSelectedTags = false
 
         public init() {}
 
@@ -161,6 +173,14 @@ public struct MyTagsFeature: Sendable {
         public var areAllTagsSelected: Bool {
             guard let tags = selectedTagSet?.tags, !tags.isEmpty else { return false }
             return selectedTagIDs.count == tags.count
+        }
+        /// The sets the Move menu lists, each with its tag count (J-3, J-0 of quick 261126-wzj).
+        public var moveTargets: [MyTagSet] {
+            user.myTags?.tagSets.filter({ $0.id != selectedTagSetID }) ?? []
+        }
+        /// Move needs select mode, a selection, another set and no move or delete on its way (J-3, J-6).
+        public var canMoveTags: Bool {
+            isSelecting && !selectedTagIDs.isEmpty && !moveTargets.isEmpty && !isChangingSelectedTags
         }
         /// Select needs tags, and no tag set create, rename or delete on its way, whose answer can switch the shown
         /// set (P-9 of quick 261126-wzj).
@@ -208,6 +228,14 @@ public struct MyTagsFeature: Sendable {
         case selectAllTapped
         case deselectAllTapped
         case selectDoneTapped
+        case moveTagsTapped(toTagSetID: Int)
+        case moveTagsDone(
+            tagSetID: Int,
+            targetTagSetID: Int,
+            tagIDs: [Int],
+            result: Result<MyTagsPage, AppError>
+        )
+        case moveTargetFetched(Result<MyTagsPage, AppError>)
         case openInBrowserTapped
         case browserChanged(URL?)
     }
@@ -591,19 +619,67 @@ public struct MyTagsFeature: Sendable {
 
             // Select All and Deselect All (J-2).
             case .selectAllTapped:
-                guard state.isSelecting else { return .none }
+                guard state.isSelecting, !state.isChangingSelectedTags else { return .none }
                 state.selectedTagIDs = Set(state.selectedTagSet?.tags.map(\.id) ?? [])
                 return .none
 
             case .deselectAllTapped:
-                guard state.isSelecting else { return .none }
+                guard state.isSelecting, !state.isChangingSelectedTags else { return .none }
                 state.selectedTagIDs = []
                 return .none
 
             // Done ends select mode (J-2).
             case .selectDoneTapped:
-                guard state.isSelecting else { return .none }
+                guard state.isSelecting, !state.isChangingSelectedTags else { return .none }
                 endSelecting(&state)
+                return .none
+
+            // Only to another set the Move menu lists, with tags selected, and not while a move or a delete is on its
+            // way (J-3, J-6). The tags go in the page's order, from the shown set's page.
+            case .moveTagsTapped(let targetTagSetID):
+                guard state.canMoveTags, let tagSet = state.selectedTagSet,
+                      state.moveTargets.contains(where: { $0.id == targetTagSetID })
+                else { return .none }
+                let tagIDs = state.selectedTags.map(\.id)
+                state.isChangingSelectedTags = true
+                let host = state.setting.galleryHost
+                return .run { send in
+                    let result = await Result.Swift::init { () async throws(AppError) in
+                        try await myTagsClient.moveTags(host, tagIDs, tagSet.id, targetTagSetID)
+                    }
+                    // The rows leave with the list's animation.
+                    await send(
+                        .moveTagsDone(
+                            tagSetID: tagSet.id, targetTagSetID: targetTagSetID, tagIDs: tagIDs, result: result
+                        ),
+                        animation: .default
+                    )
+                }
+
+            case .moveTagsDone(let tagSetID, let targetTagSetID, let tagIDs, .success(let page)):
+                return selectedTagsChanged(
+                    &state,
+                    page: page,
+                    change: SelectedTagsChange(
+                        tagSetID: tagSetID, tagIDs: tagIDs, source: .moveTags, title: .myTagsMoveFailed
+                    ),
+                    followUp: fetchMoveTarget(targetTagSetID, host: state.setting.galleryHost)
+                )
+
+            case .moveTagsDone(_, _, _, .failure(let error)):
+                state.isChangingSelectedTags = false
+                return presentFailure(&state, .moveTags, title: .myTagsMoveFailed, error: error)
+
+            // The target set's page, read after a move took, so the cache holds the moved tags there too, for their My
+            // Tags symbol (G-1 of quick 261126-wzj). It never changes the shown set: the page shows the set the tags
+            // left.
+            case .moveTargetFetched(.success(let page)):
+                take(page, into: &state)
+                return .none
+
+            // A failed background read changes nothing: no loading view, no alert, no Log In; the cache keeps the
+            // target set as it was until the next full read (G-1).
+            case .moveTargetFetched(.failure):
                 return .none
 
             case .destination(.presented(.editor(.delegate(.removed)))):
@@ -649,6 +725,54 @@ public struct MyTagsFeature: Sendable {
             await send(.fetchTagSetDone(result))
         }
         .cancellable(id: CancelID.fetch, cancelInFlight: true)
+    }
+
+    /// The selected tags a move or a delete sent, and the control and title its alert shows with (J-3, J-4 of quick
+    /// 261126-wzj).
+    private struct SelectedTagsChange {
+        let tagSetID: Int
+        let tagIDs: [Int]
+        let source: AlertSource
+        let title: LocalizedStringResource
+    }
+
+    /// A move's or a delete's answer (J-5 of quick 261126-wzj), taken into the cache first: the tags left the set when
+    /// the page gives no reason, shows the set they were sent from, and lists none of them (P-10). Select mode then
+    /// ends (J-3, J-4) and `followUp` runs, a move's read of its target set (G-1); otherwise select mode and the
+    /// selection stay and the alert shows on the control that sent them.
+    private func selectedTagsChanged(
+        _ state: inout State,
+        page: MyTagsPage,
+        change: SelectedTagsChange,
+        followUp: Effect<Action> = .none
+    ) -> Effect<Action> {
+        state.isChangingSelectedTags = false
+        take(page, into: &state)
+        if let message = page.message {
+            return presentAlert(&state, change.source, title: change.title, message: message)
+        }
+        guard page.tagSet.id == change.tagSetID,
+              !page.tagSet.tags.contains(where: { change.tagIDs.contains($0.id) })
+        else {
+            // Neither gone nor a reason: as with a create whose answer lists no new set, all the app knows is that
+            // the site did not do it.
+            return presentAlert(&state, change.source, title: change.title, message: AppError.unknown.alertText)
+        }
+        endSelecting(&state)
+        return followUp
+    }
+
+    /// Reads the set `tagSetID`'s page after a move into it took (G-1 of quick 261126-wzj), behind no loading view, in
+    /// place of any such read still on its way, so the last move's answer wins. It has its own cancel id: a pull to
+    /// refresh or a switch of set must not cancel it, nor it them.
+    private func fetchMoveTarget(_ tagSetID: Int, host: GalleryHost) -> Effect<Action> {
+        .run { send in
+            let result = await Result.Swift::init { () async throws(AppError) in
+                try await myTagsClient.fetchTagSet(host, tagSetID)
+            }
+            await send(.moveTargetFetched(result))
+        }
+        .cancellable(id: CancelID.moveTargetFetch, cancelInFlight: true)
     }
 
     /// Takes a page the site served into the cache, with its credentials.

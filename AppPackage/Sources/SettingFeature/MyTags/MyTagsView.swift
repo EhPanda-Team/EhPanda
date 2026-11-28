@@ -90,12 +90,19 @@ struct MyTagsView: View {
                 Button(store.areAllTagsSelected ? .myTagsDeselectAll : .myTagsSelectAll) {
                     store.send(store.areAllTagsSelected ? .deselectAllTapped : .selectAllTapped)
                 }
+                // J-6.
+                .disabled(store.isChangingSelectedTags)
             }
             ToolbarItem(placement: .confirmationAction) {
                 // Done, the system's confirm button (P-2).
                 Button(role: .confirm) {
                     withAnimation(.default) { _ = store.send(.selectDoneTapped) }
                 }
+                // J-6.
+                .disabled(store.isChangingSelectedTags)
+            }
+            ToolbarItem(placement: .bottomBar) {
+                moveMenu
             }
         } else {
             if showsSelect {
@@ -115,6 +122,27 @@ struct MyTagsView: View {
                 .disabled(!canAddTag)
             }
         }
+    }
+
+    private var moveMenu: some View {
+        Menu {
+            Section(.myTagsMoveTo) {
+                ForEach(store.moveTargets) { tagSet in
+                    Button {
+                        store.send(.moveTagsTapped(toTagSetID: tagSet.id))
+                    } label: {
+                        Text(tagSet.name)
+                        Text(tagSet.tagCount == 0 ? .myTagsNoTags : .myTagsTagCount(count: tagSet.tagCount))
+                    }
+                }
+            }
+        } label: {
+            Label(.myTagsMove, systemSymbol: .folder)
+        }
+        .disabled(!store.canMoveTags)
+        // On the control whose move failed (AGENTS.md dialog placement); the bar stays in select mode, so it does
+        // (J-3).
+        .appAlert(alert(for: .moveTags))
     }
 
     private func list(_ tagSet: MyTagSet) -> some View {
