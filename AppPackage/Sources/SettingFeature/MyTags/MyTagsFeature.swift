@@ -34,6 +34,10 @@ public import SwiftUI
 /// from its own form; the picker shows the new name at once, and a refusal or a failure puts the old name back and
 /// shows the alert on the row (quick 261126-wzf).
 ///
+/// Select, in the toolbar while the set has tags, and the context menu's Select start select mode (J-2 of quick
+/// 261126-wzj): List selection in edit mode, the tag set section disabled, Select All or Deselect All and Done in the
+/// bar. It ends with Done and wherever the list ends (P-8).
+///
 /// A read or a write the site answers as signed out shows Log In, as the page does signed out, instead of the error or
 /// an alert; so does Edit Tag's, beneath its sheet. A sign-in then reads every set again (W-5 of quick 261126-wzf).
 @Reducer
@@ -121,6 +125,12 @@ public struct MyTagsFeature: Sendable {
         /// while a delete is on its way would confuse the delete's check that its set is gone, and either answered
         /// while a rename is on its way could move or take away the set the rename's answer is read for.
         public var isChangingTagSets = false
+        /// Select mode (J-2 of quick 261126-wzj): the tags section's rows show selection circles and toggle on a tap,
+        /// the tag set section is disabled, and the bars show Select All or Deselect All, Done, Move and Delete.
+        public var isSelecting = false
+        /// The selected tags in select mode; only ids of the shown set's tags, since every page taken into the cache
+        /// drops the ones it no longer lists (P-8 of quick 261126-wzj).
+        public var selectedTagIDs: Set<Int> = []
 
         public init() {}
 
@@ -143,6 +153,20 @@ public struct MyTagsFeature: Sendable {
         /// The site answered a read or a write as signed out (W-5 of quick 261126-wzf): the page shows Log In, as it
         /// does signed out, until a read after a sign-in succeeds, since every read starts by loading.
         public var isSessionExpired: Bool { loadingState == .failed(.loginRequired) }
+        /// What Move and Delete send, in the page's order (J-3, J-4 of quick 261126-wzj).
+        public var selectedTags: [MyTag] {
+            selectedTagSet?.tags.filter({ selectedTagIDs.contains($0.id) }) ?? []
+        }
+        /// Every tag of the shown set is selected, so the leading item reads Deselect All (J-2).
+        public var areAllTagsSelected: Bool {
+            guard let tags = selectedTagSet?.tags, !tags.isEmpty else { return false }
+            return selectedTagIDs.count == tags.count
+        }
+        /// Select needs tags, and no tag set create, rename or delete on its way, whose answer can switch the shown
+        /// set (P-9 of quick 261126-wzj).
+        public var canStartSelecting: Bool {
+            !isChangingTagSets && selectedTagSet?.tags.isEmpty == false
+        }
     }
 
     public enum Action {
@@ -178,6 +202,12 @@ public struct MyTagsFeature: Sendable {
         case renameTagSetDone(tagSetID: Int, oldName: String, newName: String, result: Result<MyTagsPage, AppError>)
         case deleteTagSetTapped
         case deleteTagSetDone(tagSetID: Int, result: Result<MyTagsPage, AppError>)
+        case selectTapped
+        case selectTagTapped(MyTag)
+        case tagSelectionChanged(Set<Int>)
+        case selectAllTapped
+        case deselectAllTapped
+        case selectDoneTapped
         case openInBrowserTapped
         case browserChanged(URL?)
     }
@@ -217,6 +247,8 @@ public struct MyTagsFeature: Sendable {
                 return .send(.fetchMyTags)
 
             case .fetchMyTags:
+                // Every set is read again behind the loading view, so select mode ends (P-8 of quick 261126-wzj).
+                endSelecting(&state)
                 state.loadingState = .loading
                 let host = state.setting.galleryHost
                 return .run { send in
@@ -236,6 +268,7 @@ public struct MyTagsFeature: Sendable {
 
             // A read answered as signed out fails as `loginRequired`, which shows Log In (`isSessionExpired`).
             case .fetchMyTagsDone(.failure(let error)), .fetchTagSetDone(.failure(let error)):
+                endSelecting(&state)
                 state.loadingState = .failed(error)
                 return .none
 
@@ -534,6 +567,45 @@ public struct MyTagsFeature: Sendable {
                 state.isChangingTagSets = false
                 return presentFailure(&state, .deleteTagSet, title: .myTagsDeleteTagSetFailed, error: error)
 
+            // Select starts select mode with nothing selected (J-2).
+            case .selectTapped:
+                guard !state.isSelecting, state.canStartSelecting else { return .none }
+                state.isSelecting = true
+                state.selectedTagIDs = []
+                return .none
+
+            // The context menu's Select starts select mode with its row selected (J-2).
+            case .selectTagTapped(let tag):
+                guard !state.isSelecting, state.canStartSelecting,
+                      state.selectedTagSet?.tags.contains(where: { $0.id == tag.id }) == true
+                else { return .none }
+                state.isSelecting = true
+                state.selectedTagIDs = [tag.id]
+                return .none
+
+            // The list's selection, kept to the shown set's tags (P-8).
+            case .tagSelectionChanged(let tagIDs):
+                guard state.isSelecting else { return .none }
+                state.selectedTagIDs = tagIDs.intersection(state.selectedTagSet?.tags.map(\.id) ?? [])
+                return .none
+
+            // Select All and Deselect All (J-2).
+            case .selectAllTapped:
+                guard state.isSelecting else { return .none }
+                state.selectedTagIDs = Set(state.selectedTagSet?.tags.map(\.id) ?? [])
+                return .none
+
+            case .deselectAllTapped:
+                guard state.isSelecting else { return .none }
+                state.selectedTagIDs = []
+                return .none
+
+            // Done ends select mode (J-2).
+            case .selectDoneTapped:
+                guard state.isSelecting else { return .none }
+                endSelecting(&state)
+                return .none
+
             case .destination(.presented(.editor(.delegate(.removed)))):
                 state.toast = .success(caption: .RLocalizable.myTagsRemoved)
                 return .none
@@ -584,6 +656,15 @@ public struct MyTagsFeature: Sendable {
         state.apiuid = page.apiuid
         state.apikey = page.apikey
         state.$user.withLock({ $0.myTags = $0.myTags?.applying(page) })
+        // The selection names rows the page shows: a tag the answer no longer lists leaves it (P-8 of quick
+        // 261126-wzj).
+        state.selectedTagIDs.formIntersection(state.selectedTagSet?.tags.map(\.id) ?? [])
+    }
+
+    /// Ends select mode with nothing selected (J-2 of quick 261126-wzj).
+    private func endSelecting(_ state: inout State) {
+        state.isSelecting = false
+        state.selectedTagIDs = []
     }
 
     /// Puts the change into the cache at once, then sends the set as it now is; with `waits`, a second without another
@@ -622,6 +703,7 @@ public struct MyTagsFeature: Sendable {
         error: AppError
     ) -> Effect<Action> {
         guard error != .loginRequired else {
+            endSelecting(&state)
             state.loadingState = .failed(.loginRequired)
             return .none
         }

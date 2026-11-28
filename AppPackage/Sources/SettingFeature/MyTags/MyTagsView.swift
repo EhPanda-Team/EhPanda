@@ -15,7 +15,8 @@ import SystemNotification
 /// colour, New Tag Set, Rename Tag Set, and Delete Tag Set while the site offers it) and its tags, one row each; a row
 /// opens Edit Tag and a trailing swipe removes the tag. Add Tag sits in the toolbar. Signed out, or once the site
 /// answers as signed out, it shows Log In; loading, the loading view; failed, the error with Open in Browser. A row's
-/// context menu shows the tag's galleries, edits the tag and removes it at once (quick 261126-wzj).
+/// context menu shows the tag's galleries, edits the tag and removes it at once (quick 261126-wzj). Select starts
+/// select mode (quick 261126-wzj).
 struct MyTagsView: View {
     @Bindable private var store: StoreOf<MyTagsFeature>
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -28,6 +29,10 @@ struct MyTagsView: View {
         content
             .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar(content: toolbar)
+            // Select mode hides the tab bar and the back button and takes the inline title (J-2, P-13 of quick
+            // 261126-wzj).
+            .toolbar(store.isSelecting ? .hidden : .automatic, for: .tabBar)
+            .navigationBarBackButtonHidden(store.isSelecting)
             .toast($store.scope(\.$toast, action: \.toast))
             .sheet(item: $store.scope(\.$destination, action: \.destination).editor) { store in
                 MyTagEditorView(store: store)
@@ -39,7 +44,14 @@ struct MyTagsView: View {
                     .scrollEdgeEffectStyle(.soft, for: .top)
                     .privacyMask()
             }
-            .navigationTitle(.myTags)
+            .navigationTitle(title)
+            .toolbarTitleDisplayMode(store.isSelecting ? .inline : .automatic)
+    }
+
+    private var title: LocalizedStringResource {
+        guard store.isSelecting else { return .myTags }
+        guard !store.selectedTagIDs.isEmpty else { return .myTagsSelectTags }
+        return .myTagsSelectedCount(count: store.selectedTagIDs.count)
     }
 
     /// The page in its state: Log In signed out or once the site answers as signed out (W-5 of quick 261126-wzf), the
@@ -55,7 +67,7 @@ struct MyTagsView: View {
                 action: { store.send(.fetchMyTags) }
             )
         } else if store.loadingState != .loading, let tagSet = store.selectedTagSet {
-            form(tagSet)
+            list(tagSet)
         } else {
             LoadingView()
         }
@@ -66,19 +78,47 @@ struct MyTagsView: View {
         didLogin && store.loadingState == .idle && store.selectedTagSet != nil
     }
 
+    /// Select shows while the set has tags (J-2).
+    private var showsSelect: Bool {
+        didLogin && store.loadingState == .idle && store.selectedTagSet?.tags.isEmpty == false
+    }
+
+    @ToolbarContentBuilder
     private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                store.send(.addTagTapped)
-            } label: {
-                Label(.RLocalizable.myTagsAddTag, systemSymbol: .plus)
+        if store.isSelecting {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(store.areAllTagsSelected ? .myTagsDeselectAll : .myTagsSelectAll) {
+                    store.send(store.areAllTagsSelected ? .deselectAllTapped : .selectAllTapped)
+                }
             }
-            .disabled(!canAddTag)
+            ToolbarItem(placement: .confirmationAction) {
+                // Done, the system's confirm button (P-2).
+                Button(role: .confirm) {
+                    withAnimation(.default) { _ = store.send(.selectDoneTapped) }
+                }
+            }
+        } else {
+            if showsSelect {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(.myTagsSelect) {
+                        withAnimation(.default) { _ = store.send(.selectTapped) }
+                    }
+                    .disabled(store.isChangingTagSets)
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    store.send(.addTagTapped)
+                } label: {
+                    Label(.RLocalizable.myTagsAddTag, systemSymbol: .plus)
+                }
+                .disabled(!canAddTag)
+            }
         }
     }
 
-    private func form(_ tagSet: MyTagSet) -> some View {
-        Form {
+    private func list(_ tagSet: MyTagSet) -> some View {
+        List(selection: $store.selectedTagIDs.sending(\.tagSelectionChanged)) {
             Section {
                 Picker(.myTagsTagSet, selection: $store.selectedTagSetID.sending(\.tagSetSelected)) {
                     ForEach(store.user.myTags?.tagSets ?? []) { option in
@@ -131,6 +171,8 @@ struct MyTagsView: View {
             } footer: {
                 Text(.myTagsTagSetFooter)
             }
+            // Its controls would drop the selection (J-2).
+            .disabled(store.isSelecting)
             if tagSet.tags.isEmpty {
                 Section {
                     emptyTags
@@ -138,55 +180,78 @@ struct MyTagsView: View {
             } else {
                 Section(.tags) {
                     ForEach(tagSet.tags) { tag in
-                        Button {
-                            store.send(.tagTapped(tag))
-                        } label: {
-                            MyTagRow(tag: tag, tagSetColor: tagSet.color)
-                                .withArrow()
-                        }
-                        // A row that opens a page, not an action: the label's primary and secondary styles resolve
-                        // against the label colour instead of the button's tint, as the other Settings rows do.
-                        .foregroundStyle(.primary)
-                        .swipeActions(edge: .trailing) {
-                            // Not the destructive role, which would take the row out before the site answers; the
-                            // row leaves once the site's page no longer lists the tag.
-                            Button {
-                                store.send(.removeTapped(tag))
-                            } label: {
-                                Label(.myTagsRemove, systemSymbol: .trash)
-                            }
-                            .tint(.red)
-                        }
-                        .contextMenu {
-                            Button {
-                                store.send(.showGalleriesTapped(tag))
-                            } label: {
-                                Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
-                            }
-                            Button {
-                                store.send(.tagTapped(tag))
-                            } label: {
-                                Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
-                            }
-                            Divider()
-                            Button(role: .destructive) {
-                                store.send(.removeTapped(tag))
-                            } label: {
-                                Label(.myTagsRemove, systemSymbol: .trash)
-                            }
-                        }
-                        // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.
-                        .accessibilityAction(named: .myTagsShowGalleries) {
-                            store.send(.showGalleriesTapped(tag))
-                        }
-                        // On the row whose request failed (AGENTS.md dialog placement).
-                        .appAlert(alert(for: .tag(tag.id)))
+                        tagRow(tag, in: tagSet)
                     }
                 }
             }
         }
+        // A List, not a Form, which takes no selection; edit mode is select mode's own (P-7 of quick 261126-wzj).
+        .listStyle(.insetGrouped)
+        .environment(\.editMode, .constant(store.isSelecting ? .active : .inactive))
         .refreshable {
             await store.send(.refresh).finish()
+        }
+    }
+
+    @ContentBuilder private func tagRow(_ tag: MyTag, in tagSet: MyTagSet) -> some View {
+        if store.isSelecting {
+            // A plain row: edit mode selects it on a tap, and only here is it tagged, so List selection never acts
+            // outside select mode (P-7). A remove still on its way shows its alert here.
+            MyTagRow(tag: tag, tagSetColor: tagSet.color)
+                .accessibilityAddTraits(store.selectedTagIDs.contains(tag.id) ? .isSelected : [])
+                .appAlert(alert(for: .tag(tag.id)))
+                .tag(tag.id)
+        } else {
+            Button {
+                store.send(.tagTapped(tag))
+            } label: {
+                MyTagRow(tag: tag, tagSetColor: tagSet.color)
+                    .accessibilityHint(.myTagsRowHint)
+                    .withArrow()
+            }
+            // A row that opens a page, not an action: the label's primary and secondary styles resolve against the
+            // label colour instead of the button's tint, as the other Settings rows do.
+            .foregroundStyle(.primary)
+            .swipeActions(edge: .trailing) {
+                // Not the destructive role, which would take the row out before the site answers; the row leaves
+                // once the site's page no longer lists the tag.
+                Button {
+                    store.send(.removeTapped(tag))
+                } label: {
+                    Label(.myTagsRemove, systemSymbol: .trash)
+                }
+                .tint(.red)
+            }
+            .contextMenu {
+                Button {
+                    store.send(.showGalleriesTapped(tag))
+                } label: {
+                    Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+                }
+                Button {
+                    store.send(.tagTapped(tag))
+                } label: {
+                    Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
+                }
+                Button {
+                    withAnimation(.default) { _ = store.send(.selectTagTapped(tag)) }
+                } label: {
+                    Label(.myTagsSelect, systemSymbol: .checkmarkCircle)
+                }
+                .disabled(store.isChangingTagSets)
+                Divider()
+                Button(role: .destructive) {
+                    store.send(.removeTapped(tag))
+                } label: {
+                    Label(.myTagsRemove, systemSymbol: .trash)
+                }
+            }
+            // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.
+            .accessibilityAction(named: .myTagsShowGalleries) {
+                store.send(.showGalleriesTapped(tag))
+            }
+            // On the row whose request failed (AGENTS.md dialog placement).
+            .appAlert(alert(for: .tag(tag.id)))
         }
     }
 
