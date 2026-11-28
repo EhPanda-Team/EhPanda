@@ -43,7 +43,8 @@ public import SwiftUI
 /// into the cache in the background, a failed read changing nothing (G-1).
 ///
 /// Delete asks in a confirmation on its button, then has the site delete the selected tags, as Move ends (J-4 of quick
-/// 261126-wzj).
+/// 261126-wzj). While a move or a delete is on its way, a progress view takes its control's place and the rows take no
+/// input; the page stays in select mode (J-8 of quick 261126-wzj).
 ///
 /// A read or a write the site answers as signed out shows Log In, as the page does signed out, instead of the error or
 /// an alert; so does Edit Tag's, beneath its sheet. A sign-in then reads every set again (W-5 of quick 261126-wzf).
@@ -94,6 +95,12 @@ public struct MyTagsFeature: Sendable {
     /// 261126-wzj).
     public enum DeleteTagsDialog: Equatable, Sendable {
         case delete(tagSetID: Int, tagIDs: [Int])
+    }
+
+    /// The bottom bar's request on its way for the selected tags: Move's or Delete's (J-8 of quick 261126-wzj).
+    public enum SelectedTagsRequest: Equatable, Sendable {
+        case move
+        case delete
     }
 
     @CasePathable
@@ -151,11 +158,11 @@ public struct MyTagsFeature: Sendable {
         /// The selected tags in select mode; only ids of the shown set's tags, since every page taken into the cache
         /// drops the ones it no longer lists (P-8 of quick 261126-wzj).
         public var selectedTagIDs: Set<Int> = []
-        /// A move or a delete of the selected tags is on its way (J-6 of quick 261126-wzj): Move, Delete, Select All,
-        /// Deselect All and Done are disabled, and the reducer refuses each, until the site answers, one such request
-        /// at a time. Select mode and the selection stay meanwhile, so the failure alert has its control to show on
-        /// (J-3, J-4).
-        public var isChangingSelectedTags = false
+        /// The move or the delete of the selected tags on its way (J-6, J-8 of quick 261126-wzj), one at a time: a
+        /// progress view takes its control's place, the rows take no input, and the other three controls are disabled,
+        /// the reducer refusing each, until the site answers. Select mode, the title, the list and the selection stay
+        /// meanwhile, so the failure alert has its control to show on (J-3, J-4).
+        public var selectedTagsRequest: SelectedTagsRequest?
 
         public init() {}
 
@@ -191,6 +198,8 @@ public struct MyTagsFeature: Sendable {
         public var moveTargets: [MyTagSet] {
             user.myTags?.tagSets.filter({ $0.id != selectedTagSetID }) ?? []
         }
+        /// A move or a delete of the selected tags is on its way (J-6 of quick 261126-wzj).
+        public var isChangingSelectedTags: Bool { selectedTagsRequest != nil }
         /// Move needs select mode, a selection, another set and no move or delete on its way (J-3, J-6).
         public var canMoveTags: Bool {
             isSelecting && !selectedTagIDs.isEmpty && !moveTargets.isEmpty && !isChangingSelectedTags

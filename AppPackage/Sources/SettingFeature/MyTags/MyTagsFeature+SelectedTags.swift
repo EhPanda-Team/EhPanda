@@ -29,9 +29,10 @@ extension MyTagsFeature {
                 state.selectedTagIDs = [tag.id]
                 return .none
 
-            // The list's selection, kept to the shown set's tags (P-8).
+            // The list's selection, kept to the shown set's tags (P-8), and left as it is while a move or a delete is
+            // on its way: the rows take no input (J-8).
             case .tagSelectionChanged(let tagIDs):
-                guard state.isSelecting else { return .none }
+                guard state.isSelecting, !state.isChangingSelectedTags else { return .none }
                 state.selectedTagIDs = tagIDs.intersection(state.selectedTagSet?.tags.map(\.id) ?? [])
                 return .none
 
@@ -59,7 +60,7 @@ extension MyTagsFeature {
                       state.moveTargets.contains(where: { $0.id == targetTagSetID })
                 else { return .none }
                 let tagIDs = state.selectedTags.map(\.id)
-                state.isChangingSelectedTags = true
+                state.selectedTagsRequest = .move
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
@@ -85,7 +86,7 @@ extension MyTagsFeature {
                 )
 
             case .moveTagsDone(_, _, _, .failure(let error)):
-                state.isChangingSelectedTags = false
+                state.selectedTagsRequest = nil
                 return presentFailure(&state, .moveTags, title: .myTagsMoveFailed, error: error)
 
             // The target set's page, read after a move took, so the cache holds the moved tags there too, for their My
@@ -124,7 +125,7 @@ extension MyTagsFeature {
                 guard state.isSelecting, !state.isChangingSelectedTags,
                       state.selectedTagSet?.id == tagSetID, !tagIDs.isEmpty
                 else { return .none }
-                state.isChangingSelectedTags = true
+                state.selectedTagsRequest = .delete
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
@@ -144,7 +145,7 @@ extension MyTagsFeature {
                 )
 
             case .deleteTagsDone(_, _, .failure(let error)):
-                state.isChangingSelectedTags = false
+                state.selectedTagsRequest = nil
                 return presentFailure(&state, .deleteTags, title: .myTagsDeleteTagsFailed, error: error)
 
             default:
@@ -173,7 +174,7 @@ extension MyTagsFeature {
         change: SelectedTagsChange,
         followUp: Effect<Action> = .none
     ) -> Effect<Action> {
-        state.isChangingSelectedTags = false
+        state.selectedTagsRequest = nil
         take(page, into: &state)
         if let message = page.message {
             return presentAlert(&state, change.source, title: change.title, message: message)
