@@ -15,7 +15,7 @@ import SystemNotification
 /// colour, New Tag Set, Rename Tag Set, and Delete Tag Set while the site offers it) and its tags, one row each; a row
 /// opens Edit Tag and a trailing swipe removes the tag. Add Tag sits in the toolbar. Signed out, or once the site
 /// answers as signed out, it shows Log In; loading, the loading view; failed, the error with Open in Browser. A row's
-/// context menu shows the tag's galleries (quick 261126-wzj).
+/// context menu shows the tag's galleries, edits the tag and removes it at once (quick 261126-wzj).
 struct MyTagsView: View {
     @Bindable private var store: StoreOf<MyTagsFeature>
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -151,7 +151,7 @@ struct MyTagsView: View {
                             // Not the destructive role, which would take the row out before the site answers; the
                             // row leaves once the site's page no longer lists the tag.
                             Button {
-                                store.send(.removeSwiped(tag))
+                                store.send(.removeTapped(tag))
                             } label: {
                                 Label(.myTagsRemove, systemSymbol: .trash)
                             }
@@ -162,6 +162,17 @@ struct MyTagsView: View {
                                 store.send(.showGalleriesTapped(tag))
                             } label: {
                                 Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+                            }
+                            Button {
+                                store.send(.tagTapped(tag))
+                            } label: {
+                                Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
+                            }
+                            Divider()
+                            Button(role: .destructive) {
+                                store.send(.removeTapped(tag))
+                            } label: {
+                                Label(.myTagsRemove, systemSymbol: .trash)
                             }
                         }
                         // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.

@@ -25,6 +25,8 @@ public nonisolated extension LocalizedStringResource {
 
         public static var cancel: LocalizedStringResource { .cancel }
 
+        public static var edit: LocalizedStringResource { .edit }
+
         public static var myTagsStateWatched: LocalizedStringResource { .myTagsStateWatched }
 
         public static var myTagsStateHidden: LocalizedStringResource { .myTagsStateHidden }
