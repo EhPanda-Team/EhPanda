@@ -8,7 +8,7 @@ here from 261126-wzf (J-0); only the Move menu shows it.
 ## The design (owner-approved 2026-11-26)
 
 EhPanda App Design canvas, page "Screens v1.1.0", section 21, canvas version 1795703968-3cc3, and its behaviour file
-`app/behavior/21-my-tags.md` in the local `ehpanda-design` repository (sections named below). The boards and the
+`app/behavior/21-my-tags.md` in the local design repository (sections named below). The boards and the
 behaviour file are the spec for layout, states and interaction; where they and this file differ on copy, this file
 wins (the design's English is placeholder). Owner decisions that stay (2026-11-26): a swipe removes one tag at once
 (D-05), a tag without a colour shows "No Color" (D-06), Enabled and Default Color save at once (no Save button), New
@@ -97,3 +97,23 @@ emptied actions. One atomic signed commit per task, subject
 / `pgrep -x xctest` first; another project's or session's run may be going, wait for it). Simulator "EhPanda iPhone
 Air (phase19)", id `19DB23C0-8C35-49C7-9A7D-5D99566BF092`. 0 warnings, lint `--strict` clean, test files included.
 The live site cannot be exercised without the owner's account: the SUMMARY lists the owner's device checks.
+
+## Owner decisions (2026-11-28)
+
+The owner approved the design session's answers for this task: canvas version 1795868018-bdc9, the behaviour file's
+section 21 ("Select, Move and Delete Tags" and its copy table) and section 13 ("GalleryDetail-TagMenu-iPhone"). Where
+they differ from the decisions above, these win.
+
+- **J-8 While a move or a delete is on its way (supersedes J-3's "the loading view shows").** No full-page loading
+  view during a move or a delete. The page stays in select mode: the title, the list and its selection stay as they
+  are, and the rows take no input. A `ProgressView` takes the place of the control that started the request (Move
+  after a set is chosen, Delete after the confirmation's Delete), keeping that control's accessibility label; the
+  other three controls (Select All or Deselect All, Done, and the other of Move and Delete) are disabled. One request
+  at a time (J-6).
+- **J-9 Show Galleries on Gallery Detail (in this quick task).** A tag chip's context menu in Gallery Detail leads with
+  Show Galleries (`magnifyingglass`, the string `my_tags.show_galleries` with the copy table's six values), before the
+  shipped items (Detail, the vote items), the divider and Add to My Tags or Remove from My Tags. It shows signed in and
+  signed out, so every tag now has a menu. It goes where a tap on the tag goes: Detail Search for `namespace:"tag$"`,
+  which on iPad pushes inside Detail's sheet, as a tap does. It is also one of the chip's accessibility actions. The
+  string lives where SettingFeature and DetailFeature can both use it, as Task 4 of the plan keys it. The menu opens
+  above the chip (board `GalleryDetail-TagMenu-iPhone`).
