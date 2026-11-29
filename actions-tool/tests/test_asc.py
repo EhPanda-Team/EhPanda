@@ -824,14 +824,28 @@ class TransportTests(unittest.TestCase):
     PATCH = ("PATCH", "/v1/reviewSubmissions/s-1")
     READ = ("GET", "/v1/reviewSubmissions/s-1")
 
+    # Every state Apple gives a submission once it has been submitted, written out here rather than read from
+    # `asc.SUBMITTED_STATES`, so a state dropped from the client fails this test.
+    SUBMITTED = ("WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "COMPLETING", "COMPLETE")
+
     def test_a_submit_that_lost_its_answer_but_went_through_is_not_sent_again(self):
-        for state in ("WAITING_FOR_REVIEW", "IN_REVIEW", "COMPLETE"):
+        for state in self.SUBMITTED:
             with self.subTest(state=state):
                 server, printed = self.submit("drop", self.submission_read(state))
                 self.assertEqual([call for call in server.calls if call[0] != "GET"],
                                  [("POST", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissionItems"),
                                   self.PATCH])
                 self.assertEqual(server.calls[-1], self.READ)
+                self.assertEqual(printed, "s-1")
+
+    def test_a_submit_answered_with_a_transient_status_is_read_again(self):
+        # A non-repeatable PATCH is not sent again by `request()` after a 429 or a server error, but the call may
+        # still have gone through, so `submit` reads the submission as it does after a lost connection.
+        for status in (429, 500, 503):
+            with self.subTest(status=status):
+                server, printed = self.submit((status, b'{"errors": []}'), self.submission_read("WAITING_FOR_REVIEW"))
+                self.assertEqual(server.calls[-2:], [self.PATCH, self.READ])
+                self.assertEqual(server.calls.count(self.PATCH), 1)
                 self.assertEqual(printed, "s-1")
 
     def test_a_submit_that_lost_its_call_is_sent_once_more_while_the_submission_is_open(self):
