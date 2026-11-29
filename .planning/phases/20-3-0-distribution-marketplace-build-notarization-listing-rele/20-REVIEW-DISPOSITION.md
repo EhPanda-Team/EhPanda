@@ -1,12 +1,16 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-review: 20-REVIEW.md
+review: 20-REVIEW.md (iteration 2); iteration 1 in 20-REVIEW.iter1.md
 updated: 2026-11-30
 ---
 
 # Phase 20 Code Review Disposition
 
-One row per finding in `20-REVIEW.md`. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. All eleven are fixed (owner decision 2026-11-29: fix every finding before verification); see 20-REVIEW-FIX.md. The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source on 2026-11-29; each holds.
+One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding is fixed (owner decision 2026-11-29: fix every finding before verification).
+
+## Iteration 1 (`20-REVIEW.iter1.md`, fixes in `20-REVIEW-FIX.iter1.md`)
+
+The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source on 2026-11-29; each holds.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
@@ -21,3 +25,14 @@ One row per finding in `20-REVIEW.md`. Every finding is blocking under the proje
 | IN-03 | info | fixed (10120c317) | `pal_publish.py` version regex accepts a trailing newline |
 | IN-04 | info | fixed (a83606fb7) | JWT lifetime has no clock-skew margin |
 | IN-05 | info | fixed (5b2ad469f) | `check_build` join fails on a `None` build version |
+
+## Iteration 2 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
+
+The orchestrator accepted the fixer's three judgment calls on 2026-11-30: the read-only `GET /v1/reviewSubmissions/{id}` joins the allow list for the re-read; any transient failure of the submit PATCH (lost connection, 429, 5xx) triggers the re-read, which treats `WAITING_FOR_REVIEW`, `IN_REVIEW`, `UNRESOLVED_ISSUES`, `COMPLETING` and `COMPLETE` as submitted and raises on any other state; and the certificate rule covers upload parts too.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (8a09092ec) | test-only `APPLE_TOKEN_MAXIMUM`; skew test could not fail |
+| IN-02 | info | fixed (7aff12579) | `submit` refusal did not name its cause or the items |
+| IN-03 | info | fixed (d019d689f, 8293ca452) | idempotent post-upload PATCH calls were never retried |
+| IN-04 | info | fixed (3351194fb) | certificate verification failures were retried as transient |
