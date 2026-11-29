@@ -12,12 +12,12 @@ import SwiftUI
 struct AgeWallView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @Bindable private var store: StoreOf<FirstLaunchReducer>
-    private let titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
+    @Bindable private var store: StoreOf<FirstLaunchFeature>
+    private let titleFocus: AccessibilityFocusState<FirstLaunchFeature.Step?>.Binding
 
     init(
-        store: StoreOf<FirstLaunchReducer>,
-        titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
+        store: StoreOf<FirstLaunchFeature>,
+        titleFocus: AccessibilityFocusState<FirstLaunchFeature.Step?>.Binding
     ) {
         self.store = store
         self.titleFocus = titleFocus

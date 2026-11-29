@@ -148,24 +148,24 @@ enum BrowsingScenarios {
     // MARK: First launch
 
     static func ageWall(ticked: Bool) -> AnyView {
-        var state = FirstLaunchReducer.State()
+        var state = FirstLaunchFeature.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = nil
             $0.analyticsLevel = nil
         }
         state.isDeclarationTicked = ticked
-        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchReducer.init)))
+        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchFeature.init)))
     }
 
     /// The analytics choice after a confirmed age, with `level` selected (nil: nothing yet; Continue dimmed).
     static func analyticsChoice(_ level: AnalyticsLevel?) -> AnyView {
-        var state = FirstLaunchReducer.State()
+        var state = FirstLaunchFeature.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = AgeDeclaration.currentVersion
             $0.analyticsLevel = nil
         }
         state.selectedLevel = level
-        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchReducer.init)))
+        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchFeature.init)))
     }
 
     // MARK: Home

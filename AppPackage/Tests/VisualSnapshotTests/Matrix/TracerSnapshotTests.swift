@@ -92,12 +92,12 @@ enum TracerScenarios {
     // MARK: First launch
 
     static func ageWall() -> AnyView {
-        let state = FirstLaunchReducer.State()
+        let state = FirstLaunchFeature.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = nil
             $0.analyticsLevel = nil
         }
-        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchReducer.init)))
+        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchFeature.init)))
     }
 
     // MARK: Comments

@@ -523,7 +523,7 @@ struct FirstLaunchGateTests {
         await store.finish()
     }
 
-    // MARK: FirstLaunchReducer
+    // MARK: FirstLaunchFeature
 
     @MainActor
     @Test(arguments: [
@@ -689,8 +689,8 @@ private extension FirstLaunchGateTests {
     }
 
     @MainActor
-    static func makeFirstLaunchState(version: Int?, level: AnalyticsLevel?) -> FirstLaunchReducer.State {
-        let state = FirstLaunchReducer.State()
+    static func makeFirstLaunchState(version: Int?, level: AnalyticsLevel?) -> FirstLaunchFeature.State {
+        let state = FirstLaunchFeature.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = version
             $0.analyticsLevel = level
@@ -699,20 +699,20 @@ private extension FirstLaunchGateTests {
     }
 
     @MainActor
-    static func makeFirstLaunchStore(version: Int?, level: AnalyticsLevel?) -> TestStoreOf<FirstLaunchReducer> {
-        let state = FirstLaunchReducer.State()
+    static func makeFirstLaunchStore(version: Int?, level: AnalyticsLevel?) -> TestStoreOf<FirstLaunchFeature> {
+        let state = FirstLaunchFeature.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = version
             $0.analyticsLevel = level
         }
-        return TestStore(initialState: state, reducer: FirstLaunchReducer.init)
+        return TestStore(initialState: state, reducer: FirstLaunchFeature.init)
     }
 }
 
 struct StoredAnswers: Sendable {
     let version: Int?
     let level: AnalyticsLevel?
-    let step: FirstLaunchReducer.Step
+    let step: FirstLaunchFeature.Step
 }
 
 /// Counts the deferred launch's download-client calls; every other endpoint stays a no-op.

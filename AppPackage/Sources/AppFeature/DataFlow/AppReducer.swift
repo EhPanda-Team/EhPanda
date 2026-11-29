@@ -46,7 +46,7 @@ struct AppReducer {
         // The first-launch gate (D-03, D-04, DD-06). Until the current age declaration is confirmed,
         // only local work runs: nothing touches the download client, loads settings (which starts the
         // network) or routes a link.
-        var firstLaunch = FirstLaunchReducer.State()
+        var firstLaunch = FirstLaunchFeature.State()
         /// Whether the current age declaration is confirmed, which is what opens the network.
         var isUnlocked: Bool {
             AgeDeclaration.isConfirmed(settingState.setting.ageDeclarationVersion)
@@ -86,7 +86,7 @@ struct AppReducer {
         case downloads(DownloadsReducer.Action)
         case setting(SettingReducer.Action)
         case appLogsPump(AppActivityLogsPumpReducer.Action)
-        case firstLaunch(FirstLaunchReducer.Action)
+        case firstLaunch(FirstLaunchFeature.Action)
     }
 
     @Dependency(\.hapticsClient) private var hapticsClient
@@ -495,7 +495,7 @@ struct AppReducer {
         Scope(\.downloadsState, action: \.downloads, DownloadsReducer.init)
         Scope(\.settingState, action: \.setting, SettingReducer.init)
         Scope(\.appLogsPumpState, action: \.appLogsPump, AppActivityLogsPumpReducer.init)
-        Scope(\.firstLaunch, action: \.firstLaunch, FirstLaunchReducer.init)
+        Scope(\.firstLaunch, action: \.firstLaunch, FirstLaunchFeature.init)
     }
 }
 
