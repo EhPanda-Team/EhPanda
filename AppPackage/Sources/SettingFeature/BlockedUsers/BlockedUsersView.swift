@@ -16,9 +16,9 @@ import SwiftUI
 /// it at once and which VoiceOver offers as an action, and the context menu for pointer and keyboard users. The swipe's
 /// destructive role is what removes the row with the standard delete animation.
 struct BlockedUsersView: View {
-    private let store: StoreOf<BlockedUsersReducer>
+    private let store: StoreOf<BlockedUsersFeature>
 
-    init(store: StoreOf<BlockedUsersReducer>) {
+    init(store: StoreOf<BlockedUsersFeature>) {
         self.store = store
     }
 
@@ -108,6 +108,6 @@ private struct BlockedUsersEmptyTitle: View {
 
 #Preview("Blocked users") {
     NavigationStack {
-        BlockedUsersView(store: .init(initialState: .init(), reducer: BlockedUsersReducer.init))
+        BlockedUsersView(store: .init(initialState: .init(), reducer: BlockedUsersFeature.init))
     }
 }
