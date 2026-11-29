@@ -711,7 +711,7 @@ def send_submission(client, submission_id):
     """Sets `submitted` on the review submission. The call is not simply sent again after a lost connection: it may
     have gone through, and the submission cannot be submitted a second time. So the submission is read again: one that
     is submitted counts as done, one that is still open gets the call once more (and a second loss is final), and any
-    other state is an error, since it is not known what happened."""
+    other state is an error, since it is not known what happened. Each error says that the outcome is not known."""
     path = f"/v1/reviewSubmissions/{submission_id}"
     body = {"data": {"type": "reviewSubmissions", "id": submission_id, "attributes": {"submitted": True}}}
     try:
@@ -726,10 +726,15 @@ def send_submission(client, submission_id):
         client.log(f"Submission {submission_id} is {state}: the call went through.")
         return
     if state != OPEN_SUBMISSION_STATE:
-        raise AscError(f"{lost} Submission {submission_id} is {state or 'in a state that was not given'}, so it is "
-                       f"not known whether it was submitted; check it in App Store Connect.")
+        raise AscError(f"The submit call failed ({lost}), and submission {submission_id} is "
+                       f"{state or 'in a state that was not given'}, so it is not known whether it was submitted; "
+                       f"check it in App Store Connect.")
     client.log(f"Submission {submission_id} is still {state}: sending the submit call once more.")
-    client.request("PATCH", path, body=body)
+    try:
+        client.request("PATCH", path, body=body)
+    except AscTransientError as error:
+        raise AscError(f"The submit call failed twice ({lost}; then {error}), so it is not known whether submission "
+                       f"{submission_id} was submitted; check it in App Store Connect.") from None
 
 
 def submit(client, args):
