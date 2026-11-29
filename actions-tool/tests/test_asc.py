@@ -367,7 +367,8 @@ class AllowListTests(unittest.TestCase):
                              ("PATCH", "/v1/appStoreVersionLocalizations/l-1"),
                              ("PATCH", "/v1/appStoreVersions/v-1/relationships/build"),
                              ("GET", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissions"),
-                             ("GET", "/v1/reviewSubmissions/s-1"), ("GET", "/v1/reviewSubmissions/s-1/items"), ("POST", "/v1/reviewSubmissionItems"),
+                             ("GET", "/v1/reviewSubmissions/s-1"), ("GET", "/v1/reviewSubmissions/s-1/items"),
+                             ("POST", "/v1/reviewSubmissionItems"),
                              ("PATCH", "/v1/reviewSubmissions/s-1")):
             with self.subTest(method=method, path=path):
                 self.assertTrue(asc.allowed(method, path))
