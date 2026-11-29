@@ -675,14 +675,28 @@ class CertificateFailureTests(unittest.TestCase):
             self.assertEqual(opened.call_count, 1)
             slept.assert_not_called()
 
-    def test_an_error_without_a_verify_message_still_gets_the_certificate_message(self):
-        # Only OpenSSL sets `verify_message`; an error made any other way has no such attribute.
-        for name, error in (("with a reason", ssl.SSLCertVerificationError(1, "certificate verify failed")),
-                            ("bare", ssl.SSLCertVerificationError())):
+    def test_the_certificate_message_takes_the_best_detail_the_error_has(self):
+        # OpenSSL sets `verify_message` and `reason`; an error made any other way may lack both.
+        def made(args=(), **attributes):
+            error = ssl.SSLCertVerificationError(*args)
+            for name, value in attributes.items():
+                setattr(error, name, value)
+            return error
+
+        cases = (
+            ("verify message", made((1, "verify failed"), verify_message="self-signed", reason="VERIFY_FAILED"),
+             "(self-signed)"),
+            ("reason only", made((1, "verify failed"), reason="CERTIFICATE_VERIFY_FAILED"),
+             "(CERTIFICATE_VERIFY_FAILED)"),
+            ("own text only", made((1, "certificate verify failed")), "(certificate verify failed)"),
+            ("nothing", made(), "(no reason given)"),
+        )
+        for name, error, detail in cases:
             with self.subTest(name), mock.patch.object(asc.urllib.request, "urlopen", side_effect=error), \
                     mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscError) as raised:
                 self.client.request("GET", "/v1/builds")
             self.assert_refused_at_once(raised)
+            self.assertIn(f"certificate could not be verified {detail}.", str(raised.exception))
             slept.assert_not_called()
 
     def test_other_lost_connections_are_still_transient(self):
