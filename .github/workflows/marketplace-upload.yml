@@ -15,9 +15,13 @@ name: AltStore PAL upload
 #
 # Its own archive with Config/Marketplace.xcconfig, signed by Xcode through the generated signing xcconfig. The job
 # runs in the GitHub environment `app-marketplace`, whose required reviewer gives the owner's OK for each run (D-07).
-# The wait and the submission run in this same job, so one OK covers the whole run. xcodebuild only signs and exports
-# the .ipa, with no API key; the signing material is removed right after the export, and only the API key stays, for
-# the upload and the calls after it, until the last step.
+# The wait and the submission run in this same job, so one OK covers the whole run. The API key never exists while
+# xcodebuild runs: the archive runs build-time code of the project's dependencies (Swift macros and package plugins,
+# `-skipMacroValidation -skipPackagePluginValidation`), and that code could read the key, which carries the owner's
+# full App Store Connect permissions. So the key is on disk only for the steps that call App Store Connect. It is
+# written for the build number check and removed before the build, and written again after the signing material is
+# torn down, for the upload and the calls after it, until the last step. Each of those steps takes the key's path into
+# its own `env:` as ASC_KEY_PATH from the step that wrote it; the path is never put in the job's environment.
 # Its secrets are the only place the signing material and the API key exist:
 #   APP_STORE_CONNECT_KEY_ID              the ID of the owner's individual App Store Connect API key
 #   APP_STORE_CONNECT_PRIVATE_KEY         the key's .p8 file, as text
@@ -111,19 +115,22 @@ jobs:
         run: |
           # Before anything is built or uploaded: the submission writes What's New from every language's section.
           python3 "$RELEASE_NOTES_TOOL_PATH" check "$RELEASE_NOTES_DIR/$VERSION.md"
-      - name: Write App Store Connect key
+      - name: Write the key for the build number check
+        id: check-key
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           bash "$SIGNING_SCRIPT_PATH" api-key
-          # D-21: every App Store Connect call of this run is appended here and uploaded at the end.
+          # D-21: every App Store Connect call of this run is appended here and uploaded at the end. The record is not
+          # the key; it stays when the key is removed.
           echo "ASC_CALL_RECORD=$RUNNER_TEMP/asc-calls.jsonl" >> "$GITHUB_ENV"
       - name: Check build number
         id: build-number
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.check-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
@@ -141,6 +148,10 @@ jobs:
           # Build numbers are single-use in App Store Connect, uploaded or not (Research pitfall 2).
           python3 "$ASC_TOOL_PATH" check-build --app "$ASC_APP_ID" --version "$VERSION" --build "$build_version"
           echo "build=$build_version" >> "$GITHUB_OUTPUT"
+      # Before anything is built: the key is not on disk while xcodebuild runs project code.
+      - name: Remove the key before the build
+        if: always()
+        run: bash "$SIGNING_SCRIPT_PATH" teardown
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -260,13 +271,20 @@ jobs:
             -exportPath "$PAL_EXPORT_PATH"
           [[ -f "$PAL_EXPORT_PATH/$SCHEME_NAME.ipa" ]] || { echo "::error::The export wrote no $SCHEME_NAME.ipa."; exit 1; }
       # The signing material goes as soon as the .ipa is signed (owner decisions, 2026-11-26): the upload, the wait and
-      # the submission need only the API key, which the last step removes.
+      # the submission need only the API key, which is written again here and removed by the last step.
       - name: Tear down signing
         if: always()
-        run: bash "$SIGNING_SCRIPT_PATH" teardown-signing
+        run: bash "$SIGNING_SCRIPT_PATH" teardown
+      - name: Write the key for the upload
+        id: upload-key
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: bash "$SIGNING_SCRIPT_PATH" api-key
       - name: Upload to App Store Connect
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
           BUILD_NUMBER: ${{ steps.build-number.outputs.build }}
           SUBMIT: ${{ inputs.submit }}
@@ -293,6 +311,7 @@ jobs:
         if: inputs.submit
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
           BUILD_NUMBER: ${{ steps.build-number.outputs.build }}
         run: |
@@ -305,6 +324,7 @@ jobs:
         if: inputs.submit
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
@@ -316,6 +336,7 @@ jobs:
         if: inputs.submit
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
           VERSION_ID: ${{ steps.ensure-version.outputs.version_id }}
         run: |
@@ -327,6 +348,7 @@ jobs:
         if: inputs.submit
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION_ID: ${{ steps.ensure-version.outputs.version_id }}
           BUILD_ID: ${{ steps.wait-build.outputs.build_id }}
         run: python3 "$ASC_TOOL_PATH" attach-build --version-id "$VERSION_ID" --build-id "$BUILD_ID"
@@ -334,6 +356,7 @@ jobs:
         if: inputs.submit
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
           BUILD_NUMBER: ${{ steps.build-number.outputs.build }}
           VERSION_ID: ${{ steps.ensure-version.outputs.version_id }}
