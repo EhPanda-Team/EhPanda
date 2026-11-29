@@ -152,8 +152,10 @@ def untrusted_certificate(error):
 
 
 def certificate_failure(what, error):
-    # OpenSSL sets `verify_message` on the errors it raises; an error made any other way may lack it.
-    detail = getattr(error, "verify_message", None) or getattr(error, "reason", None) or "no reason given"
+    # OpenSSL sets `verify_message` and `reason` on the errors it raises; an error made any other way may lack both,
+    # and then its own text is the best detail there is.
+    detail = (getattr(error, "verify_message", None) or getattr(error, "reason", None)
+              or (str(error) if error.args else None) or "no reason given")
     return AscError(f"{what} failed: its TLS certificate could not be verified ({detail}). That does not pass with "
                     f"time, so it was not tried again; check the runner's clock and trust store and any proxy that "
                     f"intercepts TLS.")
