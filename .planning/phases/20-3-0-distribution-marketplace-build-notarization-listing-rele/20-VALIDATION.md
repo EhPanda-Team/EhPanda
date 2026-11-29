@@ -2,9 +2,10 @@
 phase: "20"
 slug: "3-0-distribution-marketplace-build-notarization-listing-rele"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
+validated: "2026-11-30"
 created: "2026-11-09"
 ---
 
@@ -63,20 +64,20 @@ created: "2026-11-09"
 | 20-04-03 | 04 | 3 | DIST-18-03 | T-20-13 | dispatch-only, protected environment, ordered steps | workflow | `test_workflows.py`; actionlint | ❌ W0 | ✅ green |
 | 20-05-01 | 05 | 4 | DIST-18-03, DIST-18-02 | T-20-14, T-20-15, T-20-16 | ADP bytes unchanged; release must exist; retry on push | unit (fakes) | `test_pal_publish.py` | ❌ W0 | ✅ green |
 | 20-05-02 | 05 | 4 | DIST-18-03 | — | publish job separate; dry run by default | workflow | `test_workflows.py`; actionlint | ❌ W0 | ✅ green |
-| 20-06-01 | 06 | 4 | DIST-18-03 | T-20-17, T-20-19 | records created by the collaborator; bundle IDs confirmed | checkpoint | `grep` of `20-06-ACCOUNT.md` | — | ⬜ pending |
-| 20-06-02 | 06 | 4 | DIST-18-03, DIST-18-02 | T-20-17 | agreements, marketplace, privacy answers, `developerName` | checkpoint | `grep` per item; actions-tool tests | — | ⬜ pending |
-| 20-06-03 | 06 | 4 | DIST-18-03 | T-20-18 | protected environment; secret names only | checkpoint | `gh api` environment and secret names | — | ⬜ pending |
+| 20-06-01 | 06 | 4 | DIST-18-03 | T-20-17, T-20-19 | records created by the collaborator; bundle IDs confirmed | checkpoint | `grep` of `20-06-ACCOUNT.md` | — | ✅ green |
+| 20-06-02 | 06 | 4 | DIST-18-03, DIST-18-02 | T-20-17 | agreements, marketplace, privacy answers, `developerName` | checkpoint | `grep` per item; actions-tool tests | — | ✅ green |
+| 20-06-03 | 06 | 4 | DIST-18-03 | T-20-18 | protected environment; secret names only | checkpoint | `gh api` environment and secret names | — | ✅ green |
 | 20-07-01 | 07 | 1 | DIST-18-02 | T-20-21 | no "Apple-approved" wording | unit | `test_no_apple_approved.py` | ❌ W0 | ✅ green |
-| 20-07-02 | 07 | 1 | UGC-18-01, DIST-18-02 | T-20-20 | four website URLs live | checkpoint | `grep` of `20-07-WEBSITE.md` status lines | — | ⬜ pending |
-| 20-08-01 | 08 | 8 | DIST-18-03 | T-20-23 | OQ-A, OQ-B as D-26 settles them | checkpoint (decision) | — | — | ⬜ pending |
-| 20-08-02 | 08 | 8 | DIST-18-03 | — | 20-10's set recorded (OQ-A: A1, D-26) | script | `sips` sizes; decision line | — | ⬜ pending |
-| 20-08-03 | 08 | 8 | DIST-18-03 | T-20-22 | owner OK per dispatch; D-21 answered; verdict | checkpoint | `grep` of `20-08-SUBMISSION.md` | — | ⬜ pending |
-| 20-08-04 | 08 | 8 | DIST-18-03 | T-20-24 | dry-run publish; real ADP layout | checkpoint | `grep`; actions-tool tests | — | ⬜ pending |
+| 20-07-02 | 07 | 1 | UGC-18-01, DIST-18-02 | T-20-20 | four website URLs live | checkpoint | `grep` of `20-07-WEBSITE.md` status lines | — | ✅ green |
+| 20-08-01 | 08 | 8 | DIST-18-03 | T-20-23 | OQ-A, OQ-B as D-26 settles them | checkpoint (decision) | — | — | ✅ green |
+| 20-08-02 | 08 | 8 | DIST-18-03 | — | 20-10's set recorded (OQ-A: A1, D-26) | script | `sips` sizes; decision line | — | ✅ green |
+| 20-08-03 | 08 | 8 | DIST-18-03 | T-20-22 | owner OK per dispatch; D-21 answered; verdict | checkpoint | `grep` of `20-08-SUBMISSION.md` (D-21 no longer asked, owner decision 2026-11-25) | — | ✅ green |
+| 20-08-04 | 08 | 8 | DIST-18-03 | T-20-24 | dry-run publish; real ADP layout | checkpoint | `grep`; actions-tool tests | — | ✅ green |
 | 20-09-01 | 09 | 1 | DEV-18-01 | T-20-26 | ten Release cold launches on iPad | checkpoint (device) | `grep` launch rows | — | ✅ green |
 | 20-09-02 | 09 | 1 | DEV-18-01 | T-20-25 | SC2 procedure on iPhone | checkpoint (device) | `grep` outcome lines | — | ✅ green |
 | 20-10-01 | 10 | 5 | MKT-18-01 | — | owner's screens, decoration, wording | checkpoint (decision) | — | — | ✅ green |
 | 20-10-02 | 10 | 5 | MKT-18-01, CAP-17-05 | T-20-27 | store renders tied to approved references; delivery check | unit + render | `test_store_screenshots.py`; `store_screenshots.py check` | ❌ W0 | ➖ superseded |
-| 20-10-03 | 10 | 5 | MKT-18-01, DIST-18-02 | T-20-28 | approved, pushed, listed, uploaded | checkpoint | `curl` URLs; actions-tool tests with assets | — | ⬜ pending |
+| 20-10-03 | 10 | 5 | MKT-18-01, DIST-18-02 | T-20-28 | approved, pushed, listed, uploaded | checkpoint | `curl` URLs; actions-tool tests with assets | — | ➖ superseded |
 | 20-11-01 | 11 | 5 | REL-18-01 | — | OQ-F decided | checkpoint (decision) | — | — | ✅ green |
 | 20-11-02 | 11 | 5 | REL-18-01 | T-20-29, T-20-30 | release requires the gate's `success` on its commit (superseded: gate off for 3.0, owner decision; `test_workflows.py` asserts it is off) | unit (fake gh) + workflow | `test_require_snapshot_gate.py`; `test_workflows.py`; actionlint | ❌ W0 | ➖ superseded |
 | 20-11-03 | 11 | 5 | REL-18-01 | — | live read of real verdicts | script | `grep` results | — | ⏸ deferred (owner decision) |
@@ -88,21 +89,32 @@ created: "2026-11-09"
 | 20-14-01 | 14 | 7 | DIST-18-01 | T-20-34 | 0 findings, both flavors | scan | `verify-release.py` → `release-isolation.json` | ✅ | ✅ green |
 | 20-14-02 | 14 | 7 | all | — | phase gate | suite | Full suite command | ✅ | ✅ green |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky · ➖ superseded*
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky · ➖ superseded · ⏸ deferred*
 
 Evidence at the 20-14 gate (see `20-14-RELEASE-SCAN.md`): `actions-tool` 201 tests, `Scripts/visual` 384 tests, FeatureTests
 on `$PHONE` and `$PAD` 2034 tests each with 0 failed, strict lint 0 violations on 867 tracked Swift files, actionlint clean
 on 10 workflows, and `verify-release.py` 0 findings for the default and the marketplace flavor. Rows of 20-01 to 20-05,
 20-09, 20-11 (Tasks 1 and 2), 20-12 and 20-13 are green from their own summaries and that gate.
 
-Rows still not green, so `nyquist_compliant` stays false:
+Rows closed after the gate (validate-phase, 2026-11-30):
 
-- **20-10-02** is superseded (accepted, owner decision): 20-10 closed on the owner's existing screenshot set, so
-  `store_screenshots.py` and its tests were never written.
-- **20-10-03**: the upload and the PAL copy approval moved to 20-08.
-- **20-11-03** is deferred (accepted, owner decision): every live read exits 1 until Phase 19's passing gate run exists
-  (`20-11-GATE.md`); it is no longer on the before-release-day list: the release workflows do not read the gate for 3.0 (owner decision), so it stays deferred.
-- **20-06-xx, 20-07-02, 20-08-xx**: those plans are not executed; 20-08 is last (D-26).
+- **20-06-01 to 20-06-03** are green from `20-06-ACCOUNT.md`: the account records (Helm reads, 2026-11-25), the App
+  Privacy answers matching the manifest (owner's screenshot, 2026-11-29) and the `app-marketplace` environment with its
+  required reviewer and seven secret names (`gh api`, 2026-11-28).
+- **20-07-02** is green from `20-07-WEBSITE.md`: every URL checked live on 2026-11-25, all pass.
+- **20-08-01 to 20-08-04** are green from `20-08-SUBMISSION.md`: OQ-A and OQ-B settled by D-26, Apple's acceptance of
+  3.0.0 (163), the real ADP layout with the `--dry-run` publish rebuilding `main`'s `AltStorePAL.json` byte for byte,
+  and the first CI upload (run 45583656180). D-21 is no longer asked (owner decision, 2026-11-25).
+- **20-10-03** is superseded: the upload and the PAL copy approval moved to 20-08, and D-25 was dropped (owner
+  decision, 2026-11-25: the PAL listing keeps the Classic copy and screenshots).
+
+Accepted as not green by owner decision: **20-10-02** (superseded; `store_screenshots.py` was never written) and
+**20-11-03** (deferred; the release workflows do not read the gate for 3.0).
+
+Evidence after the code review fixes (2026-11-30): `actions-tool` 420 tests OK; FeatureTests 3834 passed, 0 failed, on
+`EhPanda iPhone Air (gate)`; build with 0 warnings; actionlint clean on `deploy.yml`, `marketplace-upload.yml` and
+`publish-pal.yml` (the three info notes it prints for `snapshot-gate.yml` and `snapshot-measure.yml` are in Phase 19
+files that Phase 20 does not touch).
 
 ---
 
@@ -140,7 +152,14 @@ Each is written first in its own task (TDD), so no separate Wave 0 plan is neede
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
 - [x] Feedback latency < 360 s
-- [ ] `nyquist_compliant: true` set in frontmatter (not yet: the rows above)
+- [x] `nyquist_compliant: true` set in frontmatter (2026-11-30)
 
-**Approval:** pending (20-14 gate green on 2026-11-11; `nyquist_compliant` stays false until the rows above are green or the owner accepts them as superseded or deferred; owner decision accepted 20-10-02 as
-superseded and 20-11-03 as deferred, so `nyquist_compliant` can be set once 20-06, 20-07 and 20-08 are green)
+**Approval:** validated 2026-11-30. Every row is green, or superseded or deferred by owner decision (20-10-02, 20-10-03, 20-11-03).
+
+## Validation Audit 2026-11-29
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 9 |
+| Escalated | 0 |
