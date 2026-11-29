@@ -162,11 +162,13 @@ class FakeStorage:
 class ScriptedServer:
     """A local server that answers each request with the next scripted behavior (the last one repeats): `"drop"`
     closes the connection after the request without an answer, `"short"` promises a body and closes after part of it,
-    and `(status, bytes)` is a plain answer with that body. Every request path is kept in `paths`."""
+    and `(status, bytes)` is a plain answer with that body. Every request path is kept in `paths`, and every method
+    and path as a pair in `calls`."""
 
     def __init__(self, behaviors):
         self.behaviors = list(behaviors)
         self.paths = []
+        self.calls = []
         server = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -178,6 +180,7 @@ class ScriptedServer:
                 if length:
                     self.rfile.read(length)
                 server.paths.append(self.path)
+                server.calls.append((self.command, urllib.parse.urlsplit(self.path).path))
                 behavior = server.behaviors.pop(0) if len(server.behaviors) > 1 else server.behaviors[0]
                 if behavior == "drop":
                     self.close_connection = True
@@ -328,6 +331,7 @@ class AllowListTests(unittest.TestCase):
             ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/relationships/build$"),
             ("GET", r"^/v1/reviewSubmissions$"),
             ("POST", r"^/v1/reviewSubmissions$"),
+            ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
             ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+/items$"),
             ("POST", r"^/v1/reviewSubmissionItems$"),
             ("PATCH", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
@@ -362,7 +366,7 @@ class AllowListTests(unittest.TestCase):
                              ("PATCH", "/v1/appStoreVersionLocalizations/l-1"),
                              ("PATCH", "/v1/appStoreVersions/v-1/relationships/build"),
                              ("GET", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissions"),
-                             ("GET", "/v1/reviewSubmissions/s-1/items"), ("POST", "/v1/reviewSubmissionItems"),
+                             ("GET", "/v1/reviewSubmissions/s-1"), ("GET", "/v1/reviewSubmissions/s-1/items"), ("POST", "/v1/reviewSubmissionItems"),
                              ("PATCH", "/v1/reviewSubmissions/s-1")):
             with self.subTest(method=method, path=path):
                 self.assertTrue(asc.allowed(method, path))
@@ -630,6 +634,131 @@ class TransportTests(unittest.TestCase):
         self.assertIn("POST /v1/buildUploads failed", str(raised.exception))
         self.assertEqual(len(server.paths), 1)
         slept.assert_not_called()
+
+    def test_a_patch_that_sets_a_fixed_value_is_sent_again_after_a_lost_connection(self):
+        server = self.served("drop", (204, b""))
+        with mock.patch.object(asc.time, "sleep") as slept:
+            self.client.request("PATCH", "/v1/appStoreVersions/v-1/relationships/build",
+                                body={"data": {"type": "builds", "id": "b-1"}}, repeatable=True)
+        self.assertEqual(len(server.paths), 2)
+        slept.assert_called_once_with(5)
+
+    def test_a_repeatable_patch_that_keeps_losing_the_connection_stops_after_three_sends(self):
+        server = self.served("drop")
+        with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError):
+            self.client.request("PATCH", "/v1/appStoreVersions/v-1/relationships/build",
+                                body={"data": {"type": "builds", "id": "b-1"}}, repeatable=True)
+        self.assertEqual(len(server.paths), 3)
+        self.assertEqual(slept.call_args_list, [mock.call(5), mock.call(10)])
+
+    def test_a_repeatable_patch_is_not_sent_again_after_an_answer(self):
+        for status in (429, 503):
+            with self.subTest(status=status):
+                server = self.served((status, b"{}"))
+                with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError):
+                    self.client.request("PATCH", "/v1/appStoreVersions/v-1/relationships/build",
+                                        body={"data": {"type": "builds", "id": "b-1"}}, repeatable=True)
+                self.assertEqual(len(server.paths), 1)
+                slept.assert_not_called()
+
+    def test_a_patch_that_is_not_marked_repeatable_is_never_sent_twice(self):
+        server = self.served("drop", (204, b""))
+        with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError):
+            self.client.request("PATCH", "/v1/reviewSubmissions/s-1", body={"data": {}})
+        self.assertEqual(len(server.paths), 1)
+        slept.assert_not_called()
+
+    def test_a_create_is_never_sent_twice_even_if_it_is_marked_repeatable(self):
+        server = self.served("drop", (201, b"{}"))
+        with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError):
+            self.client.request("POST", "/v1/reviewSubmissionItems", body={"data": {}}, repeatable=True)
+        self.assertEqual(len(server.paths), 1)
+        slept.assert_not_called()
+
+    def test_attach_build_sends_its_patch_again_after_a_lost_connection(self):
+        server = self.served("drop", (204, b""))
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
+            asc.attach_build(self.client, types.SimpleNamespace(version_id="v-1", build_id="b-1"))
+        self.assertEqual(server.calls, [("PATCH", "/v1/appStoreVersions/v-1/relationships/build")] * 2)
+
+    def test_whats_new_sends_each_patch_again_after_a_lost_connection(self):
+        listing = json.dumps({"data": [localization("l-1", "en-US")]}).encode()
+        server = self.served((200, listing), "drop", (200, b"{}"))
+        args = types.SimpleNamespace(version_id="v-1", notes=str(NOTES))
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
+            asc.whats_new(self.client, args)
+        self.assertEqual(server.calls, [("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations"),
+                                        ("PATCH", "/v1/appStoreVersionLocalizations/l-1"),
+                                        ("PATCH", "/v1/appStoreVersionLocalizations/l-1")])
+
+    SUBMIT_ARGS = types.SimpleNamespace(app=APP_ID, version_id="v-1")
+    CREATED = (201, json.dumps({"data": {"type": "reviewSubmissions", "id": "s-1"}}).encode())
+
+    def submission_read(self, state):
+        return (200, json.dumps({"data": {"type": "reviewSubmissions", "id": "s-1",
+                                          "attributes": {"platform": "IOS", "state": state}}}).encode())
+
+    def submit(self, *tail):
+        """Runs `submit` against a script that creates a submission and its item, then goes on with `tail` from the
+        submit PATCH. Returns the server and what `submit` printed on stdout."""
+        server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), *tail)
+        out = io.StringIO()
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+                contextlib.redirect_stdout(out):
+            asc.submit(self.client, self.SUBMIT_ARGS)
+        return server, out.getvalue().strip()
+
+    PATCH = ("PATCH", "/v1/reviewSubmissions/s-1")
+    READ = ("GET", "/v1/reviewSubmissions/s-1")
+
+    def test_a_submit_that_lost_its_answer_but_went_through_is_not_sent_again(self):
+        for state in ("WAITING_FOR_REVIEW", "IN_REVIEW", "COMPLETE"):
+            with self.subTest(state=state):
+                server, printed = self.submit("drop", self.submission_read(state))
+                self.assertEqual([call for call in server.calls if call[0] != "GET"],
+                                 [("POST", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissionItems"),
+                                  self.PATCH])
+                self.assertEqual(server.calls[-1], self.READ)
+                self.assertEqual(printed, "s-1")
+
+    def test_a_submit_that_lost_its_call_is_sent_once_more_while_the_submission_is_open(self):
+        server, printed = self.submit("drop", self.submission_read("READY_FOR_REVIEW"), (200, b"{}"))
+        self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
+        self.assertEqual(printed, "s-1")
+
+    def test_a_submit_is_sent_at_most_once_more(self):
+        # The scripted last behavior repeats, so every later call drops as well.
+        server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
+                             self.submission_read("READY_FOR_REVIEW"), "drop")
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(asc.AscTransientError):
+            asc.submit(self.client, self.SUBMIT_ARGS)
+        self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
+
+    def test_a_submit_whose_state_cannot_be_confirmed_is_an_error_and_is_not_sent_again(self):
+        for read in (self.submission_read("CANCELING"), self.submission_read(None), (200, b"{}")):
+            with self.subTest(read=read), self.assertRaises(asc.AscError) as raised:
+                server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop", read)
+                with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
+                    asc.submit(self.client, self.SUBMIT_ARGS)
+            self.assertEqual(server.calls[-2:], [self.PATCH, self.READ])
+            self.assertIn("not known whether it was submitted", str(raised.exception))
+
+    def test_a_submit_refused_with_an_answer_is_not_read_again_or_sent_again(self):
+        with self.assertRaises(asc.AscError) as raised:
+            server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), (409, b'{"errors": []}'))
+            with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
+                asc.submit(self.client, self.SUBMIT_ARGS)
+        self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+        self.assertEqual(server.calls[-1], self.PATCH)
+        self.assertEqual(server.calls.count(self.PATCH), 1)
+
+    def test_a_create_in_submit_is_never_sent_twice(self):
+        server = self.served((200, b'{"data": []}'), "drop", self.CREATED)
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(asc.AscTransientError):
+            asc.submit(self.client, self.SUBMIT_ARGS)
+        self.assertEqual(server.calls, [("GET", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissions")])
 
     def test_a_success_with_a_body_that_is_not_json_is_an_asc_error(self):
         self.served((200, b"<html>bad gateway</html>"))
