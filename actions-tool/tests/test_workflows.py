@@ -23,16 +23,19 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 RUBY = shutil.which("ruby")
 
 # Tag and release operations no workflow may run (D-03): the only tag a release makes is the one
-# `softprops/action-gh-release` creates from `tag_name`. The one exception (owner request): deploy.yml's commit
-# step moves that tag onto the source update commit afterwards, with exactly this command.
-TAG_MOVE = (("deploy.yml", "Commit update AltStore.json and SideStore.json"), 'git tag -f "$RELEASE_VERSION" HEAD')
+# `softprops/action-gh-release` creates from `tag_name`. The one exception: deploy.yml's commit step moves that tag
+# onto the source update commit afterwards, with exactly these two commands (added in 61148435f). The owner did not
+# ask for this way of doing it, and whether it stays is an open owner discussion (2026-11-30); until then the
+# exception names the commands exactly, so no other tag operation can pass beside them.
+TAG_MOVE = (("deploy.yml", "Commit update AltStore.json and SideStore.json"),
+            ('git tag -f "$RELEASE_VERSION" HEAD', 'git push -f origin "refs/tags/$RELEASE_VERSION"'))
 FORBIDDEN = [
     r"\bgit\s+tag\b",
     r"\bgit\s+push\b[^\n]*--tags\b",
-    r"\bgit\s+push\b[^\n]*\s:refs/tags",
+    r"\bgit\s+push\b[^\n]*refs/tags",
     r"\bgit\s+push\b[^\n]*--delete\b",
     r"\bgh\s+release\s+(delete|create|edit)\b",
-    r"\bgh\s+api\b[^\n]*git/refs/tags",
+    r"\bgh\s+api\b[^\n]*refs/tags",
 ]
 
 
@@ -1330,7 +1333,7 @@ class TagOperationTests(unittest.TestCase):
             for index, step in enumerate(steps(load(path))):
                 run = code(step.get("run", ""))
                 if (path.name, step.get("name")) == TAG_MOVE[0]:
-                    run = "\n".join(line for line in run.splitlines() if line.strip() != TAG_MOVE[1])
+                    run = "\n".join(line for line in run.splitlines() if line.strip() not in TAG_MOVE[1])
                 for pattern in FORBIDDEN:
                     with self.subTest(workflow=path.name, step=step.get("name", index), pattern=pattern):
                         self.assertIsNone(re.search(pattern, run))
@@ -1345,7 +1348,8 @@ class TagOperationTests(unittest.TestCase):
     def test_the_patterns_catch_what_they_forbid(self):
         for command in ("git tag 3.0.0", "git push origin --tags", "git push origin :refs/tags/3.0.0",
                         "git push --delete origin 3.0.0", "gh release delete 3.0.0", "gh release create 3.0.0",
-                        "gh api -X DELETE repos/o/r/git/refs/tags/3.0.0"):
+                        "gh api -X DELETE repos/o/r/git/refs/tags/3.0.0", 'git push -f origin "refs/tags/3.0.0"',
+                        "git push origin HEAD:refs/tags/3.0.0", "gh api repos/o/r/git/refs -f ref=refs/tags/3.0.0 -f sha=x"):
             with self.subTest(command):
                 self.assertTrue(any(re.search(pattern, command) for pattern in FORBIDDEN))
         self.assertFalse(any(re.search(pattern, "git push origin HEAD") for pattern in FORBIDDEN))
