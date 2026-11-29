@@ -88,14 +88,19 @@ None beyond the plan's threat model. Show Galleries sends the same search a Deta
 
 Not done by the executor: the live site needs the owner's signed-in account. On iPhone and iPad (Settings as a sheet, and in compact width as a tab), in Account, My Tags:
 
-1. Long-press a tag row: Show Galleries, Edit, Select, a divider, Remove, with their symbols. Show Galleries opens Detail Search for the tag on the Settings stack (iPad: inside the sheet) with the galleries a tag tap in Detail finds; open one, its reader, then go back to My Tags. Edit opens Edit Tag; Remove removes at once.
+1. Long-press a tag row: Select, a divider, Edit, Show Galleries, a divider, Remove, with their symbols (order since `9c1c0cf90`). Show Galleries opens Detail Search for the tag on the Settings stack (iPad: inside the sheet) with the galleries a tag tap in Detail finds; open one, its reader, then go back to My Tags. Edit opens Edit Tag; Remove removes at once.
 2. The page is a List now (P-7): compare it with the previous build at Large, Accessibility 3 and Accessibility 5 (sections, footer, Default Color field, picker, swipe to remove).
 3. Select (only with tags, before Add Tag): circles, no chevron, a tap toggles, the tag set section dimmed, the title Select Tags then N Tags Selected (inline), Select All then Deselect All, Done (checkmark), no back button and no swipe back; iPhone: the tab bar hides and the bottom bar shows Move and Delete; iPad sheet: the bar at the sheet's bottom, the window's tab bar stays. The bars at Accessibility 3 and 5.
 4. Move: the menu headed Move to Tag Set lists the other sets with their counts (No tags for an empty one); after a move the set shows without the tags and select mode ends; choose the other set: the tags are there. Offline: Couldn't Move Tags on Move, select mode and the selection kept. During the request (J-8; a slow network shows it longest): no loading view, the title, the list and the selection stay, a tap on a row changes nothing, a progress view stands where Move was, and Select All, Done and Delete are disabled; Move is back when the site answers.
 5. Delete: the confirmation's arrow points at Delete on iPad; its message names the count and the set; Delete Tags (Delete Tag for one) deletes; offline: Couldn't Delete Tags on Delete. During the request a progress view stands where Delete was, and Select All, Done and Move are disabled.
 6. VoiceOver: a row's actions offer Show Galleries and Remove; in select mode a selected row reads Selected once and no "Edits the tag." hint; Move and Delete read their labels; during a request the progress view reads Move or Delete and the other controls read as dimmed.
 7. After a move, look at a moved tag on a gallery's Detail: its My Tags symbol shows at once, in the target set's colour and state (G-1); with the device offline right after the move, the page shows no alert and stays on the set the tags left.
-8. Gallery Detail (J-9), on iPhone and in Detail's sheet on iPad, signed in and signed out: long-press a tag chip low on the screen; the menu opens above it and leads with Show Galleries (magnifyingglass), then Detail when the tag has one, and, signed in, the vote items, a divider and Add to or Remove from My Tags. Show Galleries pushes what a tap on the chip pushes (iPad: inside the sheet). Signed out, a tag without a translation detail now has a menu. VoiceOver: the chip's actions offer Show Galleries.
+8. Withdrawn: Gallery Detail's tag chip menu no longer has Show Galleries (`e09011639`, see Follow-up).
+
+## Follow-up (owner, 2026-11-29)
+
+- J-9 withdrawn: Show Galleries is gone from Gallery Detail's tag chip menu and accessibility actions, because a tap on the chip already does the same; `my_tags.show_galleries` is back in SettingFeature's catalog with the same six values (`e09011639`, a revert of `590ee885e`).
+- J-1 reordered: a My Tags row's context menu is Select, a divider, Edit and Show Galleries, a divider, then Remove (`9c1c0cf90`).
 
 ## Planner readings
 
