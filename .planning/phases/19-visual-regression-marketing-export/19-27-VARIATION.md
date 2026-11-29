@@ -159,3 +159,28 @@ Conclusion `failure`: "Snapshot gate failed: aggregate exit 1, native policy fai
 From every attempt's `shard.json` (`$W/run-A/cost.txt`): iPhone 41 attempts, wall minutes median 40.2 (27.4 to 62.0 for complete attempts) against a planned estimate of 35.6; iPad 43 attempts, median 42.3 (up to 64.8) against 34.1. 15 attempts had an invocation stopped by the budget and finished their classes in the re-run pass: s01, s04, s07, s10 (attempt 2), s13 (attempt 2), s22 (attempt 2), s28, s34, s52, s55, s58, s60, s61, s64, s70, at 47.4 to 64.8 minutes; none ran past its limit less 5 minutes without the budget stopping it. Each timed-out picture spent its full settle before it was given up (44 to 140 s per picture in the flake log), on top of the tall pages' two native settles.
 
 The plan says to stop here: the cost table needs a hosted measurement. Orchestrator decision: run A is that measurement, and the owner's decision of 2026-11-28 already says to correct the table from it. Run B must run the same commit (`b71acbd93`), so the table is corrected after run B has started, not before; run B is expected to stop at the budget in about the same shards, which the re-run pass absorbs as it did here. No result was lost to the budget in run A (no shard ended `timeout` at shard level).
+
+## Run B
+
+19-28 starts on `5554ce1ab` (`START`). The owner's answer (2026-11-29), to the plan's Task 1 question asked in Taiwanese Mandarin with run A's ID, commit, duration (about 15 hours), assembled count and native policy results: 「同意跑 run B（建議）」, the option "確認遠端分支仍是 b71acbd93 後，對 claude/phase19-deferred-0c4fb6 觸發一次完整的候選錄製 run B，不推送、不取消、不重跑。"
+
+- Remote head before the dispatch: `git ls-remote origin refs/heads/claude/phase19-deferred-0c4fb6` gave `b71acbd93ebe643284453908c01c076d354f67eb`, run A's commit; nothing was pushed between the runs.
+- Run B: `gh workflow run snapshot-gate.yml --ref claude/phase19-deferred-0c4fb6 -f mode=candidate` at 2026-11-29 06:31:57 UTC, run 46233897815, `workflow_dispatch`, `headSha` `b71acbd93ebe643284453908c01c076d354f67eb`, equal to run A's.
+
+### The run (2026-11-29 06:32 to 21:30 UTC)
+
+Run conclusion `cancelled`, the aggregate "Snapshot gate failed: aggregate exit 1, native policy success." Nothing was cancelled or re-run by hand. GitHub cancelled 6 `shard` jobs and `retry s13` mid-step, as in run A's losses; why the run-level conclusion reads `cancelled` here and `failure` in run A, which had cancelled jobs too, is not known.
+
+- Native policy, iPhone: `success`, all 10 tests. Native policy, iPad: `success`, all 10 tests. Run A's two failures (`testColdEntryAtAX1` on the iPhone, `testColdEntryAtAX3` on the iPad) did not recur; neither reproduced locally either (3 of 3 passes each on iOS 27.2, `$W/policy/notes.md`).
+- Shards: 72; retried s07, s13, s16, s17, s25, s44, s55, s56, s61, s67; s07 and s13 needed `retry2` and ended in `retry3`.
+- Counts per status (the aggregate): recorded 18,868, notApplicable 360, timeout 40, error 6, and 22 `missing-result` (s07 4, s13 18: Watched classes the shard's third attempt left unfinished at its budget). Flake log: 40 coordinates recorded only on a second picture attempt.
+- Unrecorded with a line: 40 `settle-timeout:pixels` in `reader-controls` (21) and `reader-slider-scrub` (19), and 6 `render-server:readChanged` (3 `favorites-grid`, the rest in the iPad accessibility5 grids), the same two causes as run A.
+- `page-height` failures: none.
+
+**A gate defect (not fixed; work paused by the owner).** `retry3` runs `run-shard.sh --attempt 4` (`snapshot-gate.yml`, the fourth attempt the workflow's header describes), but `run-shard.sh` accepts only `--attempt 1|2|3` and printed its usage and exited 2 in 21 and 35 seconds on both shards. The fourth attempt has never run; run A needed none. So s07 and s13 kept their third attempt's results, and the 22 coordinates that attempt did not reach have no result line at all.
+
+**Assembling.** Downloaded with `--pattern 'pictures-*'` (6.5 GB, 83 artifacts) and the shard, retry and policy artifacts separately (126 MB). `assemble --unrecorded` fails on the 22 `missing-result` coordinates (no line in any attempt, which 19-27's option rightly does not list as unrecorded), for example `watched-list__zh-Hans__accessibility5__landscape__iphone__dark`; no set was written. Run B is therefore not yet comparable with run A over the whole matrix.
+
+**Cost check.** From every attempt's `shard.json` (`$W/run-B/cost.txt`): iPhone 43 attempts, wall minutes median 39.8 (planned 35.6), up to 67.2; iPad 40 attempts, median 43.6 (planned 33.9), up to 64.1. 18 attempts were stopped by the budget (s01, s04, s07 twice, s10, s13 attempt 3, s16, s22, s25, s28, s31, s44, s55 twice, s61, s64, s67, s70); s07 and s13 lost classes to it, unlike run A.
+
+Paused here by the owner (2026-11-29: "pause and commit when B finished"); Task 1's assembled set, Task 2 and Task 3 wait.
