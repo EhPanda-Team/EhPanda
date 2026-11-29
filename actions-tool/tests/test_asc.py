@@ -844,9 +844,14 @@ class TransportTests(unittest.TestCase):
         server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
                              self.submission_read("READY_FOR_REVIEW"), "drop")
         with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
-                self.assertRaises(asc.AscTransientError):
+                self.assertRaises(asc.AscError) as raised:
             asc.submit(self.client, self.SUBMIT_ARGS)
         self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
+        self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+        self.assertRegex(str(raised.exception),
+                         r"^The submit call failed twice \(PATCH /v1/reviewSubmissions/s-1 failed: .+; then "
+                         r"PATCH /v1/reviewSubmissions/s-1 failed: .+\), so it is not known whether submission s-1 "
+                         r"was submitted; check it in App Store Connect\.$")
 
     def test_a_submit_whose_state_cannot_be_confirmed_is_an_error_and_is_not_sent_again(self):
         for read in (self.submission_read("CANCELING"), self.submission_read(None), (200, b"{}")):
@@ -855,7 +860,10 @@ class TransportTests(unittest.TestCase):
                 with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
                     asc.submit(self.client, self.SUBMIT_ARGS)
             self.assertEqual(server.calls[-2:], [self.PATCH, self.READ])
-            self.assertIn("not known whether it was submitted", str(raised.exception))
+            self.assertRegex(str(raised.exception),
+                             r"^The submit call failed \(PATCH /v1/reviewSubmissions/s-1 failed: .+\), and "
+                             r"submission s-1 is (CANCELING|in a state that was not given), so it is not known "
+                             r"whether it was submitted; check it in App Store Connect\.$")
 
     def test_a_submit_refused_with_an_answer_is_not_read_again_or_sent_again(self):
         with self.assertRaises(asc.AscError) as raised:
