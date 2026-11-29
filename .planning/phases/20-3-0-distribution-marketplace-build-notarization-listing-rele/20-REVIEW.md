@@ -2,7 +2,7 @@
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 reviewed: 2026-11-30T00:00:00Z
 depth: standard
-iteration: 4
+iteration: 5
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -10,13 +10,13 @@ files_reviewed_list:
 findings:
   critical: 0
   warning: 0
-  info: 3
-  total: 3
+  info: 1
+  total: 1
   necessity: 0
 status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 4)
+# Phase 20: Code Review Report (iteration 5)
 
 **Reviewed:** 2026-11-30
 **Depth:** standard
@@ -25,60 +25,31 @@ status: issues_found
 
 ## Summary
 
-I reviewed `git diff ea8524d9d..HEAD -- actions-tool/asc.py actions-tool/tests/test_asc.py` (commits 33870f333, cfdbdcecf, 99f15993c) in the context of `request()`, `send_part()`, `Tolerance`, `submit()` and the allow-list, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (419 tests, 83 s). I changed no source file; the mutation checks below ran on a copy in the scratchpad. The orchestrator-accepted judgment calls in `20-REVIEW-DISPOSITION.md` are treated as settled.
+I reviewed `git diff 3edbf211e..HEAD -- actions-tool/` (commits b014cea56, c035fd76f and d01302de0: two files, 40 insertions, 9 deletions) in the context of `request()`, `send_part()`, `send_submission()` and `submit()`, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (420 tests, 83 s). I changed no source file. The judgment calls in `20-REVIEW-DISPOSITION.md` are treated as settled.
 
 What I checked against the brief, and found correct:
 
-- **`send_submission` messages.** Both read as correct English, name the cause and say the outcome is not known. "The submit call failed (PATCH ... failed: timed out), and submission s-1 is CANCELING, so it is not known whether it was submitted; check it in App Store Connect." and "The submit call failed twice (A; then B), so it is not known whether submission s-1 was submitted; check it in App Store Connect." The `lost` and `error` texts carry no trailing punctuation, so the parentheses and the `; then` join cleanly. The docstring's last sentence matches the code.
-- **Second-send failure type.** The second `client.request("PATCH", ...)` is wrapped in `except AscTransientError` only. The new error is a plain `AscError` (the test asserts `assertNotIsInstance(..., AscTransientError)`), so `Tolerance` and any outer retry treat it as final. A non-transient answer on the second send (a 4xx, or a certificate failure, which is a plain `AscError`) is not caught and surfaces as `request()` raised it. The behavior is right; only its test is missing (IN-01).
-- **Five-state test.** The five literals equal `asc.SUBMITTED_STATES`. Dropping `UNRESOLVED_ISSUES` or `COMPLETING` from the client now fails the test, and the test asserts that no non-GET call other than the single PATCH was made and that the last call was the read.
-- **429/500/503 test.** `request()` raises `AscTransientError` for these on a PATCH without resending (`resend_after_loss` is false for an unmarked PATCH, and only a GET is resent after an answer), so `submit` reads once. The test asserts the PATCH count is one, the last two calls are PATCH then GET, and the submission ID is printed. It is a real pin.
-- **`certificate_failure`.** `getattr(..., None)` on both attributes means an error with no `verify_message` and no `reason` (a hand-built `ssl.SSLCertVerificationError`, which on Python 3.10 has neither attribute) gets the message with "no reason given" instead of an `AttributeError`. Behavior is correct; the test is weaker than it looks (IN-02).
+- **`certificate_failure` detail chain.** For a real OpenSSL error `verify_message` is always set, so the chain stops at its first term and `str(error)` (97 characters for a self-signed certificate, with the `[SSL: CERTIFICATE_VERIFY_FAILED]` prefix and `(_ssl.c:1017)` suffix) is never used. I ran the function against real errors from a live TLS handshake (expired, wrong host, untrusted root). Each produced a sensible message ("certificate has expired", "self-signed certificate in certificate chain"), and each error arrived wrapped in a `URLError`, which `untrusted_certificate` unwraps. The own-text step is reached only by an error made by hand: `str()` of a hand-built `ssl.SSLCertVerificationError(1, "x")` is `x`, and `str()` of a bare one is `()`, which the `if error.args` guard catches (verified on Python 3.10.20). The comment above the chain says what each fallback is for. One cosmetic defect in what real errors print is IN-01.
+- **The detail test.** Each of the four cases sets exactly the attributes it names: `verify_message` outranks a `reason` set beside it, `reason` outranks the error's text, the text outranks "no reason given", and a bare error gets "no reason given". Dropping the `error.args` guard would turn the last case into "(())" and fail it, and the assertion `certificate could not be verified {detail}.` pins the parenthesis format. The wrapped-versus-bare path is covered by the older `test_the_error_comes_the_same_whether_urllib_wraps_the_failure_or_not`.
+- **The second-submit refusal test.** The script is drop, `READY_FOR_REVIEW` read, then a 409 with a code and a title. It asserts the last three calls (PATCH, read, PATCH), that the error is not an `AscTransientError`, that it names `409` and `ENTITY_STATE_INVALID`, and that it does not carry the "not known whether" wording of the other two errors. Widening the `except` at `asc.py:738` to `AscError` would make the second send's 409 read "failed twice ... not known whether" and fail the last assertions. The test is a real pin.
+- **The unknown-state test.** Each read now carries its own wording and the anchored pattern uses that wording alone through `re.escape`, so a `CANCELING` read that printed "in a state that was not given" (or the reverse) now fails. The last two reads share a wording on purpose: the code does not tell a null state from a missing body, and neither does the message.
 
-The three items below are small test-strength points; none changes behavior.
+One finding, cosmetic, in what the new wording prints for a real error.
 
 ## Info
 
-### IN-01: No test pins that a non-transient failure of the second submit send surfaces as it is
+### IN-01: A real hostname-mismatch error prints `.).` in the certificate message
 
-**File:** `actions-tool/tests/test_asc.py:866-878`, `actions-tool/asc.py:735-739`
-**Issue:** The brief's requirement that the second-send failure "does not hide a non-transient refusal" is satisfied by the code (only `AscTransientError` is caught), but no test exercises it. The only second-send test scripts `"drop"` twice. I changed the handler to `except AscError` on a copy: all 23 `TransportTests` still pass. A 409 on the second send is the likely real case, since the first call may have gone through while its answer was lost, and the operator must see that 409 (and not "failed twice ... not known whether"). A later broadening of the `except` would pass the whole suite.
-**Fix:** Add a test beside `test_a_submit_is_sent_at_most_once_more`:
+**File:** `actions-tool/asc.py:154-161`
+**Issue:** OpenSSL's `verify_message` for a hostname mismatch ends in a period: "Hostname mismatch, certificate is not valid for 'x'." The message puts the detail in parentheses and ends the clause with a period of its own, so the operator reads "... could not be verified (Hostname mismatch, certificate is not valid for 'wrong.host.badssl.com'.). That does not pass with time ...". I produced this from a live handshake to a wrong-host server; "certificate has expired" and "self-signed certificate in certificate chain" carry no period and read cleanly. The detail strings are Apple/OpenSSL text the code does not control, and none of the tests uses one that ends in a period, so nothing would catch a change here.
+**Fix:** Strip a trailing period from the detail where the message is built, and pin it with a case in `test_the_certificate_message_takes_the_best_detail_the_error_has`:
 ```python
-def test_a_submit_refused_on_the_second_send_surfaces_the_refusal(self):
-    server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
-                         self.submission_read("READY_FOR_REVIEW"), (409, b'{"errors": []}'))
-    with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
-            self.assertRaises(asc.AscError) as raised:
-        asc.submit(self.client, self.SUBMIT_ARGS)
-    self.assertNotIsInstance(raised.exception, asc.AscTransientError)
-    self.assertIn("returned 409", str(raised.exception))
-    self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
+detail = (getattr(error, "verify_message", None) or getattr(error, "reason", None)
+          or (str(error) if error.args else None) or "no reason given")
+return AscError(f"{what} failed: its TLS certificate could not be verified ({detail.rstrip('.')}). That does not "
+                ...)
 ```
-
-### IN-02: The certificate test's "with a reason" case has no reason, and nothing pins the detail fallback
-
-**File:** `actions-tool/tests/test_asc.py:678-686`, `actions-tool/asc.py:154-160`
-**Issue:** `test_an_error_without_a_verify_message_still_gets_the_certificate_message` names one case "with a reason" and builds `ssl.SSLCertVerificationError(1, "certificate verify failed")`. On Python 3.10 (the version here) that object has no `reason`, no `library` and no `verify_message`: I checked `getattr(e, "reason", "MISSING")` and it returns `MISSING`. So both subtests take the same path and the message ends in "(no reason given)"; the label is false. The test also asserts only the two substrings of `assert_refused_at_once`, never the detail. I replaced the `getattr(error, "reason", None)` term with nothing on a copy: all `CertificateFailureTests` still pass, so the `reason` step of the fallback is untested. And for such a hand-built error the message says "no reason given" although the error carries text (`str(error)` is "certificate verify failed"), which is dropped.
-**Fix:** Fall back to the error's own text, and pin each step of the chain:
-```python
-detail = (getattr(error, "verify_message", None) or getattr(error, "reason", None) or str(error)
-          or "no reason given")
-```
-In the test, set `reason` by hand on one case (`error.reason = "CERTIFICATE_VERIFY_FAILED"`) and assert it appears, assert `"certificate verify failed"` appears for the hand-built case, and assert `"no reason given"` for the bare `ssl.SSLCertVerificationError()` (its `str` is `"()"`, so guard it, for example by treating a falsy `args` as empty). Rename the cases to what they build.
-
-### IN-03: The state alternation in the regex is not tied to the state each read gives
-
-**File:** `actions-tool/tests/test_asc.py:884-891`
-**Issue:** The loop over `(CANCELING, None, no body)` asserts the same regex for every read, with `submission s-1 is (CANCELING|in a state that was not given)`. The alternation accepts either wording for any read, so a read of `CANCELING` that printed "in a state that was not given" (or the reverse) would pass, although the anchored regex is meant to pin the message. The first test of the three cases is the one place the state name appears in the message, and it is not pinned to its read.
-**Fix:** Parametrize the expected wording per read:
-```python
-for read, shown in ((self.submission_read("CANCELING"), "CANCELING"),
-                    (self.submission_read(None), "in a state that was not given"),
-                    ((200, b"{}"), "in a state that was not given")):
-    ...
-    r"submission s-1 is " + re.escape(shown) + r", so it is not known ..."
-```
+A case such as `("verify message with a period", made(verify_message="Hostname mismatch."), "(Hostname mismatch)")` fails before the change and passes after.
 
 ---
 
