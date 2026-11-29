@@ -455,13 +455,20 @@ def find_builds(client, app, version, build=None):
     return (client.request("GET", "/v1/builds", query) or {}).get("data") or []
 
 
+def attributes_of(item):
+    """A listed resource's attributes; empty for an entry of an unexpected shape, which is then not a usable match."""
+    return (item.get("attributes") or {}) if isinstance(item, dict) else {}
+
+
 def check_build(client, args):
     builds = find_builds(client, args.app, args.version)
-    numbers = [item["attributes"].get("version") for item in builds]
+    # A build without a number cannot be the one asked for, and cannot be listed.
+    numbers = [number for number in (attributes_of(item).get("version") for item in builds)
+               if isinstance(number, str) and number]
     if args.build in numbers:
         raise AscError(f"Build {args.build} of version {args.version} was already uploaded to App Store Connect; "
                        f"build numbers are single-use. Bump the build number and release again.")
-    listed = ", ".join(sorted(numbers, key=lambda n: int(n) if n and n.isdigit() else 0)) or "none"
+    listed = ", ".join(sorted(numbers, key=lambda n: int(n) if n.isdigit() else 0)) or "none"
     print(f"Build {args.build} of version {args.version} is new to App Store Connect (listed: {listed}).",
           file=sys.stderr)
 
@@ -537,7 +544,7 @@ def wait_build(client, args, sleep=time.sleep):
         builds = tolerate(lambda: find_builds(client, args.app, args.version, args.build))
         if builds:
             item = builds[0]
-            state = item["attributes"].get("processingState")
+            state = attributes_of(item).get("processingState")
             if state == "VALID":
                 print(item["id"])
                 return
