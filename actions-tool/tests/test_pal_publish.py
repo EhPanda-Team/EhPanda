@@ -503,6 +503,13 @@ class PublishTests(ToolTestCase):
         adp = self.adp_with_manifest("bad-version", shortVersionString="3.0")
         self.assert_refused_before_upload(self.publish(adp=adp), "'3.0'", "not one like 3.0.0")
 
+    def test_a_manifest_version_with_a_trailing_newline_is_refused(self):
+        # `$` also matches before a final newline; the version becomes a notes file name and a release tag path (IN-03).
+        for number, bad in enumerate(("3.0.0\n", "3.0.0\n\n")):
+            with self.subTest(version=bad):
+                adp = self.adp_with_manifest(f"newline-version-{number}", shortVersionString=bad)
+                self.assert_refused_before_upload(self.publish(adp=adp), repr(bad), "not one like 3.0.0")
+
     def test_a_manifest_of_another_bundle_is_refused(self):
         adp = self.adp_with_manifest("other-bundle", bundleId="app.ehpanda")
         self.assert_refused_before_upload(self.publish(adp=adp), "bundle identifier mismatch", "app.ehpanda.store")

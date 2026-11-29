@@ -491,7 +491,7 @@ def publish(args):
     variants = sorted(relative for relative in files if relative.endswith(".ipa"))
     facts = manifest_facts(adp_dir, files, args.marketplace_id)
     version = facts["shortVersionString"]
-    if not VERSION.match(version):
+    if not VERSION.fullmatch(version):
         raise PublishError(f"The ADP's manifest.json gives the version {version!r}, not one like 3.0.0.")
     entitlements, privacy = project_permissions(args.entitlements, args.info_plist)
     try:
