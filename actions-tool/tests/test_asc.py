@@ -847,6 +847,30 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(query["filter[app]"], [APP_ID])
         self.assertEqual(query["limit"], ["200"])
 
+    def test_check_build_lists_what_it_can_when_a_build_has_no_number_or_no_attributes(self):
+        # IN-05: an entry of an unexpected shape is when a clear answer matters most.
+        odd = [{"type": "builds", "id": "b-0"}, {"type": "builds", "id": "b-9", "attributes": None},
+               {"type": "builds", "id": "b-8", "attributes": {"version": None}},
+               {"type": "builds", "id": "b-7", "attributes": {"processingState": "VALID"}}]
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [*odd, build("b-1", "158", "VALID")]})]
+        result = self.run_asc("check-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("(listed: 158)", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [*odd, build("b-2", "159", "INVALID")]})]
+        result = self.run_asc("check-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Build 159 of version 3.0.0 was already uploaded", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_wait_build_ignores_a_listing_without_attributes_until_the_build_is_valid(self):
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [{"type": "builds", "id": "b-0"}]}),
+                                                   (200, {"data": [build("b-1", "159", "VALID")]})]
+        result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                              "--interval", "0", "--timeout", "30")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "b-1")
+
     def test_an_api_error_fails_with_apples_message(self):
         self.fake.routes[("GET", "/v1/builds")] = [
             (403, {"errors": [{"status": "403", "code": "FORBIDDEN_ERROR", "title": "Forbidden",
