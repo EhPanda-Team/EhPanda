@@ -2,7 +2,7 @@
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 reviewed: 2026-11-30T00:00:00Z
 depth: standard
-iteration: 3
+iteration: 4
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -16,7 +16,7 @@ findings:
 status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 3)
+# Phase 20: Code Review Report (iteration 4)
 
 **Reviewed:** 2026-11-30
 **Depth:** standard
@@ -25,47 +25,60 @@ status: issues_found
 
 ## Summary
 
-I reviewed `git diff 9eef3b021..HEAD` for `actions-tool/asc.py` and `actions-tool/tests/test_asc.py`, read the changed code in the context of `request()`, `send_part()`, `Tolerance`, `submit()` and the allow-list, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (417 tests). I changed no source file. The three orchestrator-accepted judgment calls (read-only `GET /v1/reviewSubmissions/{id}` on the allow-list, any transient failure of the submit PATCH triggering the re-read, the certificate rule covering upload parts) are treated as settled, and their implementation is correct.
+I reviewed `git diff 7e0147617..HEAD -- actions-tool/asc.py actions-tool/tests/test_asc.py` (commits ab44eb3b7, baf5cf054, eebbe36dd) in the context of `request()`, `send_part()`, `Tolerance`, `submit()` and the allow-list, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (419 tests, 83 s). I changed no source file; the mutation checks below ran on a copy in the scratchpad. The orchestrator-accepted judgment calls in `20-REVIEW-DISPOSITION.md` are treated as settled.
 
-What I checked against the brief:
+What I checked against the brief, and found correct:
 
-- **IN-01 (token lifetime).** I ran the new test with `TOKEN_LIFETIME = 1081`: it fails at skew 120 (`1201 not less than or equal to 1200`), and it passes at 1080. It builds a real token through `make_token` and reads its `exp` claim, so it is a true limit test and no test-only constant is left in production code. Fixed correctly.
-- **IN-02 (refusal message).** `foreign_items` names the cause and the item IDs for items of another version, unreadable items (no linkage, no relationships, a non-dict item, another kind) and a list that goes on (`links.next`). `submit` raises before any POST or PATCH; the seven-shape test asserts that no non-GET call reaches the fake and that the wrong cause is absent from the message. A `links.next` with only this version's items refuses with the "more items" phrase, and an empty first page with a `next` link refuses too. Correct.
-- **IN-03 (retries).** `resend_after_loss` is true only for a GET, or a PATCH marked `repeatable=True`. A POST is never resent, an unmarked PATCH is never resent, and a marked PATCH is resent only on a transport error (5 s, 10 s backoff, three sends), not after a 429 or a 5xx. Only `whats_new` and `attach_build` pass `repeatable=True`. `send_submission` re-reads after `AscTransientError`, counts the five listed states as submitted, resends once only for `READY_FOR_REVIEW` (the resend is an unmarked PATCH, so a second loss is final), and raises for any other state, including a missing state or a missing `attributes`. Correct.
-- **IN-04 (certificates).** `untrusted_certificate` finds an `ssl.SSLCertVerificationError` bare or as the `reason` of a `URLError`, and `request()` checks it before the resend decision, so no sleep and no second send happen. The error is a plain `AscError`, so `Tolerance` re-raises it at once and it never counts toward the poll tolerance. `send_part` fails at once too, records status 0, and keeps the signed query out of the message. Other lost connections (reset, timeout, `SSLEOFError`) stay `AscTransientError`. The tests run against a real self-signed HTTPS server. Correct.
+- **`send_submission` messages.** Both read as correct English, name the cause and say the outcome is not known. "The submit call failed (PATCH ... failed: timed out), and submission s-1 is CANCELING, so it is not known whether it was submitted; check it in App Store Connect." and "The submit call failed twice (A; then B), so it is not known whether submission s-1 was submitted; check it in App Store Connect." The `lost` and `error` texts carry no trailing punctuation, so the parentheses and the `; then` join cleanly. The docstring's last sentence matches the code.
+- **Second-send failure type.** The second `client.request("PATCH", ...)` is wrapped in `except AscTransientError` only. The new error is a plain `AscError` (the test asserts `assertNotIsInstance(..., AscTransientError)`), so `Tolerance` and any outer retry treat it as final. A non-transient answer on the second send (a 4xx, or a certificate failure, which is a plain `AscError`) is not caught and surfaces as `request()` raised it. The behavior is right; only its test is missing (IN-01).
+- **Five-state test.** The five literals equal `asc.SUBMITTED_STATES`. Dropping `UNRESOLVED_ISSUES` or `COMPLETING` from the client now fails the test, and the test asserts that no non-GET call other than the single PATCH was made and that the last call was the read.
+- **429/500/503 test.** `request()` raises `AscTransientError` for these on a PATCH without resending (`resend_after_loss` is false for an unmarked PATCH, and only a GET is resent after an answer), so `submit` reads once. The test asserts the PATCH count is one, the last two calls are PATCH then GET, and the submission ID is printed. It is a real pin.
+- **`certificate_failure`.** `getattr(..., None)` on both attributes means an error with no `verify_message` and no `reason` (a hand-built `ssl.SSLCertVerificationError`, which on Python 3.10 has neither attribute) gets the message with "no reason given" instead of an `AttributeError`. Behavior is correct; the test is weaker than it looks (IN-02).
 
-The three items below are small and none affects a release.
+The three items below are small test-strength points; none changes behavior.
 
 ## Info
 
-### IN-01: The unknown-outcome message of `send_submission` runs two sentences together, and a lost second send does not say the outcome is unknown
+### IN-01: No test pins that a non-transient failure of the second submit send surfaces as it is
 
-**File:** `actions-tool/asc.py:728-730`, `:732`
-**Issue:** The error is built as `f"{lost} Submission {submission_id} is {state ...}, so it is not known whether it was submitted; ..."`. `lost` is an `AscTransientError` whose text has no closing punctuation (`PATCH /v1/reviewSubmissions/s-1 failed: timed out`, or `... returned 503: no details`). The operator therefore reads `PATCH /v1/reviewSubmissions/s-1 failed: timed out Submission s-1 is CANCELING, so it is not known whether ...`, with the cause and the next sentence fused. The test pins only the phrase `not known whether it was submitted`, so nothing catches the missing separator. Separately, when the call is sent once more at line 732 and that send is also lost, the raw `AscTransientError` propagates with only `PATCH ... failed: ...`. After that second loss the submission may well have gone through, exactly the case the other branch spells out, yet this message does not say so.
-**Fix:** Put a separator between the two parts and say the same thing on the second loss:
+**File:** `actions-tool/tests/test_asc.py:866-878`, `actions-tool/asc.py:735-739`
+**Issue:** The brief's requirement that the second-send failure "does not hide a non-transient refusal" is satisfied by the code (only `AscTransientError` is caught), but no test exercises it. The only second-send test scripts `"drop"` twice. I changed the handler to `except AscError` on a copy: all 23 `TransportTests` still pass. A 409 on the second send is the likely real case, since the first call may have gone through while its answer was lost, and the operator must see that 409 (and not "failed twice ... not known whether"). A later broadening of the `except` would pass the whole suite.
+**Fix:** Add a test beside `test_a_submit_is_sent_at_most_once_more`:
 ```python
-raise AscError(f"{lost}. Submission {submission_id} is {state or 'in a state that was not given'}, so it is "
-               f"not known whether it was submitted; check it in App Store Connect.")
-...
-try:
-    client.request("PATCH", path, body=body)
-except AscTransientError as error:
-    raise AscError(f"{error}. The call was sent twice and neither answer arrived, so it is not known whether "
-                   f"submission {submission_id} was submitted; check it in App Store Connect.") from None
+def test_a_submit_refused_on_the_second_send_surfaces_the_refusal(self):
+    server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
+                         self.submission_read("READY_FOR_REVIEW"), (409, b'{"errors": []}'))
+    with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+            self.assertRaises(asc.AscError) as raised:
+        asc.submit(self.client, self.SUBMIT_ARGS)
+    self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+    self.assertIn("returned 409", str(raised.exception))
+    self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
 ```
-and assert the full sentence in the tests, including the separator.
 
-### IN-02: The tests pin three of the five submitted states and never drive the re-read from a 429 or a 5xx
+### IN-02: The certificate test's "with a reason" case has no reason, and nothing pins the detail fallback
 
-**File:** `actions-tool/tests/test_asc.py:827-837`, `actions-tool/asc.py:127`
-**Issue:** `test_a_submit_that_lost_its_answer_but_went_through_is_not_sent_again` loops over `WAITING_FOR_REVIEW`, `IN_REVIEW` and `COMPLETE`. `SUBMITTED_STATES` also holds `UNRESOLVED_ISSUES` and `COMPLETING`. I removed `UNRESOLVED_ISSUES` from the set in a throwaway script and ran all six `submit` transport tests: they still pass. A regression that drops either state would turn a submitted release into a "not known whether it was submitted" failure, or, worse, into a second PATCH of a submission that is already in review, and no test would notice. In the same way, the settled rule that a 429 or a 5xx on the submit PATCH also triggers the re-read has no test: every re-read test scripts `"drop"`, and the only answered refusal tested is a 409, which must not re-read. If `send_submission` caught a narrower error than `AscTransientError`, or `request()` raised a plain `AscError` for 5xx, the suite would still pass.
-**Fix:** Loop over every state in `asc.SUBMITTED_STATES` (or the five literals) in the "went through" test, and add a subtest over `(429, b"{}")` and `(503, b"{}")` in place of `"drop"` that expects the re-read and, for `READY_FOR_REVIEW`, one more PATCH.
+**File:** `actions-tool/tests/test_asc.py:678-686`, `actions-tool/asc.py:154-160`
+**Issue:** `test_an_error_without_a_verify_message_still_gets_the_certificate_message` names one case "with a reason" and builds `ssl.SSLCertVerificationError(1, "certificate verify failed")`. On Python 3.10 (the version here) that object has no `reason`, no `library` and no `verify_message`: I checked `getattr(e, "reason", "MISSING")` and it returns `MISSING`. So both subtests take the same path and the message ends in "(no reason given)"; the label is false. The test also asserts only the two substrings of `assert_refused_at_once`, never the detail. I replaced the `getattr(error, "reason", None)` term with nothing on a copy: all `CertificateFailureTests` still pass, so the `reason` step of the fallback is untested. And for such a hand-built error the message says "no reason given" although the error carries text (`str(error)` is "certificate verify failed"), which is dropped.
+**Fix:** Fall back to the error's own text, and pin each step of the chain:
+```python
+detail = (getattr(error, "verify_message", None) or getattr(error, "reason", None) or str(error)
+          or "no reason given")
+```
+In the test, set `reason` by hand on one case (`error.reason = "CERTIFICATE_VERIFY_FAILED"`) and assert it appears, assert `"certificate verify failed"` appears for the hand-built case, and assert `"no reason given"` for the bare `ssl.SSLCertVerificationError()` (its `str` is `"()"`, so guard it, for example by treating a falsy `args` as empty). Rename the cases to what they build.
 
-### IN-03: `certificate_failure` reads `verify_message` without a guard
+### IN-03: The state alternation in the regex is not tied to the state each read gives
 
-**File:** `actions-tool/asc.py:154-159`, `actions-tool/tests/test_asc.py:667-668`
-**Issue:** `error.verify_message` exists only on an `ssl.SSLCertVerificationError` that OpenSSL raised. A hand-built one, which is what `ssl.CertificateError` / `match_hostname`-style code and the test's own `ssl.SSLCertVerificationError(1, "...")` produce, has no such attribute: on Python 3.10 `hasattr(ssl.SSLCertVerificationError(1, "x"), "verify_message")` is `False`. The new test has to set `failure.verify_message = ...` by hand to get past this, which shows the dependency. In the real client path OpenSSL always sets it, so this does not fail today, but if a different code path raised the same class, the clear "certificate could not be verified" error would turn into an `AttributeError` traceback at the moment of the failure it is meant to explain.
-**Fix:** `getattr(error, "verify_message", None) or error.reason or 'no reason given'`, and drop the manual attribute from the test's bare case (or keep one subtest without it to pin the fallback).
+**File:** `actions-tool/tests/test_asc.py:884-891`
+**Issue:** The loop over `(CANCELING, None, no body)` asserts the same regex for every read, with `submission s-1 is (CANCELING|in a state that was not given)`. The alternation accepts either wording for any read, so a read of `CANCELING` that printed "in a state that was not given" (or the reverse) would pass, although the anchored regex is meant to pin the message. The first test of the three cases is the one place the state name appears in the message, and it is not pinned to its read.
+**Fix:** Parametrize the expected wording per read:
+```python
+for read, shown in ((self.submission_read("CANCELING"), "CANCELING"),
+                    (self.submission_read(None), "in a state that was not given"),
+                    ((200, b"{}"), "in a state that was not given")):
+    ...
+    r"submission s-1 is " + re.escape(shown) + r", so it is not known ..."
+```
 
 ---
 
