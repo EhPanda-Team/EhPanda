@@ -37,7 +37,7 @@ The orchestrator accepted the fixer's three judgment calls on 2026-11-30: the re
 | IN-03 | info | fixed (741b2dab7, 0cff995f6) | idempotent post-upload PATCH calls were never retried |
 | IN-04 | info | fixed (7592c0a02) | certificate verification failures were retried as transient |
 
-## Iteration 3 (`20-REVIEW.iter3.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 3 (`20-REVIEW.iter3.md`, fixes in `20-REVIEW-FIX.iter3.md`)
 
 The reviewer confirmed that all four iteration-2 fixes hold (it ran the token test with a lifetime of 1081 and saw it fail).
 
@@ -46,3 +46,13 @@ The reviewer confirmed that all four iteration-2 fixes hold (it ran the token te
 | IN-01 | info | fixed (33870f333) | lost-submit error ran two sentences together; a second loss did not say the outcome is unknown |
 | IN-02 | info | fixed (cfdbdcecf) | tests covered 3 of 5 submitted states and no 429 or 5xx on the submit PATCH |
 | IN-03 | info | fixed (99f15993c) | `certificate_failure` read `verify_message` unguarded |
+
+## Iteration 4 (`20-REVIEW.iter4.md`, fixes in `20-REVIEW-FIX.md`)
+
+The reviewer found the iteration-3 code correct; all three findings are about tests that did not pin what they claimed.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (b014cea56) | no test that a refused second submit send surfaces as it is |
+| IN-02 | info | fixed (c035fd76f) | certificate "with a reason" case had no reason; an error's own text was dropped |
+| IN-03 | info | fixed (d01302de0) | unknown-state regex not tied to the read that produced it |
