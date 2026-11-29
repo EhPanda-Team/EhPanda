@@ -4,16 +4,16 @@
 #
 # Usage:
 #   marketplace-signing.sh api-key
-#       writes the App Store Connect API key (APP_STORE_CONNECT_PRIVATE_KEY) to a file and exports ASC_KEY_PATH
+#       writes the App Store Connect API key (APP_STORE_CONNECT_PRIVATE_KEY) to a file and gives its path as the step
+#       output `key_path`; the path is never put in the job's environment (GITHUB_ENV), so only the steps that name
+#       it in their own `env:` as ASC_KEY_PATH can reach the key
 #   marketplace-signing.sh setup
 #       makes a temporary keychain with the distribution certificate, installs both provisioning profiles,
 #       and writes the signing xcconfig and the export options; exports MARKETPLACE_XCCONFIG,
 #       MARKETPLACE_EXPORT_OPTIONS and MARKETPLACE_KEYCHAIN
-#   marketplace-signing.sh teardown-signing
-#       deletes the keychain (restoring the search list), the installed profiles and every file setup wrote, and
-#       keeps the API key for the upload and the App Store Connect calls after it; never fails
 #   marketplace-signing.sh teardown
-#       does what teardown-signing does and deletes the API key too: every file the other commands wrote; never fails
+#       deletes the keychain (restoring the search list), the installed profiles, the API key and every file the
+#       other commands wrote; never fails
 #   marketplace-signing.sh xcconfig-only <out> <team> <app profile> <share extension profile>
 #       writes only the signing xcconfig, touching no keychain or profile directory (offline check)
 #   marketplace-signing.sh export-options-only <out> <team> <app profile> <share extension profile>
@@ -23,6 +23,7 @@
 #   RUNNER_TEMP                                   where everything is written
 #   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_PRIVATE_KEY
 #                                                 api-key: the key's ID and the .p8 file's contents
+#   GITHUB_OUTPUT                                 api-key: where the step output `key_path` is written
 #   APPLE_TEAM_ID                                 setup: the team that owns the certificate and profiles
 #   DISTRIBUTION_CERTIFICATE,
 #   DISTRIBUTION_CERTIFICATE_PASSWORD             setup: the Apple Distribution certificate (base64 .p12)
@@ -67,9 +68,17 @@ require() {
 }
 
 export_env() {
-  # Hands a path to the later steps of the job.
+  # Hands a path to the later steps of the job. Only paths of the signing material the archive and the export read
+  # (never the API key: see export_output).
   if [[ -n "${GITHUB_ENV:-}" ]]; then
     printf '%s=%s\n' "$1" "$2" >> "$GITHUB_ENV"
+  fi
+}
+
+export_output() {
+  # Hands a value to the workflow as the running step's output; a later step takes it into its own `env:`.
+  if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"
   fi
 }
 
@@ -161,7 +170,7 @@ api_key() {
   key="$dir/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
   ( umask 077; printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$key" )
   grep -q -- "-----BEGIN PRIVATE KEY-----" "$key" || fail "APP_STORE_CONNECT_PRIVATE_KEY is not a .p8 key."
-  export_env ASC_KEY_PATH "$key"
+  export_output key_path "$key"
   echo "Wrote the App Store Connect API key."
 }
 
@@ -211,10 +220,12 @@ setup() {
   echo "Signing is set up: the app uses '$app_profile', the share extension '$share_profile'."
 }
 
-remove_signing() {
-  # remove_signing <work folder>: everything setup made, and the generated files beside the work folder. The API key
-  # in the work folder's private_keys stays.
-  local dir="$1" line keychain="" restore=()
+teardown() {
+  # Everything setup and api-key made: the keychain, the installed profiles, the generated files beside the work
+  # folder, and the work folder with the API key in it. Safe to run before anything exists and to run again.
+  set +e
+  local dir line keychain="" restore=()
+  dir="$(work_dir 2>/dev/null)" || exit 0
   if [[ -f "$dir/keychain" ]]; then
     keychain="$(cat "$dir/keychain")"
   fi
@@ -235,27 +246,8 @@ remove_signing() {
       [[ -n "$line" ]] && rm -f "$line"
     done < "$dir/installed-profiles"
   fi
-  if [[ -d "$dir" ]]; then
-    find "$dir" -mindepth 1 -maxdepth 1 ! -name private_keys -exec rm -rf {} +
-  fi
-  rm -f "$RUNNER_TEMP/marketplace-signing.xcconfig" "$RUNNER_TEMP/ExportOptions-marketplace.plist"
-}
-
-teardown_signing() {
-  set +e
-  local dir
-  dir="$(work_dir 2>/dev/null)" || exit 0
-  remove_signing "$dir"
-  echo "Signing material removed; the App Store Connect API key stays for the upload and the calls after it."
-  exit 0
-}
-
-teardown() {
-  set +e
-  local dir
-  dir="$(work_dir 2>/dev/null)" || exit 0
-  remove_signing "$dir"
   rm -rf "$dir"
+  rm -f "$RUNNER_TEMP/marketplace-signing.xcconfig" "$RUNNER_TEMP/ExportOptions-marketplace.plist"
   echo "Signing material and the App Store Connect API key removed."
   exit 0
 }
@@ -265,7 +257,6 @@ shift || true
 case "$command" in
   api-key) api_key ;;
   setup) setup ;;
-  teardown-signing) teardown_signing ;;
   teardown) teardown ;;
   xcconfig-only)
     (( $# == 4 )) || fail "Usage: marketplace-signing.sh xcconfig-only <out> <team> <app profile> <share profile>"
@@ -273,5 +264,5 @@ case "$command" in
   export-options-only)
     (( $# == 4 )) || fail "Usage: marketplace-signing.sh export-options-only <out> <team> <app profile> <share profile>"
     write_export_options "$@" ;;
-  *) fail "Usage: marketplace-signing.sh api-key|setup|teardown-signing|teardown|xcconfig-only|export-options-only" ;;
+  *) fail "Usage: marketplace-signing.sh api-key|setup|teardown|xcconfig-only|export-options-only" ;;
 esac

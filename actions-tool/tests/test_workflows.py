@@ -509,8 +509,9 @@ PAL_UPLOAD_STEPS = [
     "Checkout",
     "Read the version",
     "Check the release notes",
-    "Write App Store Connect key",
+    "Write the key for the build number check",
     "Check build number",
+    "Remove the key before the build",
     "Install iOS 27 Platform",
     "Show Xcode version",
     "Set up signing",
@@ -522,6 +523,7 @@ PAL_UPLOAD_STEPS = [
     "Keep the dSYMs",
     "Export .ipa file",
     "Tear down signing",
+    "Write the key for the upload",
     "Upload to App Store Connect",
     "Wait for the build",
     "Ensure the notarization version",
@@ -536,7 +538,15 @@ PAL_SUBMIT_STEPS = ["Wait for the build", "Ensure the notarization version", "Fi
                     "Attach the build", "Submit for notarization"]
 # The check before the build that runs only with `submit` on.
 PAL_SUBMIT_CHECKS = ["Check the release notes"]
-PAL_ALWAYS_STEPS = ["Tear down signing", "Upload the call record", "Remove the API key"]
+PAL_ALWAYS_STEPS = ["Remove the key before the build", "Tear down signing", "Upload the call record",
+                    "Remove the API key"]
+# The steps that write the API key, and the steps that make an App Store Connect call (each takes the key's path from
+# the writing step's output into its own `env:`).
+PAL_KEY_WRITES = {"Write the key for the build number check": "check-key", "Write the key for the upload": "upload-key"}
+PAL_CALL_STEPS = {"Check build number": "check-key", "Upload to App Store Connect": "upload-key",
+                  "Wait for the build": "upload-key", "Ensure the notarization version": "upload-key",
+                  "Fill What's New": "upload-key", "Attach the build": "upload-key",
+                  "Submit for notarization": "upload-key"}
 # What no step after the signing teardown may name.
 PAL_SIGNING_NAMES = ["DISTRIBUTION_CERTIFICATE", "DISTRIBUTION_CERTIFICATE_PASSWORD", "PROVISIONING_PROFILE_APP",
                      "PROVISIONING_PROFILE_SHARE_EXTENSION", "APPLE_TEAM_ID", "APP_STORE_CONNECT_PRIVATE_KEY",
@@ -694,6 +704,7 @@ class PalUploadJobTests(unittest.TestCase):
         self.assertNotIn("if", upload)
         self.assertEqual(upload["env"], {
             "APP_STORE_CONNECT_KEY_ID": "${{ secrets.APP_STORE_CONNECT_KEY_ID }}",
+            "ASC_KEY_PATH": "${{ steps.upload-key.outputs.key_path }}",
             "VERSION": "${{ steps.version.outputs.version }}",
             "BUILD_NUMBER": "${{ steps.build-number.outputs.build }}",
             "SUBMIT": "${{ inputs.submit }}",
@@ -703,8 +714,10 @@ class PalUploadJobTests(unittest.TestCase):
                       code(upload["run"]))
         self.assertEqual(expand("$PAL_EXPORT_PATH/$SCHEME_NAME.ipa", {**self.env, **self.job["env"]}),
                          "/tmp/action-builds/EhPanda-AltStorePAL-export/EhPanda.ipa")
-        self.assertEqual(step_index(self.job, "Upload to App Store Connect"),
+        self.assertEqual(step_index(self.job, "Write the key for the upload"),
                          step_index(self.job, "Tear down signing") + 1)
+        self.assertEqual(step_index(self.job, "Upload to App Store Connect"),
+                         step_index(self.job, "Write the key for the upload") + 1)
         run = self.run_text("Upload to App Store Connect")
         for word in ("xcodebuild", "altool", "-authentication"):
             with self.subTest(word=word):
@@ -734,16 +747,18 @@ class PalUploadJobTests(unittest.TestCase):
         teardown = step_index(self.job, "Tear down signing")
         self.assertEqual(teardown, step_index(self.job, "Export .ipa file") + 1)
         self.assertEqual(code(step_named(self.job, "Tear down signing")["run"]).strip(),
-                         'bash "$SIGNING_SCRIPT_PATH" teardown-signing')
+                         'bash "$SIGNING_SCRIPT_PATH" teardown')
         self.assertLess(teardown, step_index(self.job, "Upload to App Store Connect"))
         for name in PAL_SUBMIT_STEPS:
             self.assertLess(teardown, step_index(self.job, name))
         for step in self.job["steps"][teardown + 1:]:
             with self.subTest(step=step.get("name")):
-                for secret in PAL_SIGNING_NAMES:
+                # Only the step that writes the key again holds the .p8; no step holds the signing material.
+                allowed_names = {"APP_STORE_CONNECT_PRIVATE_KEY"} if step.get("name") in PAL_KEY_WRITES else set()
+                for secret in set(PAL_SIGNING_NAMES) - allowed_names:
                     self.assertNotIn(secret, json.dumps(step))
                 secret_names = {name for name, value in step.get("env", {}).items() if "secrets." in str(value)}
-                self.assertLessEqual(secret_names, {"APP_STORE_CONNECT_KEY_ID"})
+                self.assertLessEqual(secret_names, {"APP_STORE_CONNECT_KEY_ID"} | allowed_names)
                 self.assertNotIn("xcodebuild", expand(code(step.get("run", "")),
                                                       {**self.env, **self.job.get("env", {})}))
 
@@ -779,6 +794,7 @@ class PalUploadJobTests(unittest.TestCase):
             with self.subTest(step=name):
                 env = step_named(self.job, name)["env"]
                 self.assertEqual(env["APP_STORE_CONNECT_KEY_ID"], "${{ secrets.APP_STORE_CONNECT_KEY_ID }}")
+                self.assertEqual(env["ASC_KEY_PATH"], "${{ steps.upload-key.outputs.key_path }}")
 
     def test_the_summary_says_whether_the_run_submits(self):
         upload = step_named(self.job, "Upload to App Store Connect")
@@ -797,7 +813,7 @@ class PalUploadJobTests(unittest.TestCase):
         self.assertEqual(upload["if"], "always()")
         self.assertIn("asc-calls.jsonl", upload["with"]["path"])
         self.assertEqual(upload["with"]["name"], "asc-call-record-${{ steps.version.outputs.version }}-upload")
-        self.assertIn("asc-calls.jsonl", self.run_text("Write App Store Connect key"))
+        self.assertIn("asc-calls.jsonl", self.run_text("Write the key for the build number check"))
         # It follows every call the client makes, and only the key's removal comes after it.
         self.assertEqual(step_index(self.job, "Upload the call record"), len(self.job["steps"]) - 2)
         for name in PAL_SUBMIT_STEPS:
@@ -807,7 +823,7 @@ class PalUploadJobTests(unittest.TestCase):
         self.assertEqual(self.env["RELEASE_NOTES_DIR"], "./ReleaseNotes")
         self.assertEqual(self.env["RELEASE_NOTES_TOOL_PATH"], "./actions-tool/release_notes.py")
         self.assertLess(step_index(self.job, "Check the release notes"),
-                        step_index(self.job, "Write App Store Connect key"))
+                        step_index(self.job, "Write the key for the build number check"))
         self.assertIn('./actions-tool/release_notes.py" check "./ReleaseNotes/$VERSION.md"',
                       self.run_text("Check the release notes"))
         fill = step_named(self.job, "Fill What's New")
@@ -817,6 +833,61 @@ class PalUploadJobTests(unittest.TestCase):
         self.assertLess(step_index(self.job, "Ensure the notarization version"),
                         step_index(self.job, "Fill What's New"))
         self.assertLess(step_index(self.job, "Fill What's New"), step_index(self.job, "Attach the build"))
+
+    def test_the_api_key_is_on_disk_only_while_app_store_connect_is_called(self):
+        # WR-02: the archive runs build-time code of the project's dependencies (macros and package plugins), and that
+        # code could read the individual key. So no step that runs or downloads for xcodebuild may run while the key is
+        # on disk: it is written for the build number check, removed before the build, and written again after the
+        # signing teardown.
+        present = False
+        written = []
+        for step in self.job["steps"]:
+            name = step.get("name")
+            run = code(step.get("run", ""))
+            if 'signing.sh" api-key' in expand(run, {**self.env, **self.job.get("env", {})}):
+                present = True
+                written.append(name)
+            elif 'signing.sh" teardown' in expand(run, {**self.env, **self.job.get("env", {})}):
+                present = False
+            with self.subTest(step=name):
+                if present and name not in PAL_KEY_WRITES:
+                    self.assertNotIn("xcodebuild", json.dumps(step))
+                    self.assertNotIn("nick-fields/retry", step.get("uses", ""))
+        self.assertEqual(written, list(PAL_KEY_WRITES))
+        self.assertLess(step_index(self.job, "Check build number"), step_index(self.job, "Remove the key before the build"))
+        self.assertLess(step_index(self.job, "Remove the key before the build"), step_index(self.job, "Set up signing"))
+        self.assertLess(step_index(self.job, "Remove the key before the build"), step_index(self.job, "Xcode archive"))
+        self.assertLess(step_index(self.job, "Tear down signing"), step_index(self.job, "Write the key for the upload"))
+        removal = step_named(self.job, "Remove the key before the build")
+        self.assertEqual(removal["if"], "always()")
+        self.assertEqual(code(removal["run"]).strip(), 'bash "$SIGNING_SCRIPT_PATH" teardown')
+        self.assertNotIn("env", removal)
+
+    def test_the_keys_path_travels_through_step_env_and_never_through_the_job_environment(self):
+        for name, key_step in PAL_KEY_WRITES.items():
+            with self.subTest(step=name):
+                step = step_named(self.job, name)
+                self.assertEqual(step["id"], key_step)
+                self.assertEqual(set(step["env"]), {"APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY"})
+                self.assertNotIn("ASC_KEY_PATH", step["run"])
+        # Nothing writes ASC_KEY_PATH to GITHUB_ENV: not a step, not the signing script.
+        for step in self.job["steps"]:
+            with self.subTest(step=step.get("name")):
+                self.assertNotRegex(step.get("run", ""), r"ASC_KEY_PATH[^\n]*GITHUB_ENV")
+        self.assertNotIn("ASC_KEY_PATH", json.dumps(self.job.get("env", {})))
+        script = (ROOT / "actions-tool" / "marketplace-signing.sh").read_text(encoding="utf-8")
+        self.assertNotRegex(script, r"export_env\s+ASC_KEY_PATH")
+        self.assertRegex(script, r"export_output\s+key_path\s")
+        # Each step that calls App Store Connect takes the path of the key written for it, and only those steps do.
+        for step in self.job["steps"]:
+            name = step.get("name")
+            with self.subTest(step=name):
+                if name in PAL_CALL_STEPS:
+                    self.assertEqual(step["env"]["ASC_KEY_PATH"], f"${{{{ steps.{PAL_CALL_STEPS[name]}.outputs.key_path }}}}")
+                    self.assertIn("asc.py", self.run_text(name))
+                else:
+                    self.assertNotIn("ASC_KEY_PATH", json.dumps(step.get("env", {})))
+                    self.assertNotIn("asc.py", self.run_text(name) if "run" in step else "")
 
     def test_the_api_key_is_removed_last_whatever_happens(self):
         last = self.job["steps"][-1]
@@ -869,11 +940,11 @@ class PalUploadJobTests(unittest.TestCase):
 
 
 class SigningTeardownTests(unittest.TestCase):
-    """actions-tool/marketplace-signing.sh: the signing teardown after the upload keeps only the API key, and the last
-    step's teardown removes it (owner decision, 2026-11-26). A stand-in `security` on PATH records the keychain calls,
-    so the test never touches a real keychain."""
+    """actions-tool/marketplace-signing.sh: `api-key` hands the key's path to the workflow as a step output, never
+    through the job's environment, and `teardown` removes the signing material and the key (WR-02; owner decision,
+    2026-11-26). A stand-in `security` on PATH records the keychain calls, so the test never touches a real keychain."""
 
-    def test_teardown_signing_keeps_only_the_api_key_and_teardown_removes_it(self):
+    def test_the_key_path_is_a_step_output_and_teardown_removes_everything(self):
         script = ROOT / "actions-tool" / "marketplace-signing.sh"
         with tempfile.TemporaryDirectory() as directory:
             tmp = pathlib.Path(directory)
@@ -886,7 +957,7 @@ class SigningTeardownTests(unittest.TestCase):
             stand_in.chmod(0o755)
             env = {"PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", "HOME": str(tmp / "home"),
                    "RUNNER_TEMP": str(runner), "SECURITY_LOG": str(tmp / "security.log"),
-                   "GITHUB_ENV": str(tmp / "github_env")}
+                   "GITHUB_ENV": str(tmp / "github_env"), "GITHUB_OUTPUT": str(tmp / "github_output")}
             self.assertEqual(shutil.which("security", path=env["PATH"]), str(stand_in))
 
             def run(command, **extra):
@@ -899,7 +970,10 @@ class SigningTeardownTests(unittest.TestCase):
             work = runner / "marketplace-signing"
             key = work / "private_keys" / "AuthKey_FAKEKEY123.p8"
             self.assertTrue(key.is_file())
-            self.assertIn(f"ASC_KEY_PATH={key}", (tmp / "github_env").read_text(encoding="utf-8").splitlines())
+            self.assertEqual((tmp / "github_output").read_text(encoding="utf-8").splitlines(), [f"key_path={key}"])
+            # The key's path is never in the job's environment, where every later step, the archive included, would see it.
+            self.assertFalse((tmp / "github_env").exists())
+            self.assertEqual(oct(key.stat().st_mode & 0o777), "0o600")
 
             # What setup leaves behind.
             keychain = runner / "marketplace-signing.keychain-db"
@@ -916,23 +990,29 @@ class SigningTeardownTests(unittest.TestCase):
             for leftover in leftovers:
                 leftover.write_text("generated", encoding="utf-8")
 
-            signing = run("teardown-signing")
-            self.assertEqual(signing.returncode, 0, signing.stderr)
-            self.assertEqual(sorted(os.listdir(work)), ["private_keys"])
-            self.assertTrue(key.is_file())
+            full = run("teardown")
+            self.assertEqual(full.returncode, 0, full.stderr)
+            self.assertFalse(work.exists())
+            self.assertFalse(key.exists())
             for gone in [keychain, *profiles, *leftovers]:
                 with self.subTest(gone=gone.name):
                     self.assertFalse(gone.exists())
             self.assertEqual((tmp / "security.log").read_text(encoding="utf-8").splitlines(),
                              [f"list-keychains -d user -s {runner}/login.keychain-db",
                               f"delete-keychain {keychain}"])
+            # Safe to run again, and before anything was written (the workflow removes the key before the build).
+            self.assertEqual(run("teardown").returncode, 0)
 
-            full = run("teardown")
-            self.assertEqual(full.returncode, 0, full.stderr)
+            # The key can be written again after a teardown (the workflow writes it for the upload).
+            again = run("api-key", APP_STORE_CONNECT_KEY_ID="FAKEKEY123",
+                        APP_STORE_CONNECT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----")
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertTrue(key.is_file())
+            self.assertEqual(run("teardown").returncode, 0)
             self.assertFalse(work.exists())
-            for command in ("teardown", "teardown-signing"):
-                with self.subTest(again=command):
-                    self.assertEqual(run(command).returncode, 0)
+
+            # The retired command is refused rather than silently doing less.
+            self.assertNotEqual(run("teardown-signing").returncode, 0)
 
 
 PUBLISH_STEPS = [
