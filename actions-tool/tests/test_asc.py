@@ -905,7 +905,9 @@ class TransportTests(unittest.TestCase):
         self.assertNotIn("not known whether", str(raised.exception))
 
     def test_a_submit_whose_state_cannot_be_confirmed_is_an_error_and_is_not_sent_again(self):
-        for read in (self.submission_read("CANCELING"), self.submission_read(None), (200, b"{}")):
+        for read, state in ((self.submission_read("CANCELING"), "CANCELING"),
+                            (self.submission_read(None), "in a state that was not given"),
+                            ((200, b"{}"), "in a state that was not given")):
             with self.subTest(read=read), self.assertRaises(asc.AscError) as raised:
                 server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop", read)
                 with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()):
@@ -913,8 +915,8 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(server.calls[-2:], [self.PATCH, self.READ])
             self.assertRegex(str(raised.exception),
                              r"^The submit call failed \(PATCH /v1/reviewSubmissions/s-1 failed: .+\), and "
-                             r"submission s-1 is (CANCELING|in a state that was not given), so it is not known "
-                             r"whether it was submitted; check it in App Store Connect\.$")
+                             rf"submission s-1 is {re.escape(state)}, so it is not known whether it was submitted; "
+                             r"check it in App Store Connect\.$")
 
     def test_a_submit_refused_with_an_answer_is_not_read_again_or_sent_again(self):
         with self.assertRaises(asc.AscError) as raised:
