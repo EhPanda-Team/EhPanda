@@ -1,6 +1,6 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-review: 20-REVIEW.md (iteration 2); iteration 1 in 20-REVIEW.iter1.md
+review: 20-REVIEW.md (latest iteration); earlier iterations in 20-REVIEW.iterN.md
 updated: 2026-11-30
 ---
 
@@ -26,7 +26,7 @@ The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source o
 | IN-04 | info | fixed (a83606fb7) | JWT lifetime has no clock-skew margin |
 | IN-05 | info | fixed (5b2ad469f) | `check_build` join fails on a `None` build version |
 
-## Iteration 2 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 2 (`20-REVIEW.iter2.md`, fixes in `20-REVIEW-FIX.iter2.md`)
 
 The orchestrator accepted the fixer's three judgment calls on 2026-11-30: the read-only `GET /v1/reviewSubmissions/{id}` joins the allow list for the re-read; any transient failure of the submit PATCH (lost connection, 429, 5xx) triggers the re-read, which treats `WAITING_FOR_REVIEW`, `IN_REVIEW`, `UNRESOLVED_ISSUES`, `COMPLETING` and `COMPLETE` as submitted and raises on any other state; and the certificate rule covers upload parts too.
 
@@ -36,3 +36,13 @@ The orchestrator accepted the fixer's three judgment calls on 2026-11-30: the re
 | IN-02 | info | fixed (7aff12579) | `submit` refusal did not name its cause or the items |
 | IN-03 | info | fixed (d019d689f, 8293ca452) | idempotent post-upload PATCH calls were never retried |
 | IN-04 | info | fixed (3351194fb) | certificate verification failures were retried as transient |
+
+## Iteration 3 (`20-REVIEW.iter3.md`, fixes in `20-REVIEW-FIX.md`)
+
+The reviewer confirmed that all four iteration-2 fixes hold (it ran the token test with a lifetime of 1081 and saw it fail).
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (ab44eb3b7) | lost-submit error ran two sentences together; a second loss did not say the outcome is unknown |
+| IN-02 | info | fixed (baf5cf054) | tests covered 3 of 5 submitted states and no 429 or 5xx on the submit PATCH |
+| IN-03 | info | fixed (eebbe36dd) | `certificate_failure` read `verify_message` unguarded |
