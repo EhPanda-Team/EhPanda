@@ -117,7 +117,10 @@ class DeployWorkflowTests(unittest.TestCase):
         for word in ("pull_request", "github.event.", "inputs."):
             with self.subTest(word=word):
                 self.assertNotIn(word, text)
-        self.assertEqual(self.deploy["jobs"]["Deploy"]["if"], "github.event_name == 'workflow_dispatch'")
+        # The only trigger is the dispatch, so no job carries a condition on the event.
+        for name, job in self.deploy["jobs"].items():
+            with self.subTest(job=name):
+                self.assertNotIn("if", job)
 
     def test_a_release_dispatched_off_main_fails_before_it_builds_anything(self):
         guard = step_named(self.release, "Refuse to run off main")

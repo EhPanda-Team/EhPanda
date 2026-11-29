@@ -46,7 +46,6 @@ jobs:
     concurrency:
       group: deploy-release
       cancel-in-progress: false
-    if: github.event_name == 'workflow_dispatch'
     # contents: the release, its tag and the push of the sources.
     permissions:
       contents: write
