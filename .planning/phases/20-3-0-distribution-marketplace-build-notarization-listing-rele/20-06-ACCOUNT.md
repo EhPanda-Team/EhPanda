@@ -19,8 +19,9 @@ decision 2026-11-22), and its `KEY_ROLE` variable is gone (owner decision 2026-1
 
 These replace the plan's `app.ehpanda.marketplace` and `app.ehpanda.marketplace.shareExtension`, which 20-01 and 20-03
 used before the change. STATE.md dates the decision 2026-11-13, but the app record already carried
-`app.ehpanda.store` with version 3.0.0 and build 158 on 2026-11-10 (below). Open: whether the owner approved the
-identifier before the app record was created (T-20-19), or the decision was only written down on 2026-11-13.
+`app.ehpanda.store` with version 3.0.0 and build 158 on 2026-11-10 (below). The owner confirmed on 2026-11-30 that
+the identifier was approved before the app record was created; 2026-11-13 is only when the decision was written down
+(T-20-19 closed).
 
 ### The app record (verified 2026-11-25 with `helm-asc apps 6832942312 --agent`, read only)
 
