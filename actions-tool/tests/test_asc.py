@@ -675,6 +675,16 @@ class CertificateFailureTests(unittest.TestCase):
             self.assertEqual(opened.call_count, 1)
             slept.assert_not_called()
 
+    def test_an_error_without_a_verify_message_still_gets_the_certificate_message(self):
+        # Only OpenSSL sets `verify_message`; an error made any other way has no such attribute.
+        for name, error in (("with a reason", ssl.SSLCertVerificationError(1, "certificate verify failed")),
+                            ("bare", ssl.SSLCertVerificationError())):
+            with self.subTest(name), mock.patch.object(asc.urllib.request, "urlopen", side_effect=error), \
+                    mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscError) as raised:
+                self.client.request("GET", "/v1/builds")
+            self.assert_refused_at_once(raised)
+            slept.assert_not_called()
+
     def test_other_lost_connections_are_still_transient(self):
         for error in (ConnectionResetError("reset"), asc.urllib.error.URLError(TimeoutError("timed out")),
                       ssl.SSLEOFError(8, "EOF occurred in violation of protocol")):
