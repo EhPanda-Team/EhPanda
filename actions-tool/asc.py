@@ -72,9 +72,10 @@ import altstore_languages
 import release_notes
 
 DEFAULT_BASE_URL = "https://api.appstoreconnect.apple.com"
-APPLE_TOKEN_MAXIMUM = 1200  # Apple refuses a token that expires more than 20 minutes after it was issued.
-TOKEN_LIFETIME = 1080       # Three minutes inside it: a runner clock ahead of Apple's must not make `exp` too late.
-TOKEN_REFRESH = 900         # A long wait gets a new token well before the old one expires.
+# Apple refuses a token that expires more than 20 minutes (1200 seconds) after it was issued, by Apple's clock. 18
+# minutes leaves two for a runner clock that runs ahead of Apple's: `exp` must not land too late.
+TOKEN_LIFETIME = 1080
+TOKEN_REFRESH = 900  # A long wait gets a new token well before the old one expires.
 # The only hosts a local fake may use: an http API base URL, and then http upload URLs, are allowed only on these (the
 # tests).
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
