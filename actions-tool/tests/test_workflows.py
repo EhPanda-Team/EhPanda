@@ -46,10 +46,10 @@ GATE_SCRIPT = "./actions-tool/require-snapshot-gate.sh"
 RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
 GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",
                  "Require the screenshot check")
-# The one job a release job waits for: deploy.yml's AltStore PAL job runs after the release (owner decision,
-# 2026-11-21), and it is the one job that calls another workflow: the upload in marketplace-upload.yml (owner
-# decision, 2026-11-25).
-RELEASE_NEEDS = {("deploy.yml", "AltStorePAL"): "Deploy"}
+# The one job a release job waits for: deploy.yml's announcements and AltStore PAL job both run after the release
+# (owner decision, 2026-11-21) and neither waits for the other, so a failed post cannot strand the PAL upload. The PAL
+# job is the one job that calls another workflow: the upload in marketplace-upload.yml (owner decision, 2026-11-25).
+RELEASE_NEEDS = {("deploy.yml", "Announce"): "Deploy", ("deploy.yml", "AltStorePAL"): "Deploy"}
 RELEASE_USES = {("deploy.yml", "AltStorePAL"): "./.github/workflows/marketplace-upload.yml"}
 
 
@@ -96,6 +96,7 @@ class DeployWorkflowTests(unittest.TestCase):
     def setUpClass(cls):
         cls.deploy = load(WORKFLOWS / "deploy.yml")
         cls.release = cls.deploy["jobs"]["Deploy"]
+        cls.announce = cls.deploy["jobs"]["Announce"]
         cls.env = cls.deploy.get("env", {})
 
     def run_text(self, name):
@@ -177,7 +178,7 @@ class DeployWorkflowTests(unittest.TestCase):
 
     def test_discord_is_posted_with_wait_and_the_message_id_is_logged(self):
         # So a later post can edit the message. The URL gets `wait=true` whether or not the secret has a query.
-        run = code(step_named(self.release, "Post release notes")["run"])
+        run = code(step_named(self.announce, "Post release notes")["run"])
         self.assertIn("*\\?*", run)
         self.assertIn('&wait=true', run)
         self.assertIn('?wait=true', run)
@@ -194,7 +195,7 @@ class DeployWorkflowTests(unittest.TestCase):
 
     def test_the_screenshot_gate_is_off_for_3_0(self):
         # Owner decision: the release no longer waits for, or reads, the screenshot check.
-        self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "AltStorePAL"])
+        self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "Announce", "AltStorePAL"])
         job = self.release
         self.assertNotIn("needs", job)
         self.assertNotIn("uses", job)
@@ -224,11 +225,41 @@ class DeployWorkflowTests(unittest.TestCase):
         # Owner decision: Telegram and Discord end with the GitHub release link. A release whose notes
         # carry another link (3.0.0 ends with https://ehpanda.app, owner decision) carries it in its notes file.
         self.assertNotIn("WEBSITE_URL", self.env)
-        step = step_named(self.release, "Post release notes")
-        self.assertEqual(step["env"]["RELEASE_URL"], "${{ steps.release.outputs.url }}")
+        step = step_named(self.announce, "Post release notes")
+        self.assertEqual(step["env"]["RELEASE_URL"], "${{ needs.Deploy.outputs.release_url }}")
+        self.assertEqual(self.release["outputs"]["release_url"], "${{ steps.release.outputs.url }}")
         run = code(step["run"])
         self.assertIn('telegram "$RELEASE_NOTES_PATH" "$RELEASE_URL"', run)
         self.assertIn('discord "$RELEASE_NOTES_PATH" "$RELEASE_URL"', run)
+
+    def test_a_failed_post_cannot_stop_the_pal_upload(self):
+        # The posts are the last thing a release does and nothing depends on them. In the release job a failed post
+        # fails `Deploy`, which skips the PAL upload, and a rerun of `Deploy` cannot recover it because the published
+        # build number is refused. So the posts live in their own job, and the PAL job waits for the release only.
+        for name, job in self.deploy["jobs"].items():
+            if name != "Announce":
+                with self.subTest(job=name):
+                    self.assertNotIn("Post release notes", [step.get("name") for step in job.get("steps", [])])
+                    text = json.dumps(job)
+                    for word in ("TELEGRAM", "DISCORD", "telegram", "discord"):
+                        self.assertNotIn(word, text)
+        self.assertEqual(self.announce["needs"], "Deploy")
+        self.assertEqual(self.deploy["jobs"]["AltStorePAL"]["needs"], "Deploy")
+        self.assertEqual(self.announce["permissions"], {"contents": "read"})
+        self.assertEqual([step.get("name") for step in self.announce["steps"]], ["Checkout", "Post release notes"])
+        self.assertIs(step_named(self.announce, "Checkout")["with"]["persist-credentials"], False)
+        # Each job a post reads is named by `needs`, and every value it reads from the release comes from the outputs.
+        step = step_named(self.announce, "Post release notes")
+        self.assertEqual(step["env"]["RELEASE_NOTES_PATH"], "${{ needs.Deploy.outputs.notes_path }}")
+        self.assertEqual(self.release["outputs"], {"notes_path": "${{ steps.retrieve-data.outputs.notes_path }}",
+                                                   "release_url": "${{ steps.release.outputs.url }}"})
+        self.assertNotIn("steps.", json.dumps(step))
+        # The secrets of the posts reach no other job.
+        self.assertEqual(set(re.findall(r"secrets\.(\w+)", json.dumps(self.announce))),
+                         {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHANNEL_ID", "DISCORD_WEBHOOK"})
+        # The order of the posts is unchanged: Telegram first, then Discord.
+        run = step["run"]
+        self.assertLess(run.index("api.telegram.org"), run.index("discord_url"))
 
     def test_the_release_notes_are_checked(self):
         self.assertIn("actions-tool/release_notes.py\" check", self.run_text("Check release notes"))
@@ -430,6 +461,7 @@ class ReleasesDoNotTestTests(unittest.TestCase):
 
     # (workflow file, release job) -> that job's permissions
     RELEASES = {("deploy.yml", "Deploy"): {"contents": "write"},
+                ("deploy.yml", "Announce"): {"contents": "read"},
                 ("deploy.yml", "AltStorePAL"): {"contents": "read"},
                 ("marketplace-upload.yml", "AltStorePAL"): {"contents": "read"},
                 ("deploy-beta.yml", "Deploy"): {"contents": "write"},

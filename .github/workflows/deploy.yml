@@ -3,12 +3,14 @@ name: Deploy
 # pushing to main never releases. The title and notes come from ReleaseNotes/<version>.md (owner
 # decision), so nothing is typed in or read from a pull request.
 #
-# Two jobs. `Deploy` makes the release: the archive, the GitHub release, AltStore.json and SideStore.json on main,
-# and the Telegram and Discord posts. `AltStorePAL` then calls marketplace-upload.yml, which builds the AltStore PAL
-# flavor (DIST-18-03) from the same commit with the release's version and build number (D-26), uploads it to App Store
-# Connect and submits it for notarization (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists
-# its environment (`app-marketplace`, D-07) and secrets; it receives the repository secrets through
-# `secrets: inherit`.
+# Three jobs. `Deploy` makes the release: the archive, the GitHub release, and AltStore.json and SideStore.json on
+# main. `Announce` and `AltStorePAL` both follow it and neither waits for the other: a failed Telegram or Discord post
+# cannot keep the AltStore PAL build from being uploaded, because a rerun of `Deploy` could not recover it (the build
+# number of a published release is refused). `Announce` posts the release notes to Telegram and Discord.
+# `AltStorePAL` calls marketplace-upload.yml, which builds the AltStore PAL flavor (DIST-18-03) from the same commit
+# with the release's version and build number (D-26), uploads it to App Store Connect and submits it for notarization
+# (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists its environment (`app-marketplace`,
+# D-07) and secrets; it receives the repository secrets through `secrets: inherit`.
 on:
   workflow_dispatch:
 env:
@@ -49,6 +51,10 @@ jobs:
     # contents: the release, its tag and the push of the sources.
     permissions:
       contents: write
+    # What `Announce` posts: the notes file and the release page.
+    outputs:
+      notes_path: ${{ steps.retrieve-data.outputs.notes_path }}
+      release_url: ${{ steps.release.outputs.url }}
     steps:
       # The release is main's HEAD: its tag, sources and catalogue commit all belong to main.
       - name: Refuse to run off main
@@ -315,15 +321,30 @@ jobs:
             echo "::error::The tag $RELEASE_VERSION is on ${remote_tag:-no commit}, not on the source update commit $(git rev-parse HEAD)."
             exit 1
           fi
+
+  # The posts to Telegram and Discord. A side channel nothing else waits for: when one post fails, the release, the
+  # sources and the AltStore PAL upload stand, and only this job is red.
+  Announce:
+    needs: Deploy
+    runs-on: xcode-27
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Post release notes
         env:
-          RELEASE_NOTES_PATH: ${{ steps.retrieve-data.outputs.notes_path }}
-          RELEASE_URL: ${{ steps.release.outputs.url }}
+          RELEASE_NOTES_PATH: ${{ needs.Deploy.outputs.notes_path }}
+          RELEASE_URL: ${{ needs.Deploy.outputs.release_url }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           set -euo pipefail
+          mkdir -p "$BUILDS_PATH"
           # Telegram: English, then 繁體中文, then the link, as plain text. Discord: English, then the link.
           telegram_text="$BUILDS_PATH/telegram.txt"
           python3 "$RELEASE_NOTES_TOOL_PATH" telegram "$RELEASE_NOTES_PATH" "$RELEASE_URL" > "$telegram_text"
