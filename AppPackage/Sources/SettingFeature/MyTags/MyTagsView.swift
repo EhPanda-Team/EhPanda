@@ -286,21 +286,22 @@ struct MyTagsView: View {
             }
             .contextMenu {
                 Button {
-                    store.send(.showGalleriesTapped(tag))
+                    withAnimation(.default) { _ = store.send(.selectTagTapped(tag)) }
                 } label: {
-                    Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+                    Label(.myTagsSelect, systemSymbol: .checkmarkCircle)
                 }
+                .disabled(store.isChangingTagSets)
+                Divider()
                 Button {
                     store.send(.tagTapped(tag))
                 } label: {
                     Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
                 }
                 Button {
-                    withAnimation(.default) { _ = store.send(.selectTagTapped(tag)) }
+                    store.send(.showGalleriesTapped(tag))
                 } label: {
-                    Label(.myTagsSelect, systemSymbol: .checkmarkCircle)
+                    Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
                 }
-                .disabled(store.isChangingTagSets)
                 Divider()
                 Button(role: .destructive) {
                     store.send(.removeTapped(tag))
