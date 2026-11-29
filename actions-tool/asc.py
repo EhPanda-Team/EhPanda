@@ -82,6 +82,9 @@ PART_TIMEOUT = 300
 HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # A part is the same bytes to the same URL, so it is sent again as a read is.
 PART_ATTEMPTS = 3
+# How many polls in a row may fail in transit before the wait gives up. The state a poll waits for (an upload taken, a
+# build processed) is decided on Apple's side, and the upload it follows cannot be made again.
+POLL_FAILURES = 3
 
 # The only endpoints this client may call, as (method, path pattern): exactly what the commands below call. An ID in a
 # path is letters, digits and hyphens, so it can never add a segment or a query.
@@ -118,6 +121,11 @@ IPA_UTI = "com.apple.ipa"
 
 class AscError(Exception):
     pass
+
+
+class AscTransientError(AscError):
+    """A call that may well succeed when it is made again: the connection failed, or the server answered 429 or with a
+    server error. A poll for a state the server has already decided survives a few of these in a row (`Tolerance`)."""
 
 
 def allowed(method, path):
@@ -234,21 +242,40 @@ class Client:
                 with urllib.request.urlopen(request, timeout=60) as response:
                     status, raw = response.status, response.read()
             except urllib.error.HTTPError as error:
-                status, raw = error.code, error.read()
-            except urllib.error.URLError as error:
+                status = error.code
+                try:
+                    raw = error.read()
+                except (OSError, http.client.HTTPException):
+                    raw = b""
+            except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+                # urllib hands a failure after the request went out on as it is (RemoteDisconnected, a reset, a read
+                # timeout, IncompleteRead), not as a URLError: it is the same lost connection.
                 self.note(method, path, 0)
                 if method == "GET" and attempt < attempts:
                     time.sleep(attempt * 5)
                     continue
-                raise AscError(f"{method} {path} failed: {error.reason}") from None
+                reason = getattr(error, "reason", None) or error
+                raise AscTransientError(f"{method} {path} failed: {reason}") from None
             self.note(method, path, status)
+            transient = status == 429 or status >= 500
             # Only reads are retried; a create is never sent twice.
-            if method == "GET" and (status == 429 or status >= 500) and attempt < attempts:
+            if method == "GET" and transient and attempt < attempts:
                 time.sleep(attempt * 5)
                 continue
-            payload = json.loads(raw) if raw else None
+            try:
+                payload = json.loads(raw) if raw else None
+            except ValueError:
+                # A proxy's HTML page, for one: the status still tells what happened.
+                if status < 400:
+                    raise AscError(f"{method} {path} returned {status} with a body that is not JSON.") from None
+                payload = None
+            if payload is not None and not isinstance(payload, dict):
+                if status < 400:
+                    raise AscError(f"{method} {path} returned {status} with a body that is not a JSON object.")
+                payload = None
             if status >= 400:
-                raise AscError(f"{method} {path} returned {status}: {describe_errors(payload)}")
+                raise (AscTransientError if transient else AscError)(
+                    f"{method} {path} returned {status}: {describe_errors(payload)}")
             return payload
         raise AscError(f"{method} {path} failed after {attempts} attempts.")
 
@@ -299,10 +326,33 @@ class Client:
 
 
 def describe_errors(payload):
-    if not isinstance(payload, dict) or not payload.get("errors"):
+    errors = payload.get("errors") if isinstance(payload, dict) else None
+    if not isinstance(errors, list):
         return "no details"
-    return "; ".join(" ".join(str(error.get(key)) for key in ("code", "title", "detail") if error.get(key))
-                     for error in payload["errors"])
+    parts = [" ".join(str(error.get(key)) for key in ("code", "title", "detail") if error.get(key))
+             for error in errors if isinstance(error, dict)]
+    return "; ".join(part for part in parts if part) or "no details"
+
+
+class Tolerance:
+    """Lets a poll survive a few failed attempts in a row. A call that fails in transit (`AscTransientError`) is
+    logged and answers None; the one after `limit` failures in a row is raised. Any other error is raised at once, and
+    a poll that goes through starts the count again."""
+
+    def __init__(self, log, limit=POLL_FAILURES):
+        self.log, self.limit, self.failed = log, limit, 0
+
+    def __call__(self, call):
+        try:
+            result = call()
+        except AscTransientError as error:
+            self.failed += 1
+            if self.failed > self.limit:
+                raise
+            self.log(f"The poll failed ({self.failed} of {self.limit} tolerated in a row): {error}")
+            return None
+        self.failed = 0
+        return result
 
 
 # Upload
@@ -456,8 +506,10 @@ def upload(client, args, sleep=time.sleep):
     client.request("PATCH", f"/v1/buildUploadFiles/{file_id}", body=body)
     deadline = time.monotonic() + args.timeout
     last = None
+    tolerate = Tolerance(client.log)
     while True:
-        payload = client.request("GET", f"/v1/buildUploads/{upload_id}") or {}
+        # The file is already uploaded and marked, which cannot be done again: a few lost polls do not end the run.
+        payload = tolerate(lambda: client.request("GET", f"/v1/buildUploads/{upload_id}")) or {}
         state = ((payload.get("data") or {}).get("attributes") or {}).get("state") or {}
         last = state.get("state") or last
         if last == "COMPLETE":
@@ -478,8 +530,9 @@ def upload(client, args, sleep=time.sleep):
 def wait_build(client, args, sleep=time.sleep):
     deadline = time.monotonic() + args.timeout
     state = None
+    tolerate = Tolerance(client.log)
     while True:
-        builds = find_builds(client, args.app, args.version, args.build)
+        builds = tolerate(lambda: find_builds(client, args.app, args.version, args.build))
         if builds:
             item = builds[0]
             state = item["attributes"].get("processingState")
