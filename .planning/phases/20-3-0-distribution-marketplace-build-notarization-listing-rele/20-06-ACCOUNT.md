@@ -4,7 +4,7 @@ Recorded 2026-11-25 by the executing agent (as the owner's `chihchy` GitHub sign
 commands), from what those showed and from the owner decisions in `.planning/STATE.md`. No secret value appears here
 (D-07). Where who or when is not shown by a source, the line says "not recorded" and the question is open.
 
-**Status (2026-11-25): Task 1 partly verified, Task 2 partly verified, Task 3 verified. Open items are listed under
+**Status (2026-11-29): complete; the App Privacy answers are confirmed (below). Earlier status (2026-11-25): Task 1 partly verified, Task 2 partly verified, Task 3 verified. Open items are listed under
 each task and gathered at the end.** The plan's `pal-notarization` is `app-marketplace` everywhere below (owner
 decision 2026-11-22), and its `KEY_ROLE` variable is gone (owner decision 2026-11-25).
 
@@ -89,7 +89,7 @@ Neither names who did them or when, so each item below says "not recorded" where
 | AltStore PAL under Users and Access, Integrations, Marketplace, with the app selected and notifications on | implied by the same | not recorded |
 | Trader status | not readable through Helm | not recorded |
 | Age rating | answered; see below | not recorded |
-| App Privacy answers | not readable through Helm; see below | not recorded |
+| App Privacy answers | published 2026-11-29, four types matching the manifest; see below | the owner, 2026-11-29 |
 | Countries (EU, Japan, Brazil) | not readable through Helm | not recorded |
 | `developerName` | "EhPanda Team", as D-24 decided; no question asked, template unchanged | verified in `actions-tool/altstore-pal.template.json` and `AltStorePAL.json` line 35 |
 
@@ -185,8 +185,17 @@ protection rule is `required_reviewers`, reviewer `chihchy`. The environment hol
 `APP_STORE_CONNECT_ISSUER_ID` is gone, as the 2026-11-26 amendment says. No secret value was read. Task 3 is verified
 against the current workflow.
 
-## Open item (2026-11-28)
+## App Privacy confirmation (2026-11-29)
 
-Asked at the App Privacy checkpoint, the owner said the App Privacy answers in App Store Connect are not yet entered,
-or do not yet match the four manifest types in Task 2. The owner or the collaborator enters them. 20-06 stays open
-until the owner confirms they match; then this record gets the confirmation and the plan gets its SUMMARY.
+At the App Privacy checkpoint on 2026-11-28 the owner said the answers were not yet entered. On 2026-11-29 the owner
+published them in App Store Connect (App Store, Trust and Safety, App Privacy) and shared a screenshot of the published
+page. It shows four data types, all under "collected but not linked to your identity" and none under data used to
+track: Identifiers, Device ID, Analytics; Usage Data, Product Interaction, Analytics; Diagnostics, Crash Data, App
+Functionality; Diagnostics, Other Diagnostic Data, Analytics. This matches `App/PrivacyInfo.xcprivacy` row for row
+(every type unlinked and not for tracking, `NSPrivacyTracking` false), so the four-type choice in Task 2 is the one
+entered. The plan's D-18 truth (three Analytics types) holds, with Crash Data added as the manifest requires.
+
+20-06 has no open item left. The amended truths are met: the bundle IDs, the app record and its Apple ID, the signing
+secrets, the agreements and marketplace (implied by Apple's acceptance and AltStore's processing), the age rating, the
+App Privacy answers, `developerName` and the protected `app-marketplace` environment are each recorded above. Trader
+status and the countries are not readable through Helm and stay recorded as not checked by an agent.
