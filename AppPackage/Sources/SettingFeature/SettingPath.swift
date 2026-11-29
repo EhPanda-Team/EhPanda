@@ -21,7 +21,7 @@ public enum SettingPath {
     case laboratory(LaboratorySettingReducer)
     case about(AboutFeature)
     case appIcon(AppIconReducer)
-    case blockedUsers(BlockedUsersReducer)
+    case blockedUsers(BlockedUsersFeature)
     case myTags(MyTagsFeature)
     // The gallery drill-down, nested as Home's and Search's stacks nest it: Detail Search opened from My Tags, and the
     // galleries it opens (J-1 of quick 261126-wzj).

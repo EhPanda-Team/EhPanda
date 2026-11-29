@@ -14,7 +14,7 @@ import TestingSupport
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are
 // main-actor-isolated, so every store-driving case needs it (see 11-22-SUMMARY.md).
 @Suite(.isolatedAppStorage)
-struct BlockedUsersReducerTests {
+struct BlockedUsersFeatureTests {
     @Test
     func theListIsTheSharedUsersInLocalizedStandardOrderOfName() {
         let names = ["zeta", "item10", "Roobubba", "Alpha", "item2", "囧斯诺"]
@@ -22,7 +22,7 @@ struct BlockedUsersReducerTests {
         @Shared(.blockedCommentUsers) var blocked
         $blocked.withLock({ $0 = users })
 
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         let expected = names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
 
         #expect(state.users.map(\.name) == expected)
@@ -42,16 +42,16 @@ struct BlockedUsersReducerTests {
             $0 = [.init(memberID: "990213", name: "Same"), .init(memberID: "12", name: "Same")]
         })
 
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         #expect(state.users.map(\.memberID) == ["12", "990213"])
     }
 
     @MainActor
     @Test
     func unblockingRemovesTheUserFromTheSharedStore() async {
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         state.$blockedUsers.withLock({ $0 = Self.users(["Roobubba", "囧斯诺", "Alpha"]) })
-        let store = TestStore(initialState: state, reducer: BlockedUsersReducer.init) {
+        let store = TestStore(initialState: state, reducer: BlockedUsersFeature.init) {
             $0.analyticsClient = .noop
         }
 
@@ -69,9 +69,9 @@ struct BlockedUsersReducerTests {
     @MainActor
     @Test
     func unblockingAnIDNotInTheListChangesNothing() async {
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         state.$blockedUsers.withLock({ $0 = Self.users(["Roobubba"]) })
-        let store = TestStore(initialState: state, reducer: BlockedUsersReducer.init) {
+        let store = TestStore(initialState: state, reducer: BlockedUsersFeature.init) {
             $0.analyticsClient = .noop
         }
 
@@ -86,11 +86,11 @@ struct BlockedUsersReducerTests {
     @Test
     func unblockingFromTheListSendsOneSignalWithNoUserContent() async {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         state.$blockedUsers.withLock({
             $0 = [.init(memberID: Self.probeMemberID, name: Self.probeName), .init(memberID: "2", name: "Other")]
         })
-        let store = TestStore(initialState: state, reducer: BlockedUsersReducer.init) {
+        let store = TestStore(initialState: state, reducer: BlockedUsersFeature.init) {
             $0.analyticsClient = .recording(into: recorded)
         }
 
@@ -109,9 +109,9 @@ struct BlockedUsersReducerTests {
     @Test
     func unblockingAnIDNotInTheListSendsNothing() async {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         state.$blockedUsers.withLock({ $0 = Self.users(["Roobubba"]) })
-        let store = TestStore(initialState: state, reducer: BlockedUsersReducer.init) {
+        let store = TestStore(initialState: state, reducer: BlockedUsersFeature.init) {
             $0.analyticsClient = .recording(into: recorded)
         }
 
@@ -124,9 +124,9 @@ struct BlockedUsersReducerTests {
     @MainActor
     @Test
     func removingTheLastUserLeavesTheEmptyState() async {
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         state.$blockedUsers.withLock({ $0 = Self.users(["Roobubba", "囧斯诺"]) })
-        let store = TestStore(initialState: state, reducer: BlockedUsersReducer.init) {
+        let store = TestStore(initialState: state, reducer: BlockedUsersFeature.init) {
             $0.analyticsClient = .noop
         }
 
@@ -147,13 +147,13 @@ struct BlockedUsersReducerTests {
 
     @Test
     func nobodyBlockedIsTheEmptyState() {
-        let state = BlockedUsersReducer.State()
+        let state = BlockedUsersFeature.State()
         #expect(state.isEmpty)
         #expect(state.users.isEmpty)
     }
 }
 
-private extension BlockedUsersReducerTests {
+private extension BlockedUsersFeatureTests {
     static let probeName = "zqxprobepostername7731"
     static let probeMemberID = "zqxprobememberid7731"
 
