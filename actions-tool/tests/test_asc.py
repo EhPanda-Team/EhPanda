@@ -1192,6 +1192,56 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([r["path"] for r in self.calls("POST")], ["/v1/reviewSubmissionItems"])
 
+    def open_submission_with(self, items, **extra):
+        self.fake.routes[("GET", "/v1/reviewSubmissions")] = [
+            (200, {"data": [self.submission("s-9", "READY_FOR_REVIEW")]})]
+        self.fake.routes[("GET", "/v1/reviewSubmissions/s-9/items")] = [(200, {"data": items, **extra})]
+
+    def submission_item(self, item_id, version_id=None, relationships=True):
+        data = {"type": "appStoreVersions", "id": version_id} if version_id else None
+        item = {"type": "reviewSubmissionItems", "id": item_id}
+        if relationships:
+            item["relationships"] = {"appStoreVersion": {"data": data}}
+        return item
+
+    def test_submit_refuses_an_open_submission_that_holds_other_items_and_sends_nothing(self):
+        # WR-04: PATCH submitted=true sends every item of the submission to review.
+        cases = {
+            "another version": [self.submission_item("i-1", "v-0")],
+            "this version and another": [self.submission_item("i-1", "v-1"), self.submission_item("i-2", "v-0")],
+            "an item of another kind": [self.submission_item("i-1", None)],
+            "this version and an item of another kind": [self.submission_item("i-1", "v-1"),
+                                                         self.submission_item("i-2", None)],
+            "an item without relationships": [self.submission_item("i-1", relationships=False)],
+        }
+        for name, items in cases.items():
+            with self.subTest(name):
+                self.reset_calls()
+                self.open_submission_with(items)
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("::error::Review submission s-9 already holds items other than version v-1",
+                              result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
+
+    def test_submit_refuses_an_item_list_it_has_not_read_to_the_end(self):
+        self.open_submission_with([self.submission_item("i-1", "v-1")],
+                                  links={"next": f"{self.fake.base_url}/v1/reviewSubmissions/s-9/items?cursor=2"})
+        result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("already holds items other than version v-1", result.stderr)
+        self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
+
+    def test_submit_still_reuses_an_open_submission_that_holds_only_the_version(self):
+        self.open_submission_with([self.submission_item("i-1", "v-1")], links={"self": "x"})
+        self.fake.routes[("PATCH", "/v1/reviewSubmissions/s-9")] = [
+            (200, {"data": self.submission("s-9", "WAITING_FOR_REVIEW")})]
+        result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "PATCH"])
+
     def test_submit_refuses_while_another_submission_is_in_review(self):
         for state in ("WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"):
             with self.subTest(state=state):
