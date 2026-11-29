@@ -2,7 +2,7 @@
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 reviewed: 2026-11-30T00:00:00Z
 depth: standard
-iteration: 5
+iteration: 6
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -10,46 +10,32 @@ files_reviewed_list:
 findings:
   critical: 0
   warning: 0
-  info: 1
-  total: 1
+  info: 0
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
-# Phase 20: Code Review Report (iteration 5)
+# Phase 20: Code Review Report (iteration 6)
 
 **Reviewed:** 2026-11-30
 **Depth:** standard
 **Files Reviewed:** 2
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-I reviewed `git diff 852c804ee..HEAD -- actions-tool/` (commits 229f5db61, c3f753fce and 5be01acd6: two files, 40 insertions, 9 deletions) in the context of `request()`, `send_part()`, `send_submission()` and `submit()`, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (420 tests, 83 s). I changed no source file. The judgment calls in `20-REVIEW-DISPOSITION.md` are treated as settled.
+I reviewed commit 078901235 (the iteration-5 fix for IN-01) in `actions-tool/asc.py` (`certificate_failure`) and `actions-tool/tests/test_asc.py` (`test_the_certificate_message_takes_the_best_detail_the_error_has`). I read `CLAUDE.md` and `AGENTS.local.md`, and treated `20-REVIEW-DISPOSITION.md` as settled. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (420 tests, 83 s). I changed no source file.
 
-What I checked against the brief, and found correct:
+What I checked, and found correct:
 
-- **`certificate_failure` detail chain.** For a real OpenSSL error `verify_message` is always set, so the chain stops at its first term and `str(error)` (97 characters for a self-signed certificate, with the `[SSL: CERTIFICATE_VERIFY_FAILED]` prefix and `(_ssl.c:1017)` suffix) is never used. I ran the function against real errors from a live TLS handshake (expired, wrong host, untrusted root). Each produced a sensible message ("certificate has expired", "self-signed certificate in certificate chain"), and each error arrived wrapped in a `URLError`, which `untrusted_certificate` unwraps. The own-text step is reached only by an error made by hand: `str()` of a hand-built `ssl.SSLCertVerificationError(1, "x")` is `x`, and `str()` of a bare one is `()`, which the `if error.args` guard catches (verified on Python 3.10.20). The comment above the chain says what each fallback is for. One cosmetic defect in what real errors print is IN-01.
-- **The detail test.** Each of the four cases sets exactly the attributes it names: `verify_message` outranks a `reason` set beside it, `reason` outranks the error's text, the text outranks "no reason given", and a bare error gets "no reason given". Dropping the `error.args` guard would turn the last case into "(())" and fail it, and the assertion `certificate could not be verified {detail}.` pins the parenthesis format. The wrapped-versus-bare path is covered by the older `test_the_error_comes_the_same_whether_urllib_wraps_the_failure_or_not`.
-- **The second-submit refusal test.** The script is drop, `READY_FOR_REVIEW` read, then a 409 with a code and a title. It asserts the last three calls (PATCH, read, PATCH), that the error is not an `AscTransientError`, that it names `409` and `ENTITY_STATE_INVALID`, and that it does not carry the "not known whether" wording of the other two errors. Widening the `except` at `asc.py:738` to `AscError` would make the second send's 409 read "failed twice ... not known whether" and fail the last assertions. The test is a real pin.
-- **The unknown-state test.** Each read now carries its own wording and the anchored pattern uses that wording alone through `re.escape`, so a `CANCELING` read that printed "in a state that was not given" (or the reverse) now fails. The last two reads share a wording on purpose: the code does not tell a null state from a missing body, and neither does the message.
+- **Where `.rstrip(".")` sits.** It applies to the whole `or` chain, because the chain is parenthesised before the method call. So it covers all four sources of the detail: `verify_message`, `reason`, the error's own text, and the "no reason given" fallback. Only the first can end in a period in practice, but stripping the result in one place is simpler and no less correct than stripping the first term alone. The fallback has no period, so it is unchanged.
+- **Empty or all-period details.** `rstrip` removes every trailing period, so "..." also loses all of them. A detail made only of periods would print `()`. I confirmed that `"."` reduces to an empty string. OpenSSL never produces such a detail: its verify messages are words, and the guard on `error.args` already keeps an empty string out of the own-text step. This is not a defect.
+- **Call sites.** `certificate_failure` is called only at `asc.py:296` (`request`) and `asc.py:357` (`send_part`), always with the error `untrusted_certificate` returned. The change touches nothing outside the message text, and the sentence after the parentheses (`). That does not pass with time ...`) now reads correctly for a detail that ended in a period.
+- **The new comment.** It says why the strip exists (OpenSSL host-mismatch wording ends in a period and the parentheses would strand it) and the earlier sentence about the fallback chain is intact. It does not describe anything the code does not do.
+- **The new test case.** It sets `verify_message` to the host-mismatch wording with a trailing period and expects `(Hostname mismatch, certificate is not valid for 'x')`. The assertion is `assertIn(f"certificate could not be verified {detail}.", ...)`, so the expected text ends `'x').`. The pre-fix message ended `'x'.).`, which does not contain that substring, so the case fails before the fix and passes after. It runs through the same `request()` path as the other cases (a bare error from a mocked `urlopen`), with `assert_refused_at_once` and the no-sleep assertion, so it pins the message a caller sees and not just the helper's output. Its placement between the "verify message" and "reason only" cases keeps the cases in order of the fallback chain.
 
-One finding, cosmetic, in what the new wording prints for a real error.
-
-## Info
-
-### IN-01: A real hostname-mismatch error prints `.).` in the certificate message
-
-**File:** `actions-tool/asc.py:154-161`
-**Issue:** OpenSSL's `verify_message` for a hostname mismatch ends in a period: "Hostname mismatch, certificate is not valid for 'x'." The message puts the detail in parentheses and ends the clause with a period of its own, so the operator reads "... could not be verified (Hostname mismatch, certificate is not valid for 'wrong.host.badssl.com'.). That does not pass with time ...". I produced this from a live handshake to a wrong-host server; "certificate has expired" and "self-signed certificate in certificate chain" carry no period and read cleanly. The detail strings are Apple/OpenSSL text the code does not control, and none of the tests uses one that ends in a period, so nothing would catch a change here.
-**Fix:** Strip a trailing period from the detail where the message is built, and pin it with a case in `test_the_certificate_message_takes_the_best_detail_the_error_has`:
-```python
-detail = (getattr(error, "verify_message", None) or getattr(error, "reason", None)
-          or (str(error) if error.args else None) or "no reason given")
-return AscError(f"{what} failed: its TLS certificate could not be verified ({detail.rstrip('.')}). That does not "
-                ...)
-```
-A case such as `("verify message with a period", made(verify_message="Hostname mismatch."), "(Hostname mismatch)")` fails before the change and passes after.
+No finding. One line in the test file is 121 characters (`tests/test_asc.py:1026`); it dates from iteration 1 (6a81374c2), is outside this change, and the directory has no configured line limit to violate, so I do not count it.
 
 ---
 

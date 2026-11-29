@@ -64,3 +64,7 @@ The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from li
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
 | IN-01 | info | fixed (078901235) | a host-mismatch certificate message ended in `.).` |
+
+## Iteration 6 (`20-REVIEW.md`)
+
+Clean: no findings. The review of the phase is closed with every finding of every iteration fixed.
