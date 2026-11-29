@@ -107,6 +107,54 @@ class PairsTests(VariationCase):
         self.assertIn(f'{GRID}: only in b', err)
         self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [DARK], 'b': [GRID]})
 
+    def unrecord(self, directory, *keys):
+        """Lists keys in a set's `unrecorded.json`, as `assemble --unrecorded` writes it."""
+        (directory / 'unrecorded.json').write_text(json.dumps(
+            {key: {'artifact': 'pictures-shard-s01', 'reason': 'settle-timeout:pixels:0,0,1x1', 'status': 'timeout'}
+             for key in keys}))
+
+    def test_keys_a_side_could_not_record_are_their_own_class(self):
+        a = self.make_set('a', {LIST: b'1'})
+        self.unrecord(a, DARK, GRID)
+        b = self.make_set('b', {LIST: b'x', DARK: b'2'})
+        self.unrecord(b, GRID)
+        status, out, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        keys = [json.loads(text)['key'] for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
+        self.assertEqual(keys, [LIST])
+        self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [], 'b': []})
+        self.assertEqual(json.loads((self.root / 'out/unrecorded.json').read_text()),
+                         {'a': sorted([DARK, GRID]), 'b': [GRID]})
+        self.assertIn('2 unrecorded in a, 1 in b', out)
+
+    def test_a_key_missing_without_an_unrecorded_line_still_fails(self):
+        a = self.make_set('a', {LIST: b'1'})
+        self.unrecord(a, GRID)
+        b = self.make_set('b', {LIST: b'1', DARK: b'2', GRID: b'3'})
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 1)
+        self.assertIn(f'{DARK}: only in b', err)
+        self.assertNotIn(GRID, err)
+
+    def test_a_set_that_both_recorded_and_lists_a_key_unrecorded_fails(self):
+        a = self.make_set('a', {LIST: b'1'})
+        self.unrecord(a, LIST)
+        b = self.make_set('b', {LIST: b'1'})
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 1)
+        self.assertIn(f'{LIST}: {a} both recorded it and lists it unrecorded', err)
+
+    def test_a_local_runs_timed_out_or_failed_lines_are_unrecorded(self):
+        a = self.make_set('a', {LIST: b'1', DARK: b'2', GRID: b'3'})
+        run = self.make_run(self.root / 'run', {LIST: b'1'})
+        with (run / 'results.jsonl').open('a') as results:
+            results.write(json.dumps({'key': DARK, 'status': 'timeout', 'reason': 'settle-timeout'}) + '\n')
+            results.write(json.dumps({'key': GRID, 'status': 'error', 'reason': 'render-server'}) + '\n')
+        status, _, err = self.run_main('pairs', '--a', a, '--b', run, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(json.loads((self.root / 'out/unrecorded.json').read_text()),
+                         {'a': [], 'b': sorted([DARK, GRID])})
+
     def test_scenarios_limit_the_keys(self):
         a = self.make_set('a', {LIST: b'1', GRID: b'3'})
         b = self.make_set('b', {LIST: b'x', ALERT: b'4'})
@@ -159,6 +207,7 @@ class ReportTests(VariationCase):
         self.assertEqual(entry['locales'], {'en': 1, 'de': 1})
         self.assertEqual(entry['sizes'], {'large': 2})
         self.assertEqual(document['flaky'], {'a': [], 'b': []})
+        self.assertEqual(document['unrecorded'], {'a': {}, 'b': {}})
 
     def test_lists_the_flaky_keys_of_the_chosen_attempt(self):
         artifacts = self.root / 'artifacts-b'
@@ -171,6 +220,23 @@ class ReportTests(VariationCase):
         self.assertEqual(status, 0)
         self.assertEqual(json.loads((self.root / 'report.json').read_text())['flaky'],
                          {'a': [], 'b': sorted([LIST, DARK])})
+
+    def test_lists_each_sides_unrecorded_keys_by_scenario(self):
+        timed_out = 'reader-controls__de__xSmall__landscape__iphone__dark'
+        failed = 'favorites-grid__en__accessibility5__landscape__ipad__light'
+        (self.a / 'unrecorded.json').write_text(json.dumps({
+            timed_out: {'artifact': 'pictures-shard-s03', 'reason': 'settle-timeout:pixels:0,310,912x110',
+                        'status': 'timeout'},
+            failed: {'artifact': 'pictures-shard-s40', 'reason': 'render-server:readChanged(sliceIndex: 13)',
+                     'status': 'error'}}))
+        status, _, err = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
+                                       '--outcomes', self.outcomes, '--out', self.root / 'report.json')
+        self.assertEqual(status, 0, err)
+        document = json.loads((self.root / 'report.json').read_text())
+        self.assertEqual(document['unrecorded'], {
+            'a': {'favorites-grid': {failed: 'error: render-server:readChanged(sliceIndex: 13)'},
+                  'reader-controls': {timed_out: 'timeout: settle-timeout:pixels:0,310,912x110'}},
+            'b': {}})
 
     def test_a_pair_without_an_outcome_fails(self):
         outcomes = self.write_lines('short.jsonl', [{'key': LIST, 'outcome': 'within-tolerance'}])

@@ -106,6 +106,48 @@ class PublishTests(unittest.TestCase):
         self.write_attempt('pictures-shard-s01', {key: b'png ' + key.encode() for key in self.keys[1:]})
         self.assert_fails(self.assemble, f'{self.keys[0]}: expected but not recorded')
 
+    def write_unrecorded_candidate(self):
+        """Every key recorded but two: the first timed out on both attempts, the second ended as an error."""
+        timeout, error = self.keys[0], self.keys[1]
+        first = {key: b'png ' + key.encode() for key in self.keys[2:]}
+        self.write_attempt('pictures-shard-s01', first, extra_lines=[
+            {'key': timeout, 'status': 'timeout', 'reason': 'settle-timeout:pixels:0,0,1x1', 'sha256': '0' * 64},
+            {'key': error, 'status': 'error', 'reason': 'render-server:readChanged(sliceIndex: 5)'}])
+        self.write_attempt('pictures-retry-s01', {}, extra_lines=[
+            {'key': timeout, 'status': 'timeout', 'reason': 'settle-timeout:pixels:2,2,3x3', 'sha256': '1' * 64}])
+        return first
+
+    def test_unrecorded_lists_each_timed_out_or_failed_coordinate_with_its_latest_line(self):
+        pictures = self.write_unrecorded_candidate()
+        fingerprints = snapshot_publish.assemble(self.artifacts, self.set, self.inventory,
+                                                 snapshot_matrix.ENVIRONMENT, unrecorded=True)
+        self.assertEqual(fingerprints['count'], len(pictures))
+        self.assertEqual(set(fingerprints['pictures']), set(pictures))
+        self.assertEqual(json.loads((self.set / 'unrecorded.json').read_text()), {
+            self.keys[0]: {'artifact': 'pictures-retry-s01', 'reason': 'settle-timeout:pixels:2,2,3x3',
+                           'status': 'timeout'},
+            self.keys[1]: {'artifact': 'pictures-shard-s01', 'reason': 'render-server:readChanged(sliceIndex: 5)',
+                           'status': 'error'}})
+
+    def test_without_unrecorded_a_timed_out_coordinate_still_fails(self):
+        self.write_unrecorded_candidate()
+        self.assert_fails(self.assemble, f'{self.keys[0]}: expected but not recorded',
+                          f'{self.keys[1]}: expected but not recorded')
+        self.assertFalse((self.set / 'unrecorded.json').exists())
+
+    def test_unrecorded_still_fails_a_coordinate_without_any_line(self):
+        self.write_attempt('pictures-shard-s01', {key: b'png ' + key.encode() for key in self.keys[1:]})
+        self.assert_fails(lambda: snapshot_publish.assemble(self.artifacts, self.set, self.inventory,
+                                                            snapshot_matrix.ENVIRONMENT, unrecorded=True),
+                          f'{self.keys[0]}: expected but not recorded')
+
+    def test_a_set_with_unrecorded_coordinates_is_never_planned_or_pushed(self):
+        self.write_unrecorded_candidate()
+        snapshot_publish.assemble(self.artifacts, self.set, self.inventory, snapshot_matrix.ENVIRONMENT,
+                                  unrecorded=True)
+        self.assert_fails(lambda: snapshot_publish.plan(self.set, 1.8), '2 coordinates unrecorded',
+                          'not a baseline')
+
     def test_a_picture_that_differs_from_its_line_fails(self):
         directory = self.write_attempt('pictures-shard-s01', {key: b'png ' + key.encode() for key in self.keys})
         (directory / snapshot_fetch.key_path(self.keys[3])).write_bytes(b'other bytes')
