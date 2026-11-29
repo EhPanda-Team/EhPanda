@@ -47,7 +47,7 @@ The reviewer confirmed that all four iteration-2 fixes hold (it ran the token te
 | IN-02 | info | fixed (cfdbdcecf) | tests covered 3 of 5 submitted states and no 429 or 5xx on the submit PATCH |
 | IN-03 | info | fixed (99f15993c) | `certificate_failure` read `verify_message` unguarded |
 
-## Iteration 4 (`20-REVIEW.iter4.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 4 (`20-REVIEW.iter4.md`, fixes in `20-REVIEW-FIX.iter4.md`)
 
 The reviewer found the iteration-3 code correct; all three findings are about tests that did not pin what they claimed.
 
@@ -56,3 +56,11 @@ The reviewer found the iteration-3 code correct; all three findings are about te
 | IN-01 | info | fixed (b014cea56) | no test that a refused second submit send surfaces as it is |
 | IN-02 | info | fixed (c035fd76f) | certificate "with a reason" case had no reason; an error's own text was dropped |
 | IN-03 | info | fixed (d01302de0) | unknown-state regex not tied to the read that produced it |
+
+## Iteration 5 (`20-REVIEW.iter5.md`, fixes in `20-REVIEW-FIX.md`)
+
+The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from live handshakes (expired, wrong host, untrusted root).
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (c8fb9a36d) | a host-mismatch certificate message ended in `.).` |
