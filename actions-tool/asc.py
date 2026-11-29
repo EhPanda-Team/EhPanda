@@ -46,6 +46,11 @@ logged as `UPLOAD PUT <url> <status> part=<n>` and recorded as {"method", "url",
 its query, which holds the URL's signature. No token, key, query or body is ever logged or recorded. Results (IDs) go
 to stdout, one per line.
 
+A read is sent again after a lost connection, a 429 or a server error. The PATCH of `whats-new` and of `attach-build`
+sets a fixed value, so it is sent again after a lost connection (not after an answer). A create is never sent twice.
+The submit PATCH is not sent blindly again either: after a lost connection `submit` reads the submission, counts a
+submitted one as done, and sends the call once more only if the submission is still open.
+
 The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular
 it can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the
 collaborator (D-07). An upload's parts go only to the URLs App Store Connect returned for that upload in the same run,
@@ -104,6 +109,7 @@ ALLOWED = [
     ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/relationships/build$"),
     ("GET", r"^/v1/reviewSubmissions$"),
     ("POST", r"^/v1/reviewSubmissions$"),
+    ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
     ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+/items$"),
     ("POST", r"^/v1/reviewSubmissionItems$"),
     ("PATCH", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
@@ -115,6 +121,9 @@ EDITABLE_VERSION_STATES = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJE
 # Review submission states: the open one that can still take items, and those that block a new submission.
 OPEN_SUBMISSION_STATE = "READY_FOR_REVIEW"
 BUSY_SUBMISSION_STATES = ["WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "CANCELING", "COMPLETING"]
+# The states a submission is in once it has been submitted (and not cancelled): what a re-read after a lost submit
+# call must show for the submission to count as submitted.
+SUBMITTED_STATES = {"WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "COMPLETING", "COMPLETE"}
 # App Store Connect's limit for a version's What's New, checked before anything is written.
 WHATS_NEW_LIMIT = 4000
 # What the Build Upload API is told about the .ipa, as Xcode's own upload of 3.1.0 (164) told it.
@@ -228,7 +237,13 @@ class Client:
                 handle.write(json.dumps({"method": "PUT", "url": part.public, "status": status,
                                          "part": part.number}) + "\n")
 
-    def request(self, method, path, query=None, body=None, attempts=3):
+    def request(self, method, path, query=None, body=None, attempts=3, repeatable=False):
+        """One API call. A read is sent again after a lost connection, a 429 or a server error, at most `attempts`
+        times in all. A PATCH that sets a fixed value, so that sending it twice is the same as sending it once, passes
+        `repeatable=True` and is sent again after a lost connection only: after a 429 or a server error the caller
+        learns of the refusal. A create (POST) is never sent twice, whatever `repeatable` says, and neither is a PATCH
+        that is not marked."""
+        resend_after_loss = method == "GET" or (method == "PATCH" and repeatable)
         if not allowed(method, path):
             raise AscError(f"{method} {path} is not on the client's allow-list.")
         url = self.base_url + path
@@ -254,14 +269,14 @@ class Client:
                 # urllib hands a failure after the request went out on as it is (RemoteDisconnected, a reset, a read
                 # timeout, IncompleteRead), not as a URLError: it is the same lost connection.
                 self.note(method, path, 0)
-                if method == "GET" and attempt < attempts:
+                if resend_after_loss and attempt < attempts:
                     time.sleep(attempt * 5)
                     continue
                 reason = getattr(error, "reason", None) or error
                 raise AscTransientError(f"{method} {path} failed: {reason}") from None
             self.note(method, path, status)
             transient = status == 429 or status >= 500
-            # Only reads are retried; a create is never sent twice.
+            # Only a read is sent again after an answer; a create is never sent twice.
             if method == "GET" and transient and attempt < attempts:
                 time.sleep(attempt * 5)
                 continue
@@ -620,13 +635,16 @@ def whats_new(client, args):
     for localization_id, locale, text in writes:
         body = {"data": {"type": "appStoreVersionLocalizations", "id": localization_id,
                          "attributes": {"whatsNew": text}}}
-        client.request("PATCH", f"/v1/appStoreVersionLocalizations/{localization_id}", body=body)
+        # Sets the same text each time it is sent, so a lost connection may be answered by sending it again.
+        client.request("PATCH", f"/v1/appStoreVersionLocalizations/{localization_id}", body=body, repeatable=True)
         print(f"Wrote What's New for {locale}.", file=sys.stderr)
 
 
 def attach_build(client, args):
     body = {"data": {"type": "builds", "id": args.build_id}}
-    client.request("PATCH", f"/v1/appStoreVersions/{args.version_id}/relationships/build", body=body)
+    # Sets the same build each time it is sent, so a lost connection may be answered by sending it again.
+    client.request("PATCH", f"/v1/appStoreVersions/{args.version_id}/relationships/build", body=body,
+                   repeatable=True)
     print(f"Attached build {args.build_id} to version {args.version_id}.", file=sys.stderr)
 
 
@@ -664,6 +682,31 @@ def foreign_items(items, version_id, more):
     return problems
 
 
+def send_submission(client, submission_id):
+    """Sets `submitted` on the review submission. The call is not simply sent again after a lost connection: it may
+    have gone through, and the submission cannot be submitted a second time. So the submission is read again: one that
+    is submitted counts as done, one that is still open gets the call once more (and a second loss is final), and any
+    other state is an error, since it is not known what happened."""
+    path = f"/v1/reviewSubmissions/{submission_id}"
+    body = {"data": {"type": "reviewSubmissions", "id": submission_id, "attributes": {"submitted": True}}}
+    try:
+        client.request("PATCH", path, body=body)
+        return
+    except AscTransientError as error:
+        lost = error
+    client.log(f"The submit call failed ({lost}); reading submission {submission_id} to see whether it went through.")
+    attributes = ((client.request("GET", path) or {}).get("data") or {}).get("attributes")
+    state = attributes.get("state") if isinstance(attributes, dict) else None
+    if state in SUBMITTED_STATES:
+        client.log(f"Submission {submission_id} is {state}: the call went through.")
+        return
+    if state != OPEN_SUBMISSION_STATE:
+        raise AscError(f"{lost} Submission {submission_id} is {state or 'in a state that was not given'}, so it is "
+                       f"not known whether it was submitted; check it in App Store Connect.")
+    client.log(f"Submission {submission_id} is still {state}: sending the submit call once more.")
+    client.request("PATCH", path, body=body)
+
+
 def submit(client, args):
     query = {"filter[app]": args.app, "filter[platform]": "IOS",
              "filter[state]": ",".join([OPEN_SUBMISSION_STATE] + BUSY_SUBMISSION_STATES), "limit": "10"}
@@ -696,8 +739,7 @@ def submit(client, args):
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": args.version_id}},
         }}}
         client.request("POST", "/v1/reviewSubmissionItems", body=body)
-    body = {"data": {"type": "reviewSubmissions", "id": submission_id, "attributes": {"submitted": True}}}
-    client.request("PATCH", f"/v1/reviewSubmissions/{submission_id}", body=body)
+    send_submission(client, submission_id)
     print(f"Submitted review submission {submission_id}.", file=sys.stderr)
     print(submission_id)
 
