@@ -877,6 +877,19 @@ class TransportTests(unittest.TestCase):
                          r"PATCH /v1/reviewSubmissions/s-1 failed: .+\), so it is not known whether submission s-1 "
                          r"was submitted; check it in App Store Connect\.$")
 
+    def test_a_second_submit_refused_with_an_answer_surfaces_as_it_is(self):
+        server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
+                             self.submission_read("READY_FOR_REVIEW"),
+                             (409, b'{"errors": [{"code": "ENTITY_STATE_INVALID", "title": "Not ready"}]}'))
+        with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(asc.AscError) as raised:
+            asc.submit(self.client, self.SUBMIT_ARGS)
+        self.assertEqual(server.calls[-3:], [self.PATCH, self.READ, self.PATCH])
+        self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+        self.assertIn("409", str(raised.exception))
+        self.assertIn("ENTITY_STATE_INVALID", str(raised.exception))
+        self.assertNotIn("not known whether", str(raised.exception))
+
     def test_a_submit_whose_state_cannot_be_confirmed_is_an_error_and_is_not_sent_again(self):
         for read in (self.submission_read("CANCELING"), self.submission_read(None), (200, b"{}")):
             with self.subTest(read=read), self.assertRaises(asc.AscError) as raised:
