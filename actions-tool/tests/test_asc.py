@@ -254,7 +254,7 @@ class TokenTests(unittest.TestCase):
         header = json.loads(b64url_decode(header_b64))
         claims = json.loads(b64url_decode(claims_b64))
         self.assertEqual(header, {"alg": "ES256", "kid": KEY_ID, "typ": "JWT"})
-        self.assertEqual(claims, {"sub": "user", "iat": 1_800_000_000, "exp": 1_800_001_200,
+        self.assertEqual(claims, {"sub": "user", "iat": 1_800_000_000, "exp": 1_800_001_080,
                                   "aud": "appstoreconnect-v1"})
 
         raw = b64url_decode(signature_b64)
@@ -270,6 +270,19 @@ class TokenTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Verified OK", result.stdout)
+
+    def test_the_lifetime_keeps_a_margin_inside_apples_maximum_for_a_clock_that_runs_ahead(self):
+        # A runner clock a minute ahead of Apple's makes a 20-minute token expire more than 20 minutes from Apple's
+        # time, and Apple refuses it (IN-04).
+        for skew in (0, 30, 60, 120):
+            with self.subTest(skew=skew):
+                claims = json.loads(b64url_decode(asc.make_token(KEY_ID, str(self.key), now=1_800_000_000 + skew)
+                                                  .split(".")[1]))
+                self.assertLessEqual(claims["exp"] - 1_800_000_000, asc.APPLE_TOKEN_MAXIMUM)
+        self.assertLessEqual(asc.TOKEN_LIFETIME, asc.APPLE_TOKEN_MAXIMUM - 120)
+        self.assertEqual(asc.APPLE_TOKEN_MAXIMUM, 1200)
+        # A long wait renews the token before it expires.
+        self.assertLess(asc.TOKEN_REFRESH, asc.TOKEN_LIFETIME)
 
     def test_a_tampered_token_does_not_verify(self):
         token = asc.make_token(KEY_ID, str(self.key), now=1_800_000_000)
