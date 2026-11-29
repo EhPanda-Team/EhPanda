@@ -28,7 +28,8 @@ Usage:
       sets the version's build
   asc.py submit --app <id> --version-id <id>
       adds the version to the app's open review submission (creating one if needed), submits it and prints the
-      submission's ID
+      submission's ID; refuses an open submission that holds any item besides this version, since submitting sends
+      every item to review
 
 The `--app` ID is the app's Apple ID in App Store Connect, the same number as the PAL source's `marketplaceID`.
 
@@ -620,6 +621,15 @@ def attach_build(client, args):
     print(f"Attached build {args.build_id} to version {args.version_id}.", file=sys.stderr)
 
 
+def item_version_id(item):
+    """The ID of the App Store version a review submission item holds, or None for an item of another kind (a custom
+    product page, say), whose `appStoreVersion` relationship is null."""
+    if not isinstance(item, dict):
+        return None
+    version = ((item.get("relationships") or {}).get("appStoreVersion") or {}).get("data") or {}
+    return version.get("id") if isinstance(version, dict) else None
+
+
 def submit(client, args):
     query = {"filter[app]": args.app, "filter[platform]": "IOS",
              "filter[state]": ",".join([OPEN_SUBMISSION_STATE] + BUSY_SUBMISSION_STATES), "limit": "10"}
@@ -632,10 +642,18 @@ def submit(client, args):
     holds_version = False
     if open_submissions:
         submission_id = open_submissions[0]["id"]
-        items = (client.request("GET", f"/v1/reviewSubmissions/{submission_id}/items",
-                                {"include": "appStoreVersion", "limit": "50"}) or {}).get("data") or []
-        holds_version = any(((item.get("relationships") or {}).get("appStoreVersion") or {}).get("data", {})
-                            .get("id") == args.version_id for item in items)
+        listing = client.request("GET", f"/v1/reviewSubmissions/{submission_id}/items",
+                                 {"include": "appStoreVersion", "limit": "50"}) or {}
+        items = listing.get("data") or []
+        # Submitting sends every item of the submission to review. One that holds anything but this version is
+        # somebody else's draft (another version, a custom product page), and it must not go with this release; nor
+        # may a list this client has not read to its end.
+        foreign = [item for item in items if item_version_id(item) != args.version_id]
+        if foreign or (listing.get("links") or {}).get("next"):
+            raise AscError(f"Review submission {submission_id} already holds items other than version "
+                           f"{args.version_id}, and submitting it would send them to review too. Resolve it in "
+                           f"App Store Connect before submitting.")
+        holds_version = bool(items)
     else:
         body = {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                          "relationships": {"app": {"data": {"type": "apps", "id": args.app}}}}}
