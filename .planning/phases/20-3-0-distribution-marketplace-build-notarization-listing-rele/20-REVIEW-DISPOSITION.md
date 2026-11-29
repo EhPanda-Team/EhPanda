@@ -1,23 +1,23 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 review: 20-REVIEW.md
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Phase 20 Code Review Disposition
 
-One row per finding in `20-REVIEW.md`. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source on 2026-11-29; each holds.
+One row per finding in `20-REVIEW.md`. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. All eleven are fixed (owner decision 2026-11-29: fix every finding before verification); see 20-REVIEW-FIX.md. The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source on 2026-11-29; each holds.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| WR-01 | warning | open | announcement failure skips the PAL upload (`deploy.yml`) |
-| WR-02 | warning | open | API key readable while `xcodebuild archive` runs dependency code |
-| WR-03 | warning | open | `asc.py` transient network errors and non-JSON bodies escape |
-| WR-04 | warning | open | `submit` null relationship crash; submits other items in an open submission |
-| WR-05 | warning | open | `BlockedUsersReducer` (and `FirstLaunchReducer`, outside the list) break the `Feature` suffix rule |
-| WR-06 | warning | open | impossible `workflow_dispatch` guard on `Deploy` (necessity) |
-| IN-01 | info | open | stale workflow reference in `Config/Marketplace.xcconfig` |
-| IN-02 | info | open | README Analytics section omits Sentry crash reports |
-| IN-03 | info | open | `pal_publish.py` version regex accepts a trailing newline |
-| IN-04 | info | open | JWT lifetime has no clock-skew margin |
-| IN-05 | info | open | `check_build` join fails on a `None` build version |
+| WR-01 | warning | fixed (d12498c57) | announcement failure skips the PAL upload (`deploy.yml`) |
+| WR-02 | warning | fixed (7aa04c555) | API key readable while `xcodebuild archive` runs dependency code |
+| WR-03 | warning | fixed (98bed7d87) | `asc.py` transient network errors and non-JSON bodies escape |
+| WR-04 | warning | fixed (772b6a18f) | `submit` null relationship crash; submits other items in an open submission |
+| WR-05 | warning | fixed (6578f6d53, 350675801) | `BlockedUsersReducer` (and `FirstLaunchReducer`, outside the list) break the `Feature` suffix rule |
+| WR-06 | warning | fixed (5e81b22b9) | impossible `workflow_dispatch` guard on `Deploy` (necessity) |
+| IN-01 | info | fixed (fdbd1582b) | stale workflow reference in `Config/Marketplace.xcconfig` |
+| IN-02 | info | fixed (aac1fdc3e) | README Analytics section omits Sentry crash reports |
+| IN-03 | info | fixed (2b5c6c721) | `pal_publish.py` version regex accepts a trailing newline |
+| IN-04 | info | fixed (010748994) | JWT lifetime has no clock-skew margin |
+| IN-05 | info | fixed (12cc15c41) | `check_build` join fails on a `None` build version |
