@@ -17,12 +17,12 @@ import SwiftUI
 /// "Recommended" label but is not pre-selected (D-06f). Nothing sits under the cards. The title is a
 /// `FirstLaunchTitle`, which wraps freely and keeps a single word off its last line (UI-SPEC C-3).
 struct AnalyticsChoiceView: View {
-    @Bindable private var store: StoreOf<FirstLaunchReducer>
-    private let titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
+    @Bindable private var store: StoreOf<FirstLaunchFeature>
+    private let titleFocus: AccessibilityFocusState<FirstLaunchFeature.Step?>.Binding
 
     init(
-        store: StoreOf<FirstLaunchReducer>,
-        titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
+        store: StoreOf<FirstLaunchFeature>,
+        titleFocus: AccessibilityFocusState<FirstLaunchFeature.Step?>.Binding
     ) {
         self.store = store
         self.titleFocus = titleFocus

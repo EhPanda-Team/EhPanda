@@ -10,7 +10,7 @@ import Sharing
 /// `AppReducer` runs the deferred launch work when the age is confirmed (D-04, DD-06) and applies the
 /// chosen analytics level to the analytics client. This reducer calls no client itself.
 @Reducer
-struct FirstLaunchReducer {
+struct FirstLaunchFeature {
     enum Step: Equatable {
         case ageWall
         case analyticsChoice
