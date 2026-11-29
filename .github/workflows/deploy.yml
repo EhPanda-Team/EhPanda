@@ -38,7 +38,7 @@ env:
   SIDESTORE_IPA_PATH: '/tmp/action-builds/EhPanda-SideStore.ipa'
 
 jobs:
-  # Snapshot gate off for 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
+  # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
   # (see git history of this commit).
   Deploy:
     runs-on: xcode-27
@@ -76,7 +76,7 @@ jobs:
         # the repository's deploy key: the push of the AltStore and SideStore sources below then goes through.
         with:
           ssh-key: ${{ secrets.DEPLOY_KEY }}
-      # Snapshot gate off for 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
+      # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
       # (see git history of this commit).
       - name: Modify git config
         run: |

@@ -39,9 +39,9 @@ FORBIDDEN = [
 ]
 
 
-# Phase 19's screenshot check is OFF in the release workflows for 3.0 (owner decision): neither deploy.yml, nor
-# marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml calls snapshot-gate.yml or reads the
-# `aggregate` check.
+# Phase 19's screenshot check is OFF in the release workflows since 3.0 (owner decision 2026-11-11, extended to later
+# releases on 2026-11-30 until the owner restores it): neither deploy.yml, nor marketplace-upload.yml (its AltStore
+# PAL upload), nor deploy-beta.yml calls snapshot-gate.yml or reads the `aggregate` check.
 # The workflow and actions-tool/require-snapshot-gate.sh stay in the repository (pull requests and manual dispatch
 # still use them).
 GATE_CHECK = "aggregate"
@@ -1292,7 +1292,7 @@ class CrashReportingWorkflowTests(unittest.TestCase):
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
 class GateOffTests(unittest.TestCase):
-    """Phase 19's screenshot check is off in every release workflow for 3.0 (owner decision), and stays available."""
+    """Phase 19's screenshot check is off in every release workflow since 3.0 (owner decision), and stays available."""
 
     def test_no_release_workflow_calls_or_reads_the_gate(self):
         for workflow in RELEASE_WORKFLOWS:
@@ -1312,7 +1312,7 @@ class GateOffTests(unittest.TestCase):
     def test_each_removal_site_says_why(self):
         for workflow in RELEASE_WORKFLOWS:
             with self.subTest(workflow=workflow):
-                self.assertIn("Snapshot gate off for 3.0 (owner decision)",
+                self.assertIn("Snapshot gate off since 3.0 (owner decision)",
                               (WORKFLOWS / workflow).read_text(encoding="utf-8"))
 
     def test_the_gate_and_its_script_stay_for_pull_requests_and_manual_runs(self):
