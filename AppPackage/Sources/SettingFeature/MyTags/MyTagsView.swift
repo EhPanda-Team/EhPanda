@@ -288,7 +288,7 @@ struct MyTagsView: View {
                 Button {
                     store.send(.showGalleriesTapped(tag))
                 } label: {
-                    Label(.RLocalizable.myTagsShowGalleries, systemSymbol: .magnifyingglass)
+                    Label(.myTagsShowGalleries, systemSymbol: .magnifyingglass)
                 }
                 Button {
                     store.send(.tagTapped(tag))
@@ -309,7 +309,7 @@ struct MyTagsView: View {
                 }
             }
             // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.
-            .accessibilityAction(named: .RLocalizable.myTagsShowGalleries) {
+            .accessibilityAction(named: .myTagsShowGalleries) {
                 store.send(.showGalleriesTapped(tag))
             }
             // On the row whose request failed (AGENTS.md dialog placement).
