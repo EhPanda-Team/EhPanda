@@ -10,7 +10,9 @@ API with an individual key (owner decisions).
 """
 
 import base64
+import contextlib
 import hashlib
+import io
 import http.server
 import json
 import os
@@ -146,6 +148,54 @@ class FakeStorage:
                 self.end_headers()
 
             do_PUT = do_GET = do_POST = do_PATCH = do_DELETE = handle_any
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base_url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class ScriptedServer:
+    """A local server that answers each request with the next scripted behavior (the last one repeats): `"drop"`
+    closes the connection after the request without an answer, `"short"` promises a body and closes after part of it,
+    and `(status, bytes)` is a plain answer with that body. Every request path is kept in `paths`."""
+
+    def __init__(self, behaviors):
+        self.behaviors = list(behaviors)
+        self.paths = []
+        server = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def handle_any(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                if length:
+                    self.rfile.read(length)
+                server.paths.append(self.path)
+                behavior = server.behaviors.pop(0) if len(server.behaviors) > 1 else server.behaviors[0]
+                if behavior == "drop":
+                    self.close_connection = True
+                    return
+                if behavior == "short":
+                    self.send_response(200)
+                    self.send_header("Content-Length", "100")
+                    self.end_headers()
+                    self.wfile.write(b'{"data":')
+                    self.close_connection = True
+                    return
+                status, body = behavior
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            do_GET = do_POST = do_PATCH = handle_any
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -517,6 +567,160 @@ class PartRetryTests(unittest.TestCase):
         self.assertEqual(slept.call_args_list, [mock.call(5), mock.call(10)])
 
 
+OK_BODY = json.dumps({"data": [{"type": "builds", "id": "b-1"}]}).encode()
+
+
+class TransportTests(unittest.TestCase):
+    """What `request()` does when the connection or the body is not what the API promised (WR-03). urllib raises a
+    failure after the request went out (RemoteDisconnected, IncompleteRead) as it is, not as a URLError; the client
+    must treat it as the lost connection it is, with the `::error::` message `main()` makes of an AscError, because
+    the upload it follows cannot be made again."""
+
+    def served(self, *behaviors):
+        server = ScriptedServer(behaviors)
+        self.addCleanup(server.close)
+        self.lines = []
+        self.client = asc.Client(server.base_url, token=lambda: "unused", key_id=KEY_ID, record=None,
+                                 log=self.lines.append)
+        return server
+
+    def test_a_read_that_loses_the_connection_after_the_request_is_tried_again(self):
+        server = self.served("drop", (200, OK_BODY))
+        with mock.patch.object(asc.time, "sleep") as slept:
+            payload = self.client.request("GET", "/v1/builds")
+        self.assertEqual(payload["data"][0]["id"], "b-1")
+        self.assertEqual(len(server.paths), 2)
+        slept.assert_called_once_with(5)
+
+    def test_a_read_that_keeps_losing_the_connection_fails_as_an_asc_error(self):
+        server = self.served("drop")
+        with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assertIn("GET /v1/builds failed", str(raised.exception))
+        self.assertEqual(len(server.paths), 3)
+        self.assertEqual(slept.call_args_list, [mock.call(5), mock.call(10)])
+        self.assertEqual([line for line in self.lines if line.endswith("key=" + KEY_ID)],
+                         ["ASC GET /v1/builds 0 key=" + KEY_ID] * 3)
+
+    def test_a_body_cut_short_is_a_lost_connection_too(self):
+        server = self.served("short", (200, OK_BODY))
+        with mock.patch.object(asc.time, "sleep"):
+            payload = self.client.request("GET", "/v1/builds")
+        self.assertEqual(payload["data"][0]["id"], "b-1")
+        self.assertEqual(len(server.paths), 2)
+
+    def test_a_create_is_never_sent_twice_after_a_lost_connection(self):
+        server = self.served("drop", (201, b"{}"))
+        with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscError) as raised:
+            self.client.request("POST", "/v1/buildUploads", body={"data": {}})
+        self.assertIn("POST /v1/buildUploads failed", str(raised.exception))
+        self.assertEqual(len(server.paths), 1)
+        slept.assert_not_called()
+
+    def test_a_success_with_a_body_that_is_not_json_is_an_asc_error(self):
+        self.served((200, b"<html>bad gateway</html>"))
+        with self.assertRaises(asc.AscError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assertIn("200", str(raised.exception))
+        self.assertIn("not JSON", str(raised.exception))
+        self.assertNotIn("bad gateway", str(raised.exception))
+
+    def test_a_json_body_that_is_not_an_object_is_an_asc_error(self):
+        self.served((200, b"[1, 2]"))
+        with self.assertRaises(asc.AscError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assertIn("not a JSON object", str(raised.exception))
+
+    def test_a_proxys_error_page_keeps_the_status_in_the_error(self):
+        server = self.served((502, b"<html>bad gateway</html>"))
+        with mock.patch.object(asc.time, "sleep"), self.assertRaises(asc.AscTransientError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assertIn("502", str(raised.exception))
+        self.assertIn("no details", str(raised.exception))
+        self.assertEqual(len(server.paths), 3)
+        self.served((404, b"<html>nothing here</html>"))
+        with self.assertRaises(asc.AscError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+        self.assertIn("404", str(raised.exception))
+
+    def test_an_errors_list_that_is_not_made_of_objects_is_still_described(self):
+        for payload in ({"errors": ["boom"]}, {"errors": [None, 3]}, {"errors": "boom"}, {"errors": [{}]}, [], None):
+            with self.subTest(payload=payload):
+                self.assertEqual(asc.describe_errors(payload), "no details")
+        self.assertEqual(asc.describe_errors({"errors": ["boom", {"code": "A", "title": "T"}]}), "A T")
+
+    def test_main_reports_a_lost_connection_as_an_error_annotation_not_a_traceback(self):
+        server = self.served("drop")
+        with tempfile.TemporaryDirectory() as directory:
+            key = pathlib.Path(directory) / "key.p8"
+            key.write_text("key", encoding="utf-8")
+            env = {"ASC_BASE_URL": server.base_url, "APP_STORE_CONNECT_KEY_ID": KEY_ID, "ASC_KEY_PATH": str(key)}
+            stderr = io.StringIO()
+            with (mock.patch.dict(os.environ, env), mock.patch.object(asc.time, "sleep"),
+                  mock.patch.object(asc, "make_token", return_value="a.b.c"), contextlib.redirect_stderr(stderr)):
+                code = asc.main(["check-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159"])
+        self.assertEqual(code, 1)
+        self.assertIn("::error::GET /v1/builds failed", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
+
+
+class ScriptedClient:
+    """A client whose `request` answers from a script: an exception is raised, anything else is returned."""
+
+    def __init__(self, *script):
+        self.script = list(script)
+        self.lines = []
+
+    def log(self, line):
+        self.lines.append(line)
+
+    def request(self, method, path, query=None, body=None):
+        step = self.script.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+
+class PollToleranceTests(unittest.TestCase):
+    """A poll for a state Apple has already decided survives a few failed polls in a row (WR-03)."""
+
+    ARGS = types.SimpleNamespace(app=APP_ID, version="3.0.0", build="159", timeout=3600.0, interval=0.0)
+
+    def wait(self, client):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            asc.wait_build(client, self.ARGS, sleep=lambda seconds: None)
+        return out.getvalue().strip()
+
+    def test_a_few_failed_polls_do_not_end_the_wait_for_a_build(self):
+        down = asc.AscTransientError("GET /v1/builds failed: Remote end closed connection without response")
+        client = ScriptedClient(down, down, down, {"data": [build("b-1", "159", "VALID")]})
+        self.assertEqual(self.wait(client), "b-1")
+        self.assertEqual(len(client.lines), 3)
+        self.assertIn("1 of 3", client.lines[0])
+
+    def test_failures_that_are_not_in_a_row_are_not_added_up(self):
+        down = asc.AscTransientError("down")
+        processing = {"data": [build("b-1", "159", "PROCESSING")]}
+        client = ScriptedClient(down, down, processing, down, down, processing, {"data": [build("b-1", "159", "VALID")]})
+        self.assertEqual(self.wait(client), "b-1")
+
+    def test_a_poll_that_keeps_failing_ends_the_wait_with_its_error(self):
+        down = asc.AscTransientError("GET /v1/builds failed: down")
+        client = ScriptedClient(down, down, down, down, {"data": [build("b-1", "159", "VALID")]})
+        with self.assertRaises(asc.AscTransientError):
+            self.wait(client)
+        self.assertEqual(len(client.script), 1)
+
+    def test_an_answer_that_is_not_transient_ends_the_wait_at_once(self):
+        client = ScriptedClient(asc.AscError("GET /v1/builds returned 403: Forbidden"),
+                                {"data": [build("b-1", "159", "VALID")]})
+        with self.assertRaises(asc.AscError):
+            self.wait(client)
+        self.assertEqual(len(client.script), 1)
+
+
 @unittest.skipUnless(OPENSSL, "openssl is not installed")
 class CommandTests(unittest.TestCase):
     def setUp(self):
@@ -704,6 +908,23 @@ class CommandTests(unittest.TestCase):
         lines = [json.loads(line) for line in self.record.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([line["method"] for line in lines],
                          ["POST", "POST", "PUT", "PUT", "PUT", "PATCH", "GET", "GET"])
+
+    def test_a_lost_poll_does_not_end_an_upload_that_cannot_be_made_again(self):
+        # The parts are sent and the file is marked uploaded; build numbers are single-use, so the run cannot be
+        # started again. Polls that fail in transit (here a 502 on every attempt of one poll) are waited out.
+        self.upload_routes(self.CONTENT, 1024)
+        self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [
+            (502, {}), (502, {}), (502, {}), (200, upload_state("PROCESSING")), (200, upload_state("COMPLETE"))]
+        client = asc.Client(self.fake.base_url, token=asc.TokenSource(KEY_ID, str(self.key)), key_id=KEY_ID,
+                            record=str(self.record), log=lambda line: None)
+        args = types.SimpleNamespace(app=APP_ID, version="3.0.0", build="159", ipa=str(self.ipa), timeout=3600.0,
+                                     interval=0.0)
+        out = io.StringIO()
+        with (mock.patch.object(asc.time, "sleep"), contextlib.redirect_stdout(out),
+              contextlib.redirect_stderr(io.StringIO())):
+            asc.upload(client, args, sleep=lambda seconds: None)
+        self.assertEqual(out.getvalue().strip(), "u-1")
+        self.assertEqual(len(self.calls("GET")), 5)
 
     def test_a_file_in_one_part_has_its_whole_size_in_the_composite(self):
         content = b"single part" * 100
