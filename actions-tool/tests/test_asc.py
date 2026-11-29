@@ -686,6 +686,9 @@ class CertificateFailureTests(unittest.TestCase):
         cases = (
             ("verify message", made((1, "verify failed"), verify_message="self-signed", reason="VERIFY_FAILED"),
              "(self-signed)"),
+            ("message with a period", made((1, "verify failed"),
+                                           verify_message="Hostname mismatch, certificate is not valid for 'x'."),
+             "(Hostname mismatch, certificate is not valid for 'x')"),
             ("reason only", made((1, "verify failed"), reason="CERTIFICATE_VERIFY_FAILED"),
              "(CERTIFICATE_VERIFY_FAILED)"),
             ("own text only", made((1, "certificate verify failed")), "(certificate verify failed)"),
