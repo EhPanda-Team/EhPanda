@@ -11,7 +11,10 @@ The gate's candidate run uploads each shard attempt's pictures as an artifact na
   line, and writes `SET/fingerprints.json` (schema 1, `commit` and `tag` empty until the push) and `SET/slices.json`
   (pictures and bytes per device-and-language slice). A key outside the inventory, an expected coordinate without a
   picture, two different recorded digests in one attempt, or a picture whose bytes differ from its line fails,
-  naming the key.
+  naming the key. With `--unrecorded` (the run-to-run variation, 19-27), an expected coordinate no attempt recorded
+  whose latest line ended as `timeout` or `error` is listed in `SET/unrecorded.json` (`{key: {artifact, status,
+  reason}}`) instead; one with no line at all still fails. `plan` and `push` refuse such a set: it is not a
+  baseline.
 - `plan --set SET --limit-gb 1.8` lists the slices in push order and fails when one is over the limit: GitHub refuses
   a push above 2 GB, so each slice is pushed as its own commit.
 - `push --set SET --repo CLONE --tag baseline-<n> --approval FILE` makes, in a local clone of the snapshot
@@ -51,6 +54,7 @@ SHARD_PLAN = HERE / 'snapshot-shards.json'
 CAPTURE_SOURCE = snapshot_matrix.ROOT / 'AppPackage/Sources/VisualSnapshotSupport/HostedWindowCapture.swift'
 DIFFING = re.compile(r'\.image\(precision: ([0-9.]+), perceptualPrecision: ([0-9.]+), scale: ([0-9.]+)\)')
 ATTEMPTS = {'shard': 1, 'retry': 2, 'retry2': 3, 'retry3': 4}
+UNRECORDED = ('timeout', 'error')
 ARTIFACT = re.compile(r'^pictures-(shard|retry|retry2|retry3)-(s\d+)$')
 TAG = re.compile(r'^baseline-[1-9][0-9]*$')
 SHOWN = 20
@@ -108,6 +112,23 @@ def recorded_lines(directory):
     return lines
 
 
+def unrecorded_lines(directory):
+    """`{key: line}` of the attempt's last `timeout` or `error` line per key it never recorded."""
+    results = directory / 'results.jsonl'
+    if not results.is_file():
+        return {}
+    recorded, ended = set(), {}
+    for text in results.read_text().splitlines():
+        if not text.strip():
+            continue
+        line = json.loads(text)
+        if line.get('status') == 'recorded':
+            recorded.add(line['key'])
+        elif line.get('status') in UNRECORDED:
+            ended[line['key']] = line
+    return {key: line for key, line in ended.items() if key not in recorded}
+
+
 def attempts(artifacts):
     """`[(attempt, directory)]` of every picture artifact, latest attempt last."""
     found = []
@@ -136,15 +157,31 @@ def choose(artifacts):
     return {key: (directory, digest) for key, (directory, digest, _) in chosen.items()}
 
 
-def assemble(artifacts, out, inventory, environment):
-    """Lays the candidate set out under `out`; returns the fingerprints document."""
+def ended_unrecorded(artifacts):
+    """`{key: {artifact, status, reason}}` from the latest attempt whose line for the key is `timeout` or `error`."""
+    ended = {}
+    for _, directory in attempts(artifacts):
+        for key, line in unrecorded_lines(directory).items():
+            ended[key] = {'artifact': directory.name, 'status': line['status'], 'reason': line.get('reason') or ''}
+    return ended
+
+
+def assemble(artifacts, out, inventory, environment, unrecorded=False):
+    """Lays the candidate set out under `out`; returns the fingerprints document.
+
+    With `unrecorded`, an expected coordinate that no attempt recorded but whose latest line ended as `timeout` or
+    `error` is listed in `out/unrecorded.json` instead of failing. Such a set is a run's evidence for the run-to-run
+    variation, never a baseline: `plan` and `push` refuse it.
+    """
     if out.exists() and any(out.iterdir()):
         raise PublishError(f'{out}: already holds files; assemble into a new directory')
     document, env = snapshot_matrix.load(inventory, environment)
     expected = {row.key for row, reason in snapshot_matrix.coordinates(document, env) if reason is None}
     chosen = choose(artifacts)
+    absent = expected - chosen.keys()
+    ended = {key: line for key, line in ended_unrecorded(artifacts).items() if key in absent} if unrecorded else {}
     problems = [f'{key}: recorded but not in the inventory' for key in sorted(chosen.keys() - expected)]
-    problems += [f'{key}: expected but not recorded' for key in sorted(expected - chosen.keys())]
+    problems += [f'{key}: expected but not recorded' for key in sorted(absent - ended.keys())]
     pictures, slices = {}, {}
     for key in sorted(expected & chosen.keys()):
         directory, digest = chosen[key]
@@ -169,11 +206,18 @@ def assemble(artifacts, out, inventory, environment):
                     'pictures': pictures}
     write_json(out / 'fingerprints.json', fingerprints)
     write_json(out / 'slices.json', slices)
+    if ended:
+        write_json(out / 'unrecorded.json', ended)
     return fingerprints
 
 
 def plan(set_directory, limit_gb):
-    """`[(slice, pictures, bytes)]` in push order; raises when a slice is over the limit."""
+    """`[(slice, pictures, bytes)]` in push order; raises when a slice is over the limit or the set is incomplete."""
+    unrecorded = set_directory / 'unrecorded.json'
+    if unrecorded.exists():
+        count = len(json.loads(unrecorded.read_text()))
+        raise PublishError(f'{set_directory}: {count} coordinates unrecorded (unrecorded.json); a set assembled '
+                           'with --unrecorded is a run for the variation, not a baseline')
     slices = json.loads((set_directory / 'slices.json').read_text())
     ordered = [(name, slices[name]['pictures'], slices[name]['bytes']) for name in sorted(slices, key=slice_order)]
     over = [f'{name}: {size / GB:.2f} GB is over {limit_gb} GB' for name, _, size in ordered if size > limit_gb * GB]
@@ -306,6 +350,8 @@ def main(argv=None):
     assemble_parser.add_argument('--out', type=Path, required=True)
     assemble_parser.add_argument('--inventory', type=Path, default=snapshot_matrix.INVENTORY)
     assemble_parser.add_argument('--environment', type=Path, default=snapshot_matrix.ENVIRONMENT)
+    assemble_parser.add_argument('--unrecorded', action='store_true',
+                                 help='list coordinates that ended as timeout or error in unrecorded.json')
     plan_parser = commands.add_parser('plan', help='list the slice commits and check their size')
     push_parser = commands.add_parser('push', help='make the slice and approval commits in a local clone')
     for each in (plan_parser, push_parser):
@@ -327,8 +373,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == 'assemble':
-            document = assemble(args.artifacts, args.out, args.inventory, args.environment)
-            print(f"{document['count']} pictures assembled in {args.out}")
+            document = assemble(args.artifacts, args.out, args.inventory, args.environment, args.unrecorded)
+            unrecorded = args.out / 'unrecorded.json'
+            listed = len(json.loads(unrecorded.read_text())) if unrecorded.exists() else 0
+            print(f"{document['count']} pictures assembled in {args.out}"
+                  + (f', {listed} coordinates unrecorded' if listed else ''))
         elif args.command == 'plan':
             ordered = plan(args.set, args.limit_gb)
             for name, count, size in ordered:
