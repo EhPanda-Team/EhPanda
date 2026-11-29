@@ -639,6 +639,31 @@ def item_version_id(item):
     return version.get("id") if isinstance(version, dict) else None
 
 
+def foreign_items(items, version_id, more):
+    """What a review submission's items hold besides the version `version_id`, as phrases for an error: items for
+    another version, items whose version cannot be read (another kind of item, say a custom product page, or one the
+    API gave without its linkage), and, when `more` is true, items this client has not read because the list goes on.
+    Each names the IDs, so the operator knows which to open. Empty when the submission holds nothing else."""
+    other, unreadable = [], []
+    for item in items:
+        held = item_version_id(item)
+        if held == version_id:
+            continue
+        item_id = (item.get("id") if isinstance(item, dict) else None) or "(no ID)"
+        if held:
+            other.append(f"{item_id} for version {held}")
+        else:
+            unreadable.append(str(item_id))
+    problems = []
+    if other:
+        problems.append(f"items for another version ({', '.join(other)})")
+    if unreadable:
+        problems.append(f"items whose version could not be read ({', '.join(unreadable)})")
+    if more:
+        problems.append("more items than this client has read")
+    return problems
+
+
 def submit(client, args):
     query = {"filter[app]": args.app, "filter[platform]": "IOS",
              "filter[state]": ",".join([OPEN_SUBMISSION_STATE] + BUSY_SUBMISSION_STATES), "limit": "10"}
@@ -654,14 +679,12 @@ def submit(client, args):
         listing = client.request("GET", f"/v1/reviewSubmissions/{submission_id}/items",
                                  {"include": "appStoreVersion", "limit": "50"}) or {}
         items = listing.get("data") or []
-        # Submitting sends every item of the submission to review. One that holds anything but this version is
-        # somebody else's draft (another version, a custom product page), and it must not go with this release; nor
-        # may a list this client has not read to its end.
-        foreign = [item for item in items if item_version_id(item) != args.version_id]
-        if foreign or (listing.get("links") or {}).get("next"):
-            raise AscError(f"Review submission {submission_id} already holds items other than version "
-                           f"{args.version_id}, and submitting it would send them to review too. Resolve it in "
-                           f"App Store Connect before submitting.")
+        # Submitting sends every item of the submission to review, so one that is not this version must not be in it.
+        problems = foreign_items(items, args.version_id, bool((listing.get("links") or {}).get("next")))
+        if problems:
+            raise AscError(f"Review submission {submission_id} already holds {' and '.join(problems)}, and "
+                           f"submitting it would send them to review too. Resolve it in App Store Connect before "
+                           f"submitting.")
         holds_version = bool(items)
     else:
         body = {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},

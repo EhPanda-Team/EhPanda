@@ -1243,24 +1243,41 @@ class CommandTests(unittest.TestCase):
         return item
 
     def test_submit_refuses_an_open_submission_that_holds_other_items_and_sends_nothing(self):
-        # WR-04: PATCH submitted=true sends every item of the submission to review.
+        # WR-04: PATCH submitted=true sends every item of the submission to review. The message names the cause and
+        # the item IDs: an item for another version is somebody else's draft, an item whose version cannot be read
+        # may be this version's own with its linkage missing.
+        another = "items for another version"
+        unreadable = "items whose version could not be read"
         cases = {
-            "another version": [self.submission_item("i-1", "v-0")],
-            "this version and another": [self.submission_item("i-1", "v-1"), self.submission_item("i-2", "v-0")],
-            "an item of another kind": [self.submission_item("i-1", None)],
-            "this version and an item of another kind": [self.submission_item("i-1", "v-1"),
-                                                         self.submission_item("i-2", None)],
-            "an item without relationships": [self.submission_item("i-1", relationships=False)],
+            "another version": ([self.submission_item("i-1", "v-0")], [f"{another} (i-1 for version v-0)"],
+                                [unreadable]),
+            "this version and another": ([self.submission_item("i-1", "v-1"), self.submission_item("i-2", "v-0")],
+                                         [f"{another} (i-2 for version v-0)"], [unreadable, "i-1"]),
+            "two other versions": ([self.submission_item("i-1", "v-0"), self.submission_item("i-2", "v-3")],
+                                   [f"{another} (i-1 for version v-0, i-2 for version v-3)"], [unreadable]),
+            "an item of another kind": ([self.submission_item("i-1", None)], [f"{unreadable} (i-1)"], [another]),
+            "this version and an item of another kind": ([self.submission_item("i-1", "v-1"),
+                                                          self.submission_item("i-2", None)],
+                                                         [f"{unreadable} (i-2)"], [another, "i-1"]),
+            "an item without relationships": ([self.submission_item("i-1", relationships=False)],
+                                              [f"{unreadable} (i-1)"], [another]),
+            "both causes": ([self.submission_item("i-1", "v-0"), self.submission_item("i-2", None),
+                             self.submission_item("i-3", relationships=False)],
+                            [f"{another} (i-1 for version v-0)", f"{unreadable} (i-2, i-3)"], []),
         }
-        for name, items in cases.items():
+        for name, (items, present, absent) in cases.items():
             with self.subTest(name):
                 self.reset_calls()
                 self.open_submission_with(items)
                 result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
-                self.assertIn("::error::Review submission s-9 already holds items other than version v-1",
-                              result.stderr)
+                self.assertIn("::error::Review submission s-9 already holds ", result.stderr)
+                self.assertIn("would send them to review too", result.stderr)
+                for text in present:
+                    self.assertIn(text, result.stderr)
+                for text in absent:
+                    self.assertNotIn(text, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
 
@@ -1269,7 +1286,9 @@ class CommandTests(unittest.TestCase):
                                   links={"next": f"{self.fake.base_url}/v1/reviewSubmissions/s-9/items?cursor=2"})
         result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("already holds items other than version v-1", result.stderr)
+        self.assertIn("already holds more items than this client has read", result.stderr)
+        self.assertNotIn("another version", result.stderr)
+        self.assertNotIn("could not be read", result.stderr)
         self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
 
     def test_submit_still_reuses_an_open_submission_that_holds_only_the_version(self):
