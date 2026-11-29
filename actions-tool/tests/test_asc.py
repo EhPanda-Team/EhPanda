@@ -271,16 +271,17 @@ class TokenTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Verified OK", result.stdout)
 
-    def test_the_lifetime_keeps_a_margin_inside_apples_maximum_for_a_clock_that_runs_ahead(self):
-        # A runner clock a minute ahead of Apple's makes a 20-minute token expire more than 20 minutes from Apple's
-        # time, and Apple refuses it (IN-04).
-        for skew in (0, 30, 60, 120):
+    def test_a_token_from_a_runner_clock_two_minutes_ahead_is_not_too_long_lived_for_apple(self):
+        # Apple refuses a token whose `exp` is more than 20 minutes after it was issued, judged by Apple's own clock;
+        # a runner clock up to two minutes ahead of it must still be inside that. The limit and the skew are Apple's
+        # and the runner's, so they are stated here, and the check reads the claims of the token that is really made.
+        apple_limit, apple_now = 1200, 1_800_000_000
+        for skew in (0, 60, 120):
             with self.subTest(skew=skew):
-                claims = json.loads(b64url_decode(asc.make_token(KEY_ID, str(self.key), now=1_800_000_000 + skew)
-                                                  .split(".")[1]))
-                self.assertLessEqual(claims["exp"] - 1_800_000_000, asc.APPLE_TOKEN_MAXIMUM)
-        self.assertLessEqual(asc.TOKEN_LIFETIME, asc.APPLE_TOKEN_MAXIMUM - 120)
-        self.assertEqual(asc.APPLE_TOKEN_MAXIMUM, 1200)
+                token = asc.make_token(KEY_ID, str(self.key), now=apple_now + skew)
+                claims = json.loads(b64url_decode(token.split(".")[1]))
+                self.assertLessEqual(claims["exp"] - apple_now, apple_limit)
+                self.assertGreater(claims["exp"], claims["iat"])
         # A long wait renews the token before it expires.
         self.assertLess(asc.TOKEN_REFRESH, asc.TOKEN_LIFETIME)
 
