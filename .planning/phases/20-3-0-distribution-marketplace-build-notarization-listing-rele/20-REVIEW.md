@@ -2,86 +2,70 @@
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 reviewed: 2026-11-30T00:00:00Z
 depth: standard
-iteration: 2
-files_reviewed: 22
+iteration: 3
+files_reviewed: 2
 files_reviewed_list:
-  - .github/workflows/deploy.yml
-  - .github/workflows/marketplace-upload.yml
   - actions-tool/asc.py
-  - actions-tool/marketplace-signing.sh
-  - actions-tool/pal_publish.py
   - actions-tool/tests/test_asc.py
-  - actions-tool/tests/test_pal_publish.py
-  - actions-tool/tests/test_privacy_manifest.py
-  - actions-tool/tests/test_workflows.py
-  - Config/Marketplace.xcconfig
-  - AppPackage/Sources/AppFeature/DataFlow/AppReducer.swift
-  - AppPackage/Sources/AppFeature/FirstLaunch/AgeWallView.swift
-  - AppPackage/Sources/AppFeature/FirstLaunch/AnalyticsChoiceView.swift
-  - AppPackage/Sources/AppFeature/FirstLaunch/FirstLaunchFeature.swift
-  - AppPackage/Sources/AppFeature/FirstLaunch/FirstLaunchGateView.swift
-  - AppPackage/Sources/SettingFeature/BlockedUsers/BlockedUsersFeature.swift
-  - AppPackage/Sources/SettingFeature/BlockedUsers/BlockedUsersView.swift
-  - AppPackage/Sources/SettingFeature/SettingPath.swift
-  - AppPackage/Tests/AppFeatureTests/FirstLaunchGateTests.swift
-  - AppPackage/Tests/SettingFeatureTests/BlockedUsersFeatureTests.swift
-  - AppPackage/Tests/VisualSnapshotTests/Matrix/ScenarioCatalog+Browsing.swift
-  - AppPackage/Tests/VisualSnapshotTests/Matrix/TracerSnapshotTests.swift
 findings:
   critical: 0
   warning: 0
-  info: 4
-  total: 4
+  info: 3
+  total: 3
   necessity: 0
 status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 2)
+# Phase 20: Code Review Report (iteration 3)
 
 **Reviewed:** 2026-11-30
 **Depth:** standard
-**Files Reviewed:** 22
+**Files Reviewed:** 2
 **Status:** issues_found
 
 ## Summary
 
-I reviewed the changes in `b56867d17..HEAD` to the 22 listed files, and read the README changes of the same range for accuracy. The 11 iteration-1 findings are all resolved, and the fixes did not break anything I could find. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (399 tests) and `actionlint` is clean on `deploy.yml` and `marketplace-upload.yml`. I ran no Swift build or simulator command, as instructed. The Swift changes are mechanical renames, and `git grep` finds no `FirstLaunchReducer` or `BlockedUsersReducer` outside `.planning`.
+I reviewed `git diff 317580283..HEAD` for `actions-tool/asc.py` and `actions-tool/tests/test_asc.py`, read the changed code in the context of `request()`, `send_part()`, `Tolerance`, `submit()` and the allow-list, and read `CLAUDE.md` and `AGENTS.local.md`. `cd actions-tool && python3 -m unittest discover -s tests -q` passes (417 tests). I changed no source file. The three orchestrator-accepted judgment calls (read-only `GET /v1/reviewSubmissions/{id}` on the allow-list, any transient failure of the submit PATCH triggering the re-read, the certificate rule covering upload parts) are treated as settled, and their implementation is correct.
 
-What I checked against the review brief:
+What I checked against the brief:
 
-- **`Announce` job.** `Deploy.outputs.notes_path` (a repo-relative path) and `release_url` (the release page URL) cannot contain a registered secret, so GitHub's rule that drops job outputs containing secrets does not touch them. `Announce` needs only `Deploy`, as does `AltStorePAL`, so a failed post can no longer skip the PAL upload. `Announce` checks out the dispatch commit, which holds `ReleaseNotes/<version>.md` and `actions-tool/`, and recreates `/tmp/action-builds` itself, so it depends on nothing left in `Deploy`'s workspace. Both outputs reach `env:` only, never an inline `run:` interpolation, so no injection. "Re-run failed jobs" on `Announce` alone still sees `Deploy`'s outputs.
-- **Masked step output.** `key_path` contains the `APP_STORE_CONNECT_KEY_ID` secret. GitHub drops secret-bearing outputs only when they cross a job boundary (job `outputs:`). A step output read by a later step of the same job, through `${{ steps.<id>.outputs.* }}` in its `env:`, keeps its real value; logs show it masked. This is the same path any token produced by an earlier step takes, so `ASC_KEY_PATH` reaches `asc.py`. If the output were ever empty, `asc.py` stops at once with `Missing environment: ASC_KEY_PATH`, so it fails closed.
-- **Key write and remove order.** Key written, `Check build number` (repo code only), `Remove the key before the build` (`if: always()`), then `Install iOS 27 Platform`, `Set up signing`, `Xcode archive`, `Export .ipa file`, `Tear down signing` (`if: always()`), key written again, upload and the `asc.py` steps, `Upload the call record`, `Remove the API key` (`if: always()`). No xcodebuild or `nick-fields/retry` step runs with the key on disk. A failure at any point leaves either no key or a key the next `always()` step removes. `teardown` is idempotent and safe before anything exists, and the work folder is recreated by `setup` and `api-key`. `ASC_CALL_RECORD` stays in `$RUNNER_TEMP` outside the removed folder, so the call record survives.
-- **Retry semantics in `asc.py`.** A non-GET never reaches the retry branch: both the lost-connection path and the 429/5xx path require `method == "GET"`. A lost non-GET raises `AscTransientError` after one send, and `test_a_create_is_never_sent_twice_after_a_lost_connection` asserts one request. `Tolerance` wraps only the two poll GETs, resets on a good poll, and re-raises non-transient errors at once.
-- **Tests.** Each change has tests that exercise it, and the workflow tests pin the new step order, the step-output hand-off and the three-job shape.
+- **IN-01 (token lifetime).** I ran the new test with `TOKEN_LIFETIME = 1081`: it fails at skew 120 (`1201 not less than or equal to 1200`), and it passes at 1080. It builds a real token through `make_token` and reads its `exp` claim, so it is a true limit test and no test-only constant is left in production code. Fixed correctly.
+- **IN-02 (refusal message).** `foreign_items` names the cause and the item IDs for items of another version, unreadable items (no linkage, no relationships, a non-dict item, another kind) and a list that goes on (`links.next`). `submit` raises before any POST or PATCH; the seven-shape test asserts that no non-GET call reaches the fake and that the wrong cause is absent from the message. A `links.next` with only this version's items refuses with the "more items" phrase, and an empty first page with a `next` link refuses too. Correct.
+- **IN-03 (retries).** `resend_after_loss` is true only for a GET, or a PATCH marked `repeatable=True`. A POST is never resent, an unmarked PATCH is never resent, and a marked PATCH is resent only on a transport error (5 s, 10 s backoff, three sends), not after a 429 or a 5xx. Only `whats_new` and `attach_build` pass `repeatable=True`. `send_submission` re-reads after `AscTransientError`, counts the five listed states as submitted, resends once only for `READY_FOR_REVIEW` (the resend is an unmarked PATCH, so a second loss is final), and raises for any other state, including a missing state or a missing `attributes`. Correct.
+- **IN-04 (certificates).** `untrusted_certificate` finds an `ssl.SSLCertVerificationError` bare or as the `reason` of a `URLError`, and `request()` checks it before the resend decision, so no sleep and no second send happen. The error is a plain `AscError`, so `Tolerance` re-raises it at once and it never counts toward the poll tolerance. `send_part` fails at once too, records status 0, and keeps the signed query out of the message. Other lost connections (reset, timeout, `SSLEOFError`) stay `AscTransientError`. The tests run against a real self-signed HTTPS server. Correct.
 
-Nothing rises to a blocker or a warning. The four items below are small and none of them affects a release.
+The three items below are small and none affects a release.
 
 ## Info
 
-### IN-01: `APPLE_TOKEN_MAXIMUM` is used only by tests, and the test that uses it cannot fail on a real skew
+### IN-01: The unknown-outcome message of `send_submission` runs two sentences together, and a lost second send does not say the outcome is unknown
 
-**File:** `actions-tool/asc.py:75`, `actions-tool/tests/test_asc.py:274-285`
-**Issue:** `APPLE_TOKEN_MAXIMUM` is read by nothing in production code. It exists so a test can state Apple's limit. The test loop over `skew` in `(0, 30, 60, 120)` only checks `exp - now_base <= 1200` for `now = base + skew`. That is `TOKEN_LIFETIME + skew <= 1200`, which restates `1080 + 120 <= 1200` and passes for any constants that satisfy the single `assertLessEqual(TOKEN_LIFETIME, APPLE_TOKEN_MAXIMUM - 120)` below it. The loop adds nothing, and the "clock up to two minutes ahead" claim is the one inequality.
-**Fix:** Drop the loop and keep the one assertion with a comment that a 120 second margin is the tolerated skew. Keep the constant only if production code uses it, for example `assert TOKEN_LIFETIME <= APPLE_TOKEN_MAXIMUM - 120` at import time.
+**File:** `actions-tool/asc.py:728-730`, `:732`
+**Issue:** The error is built as `f"{lost} Submission {submission_id} is {state ...}, so it is not known whether it was submitted; ..."`. `lost` is an `AscTransientError` whose text has no closing punctuation (`PATCH /v1/reviewSubmissions/s-1 failed: timed out`, or `... returned 503: no details`). The operator therefore reads `PATCH /v1/reviewSubmissions/s-1 failed: timed out Submission s-1 is CANCELING, so it is not known whether ...`, with the cause and the next sentence fused. The test pins only the phrase `not known whether it was submitted`, so nothing catches the missing separator. Separately, when the call is sent once more at line 732 and that send is also lost, the raw `AscTransientError` propagates with only `PATCH ... failed: ...`. After that second loss the submission may well have gone through, exactly the case the other branch spells out, yet this message does not say so.
+**Fix:** Put a separator between the two parts and say the same thing on the second loss:
+```python
+raise AscError(f"{lost}. Submission {submission_id} is {state or 'in a state that was not given'}, so it is "
+               f"not known whether it was submitted; check it in App Store Connect.")
+...
+try:
+    client.request("PATCH", path, body=body)
+except AscTransientError as error:
+    raise AscError(f"{error}. The call was sent twice and neither answer arrived, so it is not known whether "
+                   f"submission {submission_id} was submitted; check it in App Store Connect.") from None
+```
+and assert the full sentence in the tests, including the separator.
 
-### IN-02: The `submit` refusal says "other items" when the cause can be an unreadable item
+### IN-02: The tests pin three of the five submitted states and never drive the re-read from a 429 or a 5xx
 
-**File:** `actions-tool/asc.py:659-663`
-**Issue:** `foreign` also holds an item that has no `relationships` at all, or an `appStoreVersion` relationship without `data` (the test `"an item without relationships"` pins this). That is a fail-closed choice and a sound one. The message, though, tells the operator the submission "already holds items other than version ...", which sends them to look for someone else's draft in App Store Connect when the real cause may be that the API did not return the linkage for this version's own item. The item's ID is not in the message either.
-**Fix:** Name the offending item IDs and say what was seen, for example `items i-1, i-2 are not version {version_id} or could not be read`. The wording then covers both cases and the operator knows which items to open.
+**File:** `actions-tool/tests/test_asc.py:827-837`, `actions-tool/asc.py:127`
+**Issue:** `test_a_submit_that_lost_its_answer_but_went_through_is_not_sent_again` loops over `WAITING_FOR_REVIEW`, `IN_REVIEW` and `COMPLETE`. `SUBMITTED_STATES` also holds `UNRESOLVED_ISSUES` and `COMPLETING`. I removed `UNRESOLVED_ISSUES` from the set in a throwaway script and ran all six `submit` transport tests: they still pass. A regression that drops either state would turn a submitted release into a "not known whether it was submitted" failure, or, worse, into a second PATCH of a submission that is already in review, and no test would notice. In the same way, the settled rule that a 429 or a 5xx on the submit PATCH also triggers the re-read has no test: every re-read test scripts `"drop"`, and the only answered refusal tested is a 409, which must not re-read. If `send_submission` caught a narrower error than `AscTransientError`, or `request()` raised a plain `AscError` for 5xx, the suite would still pass.
+**Fix:** Loop over every state in `asc.SUBMITTED_STATES` (or the five literals) in the "went through" test, and add a subtest over `(429, b"{}")` and `(503, b"{}")` in place of `"drop"` that expects the re-read and, for `READY_FOR_REVIEW`, one more PATCH.
 
-### IN-03: Idempotent PATCHes after the upload are never retried, so one dropped call still strands a run that cannot be repeated
+### IN-03: `certificate_failure` reads `verify_message` without a guard
 
-**File:** `actions-tool/asc.py:263-266`, `:622`, `:628`, `:676`
-**Issue:** This is what is left of iteration-1 WR-03, and it follows the stated rule that a non-GET is never sent twice. After the upload, `check-build` refuses the build number, so a failed workflow cannot be rerun. `whats-new`, `attach-build` and the final `submitted: true` are PATCHes that set a value, so sending one again after a lost response cannot create a duplicate. A single dropped connection on one of them ends the run and leaves the version for the collaborator to finish by hand. This is a design choice, not a defect, and POST creates must stay unretried.
-**Fix:** If the owner wants it: let `request()` take `idempotent=True` for those three PATCH calls and retry them like a GET. Otherwise add one line to the workflow summary or the `asc.py` header saying the post-upload steps are not retried, so the manual recovery is expected.
-
-### IN-04: Certificate and other TLS failures are retried and counted as transient
-
-**File:** `actions-tool/asc.py:252-260`
-**Issue:** `except (URLError, HTTPException, OSError)` also catches `ssl.SSLCertVerificationError`, which is an `OSError`. A bad certificate chain, for instance behind a TLS-intercepting proxy, is deterministic. A GET with it is slept on and retried twice, then raised as `AscTransientError`, and a poll then tolerates it three more times. The wait ends with an error all the same, a minute or two late, and the message calls it transient.
-**Fix:** Catch `ssl.SSLError` first and raise a plain `AscError` without retry.
+**File:** `actions-tool/asc.py:154-159`, `actions-tool/tests/test_asc.py:667-668`
+**Issue:** `error.verify_message` exists only on an `ssl.SSLCertVerificationError` that OpenSSL raised. A hand-built one, which is what `ssl.CertificateError` / `match_hostname`-style code and the test's own `ssl.SSLCertVerificationError(1, "...")` produce, has no such attribute: on Python 3.10 `hasattr(ssl.SSLCertVerificationError(1, "x"), "verify_message")` is `False`. The new test has to set `failure.verify_message = ...` by hand to get past this, which shows the dependency. In the real client path OpenSSL always sets it, so this does not fail today, but if a different code path raised the same class, the clear "certificate could not be verified" error would turn into an `AttributeError` traceback at the moment of the failure it is meant to explain.
+**Fix:** `getattr(error, "verify_message", None) or error.reason or 'no reason given'`, and drop the manual attribute from the test's bare case (or keep one subtest without it to pin the fallback).
 
 ---
 
