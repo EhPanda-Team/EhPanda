@@ -20,6 +20,7 @@ import pathlib
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -583,6 +584,117 @@ class PartRetryTests(unittest.TestCase):
         self.assertNotIn("secret-sig", str(raised.exception))
         self.assertEqual(self.statuses(), [0, 0, 0])
         self.assertEqual(slept.call_args_list, [mock.call(5), mock.call(10)])
+
+
+class SelfSignedServer:
+    """A local HTTPS server whose certificate no client trusts: a made-for-the-test self-signed one. A TLS handshake
+    with it fails certificate verification the way a bad chain or a TLS-intercepting proxy does."""
+
+    def __init__(self, directory):
+        certificate, key = pathlib.Path(directory) / "cert.pem", pathlib.Path(directory) / "key.pem"
+        subprocess.run([OPENSSL, "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                        "-nodes", "-keyout", str(key), "-out", str(certificate), "-subj", "/CN=127.0.0.1",
+                        "-days", "1", "-addext", "subjectAltName=IP:127.0.0.1"], capture_output=True, check=True)
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            do_PUT = do_GET
+
+        class Server(http.server.ThreadingHTTPServer):
+            def handle_error(self, request, client_address):
+                pass  # a client that refuses the certificate ends the handshake; that is the point of the test
+
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(str(certificate), str(key))
+        self.server = Server(("127.0.0.1", 0), Handler)
+        self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base_url = f"https://127.0.0.1:{self.server.server_address[1]}"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@unittest.skipUnless(OPENSSL, "openssl is not installed")
+class CertificateFailureTests(unittest.TestCase):
+    """A certificate that does not verify is not a lost connection: it fails at once, with its own message, and is
+    neither sent again nor counted by a poll's tolerance."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.server = SelfSignedServer(self.tmp.name)
+        self.addCleanup(self.server.close)
+        self.record = pathlib.Path(self.tmp.name) / "calls.jsonl"
+        self.client = asc.Client(self.server.base_url, token=lambda: "unused", key_id=KEY_ID,
+                                 record=str(self.record), log=lambda line: None)
+
+    def assert_refused_at_once(self, raised):
+        self.assertNotIsInstance(raised.exception, asc.AscTransientError)
+        self.assertIn("TLS certificate could not be verified", str(raised.exception))
+        self.assertIn("not tried again", str(raised.exception))
+
+    def test_a_read_with_a_certificate_that_does_not_verify_is_not_sent_again(self):
+        with mock.patch.object(asc.time, "sleep") as slept, \
+                mock.patch.object(asc.urllib.request, "urlopen", wraps=asc.urllib.request.urlopen) as opened, \
+                self.assertRaises(asc.AscError) as raised:
+            self.client.request("GET", "/v1/builds")
+        self.assert_refused_at_once(raised)
+        self.assertEqual(opened.call_count, 1)
+        slept.assert_not_called()
+        self.assertEqual([json.loads(line)["status"] for line in self.record.read_text().splitlines()], [0])
+
+    def test_a_poll_does_not_tolerate_a_certificate_that_does_not_verify(self):
+        args = types.SimpleNamespace(app=APP_ID, version="3.0.0", build="159", timeout=3600.0, interval=0.0)
+        with mock.patch.object(asc.urllib.request, "urlopen", wraps=asc.urllib.request.urlopen) as opened, \
+                self.assertRaises(asc.AscError) as raised:
+            asc.wait_build(self.client, args, sleep=lambda seconds: None)
+        self.assert_refused_at_once(raised)
+        self.assertEqual(opened.call_count, 1)
+
+    def test_the_error_comes_the_same_whether_urllib_wraps_the_failure_or_not(self):
+        failure = ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+        failure.verify_message = "self-signed certificate"
+        for name, error in (("wrapped", asc.urllib.error.URLError(failure)), ("bare", failure)):
+            with self.subTest(name), mock.patch.object(asc.urllib.request, "urlopen", side_effect=error) as opened, \
+                    mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscError) as raised:
+                self.client.request("GET", "/v1/builds")
+            self.assert_refused_at_once(raised)
+            self.assertIn("self-signed certificate", str(raised.exception))
+            self.assertEqual(opened.call_count, 1)
+            slept.assert_not_called()
+
+    def test_other_lost_connections_are_still_transient(self):
+        for error in (ConnectionResetError("reset"), asc.urllib.error.URLError(TimeoutError("timed out")),
+                      ssl.SSLEOFError(8, "EOF occurred in violation of protocol")):
+            with self.subTest(error=type(error).__name__), \
+                    mock.patch.object(asc.urllib.request, "urlopen", side_effect=error), \
+                    mock.patch.object(asc.time, "sleep"), self.assertRaises(asc.AscTransientError):
+                self.client.request("GET", "/v1/builds")
+
+    def test_a_part_with_a_certificate_that_does_not_verify_is_not_sent_again(self):
+        url = f"{self.server.base_url}/upload/part-1?X-Signature=secret-sig-1"
+        part = asc.Part(number=1, offset=0, length=9, url=url, public=f"{self.server.base_url}/upload/part-1",
+                        headers=())
+        with mock.patch.object(asc.time, "sleep") as slept, \
+                mock.patch.object(asc.ssl, "create_default_context", wraps=ssl.create_default_context) as made, \
+                self.assertRaises(asc.AscError) as raised:
+            self.client.send_part(part, b"part-data")
+        self.assert_refused_at_once(raised)
+        self.assertNotIn("secret-sig", str(raised.exception))
+        self.assertEqual(made.call_count, 1)  # one connection, so one send
+        slept.assert_not_called()
+        self.assertEqual([json.loads(line)["status"] for line in self.record.read_text().splitlines()], [0])
 
 
 OK_BODY = json.dumps({"data": [{"type": "builds", "id": "b-1"}]}).encode()

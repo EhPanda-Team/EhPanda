@@ -50,6 +50,7 @@ A read is sent again after a lost connection, a 429 or a server error. The PATCH
 sets a fixed value, so it is sent again after a lost connection (not after an answer). A create is never sent twice.
 The submit PATCH is not sent blindly again either: after a lost connection `submit` reads the submission, counts a
 submitted one as done, and sends the call once more only if the submission is still open.
+A certificate that does not verify (a bad chain, a TLS-intercepting proxy) is never sent again: it fails at once.
 
 The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular
 it can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the
@@ -138,6 +139,23 @@ class AscError(Exception):
 class AscTransientError(AscError):
     """A call that may well succeed when it is made again: the connection failed, or the server answered 429 or with a
     server error. A poll for a state the server has already decided survives a few of these in a row (`Tolerance`)."""
+
+
+def untrusted_certificate(error):
+    """The `ssl.SSLCertVerificationError` behind a failed call (urllib wraps it in a URLError), or None. A certificate
+    that does not verify (an unknown issuer, a wrong host, a bad date, a TLS-intercepting proxy) is not a lost
+    connection: it fails the same way each time, so it is neither sent again nor tolerated."""
+    for candidate in (error, getattr(error, "reason", None)):
+        if isinstance(candidate, ssl.SSLCertVerificationError):
+            return candidate
+    return None
+
+
+def certificate_failure(what, error):
+    return AscError(f"{what} failed: its TLS certificate could not be verified "
+                    f"({error.verify_message or error.reason or 'no reason given'}). That does not pass with time, so "
+                    f"it was not tried again; check the runner's clock and trust store and any proxy that "
+                    f"intercepts TLS.")
 
 
 def allowed(method, path):
@@ -269,6 +287,9 @@ class Client:
                 # urllib hands a failure after the request went out on as it is (RemoteDisconnected, a reset, a read
                 # timeout, IncompleteRead), not as a URLError: it is the same lost connection.
                 self.note(method, path, 0)
+                certificate = untrusted_certificate(error)
+                if certificate is not None:
+                    raise certificate_failure(f"{method} {path}", certificate) from None
                 if resend_after_loss and attempt < attempts:
                     time.sleep(attempt * 5)
                     continue
@@ -326,6 +347,10 @@ class Client:
                 response.read()
                 status = response.status
             except (OSError, http.client.HTTPException) as error:
+                certificate = untrusted_certificate(error)
+                if certificate is not None:
+                    self.note_part(part, 0)
+                    raise certificate_failure(f"PUT {part.public}", certificate) from None
                 lost, status = error, 0
             finally:
                 connection.close()
