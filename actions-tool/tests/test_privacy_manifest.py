@@ -21,9 +21,9 @@ Not used, so not declared: disk space, system boot time and active keyboards. Th
 for them and fails once one appears. The share extension uses no required-reason API, so it has
 no manifest.
 
-Data collected, through TelemetryDeck, as the README's "Analytics" section describes it. None of
-it is linked to the user, none is used for tracking (`NSPrivacyTracking` is false), and the only
-purpose is analytics:
+Data collected, through TelemetryDeck, as the README's "Usage Analytics and Crash Reports" section
+describes it. None of it is linked to the user, none is used for tracking (`NSPrivacyTracking` is
+false), and the only purpose is analytics:
 
 * `NSPrivacyCollectedDataTypeProductInteraction`: the screens and features used (Basic and Full).
 * `NSPrivacyCollectedDataTypeDeviceID`: the random per-install identifier of the install signal
@@ -31,8 +31,8 @@ purpose is analytics:
 * `NSPrivacyCollectedDataTypeOtherDiagnosticData`: the kinds of errors that occur (Basic and Full).
 
 Data collected, through Sentry: crash reports. They are declared separately because they are not
-analytics data (the SDK starts at launch under every analytics level, and the README's statement that
-nothing is sent until the person chooses concerns analytics only). The reports are scrubbed before they
+analytics data (the SDK starts at launch under every analytics level, and the README says so: only usage
+data waits for the person's choice). The reports are scrubbed before they
 leave the device (`CrashReportScrubber`), carry nothing about the person, are not linked to the user and
 are not used for tracking. The only purpose is App Functionality:
 

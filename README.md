@@ -31,7 +31,11 @@ All content in this app comes from E-Hentai and is uploaded by its users.
 
 **You access E-Hentai content at your own risk.**
 
-## Analytics
-EhPanda sends anonymous usage data to [TelemetryDeck](https://telemetrydeck.com) so its maintainers can see how many people use the app and which features matter. **Nothing is sent until you choose how much to share when you first open the app, and you can change your choice at any time in Settings → General → Analytics.** Builds made from source, including forks, send nothing at all.
+## Usage Analytics and Crash Reports
+EhPanda sends anonymous usage data to [TelemetryDeck](https://telemetrydeck.com) so its maintainers can see how many people use the app and which features matter. **No usage data is sent until you choose how much to share when you first open the app, and you can change your choice at any time in Settings → General → Analytics.** The [Privacy Policy](https://ehpanda.app/en/privacy/) explains exactly what each analytics level sends and what is never collected.
 
-Read the [Privacy Policy](https://ehpanda.app/en/privacy/) for exactly what each level sends and what is never collected.
+Released builds, the ones you download from GitHub, AltStore, SideStore or AltStore PAL, also send crash reports to [Sentry](https://sentry.io) so the maintainers can find and fix crashes. A report is sent only after the app has crashed, the next time you open it. Crash reporting sends nothing else: no usage data, no record of which screens you look at, and no performance data. Before a report leaves your device, everything about you is stripped from it (your account, cookies, gallery names and links, search text and file paths). What's left is where in the app's code the crash happened, along with your device model, iOS or iPadOS version, app version, and language and region.
+
+Crash reporting doesn't depend on your analytics choice. It's on from the first launch at every analytics level, and there's no setting to turn it off.
+
+Builds made from source, including forks, send neither usage data nor crash reports.
