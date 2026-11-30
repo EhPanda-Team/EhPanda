@@ -30,6 +30,28 @@ class SnapshotMatrixTests(unittest.TestCase):
             self.assertEqual(coordinate.key, key)
             self.assertEqual(coordinate.baseline_path, path)
 
+    def test_key_path_and_path_key_round_trip_every_coordinate(self):
+        for row, _ in snapshot_matrix.coordinates(self.document, self.env):
+            self.assertEqual(snapshot_matrix.key_path(row.key), row.baseline_path)
+            self.assertEqual(snapshot_matrix.path_key(row.baseline_path), row.key)
+
+    def test_key_path_and_path_key_match_the_swift_samples(self):
+        for _, key, path in SWIFT_SAMPLES:
+            self.assertEqual(snapshot_matrix.key_path(key), path)
+            self.assertEqual(snapshot_matrix.path_key(path), key)
+
+    def test_a_malformed_key_is_rejected(self):
+        for key in ('home-populated', 'a__en__large__portrait__iphone', 'a__en__large__portrait__iphone__light__x'):
+            with self.subTest(key), self.assertRaises(ValueError):
+                snapshot_matrix.key_path(key)
+
+    def test_a_path_outside_the_layout_is_returned_unchanged(self):
+        for path in ('iphone/en/large/home/portrait.png', 'iphone/en/large/home/portrait-light.jpg',
+                     'en/large/home/portrait-light.png', 'notes.txt',
+                     'a/iphone/en/large/home/portrait-light.png'):
+            with self.subTest(path):
+                self.assertEqual(snapshot_matrix.path_key(path), path)
+
     def test_each_scenario_has_144_unique_coordinates(self):
         rows = snapshot_matrix.coordinates(self.document, self.env)
         self.assertEqual(len(rows), 144 * len(self.document['scenarios']))

@@ -3,9 +3,10 @@
 
 usage: snapshot_precheck.py --set SET [--out FLAGS] [--sheets DIR] [--workers N] [--heights FILE]
 
-`SET` is an assembled candidate set (`snapshot_publish.py assemble`): its pictures under `SET/pictures/` in the
-baseline layout. Every picture is read once by `picture-probe.swift` (Vision text and pixel statistics; the results
-are kept in `SET/probe.jsonl` by SHA-256, so a re-run reads only new pictures), then checked:
+`SET` is a candidate set: its pictures sit under `SET/pictures/` at their baseline paths
+(`<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`). Every picture is read once by
+`picture-probe.swift` (Vision text and pixel statistics; the results are kept in `SET/probe.jsonl` by SHA-256, so a
+re-run reads only new pictures), then checked:
 
 - `uniform`: blank or near-uniform (luminance deviation under 2, or one colour over 99.5 % of the pixels).
 - `placeholder`: a solid rectangle of the colour of the app's image placeholder, at least 40 pixels a side and
@@ -43,7 +44,6 @@ import subprocess
 import sys
 import tempfile
 
-import snapshot_fetch
 import snapshot_matrix
 
 HERE = Path(__file__).resolve().parent
@@ -80,7 +80,7 @@ def pictures_of(root):
     found = {}
     for path in sorted(root.rglob('*.png')):
         relative = path.relative_to(root).as_posix()
-        key = snapshot_fetch.path_key(relative)
+        key = snapshot_matrix.path_key(relative)
         if key == relative:
             raise ValueError(f'{relative}: not a baseline path')
         found[key] = path
