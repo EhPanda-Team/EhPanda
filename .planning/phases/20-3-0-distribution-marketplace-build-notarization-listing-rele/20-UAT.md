@@ -3,22 +3,23 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T00:39:29Z
+updated: 2026-11-30T05:55:39Z
 ---
 
 ## Current Test
 
-number: 1
-name: Install EhPanda from the live PAL source in AltStore PAL on a real device and confirm AltStore accepts `appPermissions.entitlements: []`
+number: 2
+name: At the next release, watch the Deploy run's `AltStorePAL` job with `submit: true`
 expected: |
-  The install completes. The 3.0.0 (163) install the owner did succeeded with the two signed entitlements listed; the published source was then changed to `[]` (owner decision, 2026-11-21) and no install with `[]` is recorded.
-awaiting: user response
+  Every step green, the version is submitted for notarization, and the call record `asc-call-record-*` lists every App Store Connect call.
+awaiting: next release
 
 ## Tests
 
 ### 1. Install EhPanda from the live PAL source in AltStore PAL on a real device and confirm AltStore accepts `appPermissions.entitlements: []`
 expected: The install completes. The 3.0.0 (163) install the owner did succeeded with the two signed entitlements listed; the published source was then changed to `[]` (owner decision, 2026-11-21) and no install with `[]` is recorded (`20-08-SUBMISSION.md` Open; `20-08-SUMMARY.md`; `STATE.md`).
-result: [pending]
+result: pass
+reported: "1 pass." The owner installed from the live PAL source with `appPermissions.entitlements: []`; the install completed.
 
 ### 2. At the next release, watch the Deploy run's `AltStorePAL` job with `submit: true` (`marketplace-upload.yml`: wait for processing, create or reuse the Notarization version, fill What's New per localization, attach the build, submit)
 expected: Every step green, the version is submitted for notarization, and the call record `asc-call-record-*` lists every App Store Connect call. A localization with no `ReleaseNotes/<version>.md` section stops the run before anything is submitted.
@@ -30,14 +31,15 @@ result: [pending]
 
 ### 4. Owner amends or closes CAP-17-05 in `REQUIREMENTS.md`
 expected: The requirement text (a designer agent, a validated local handoff) matches what was delivered (seven decorated iPhone screenshots by an outside designer the owner dispatched, published to `EhPanda-Team/ehpanda-assets`, no handoff validator).
-result: [pending]
+result: pass
+reported: "4 pass, Claude design finished the screenshots." CAP-17-05 is closed as delivered: the seven decorated iPhone screenshots were made by Claude Design and published to `EhPanda-Team/ehpanda-assets`; the requirement text is not reworded.
 
 ## Summary
 
 total: 4
-passed: 0
+passed: 2
 issues: 0
-pending: 4
+pending: 2
 skipped: 0
 blocked: 0
 
