@@ -4,16 +4,16 @@ milestone: v3.0.0
 current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
-stopped_at: Completed 19-33-PLAN.md
-last_updated: "2026-11-30T07:14:06.729Z"
+stopped_at: Completed 19-34-PLAN.md
+last_updated: "2026-11-30T07:39:29.489Z"
 last_activity: 2026-11-30
 last_activity_desc: "Phase 19 replanned for the 2026-11-30 amendment (D-29 to D-41): 16 new plans, 19-32 to 19-47, replace the stored-baseline screenshot gate with deterministic PR checks, a catalog text-measurement check, nightly policy tests on iPhone and iPad, an advisory base-versus-head report and a new-language acceptance pass, and delete the snapshot repository last with the owner's confirmation then; 19-12, 19-13, 19-28 and 19-29 are superseded. Earlier, quick task 261121-m6q completed: every gallery list and detail fetch a reducer starts now goes through the injected GalleryClient (14 closures, 22 call sites in 11 files; HomeClient and the download client keep theirs), so tests state each fetch outcome; the three errorSurfaced filters from 261121-ifi are gone and the signal partition is shared from TestingSupport. Earlier, quick task 261121-neo completed: the History grid notice has 16 pt above and below it; the detail header's download ring takes the Read ring's geometry (whole 48-pt button, 4 pt in, 2.5-pt stroke, centre glyph at .callout), its outline glyphs are drawn at 1.1x (download icons) and 1.15x (heart); a queued download shows the ring with a 12-dash track, the saved pages and pause.fill, cross-fading into the solid track in 0.3 s (at once under Reduce Motion, a documented D-29 exception), and VoiceOver reads Queued, n of m. Pause download (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-ifi completed: user-visible errors now reach TelemetryDeck; errorSurfaced is sent when state changes (the toast and each LoadingState via Reducer.signalsErrors), carries a closed Error.screen value (17 screens, owner decision), counts notFound as its own kind and reader page failures once per kind per session (owner decisions); the dead setToast action is gone. Earlier, quick task 261121-jps completed: Deploy now uploads the PAL build after the release (upload only; the collaborator creates the version and submits it), and Publish AltStore PAL takes only the ADP ID and pushes with the deploy key (owner decisions); deploy-pal.yml is gone. Earlier, 20-08 recorded (20-08-SUBMISSION.md): Apple accepted 3.0.0 (163) for Notarization, the ADP is fetched and its variants are encrypted, and the hand-made AltStorePAL.json is live on main (owner decision); develop re-signed for main's signature rule. Earlier, quick task 261117-tyj completed: the compact Library picker remembers its last choice across launches (the sidebar does not), and a user-deleted gallery, singly or by folder, leaves the continued-download card's pages and galleries count. Earlier, 20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
-state_head: 23e4d9d60b11b00202ec38b9c27590c10a831751
+state_head: 2ff1f4f51cbbcdc43ee8aea99079bb68efbe0365
 progress:
   total_phases: 21
   completed_phases: 19
   total_plans: 361
-  completed_plans: 344
+  completed_plans: 345
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
 ---
@@ -1675,6 +1675,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 20 P02 | 6 min | 3 tasks | 5 files |
 | Phase 20 P03 | 8 min | 2 tasks | 12 files |
 | Phase 19 P30 | multi-session | 5 tasks | 31 files |
+| Phase 19 P34 | 25 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2389,8 +2390,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-11-30T07:14:03.668Z
-Stopped at: Completed 19-33-PLAN.md
+Last session: 2026-11-30T07:39:26.595Z
+Stopped at: Completed 19-34-PLAN.md
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.

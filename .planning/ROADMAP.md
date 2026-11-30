@@ -716,7 +716,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 17. Screenshot Automation, Visual Regression & OS 27 Modernization | 13/13 | Complete    | 2026-11-05 |
 | 18. In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework | 12/12 | Complete    | 2026-11-06 |
 | 18.1. Native report form (INSERTED) | 5/5 | Complete    | 2026-11-07 |
-| 19. Visual Regression & Daily Live-Parsing Check | 29/43 | In Progress with deferred items; follow-up plans 19-18 to 19-31 planned |  |
+| 19. Visual Regression & Daily Live-Parsing Check | 30/43 | In Progress with deferred items; follow-up plans 19-18 to 19-31 planned |  |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 8/14 | In Progress |  |
 
 ### Phase 12: Cloudflare Login Restoration
@@ -1491,12 +1491,12 @@ Plans:
   7. `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's regression runner.
   8. Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage.
 
-**Plans**: 29/43 plans executed; phase complete 2026-11-11 with deferred items (follow-up plans 19-18 to 19-31 added 2026-11-22, 2026-11-23 and 2026-11-25 for the owner's full-page capture design and pre-check fixes; 19-12 Task 2 and 19-13 run again after 19-29): 19-12 and 19-13 are not executed, and the hosted parts of 19-10 (green gate run) and 19-17 (controlled regression) are owed (owner decision); security: four threats accepted-deferred (owner decision); success criteria 2, 3 and 4 are not proven until those run, see `19-VERIFICATION.md` (planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
+**Plans**: 30/43 plans executed; phase complete 2026-11-11 with deferred items (follow-up plans 19-18 to 19-31 added 2026-11-22, 2026-11-23 and 2026-11-25 for the owner's full-page capture design and pre-check fixes; 19-12 Task 2 and 19-13 run again after 19-29): 19-12 and 19-13 are not executed, and the hosted parts of 19-10 (green gate run) and 19-17 (controlled regression) are owed (owner decision); security: four threats accepted-deferred (owner decision); success criteria 2, 3 and 4 are not proven until those run, see `19-VERIFICATION.md` (planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
 
 Plans:
 - [x] 19-32-PLAN.md
 - [x] 19-33-PLAN.md
-- [ ] 19-34-PLAN.md
+- [x] 19-34-PLAN.md
 - [ ] 19-35-PLAN.md
 - [ ] 19-36-PLAN.md
 - [ ] 19-37-PLAN.md
