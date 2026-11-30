@@ -54,6 +54,10 @@ final class CaptureReplay: Sendable {
 ///
 /// The Report form's requests (a gallery URL with a `report` query) are answered by the launch's
 /// ``ReportScenario`` (`EHPANDA_UITEST_REPORT_SCENARIO`), so a UI test can put the form in each C-13 state.
+///
+/// The reader's pages are served only to a launch that asks for them (`EHPANDA_UITEST_READER_PAGES`). In every
+/// other launch no page of a stubbed reader ever loads, which the reader UI tests rely on: they read the page on
+/// screen from the number of its failure placeholder.
 final class UITestStubURLProtocol: URLProtocol {
     private enum Mode {
         case fixtureDirectory(URL?)
@@ -92,6 +96,7 @@ final class UITestStubURLProtocol: URLProtocol {
     /// The request log's file. Each line is written while the lock is held, so lines never interleave.
     private static let requestLog = Mutex<URL?>(nil)
     private static let reportScenario = Mutex(ReportScenario.ready)
+    private static let servesReaderPages = Mutex(false)
     /// Set once the loading system stops this request, so a delayed answer is not delivered after it.
     private let isStopped = Mutex(false)
     /// A Report form answer held for its scenario's wait.
@@ -153,6 +158,13 @@ final class UITestStubURLProtocol: URLProtocol {
     static func configure(reportScenario scenario: ReportScenario) {
         reportScenario.withLock {
             $0 = scenario
+        }
+    }
+
+    /// Says whether the multi-page viewer is answered, and with it the reader's pages.
+    static func configure(servesReaderPages serves: Bool) {
+        servesReaderPages.withLock {
+            $0 = serves
         }
     }
 
@@ -233,9 +245,10 @@ final class UITestStubURLProtocol: URLProtocol {
             return "GalleryArchive.html"
         }
         if path == "/favorites.php" {
-            let hasNextPage = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?.contains(where: { $0.name == "next" }) == true
-            return hasNextPage ? "LibraryGalleriesNext.html" : "LibraryGalleries.html"
+            return libraryFixtureName(next: URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?
+                .first(where: { $0.name == "next" })?
+                .value)
         }
         if path.hasPrefix("/g/2930572") {
             return "GalleryDetailAlt.html"
@@ -254,6 +267,20 @@ final class UITestStubURLProtocol: URLProtocol {
         return nil
     }
 
+    /// The Library page for the `next` cursor a request sends, or `nil` (a 404) for a cursor no page gave.
+    ///
+    /// The first page's Next link leads to a page holding only galleries the first page already listed, under a cursor
+    /// of its own, and that cursor leads to the page with the next new gallery. A list reaches it only by following the
+    /// site's cursor past a page that added nothing; asking again from its own last gallery gets a 404.
+    static func libraryFixtureName(next: String?) -> String? {
+        switch next {
+        case nil: "LibraryGalleries.html"
+        case "1024-1792022400": "LibraryGalleriesRepeat.html"
+        case "1020-1792022000": "LibraryGalleriesNext.html"
+        default: nil
+        }
+    }
+
     private static let htmlMIMEType = "text/html; charset=utf-8"
 
     /// The host of the images the stub serves itself: the library cover and the reader's numbered pages.
@@ -261,6 +288,15 @@ final class UITestStubURLProtocol: URLProtocol {
 
     /// How many pages the stub's multi-page viewer lists, as many as the saved gallery page says it has.
     private static let stubPageCount = 156
+
+    /// Whether `url` gets the multi-page viewer's page: a viewer URL, in a launch that serves the reader's pages.
+    ///
+    /// The viewer's page is the reader's only way to a page's key. A launch that does not serve the pages answers
+    /// it with a 404, like any page without a fixture, so its reader asks for no image dispatch and no page image,
+    /// and every page stays the failure placeholder.
+    static func answersMultiPageViewer(at url: URL, servesReaderPages: Bool) -> Bool {
+        servesReaderPages && url.path().hasPrefix("/mpv/")
+    }
 
     /// The multi-page viewer's page: the key and the image list the reader reads its pages' keys from.
     static func multiPageViewerPage() -> Data {
@@ -311,7 +347,7 @@ final class UITestStubURLProtocol: URLProtocol {
             finish(statusCode: 200, data: Self.pageImage(number: number), url: url, mimeType: "image/png")
             return
         }
-        if url.path().hasPrefix("/mpv/") {
+        if Self.answersMultiPageViewer(at: url, servesReaderPages: Self.servesReaderPages.withLock({ $0 })) {
             finish(statusCode: 200, data: Self.multiPageViewerPage(), url: url, mimeType: Self.htmlMIMEType)
             return
         }
@@ -380,7 +416,9 @@ final class UITestStubURLProtocol: URLProtocol {
     private func loadGalleryMetadata(url: URL, fixtureDirectory: URL?) {
         do {
             if let fixtureDirectory, let body = Self.body(of: request),
-               let data = try Self.apiAnswer(requestBody: body, fixtureDirectory: fixtureDirectory) {
+               let data = try Self.commentVotes.withLock({ votes in
+                   try Self.apiAnswer(requestBody: body, fixtureDirectory: fixtureDirectory, commentVotes: &votes)
+               }) {
                 finish(statusCode: 200, data: data, url: url, mimeType: "application/json")
                 return
             }
@@ -436,7 +474,11 @@ final class UITestStubURLProtocol: URLProtocol {
     /// An image dispatch names the numbered page image the stub serves itself. A comment vote
     /// is answered as the site answers it: the same direction again withdraws the vote, another direction replaces
     /// it, and the score is the saved page's score for the comment plus the vote now held.
-    static func apiAnswer(requestBody: Data, fixtureDirectory: URL) throws -> Data? {
+    ///
+    /// `commentVotes` is the ledger the vote is held in (by comment ID, `1` up, `-1` down). The caller owns it: a
+    /// launch keeps one for its whole life, and a unit test keeps its own, so cases sharing a test process, or
+    /// repeating in it, never see one another's votes.
+    static func apiAnswer(requestBody: Data, fixtureDirectory: URL, commentVotes: inout [Int: Int]) throws -> Data? {
         guard let request = try JSONSerialization.jsonObject(with: requestBody) as? [String: Any],
               let method = request["method"] as? String
         else { return nil }
@@ -457,11 +499,8 @@ final class UITestStubURLProtocol: URLProtocol {
                 contentsOf: fixtureDirectory.appending(path: "GalleryDetail.html"),
                 encoding: .utf8
             )
-            let vote = commentVotes.withLock { votes in
-                let held = votes[commentID] == direction ? 0 : direction
-                votes[commentID] = held == 0 ? nil : held
-                return held
-            }
+            let vote = commentVotes[commentID] == direction ? 0 : direction
+            commentVotes[commentID] = vote == 0 ? nil : vote
             let score = savedCommentScore(commentID: commentID, in: page) + vote
             return try JSONSerialization.data(
                 withJSONObject: ["comment_id": commentID, "comment_score": score, "comment_vote": vote],

@@ -27,7 +27,7 @@ and not part of this phase (D-03).
 
 ## Screenshots repository (Task 3)
 
-- Consent: owner decision (yes to creating and pushing the repository), and owner decision (use his own GitHub
+- Consent: owner decision (yes to creating and pushing the repository), and an owner decision (use his own GitHub
   sign-in).
 - Done by the orchestrator with that sign-in. The public repository was created through the GitHub API, then the
   local assets checkout's `main` was pushed with its history unchanged.

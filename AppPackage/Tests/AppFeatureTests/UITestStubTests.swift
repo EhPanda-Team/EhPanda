@@ -8,14 +8,19 @@ import Foundation
 import Sharing
 import SwiftUI
 import Testing
+import TestingSupport
 
+@Suite(.isolatedAppStorage)
 struct UITestStubTests {
     @MainActor
     @Test
     func hostedStoreKeepsItsFixturesWhenTheCallingTestScopeChanges() async {
+        @Dependency(\.defaultAppStorage) var appStorage
         let store = Store(
             initialState: AppReducer.State(), reducer: AppReducer.init,
-            withDependencies: UITestAutomation.configureVisualTestHost
+            withDependencies: {
+                UITestAutomation.configureVisualTestHost(&$0, firstLaunch: .answered, appStorage: appStorage)
+            }
         )
 
         await withDependencies {
@@ -100,27 +105,23 @@ struct UITestStubTests {
 
     @Test
     func thePresetWritesBothAnswersAndShowClearsThem() {
-        withDependencies {
-            $0.defaultAppStorage = .inMemory
-        } operation: {
-            @Shared(.setting) var setting
-            UITestAutomation.applyFirstLaunchPreset(.answered)
-            #expect(setting.ageDeclarationVersion == AgeDeclaration.currentVersion)
-            #expect(setting.analyticsLevel == .minimal)
+        @Shared(.setting) var setting
+        UITestAutomation.applyFirstLaunchPreset(.answered)
+        #expect(setting.ageDeclarationVersion == AgeDeclaration.currentVersion)
+        #expect(setting.analyticsLevel == .minimal)
 
-            UITestAutomation.applyFirstLaunchPreset(.cleared)
-            #expect(setting.ageDeclarationVersion == nil)
-            #expect(setting.analyticsLevel == nil)
+        UITestAutomation.applyFirstLaunchPreset(.cleared)
+        #expect(setting.ageDeclarationVersion == nil)
+        #expect(setting.analyticsLevel == nil)
 
-            $setting.withLock({ $0.analyticsLevel = .full })
-            UITestAutomation.applyFirstLaunchPreset(.ageConfirmed)
-            #expect(setting.ageDeclarationVersion == AgeDeclaration.currentVersion)
-            #expect(setting.analyticsLevel == nil)
+        $setting.withLock({ $0.analyticsLevel = .full })
+        UITestAutomation.applyFirstLaunchPreset(.ageConfirmed)
+        #expect(setting.ageDeclarationVersion == AgeDeclaration.currentVersion)
+        #expect(setting.analyticsLevel == nil)
 
-            $setting.withLock({ $0.analyticsLevel = .full })
-            UITestAutomation.applyFirstLaunchPreset(nil)
-            #expect(setting.analyticsLevel == .full)
-        }
+        $setting.withLock({ $0.analyticsLevel = .full })
+        UITestAutomation.applyFirstLaunchPreset(nil)
+        #expect(setting.analyticsLevel == .full)
     }
 
     // MARK: Stubbed-launch storage, request log and reader keys
@@ -166,23 +167,28 @@ struct UITestStubTests {
 
     @Test
     func theStoragePresetReplacesTheBlockListAndTheDisplayName() {
-        withDependencies {
-            $0.defaultAppStorage = .inMemory
-        } operation: {
-            @Shared(.blockedCommentUsers) var blockedUsers
-            @Shared(.user) var user
-            $blockedUsers.withLock({ $0 = [.init(memberID: "9", name: "Earlier")] })
-            $user.withLock({ $0.displayName = "Earlier" })
+        @Shared(.blockedCommentUsers) var blockedUsers
+        @Shared(.user) var user
+        $blockedUsers.withLock({ $0 = [.init(memberID: "9", name: "Earlier")] })
+        $user.withLock({ $0.displayName = "Earlier" })
 
-            let preset: [BlockedCommentUser] = [.init(memberID: "1", name: "A"), .init(memberID: "2", name: "B")]
-            UITestAutomation.StoragePreset(blockedCommentUsers: preset, displayName: "X").apply()
-            expectNoDifference(blockedUsers, preset)
-            expectNoDifference(user.displayName, "X")
+        let preset: [BlockedCommentUser] = [.init(memberID: "1", name: "A"), .init(memberID: "2", name: "B")]
+        UITestAutomation.StoragePreset(blockedCommentUsers: preset, displayName: "X").apply()
+        expectNoDifference(blockedUsers, preset)
+        expectNoDifference(user.displayName, "X")
 
-            UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil).apply()
-            expectNoDifference(blockedUsers, [])
-            expectNoDifference(user.displayName, nil)
-        }
+        UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil).apply()
+        expectNoDifference(blockedUsers, [])
+        expectNoDifference(user.displayName, nil)
+    }
+
+    @Test
+    func theStoragePresetClearsTheRememberedLibraryPickerChoice() {
+        @Shared(.libraryPickerChoice) var pickerChoice
+        $pickerChoice.withLock({ $0 = LibraryPickerChoice(group: .downloads(.folder("Reading"))) })
+
+        UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil).apply()
+        expectNoDifference(pickerChoice, nil)
     }
 
     @Test
@@ -234,17 +240,35 @@ struct UITestStubTests {
         expectNoDifference(lines, ["GET \(host) /g/1/token/", "POST \(host) /api.php"])
     }
 
-    @Test(arguments: [
-        DropIdleCase(value: "1", expected: true),
-        DropIdleCase(value: " 1 ", expected: true),
-        DropIdleCase(value: "0", expected: false),
-        DropIdleCase(value: nil, expected: false)
-    ])
-    func dropInitialIdleAsksTheReaderToDropItsFirstIdleReport(_ dropIdle: DropIdleCase) throws {
+    @Test(arguments: LaunchFlagCase.all)
+    func dropInitialIdleAsksTheReaderToDropItsFirstIdleReport(_ dropIdle: LaunchFlagCase) throws {
         var environment = ["EHPANDA_UITEST_STUB_NETWORK": "1"]
         environment["EHPANDA_UITEST_DROP_INITIAL_IDLE"] = dropIdle.value
         let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
         #expect(configuration.dropsReaderInitialIdleReport == dropIdle.expected)
+    }
+
+    /// Only a launch that asks for them is served the reader's pages: every other stubbed reader keeps the failure
+    /// placeholders the reader UI tests read the screen by.
+    @Test(arguments: LaunchFlagCase.all)
+    func readerPagesAsksTheStubToServeTheReadersPages(_ readerPages: LaunchFlagCase) throws {
+        var environment = ["EHPANDA_UITEST_STUB_NETWORK": "1"]
+        environment["EHPANDA_UITEST_READER_PAGES"] = readerPages.value
+        let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
+        #expect(configuration.servesReaderPages == readerPages.expected)
+    }
+
+    /// The multi-page viewer is the reader's only way to a page's key, so it alone decides whether pages load: it
+    /// is answered in a launch that serves the reader's pages, and is a page without a fixture in any other.
+    @Test
+    func theMultiPageViewerIsAnsweredOnlyWhereTheReadersPagesAreServed() throws {
+        let viewer = try #require(URL(string: "https://e-hentai.org/mpv/3103480/0000000000/"))
+        let gallery = try #require(URL(string: "https://e-hentai.org/g/3103480/0000000000/"))
+
+        #expect(UITestStubURLProtocol.answersMultiPageViewer(at: viewer, servesReaderPages: true))
+        #expect(!UITestStubURLProtocol.answersMultiPageViewer(at: viewer, servesReaderPages: false))
+        #expect(!UITestStubURLProtocol.answersMultiPageViewer(at: gallery, servesReaderPages: true))
+        #expect(UITestStubURLProtocol.fixtureName(for: viewer) == nil)
     }
 
     /// The keys change only a stubbed launch: alone they opt nothing in, and beside a key that overrides a client
@@ -257,7 +281,8 @@ struct UITestStubTests {
             "EHPANDA_UITEST_BLOCKED_USERS": #"[{"memberID":"1","name":"A"}]"#,
             "EHPANDA_UITEST_DISPLAY_NAME": "X",
             "EHPANDA_UITEST_DROP_INITIAL_IDLE": "1",
-            "EHPANDA_UITEST_REPORT_SCENARIO": "failSend"
+            "EHPANDA_UITEST_REPORT_SCENARIO": "failSend",
+            "EHPANDA_UITEST_READER_PAGES": "1"
         ]
         #expect(try UITestAutomation.resolve(environment: keys, now: .now) == nil)
 
@@ -272,6 +297,7 @@ struct UITestStubTests {
         #expect(clientOnly.requestLogURL == nil)
         #expect(!clientOnly.dropsReaderInitialIdleReport)
         #expect(clientOnly.reportScenario == .ready)
+        #expect(!clientOnly.servesReaderPages)
     }
 
     /// A hosted visual test renders into storage of its own, made fresh for each store, so its block list is
@@ -294,8 +320,9 @@ struct UITestStubTests {
     @MainActor
     @Test
     func aVisualHostShownTheFirstLaunchStartsLocked() {
+        @Dependency(\.defaultAppStorage) var appStorage
         let store = Store(initialState: AppReducer.State(), reducer: AppReducer.init) {
-            UITestAutomation.configureVisualTestHost(&$0, firstLaunch: .cleared)
+            UITestAutomation.configureVisualTestHost(&$0, firstLaunch: .cleared, appStorage: appStorage)
         }
         #expect(!store.isUnlocked)
     }
@@ -409,7 +436,7 @@ struct UITestStubTests {
     /// a PNG.
     @Test
     func multiPageViewerAndPageImagesAreWhatTheReaderParses() throws {
-        let page = String(decoding: UITestStubURLProtocol.multiPageViewerPage(), as: UTF8.self)
+        let page = try #require(String(data: UITestStubURLProtocol.multiPageViewerPage(), encoding: .utf8))
         #expect(page.contains("mpvkey = \"stubmpvkey\";\nvar imagelist = [{"))
         #expect(page.contains("{\"n\":\"156.png\",\"k\":\"stubkey156\"}]"))
         #expect(UITestStubURLProtocol.pageImage(number: 5).starts(with: [0x89, 0x50, 0x4E, 0x47]))
@@ -460,13 +487,17 @@ struct UITestStubTests {
         <span id="comment_score_990001" style="opacity:1.0">+10</span>
         """.utf8).write(to: directory.appending(path: "GalleryDetail.html"))
 
+        var commentVotes = [Int: Int]()
+        func answer(_ body: Data) throws -> Data? {
+            try UITestStubURLProtocol.apiAnswer(
+                requestBody: body, fixtureDirectory: directory, commentVotes: &commentVotes
+            )
+        }
         func vote(_ direction: Int) throws -> [String: Int] {
             let body = try JSONSerialization.data(withJSONObject: [
                 "method": "votecomment", "comment_id": 990_001, "comment_vote": direction
             ])
-            let data = try #require(
-                try UITestStubURLProtocol.apiAnswer(requestBody: body, fixtureDirectory: directory)
-            )
+            let data = try #require(try answer(body))
             return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Int])
         }
 
@@ -476,20 +507,16 @@ struct UITestStubTests {
         expectNoDifference(try vote(1), ["comment_id": 990_001, "comment_score": 11, "comment_vote": 1])
 
         let tag = try JSONSerialization.data(withJSONObject: ["method": "taggallery", "tags": "a:b", "vote": 1])
-        let tagAnswer = try #require(
-            try UITestStubURLProtocol.apiAnswer(requestBody: tag, fixtureDirectory: directory)
-        )
-        #expect(String(decoding: tagAnswer, as: UTF8.self) == "{}")
+        let tagAnswer = try #require(try answer(tag))
+        #expect(String(data: tagAnswer, encoding: .utf8) == "{}")
 
         let dispatch = try JSONSerialization.data(withJSONObject: ["method": "imagedispatch", "gid": 1, "page": 7])
-        let dispatchAnswer = try #require(
-            try UITestStubURLProtocol.apiAnswer(requestBody: dispatch, fixtureDirectory: directory)
-        )
+        let dispatchAnswer = try #require(try answer(dispatch))
         let dispatched = try #require(try JSONSerialization.jsonObject(with: dispatchAnswer) as? [String: String])
         expectNoDifference(dispatched, ["i": "https://fixtures.ehpanda.invalid/page/7.png", "s": "1"])
 
         let rating = try JSONSerialization.data(withJSONObject: ["method": "rategallery", "gid": 1])
-        #expect(try UITestStubURLProtocol.apiAnswer(requestBody: rating, fixtureDirectory: directory) == nil)
+        #expect(try answer(rating) == nil)
     }
 
     private func post(_ body: [String: Any], in session: URLSession) async throws -> (data: Data, statusCode: Int) {
@@ -707,7 +734,15 @@ struct BlockListCase: Sendable, CustomTestStringConvertible {
     var testDescription: String { value ?? "absent" }
 }
 
-struct DropIdleCase: Sendable, CustomTestStringConvertible {
+/// A launch key that is a flag: a value, and whether it turns the flag on.
+struct LaunchFlagCase: Sendable, CustomTestStringConvertible {
+    static let all = [
+        LaunchFlagCase(value: "1", expected: true),
+        LaunchFlagCase(value: " 1 ", expected: true),
+        LaunchFlagCase(value: "0", expected: false),
+        LaunchFlagCase(value: nil, expected: false)
+    ]
+
     let value: String?
     let expected: Bool
 

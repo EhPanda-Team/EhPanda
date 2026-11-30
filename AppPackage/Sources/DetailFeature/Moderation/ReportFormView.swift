@@ -1,5 +1,7 @@
 import AppComponents
 import AppModels
+import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -16,13 +18,13 @@ import SwiftUI
 /// the site's page in `ReportPageSheet` over the kept form (Research P-7).
 struct ReportFormView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Bindable private var store: StoreOf<ReportFormFeature>
-    @FocusState private var focus: ReportFormFeature.Field?
+    @Bindable private var store: StoreOf<ReportFormReducer>
+    @FocusState private var focus: ReportFormReducer.Field?
     @AccessibilityFocusState private var sentTitleFocused: Bool
     @State private var sentBounce = false
     @ScaledMetric(relativeTo: .title) private var sentSymbolSize: CGFloat = 64
 
-    init(store: StoreOf<ReportFormFeature>) {
+    init(store: StoreOf<ReportFormReducer>) {
         self.store = store
     }
 
@@ -78,7 +80,7 @@ struct ReportFormView: View {
                     }
                     .padding(.horizontal, 32)
                     .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("report_loading")
+                    .accessibilityIdentifier(AccessibilityIdentifiers.reportLoading)
                 }
             }
         case .ready, .sending:
@@ -93,7 +95,7 @@ struct ReportFormView: View {
                     Text(.reportUnavailableBody(store.site))
                 }
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("report_unavailable")
+                .accessibilityIdentifier(AccessibilityIdentifiers.reportUnavailable)
             }
         }
     }
@@ -132,7 +134,7 @@ struct ReportFormView: View {
             } footer: {
                 if store.reason != nil {
                     Text(.reportHelpIllegalWarning(store.site))
-                        .accessibilityIdentifier("report_illegal_warning")
+                        .accessibilityIdentifier(AccessibilityIdentifiers.reportIllegalWarning)
                 }
             }
 
@@ -149,7 +151,7 @@ struct ReportFormView: View {
                 .onSubmit {
                     focus = .details
                 }
-                .accessibilityIdentifier("report_email")
+                .accessibilityIdentifier(AccessibilityIdentifiers.reportEmail)
             } header: {
                 Text(.reportEmail)
             } footer: {
@@ -163,7 +165,7 @@ struct ReportFormView: View {
                 .lineLimit(5...)
                 .font(.body)
                 .focused($focus, equals: .details)
-                .accessibilityIdentifier("report_details")
+                .accessibilityIdentifier(AccessibilityIdentifiers.reportDetails)
             } header: {
                 Text(.reportDetails)
             } footer: {
@@ -180,10 +182,10 @@ struct ReportFormView: View {
                 AccessibilityNotification.Announcement(String(localized: .reportEmailInvalid)).post()
             }
         }
-        .accessibilityIdentifier("report_form")
+        .accessibilityIdentifier(AccessibilityIdentifiers.reportForm)
     }
 
-    private func reasonRow(_ reason: ReportFormFeature.Reason) -> some View {
+    private func reasonRow(_ reason: ReportFormReducer.Reason) -> some View {
         let isSelected = store.reason == reason
         return Button {
             store.send(.reasonTapped(reason))
@@ -205,10 +207,11 @@ struct ReportFormView: View {
             .contentShape(.rect)
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("report_reason_" + reason.type.rawValue)
+        .accessibilityIdentifier(AccessibilityIdentifiers.reportReason(type: reason.type.rawValue))
+        .cellRowHover()
     }
 
-    private func title(for reason: ReportFormFeature.Reason) -> LocalizedStringResource {
+    private func title(for reason: ReportFormReducer.Reason) -> LocalizedStringResource {
         switch reason {
         case .child: .reportReasonChild
         case .illegal: .reportReasonIllegal
@@ -225,7 +228,7 @@ struct ReportFormView: View {
             .font(.footnote)
             .foregroundStyle(.red)
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("report_email_invalid")
+            .accessibilityIdentifier(AccessibilityIdentifiers.reportEmailInvalid)
         } else {
             Text(.reportEmailFooter(store.site))
         }
@@ -260,7 +263,7 @@ struct ReportFormView: View {
         }
         .padding(.horizontal, 32)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("report_sent")
+        .accessibilityIdentifier(AccessibilityIdentifiers.reportSent)
     }
 
     // MARK: Pinned button
@@ -289,7 +292,7 @@ struct ReportFormView: View {
 private struct ReportPrimaryButton: View {
     @Environment(\.isEnabled) private var isEnabled
 
-    let kind: ReportFormFeature.PrimaryKind
+    let kind: ReportFormReducer.PrimaryKind
     let action: () -> Void
 
     var body: some View {
@@ -304,10 +307,11 @@ private struct ReportPrimaryButton: View {
                 .transaction { $0.animation = nil }
         }
         .buttonStyle(.glassProminent)
+        .interactiveHover(.highlight, in: .capsule)
         .controlSize(.large)
         .tint(.accentColor)
         .keyboardShortcut(.return, modifiers: .command)
-        .accessibilityIdentifier("report_primary_button")
+        .accessibilityIdentifier(AccessibilityIdentifiers.reportPrimaryButton)
     }
 
     @ViewBuilder private var label: some View {
@@ -335,7 +339,7 @@ private struct ReportPrimaryButton: View {
 /// The failed alert (C-13 Failed), drawn like `appAlert` but with Retry as the alert's default button: it is the
 /// first button, and the one Return chooses. The buttons keep the reducer's order: Retry, Open Report Page, Cancel.
 private struct ReportFailedAlert: ViewModifier {
-    @Binding var item: Store<AppAlertState<ReportFormFeature.Alert>, ReportFormFeature.Alert>?
+    @Binding var item: Store<AppAlertState<ReportFormReducer.Alert>, ReportFormReducer.Alert>?
 
     func body(content: Content) -> some View {
         content.alert(

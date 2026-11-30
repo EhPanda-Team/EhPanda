@@ -3,9 +3,11 @@ public import AppModels
 import AppTools
 public import ComposableArchitecture
 public import DateSeekFeature
+public import DetailFeature
 import DownloadClient
 public import FiltersFeature
 import Foundation
+import GalleryClient
 import HapticsClient
 public import NetworkingFeature
 public import QuickSearchFeature
@@ -22,6 +24,7 @@ public struct SearchReducer: Sendable {
     public enum Destination {
         case filters(FiltersReducer)
         case quickSearch(QuickSearchReducer)
+        case newSavedSearch(NewSavedSearchReducer)
         case dateSeek(DateSeekReducer)
     }
 
@@ -34,6 +37,8 @@ public struct SearchReducer: Sendable {
         @SharedReader(.searchFilter) public var searchFilter: Filter
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        @SharedReader(.savedSearches) public var savedSearches: [SavedSearch]
+        public var reading = GalleryReadingReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
         public var lastKeyword = ""
@@ -50,12 +55,9 @@ public struct SearchReducer: Sendable {
             lastKeyword = keyword
         }
 
-        mutating func insertGalleries(_ galleries: [Gallery]) {
-            galleries.forEach { gallery in
-                if !self.galleries.contains(gallery) {
-                    self.galleries.append(gallery)
-                }
-            }
+        /// Whether Save Search is enabled for the keyword this page shows.
+        public var canSaveSearch: Bool {
+            NewSavedSearchReducer.canSave(keyword: lastKeyword, into: savedSearches)
         }
     }
 
@@ -63,8 +65,10 @@ public struct SearchReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
+        case reading(GalleryReadingReducer.Action)
         case filtersButtonTapped
         case quickSearchButtonTapped
+        case saveSearchButtonTapped
         case dateSeekButtonTapped(DateSeekNavigation)
         case destination(PresentationAction<Destination.Action>)
 
@@ -79,12 +83,15 @@ public struct SearchReducer: Sendable {
 
     @Dependency(\.analyticsClient) private var analyticsClient
     @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
+    @Dependency(\.uuid) private var uuid
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
             .onChange(of: \.keyword) { _, state in
                 if !state.keyword.isEmpty {
                     state.lastKeyword = state.keyword
@@ -107,7 +114,14 @@ public struct SearchReducer: Sendable {
                     .send(.fetchGalleries())
                 )
 
+            case .delegate(.pushDetail):
+                state.reading.cancelOpening()
+                return .none
+
             case .delegate:
+                return .none
+
+            case .reading:
                 return .none
 
             case .filtersButtonTapped:
@@ -124,6 +138,11 @@ public struct SearchReducer: Sendable {
                 state.destination = .quickSearch(QuickSearchReducer.State())
                 // Records that the quick-search panel was opened from the Search surface (D-14).
                 return .run(operation: { _ in analyticsClient.send(.quickSearchPanelOpened(.search)) })
+
+            case .saveSearchButtonTapped:
+                guard state.canSaveSearch else { return .none }
+                state.destination = .newSavedSearch(NewSavedSearchReducer.State(id: uuid(), keyword: state.lastKeyword))
+                return .none
 
             case .dateSeekButtonTapped(let navigation):
                 state.destination = .dateSeek(.init(navigation: navigation))
@@ -147,12 +166,7 @@ public struct SearchReducer: Sendable {
                     historyEffect,
                     .run { [lastKeyword = state.lastKeyword] send in
                         let result = await Result.Swift::init { () async throws(AppError) in
-                            try await SearchGalleriesRequest(
-                                host: host,
-                                keyword: lastKeyword,
-                                filter: filter
-                            )
-                            .response()
+                            try await galleryClient.fetchSearchGalleries(host, lastKeyword, filter)
                         }
                         await send(.fetchGalleriesDone(result))
                     }
@@ -178,39 +192,29 @@ public struct SearchReducer: Sendable {
                 })
                 switch result {
                 case .success(let response):
-                    let galleries = response.galleries
-                    guard !galleries.isEmpty else {
-                        state.loadingState = .failed(.notFound)
-                        guard response.pageNumber.hasNextPage() else { return searchPerformed }
-                        return .merge(searchPerformed, .send(.fetchMoreGalleries))
-                    }
+                    // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
-                    state.galleries = galleries
-                    return searchPerformed
+                    state.galleries = response.galleries
+                    guard response.galleries.isEmpty else { return searchPerformed }
+                    state.loadingState = .failed(.notFound)
+                    guard response.pageNumber.hasNextPage() else { return searchPerformed }
+                    return .merge(searchPerformed, .send(.fetchMoreGalleries))
                 case .failure(let error):
                     state.loadingState = .failed(error)
                 }
                 return searchPerformed
 
             case .fetchMoreGalleries:
-                let pageNumber = state.pageNumber
-                guard pageNumber.hasNextPage(),
-                      state.footerLoadingState != .loading,
-                      let lastID = state.galleries.last?.id
+                guard state.footerLoadingState != .loading,
+                      let cursor = state.pageNumber.nextCursor
                 else { return .none }
                 state.footerLoadingState = .loading
                 let filter = state.searchFilter
                 let host = state.setting.galleryHost
                 return .run { [lastKeyword = state.lastKeyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await MoreSearchGalleriesRequest(
-                            host: host,
-                            keyword: lastKeyword,
-                            filter: filter,
-                            lastID: lastID
-                        )
-                        .response()
+                        try await galleryClient.fetchMoreSearchGalleries(host, lastKeyword, filter, cursor)
                     }
                     await send(.fetchMoreGalleriesDone(result))
                 }
@@ -220,18 +224,15 @@ public struct SearchReducer: Sendable {
                 state.footerLoadingState = .idle
                 switch result {
                 case .success(let response):
-                    let galleries = response.galleries
+                    let previous = state.pageNumber
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
-                    state.insertGalleries(galleries)
-
-                    var effects: [Effect<Action>] = []
-                    if galleries.isEmpty, response.pageNumber.hasNextPage() {
-                        effects.append(.send(.fetchMoreGalleries))
-                    } else if !galleries.isEmpty {
+                    if state.galleries.appendNew(response.galleries) > 0 {
                         state.loadingState = .idle
+                        return .none
                     }
-                    return .merge(effects)
+                    // Nothing new leaves the last gallery where it was, so no scroll will ask again: go on from here.
+                    return response.pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
 
                 case .failure(let error):
                     state.footerLoadingState = .failed(error)
@@ -260,7 +261,7 @@ public struct SearchReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await DateSeekGalleriesRequest(host: host, url: url).response()
+                        try await galleryClient.fetchDateSeekGalleries(host, url)
                     }
                     await send(.performDateSeekDone(result))
                 }
@@ -295,6 +296,11 @@ public struct SearchReducer: Sendable {
         )
         .haptics(
             unwrapping: \.destination,
+            case: \.newSavedSearch,
+            hapticsClient: hapticsClient
+        )
+        .haptics(
+            unwrapping: \.destination,
             case: \.filters,
             hapticsClient: hapticsClient
         )
@@ -304,6 +310,8 @@ public struct SearchReducer: Sendable {
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)
+        .signalsErrors(of: \.loadingState.failed, on: .search)
+        .signalsErrors(of: \.footerLoadingState.failed, on: .search)
     }
 }
 

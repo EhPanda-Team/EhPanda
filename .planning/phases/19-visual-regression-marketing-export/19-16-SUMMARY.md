@@ -77,7 +77,7 @@ status: complete
 
 # Phase 19 Plan 16: Deploy the daily live check and prove one real run Summary
 
-**The daily live check is on GitHub's hosted runner, and one real run has passed. With the owner's decision, one empty
+**The daily live check is on GitHub's hosted runner, and one real run has passed. With owner decision, one empty
 `[skip test]` commit pushed to `ci/live-check` started run 42443815779, which succeeded in 12 min 34 s. All nine
 guest pages returned HTTP 200 and parsed, and the three signed-in pages were skipped. The reporter found nothing
 to do and opened no issue. The public log and `results.json` hold no page content. The run is not billable. The
@@ -122,7 +122,7 @@ branch and its worktree are gone.**
 
 ## Verification
 
-- `grep -E "owner decision" 19-16-DEPLOY.md` finds the owner decision.
+- `grep -E "owner decision" 19-16-DEPLOY.md` finds `owner decision`.
 - `grep -c "log checked: no content"` prints 1.
 - `grep -c "Pending after merge"` prints 1.
 - `grep -nE "/Users/"` on `19-16-DEPLOY.md` prints nothing.

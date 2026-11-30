@@ -6,12 +6,13 @@ import ComposableArchitecture
 import Foundation
 import HapticsClient
 import Testing
+import TestingSupport
 
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are
 // main-actor-isolated, so every store-driving case needs it. Annotating the type instead would
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
 // Any case left unannotated is deliberately free to run off the main actor.
-@Suite
+@Suite(.isolatedAppStorage)
 struct CommentsReducerTests {
     @MainActor
     @Test
@@ -73,6 +74,47 @@ struct CommentsReducerTests {
         }
     }
 
+    // Edit opens the editor with the comment's source from the site, BBCode included, so saving keeps the formatting.
+    @MainActor
+    @Test
+    func editingOpensTheEditorWithTheSitesSource() async {
+        var state = CommentsReducer.State(galleryURL: .mock)
+        state.toast = .loading()
+        let store = TestStore(initialState: state, reducer: CommentsReducer.init) {
+            $0.analyticsClient = .noop
+            $0.hapticsClient = .noop
+        }
+        let source = "[b]bold text[/b] and [url=https://example.com]a link[/url]"
+
+        await store.send(.fetchEditableCommentDone(commentID: "42", result: .success(source))) {
+            $0.toast = nil
+        }
+        await store.receive(\.presentPostComment) {
+            $0.commentContent = source
+            $0.destination = .postComment("42")
+        }
+        await store.receive(\.setPostCommentFocused, timeout: .seconds(2)) {
+            $0.postCommentFocused = true
+        }
+    }
+
+    // Without the source the editor stays shut: the rendered text has lost the BBCode, and saving it would strip the
+    // comment's formatting.
+    @MainActor
+    @Test
+    func editingWithoutTheSourceKeepsTheEditorShut() async {
+        var state = CommentsReducer.State(galleryURL: .mock)
+        state.toast = .loading()
+        let store = TestStore(initialState: state, reducer: CommentsReducer.init) {
+            $0.analyticsClient = .noop
+            $0.hapticsClient = .noop
+        }
+
+        await store.send(.fetchEditableCommentDone(commentID: "42", result: .failure(.networkingFailed))) {
+            $0.toast = .error()
+        }
+    }
+
     // The editor's Post closes the editor from the reducer, after the request, rather than from the view (P-8):
     // with the bundled filter list, an ordinary comment posts and closes exactly as before.
     @MainActor
@@ -107,7 +149,7 @@ struct CommentsReducerTests {
             author: "someone", authorMemberID: "12", contents: [], commentID: "1",
             commentDate: Date(timeIntervalSince1970: 0)
         )
-        var form = try #require(ReportFormFeature.State(comment: comment, galleryURL: galleryURL))
+        var form = try #require(ReportFormReducer.State(comment: comment, galleryURL: galleryURL))
         form.phase = .sent
         let initialState = CommentsReducer.State(galleryURL: galleryURL)
         let store = TestStore(initialState: initialState, reducer: CommentsReducer.init) {

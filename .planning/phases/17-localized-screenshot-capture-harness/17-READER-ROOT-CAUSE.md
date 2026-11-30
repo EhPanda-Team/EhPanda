@@ -1,6 +1,6 @@
 # Reader page sync: root cause and a single-source-of-truth sketch
 
-Written for the owner by the gsd-code-fixer, Phase 17, after the WR-01 and IN-01 fixes
+Written for owner decision by the gsd-code-fixer, Phase 17, after the WR-01 and IN-01 fixes
 (a8e9e9c3d, fa1b986c9). This is analysis only. Nothing here is implemented.
 Copied on 2026-11-05 from the local `/tmp/ehp-17gate/reader-root-cause.md` as the reference for
 Phase 18 Step 4b. Checked for LAN addresses, cookies and credentials: none found, nothing redacted.

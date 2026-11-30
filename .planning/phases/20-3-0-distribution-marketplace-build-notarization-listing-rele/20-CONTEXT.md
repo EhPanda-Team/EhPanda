@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-11-09 (discussion refresh; owner decisions first recorded 2026-11-05 during the Phase 18 discussion)
 **Status:** Discussion done. No owner question is open: OQ-1 (the marketplace build's primary icon) was resolved
-on 2026-11-09 by product lead (D-22). Research questions OQ-C, OQ-D and OQ-G were answered by product lead
+on 2026-11-09 by a product lead decision (D-22). Research questions OQ-C, OQ-D and OQ-G were answered by product lead
 decision (D-23 to D-25). Owner decision set the channel order (D-26): GitHub and AltStore Classic first, then the
 AltStore PAL submission.
 **Branch:** `feature/gsd-phase-20`, from `3ca34f2be` (the `feature/gsd-phase-19` tip), in parallel with Phase 19
@@ -41,7 +41,7 @@ does not redo them.
 
 ### Owner decisions recorded 2026-11-05 (kept; amendments marked)
 
-- **D-01:** Three phases, with all waiting on outside parties in this one: the App Store Connect collaborator, the
+- **D-01 [informational]:** Three phases, with all waiting on outside parties in this one: the App Store Connect collaborator, the
   website and Apple (owner decision).
 - **D-02:** **The marketplace build has the same features as the GitHub IPA and is listed on AltStore PAL only**
   (owner decision). Something is hidden only if Apple objects. The ADP pipeline stays generic, so other marketplaces
@@ -50,8 +50,9 @@ does not redo them.
   the existing `3.0.0` tag, no tag creation and no release-order planning. Prep L22 and L23 and GA-7 are dropped. The
   AltStore download URL must still resolve to the release's actual asset.
   *Amended 2026-11-09:* answered by D-19; for Classic, SideStore and the beta it is already true in the workflows.
+  *Amended by D-27:* the workflows' tag naming and placement are now set (UAT test 3); existing tags stay as they are.
 - **D-04:** **Store screenshots** are the website screenshots plus extra decorations (owner decision). An AltStore
-  listing can use only non-adult pictures (the release manager, guideline 2.3.8). These are the AltStore promotional
+  listing can use only non-adult pictures (the compliance advisor, guideline 2.3.8). These are the AltStore promotional
   images moved from Phase 17 (17-22). The listing icon is all-ages (prep L28), and no "Apple-approved" wording
   appears anywhere (prep L8).
   *Partly superseded 2026-11-09:*
@@ -70,19 +71,18 @@ does not redo them.
       feeds iOS's install sheet, so App Store Connect's screenshots must also be all-ages. The current Classic
       set's first picture is headed "Over a million adult comics and doujinshi"; whether that wording suits an
       all-ages listing is for the same checkpoint.
-- **D-05:** **Published contact link:** there is no in-app contact option for now (the release manager, after the owner's
-  question). A published contact link, GitHub Issues on the website, is needed before the AltStore build
-  goes to Apple. The website owner is the web developer. The privacy policy and support URLs are website work too (prep L7).
+- **D-05:** **Published contact link:** there is no in-app contact option for now (the compliance advisor, after the
+  owner's question). A published contact link, GitHub Issues on the website, is needed before the AltStore build
+  goes to Apple. The webmaster owns the website. The privacy policy and support URLs are website work too (prep L7).
   *Amended 2026-11-11 (owner decision; product lead decision):* The website gets no GitHub Issues link: its existing GitHub link is
-  enough, and installation questions are not answered (owner decision). The published contact link
+  enough, and installation questions are not answered (owner decision; product lead decision). The published contact link
   is out of the 3.0 plan. The App Store Connect Support URL is the GitHub repository page,
   https://github.com/EhPanda-Team/EhPanda; its Issues tab is the contact route, and no website change is needed for it.
   Guideline 1.5 (Developer Information: "Make sure your app and its Support URL include an easy way to contact you") is
   one of the Notarization Review Guidelines; guideline 1.2 (UGC, "published contact information") is not (checked
   2026-11-11 at https://developer.apple.com/app-store/review/guidelines/). The earlier support URL, the website home page
   (owner decision), is replaced.
-- **D-06:** **The analytics revision is the last plan before the closing scan** (ANALYTICS-02; owner decision).
-  It adds the signals for every 3.0 flow under the consent levels, within ANALYTICS-01's rules.
+- **D-06:** **The analytics revision is the last plan before the closing scan** (ANALYTICS-02; owner decision). It adds the signals for every 3.0 flow under the consent levels, within ANALYTICS-01's rules.
   *Amended 2026-11-09:* the install-source part is done. Owner decision replaced the install source with the
   distribution channel. The install signal, sent once at every level (Minimal, Basic and Full), carries
   `App.distributionChannel` (`a4d3680c8`). `altstorePAL` is already on the closed list. So the revision no longer
@@ -91,7 +91,7 @@ does not redo them.
   level descriptions true (`18-COPY-MINIMAL.md` Revision 7).
 - **D-07:** **Apple-service actions** (App IDs, the app record, certificates, API keys, marketplace registration,
   trader status) happen in the collaborator's App Store Connect account. The collaborator does them, or the owner OKs
-  them explicitly at the time. Agents never create them on their own (prep L6). The product lead restates this
+  them explicitly at the time. Agents never create them on their own (prep L6). Product lead decision restates this
   for Phase 20: anything that touches Apple accounts waits for the owner's OK at that time.
 - **D-08:** The real-device checks on owner hardware (prep L43): the iPad Gallery Detail stall on a Release build, and
   continued background downloads on an iPhone.
@@ -149,7 +149,7 @@ does not redo them.
 - **D-13:** **Phase 20 runs now, without waiting for Phase 19** (owner decision, 2026-11-09). It runs on its own
   branch, `feature/gsd-phase-20`, created from `3ca34f2be`. Phase 19 work continues on `feature/gsd-phase-19` in the
   main checkout and is not touched from here.
-- **D-14:** **"Depends on Phase 19" is relaxed by owner decision** (the product lead). Only two parts
+- **D-14:** **"Depends on Phase 19" is relaxed by an owner decision** (the product lead). Only two parts
   truly need Phase 19 finished:
   1. the store screenshots built from Phase 19's approved reference set;
   2. a release that relies on Phase 19's screenshot check.
@@ -163,13 +163,14 @@ does not redo them.
   (`release-notes.yml`) and `deploy.yml` both run `actions-tool/release_notes.py check`. The PR description is no
   longer read. *Landed:* `029aa00d3`, `0ca03cb2f`, `80d6431e7`, `6a69c20c8`.
 - **D-16:** **The sources' metadata matches the website** (owner decision). The subtitle and description are the
-  website copy from the web developer's, in six languages, with English in the plain fields (`023fb27b2`, `ae8410d9f`).
-  The website link is https://ehpanda.app (`63b64fc5e`). The tint color is `#557F72` (designer, owner decision;
-  `be379478a`, `95cf1987c`, `b679dc731`). The PAL source reuses all of this (developer defaults).
+  website copy from the webmaster's, in six languages, with English in the plain fields (`023fb27b2`, `ae8410d9f`).
+  The website link is https://ehpanda.app (`63b64fc5e`). The tint color is `#557F72` (designer, owner
+ decision; `be379478a`, `95cf1987c`, `b679dc731`). The PAL source reuses all of this (developer defaults).
 - **D-17:** **Classic and SideStore screenshots** (owner decision).
   - **Content.** Non-explicit, English, iPhone (owner decision), and decorated, not plain (owner decision). An
     outside designer, dispatched by the owner, made the decorated set (owner decision). The light originals came
-    first (owner decision); the owner asked for the dark originals, and the delivered set is dark (owner decision).
+    first (owner decision); owner decision asked for the dark originals, and the delivered set is dark (owner
+ decision).
   - **Format.** Seven 1260 x 2736 PNGs: home, detail, reading, comments, downloads, filters, more. `AltStore.json`
     and the SideStore and beta templates list them in order, as `{imageURL, width, height}`, by their raw URLs in
     `EhPanda-Team/ehpanda-assets` (`2611e86bd`). `check_source` checks them (`a0331632e`). The repository name is
@@ -234,23 +235,27 @@ does not redo them.
     (D-07).
   - **Recorded at the test.** The test records which key type and role made each call, and whether creating the
     version, attaching the build and submitting worked with an App Manager key alone.
+  - *Amended 2026-11-21 (owner decision):* the workflow now only uploads the build. Its call record carries the key's
+    ID and role on the build-number check, and the upload uses the same key in the same job, so a run shows which key
+    uploaded the build. Creating the version, attaching the build and submitting are the collaborator's steps by hand,
+    so no run records whether an App Manager key alone can do them. DIST-18-03 stays Pending.
 
-- **D-22:** **The marketplace build keeps the current primary icon** (product lead, 2026-11-09; OQ-1
+- **D-22:** **The marketplace build keeps the current primary icon** (product lead decision, 2026-11-09; OQ-1
   option A). The panda holding a rose (`App/EhPanda.icon`, and `docs/altstore/appicon-512.png` for the listing) is
   judged to meet guideline 2.3.8's 4+ rule, so every build and every listing uses it, and the marketplace flavor
   does not set `ASSETCATALOG_COMPILER_APPICON_NAME`. No icon task is planned. It changes only if Apple's review
   objects: if the notarization review rejects the icon under 2.3.8, step (c) pauses and the owner asks the designer
-  The designer for an all-ages variant; the flavor then points at it and the build is submitted again.
-- **D-23:** **The website check, the device checks and the analytics proposal may start now** (product lead decision,
-  2026-11-09; OQ-G answered yes). 20-07 (step (d)), 20-09 (step (e)) and 20-12 (step (g), the vocabulary
+  for an all-ages variant; the flavor then points at it and the build is submitted again.
+- **D-23:** **The website check, the device checks and the analytics proposal may start now** (product lead
+ decision, 2026-11-09; OQ-G answered yes). 20-07 (step (d)), 20-09 (step (e)) and 20-12 (step (g), the vocabulary
   proposal) run in wave 1, in parallel with the build steps, instead of waiting for 20-08 and the steps before it;
   none of them needs code from an earlier step. Everything that depends on them keeps its place: 20-08 still waits
   for 20-07 (the privacy pages and the support URL are live before the first submission, D-05 amended), 20-10, 20-11 and 20-14 for 20-09, and
   20-13 for 20-12's sign-off. 20-09 checks the branch head as it is when it runs; the final build is still checked
   by the closing scan (D-09).
-- **D-24:** **The PAL source's `developerName` is "EhPanda Team"**, the same as the Classic source (product lead decision,
-  2026-11-09; OQ-C).
-- **D-25:** **The PAL listing gets its own subtitle and description** (product lead, 2026-11-09; OQ-D). The
+- **D-24:** **The PAL source's `developerName` is "EhPanda Team"**, the same as the Classic source (product lead
+ decision, 2026-11-09; OQ-C).
+- **D-25:** **The PAL listing gets its own subtitle and description** (product lead decision, 2026-11-09; OQ-D). The
   copywriter writes them from the website's neutral line, for guideline 2.3.8 (the listing suits all audiences).
   The owner approves them at the listing step (step (f), 20-10). The "adult comics" caption on the first decorated
   screenshot is checked in that same approval (D-04).
@@ -264,12 +269,22 @@ does not redo them.
     upload carries the Classic release's version and build number, which App Store Connect has not seen.
   - **Website (D-05, 20-07 Task 2):** the site goes live with the Classic release, before the PAL build goes to
     Apple, so the privacy pages are live in time. 20-07's live check runs when the site goes live. *Amended 2026-11-11 (owner
-    owner decision):* there is no contact link to be live (D-05).
+    decision):* there is no contact link to be live (D-05).
   - **D-17 holds by order:** the GitHub release for the version exists before the PAL job uploads to it. The job
     still fails cleanly if it does not.
   - **D-22:** an icon rejection now pauses only the PAL submission. The Classic 3.0 release is already out.
   - **Unchanged:** no plan creates a tag or dispatches the Classic release (D-03). When the accepted PAL build is
     published is still the owner's call.
+- **D-27:** **Each beta gets its own tag, and a release tag is created once, on the commit the release was built
+  from, and is never moved or force-pushed** (UAT test 3; amends D-03 for the workflows' tags). The consequences:
+  - **Beta tags.** A beta of version `x.y.z` is tagged `x.y.z-beta.<n>` (for example `3.1.0-beta.1`), so a beta
+    never takes the release's plain `x.y.z` tag. `<n>` counts the betas of that version; a rerun of the same commit
+    keeps its tag.
+  - **Release tags.** A release keeps the plain `x.y.z` tag, created by the release step on the commit the IPA was
+    built from (`github.sha`, main's HEAD when Deploy was started). The source update commit that follows is not
+    tagged. A run whose tag already exists on another commit stops before it publishes anything.
+  - **Existing tags stay.** `3.0.0`, the `3.1.0` beta pre-release and every `v*` tag are not moved, renamed or
+    deleted by any plan; only future runs change (20-15).
 
 ### Resolved owner question
 
@@ -293,7 +308,7 @@ does not redo them.
 
 ### Plan order (D-14; product lead decision)
 
-*Amended 2026-11-09 (D-23):* (d), (e) and the vocabulary proposal of (g) may start now, in
+*Amended 2026-11-09 (D-23, product lead decision):* (d), (e) and the vocabulary proposal of (g) may start now, in
 parallel with (a) to (c); the order below still holds for everything else. *Amended again (D-26, owner decision):*
 (c)'s first submission (20-08) comes last, after (h) and the Classic release.
 
@@ -307,6 +322,12 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
   ADP yet.
 - **(c) Notarization CI job** (DIST-18-03): signed marketplace archive, upload, version with
   `reviewType: NOTARIZATION`, submit, poll, ADP, AltStore processing, release assets, PAL source update.
+  - *Amended 2026-11-21 (owner decision):* the CI uploads the signed build and stops. Creating the version with
+    `reviewType: NOTARIZATION`, attaching the build and submitting are the collaborator's steps by hand in App Store
+    Connect, and publishing takes only the ADP ID (Developer defaults, Notarization CI; D-21).
+  - *Amended 2026-11-30 (owner decisions):* publishing takes the version; the workflow reads the version's ADP ID
+    from App Store Connect itself, in the `app-marketplace` environment, and asks AltStore to process it (quick
+    261130-epk).
   - **Checkpoints (collaborator and owner, D-07), each at its own time:**
     - the App IDs, with the suffix confirmed;
     - the certificate and profiles;
@@ -318,10 +339,10 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
     - the GitHub environment secrets;
     - the first submission, including the App Manager key test (D-21), made after the Classic release (D-26). If
       the review rejects the icon under guideline 2.3.8, this step pauses for a design request to the designer (D-22).
-- **(d) Website dependencies check** (the web developer):
+- **(d) Website dependencies check** (the webmaster):
   - the privacy policy URL (each language's own page, `/<language>/privacy/`; owner decision);
   - the support URL: the GitHub repository page, https://github.com/EhPanda-Team/EhPanda (D-05 amended, owner decision);
-  - ~~the published contact link (GitHub Issues), live before the build goes to Apple (D-05)~~ dropped, the owner's decision
+  - ~~the published contact link (GitHub Issues), live before the build goes to Apple (D-05)~~ dropped, owner decision
     (*amended 2026-11-11*);
   - the PAL source's public URL.
   The privacy page rewrite stays at 3.0 ship (D-10).
@@ -373,7 +394,7 @@ These were not put to the owner (prep section 3).
     entry has `downloadURL` (the manifest), `assetURLs` and `size` (one variant's size, as AltStore advises) and no
     single-IPA `sha256`. `altstore-add-version.jq` is extended for that rather than forked.
   - **Not yet.** Screenshots are added in step (f). The public URL (an ehpanda.app redirect like `AltStore.json`'s)
-    is agreed with the web developer in step (d). Making the source discoverable is deferred.
+    is agreed with the webmaster in step (d). Making the source discoverable is deferred.
 - **Notarization CI:**
   - **The workflow.** A separate `workflow_dispatch` workflow behind a protected GitHub environment with a
     required reviewer. The collaborator's signing material and API key live only in that environment's secrets.
@@ -383,6 +404,25 @@ These were not put to the owner (prep section 3).
     notifications are off), waits for AltStore's `downloadURL`, downloads the ADP unchanged, uploads it to the
     release (D-19) and commits the PAL source to `main`.
   - **The key test.** The workflow records D-21's App Manager key test result.
+  - *Amended 2026-11-21 (owner decision):* the split is now different. `deploy.yml` (Deploy) has a second job,
+    `AltStorePAL`, that runs after the release (`needs: Deploy`) in the `pal-notarization` environment, whose required
+    reviewer is the per-run OK (D-07). It builds its own archive with `Config/Marketplace.xcconfig` and the generated
+    signing xcconfig, signed by Xcode (the Classic archive is not reused or re-signed), checks that App Store Connect
+    has not seen the build number, verifies the build, uploads it and stops. The collaborator creates the version,
+    attaches the build and submits it by hand. A separate dispatch-only workflow, `publish-pal.yml` (Publish AltStore
+    PAL), takes only the ADP ID the collaborator shares (a bare UUID) and `dry_run`. It uses no App Store Connect key
+    and no environment, fetches the ADP from AltStore, takes the version and build from its manifest, refuses unless
+    `AltStore.json` on `main` lists the same build (D-26), attaches the ADP unchanged to that version's existing
+    GitHub release (D-19) and adds it to `AltStorePAL.json` on `main`, pushing with the repository's deploy key. It no
+    longer asks AltStore to process the ADP: AltStore has processed it by the time the ID is shared. `deploy-pal.yml`
+    is deleted.
+  - *Amended 2026-11-30 (owner decisions):* `publish-pal.yml` is dispatched with the version once Apple's acceptance
+    email arrives; the `adp_id` input is gone, with no fallback. A first job, `ProcessADP`, runs in the
+    `app-marketplace` environment, whose required reviewer is the per-run OK (D-07): `asc.py adp-id` reads the
+    version's ADP ID with the owner's individual key, which is on disk only for that call, and
+    `pal_publish.py process` asks AltStore to process the ADP (`POST /adps`, harmless when it already has). The
+    `Publish` job takes the ADP ID from it and is otherwise as above: no key, no environment, the deploy key for
+    `main`. The collaborator no longer shares the ADP ID (quick 261130-epk).
 - **App Store Connect metadata** (description, screenshots, privacy policy URL, support URL, age rating, App Privacy):
   entered by hand by the collaborator, or with the owner's OK at the first submission. Later versions may set it
   through the API once the D-21 test shows the key can.

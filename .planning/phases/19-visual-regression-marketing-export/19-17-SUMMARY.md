@@ -87,4 +87,4 @@ other tests; accepted with the retries noted (owner decision).**
   retries noted. `nyquist_compliant` is set to true on that rule; no code, test or plan was changed.
 - Deferred and owed: Task 3, the real preview render, and the hosted rows of 19-10, 19-12 and 19-13.
 - Phase 19 was not marked complete at the end of this plan. It is marked complete, with the deferred items above, in the
-  close-out records (ROADMAP.md, STATE.md; security accepted-deferred by the owner's decision).
+  close-out records (ROADMAP.md, STATE.md; security accepted-deferred by an owner decision).

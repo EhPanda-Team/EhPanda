@@ -281,24 +281,25 @@ extension DownloadCoordinator {
     /// subsumes WR-05: the working manifest and the index record need not agree, because the
     /// amount withdrawn is measured on exactly what the numerator was counting.
     ///
-    /// Deletions never withdraw. A gallery whose basis AND record are both gone after the movement
-    /// is a DEPARTURE, which `reconcileRetiredSessionPages` already values on the next push;
-    /// withdrawing on top of that would count the same correction twice. So a vanished reading is
-    /// read as the before-count rather than as zero, leaving a delta of zero. No call site deletes —
-    /// the exclusion is stated here because it is the invariant every other writer is dispositioned
-    /// against. The verify-time caller is the one that needed the disposition restated rather than
-    /// inherited: `reconcileVerifiedRecordAgainstPageFiles` DOES delete page files, but every
-    /// removal happens BEFORE the bracket opens, so what the bracket wraps still only lowers a
-    /// record's counted basis and never removes the record or its basis. A future caller that
-    /// deleted INSIDE the bracket would break this rule silently.
+    /// The bracket never wraps a deletion. A gallery whose basis AND record are both gone after the
+    /// movement is a DEPARTURE. A user deletion is withdrawn at its own boundary, synchronously with
+    /// the record removal (`withdrawDeletedGalleryFromSession`, B-1), and any other disappearance
+    /// (a record dropped at a scan boundary) is valued once by `reconcileRetiredSessionPages` on
+    /// the next push; withdrawing here on top of either would count the same correction twice. So a
+    /// vanished reading is read as the before-count rather than as zero, leaving a delta of zero.
+    /// No call site deletes — the exclusion is stated here because it is the invariant every other
+    /// writer is dispositioned against. The verify-time caller is the one that needed the
+    /// disposition restated rather than inherited: `reconcileVerifiedRecordAgainstPageFiles` DOES
+    /// delete page files, but every removal happens BEFORE the bracket opens, so what the bracket
+    /// wraps still only lowers a record's counted basis and never removes the record or its basis.
+    /// A future caller that deleted INSIDE the bracket would break this rule silently.
     ///
     /// The delta is clamped at zero so an upward movement withdraws nothing, while the floor
-    /// subtraction itself is unclamped on purpose. Inside `ensureContinuedSession`'s client-start
-    /// main-actor hop the scalar has just been reset to zero, so a withdrawal landing there drives
-    /// it negative — "zero minus corrections the seed has not yet absorbed" — which is exactly what
-    /// that seed's additive merge folds into the pre-hop snapshot. Outside the hop a negative floor
-    /// is inert, because the push's `max()` compares it against a `displayCompletedPageCount` that
-    /// is never negative.
+    /// subtraction itself is unclamped on purpose. `ensureContinuedSession` seeds the floor before
+    /// its client-start main-actor hop, so a withdrawal landing in the hop acts on seeded state like
+    /// any other. A withdrawal larger than the floor held (a correction for work the floor never
+    /// counted) leaves it negative, which is inert, because the push's `max()` compares it against a
+    /// `displayCompletedPageCount` that is never negative.
     ///
     /// The whole stretch is synchronous — this function does not suspend, and none of the bodies
     /// it wraps does — so no interleaved push can observe a lowered basis under an un-lowered
@@ -640,8 +641,9 @@ extension DownloadCoordinator {
     /// changes.
     /// `prepareWorkingSeed` itself therefore stays synchronous. The push's reconcile records the
     /// observation even when the client start is still in flight, because that reconcile
-    /// deliberately runs ahead of the nil-client guard; `ensureContinuedSession`'s seed merges
-    /// rather than overwrites, so the recording survives the start's main-actor hop.
+    /// deliberately runs ahead of the nil-client guard, and `ensureContinuedSession` seeds its state
+    /// before the start's main-actor hop, so the recording lands on seeded state and nothing
+    /// overwrites it.
     func prepareWorkingSeedAnnouncingProgress(
         payload: DownloadRequestPayload,
         folderURL: URL

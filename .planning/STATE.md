@@ -4,24 +4,23 @@ milestone: v3.0.0
 current_phase: 20
 current_phase_name: "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks"
 status: executing
-stopped_at: Completed 20-14-PLAN.md (Release isolation scan, both flavors 0 findings; phase gate green)
-last_updated: "2026-11-11T12:00:00.000Z"
-last_activity: 2026-11-11
-last_activity_desc: "20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
-state_head: f9888a151aab0f2311b2ed1751f355083d084a0d
+stopped_at: Completed 20-15-PLAN.md
+last_updated: "2026-11-30T06:26:58.921Z"
+last_activity: 2026-11-30
+last_activity_desc: "Quick task 261130-epk completed (`e7d170eea`, `9ce766497`, `2c3e6173d`; owner decisions 2026-11-30): Publish AltStore PAL is dispatched with the version; its ProcessADP job reads the ADP ID from App Store Connect and asks AltStore to process it, and the keyless Publish job pushes as before; whether the owner's App Manager key may read the ADP shows in the first real run. Earlier, Quick task 261126-wzj completed (`7a88f1045`..`590ee885e`, ten commits; owner decisions J-0 to J-9, 2026-11-26 to 2026-11-28): My Tags gains a tag context menu (Show Galleries, Edit, Select, Remove), select mode with Select All, Move to another tag set with counts and bulk Delete, with a progress view in Move's or Delete's place while the site answers; Gallery Detail tag menus lead with Show Galleries; the owner's device checks are pending. Earlier, Quick task 261126-dkv completed (`30ec10e89`, `0338959d1`, `06b8c6e71`; owner decisions 2026-11-26): the AltStore PAL CI signs its App Store Connect calls with the owner's individual key (sub user, no issuer ID) and uploads the exported IPA through the Build Upload API instead of xcodebuild; the app-marketplace environment holds the new key and the renewed certificate and profiles. Earlier, Quick task 261126-0b9 completed (`28847703b`, `ac13b3a70`, `42f903614`; owner decisions 2026-11-26): on the release path marketplace-upload.yml now waits for App Store Connect to process the PAL build, creates or reuses the Notarization version, fills What's New from the release notes, attaches the build and submits it; hand dispatch submits only when asked, and the develop push trigger is gone. Earlier, 20-08 completed: the first CI upload of a marketplace build with the app-marketplace secrets succeeded (run 45583656180, 3.1.0 (164)), so DIST-18-03 is complete; 20-06 stays open for the App Privacy check. Earlier, 20-07 completed: the six privacy pages and the support URL return 200, the PAL source redirects to AltStorePAL.json on main, and no Apple-approval wording was found; 20-06 and 20-08 stay open. Earlier, Phase 20 execution resumed: 20-06, 20-07 and 20-08 are open. Earlier, Quick task 261123-355 completed (needs review: the owner's iPad pointer pass and one unexplained Search capture): every interactive element has a pointer hover from the AppTools helpers, its own system effect, or none on purpose; the branch was cut from main and was rebased onto develop before it was merged. Earlier, Quick task 261123-bcj completed (`42e6bc9e4`, `2ec305c31`, `059741b3e`, `b442eb915`; owner decisions D-1 to D-5, 2026-11-23): every Swift Testing suite that can reach app storage runs on its own plain-named UserDefaults suite (TestingSupport's .isolatedAppStorage), a SwiftLint rule and the lint gate enforce it, bounded test waits stop on cancellation, and two webtoon tests use TestClock; whether the change makes timeouts more likely is not established. Earlier, Quick task 261123-1dk completed (`705b41775`, `165bf3f17`, `b10138c54`; owner decisions 2026-11-23): the Downloads list shows waiting galleries in the order they will run (the persisted queue; other groups unchanged), VoiceOver reads a waiting gallery's place, and the context menu and VoiceOver actions offer Download Now (interrupts the active gallery, which waits next and keeps its pages; an interrupted redownload or update continues as repair), Download Next, and a Reorder submenu with Move Up, Move Down and Download Last, in six locales. Part A found the list order was never specified to follow the queue. Earlier, Completed quick task 261123-3wz: Introduce Sentry crash reporting with privacy-preserving settings. Earlier, Port #462 (dyphire) merged into develop (`ac0888095`, owner decision 2026-11-22): `port/462` rebased onto develop `61972df00` with dyphire as co-author on every port commit, #462 closed as merged and both #462 branches deleted. Earlier, Quick task 261122-iew completed: the E-Hentai Settings page saves each option on its own. Earlier, Quick task 261122-fv8 completed on branch port/462: port #462 item (10), My Tags (the design session's Screens v1.1.0 design, approved by the owner 2026-11-22): the app keeps one cached copy of the site's `/mytags` (every tag set and tag), read at launch when signed in, after login, after each My Tags change and on host change; every tag in an enabled tag set gets an eye, eye.slash or tag symbol in its colour on Detail and in every list and grid cell, and the chip keeps its own colours; a tag's context menu adds Add to My Tags (the Add Tag sheet, prefilled) or Remove from My Tags; Settings > Account > My Tags is a native page with the tag set's Enabled and Default Color editable, Add Tag and Edit Tag sheets, swipe to remove and an Open in Browser fallback on errors. Earlier, Quick task 261122-317 completed on branch port/462: port #462 item (9), Always Read Webtoons Vertically (owner decisions 2026-11-22): one reading setting that also turns detection on; the reader samples three pages around the current one, waits for their known sizes and reads a gallery whose three pages are all at least 2.5 times as tall as wide vertically, for that gallery only, with a toast when it switches; the verdict is kept on the gallery history entry; the direction picker is locked with a footer saying why. Earlier, Quick task 261121-ovv completed on branch port/462 (rebased onto develop 908194a5c): list and grid favorite hearts are drawn in the secondary colour, the grid's on the page-count line; stars in lists and on Detail drop the user's rating colour, which stays in the open rating row; the rating button reads Edit Rating once the site has the user's rating (six locales); the Read ring's stroke is 2.5 pt (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-m6q completed: every gallery list and detail fetch a reducer starts now goes through the injected GalleryClient (14 closures, 22 call sites in 11 files; HomeClient and the download client keep theirs), so tests state each fetch outcome; the three errorSurfaced filters from 261121-ifi are gone and the signal partition is shared from TestingSupport. Earlier, quick task 261121-neo completed: the History grid notice has 16 pt above and below it; the detail header's download ring takes the Read ring's geometry (whole 48-pt button, 4 pt in, 2.5-pt stroke, centre glyph at .callout), its outline glyphs are drawn at 1.1x (download icons) and 1.15x (heart); a queued download shows the ring with a 12-dash track, the saved pages and pause.fill, cross-fading into the solid track in 0.3 s (at once under Reduce Motion, a documented D-29 exception), and VoiceOver reads Queued, n of m. Pause download (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-ifi completed: user-visible errors now reach TelemetryDeck; errorSurfaced is sent when state changes (the toast and each LoadingState via Reducer.signalsErrors), carries a closed Error.screen value (17 screens, owner decision), counts notFound as its own kind and reader page failures once per kind per session (owner decisions); the dead setToast action is gone. Earlier, quick task 261121-jps completed: Deploy now uploads the PAL build after the release (upload only; the collaborator creates the version and submits it), and Publish AltStore PAL takes only the ADP ID and pushes with the deploy key (owner decisions); deploy-pal.yml is gone. Earlier, 20-08 recorded (20-08-SUBMISSION.md): Apple accepted 3.0.0 (163) for Notarization, the ADP is fetched and its variants are encrypted, and the hand-made AltStorePAL.json is live on main (owner decision); develop re-signed for main's signature rule. Earlier, quick task 261117-tyj completed: the compact Library picker remembers its last choice across launches (the sidebar does not), and a user-deleted gallery, singly or by folder, leaves the continued-download card's pages and galleries count. Earlier, 20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
+state_head: 8e41239aef2f474410088d231c7b312cf24f8060
 progress:
   total_phases: 21
   completed_phases: 19
-  total_plans: 321
-  completed_plans: 327
-  percent: 90
+  total_plans: 336
+  completed_plans: 334
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
 ---
 
 # Project State
 
-**Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; the product lead): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (the product lead: the current icon is kept). The product lead answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. The owner (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead; owner decision).
+**Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; product lead decision): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (product lead decision: the current icon is kept). Product lead decision answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. Owner decision (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead decision; owner decision).
 
 ## Phase 20 executing — 2026-11-09
 
@@ -45,8 +44,8 @@ source_head: a9b6e1185
   `altstore-add-version.jq` takes optional `assetURLs` (manifest = `downloadURL`, no `sha256`), `entitlements`
   (replace, without the two identity keys) and `marketplaceID` (set once, then must match). Golden files prove the
   Classic, SideStore and beta output byte-identical. `check_source(pal=True)` checks the PAL source.
-  `AltStorePAL.json` is not created. The public address will be https://ehpanda.app/AltStorePAL.json (owner decision).
-  Open items: the template still has the Classic copy, which 20-10 replaces with the PAL copy (D-25); 20-10's
+  `AltStorePAL.json` is not created. The public address will be https://ehpanda.app/AltStorePAL.json (owner
+ decision). Open items: the template still has the Classic copy, which 20-10 replaces with the PAL copy (D-25); 20-10's
   `pal/` screenshot paths are stale (`app-marketplace/`). DIST-18-02 stays Pending.
   **Identifier changed (owner decision, 2026-11-13):** the marketplace flavor's bundle ID is now `app.ehpanda.store` (`BUNDLE_ID_SUFFIX = .store`) and its extension `app.ehpanda.store.ShareExtension`; the flavor's names, scheme `ehpanda-marketplace` and `MARKETPLACE_*` variables are unchanged. The `.marketplace` / `app.ehpanda.marketplace` mentions in the 20-01 and 20-03 records above are history.
 - **20-04 complete** (`4254e2e98`, `218e15d09`, `b359d1eff`, `3c8d95db4`, `2e06cff00`; `20-04-SUMMARY.md`):
@@ -76,21 +75,21 @@ source_head: a9b6e1185
   version still pending release is undocumented, an open item for the owner at 20-08 (no release call was added).
   Nothing contacted AltStore, Apple or GitHub. DIST-18-02 and DIST-18-03 stay Pending.
 - **20-12 complete** (`c29454b7d` proposal; sign-off in the 20-12 docs commit; `20-12-SUMMARY.md`):
-  `20-12-VOCABULARY.md` is signed off (OQ-E). The product lead approves the §2 signals (seven, all Basic).
-  The owner's decision drops `Moderation.reportReason` (3-i): the report signal carries the outcome only and the README
-  line loses "with its reason". The owner puts `App.distributionChannel` on every signal at Basic and Full (§3
+  `20-12-VOCABULARY.md` is signed off (OQ-E). Product lead decision approves the §2 signals (seven, all Basic).
+  Owner decision drops `Moderation.reportReason` (3-i): the report signal carries the outcome only and the README
+  line loses "with its reason". Owner decision puts `App.distributionChannel` on every signal at Basic and Full (§3
   option 1), with one README Basic line. OI-4 answer A and the SC8 wording are developer calls; ROADMAP SC8 now
   reads "nothing is sent before a level is chosen". No level description changes; no code changed. 20-13
   implements it.
 - **20-10 closed (2026-11-10)** (`b9a4e95a4` RED, `aee178608` GREEN; `20-10-SUMMARY.md`): by product lead
-  after the owner's approval ("Screenshots for PAL? Approved."), with the owner's seven decorated iPhone
+  decision, after an owner decision ("Screenshots for PAL? Approved."), with the owner's seven decorated iPhone
   screenshots (owner decision; pushed, assets `41f9a13`). The PAL template lists them exactly as the
   other sources do; the source-template tests hold it to that. No Phase 19 renders; 20-10 no longer depends on
   Phase 19 (20-11 still does). Moved to 20-08: the collaborator's App Store Connect upload, the PAL copy
   (copywriter) and its owner approval, and the iPad 13-inch question (no iPad set exists). MKT-18-01,
   DIST-18-02 and CAP-17-05 stay Pending.
 - **20-11 complete (2026-11-11)** (merge `5246b41e9`; RED `b44ed449b`, `a39c7ebe1`, `72922aeb9`; GREEN `7de1d2cc6`,
-  `f4a049f57`; `20-11-GATE.md`, `20-11-SUMMARY.md`): OQ-F answered by the owner's decision (main-first); this branch merged
+  `f4a049f57`; `20-11-GATE.md`, `20-11-SUMMARY.md`): OQ-F answered by an owner decision (main-first); this branch merged
   `main` (Phase 19 closed with deferred items; conflicts in `deploy.yml`, `actionlint.yaml`, ROADMAP and STATE
   resolved, both phases' work kept). `actions-tool/require-snapshot-gate.sh <sha> aggregate [--merged-pr]
   [--compare-only]` passes only for a GitHub Actions run of that name that is `success`; `deploy.yml` (PR head,
@@ -119,10 +118,46 @@ source_head: a9b6e1185
   recorded references exist, none re-recorded). `20-VALIDATION.md` rows updated, `nyquist_compliant` stays false
   (20-10-02 superseded, 20-11-03 live read exits 1, 20-08-02 not yet run). 20-09 ticked in the roadmap (`6aac35375`).
   Left: 20-06, 20-07, 20-08 and the release order (Classic release, then the PAL submission, D-26).
-- **Decision (2026-11-11, owner decision):** the website gets no GitHub Issues link. The
+- **Decision (2026-11-11, owner decision; product lead decision):** the website gets no GitHub Issues link. The
   published contact link is out of the 3.0 plan (ROADMAP Phase 20 item 4 and SC4, D-05, 20-07, 20-08 amended), and
   UGC-18-01 is marked complete. The App Store Connect Support URL is the GitHub repository page,
   https://github.com/EhPanda-Team/EhPanda (guideline 1.5 is a Notarization guideline; 1.2 is not).
+- **20-06 status (2026-11-25):** `20-06-ACCOUNT.md` is written from verified facts (the app record, the environment's eight secrets and reviewer rule, the age rating). Amended (owner decision, `3b6b8f403`): the profile names, the key's ID, type and role, and who did each step and when are not required; the first CI upload proves the profiles and key. Open: the App Privacy answers must match the manifest's four types, Crash Data included (to be checked in App Store Connect; the public API does not serve them). No SUMMARY yet.
+- **20-08 amended (2026-11-25, owner decisions):** D-25 is dropped, so the PAL listing keeps the Classic copy and screenshots. DIST-18-03 closes on the first Deploy run whose `AltStorePAL` job uploads a marketplace build with the `app-marketplace` secrets; D-21 is no longer asked.
+- **20-08 complete (2026-11-25):** the AltStore PAL upload, now `marketplace-upload.yml` (called by Deploy and run on each push to `develop`, owner decisions), uploaded 3.1.0 (164) in run 45583656180 after the owner's approval; every step green, no release or source change. DIST-18-03 Complete. Build 164 is used, so the 3.1.0 release needs 165 or later. Seen: the export's "Upload Symbols Failed" warning for `Sentry.framework` (no SDK dSYM in the archive). Left in Phase 20: 20-06 (App Privacy check).
+- **First live run of the release path (2026-11-29, run 46245014319, hand dispatch on `develop` with submit on, 3.1.0 (169)):** the upload through the Build Upload API, the wait for processing, `ensure-version` (created version 3.1.0 for notarization, `3f9de282-3cec-4c2d-be9d-9bd84b3f562e`; the owner confirmed in App Store Connect on 2026-11-29 that this step worked), What's New (en-US) and attaching the build all succeeded, so the first two 261126-dkv open risks are answered for this build. `submit` failed: `POST /v1/reviewSubmissions` made a new review submission (201), then `POST /v1/reviewSubmissionItems` returned 409 `STATE_ERROR.ENTITY_STATE_INVALID` (the version is not in a valid state to be reviewed). The run log does not give Apple's associated errors; App Store Connect's version page lists what is missing. One candidate is the App Privacy answers, still not entered (20-06, owner decision, 2026-11-28). The empty review submission stays open, and the next `submit` reuses it. Build 169 is used.
+- **20-06 Task 3 history (2026-11-22, owner decisions; the live check below superseded its missing-secret list):** the GitHub environment is named `app-marketplace`
+  (was `pal-notarization`; `deploy.yml`, `marketplace-signing.sh` and the workflow tests renamed), created on
+  EhPanda-Team/EhPanda with the owner (chihchy) as required reviewer and no branch policy.
+  `ALTSTORE_PAL_MARKETPLACE_ID` = 6832942312 is a repository variable, not an environment one, because
+  `publish-pal.yml` runs in no environment and reads it too. On the owner's instruction the agent set
+  `DISTRIBUTION_CERTIFICATE` (Apple Distribution: JYITECH CO.,LTD, expires 2027-11-10),
+  `PROVISIONING_PROFILE_SHARE_EXTENSION` (App Store profile "EhPanda Shared Extension") and `APPLE_TEAM_ID`
+  from the owner's files. `PROVISIONING_PROFILE_APP` is held: the supplied `app.ehpanda.store` profile
+  ("EhPanda") is Ad Hoc (provisioned devices, no `beta-reports-active`) and cannot sign an App Store Connect
+  upload; an App Store profile is needed. Still missing: `PROVISIONING_PROFILE_APP`,
+  `DISTRIBUTION_CERTIFICATE_PASSWORD`, the three `APP_STORE_CONNECT_*` secrets and the
+  `APP_STORE_CONNECT_KEY_ROLE` environment variable.
+  **Live check (2026-11-25, as chihchy, owner's OK):** the record above was wrong in two places.
+  `PROVISIONING_PROFILE_SHARE_EXTENSION` is not in `app-marketplace`, and `DISTRIBUTION_CERTIFICATE_PASSWORD` is
+  (set 2026-11-22). The environment holds `APPLE_TEAM_ID`, `DISTRIBUTION_CERTIFICATE` and
+  `DISTRIBUTION_CERTIFICATE_PASSWORD`, and no variables. The repository holds the secrets `DEPLOY_KEY`,
+  `DISCORD_WEBHOOK`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID`, `TELEMETRYDECK_APP_ID`, `TELEMETRYDECK_SALT`,
+  `SENTRY_DSN` and `SENTRY_AUTH_TOKEN`, and the variables `ALTSTORE_PAL_MARKETPLACE_ID`, `SENTRY_ORGANIZATION`,
+  `SENTRY_PROJECT` and `SENTRY_URL` (crash reporting's setup is complete). Still missing, all from the collaborator:
+  `PROVISIONING_PROFILE_APP` and `PROVISIONING_PROFILE_SHARE_EXTENSION` (App Store profiles) and the three
+  `APP_STORE_CONNECT_*` secrets.
+  **`APP_STORE_CONNECT_KEY_ROLE` removed (2026-11-25, owner decision):** it only copied the key's role into the
+  call record for D-21's App Manager key test, which no longer runs since the job only uploads (2026-11-21). The
+  variable, its `deploy.yml` header line and the record's `keyRole` field are gone; the record keeps the key ID.
+- **20-07 complete (2026-11-25)** (`d20f6bfc7` wording guard, `3b152ad8e` draft, `bcc964ce4` live check;
+  `20-07-SUMMARY.md`, `20-07-WEBSITE.md`): live check at 2026-11-25T08:34Z, after the site went live with 3.0 (D-26):
+  the six `https://ehpanda.app/<language>/privacy/` pages and the support URL
+  https://github.com/EhPanda-Team/EhPanda return 200; `https://ehpanda.app/AltStorePAL.json` answers 302 to
+  `https://github.com/EhPanda-Team/EhPanda/raw/main/AltStorePAL.json`; no Apple-approval wording on the six pages
+  (and none in tracked files outside `.planning/`, guarded by `test_no_apple_approved.py`). DIST-18-02 stays Pending
+  (20-08 shares it); the privacy page rewrite for the three analytics levels stays with the 3.0 release (D-10). Next:
+  20-06 Task 3 and 20-08.
 - **20-08: first PAL source by hand (2026-11-21, owner decision).** Apple accepted 3.0.0 (163) for Notarization,
   submitted outside `deploy-pal.yml` (no run yet); the App Store Connect key is not available yet, so the first
   `AltStorePAL.json` was made by hand. ADP `453ead28-2d2b-49d1-a398-5a06ca29186b`, fetched with
@@ -131,8 +166,20 @@ source_head: a9b6e1185
   entitlements or privacy from them; the entitlements (`beta-reports-active`, `get-task-allow`) come from the
   signed build-163 archive (app and ShareExtension), the privacy key from `App/Info.plist`. The source was built
   with the publish filter and passes `check_source(pal=True)`. Owner decision: the source identifier is
-  `app.ehpanda.altstore.pal`. Open: the ADP assets on the 3.0.0 release, the owner's install test on iPhone, how
-  `publish` gets entitlements from now on (owner decision pending), and `20-08-SUBMISSION.md`.
+  `app.ehpanda.altstore.pal`. The four ADP files are `EhPanda-AltStorePAL-*` assets of the 3.0.0 release
+  (re-downloaded, hashes equal), and the owner's install on iPhone worked. On `main` through #476 (merge
+  `aa9d0fc41`, owner bypass of the code-owner review; #475 withdrawn), so https://ehpanda.app/AltStorePAL.json is
+  live. Record: `20-08-SUBMISSION.md`. **Entitlements rule (owner decision, 2026-11-21):** the source lists only
+  the project's entitlements files and leaves out what Apple's signing adds, so 3.0.0 lists `[]` on `develop` and
+  `main`; no install with `[]` tried yet. `pal_publish.py publish` follows the rule (2026-11-21): facts from
+  `manifest.json`, permissions from the files `deploy-pal.yml` passes (held to `project.pbxproj`), the variants
+  never read; its dry run on the real ADP rebuilds `main`'s source byte for byte. Open: the D-21 answer (no
+  `deploy-pal.yml` run yet), so DIST-18-03 stays Pending.
+- **`develop` re-signed (2026-11-21, owner decision).** `main` requires verified signatures, and two `develop`
+  commits were unsigned: the dependency update and the gsd-core docs commit. Those two, and every commit after the
+  first of them (22 in all), were signed again with their trees, authors, messages and dates kept. The dependency
+  update's committer is now the owner. The 261117-tyj records point at the new hashes. Branches built on the old
+  commits (`fix/snapshot-scenarios`, `update-dependencies`) need rebasing onto the new `develop`.
 
 ## Phase 19 complete, with deferred items — 2026-11-11
 
@@ -147,14 +194,231 @@ Phase 17 was: the executed work is verified and the rest is recorded as deferred
   T-19-26 and T-19-27 are accepted-deferred by the owner. Condition: carried with the deferred
   19-12/19-13 screenshot publishing; must be closed before any baseline publication. UF-3 stays open (low): delete
   `origin/ci/snapshot-gate` after run 42951290351 ends.
-- **Validation:** `19-VALIDATION.md` is `validated`, `nyquist_compliant: true` under the accepted rules (owner decisions
-  for the UITests first-run flakes and iPad retries, the deferred hosted rows and the
+- **Validation:** `19-VALIDATION.md` is `validated`, `nyquist_compliant: true` under the accepted rules (owner
+ decisions for the UITests first-run flakes and iPad retries, the deferred hosted rows and the
   required check). Seven rows stay deferred.
 - **Requirements:** VIS-18-01, VIS-19-01, CAP-17-02 and CAP-17-03 stay Pending in REQUIREMENTS.md: the hosted gate
   proof, the baseline and the post-merge live-check runs are still owed.
 - **Deferred Items** (below): the green gate run (before release day), 19-12, 19-13, 19-17's hosted regression, and the
   four accepted-deferred threats. The release workflows no longer require a green `aggregate` check: the gate is off
   for 3.0 (owner decision) and stays deferred work.
+- **Gate on one simulator per shard, 2026-11-15** (the owner's decision; `fix/snapshot-precheck`; 19-CONTEXT D-15,
+  amended): each shard captures on its one prepared simulator, without parallel-testing clones. Ten shards on two
+  clones (run 43670819839) had two cancelled jobs and three tests cut at their time allowance; the same ten on one
+  simulator each passed at the first attempt in 216 runner minutes instead of 379 (run 43681082788).
+  `snapshot-cost.json` and `snapshot-shards.json` are re-measured for one simulator: 72 shards of one process, about
+  24 estimated minutes on iPhone and 26 on iPad; the iPad shard IDs swapped halves. The green gate run and the
+  baseline stay deferred.
+- **Front Page search in two positions, 2026-11-15** (found and fixed on `fix/snapshot-precheck`, with the owner's
+  go-ahead for each): `front-page-search` was captured with its one result 35 points higher in 16 of 162 hosted
+  pictures, on one simulator as on two. `GalleryList` kept its error view on the page at opacity 0. That view is a
+  `ContentUnavailableView`, which becomes a scroll view when it gets less height than it needs, so wherever the
+  keyboard left that little room (iPhone landscape, the largest text sizes) a second, invisible scroll view lay
+  over the list, and a list whose search field became active while it was there missed the 35 points of top spacing
+  the system gives it. The keyboard and the search bar race, so the result varied from launch to launch; the
+  earlier settle-first step (`baced3543`) was not the cure. The error view is now on the page only while the list
+  has failed, with the same fade (`GalleryListErrorViewTests`). Checked locally on iOS 27.0: the forced
+  keyboard-first order gives the usual position, and 288 pictures of the seven gallery-list classes are the same
+  before and after. Not yet shown on the hosted gate. The same opacity-hidden `ErrorView` is still in
+  `EhSettingView`, `HomeNavigationView`, `DetailView`, `TorrentsView` and `ArchivesView`; none has a search field
+  over a list, and they were not changed.
+- **Warnings and the lint gate, 2026-11-15** (on `fix/snapshot-precheck`, at the owner's word): a clean build of
+  every target and a direct SwiftLint run found 36 findings, none an error: 28 from the compiler and 8 lint
+  violations, 31 of them already on `develop`. All are fixed: a clean build of every plan and SwiftLint over every
+  module now report nothing. In the UI tests the set-up overrides no longer write main-actor state (XCTest
+  declares them outside the main actor), and the slider preview's watcher is a main-actor task in place of a
+  second thread: XCTest turns the main run loop during a hold, and the thumb's case fails if it stops doing so.
+  `DeepLinkSchemeUITests` turns the device at the start of each case. An asynchronous set-up would take the
+  class's isolation, but with it overridden a failing case ends the runner process and its retries never run
+  (the same two cases, four iterations each: eight ran under the synchronous set-up, three under the other).
+  Three of the warnings were the `UIWindow(frame:)` deprecation. A package test target runs without the app, so
+  it has no window scene to give `UIWindow(windowScene:)`. The nine tests that lay a view out in a window moved
+  to `HostedViewTests`, an app-hosted target in the `FeatureTests` plan, and the `no_sceneless_window` lint rule
+  bans the two scene-less initializers. `GalleryListErrorViewTests` moved with them and was proved again there:
+  on the old overlay it fails for the idle and the loading list, on the fix it passes.
+  `lint.yml` runs whenever `test.yml` does and fails on a compiler warning or error and on a SwiftLint violation
+  of any severity, in any target (`Scripts/lint/lint_check.py`). A warning located inside a third-party package
+  is listed and allowed (owner, 2026-11-15); one that this repository's code triggers fails, whichever library
+  defined it, and so does one that names no file. It runs SwiftLint itself as well as building,
+  because `xcodebuild` sometimes stops recording the plug-in's output early and a warning is lost from the log (a
+  clean build here lost one of the eight). It starts the build without the SDK variables `xcrun` adds for the
+  system's `python3`, which otherwise cost every test product of the package a linker warning. Run here as the
+  workflow runs it, and on a hosted runner: its first run (43710298132) passed in 13 minutes. The `Test` run of
+  the same push (43710298062) failed on one case, `RevealStepTests.testTheStepFailsWithoutADialog`, the timing
+  case that already failed there; the hosted window tests passed. Two of that run's bundles, `AppFeatureTests`
+  and `AppToolsTests`, never launched on the runner, so 211 tests did not run in it; the log's list of failing
+  tests does not show that, the result bundle does. The next run (43723509533) ran every bundle: 1963 passed,
+  the same case failed.
+- **UI tests that failed on a fresh simulator, 2026-11-15** (on `fix/snapshot-precheck`, at the owner's word): six
+  cases failed on a fresh iOS 27.0 iPhone Air simulator, with the test code as it was before that day's changes
+  too. The UI tests are in no hosted workflow, so nothing had reported them. Three behaviour changes of
+  2026-11-12 had left their tests behind; none is a defect in the app. Fixed in `fe4d47922`, `efa47e76d` and
+  `185143630`.
+  Three cases of `ReportFormUITests` ("Details never became hittable"): since `f5a959a22` a picked reason no
+  longer opens the keyboard, and the helper typed the email first and then tapped Details, which lies under the
+  email's keyboard on a phone. The helper now picks the reason, fills in Details and types the email last.
+  `CommentModerationUITests.testTheUsersOwnCommentOffersNoModeration`: since `efff923fe` every comment's menu
+  leads with the two votes, so the user's own comment has its `…` button. The case now opens the menu and checks
+  that it offers neither Report nor Block.
+  The two page-link cases of `DeepLinkSchemeUITests`, and with them every case that reads the page through
+  `ReaderPageProbe`: the probe reads the number of a page's failure placeholder, and since `4517168a7` the stub
+  served the reader's pages, so a page loaded and showed no placeholder. A first launch could still pass, when it
+  read before the image arrived. The stub now answers the multi-page viewer only in a launch that sets
+  `EHPANDA_UITEST_READER_PAGES=1`, which no test sets today; the numbered page image is still always served, for
+  the detail previews. This changes a default the owner's commit set, on an agent's judgment: it restores what
+  eight test classes are written against and keeps the capability behind the key.
+  Run on that simulator: the three classes, 25 passed on the first attempt and the one iPad-only case skipped;
+  the page-link cases 8 of 8 iterations in one runner (1 of 8 before); `ReaderPageSyncUITests`,
+  `ReaderRebuildUITests`, `ReadingOrientationUITests`, `LibraryPresentationUITests` and
+  `ReaderSliderPreviewUITests` 20 passed. The iPad and Duo cases that read the probe were not run.
+  Open: `DeepLinkSchemeUITests.testMalformedLinkColdLaunchShowsErrorToast` failed once in 32 runs ("The
+  malformed-link toast was not tappable"). The recording of that run shows the toast at rest on screen from
+  three seconds before the read until after it, and a probe that sampled the same read found it true in all 27
+  further iterations of the case (alone, with every core busy, and beside the three classes that ran with it),
+  943 reads. So one read was wrong and the toast was not; why is not known, and the case is unchanged.
+  `ReaderRebuildUITests.testChangingDirectionDuringAutoPlayKeepsTheIndicatorOnThePageShown` needed its second
+  attempt once: with five clones running, its wait read the pager in the middle of a turn. Not looked into.
+  Run on 2026-11-16 on a temporary iOS 27.0 iPad Pro 11-inch simulator: the iPad cases of
+  `ReadingOrientationUITests` and `LandscapePaneUITests`, 6 passed on the first attempt (the Duo-only and the
+  phone-only case skipped). The Duo classes are still not run.
+- **Timing cases that failed on hosted runners, 2026-11-16** (on `fix/snapshot-precheck`, at the owner's word):
+  three cases of the snapshot support's own tests failed in hosted `Test` runs and passed here. Fixed in
+  `8810a5e5e`, `e052da703` and `3e65ebc15`.
+  `RevealStepTests.testTheStepFailsWithoutADialog` (runs 43689174320, 43710298062 and 43723509533:
+  `waited=9.8s turned=10.1s`, `waited=9.8s turned=10.0s`, `waited=9.2s turned=10.1s` behind a 5.2 s stop) showed
+  a defect in the support. `StepBudget` counts a step's allowance in time the main run loop turned, and the watch
+  adds a stretch to its count when the stretch ends, so the stretch under way when a step began was counted
+  against the step: up to one second of its allowance was spent before it started. The budget now takes the part
+  of that stretch before the step off again, and the run loop never turns for longer than the step has waited.
+  `testAStopBeforeAStepBeganIsNotCounted` stops the main thread before a step: on the old count it fails 3 of 3
+  (0.90 s turned in 0.30 s). The dialog step's case asks for the whole allowance of turning and a wall clock not
+  behind it; its old pattern had upper bounds that a stop exceeds by design.
+  `StepBudgetTests.testAStretchWithoutATurnCountsForOneSecond` (run 43681051816: 2.37 s counted where the case
+  allowed 1.8 s) compared the count with a fixed span that gave two 200 ms sleeps 0.8 s between them. It now
+  compares what the run loop turned with the wall clock of the same step, which holds on a host of any speed.
+  `BrowsingStepTests.testAStoppedCaretReadsTheSameOverTwoBlinks` (runs 43681051816 and 43689174320, and once
+  here) did not fail on the caret. The reads in each failure message, decoded, differ in 303 pixels at the
+  search field's clear button and nowhere else: the first read lacks the button, a later one has it. Each failing
+  run took 95 s or more where the case takes 4 to 20. The fixture's field has no clear button now, and a failed
+  read names the region that differs in place of printing both pictures.
+  Run here on a temporary iOS 27.0 iPhone Air simulator: the three classes five times, 90 of 90; the whole
+  `VisualSnapshotTests` target, 126 passed and 141 skipped; the lint gate over every target, nothing found.
+  Pushed on 2026-11-16 at the owner's word. Hosted `Test` 43788465772 passed: 2115 tests in every bundle, 1965
+  passed, none failed, 141 skipped, 9 expected failures. Hosted `Lint` 43788465791 passed. The caret case took
+  16 s in that run, so the long stop behind its earlier failures did not occur there.
+  Open: why a long stop makes the clear button late is not known. Sixteen to twenty busy loops did not reproduce
+  it, nor did pausing the simulator's render server or its keyboard process for 30 s. The matrix's capture reads
+  a window until two reads agree over 500 ms, so a button drawn later would fail the comparison with the
+  reference, not pass unseen; whether a matrix result has failed that way was not looked for.
+  `StepBudgetTests.testTheDialogStepLooksForItsWholeAllowanceAfterTheMainThreadStops` still asks for a stall of
+  11 or 12 s and more than 50 looks; it has not failed on a hosted runner and is unchanged.
+- **Tests that ran in no workflow, 2026-11-16** (on `fix/snapshot-precheck`, at the owner's word): the tests no
+  workflow ran were sorted by what a run of them needs, and those a hosted runner can run were given one. No test
+  moved between targets. Commits `85798e6e4`, `9cd22779e`, `9e424c2e9`, `f2a25f0a6` and `d8d523ebe`, local.
+  `Lint` runs the tests of every directory under `Scripts` and `actions-tool` that holds a `test_*.py`, found and
+  not listed, then the cookie-logging audit after the audit's own fixtures. Before, 250 tests of `Scripts/visual`
+  and the 27 of `Scripts/live-check` ran in no workflow, the release tooling's ran on pull requests to `main`
+  only, and the audit ran nowhere. Here: 776 tests in 198 s with the system's Python (`Scripts/lint` 24,
+  `Scripts/live-check` 27, `Scripts/ui-tests` 20, `Scripts/visual` 435, `actions-tool/tests` 270), and again
+  with no git identity configured.
+  `FeatureTests` holds the `LiveCheckTests` target and skips its three classes that wait for the live-check
+  opt-in: `DailyLiveCheckTests` and `RunnerProbeTests` read the site, and the four tests of `ProbeReportTests` are
+  held to the opt-in on purpose and stay with the probe. Here: 11 passed, none skipped.
+  `UITests-iPad.xctestplan` selects the nine cases only an iPad runs and sets `EHPANDA_IPAD_UI_TESTS` itself.
+  `ui-tests.yml` runs `UITests` on the iPhone and `UITests-iPad` on the iPad every night, by hand and on a push to
+  `ci/ui-tests`. It blocks nothing. `Scripts/ui-tests/report.py` writes each job's summary: what failed, what
+  passed only on a retry, and every skip. A skip must be accounted for by name, by the iPad plan or by
+  `Scripts/ui-tests/local-only.json` (the Duo's cases, with reasons), and a name that matches no test fails the
+  job, so a test cannot stop running by a gate or a rename unnoticed. Parallel testing stays as the plans set it:
+  a serial run needs the owner's approval, and none was asked for.
+  Run here with the workflow's own steps, on the screenshot check's pinned devices made by its helper (iOS 27.0),
+  built with this Mac's Xcode. The iPad lane twice: 9 passed, none skipped. The iPhone lane three times, 151
+  tests each, 21 skipped and every skip accounted for (12 local only, 9 by the iPad plan):
+  run 1, 129 passed and 1 failed, 2 passed only on a retry; run 2, 129 passed and 1 failed, 1 passed only on a
+  retry; run 3, 130 passed, no retry. Each took 28 to 37 minutes on five clones. The lint gate over every
+  target, the new plan among them: nothing found.
+  Run 1's failure was an order dependence, fixed in `f2a25f0a6`:
+  `ReaderSliderPreviewUITests.testHoldingTheThumbShowsThePreview` failed three attempts of three on the clone
+  where a `ReadingOrientationUITests` case had ended right to left. The direction persists between launches, and
+  on a mirrored slider XCTest's adjustment leaves the thumb where it is. A probe that left the reader right to
+  left read the thumb at 0.006 before and after the adjustment and saw no preview; with the direction stated
+  first, 0.55 and the preview. The cases now state their direction and assert that the thumb reached the middle.
+  Run 2's failure is the toast case recorded above (one failure in 32 runs then), not fixed:
+  `DeepLinkSchemeUITests.testMalformedLinkColdLaunchShowsErrorToast` failed three attempts of three ("The
+  malformed-link toast was not tappable"), and the warm case once before it passed. Four failed reads in a row
+  on one clone inside 80 s, each taking 0.9 to 2.1 s where the passing read took 0.26 s; the recordings show the
+  toast at rest and on top in all four. So it is not one wrong read in 32 as counted before: on some clone and
+  for a while every read fails. What sets that off is not known, and the case is unchanged. Runs 1 and 3 passed
+  it at once.
+  Passed only on a retry in run 1 and not looked into:
+  `DetailNavigationTitleUITests.testTitleFollowsHeaderVisibilityAtAX3` ("The header actions are still visible.")
+  and `GalleryCardUITests.testFrontPageGridKeepsRatings` (hittability of Show All could not be determined).
+  Not verified: no hosted run of `ui-tests.yml`, nor of `Lint` and `Test` with these changes. A schedule and a
+  dispatch read the default branch's copy of a workflow, so the nightly starts once this is merged there; a push
+  to `ci/ui-tests` runs it before that. How long the iPhone's job takes on a hosted runner is not known, nor
+  whether its clones overload the runner the way two overloaded the screenshot check's.
+  Left as they were: the Duo classes have no plan (a posed simulator and a serial run); `VisualSnapshotTests` is
+  still one target for the matrix, the support's own tests and the probes; the capture tooling's and the other
+  local-only suites stay local.
+- **The dependency update's pull request body, 2026-11-16** (on `fix/snapshot-precheck`, at the owner's word,
+  after the body another project of the owner's writes): the weekly update opened its pull request with the
+  action's default body (#474), so what it updates had to be read from the lockfile's diff.
+  `actions-tool/dependency_changes.py` writes the body from the base branch's `Package.resolved` and the one just
+  resolved: the Xcode that resolved it, the pins that changed, the packages added and removed, and each changed
+  package's releases page with the version to read on from. `dependencies.yml` writes it outside the checkout,
+  since the action commits every file it finds there, and hands it over by path (`79c0ddb68`). The action
+  rewrites an open pull request's body on every run, so the body describes the whole change from `develop`.
+  Here: the tool's 16 tests and the workflow's 4 (which fail on the old workflow), the whole of
+  `actions-tool/tests` (290) with no git identity, the screenshot check's workflow tests, the workflow linter,
+  and the new step's own lines replayed on #474's two lockfiles: four pins changed, nothing written into the
+  checkout.
+  Not verified: no hosted run. A schedule runs the default branch's copy of the workflow on `develop`'s tree, so
+  the body appears once the workflow is on `main` and the tool on `develop`. Until then #474 keeps its body
+  unless it is written there by hand.
+  `e701562ff` replaces a line of `ui-tests.yml` that the workflow linter warned about (SC2140) with a lookup
+  that says when the plan's test run file is missing. The hosted trial of the pushed copy was under way then.
+- **No test relies on a retry, 2026-11-16 to 17** (on `fix/snapshot-precheck`, at the owner's word "no tests
+  should rely on retries, remove the retry and make them stable"): the UI test plans ran a failing test up to
+  three times and the screenshot check's policy job twice. Every retry is gone and each test that needed one was
+  fixed at its cause, with no longer timeout, skipped case or looser comparison. Commits `8f3be3e0f`, `06fe12287`,
+  `f252b0350`, `e48f4c85f`, `fdcffd7ef`, `44bacb210` and `62532dcb5`, local.
+  The causes. Auto-play (`ReaderRebuildUITests`, `ReaderPageSyncUITests`): at a one-second interval a reading
+  under load met the pager mid-turn, so the cases now wait on the indicator while auto-play runs and compare it
+  with the screen once the reader rests. The waits for a control (`waitUntilHittable`): `isHittable` on an element
+  that is still moving can end a test ("Failed to determine hittability") instead of answering false, so it is
+  asked only of an element whose frame held still for 0.2 s. Detail's title at AX3: the title appears once the
+  header has left the scroll view's bounds, while the header's last row is still drawn under the status bar, so
+  the case compares frames with the bounds. The Show All tap on Home and the toast: the app's own fade.
+  The app's fade. While a UI test drove the app, a SwiftUI view that holds a UIKit view (a `ScrollView`, a
+  `List`) and fades in through its opacity under an animation kept the UIKit `alpha` at 0 until the animation
+  ended, while it already looked opaque, and UIKit's hit test passed over it. On Home the galleries took no touch
+  for 1.1 to 2.2 s after they looked opaque; a probe lost 7 of 8 first taps. `revealed(_:)` (AppComponents)
+  keeps such content opaque and fades a cover in the background style off it, at Home, Detail, App Activity
+  Logs and the Archives sheet: none of 8 taps lost, and in light and dark the cover is the colour each screen
+  stands on, a sheet's raised background included. `HostedViewTests/RevealedContentTouchTests` checks that
+  revealed content is hit at once; its host updates the alpha frame by frame, so it cannot show the value held
+  at 0.
+  `Scripts/ui-tests/report.py` now counts a test that failed in any run as failed, and a repository test fails
+  if a plan repeats a test; `NoTestRetryTests` does the same for every workflow and script.
+  Here, without retries: the whole UITests plan three times, 130 passed and none failed each time with every
+  one of 21 skips accounted for (once with a touch detector built in, which found no touch over an untouchable
+  view; twice on the clean tree); UITests-iPad once, 9 passed; the hosted view tests five times; the script tests
+  (799) and the lint of every touched module.
+  Pushed at the owner's word (`9b577873e..e556be325`). Hosted on `e556be325`: `Lint` 43939934522 and `Test`
+  43939934306 passed; `Test` ran 2128 tests in 25 bundles with none lost, the two hosted view tests above among
+  them, 2 more than its run before.
+  Not verified: no hosted run of the UI plans or of the policy job without retries. The policy job (`62532dcb5`)
+  has run nowhere without its retry, which three of its four passing hosted jobs had needed; the wait for a
+  resting control covers one of those failures, and the job can fail until a hosted run shows the others hold.
+  The nightly's hosted trial (run 43829748359) did not finish as designed: the iPad job took 64 minutes with
+  failures on two clones, and the iPhone job was cut after 77 minutes.
+  The same fade in floating views, 2026-11-17: under the UI test runner the toast was untouchable for 0.1 to
+  0.7 s after it showed and the reader's control panel for 0.7 to 1.0 s. Launched without a runner and tapped
+  by coordinate, the panel had no untouchable time and took its Close 0.12 s after it showed; the toast had
+  about 0.1 s in three of four showings and took a tap 0.12 s after its link. That is too short for a user to
+  meet, so the app keeps its motion (owner, 2026-11-17); the toast's case waits until the toast takes touches.
+  Open, for the owner: 74 direct `isHittable` reads in 18 UI test files, the Duo's among them; the screenshot
+  check's in-test recapture (`HostedWindowCapture`), which is a retry of its own kind.
 
 Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and carries on below.
 
@@ -178,7 +442,7 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
   `EHPANDA_VISUAL_COORDINATE` (fails at the base too). VIS-18-01 and CAP-17-01 stay Pending (later plans share them).
 - **19-03 complete** (`0ff380922`, `61e4fd692`, `8dbf5d0c2`; `19-03-SUMMARY.md`, `19-03-PROBE.md`): the guard-free
   `LiveCheckTests` target (skips unless `EHPANDA_LIVE_CHECK=1`; `test_network_guard.py` checks both directions),
-  `runner-probe.yml` and the probe. The owner allowed the push; hosted run 42433098473 on `xcode-27-arm64`
+  `runner-probe.yml` and the probe. Owner decision allowed the push; hosted run 42433098473 on `xcode-27-arm64`
   `20261104.0337.1`: front page, Popular and one gallery 200, no `cf-mitigated`, parsed. Verdict: reachable, so OQ-3
   is not needed and 19-15 can choose the hosted runner. `ci/runner-probe` deleted. The list pages use the app's URL
   builders and parser over a plain GET (their request types POST the gdata title query). VIS-19-01 stays Pending.
@@ -232,7 +496,7 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
   `ci/live-check`; contents read, issues write, actions read), the `launchd` template (not installed). Local dry
   run: nine guest pages ok, the fake `gh` got only `issue list`. Nothing pushed; `ci/live-check` is 19-16's, with
   the owner's go-ahead. VIS-19-01 stays Pending.
-- **19-16 complete** (`894f31c55`, `af8d4a124`; `19-16-SUMMARY.md`, `19-16-DEPLOY.md`): the owner allowed one
+- **19-16 complete** (`894f31c55`, `af8d4a124`; `19-16-SUMMARY.md`, `19-16-DEPLOY.md`): owner decision allowed one
   push of `ci/live-check` (empty signed `[skip test]` commit `3d58637e6` built in a worktree; `test.yml` skipped).
   Hosted run 42443815779 (`xcode-27-arm64` `20261104.0337.1`, 12 min 34 s) succeeded: nine guest pages 200 `ok`,
   Watched, Favorites and ExHentai `skipped`. The reporter found no previous run and took no action, so no issue or
@@ -255,8 +519,10 @@ Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and 
       the log, and a recovered `server died` counted as infra.
   - `ci/snapshot-measure` deleted.
   - **Owner decision open:** fix these and measure once more, or accept 2 workers on the model.
+  - **Closed 2026-11-15:** neither. After the ten-shard proof (run 43681082788) the owner chose one simulator per
+    shard (19-CONTEXT D-15, amended; "Phase 19 complete" above).
   - VIS-18-01 stays Pending.
-- **19-10 closed; its green hosted run is deferred** (owner decision; `19-10-SUMMARY.md`,
+- **19-10 closed; its green hosted run is deferred** (owner decision, product lead decision; `19-10-SUMMARY.md`,
   `19-10-PROOF.md`):
   - Tasks 1 to 3 done (`7897426a9` to `55a08ed33`; the Login gap closed by `2b45c6626`, `48751d22d`): the closed
     inventory, `run-shard.sh`, `snapshot_fetch.py`, `hosted-simulator.sh`, `snapshot-gate.yml` (27 shards, triage,
@@ -321,14 +587,14 @@ mockups (01–04, 16–18 and 20 re-rendered; 25–31, 33 and 34 added; 32 withd
 - **Decisions:** comment reasons are child and other illegal content only (owner decision); the pinned bar has no
   background (owner decision); the copywriter's copy is approved (owner decision) and its six
   gallery-only strings do not ship; there are no gallery reports, now or later, unless distribution is blocked
-  without them (owner decision 1975); the live test runs on the real site with Proxyman blocking the report (owner decision),
-  run by an agent (owner decision).
+  without them (owner decision); the live test runs on the real site with Proxyman blocking the report (owner
+ decision), run by an agent (owner decision).
 - **Plans:** Wave 1: 18.1-01 (parser, report URL, requests), 18.1-02 (23 strings, copy check). Wave 2: 18.1-03
   (reducer, routing). Wave 3: 18.1-04 (view, stubs, a UI test per C-13 state). Wave 4: 18.1-05 (gate, then the
   agent-run live check, the phase's only checkpoint).
 - **Done (2026-11-07):** all five plans. 18.1-05's gate is green on both devices and in Release, and its live check
-  passed: under an owner decision and the tool change (mitmproxy, the developer's technical call), one tap on Send made exactly
-  one POST to gallery 4308676's `?report=other` URL, built as the site's form and answered locally; nothing was
+  passed: under an owner decision and the tool change (mitmproxy, the developer's technical call), one tap on Send made
+  exactly one POST to gallery 4308676's `?report=other` URL, built as the site's form and answered locally; nothing was
   forwarded and no report was filed. OQ-2 (signed-in email prefill) is unverified.
 - **Open, non-blocking:** what the site returns after a real report (Research OQ-1, default DD-03); frame 26 showed a
   leftover "Spam:" in Details (resolved: the refreshed frames, committed with 18.1-04, use the illegal-content
@@ -367,7 +633,7 @@ Owner decisions of 2026-11-05:
   (`/gsd-ui-phase 18` or his spec).
 
 Phase 18's discuss step is done: `18-CONTEXT.md` and `18-DISCUSSION-LOG.md`, with the prep kept as
-`18-DISCUSSION-PREP.md` (L10 updated per the owner's decision). `19-CONTEXT.md` and `20-CONTEXT.md` hold the owner decisions for
+`18-DISCUSSION-PREP.md` (L10 updated). `19-CONTEXT.md` and `20-CONTEXT.md` hold the owner decisions for
 those phases; their discussions have not run yet. Planning documents only; no app code.
 
 Next: `/gsd-plan-phase 18`. UI tasks depend on the UI-SPEC.
@@ -425,7 +691,7 @@ repository keep only the latest copies. Fixture repository commit `8ee4fc2`:
 2026-11-04 approval. The reader root-cause analysis is committed as 17-READER-ROOT-CAUSE.md;
 Phase 18 Step 4b points to it.
 
-## Phase 17 records corrected per owner decisions - 2026-11-05
+## Phase 17 records corrected per owner decisions — 2026-11-05
 
 The verifier's 17-VERIFICATION.md (`3ade7ed8b`) is `human_needed`. The owner decided five of its human
 items (2, 3, 4, 6 and 7) on 2026-11-05; the records now say so (docs only).
@@ -435,7 +701,7 @@ items (2, 3, 4, 6 and 7) on 2026-11-05; the records now say so (docs only).
 - **Stale `requirements-completed`.** 17-01, 17-02 and 17-24 no longer claim CAP-17-02, CAP-17-03 or
   CAP-17-06; each summary has a correction note.
 - **CAP-17-04** means the current website image set: the 2026-11-04 recapture (118 files serving the
-  192 coordinates, the owner's decision; website repository `d4393bd`). See 17-FINAL-VALIDATION.md section 3.
+  192 coordinates, owner decision; website repository `d4393bd`). See 17-FINAL-VALIDATION.md section 3.
 - **Accepted:** the CAP-17-07 unclassified-edge classification and the synthetic-comment exception
   (comment 9000000001 by CedarComet91 on gallery 2758456, and the edited image B).
 
@@ -449,13 +715,12 @@ Next: the verifier updates 17-VERIFICATION.md, then UAT, secure-phase and valida
 ## Phase 17 code review fixed; gate repeated at `a9b6e1185` — 2026-11-04
 
 The phase code review found 0 critical, 2 warnings, 3 info. WR-01 (the reader's page-turn gate
-survived a pager rebuild) and IN-01 are fixed (`a8e9e9c3d`, `fa1b986c9`); WR-02 is not a gap (owner,
-decision); IN-02 and IN-03 are deferred to Phase 18. Every 17-23 check except the Debug negative-control
+survived a pager rebuild) and IN-01 are fixed (`a8e9e9c3d`, `fa1b986c9`); WR-02 is not a gap (owner); IN-02 and IN-03 are deferred to Phase 18. Every 17-23 check except the Debug negative-control
 scan passed again at `a9b6e1185`, with ReaderPageSyncUITests ×5 on phone (40 of 40 passed, 0 retries)
 and iPad (40 of 40 passed, 0 retries). Known limit: both devices ran ×5 at `a9b6e1185`, not just the
 iPad (owner-accepted).
 
-**Carried to Phase 18 (owner and product lead decisions).** Rework how the reader tracks its
+**Carried to Phase 18 (owner decision, product lead decision).** Rework how the reader tracks its
 current page: one source of truth for the page shown and the number displayed, as one task, not more
 patches.
 
@@ -534,7 +799,7 @@ A second simulator pass at HEAD's source recorded what the first pass couldn't, 
 then had no `api.php` route. Detail is a 580×660 pt sheet at iPad full width. It pushes, with Back
 and the tab bar, in a 375 pt iPad window and in iPhone landscape. Settings is a sheet only at full
 width. All of this matches D02. Every hit of the idiom grep has a census row. On 2026-11-03 the
-owner chose to keep all five places (the owner's answer): the reader lower Close, the
+owner chose to keep all five places: the reader lower Close, the
 Library sidebar, the Home title, the device name in error details and the Duo/iPad capability. No
 change plan follows, and no app source changed.
 [Audit](phases/17-localized-screenshot-capture-harness/17-LAYOUT-AUDIT.md),
@@ -590,7 +855,7 @@ source change. [Audit](phases/17-localized-screenshot-capture-harness/17-LAYOUT-
 
 ## Phase 17 reduced, Phase 18 added — 2026-11-03
 
-The owner closes Phase 17 small. CAP-17-04 is amended to the 192 owner-approved website images
+Owner decision closes Phase 17 small. CAP-17-04 is amended to the 192 owner-approved website images
 of 2026-11-02 and CAP-17-07 to the size-class migration that already landed through quick task
 `261015-duo-session-record`, before snapshot coverage existed. Plans 17-07 to 17-13, 17-15 and
 17-20 to 17-22 carry `status: superseded` with a pointer to Phase 18; 17-14 keeps only its T2
@@ -928,14 +1193,14 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 See: .planning/PROJECT.md (updated 2026-11-05)
 
 **Core value:** The load-bearing paths — fetch, parse, read, download galleries — keep working; every task is a foundation change held to behavior/appearance parity.
-**Current focus:** Phase 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks (Phases 17, 18, 18.1 and 19 complete; Phase 19 with deferred items)
+**Current focus:** Phase 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
 
 ## Current Position
 
-Phase: 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
-Plan: Not started (no plans yet)
-Status: Ready to discuss and plan; Phase 19 complete with deferred items
-Last activity: 2026-11-11 — Phase 19 closed (15/17 plans; deferred items recorded)
+Phase: 20 (3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks) — READY TO EXECUTE
+Plan: 20-07 (wave 1); 20-06 and 20-08 open
+Status: Ready to execute
+Last activity: 2026-11-30 - Completed quick task 261130-epk: Publish AltStore PAL finds and processes the ADP from the version
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -1335,6 +1600,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 20 P01 | 17 min | 3 tasks | 9 files |
 | Phase 20 P02 | 6 min | 3 tasks | 5 files |
 | Phase 20 P03 | 8 min | 2 tasks | 12 files |
+| Phase 20 P15 | 14 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1904,15 +2170,15 @@ Recent decisions affecting current work:
 - [Phase 18]: 18-03: AnalyticsClient.start is now apply(level). No level does nothing; Minimal sends only the own InstallSignalSender's App.installed request (seven fields, payload App.installSource only, settled once per install) and never initialises the SDK, terminating it if running; Basic and Full initialise it once. send reads the stored level live; minimumLevel puts the 10 screen, feature and error signals at Basic and the 3 reading and download signals at Full; the five App.* parameters ride at Full only. TelemetryDeck is imported only by TelemetrySDK.swift and MarketplaceKit only by InstallSourceClient.swift. AppReducer applies the stored level in the deferred launch and the chosen level on levelChosen once that has run. CONSENT-18-01 stays Pending: 18-09 and 18-10 share it. Phase 20 carries OI-4 (newInstallDetected vs App.installed) and ANALYTICS-02 (reuse InstallSourceClient, verify on the marketplace build and a device, add the source to Basic/Full). — Minimal's description promises only an install signal, so the SDK's device payload must never leave under it (D-06b, D-06c, D-06f).
 - [Phase 18]: 18-05: one CommentModerationFeature child, scoped as `moderation` into CommentsReducer and DetailReducer, owns the posting warning, Report, Block, Unblock and Show/Hide. postTapped checks CommentFilter before anything is sent; the reducer (not the view) closes the editor after .postComment, and Edit keeps the text and refocuses (P-8). Report asks with the site and author, then presents Destination.reportPage(?report=select); a gallery with no report target gets no alert (owner to confirm). Block adds the author once and re-collapses their revealed comments; Unblock is immediate; revealedCommentIDs is per screen and never stored. Own comments (editable or the signed-in name) get neither action; no moderation action sends a signal. Alerts use AppAlertState (one mechanism per screen). UGC-18-01 stays Pending: 18-10, 18-11 and Phase 20 share it. — The views (18-11) only send these actions and read this state.
 - [Phase 18]: 18-08: five DEBUG-only launch keys, read only for stubbed launches: EHPANDA_UITEST_FIRST_LAUNCH=analytics (age answered, level cleared), EHPANDA_UITEST_BLOCKED_AUTHORS (JSON array; absent or malformed is empty) and EHPANDA_UITEST_DISPLAY_NAME (absent is none), both reset at every stubbed launch that is not the visual host, EHPANDA_UITEST_REQUEST_LOG (one `METHOD host path` line per stubbed request) and EHPANDA_UITEST_DROP_INITIAL_IDLE (sets ReaderUITestOptions, the default of 18-07's seam; ReadingFeature reads no key). LocalizedLaunch uses launch arguments only. ReaderRebuildUITests guards G1 (reload then turn, with and without the first idle report; direction change after auto-play, restarted because a sheet stops it) and G2 (LTR/RTL/LTR). — Later UI plans (18-09 to 18-11) isolate storage through these keys, never test order; 18-12 re-checks the keys stay out of Release.
-- [Phase 18]: 18-09: RootView renders FirstLaunchGateView (age wall, then analytics choice) instead of TabBarView until both answers exist, so nothing of the app renders and no request is made before the age wall's Continue; links opened at the gate are queued (DD-07). Continue is pinned in a .safeAreaBar at every text size (D-17b, owner decision, designer decision); at AX sizes the age-wall footnote is the last scroll item. The titles carry a widow guard (lead decision): the last two words are joined with U+00A0 when the pair fits the measured width in bold .title1, otherwise left as is; catalog strings unchanged. 48-row title table: 46 pass, 2 phone-AX5 rows (en analytics "shares", de age wall "Erwachsene") accepted by the owner. AGE-18-01 and CONSENT-18-01 stay Pending: 18-10 and 18-12 share them. — Later UI plans reuse FirstLaunchPage/FirstLaunchTitle patterns; 18-12 reruns both first-launch UI suites and carries the two accepted rows.
-- [Phase 18]: 18-10: General → Analytics is a menu Picker over Minimal, Basic and Full (no Recommended label) with the selected level's approved description as its footer and a Privacy Policy row; shareAnalyticsDataFooter is gone. A pick sends analyticsLevelPicked, and GeneralSettingReducer stores the level and calls analyticsClient.apply once (picking the current level does nothing), so lowering to Minimal stops the SDK at once (DD-09a). Account has a Blocked Users row (count, signed in or out) pushing SettingPath.blockedUsers; the list is in localizedStandardCompare order, unblocks by full swipe or context menu with no confirmation, and switches in place to the C-12 empty state. TitleWidowGuard moved to AppComponents (with ResolvedAppLanguage) and guards the empty-state title in bold .title3. 24-row title table: 22 pass, 2 phone-AX5 rows (en "anyone.", de "blockiert.") accepted by the lead under the same principle as the owner's decision. CONSENT-18-01 and UGC-18-01 stay Pending: 18-11, 18-12 and Phase 20 share them. — 18-11 can reuse TitleWidowGuard from AppComponents; 18-12 reruns SettingsModerationUITests and BlockedUsersTitleLayoutUITests and carries the two accepted rows.
+- [Phase 18]: 18-09: RootView renders FirstLaunchGateView (age wall, then analytics choice) instead of TabBarView until both answers exist, so nothing of the app renders and no request is made before the age wall's Continue; links opened at the gate are queued (DD-07). Continue is pinned in a .safeAreaBar at every text size (D-17b, owner decision, designer); at AX sizes the age-wall footnote is the last scroll item. The titles carry a widow guard (lead decision): the last two words are joined with U+00A0 when the pair fits the measured width in bold .title1, otherwise left as is; catalog strings unchanged. 48-row title table: 46 pass, 2 phone-AX5 rows (en analytics "shares", de age wall "Erwachsene") accepted by the owner. AGE-18-01 and CONSENT-18-01 stay Pending: 18-10 and 18-12 share them. — Later UI plans reuse FirstLaunchPage/FirstLaunchTitle patterns; 18-12 reruns both first-launch UI suites and carries the two accepted rows.
+- [Phase 18]: 18-10: General → Analytics is a menu Picker over Minimal, Basic and Full (no Recommended label) with the selected level's approved description as its footer and a Privacy Policy row; shareAnalyticsDataFooter is gone. A pick sends analyticsLevelPicked, and GeneralSettingReducer stores the level and calls analyticsClient.apply once (picking the current level does nothing), so lowering to Minimal stops the SDK at once (DD-09a). Account has a Blocked Users row (count, signed in or out) pushing SettingPath.blockedUsers; the list is in localizedStandardCompare order, unblocks by full swipe or context menu with no confirmation, and switches in place to the C-12 empty state. TitleWidowGuard moved to AppComponents (with ResolvedAppLanguage) and guards the empty-state title in bold .title3. 24-row title table: 22 pass, 2 phone-AX5 rows (en "anyone.", de "blockiert.") accepted by the lead under the same principle as an owner decision. CONSENT-18-01 and UGC-18-01 stay Pending: 18-11, 18-12 and Phase 20 share them. — 18-11 can reuse TitleWidowGuard from AppComponents; 18-12 reruns SettingsModerationUITests and BlockedUsersTitleLayoutUITests and carries the two accepted rows.
 - [Phase 18]: 18-11: comment moderation UI on 18-05's reducers. Report opens ReportPageSheet, a SessionWebView (AppComponents) on WKWebsiteDataStore.nonPersistent() seeded, before load, with sessionCookies(for:) for the report host only; nothing is written back, and stubbed launches never load. CommentModerationMenu is one item table (Report, Block / Unblock, Hide on a revealed card) for the list's AX-hidden `…` Menu, the cell and strip-card context menus and their accessibilityActions, which are declared reversed because SwiftUI hands them over last first. BlockedCommentRow (C-6/C-7) and BlockedCommentCard (C-8) take no author. The strip lost .drawingGroup() and takes a scoped StoreOf<CommentModerationFeature> (a state copy went stale on Show/Hide). PostCommentView sends postTapped and the views no longer dismiss the editor (P-8). The parser now trims the author (the site's trailing &nbsp; broke every name match). CommentModerationUITests 7/7 on phone and pad; mockups 05 to 11 match on both; the list `…` renders in the tint, not .secondary (left for the lead). UGC-18-01 stays Pending: 18-12 and Phase 20 share it. — 18-12 reruns CommentModerationUITests on both devices.
 - [Phase 18]: 18-12 (owner decision): comment blocking matches the poster's E-Hentai member ID, read from the `forums.e-hentai.org/index.php?showuser=<digits>` link on the author line (GalleryComment.authorMemberID), never the display name. The list is [BlockedCommentUser] (member ID + name last seen) under the new key blockedCommentUsers; blockedCommentAuthors is dropped without migration (it never shipped in a release tag). A comment without a member ID gets no Block and never collapses; Report stays. A blocked ID seen under a new name stays blocked and its stored name is refreshed by the Detail fetch. CommentModerationMenu takes CommentBlockStatus (.blocked, .notBlocked, .noMemberID). The decode is strict, so a malformed list resets to []. EHPANDA_UITEST_BLOCKED_AUTHORS became EHPANDA_UITEST_BLOCKED_USERS (JSON array of {memberID, name}). The 18-12 gate passed on c46b381f0 (FeatureTests and UITests on phone and pad, lint 0, copy checks, Release scan PASS, no network before Continue). AGE-18-01, CONSENT-18-01 and UGC-18-01 stay Pending until the owner's report-page check. — Phase 19/20 screenshots and fixtures use member IDs for blocked comments.
 - [Phase 18.1]: 18.1-01: the report POST is sent once (attempts: 1) to the gallery's ?report=<type> URL, never the page's form action; a reply is sent only when it is not a site error page and no longer shows #reportform. The form GET keeps the default retries. — Research F-1 and DD-02/DD-03: a retried POST can file duplicate reports, a page's action could point elsewhere, and an error page has no #reportform.
 - [Phase 18.1]: 18.1-02: 22 report.* keys ship in DetailFeature's catalog in six languages, verbatim from 18.1-COPY-REPORT-FORM.md; report.reason.choose does not ship (lead: C-13 has no picker). 18.1-copy-check.py fails on a missing, reworded, empty or unapproved report.* key and on any of the six gallery-only keys or report.reason.choose. — 18.1-04 uses the generated symbols and retires comment.report.confirm_title/_body.
 - [Phase 18.1]: 18.1-03: Report on a foreign comment sends CommentModerationFeature.delegate(.openReportForm(ReportFormFeature.State)) and Comments/Detail present destination .reportForm; the confirm alert is gone. ReportFormFeature.State has a failable init (nil without a report target); phases loading/ready/sending/sent/unavailable, a failed send returns to ready with Retry / Open Report Page / Cancel; canSend needs a reason, a trimmed non-empty email and Details beyond the prefill; DD-05 email check on Send; isDismissLocked while sending or edited (not once sent); the email lives only in state. — 18.1-04 renders the form, presents .reportForm in both views, removes reportPage(URL) and the retired confirm keys, and updates CommentModerationUITests (its report case expects the old alert until then).
 - [Phase 18.1]: 18.1-04: ReportFormView renders every C-13 state in a NavigationStack sheet with only the leading Close, the inline "Report on {site}" title and a pinned .safeAreaBar .glassProminent button with no background (soft scroll edge top and bottom). Comments and Detail present .reportForm, and presenting sends the form's .task from the reducer. The failed alert is built in the view so Retry is the default, in the reducer's Retry / Open Report Page / Cancel order. Open Report Page presents ReportPageSheet over the kept form. reportPage(URL) and comment.report.confirm_title/_body are gone, and 18-copy-check.py lists the two keys as retired. EHPANDA_UITEST_REPORT_SCENARIO (ready, slowLoad 6 s, holdSend 10 s, failSend, unavailable) is DEBUG and stubbed-launch only. ReportFormUITests has one test per state (frames 25–31, 33, 34) and passes on both devices. — 18.1-05 runs the gate (whole UITests plan on both devices, Release scan for EHPANDA_), then the Proxyman live check. Open: at AX5 a comment link's scrollTo sometimes stops short of the comment (Phase 18 code; the tests now scroll to it).
-- [Phase 18.1]: 18.1-05: the gate is green at 717032666 after two fixes to 18.1-04 test code (the report stubs' held answer without nonisolated(unsafe); ReportFormView in the Reduce Motion inventory). The live check runs behind a local mitmdump (owner decision; tool change, the developer's technical call, because Proxyman connects upstream on each HTTPS CONNECT and the owner declined handshake-only connections in a card): connection_strategy=lazy, upstream_cert=false, every flow answered in the request hook (three saved GET pages, a local 403 for the rest), upstream connections refused, sockets of mitmdump and the app sampled; the Mac's Wi-Fi proxy is on only for each app run. Send made exactly one POST to /g/4308676/<token>/?report=other with report_type=other, r_email, r_details and sendreport, answered locally; 693 flows, 0 upstream attempts, 0 non-loopback sockets. — The pattern for any later check that must touch the real site without sending anything; mitmproxy 12.3.1 stays installed on the Mac.
+- [Phase 18.1]: 18.1-05: the gate is green at 717032666 after two fixes to 18.1-04 test code (the report stubs' held answer without nonisolated(unsafe); ReportFormView in the Reduce Motion inventory). The live check runs behind a local mitmdump (owner decision; tool change, the developer's technical call, because Proxyman connects upstream on each HTTPS CONNECT and the owner declined handshake-only connections): connection_strategy=lazy, upstream_cert=false, every flow answered in the request hook (three saved GET pages, a local 403 for the rest), upstream connections refused, sockets of mitmdump and the app sampled; the Mac's Wi-Fi proxy is on only for each app run. Send made exactly one POST to /g/4308676/<token>/?report=other with report_type=other, r_email, r_details and sendreport, answered locally; 693 flows, 0 upstream attempts, 0 non-loopback sockets. — The pattern for any later check that must touch the real site without sending anything; mitmproxy 12.3.1 stays installed on the Mac.
 - [Phase 20]: 20-01: the channel stamp is the build setting EHPANDA_DISTRIBUTION_CHANNEL, `source` in Flavor.xcconfig and `altstorePAL` only in Marketplace.xcconfig; Beta.xcconfig keeps no stamp line. The privacy manifest declares UserDefaults CA92.1 and FileTimestamp C617.1 and three data types (ProductInteraction, DeviceID, OtherDiagnosticData; unlinked, untracked, Analytics); test_privacy_manifest.py fails on any undeclared required-reason use in the shipped sources. — The PAL build is signed before upload, so it cannot be stamped afterwards (D-12 amended); App Store Connect requires the declarations (D-18).
 - [Phase 20]: 20-02: deploy.yml's build-number check reads main's three Classic-side sources and not AltStorePAL.json; build 159 = main's highest (158) + 1. bump-version.sh treats a configuration with TEST_HOST or TEST_TARGET_NAME as a test one (the old app.ehpanda.tests bundle ID matches no target). — Research §3, pitfall 4; REL-18-01.
 - [Phase 20]: 20-03: the PAL entry is the filter's Classic entry with `assetURLs` after `downloadURL` and no `sha256`. The filter reads `sha256` through `$ARGS.named` (required without `assetURLs`) and drops `application-identifier` and the team identifier from a given `entitlements` list. The PAL source's public address is https://ehpanda.app/AltStorePAL.json (owner decision); it is not written into the JSON. — Research §4; DIST-18-02.
@@ -1945,18 +2211,18 @@ None yet.
 
 [Issues that affect future work]
 
-- Deferred follow-up (from Phase 8 UAT): remove dead legacy haptic code (`isLegacyTapticEngine`, `generateLegacyFeedback`) — targets unsupported devices.
-- Deferred follow-up (from Phase 11 UAT, G-11-7): harden the `lastAutoFetchCount` one-shot latch in `AutoLoadNextPage` (GalleryList.swift) to re-arm on the server page cursor (`pageNumber`) rather than on `galleries.count`, so a deduped, empty or failed page cannot permanently disarm thumbnail-mode pagination — today only the manual footer retry recovers. Pre-existing (Phase 2 / D-36), not a Phase 11 regression; the detail path no longer depends on it. Needs a device check for chain-fetch regression, since the known failure mode of this tuning is an endless fetch loop pinned at the bottom.
+- Closed 2026-11-22 (from Phase 8 UAT): the dead legacy haptic code (`isLegacyTapticEngine`, `generateLegacyFeedback`) was already removed with all of its call sites in `222530629` (2026-07-14); a search of `App`, `AppPackage`, `ShareExtension` and `EhPandaUITests` finds neither name.
+- Closed 2026-11-22 (from Phase 11 UAT, G-11-7; owner decision: fix now): the `lastAutoFetchCount` latch itself was already gone (`24017c18b`, 2026-10-15); both layouts now fetch when the last gallery becomes visible. What was left was the same failure one level down: list requests rebuilt their cursor from the last gallery on screen, so a page of galleries already listed changed nothing, no scroll could ask again, and asking again fetched the same page. Now `PageNumber.nextCursor` holds the site's own `next` value (Favorites' whole `gid-timestamp`), every fetch-more request sends it, and the six list reducers share one rule: a page that adds nothing fetches on at once only when `PageNumber.advances(from:)` (the site's paging moved and has more), so a repeating cursor cannot loop. Fixed on the way: an empty first page dropped its cursor, so its chained fetch did nothing; and Toplists, a numbered pager, never went past page 1 because `hasNextPage()` read only the cursor pager's flag (since 2022). Tests: `GalleryPagingTests`, `PaginationContinuationTests`, `GridPaginationTests`, three parser cases, and `GalleryLayoutUITests` `testListLoadsPastARepeatedPage`/`testGridLoadsPastARepeatedPage`, which drive a stubbed repeated Favorites page through both `listDisplayMode` values (old code would stop there: its rebuilt cursor gets a 404 from the stub). FeatureTests for eight targets and 12 layout and Library UI tests pass. Not done: no device check against the live site.
 - Standing verification item (from Phase 11 UAT, G-11-7): every future UAT touching gallery list pagination must exercise BOTH `Setting.listDisplayMode` values, `detail` and `thumbnail`. The two modes render through structurally different layouts with different fetch-more triggers, and `detail` being the default masked the thumbnail path historically and masked this regression in reverse. Testing one mode proves nothing about the other.
 - Carry-forward (Phase 12 UAT, 12-06): the forum gates its login form behind Cloudflare Turnstile, which contributes a `cf-turnstile-response` field a credential POST cannot produce. While the gate is active, native username/password login cannot complete whatever the password. It is detected, named (`AppError.loginCaptchaRequired`), localized in all six locales, and routed to the web-login fallback. C1 was owner-verified PASS on the live host BEFORE the gate appeared, so Phase 12's goal was met — but C1 is not currently reproducible while the gate is active. Making native login survive an active Turnstile gate needs the form rendered in a web view to obtain a token; that is new scope for a future phase.
-- Housekeeping (12-06): `.planning/research/.cache/` is tracked in git — a documentation-tool cache that arguably should be gitignored. Three of its JSON files were swept into commit 056fdf4011 alongside an unrelated one-line change. Left in place (published history, inert content); needs a .gitignore decision before it accumulates.
-- Deferred (12-06): the two `diag(12-06)` commits remain in the tree. The DEBUG-only redacted login-exchange dump is a useful diagnostic for this class of problem; decide whether it stays permanently once the login path is stable.
-- DownloadContinuedSessionTests.swift sits at 999 of 1000 lines (file_length is error severity); the next added line fails the build. Sanctioned remedy recorded in 15-22-SUMMARY.md: relocate testEmptySchedulableSetStillPushesAPositiveTotal into the ledger suite.
+- Closed 2026-11-22 (housekeeping, 12-06): `.planning/research/.cache/` is already gitignored and untracked. `ce9352794` (2026-07-23) removed it from the index and added the `.gitignore` entry; `git ls-files .planning/research/.cache` lists nothing. The three files from 056fdf4011 stay in published history only.
+- Closed 2026-11-22 (12-06, owner decision: remove): both `diag(12-06)` commits are reverted in effect. `cc69da076`'s response-shape log line and the `credentialHeader=` field of the login classification log are gone, and so is `84ec7be5f`'s DEBUG-only dump: `dumpLoginExchange`, which wrote `login-response-dump.txt` to the Documents folder that the Files app shows, the `redactedCredentialHeader` helper and its `CredentialHeaderRedactionTests` suite. The login path keeps its classification log and the credential check from later phases. `NetworkingFeatureTests` and `SettingFeatureTests`: 258 passed, 0 failed, no warnings; strict SwiftLint clean.
+- Closed 2026-11-22: `DownloadContinuedSessionTests.swift` had been at 996-999 of its 1000 allowed lines. The sanctioned remedy from 15-22-SUMMARY.md is applied: `testEmptySchedulableSetStillPushesAPositiveTotal` moved, whole and with its doc comment, into `DownloadContinuedSessionLedgerTests` beside the zero-denominator case it hands over to. The file is now 936 lines and the ledger suite 796. `DownloadsFeatureTests`: 594 passed, 0 failed, no warnings; strict SwiftLint clean on both files.
 - Phase 16 accepted coverage limit: Tag Detail sheet (#21) is unreachable in the English fixture because translated descriptions are empty; six historical matrix rows remain unavailable. This is not an open Phase 16 sign-off blocker.
 - Phase 16 evidence limits: fifteen unreached sites, spoken Voice Control, nonreader native double-tap, W-21 and W-24 retain their owner-approved dispositions. Historical reference warnings are listed in `phases/16-dynamic-type-accessibility/16-CLOSEOUT-NOTES.md`.
-- [Phase 17] Nyquist gaps G1 and G2 stay open (`nyquist_compliant: false`): the WR-01 rebuild-during-turn and RTL page-sync checks used throwaway harnesses (17-WR01-MIDTURN.md). Committed UI tests are Phase 18 Step 4b; 17-VERIFICATION.md R5-1 suggests their scope.
-- [Phase 17] The fixture repository commits behind the current website set (`8ee4fc2`, `f71d108`) are local only and not pushed (R4-3). Pushing is the owner's decision.
-- [Phase 17] No Debug negative-control Release scan ran at `a9b6e1185`; the last one is at `3325b3fb7` (17-FINAL-VALIDATION.md section 9). Phase 20 repeats the Release scan on the final 3.0 build (was Phase 18 Step 7 before the 2026-11-05 split).
+- Closed 2026-11-22 ([Phase 17] Nyquist gaps G1 and G2): Phase 18 Step 4b committed the UI tests (`f06010c33`, 18-08). `ReaderRebuildUITests` covers Reload All Images then a turn (with the R5-1 drop-idle variant), a direction change during Auto-Play (G1) and the LTR/RTL switch (G2); all passed on both devices in the 18-12 full UITests gate at `c46b381f0` (`18-VERIFICATION.md` truth 8). The iPad two-page spread stays an owner-accepted known limit (DD-03). `17-VALIDATION.md` is updated to `nyquist_compliant: true`.
+- Closed 2026-11-22 ([Phase 17] fixture repository commits `8ee4fc2` and `f71d108`, R4-3): both are already on `origin/main` of `EhPanda-Team/ehpanda-fixture` (checked with `git ls-remote`; remote `main` is `a8671d3`, which contains both). No push decision is left.
+- Closed 2026-11-22 ([Phase 17] Debug negative-control Release scan): Phase 20 ran it on the final 3.0 source. `20-14-RELEASE-SCAN.md` (`1724e11c3`) built Release and the Debug control for both flavors at `482eedde4`: `release-isolation.json` passed with 0 findings, the Release probe launch stayed alive and the Debug control launch ended. That supersedes the `3325b3fb7` run in 17-FINAL-VALIDATION.md section 9.
 
 ### Quick Tasks In Progress
 
@@ -1968,6 +2234,9 @@ None yet.
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261123-bcj | Tests no longer read stale app storage: every suite that reaches it gets its own plain-named UserDefaults suite (trait, SwiftLint rule, lint-gate check); bounded waits stop on cancellation; two webtoon tests use TestClock | 2026-11-23 | b442eb915 | [261123-bcj-isolate-test-app-storage-and-stop-cancel](./quick/261123-bcj-isolate-test-app-storage-and-stop-cancel/) |
+| 261123-1dk | Downloads list's waiting group follows queue order (Part A: never specified to match); Download Now/Next, Move Up/Down, Download Last in the context menu and VoiceOver actions; VoiceOver reads the waiting place | 2026-11-23 | b10138c54 | [261123-1dk-download-queue-order-and-queue-operation](./quick/261123-1dk-download-queue-order-and-queue-operation/) |
+| 261113-h72 | Port #462 (dyphire) parts 1 and 2: favorites sort order, cache caps, tag prefixes, dyphire in About; saved search tag suggestions, favorite/rated/expunged marks, Read button progress; merged into develop 2026-11-22 (`ac0888095`) | 2026-11-13 | 008f84d78 | [261113-h72-port-462-dyphire-part-1](./quick/261113-h72-port-462-dyphire-part-1/) |
 | 20260908-slideshow-viewport-cap | Revised small 70%/80%, large 50%/40%; title/rating VStack, top-aligned Toplists, large landscape three-column floor; 30 new captures across five six-configuration views; owner review pending | 2026-09-08 | f24e482a | [20260908-slideshow-viewport-cap](./quick/20260908-slideshow-viewport-cap/REVISION.md) |
 | 260818-ek3 | Fix G-15-2D/2E: intra-page progress + session heartbeat, and the activity-logs pump duplication race | 2026-08-18 | 5209fad281 | [260818-ek3-fix-g-15-2d-2e-intra-page-progress-sessi](./quick/260818-ek3-fix-g-15-2d-2e-intra-page-progress-sessi/) |
 | 260818-mjs | Fix G-15-2F/2H: freeze the gallery folder leaf across runs (no repair rename), and overlay a live run's credited page set on the published row so the Download Status sheet reads the run, not the stale record (D-SSOT-10) | 2026-08-18 | e9219c6371 | [260818-mjs-fix-g-15-2f-and-g-15-2h](./quick/260818-mjs-fix-g-15-2f-and-g-15-2h/) |
@@ -1993,6 +2262,32 @@ None yet.
 | 261103-test-plan-repairs | Repair the 17-14 T2 test failures: the UI-test stub answers `gdata`; More matches iOS 27's overflow identifiers; UITests skips the two capture-only suites; stale capture-scene, tracer and reader-orientation tests; download helpers use a test clock and 30 s hang bounds; galleries found in any layout. Final runs have 0 failures on iPhone Air and iPad Pro 11-inch (M5), and 6 tests have passed only on a retry | 2026-11-03 | 698e716ad | [261103-test-plan-repairs](./quick/261103-test-plan-repairs/SUMMARY.md) |
 | 16 | Commit website screenshot recapture records and discard incomplete Phase 17 drafts | 2026-11-04 | 5a8fbcc0b | — |
 | 261104-website-recapture | Regenerate ten website screenshots with no home indicator in capture launches | 2026-11-04 | d9e1cbee5 + capture policy | [261104-website-recapture](./quick/261104-website-recapture/SUMMARY.md) |
+| 16 | Replace agent names, chat message IDs, a page link and chat routes in planning records and comments with roles and plain wording | 2026-11-17 | — | — |
+| 261117-tyj | Fix the Library picker reset (remember the compact picker's choice) and the download card's galleries count (a user deletion leaves the session) | 2026-11-18 | 1c90da99c | [261117-tyj-fix-library-picker-reset-and-download-ca](./quick/261117-tyj-fix-library-picker-reset-and-download-ca/) |
+| 261121-jps | Split PAL CI: Deploy uploads the PAL build, Publish AltStore PAL takes only the ADP ID | 2026-11-21 | 2636bda26 | [261121-jps-split-pal-ci-into-deploy-upload-and-adp-](./quick/261121-jps-split-pal-ci-into-deploy-upload-and-adp-/) |
+| 261121-ifi | Make error signals reach TelemetryDeck: send errorSurfaced on state change with a closed screen value, for toasts and inline errors | 2026-11-21 | 21ce6f6d2 | [261121-ifi-make-error-signals-reach-telemetrydeck](./quick/261121-ifi-make-error-signals-reach-telemetrydeck/) |
+| 261121-neo | Design v1.1.0 on develop: 16 pt around the History grid notice, one ring size and glyph scale for the detail header, the queued download on the ring (dashed track, saved pages, Pause) | 2026-11-21 | fecefa1a6 | [261121-neo-design-v1-1-0-on-develop-history-grid-no](./quick/261121-neo-design-v1-1-0-on-develop-history-grid-no/) |
+| 261121-m6q | Inject gallery list and detail fetches through GalleryClient so tests state each outcome; remove the 261121-ifi errorSurfaced filters | 2026-11-21 | 41b6a791d | [261121-m6q-inject-gallery-list-and-detail-fetches-s](./quick/261121-m6q-inject-gallery-list-and-detail-fetches-s/) |
+| 261122-iew | E-Hentai Settings saves each option on its own | 2026-11-22 | d1045db60 | [261122-iew-e-hentai-settings-saves-each-option-on-i](./quick/261122-iew-e-hentai-settings-saves-each-option-on-i/) |
+| 261121-ovv | Design v1.1.0 on `port/462`: grey favorite hearts (the grid's on the page-count line), plain stars in lists and on Detail, Edit Rating once the gallery is rated, the Read ring's 2.5-pt stroke; merged into develop 2026-11-22 (`ac0888095`) | 2026-11-21 | 13fde0d88 | [261121-ovv-design-v1-1-0-on-port-462-grey-favorite-](./quick/261121-ovv-design-v1-1-0-on-port-462-grey-favorite-/) |
+| 261122-317 | Port #462 (dyphire) item (9) on `port/462`: Always Read Webtoons Vertically (one reading setting); with it on, the reader samples three pages around the current one and reads a gallery whose pages are all at least 2.5 times as tall as wide vertically, for that gallery only, with a toast when it switches; the verdict is kept on the history entry; the direction picker is locked with a footer saying why; merged into develop 2026-11-22 (`ac0888095`) | 2026-11-22 | f455f8ec0 | [261122-317-port-462-item-9-always-read-webtoons-ver](./quick/261122-317-port-462-item-9-always-read-webtoons-ver/) |
+| 261122-fv8 | Port #462 (dyphire) item (10) on `port/462`: My Tags, built to the design session's Screens v1.1.0 design (owner-approved 2026-11-22); a cached copy of `/mytags` drives an eye / eye.slash / tag symbol on every tag of an enabled tag set (Detail, list and grid cells; lists no longer fill tags with the site's colour); Add to My Tags / Remove from My Tags in a tag's context menu; a native My Tags page behind the Account row (tag set Enabled and Default Color editable, Add Tag / Edit Tag sheets, swipe to remove, Open in Browser on errors); not tried in the app or on the live site; merged into develop 2026-11-22 (`ac0888095`) | 2026-11-22 | 2fde95ba7 | [261122-fv8-port-462-item-10-my-tags-page-and-watche](./quick/261122-fv8-port-462-item-10-my-tags-page-and-watche/) |
+| 261123-c7r | A tap on a gallery's cover reads, on every gallery list and grid (D146, owner decision 2026-11-23); a tap elsewhere still opens Detail; one shared `GalleryReadingFeature` replaces Favorites' private reader launch | 2026-11-23 | 63c78b2af | [261123-c7r-cover-tap-reads-on-every-gallery-list-and-grid](./quick/261123-c7r-cover-tap-reads-on-every-gallery-list-and-grid/) |
+| 261123-1ep | Save Search on the Search and Detail search results pages: an overflow-menu action after Quick Search opens a New Saved Search sheet prefilled with the keyword, with no name; disabled when the keyword is empty, already saved or at the limit; owner decisions D-01 to D-07. The UI check found the editor clipping its search terms, fixed with a native multi-line text field | 2026-11-23 | 1303298af | [261123-1ep-save-the-current-search-keyword-as-a-sav](./quick/261123-1ep-save-the-current-search-keyword-as-a-sav/SUMMARY.md) |
+| 261123-3tn | Refactor About view: remove AltStore source; Code Contributors load live from GitHub (top 5 all time, bots/maintainers/translators excluded); Translation Contributors stay fixed (owner decision) | 2026-11-23 | 0ad090306 | [261123-3tn-refactor-about-view-remove-altstore-sour](./quick/261123-3tn-refactor-about-view-remove-altstore-sour/) |
+| 261123-3wz | Introduce Sentry crash reporting with privacy-preserving settings | 2026-11-23 | dfc70f707 | [261123-3wz-introduce-sentry-crash-reporting-with-pr](./quick/261123-3wz-introduce-sentry-crash-reporting-with-pr/) |
+| 261123-355 | Pointer hover effects on every interactive element; needs review: the owner's iPad pointer pass and one unexplained Search capture | 2026-11-24 | 0eab2ec41 | [261123-355-pointer-hover-effects-on-every-interacti](./quick/261123-355-pointer-hover-effects-on-every-interacti/) |
+| 261126-0b9 | The release path now submits the AltStore PAL build for notarization: wait for processing, create or reuse the Notarization version, fill What's New from the release notes, attach and submit (owner decisions 2026-11-26); the develop push trigger is gone | 2026-11-26 | 42f903614 | [261126-0b9-automate-the-altstore-pal-notarization-s](./quick/261126-0b9-automate-the-altstore-pal-notarization-s/) |
+| 261126-dkv | The AltStore PAL CI uses the owner's individual App Store Connect key (sub user, no issuer) and uploads the exported IPA through the Build Upload API with MD5 checksums, resending failed parts (owner decisions 2026-11-26) | 2026-11-26 | 06b8c6e71 | [261126-dkv-use-an-individual-app-store-connect-api-](./quick/261126-dkv-use-an-individual-app-store-connect-api-/) |
+| 261126-iq9 | Webtoon detection samples the middle pages, toast clears its host's bottom chrome once, About links show the external arrow | 2026-11-26 | 5fd4db254 | [261126-iq9-fix-the-findings-and-release-a-new-beta-](./quick/261126-iq9-fix-the-findings-and-release-a-new-beta-/) |
+| 261126-pfh | My Tags gains New Tag Set: an alert names the set, the site creates it, the page selects and reads it; needs the owner's device check | 2026-11-26 | db37b86b5 | [261126-pfh-add-a-new-tag-set-action-to-the-native-m](./quick/261126-pfh-add-a-new-tag-set-action-to-the-native-m/) |
+| 261126-pfr | Native continued-session subtitle: the continued-processing card's six locale values drop the decorative middle dot (written and blind-reviewed per locale); DownloadsFeatureTests literals updated | 2026-11-26 | a9eee2eb5 | [261126-pfr-native-continued-session-subtitle](./quick/261126-pfr-native-continued-session-subtitle/) |
+| 261126-trf | Passive webtoon detection: more than two thirds of the known pages extremely tall (at least three known) turn the gallery into a webtoon, a recorded "not a webtoon" included; the middle-page fetch stays; owner device check pending | 2026-11-26 | 1968971d0 | [261126-trf-add-passive-webtoon-detection](./quick/261126-trf-add-passive-webtoon-detection/) |
+| 261126-udx | My Tags gains Delete Tag Set: shown while the set's page offers deleting it, confirmed on its row, the site deletes the set and the page shows the site's first listed set; needs the owner's device check | 2026-11-27 | c9a01767c | [261126-udx-add-delete-tag-set-to-native-my-tags](./quick/261126-udx-add-delete-tag-set-to-native-my-tags/) |
+| 261126-wzg | The tag editor suggests the site's tags (with their canonical names), flags an invalid colour code under the field, and takes a typed weight beside the Stepper; needs the owner's device check | 2026-11-27 | 3e711e0de | [261126-wzg-my-tags-editor-suggestions-color-weight](./quick/261126-wzg-my-tags-editor-suggestions-color-weight/) |
+| 261126-wzf | My Tags gains Rename Tag Set (the alert opens with the name filled in, not selected; the site renames the set from its own form), and an expired session shows Log In instead of an error, reading every set again after a sign-in; the Tag Set picker shows no counts (owner 2026-11-27); needs the owner's device check | 2026-11-27 | d97456398 | [261126-wzf-my-tags-tag-set-rename-counts-and-sessio](./quick/261126-wzf-my-tags-tag-set-rename-counts-and-sessio/) |
+| 261126-wzj | My Tags gains a tag context menu (Select; Edit and Show Galleries; Remove, regrouped 2026-11-29), select mode with Select All, Move to another tag set with counts and bulk Delete, each showing progress in its own control; Gallery Detail's Show Galleries was withdrawn 2026-11-29 (`e09011639`); needs the owner's device check | 2026-11-29 | 590ee885e | [261126-wzj-my-tags-select-move-and-context-menu](./quick/261126-wzj-my-tags-select-move-and-context-menu/) |
+| 261130-epk | Publish AltStore PAL takes the version: ProcessADP reads the ADP ID from App Store Connect and asks AltStore to process it, then the keyless Publish job pushes (owner decisions 2026-11-30) | 2026-11-30 | 2c3e6173d | [261130-epk-find-and-process-the-pal-adp-from-the-ve](./quick/261130-epk-find-and-process-the-pal-adp-from-the-ve/) |
 
 ### Roadmap Evolution
 
@@ -2029,21 +2324,21 @@ Items acknowledged and carried forward from previous milestone close:
 
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
-| Test infrastructure | Group the deep-link accessibility identifiers into one shared constants file (e.g. `AccessibilityIdentifiers.readingView`, plus a `commentCell(id:)` for the interpolated one). Today the 7 identifiers are literals in `AppPackage/Sources` and are re-typed as 18 literal call sites across the 5 `EhPandaUITests` files, with no compile-time link between the two sides — a rename fails at runtime, not at build time. | Open | Phase 13 UAT (2026-07-23) |
-| Comments | Keep a comment's styles and link targets when editing it. The edit form pre-fills `GalleryComment.plainTextContent`, plain text without BBCode, so saving an edit in the app removes them. Prefer the source text the site's own edit form uses; verifying a save needs a logged-in account. See `quick/261102-comment-parser/SUMMARY.md`. | Open | 2026-11-02 |
-| Compliance | **Age wall (standard for every build, not only AltStore).** On first launch, before any content is shown or any network request is made, the user must confirm they are an adult, and legally allowed to view explicit content under every law that applies to them, wherever it comes from (for example where they are, where they live, or their citizenship). Owner decision: not just "18 or older", and not only the law of the place they live; e.g. an American citizen living abroad. Until they do, nothing else in the app works, and there is no skip. Answering no keeps them on that screen. The answer is stored on the device. Reference: Hot Tub's onboarding; notarization guideline on honest age rating and verified or declared age (the release manager). Owner decision, spec from the product lead. The website's adult-mode declaration should use this same wording (the product lead), which today says only "declares they are an adult" (the product lead). | Planned: Phase 18 (AGE-18-01) | 2026-11-02 |
-| Privacy | **Analytics consent (standard for every build).** No analytics are collected until the user chooses. A first-launch screen offers a few levels of sharing, including none, as in Hot Tub. The choice can be changed later in Settings. This replaces today's "on by default, switch off in Settings". Guideline 5.1.1: consent is needed even for anonymous usage data (per the release manager). Owner decision, spec by the product lead. | Planned: Phase 18 (CONSENT-18-01) | 2026-11-02 |
-| CI / release gate | **19-10 Task 4: a green snapshot-gate run.** A hosted run of `snapshot-gate.yml` whose `aggregate` job passes and whose `triage` names only the injected shards (their retries pass); plan step 4's persistent-crash run is owed too. **No longer a release blocker, still deferred work (owner decision):** `deploy.yml`, `deploy-beta.yml` and `deploy-pal.yml` no longer call the gate or read the `aggregate` check (the `snapshot-gate` job, its `needs:` and the `require-snapshot-gate.sh` steps are removed; `snapshot-gate.yml` and its scripts stay for pull requests and manual dispatch; restore by re-adding the job and the step, see the git history of the commit that turned it off). Run 42951290351 (`a100173b5`, faults `s03=crash,s20=no-artifact`) ended `failure`: all 27 shards captured; `native policy` failed on iPhone and iPad (UI-test failures, e.g. "Home is off screen at AX5", "Cold Large: height=0.0"), the `s03` retry lost its runner, so `aggregate` failed. Owner decision, the product lead; `19-10-SUMMARY.md`. | Deferred (not blocking the release) | 2026-11-11 |
+| Test infrastructure | Group the deep-link accessibility identifiers into one shared constants file (e.g. `AccessibilityIdentifiers.readingView`, plus a `commentCell(id:)` for the interpolated one). Today the 7 identifiers are literals in `AppPackage/Sources` and are re-typed as 18 literal call sites across the 5 `EhPandaUITests` files, with no compile-time link between the two sides — a rename fails at runtime, not at build time. | Done 2026-11-22: the new dependency-free `AutomationIdentifiers` module holds `AccessibilityIdentifiers` (`detailView`, `readingView`, `readingPageIndicator`, `commentsView`, `toastMessage`, `errorInfoView` and `commentCell(id:)`). The six app views and every UI-test use read it; they now appear 85 times in 24 `EhPandaUITests` files (the literals had spread well past the 18 call sites first counted), and the two local copies in `CommentModerationUITests` and `ReportFormUITests` are gone. The UI-test target links the module as a package product. Extended 2026-11-22: every other identifier the app and the UI tests both spelled, 54 more (report form, reader controls, Home, gallery lists, Library, Search, first launch, Settings, the session web view and the capture diagnostics), now comes from `AccessibilityIdentifiers` too. Per-item ones are functions of the item's ID, with a `…Prefix` constant where a test matches all of them; the tests' local aliases are gone. Identifiers no UI test reads stay literal in the app. The 17 UI-test classes that read them ran: 92 passed, 9 skipped (gated); 3 failed under the parallel load (layout anchor, slider thumb, carousel rotation) and passed when rerun alone. The Duo suites were not run (env-gated, need a posed device). | Phase 13 UAT (2026-07-23) |
+| Comments | Keep a comment's styles and link targets when editing it. The edit form pre-fills `GalleryComment.plainTextContent`, plain text without BBCode, so saving an edit in the app removes them. Prefer the source text the site's own edit form uses; verifying a save needs a logged-in account. See `quick/261102-comment-parser/SUMMARY.md`. | Done 2026-11-22: Edit now asks the site for the comment's source (`geteditcomment`, the call the site's own Edit link makes, via `EditableGalleryCommentRequest`) and opens the editor with it; when that fails the editor stays shut behind an error toast rather than falling back to the rendered text. `plainTextContent` is gone. Checked on the live site on 2026-11-22 with a second, signed-in account: a test comment with `[b]` and `[url]` came back from `geteditcomment` with both tags, and saving that source plus a word through the app's `edit_comment` POST kept the bold on the page and both tags in the source. The parser and request tests use that real answer. Not covered: the edit was saved from the browser with the same form fields, not from the app on a device. | 2026-11-02 |
+| Compliance | **Age wall (standard for every build, not only AltStore).** On first launch, before any content is shown or any network request is made, the user must confirm they are an adult, and legally allowed to view explicit content under every law that applies to them, wherever it comes from (for example where they are, where they live, or their citizenship). Owner decision: not just "18 or older", and not only the law of the place they live; e.g. an American citizen living abroad. Until they do, nothing else in the app works, and there is no skip. Answering no keeps them on that screen. The answer is stored on the device. Reference: Hot Tub's onboarding; notarization guideline on honest age rating and verified or declared age (the compliance advisor). Owner decision, spec by the product lead. The website's adult-mode declaration should use this same wording (the product lead), which today says only "declares they are an adult" (the product lead). | Done: shipped in 3.0 (Phase 18, AGE-18-01; owner decision). Verified 2026-11-05 at `00a9e2c27` (`18-VERIFICATION.md`, passed 10/10, truth 1): the gate renders before `TabBarView` and runs the deferred launch only after `.ageConfirmed`; `FirstLaunchGateTests` (31 cases) and `FirstLaunchUITests` (no content and no request at the wall, Continue dimmed until ticked); 18-12 saw no socket or URL task for 30 s on a fresh Release install. The approved declaration uses this wording in all six locales (`18-COPY-FIRST-LAUNCH.md`). `REQUIREMENTS.md`: Complete. The website's matching declaration is website work and was not checked here | 2026-11-02 |
+| Privacy | **Analytics consent (standard for every build).** No analytics are collected until the user chooses. A first-launch screen offers a few levels of sharing, including none, as in Hot Tub. The choice can be changed later in Settings. This replaces today's "on by default, switch off in Settings". Guideline 5.1.1: consent is needed even for anonymous usage data (the compliance advisor). Owner decision, spec by the product lead. | Done: shipped in 3.0 (Phase 18, CONSENT-18-01; owner decision). Verified 2026-11-05 (`18-VERIFICATION.md`, truths 2 and 3): Minimal, Basic and Full, none pre-selected, no SDK call before the choice or under Minimal (`AnalyticsLevelGateTests`, `AnalyticsClientGateTests`, `FirstLaunchUITests`); Settings has the three-level picker and the old footer is gone. "None" became Minimal by owner amendment. `REQUIREMENTS.md`: Complete | 2026-11-02 |
+| CI / release gate | **19-10 Task 4: a green snapshot-gate run.** A hosted run of `snapshot-gate.yml` whose `aggregate` job passes and whose `triage` names only the injected shards (their retries pass); plan step 4's persistent-crash run is owed too. **No longer a release blocker, still deferred work (owner decision):** `deploy.yml`, `deploy-beta.yml` and `deploy-pal.yml` no longer call the gate or read the `aggregate` check (the `snapshot-gate` job, its `needs:` and the `require-snapshot-gate.sh` steps are removed; `snapshot-gate.yml` and its scripts stay for pull requests and manual dispatch; restore by re-adding the job and the step, see the git history of the commit that turned it off). Run 42951290351 (`a100173b5`, faults `s03=crash,s20=no-artifact`) ended `failure`: all 27 shards captured; `native policy` failed on iPhone and iPad (UI-test failures, e.g. "Home is off screen at AX5", "Cold Large: height=0.0"), the `s03` retry lost its runner, so `aggregate` failed. Owner decision, product lead decision; `19-10-SUMMARY.md`. | Deferred (not blocking the release) | 2026-11-11 |
 | CI / visual regression | **19-12: the full hosted candidate run and the public snapshot repository.** Every shard in candidate mode on the hosted runner, and `EhPanda-Team/ehpanda-snapshot` created with its README. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-24 (repository created without consent) and T-19-25 (personal data in the repository), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
 | CI / visual regression | **19-13: the owner's approval, the pinned baseline and a green compare run.** The owner approves the candidate set once; the approved pictures are pushed and pinned (`fingerprints.json`, `manifest.json`); a hosted compare run is green. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-26 (real content in a public picture) and T-19-27 (inferred approval), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
 | Security (Phase 19) | **T-19-24, T-19-25, T-19-26, T-19-27, accepted-deferred:** carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Each closes with its evidence when 19-12 or 19-13 runs (`19-SECURITY.md`, Accepted-deferred threats). UF-3 stays open (low): delete `origin/ci/snapshot-gate` after run 42951290351 ends. | Accepted-deferred | 2026-11-11 |
 | CI / visual regression | **19-17: the controlled regression on the hosted runner (D-18).** A one-point layout-token change on the proof branch fails the hosted gate with exactly the affected coordinates as picture changes; restoring it makes the next run green; both run IDs in `19-17-REGRESSION.md`. Needs the GitHub screenshot check with the approved baseline. 19-17's local parts are not deferred. Owner decision. | Deferred | 2026-11-11 |
-| Contributions | **Port #462 (dyphire) by hand, as promised on the PR** (owner decision). #462 was opened on the pre-3.0 develop and no longer merges; only its 9 dyphire commits are new work (the downloads and date-jump commits are already in 3.0). Port in this order: (1) favorites sort order is never detected, a real 3.0 bug (`parseFavoritesSortOrder` looks for links the page no longer has; read the `inline_set=fs_` select, add a parser test); (2) cap the image caches, a real 3.0 bug (`DataCache`, Kingfisher and SDWebImage have no disk size limit; #462 uses 2 GB and 1 GB); (3) tag suggestions understand `~tag` and `-tag`; (4) tag suggestions in the saved search editor (check Chinese and Japanese typing on device); (5) to (7) as one change: favorite state and folder colour in lists and on Detail (and the right folder colours in EhSetting), the user's own rating coloured on the stars (any `ir*` class), expunged galleries with a struck-through date; fix #462's bugs on the way (`favoriteTagIndex` never set, unchecked colour index, stale history snapshot, `Gallery` decoding of old JSON); (8) reading progress on the Read button, redone in the current Detail design (localised, VoiceOver label, Dynamic Type); (9) webtoon galleries open vertical, as a reducer-level effective direction: automatic or a setting is still open with the owner; (10) watched-tag highlight: waits until dyphire says where its `/mytags` code came from; first check whether the gallery page already carries the tag colours. Skip #462's settings parser and fixture changes (3.0 already has them; its fixture holds the contributor's account data). dyphire is co-author (`Co-authored-by`) on each port and goes into About's contributors. Archive #462 once everything is ported. Review: the #462 review. | Open | 2026-11-13 |
+| Contributions | **Port #462 (dyphire) by hand, as promised on the PR** (owner decision). #462 was opened on the pre-3.0 develop and no longer merges; only its 9 dyphire commits are new work (the downloads and date-jump commits are already in 3.0). Port in this order: (1) favorites sort order is never detected, a real 3.0 bug (`parseFavoritesSortOrder` looks for links the page no longer has; read the `inline_set=fs_` select, add a parser test); (2) cap the image caches, a real 3.0 bug (`DataCache`, Kingfisher and SDWebImage have no disk size limit; #462 uses 2 GB and 1 GB); (3) tag suggestions understand `~tag` and `-tag`; (4) tag suggestions in the saved search editor (check Chinese and Japanese typing on device); (5) to (7) as one change: favorite state and folder colour in lists and on Detail (and the right folder colours in EhSetting), the user's own rating coloured on the stars (any `ir*` class), expunged galleries with a struck-through date; fix #462's bugs on the way (`favoriteTagIndex` never set, unchecked colour index, stale history snapshot, `Gallery` decoding of old JSON); (8) reading progress on the Read button, redone in the current Detail design (localised, VoiceOver label, Dynamic Type); (9) webtoon galleries open vertical, as a reducer-level effective direction behind one setting (owner decision 2026-11-22: Always Read Webtoons Vertically, which is also what turns detection on); (10) My Tags: the watched-tag highlight, the site's `/mytags` page and adding or removing a tag from a tag's menu (the gallery page carries no My Tags colours, so the app caches `/mytags`). Skip #462's settings parser and fixture changes (3.0 already has them; its fixture holds the contributor's account data). dyphire is co-author (`Co-authored-by`) on each port and goes into About's contributors. Archive #462 once everything is ported. Review: the #462 review (not in the repository). **Progress:** (1) to (8) and the About credit are ported on branch `port/462` (quick `261113-h72`, parts 1 and 2; owner decisions), awaiting the owner's OK to merge; cache disk limits chosen by the owner: `DataCache` 1 GiB, Kingfisher 512 MiB, SDWebImage 128 MiB; the Read button shows a progress ring that grows once the reader's cover has closed (design decisions); Chinese and Japanese typing in the saved search editor and the search bar checked on the simulator with marked text, no defect; branch rebased onto develop `908194a5c` (backup `backup/port-462-before-rebase-261121`); rebased again onto develop `61972df00` on 2026-11-22 with dyphire as co-author on every port commit (backup `backup/port-462-before-rebase-261122`), the commit hashes in these records updated to match; the Screens v1.1.0 design applied (quick `261121-ovv`): list hearts in the secondary colour, stars without the user's rating colour except in Detail's open rating row, Edit Rating once rated, the Read ring at 2.5 pt; pending on the owner: list pages give only the user's own rating for a rated gallery, so its row cannot show the average; the same typing on a physical device; the snapshot baselines the changed screens will need; (9) ported (quick `261122-317`, owner decisions 2026-11-22): with Always Read Webtoons Vertically on, the reader samples pages c-1, c and c+1 (c to c+2 on the first page, c-2 to c on the last), waits for their known sizes, and reads the gallery vertically for that gallery only when all three are at least 2.5 times as tall as wide, with a toast when it switches; the verdict, webtoon or not, is kept as an optional field on the gallery's history entry, so a gallery is checked once; the reading-settings direction picker and the toolbar's two-page menu are locked for a detected gallery, with a footer saying why; the user's own direction is never written; the reading-settings snapshot scenarios need re-recording; (10) ported (quick `261122-fv8`, the design session's Screens v1.1.0 design approved by the owner 2026-11-22; three commits ending `2fde95ba7`): one cached copy of `/mytags` (every tag set and tag, an optional field on the persisted user) is read at launch when signed in, after login, after each My Tags change and on host change; every tag of an enabled tag set gets an eye, eye.slash or tag symbol in its colour on Detail and in every list and grid cell, the chip keeping its own colours (lists drop the site's tag fill); a tag's context menu, signed in, adds Add to My Tags (the Add Tag sheet, prefilled, state Watched, into the tag set last chosen) or Remove from My Tags (at once), with toasts; the Account row pushes a native My Tags page (still hidden with Bypass SNI Filtering on): tag set picker, editable Enabled and Default Color, Add Tag and Edit Tag sheets, swipe to remove, ErrorView with Open in Browser; pending on the owner: trying it in the app and against the live site (the tag set update request and the colour and weight edits are untested live), and the Account-screen snapshot scenarios, which are expected not to change; every item is now ported, so #462 can be archived once the branch is merged. **Merged 2026-11-22:** `port/462` merged into develop as `ac0888095` (the owner's decision to merge with the in-app, live-site, physical-device and snapshot checks above still pending); #462 thanked, retargeted to a temporary `pr-462` branch at dyphire's fork point and closed as merged by fast-forwarding it to dyphire's head `c2d404374`; `pr-462` and `port/462` deleted; dyphire's `57eebfcca` (Home top cards) and `cbe398971` (reader slider previews) deliberately not ported (owner decision). | Done: merged into develop (owner decision) | 2026-11-22 |
 
 ## Session Continuity
 
-Last session: 2026-11-11T12:00:00.000Z
-Stopped at: Completed 20-11-PLAN.md; main merged
+Last session: 2026-11-30T06:26:52.429Z
+Stopped at: Completed 20-15-PLAN.md
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.

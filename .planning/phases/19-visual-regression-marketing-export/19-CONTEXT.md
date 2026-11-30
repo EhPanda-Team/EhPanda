@@ -1,20 +1,21 @@
 # Phase 19: Visual Regression & Daily Live-Parsing Check - Context
 
-**Gathered:** 2026-11-07 (owner decisions from the Phase 18 discussion and other owner decisions;
+**Gathered:** 2026-11-07 (owner decisions from the Phase 18 discussion and an owner decision;
 the capture spike; the runner-IP desk check). Replaces the 2026-11-05 context and its 2026-11-06 scope-change notes,
 and absorbs the uncommitted 2026-11-06 discussion prep, which predated the scope change.
-**Amended:** 2026-11-07, three times the same day. First, one picture per screen and state on one setup (owner decision;
-lead decision). Then, superseding that, the matrix in D-04 (owner decision; product lead
-decision), which resolves OQ-1. Then the baseline store and parallel runs (owner decision),
+**Amended:** 2026-11-07, three times the same day. First, one picture per screen and state on one setup (owner
+ decision; lead decision; team decision). Then, superseding that, the matrix in D-04 (owner decision; product lead
+decision; team decision), which resolves OQ-1. Then the baseline store and parallel runs (owner decision),
 which resolve OQ-2 (D-13 to D-15). OQ-4 (review format) stays open at low priority. A fourth amendment the same
 day, at planning: 20 smaller shards with retries and error handling (owner decision, D-15), and planning notes on
-D-14 (push size), D-21 (GET only) and OQ-4 (the planning default).
+D-14 (push size), D-21 (GET only) and OQ-4 (the planning default). A fifth on 2026-11-15, from the hosted runs: one
+simulator per shard instead of clones (the owner's decision; D-15, with notes on D-11 and D-13).
 **Status:** Ready for planning. Next open item: the runner-IP probe's go-ahead (OQ-6, card pending); OQ-4
 low priority; OQ-3 only if the probe shows a block; OQ-5 later. None blocks the first screenshot plans. The
 directory name is unchanged.
 **Sources:** ROADMAP.md Phase 19 (scope items 1 to 9); REQUIREMENTS.md VIS-18-01, VIS-19-01; the owner decisions
 recorded during the Phase 18 discussion (owner decision); owner decision;
-lead; the snapshot spike (worktree
+lead decision; team decision; the snapshot spike (worktree
 the `snap-spike` worktree, branch `spike/snapshot-testing`, uncommitted).
 
 <domain>
@@ -36,7 +37,7 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
 
 **Not in this phase:**
 
-- **Dropped (owner decision):** all marketing pictures. No
+- **Dropped (owner decision; lead decision; restated by the product lead):** all marketing pictures. No
   regenerated iPhone marketing set, no iPad marketing set, no 384-coordinate export tooling or handoff validator
   (17-07), no final gallery selection and no 384 regeneration (17-21). MKT-18-01's Phase 19 part and CAP-17-04's
   moved 384 export go with them. The "six galleries per Toplists period" fixture rule existed only for those pictures
@@ -53,8 +54,8 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
 
 ### Phase organisation and order
 
-- **D-01:** This phase runs after all in-app work, so the baseline is approved once, against final UI (owner decision).
-  No baseline is recorded while any Phase 18 or 18.1 UI is still changing.
+- **D-01:** This phase runs after all in-app work, so the baseline is approved once, against final UI (owner
+ decision). No baseline is recorded while any Phase 18 or 18.1 UI is still changing.
 - **D-02:** The screenshot check goes first; the daily live-parsing check follows, except its runner-IP probe (D-25),
   which runs early because its answer may need an owner decision (owner decision; ROADMAP scope item 9).
 
@@ -66,10 +67,10 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
   confirmation); the posting warning; the blocked-comment row, collapsed and shown; Blocked Users, filled and empty.
   All six languages use the approved copy (18-COPY-FIRST-LAUNCH.md, 18-COPY-MINIMAL.md, 18-COPY-COMMENTS.md).
   Blocked comments in fixtures use member IDs (18-12, owner decision).
-- **D-04 (owner decision):** every scenario is captured across **six
+- **D-04 (owner decision; lead decision; team decision):** every scenario is captured across **six
   languages × iPhone and iPad × portrait and landscape × light and dark × three text sizes: the smallest (xSmall),
   the default (Large) and the largest accessibility size (AX5)**, which is 144 pictures per scenario. This supersedes
-  both Phase 17's axes (17-CONTEXT D-07, all 12 text sizes) and the one-setup reading of the owner's decision. ROADMAP
+  both Phase 17's axes (17-CONTEXT D-07, all 12 text sizes) and the one-setup reading of owner decision. ROADMAP
   success criterion 1 and VIS-18-01 were amended to match on 2026-11-07.
   Other sizes were offered (about 4,900, 23,900 and 78,300 pictures) and not chosen. Every coordinate ends as
   captured, failed, or not applicable with a written reason in the manifest.
@@ -109,6 +110,8 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
   screenshot runs only. The approval is documented above each narrow
   `// swiftlint:disable:next no_serialized_test`, as AGENTS.md requires. All other tests stay parallel. Locally,
   `xcodebuild` invocations never overlap (`.planning/codebase/TESTING.md`).
+  *Amended 2026-11-15:* a CI job runs no clones; each shard captures on its one simulator (D-15's amendment of that
+  day). Several jobs still run in parallel.
 
 ### Matrix, run time and storage (owner decision)
 
@@ -152,6 +155,9 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
   45 to 95 minutes, plus about 30 minutes for the shared build and about 10 minutes per shard to boot and fetch its
   baseline slice: **about 1½ to 2¼ hours per PR**. With three clones per Mac (about 2.4×), if plan 1 shows the
   runner sustains them, about 1¼ to 1¾ hours. Both are well inside the 2-day limit (D-16).
+  *Amended 2026-11-15:* the two-clone assumption did not hold on the hosted runner (D-15's amendment of that day).
+  On one simulator per shard the ten shards of run 43681082788 took 216 runner minutes, which puts the 72 at about
+  26 runner hours, a little over 5 hours at five jobs at once (an estimate from those ten; inside D-16's limit).
 - **D-14: storage (owner decision; resolves OQ-2).** At 1x the spike measured 46 to 374 KB for real app screens on
   the iPhone Air (median about 120 KB) and AX5 at about 2.5× the default; iPad pictures are assumed about 2.5× the
   iPhone's area. The baseline is therefore about **5 to 10 GB**, so it is kept out of the app repository:
@@ -215,6 +221,21 @@ Requirements: VIS-18-01, VIS-19-01; moved from Phase 17: CAP-17-02, CAP-17-03 an
     - **Timeouts:** each shard has its own timeout well under GitHub's 6-hour cap, set from the measured cost.
     - **Assignment:** shards are assigned deterministically and balanced by measured cost, so the same commit
       always gives the same shards.
+  - **Amended 2026-11-15 (the owner's decision, after the ten-shard proof run 43681082788).** The gate runs each
+    shard on its one prepared simulator, with XCTest's parallel testing off: worker count 1 in `snapshot-cost.json`
+    and `snapshot-shards.json`. This replaces the worker-count rule above and D-13's two-clone assumption.
+    - **Measured on the hosted runner:** two clones gave no gain (run 42577585956, speed-up 0.82) and overloaded it.
+      Run 43670819839, ten shards on two clones: load average 320 or more when the tests began and 570 to 1,000
+      after, the app's main thread stalled about 7,400 s, two jobs cancelled, three tests cut at their time
+      allowance. Run 43681082788, the same ten on one simulator each: every shard passed at its first attempt,
+      835 s of stalls, 216 runner minutes instead of 379.
+    - **Scope of the approval:** the gate's capture invocations only, documented in `Scripts/visual/run-shard.sh`
+      and above `SnapshotMatrixCase`. Every other test stays parallel, and several gate jobs still run at once.
+    - **Plan:** still one process per shard, 72 shards (owner decision: a shorter shard loses less to a cut), with
+      the cost table re-measured for one simulator: about 24 estimated minutes for an iPhone shard and about 26 for
+      an iPad shard. The iPad shard IDs swapped halves (landscape `s37` to `s54`, portrait `s55` to `s72`).
+    - **Measuring clones again:** a dispatched candidate run may name more workers (input `workers`); the plan
+      stays that of one simulator.
 - **D-16: run limits (owner decision).** One full check may take up to 2 days before options go back to the owner.
   The check runs on every PR and every release (17-CONTEXT D-13); weekly dependency-update PRs wait for it too.
   Superseded runs of the same PR are cancelled.
@@ -296,7 +317,7 @@ Plain-language versions with options are in the owner handoff.
 - **OQ-1, matrix size: resolved** (D-04; owner decision).
 - **OQ-2, where the approved pictures are kept: resolved** (D-14; owner decision): a separate public repository,
   `EhPanda-Team/ehpanda-snapshot`.
-- **OQ-6, the runner-IP probe's go-ahead** (D-25): next open item; asked, the owner's card is pending.
+- **OQ-6, the runner-IP probe's go-ahead** (D-25): next open item; asked, the owner's answer is pending.
 - **OQ-4, how the owner reviews about 19,600 pictures** (low priority; *planning default, 2026-11-07:* the short
   packet below, which the owner may change at the approval checkpoint): a short packet (each screen and state once,
   plus everything agents flagged and the not-applicable list), the full report, or the designer first.

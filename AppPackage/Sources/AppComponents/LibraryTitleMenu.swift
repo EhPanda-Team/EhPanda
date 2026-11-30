@@ -1,4 +1,6 @@
 public import AppModels
+import AppTools
+import AutomationIdentifiers
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
@@ -46,8 +48,9 @@ public struct LibraryTitleMenu: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .interactiveHover(.highlight, in: HoverCapsule(horizontalOutset: 11, verticalOutset: 8))
         .menuIndicator(.hidden)
         .accessibilityValue(sourceTitle)
-        .accessibilityIdentifier("library-title-menu")
+        .accessibilityIdentifier(AccessibilityIdentifiers.libraryTitleMenu)
     }
 }

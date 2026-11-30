@@ -26,7 +26,7 @@ submission, 20-08).
   - D-26 (owner decision): GitHub and Classic ship first; the PAL submission follows, so the first submission is
     the final build (OQ-A answered, OQ-B moot).
   - D-21: the App Manager key test is recorded at the first submission.
-  - D-22: the current icon stays everywhere; if the review rejects it under 2.3.8, step (c)
+  - D-22 (product lead decision): the current icon stays everywhere; if the review rejects it under 2.3.8, step (c)
     pauses for a design request to the designer. **No icon task.**
 
 ### Claude's Discretion
@@ -106,7 +106,7 @@ and 20-12 (vocabulary sign-off) need no code from earlier steps and could run in
 | Release, beta, PAL publishing | `.github/workflows/*.yml` + `actions-tool/` | sources on `main`, never written with zero versions |
 | Apple records, keys, agreements | collaborator's App Store Connect account | D-07; agents never create them |
 | PAL processing and ADP download | AltStore REST API (`api.altstore.io`) | no account needed for `GET/POST /adps` |
-| Website pages and redirects | the web developer | D-05, D-10 |
+| Website pages and redirects | Webmaster | D-05, D-10 |
 | Signal vocabulary | `AnalyticsClient` (`AnalyticsSignal`, `+Level`, `+Rendering`, `AnalyticsVocabulary`) | exhaustive switches; levels are a copy contract |
 </architectural_responsibility_map>
 
@@ -362,14 +362,14 @@ PAL version entry the filter writes:
 
 - In-app privacy link: `contact.privacy_policy` (`Constant.xcstrings`), shown in the analytics choice and Settings →
   General. Each language links its own page, `https://ehpanda.app/<language>/privacy/`, and English is the fallback.
-  There is no page at `/privacy` (owner decision; addresses from the web developer). It must resolve before the
+  There is no page at `/privacy` (owner decision; addresses from the website). It must resolve before the
   submission.
 - *Amended 2026-11-11 (owner decision):* the published contact link is dropped and the support URL is the GitHub
-  repository page, https://github.com/EhPanda-Team/EhPanda; from the web developer only the privacy policy URL and the PAL source
-  URL are needed. Guideline 1.5 is a Notarization guideline; 1.2 is not.
-- Needed from the web developer: the privacy policy URL (same), a support URL, the published contact link (GitHub Issues), and a
-  public URL for `AltStorePAL.json` (an `ehpanda.app` redirect to `raw.githubusercontent.com/.../main/AltStorePAL.json`,
-  like `AltStore.json`'s).
+  repository page, https://github.com/EhPanda-Team/EhPanda; from the webmaster only the privacy policy URL and the PAL
+  source URL are needed. Guideline 1.5 is a Notarization guideline; 1.2 is not.
+- Needed from the webmaster: the privacy policy URL (same), a support URL, the published contact link (GitHub Issues),
+  and a public URL for `AltStorePAL.json` (an `ehpanda.app` redirect to
+  `raw.githubusercontent.com/.../main/AltStorePAL.json`, like `AltStore.json`'s).
 - `ehpanda.app` did not resolve from this machine during research (curl exit 6); 20-07 checks from the executing
   machine and, if DNS fails there too, from a GitHub-hosted run or the owner's browser.
 - "Apple-approved" wording: 20-07 greps the repository and the website pages it fetches.
@@ -456,8 +456,8 @@ since the PAL build is a distinct build.
   is EhPanda's.
   **RESOLVED by D-24** (product lead decision): "EhPanda Team".
 - **OQ-D (product lead, at 20-10):** PAL subtitle and ASC description wording for an all-ages listing.
-  **RESOLVED by D-25** (product lead decision): a PAL-specific subtitle and description, delivered by the copywriter,
-  approved by the owner at the listing step.
+  **RESOLVED by D-25** (product lead decision): a PAL-specific subtitle and description, delivered by copywriter
+, approved by the owner at the listing step.
 - **OQ-E (product lead/owner, at 20-12):** the signal vocabulary in §10, and whether the channel becomes a default
   parameter on Basic and Full events; and the ROADMAP SC8 wording.
 - **OQ-F (owner, at 20-11):** how Phase 19's `snapshot-gate.yml` reaches this branch (merge Phase 19 into `main`

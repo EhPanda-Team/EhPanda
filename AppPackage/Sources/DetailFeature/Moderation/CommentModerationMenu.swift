@@ -1,4 +1,5 @@
 import AppModels
+import AppTools
 import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -42,7 +43,7 @@ enum CommentModerationMenu {
     /// - Otherwise Report then Block, or Report then Unblock when the author is blocked and the comment revealed.
     ///   Report is left out when the gallery has no report page, as there would be nowhere to go (lead decision).
     ///   Block is left out when the comment carries no member ID, as there is nothing stable to block by (lead
-    ///   decision); such a comment is never blocked, so it never needs Unblock either.
+    /// decision, owner decision); such a comment is never blocked, so it never needs Unblock either.
     /// - A revealed card adds Hide as the third item (C-8).
     static func items(
         for surface: CommentModerationSurface,
@@ -101,7 +102,7 @@ struct CommentModerationActions {
     }
 }
 
-extension CommentModerationFeature.State {
+extension CommentModerationReducer.State {
     /// The moderation items `comment` offers on `surface`; `didLogin` and `displayName` decide whether it is the
     /// signed-in user's own (A-10).
     func actions(
@@ -226,6 +227,9 @@ struct CommentModerationButtons: View {
 /// The glyph is `.secondary` gray (UI-SPEC "Muted"), so the button takes the plain style: the borderless style draws
 /// the label in the app's accent and overrides its foreground style. Any style but the automatic one also keeps a tap
 /// on the rest of the list row from opening the menu.
+///
+/// The pointer hover sits on the label, not on the `Menu`: on the `Menu` it redrew the `…` of the second row at the
+/// extra-small text size in iPhone landscape.
 struct CommentModerationMenuButton: View {
     let actions: CommentModerationActions
 
@@ -237,11 +241,12 @@ struct CommentModerationMenuButton: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.hoverEffect, .circle)
-                .hoverEffect()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        // On the Menu, before the negative padding, so the circle follows the 44 pt frame. On the label inside the
+        // Menu the system drew no pointer effect at all (iPadOS 27.2, Device Hub's pointer, 2026-11-24).
+        .interactiveIconHover()
         .padding(.vertical, -12)
         .padding(.trailing, -12)
         .accessibilityHidden(true)

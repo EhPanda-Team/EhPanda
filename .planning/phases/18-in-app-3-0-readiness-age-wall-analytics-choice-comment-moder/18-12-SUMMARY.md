@@ -61,10 +61,10 @@ key-files:
     - EhPandaUITests/Support/UITestConstants.swift
 
 key-decisions:
-  - "Lead decision (owner decision): comment blocking matches the poster's E-Hentai member ID, the digits after `showuser=` in the forum contact link that the site prints after every comment author's name. It never matches the display name, which can change"
-  - "Lead decision (owner decision): the block list moved to a new key, `blockedCommentUsers`, holding `[BlockedCommentUser]` (member ID plus the name last seen). There is no migration from `blockedCommentAuthors`: that key was added in 18-04 (`f3e1faf3d`), and `git tag --contains` shows no release tag holds it"
-  - "Lead decision (owner decision): a comment without a member ID offers no Block and is never collapsed, because there is nothing stable to match. Report stays"
-  - "Lead decision (owner decision): when a blocked ID appears under a new name, the block stays and the Detail fetch stores the new name, so the Blocked Users list shows the name the site shows now. The write happens only when a name changed"
+  - "Lead decision: comment blocking matches the poster's E-Hentai member ID, the digits after `showuser=` in the forum contact link that the site prints after every comment author's name. It never matches the display name, which can change"
+  - "Lead decision: the block list moved to a new key, `blockedCommentUsers`, holding `[BlockedCommentUser]` (member ID plus the name last seen). There is no migration from `blockedCommentAuthors`: that key was added in 18-04 (`f3e1faf3d`), and `git tag --contains` shows no release tag holds it"
+  - "Lead decision: a comment without a member ID offers no Block and is never collapsed, because there is nothing stable to match. Report stays"
+  - "Lead decision: when a blocked ID appears under a new name, the block stays and the Detail fetch stores the new name, so the Blocked Users list shows the name the site shows now. The write happens only when a name changed"
   - "`BlockedCommentUser` decodes strictly, like `GalleryHistoryEntry`: an entry whose member ID is empty or not all digits, or whose schema is newer, fails the whole list's decode, so Sharing resets the list to `[]`. `block(memberID:name:)` refuses the same IDs, so the app never writes a list it cannot read back"
   - "`CommentModerationMenu.items` takes a `CommentBlockStatus` (`.blocked`, `.notBlocked`, `.noMemberID`) instead of `isBlocked` plus a sixth `hasMemberID` flag. The flag broke SwiftLint's five-parameter limit, and the enum rules out the impossible blocked-without-ID state"
   - "The Blocked Users list sorts by name with `localizedStandardCompare`, then by member ID, so two posters under one name keep a stable order"
@@ -110,8 +110,7 @@ status: complete
 
 **The six README Analytics sections now describe the three analytics levels as the app offers and sends them. Comment
 blocking now matches the poster's E-Hentai member ID instead of the display name (owner decision). Phase 18 passes
-its full gate on both devices and in Release. The live report-page check passed, verified by an agent per owner rule
-decision.**
+its full gate on both devices and in Release. The live report-page check passed, verified by an agent per owner rule.**
 
 ## Accomplishments
 
@@ -211,7 +210,7 @@ It also found the stale Reduce Motion inventory (`bab4de93a`) and the strip-drag
 6. **`18-copy-check.py --readmes`** also fails each file's old opt-out sentences, beyond the plan's list. It has ten
    self-test cases.
 7. **`XCTUnwrap UIWindowScene` on the pad.** `ReaderListPositionTests` sometimes finds no window scene in the pad
-   clone's first moments. It failed once before the owner decision and once after (`testAPageAcrossTheTopKeepsItsHeightUntilItsTopIsOnScreen`,
+   clone's first moments. It failed once and once after (`testAPageAcrossTheTopKeepsItsHeightUntilItsTopIsOnScreen`,
    0.27 s, in a run with 1742 passed). A rerun of the full plan was green each time. This is environmental; no code
    changed for it.
 8. **Clones, not the devices themselves.** The test plans and the network observation ran on clones of `$PHONE`

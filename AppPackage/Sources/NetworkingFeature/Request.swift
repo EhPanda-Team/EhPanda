@@ -95,6 +95,19 @@ extension Request {
         return request
     }
 
+    /// Accepts a 2xx HTTP response only: a missing page is `.notFound`, anything else `.networkingFailed`.
+    func requireSuccessStatus(_ response: URLResponse) throws(AppError) {
+        guard let httpResponse = response as? HTTPURLResponse else { throw .networkingFailed }
+        switch httpResponse.statusCode {
+        case 200..<300:
+            return
+        case 404:
+            throw .notFound
+        default:
+            throw .networkingFailed
+        }
+    }
+
     public func htmlDocument(data: Data) throws -> any HTMLDocument {
         do {
             return try Kanna.HTML(html: data, encoding: .utf8)
@@ -231,20 +244,30 @@ private let formURLEncodedAllowedCharacters: CharacterSet = {
     return allowed
 }()
 
-extension Dictionary where Key == String, Value == String {
-    /// Renders the pairs as an `application/x-www-form-urlencoded` body.
+extension Array where Element == URLQueryItem {
+    /// Renders the items, in their order, as an `application/x-www-form-urlencoded` body; a nil value is sent empty.
     ///
-    /// Each key and value is percent-encoded individually; the result is ready for `httpBody` and
-    /// must not be encoded again, which would double-escape every `%` it already contains.
-    public func dictString() -> String {
-        let pairs = map { key, value in
+    /// Each name and value is percent-encoded individually; the result is ready for `httpBody` and
+    /// must not be encoded again, which would double-escape every `%` it already contains. The order is kept and a
+    /// name may repeat, as a form's `name[]` fields do.
+    public func formURLEncodedString() -> String {
+        let pairs = map { item in
+            let value = item.value ?? ""
             // `addingPercentEncoding` is only Optional as a legacy of NSString and cannot fail for a
             // set this narrow; the raw component is a best-effort fallback rather than a silent path.
-            let encodedKey = key.addingPercentEncoding(withAllowedCharacters: formURLEncodedAllowedCharacters)
+            let encodedName = item.name.addingPercentEncoding(withAllowedCharacters: formURLEncodedAllowedCharacters)
             let encodedValue = value.addingPercentEncoding(withAllowedCharacters: formURLEncodedAllowedCharacters)
-            return (encodedKey ?? key) + "=" + (encodedValue ?? value)
+            return (encodedName ?? item.name) + "=" + (encodedValue ?? value)
         }
         return pairs.joined(separator: "&")
+    }
+}
+
+extension Dictionary where Key == String, Value == String {
+    /// Renders the pairs as an `application/x-www-form-urlencoded` body, in the dictionary's order, through
+    /// `formURLEncodedString()`.
+    public func dictString() -> String {
+        map({ URLQueryItem(name: $0.key, value: $0.value) }).formURLEncodedString()
     }
 }
 
@@ -405,6 +428,31 @@ public struct TagTranslatorRequest: Request {
             return TagTranslatorPayload(data: data, digest: digest)
         } catch {
             throw mapAppError(error: error)
+        }
+    }
+}
+
+/// The repository's contributors as GitHub lists them, unfiltered; the About page applies its own exclusions.
+///
+/// GitHub's unauthenticated rate limit answers 403 with a JSON object, which without the status check would
+/// read as a parse failure.
+public struct GitHubContributorsRequest: Request {
+    public init(urlSession: URLSession = .shared) {
+        self.urlSession = urlSession
+    }
+    public let urlSession: URLSession
+
+    public func response() async throws(AppError) -> [GitHubContributor] {
+        let request = urlRequest(
+            url: URLUtil.githubContributors(repoName: Defaults.App.repoName),
+            allowsCellular: true
+        )
+        let (data, response) = try await fetch(request, in: urlSession)
+        try requireSuccessStatus(response)
+        do {
+            return try JSONDecoder().decode([GitHubContributor].self, from: data)
+        } catch {
+            throw AppError.parseFailed
         }
     }
 }

@@ -9,7 +9,7 @@ decided on robust simulator steps, the two remaining iPhone identity fixes, and 
 failed creating the simulator, and the one that measured had 2 changed pictures (see "Final hosted run (run
 42533872440)"). `snapshot-cost.json` stays `workers: 2`, `source: model`.
 
-- **Authority:** the owner allowed pushing `ci/snapshot-measure`. The second push (one job per device and text
+- **Authority:** owner decision allowed pushing `ci/snapshot-measure`. The second push (one job per device and text
   size) and the third (after the follow-up) were the lead's technical calls within that go-ahead.
 - **Sample:** the 19-05 classes (8 classes, 34 browsing scenarios) in `en-xSmall`, `en-large` and
   `en-accessibility5`. Per process that is 132 iPhone coordinates (both orientations) and 66 iPad coordinates
@@ -138,7 +138,7 @@ The plan's rule could not choose a count from run 42455556948. These were the op
 4. **Keep `xcodebuild` logs as artifacts** in the next measurement, so a stall like the 2-hour candidate can be
    diagnosed.
 
-The lead took all four as a technical call within the owner's go-ahead, followed by one more measurement.
+The lead took all four as a technical call within owner's go-ahead, followed by one more measurement.
 
 ## Follow-up: the four options
 
@@ -375,7 +375,7 @@ The "did not return a process handle" launch error at 15:10:48Z in that run was 
 not fail the run: xcodebuild launched the app again, and the result bundle has 1 failure, 1822 passed and no test that
 did not run. On the measurement workflow, the same error is infra and is retried once (option 1).
 
-## Final hosted run: the plan (the owner allowed it)
+## Final hosted run: the plan (owner decision allowed it)
 
 `snapshot-measure.yml` as committed: one build job (90-minute limit; 8 minutes in run 42475531683), then 8 measurement
 jobs, iPhone and iPad at en-xSmall, en-large, en-accessibility5 and `all`. The `xcode-27` runners took 5 of them at a
@@ -400,7 +400,7 @@ If the run passes the rule, its count replaces the interim 2 (`source: hosted`);
 
 ## Final hosted run (run 42533872440)
 
-Commit `e1335b511` on `ci/snapshot-measure` (`[skip test]`, tree of `3ca34f2be`), pushed once under the owner's decision.
+Commit `e1335b511` on `ci/snapshot-measure` (`[skip test]`, tree of `3ca34f2be`), pushed once under an owner decision.
 The run took 2 h 40 min (23:10 to 01:51 UTC, 8 to 9 November). R-1: `{"billable":{},"run_duration_ms":9645000}`.
 Every job ran in runner group `GitHub Actions` with label `xcode-27` (runners 1000000654 to 662), image `macos27`
 `20261104.0337.1`, Xcode build `27A9275`, so it was still a standard, unbilled runner.

@@ -1,18 +1,18 @@
 # EhPanda 3.0: analytics wording change for "Minimal"
 
-APPROVED by the owner (2026-11-05), all six languages. Author: the copywriter. Delivered . Written for owner decision: "None" becomes "Minimal", which sends only the installation.
+APPROVED by the owner (2026-11-05), all six languages. Author: the copywriter. Written for owner decision: "None" becomes "Minimal", which sends only the installation.
 Everything not listed here in 18-COPY-FIRST-LAUNCH.md stays as approved.
 Developer confirmation: under Minimal the analytics SDK never starts; the app sends one signal, once per install (D-06b).
 
-**Revision 2 APPROVED by the owner (2026-11-05):** the owner adds the install channel to the Minimal signal (D-06c). The Minimal description in the table below is SUPERSEDED by Revision 2 at the end of this file; everything else stays as approved.
+**Revision 2 APPROVED by the owner (2026-11-05):** owner decision adds the install channel to the Minimal signal (D-06c, developer check). The Minimal description in the table below is SUPERSEDED by Revision 2 at the end of this file; everything else stays as approved.
 
-**Revision 3 APPROVED by the owner (2026-11-05):** the owner notes that the Basic description repeated Minimal's install line (the copywriter's draft). Basic's description now builds on Minimal ("Everything in Minimal, plus ..."); what Basic sends does not change (D-06d). Revision 3 at the end of this file supersedes the Basic description (`consent.level.basic.description`) in 18-COPY-FIRST-LAUNCH.md, in all six languages. Minimal (Revision 2), Full, `consent.title` and `consent.body` are unchanged. (Basic's description is superseded again by Revision 6.)
+**Revision 3 APPROVED by the owner (2026-11-05):** owner decision notes that the Basic description repeated Minimal's install line (the copywriter's draft is). Basic's description now builds on Minimal ("Everything in Minimal, plus ..."); what Basic sends does not change (D-06d). Revision 3 at the end of this file supersedes the Basic description (`consent.level.basic.description`) in 18-COPY-FIRST-LAUNCH.md, in all six languages. Minimal (Revision 2), Full, `consent.title` and `consent.body` are unchanged. (Basic's description is superseded again by Revision 6.)
 
-**Revision 5 APPROVED by the owner (2026-11-05):** the owner asks for a much shorter intro under the analytics title; version B of Revision 5 is approved (developer check; D-06e). Revision 5 at the end of this file supersedes `consent.body` in this file's first table, and with it the original `consent.body` in 18-COPY-FIRST-LAUNCH.md, in all six languages. The purpose ("which features matter") and TelemetryDeck's name move to the Privacy Policy (website, Phase 20). Revision 4 (Revision 4) was not approved and is not used. Everything else stays as approved.
+**Revision 5 APPROVED by the owner (2026-11-05):** owner decision ask for a much shorter intro under the analytics title; version B of Revision 5 is approved (developer check; D-06e). Revision 5 at the end of this file supersedes `consent.body` in this file's first table, and with it the original `consent.body` in 18-COPY-FIRST-LAUNCH.md, in all six languages. The purpose ("which features matter") and TelemetryDeck's name move to the Privacy Policy (website, Phase 20). Revision 4 was not approved and is not used. Everything else stays as approved.
 
-**Revision 6 APPROVED by the owner (2026-11-05):** the owner moves the screens and features from Full to Basic (developer mapping; D-06f). Revision 6 at the end of this file supersedes the Basic description of Revision 3 and the Full description (`consent.level.full.description`) in 18-COPY-FIRST-LAUNCH.md, in all six languages; both are retired. Its `consent.level.recommended` table is approved as well: the owner chose "Basic marked Recommended" (owner decision). Nothing is pre-selected; Basic only carries the label. The pre-selected variant was not chosen, so the section heading's "Basic is the default" (the owner's ask) means recommended, not pre-selected. Minimal (Revision 2), `consent.title`, `consent.body` (Revision 5) and the level names are unchanged.
+**Revision 6 APPROVED by the owner (2026-11-05):** owner decision moves the screens and features from Full to Basic (developer mapping; D-06f). Revision 6 at the end of this file supersedes the Basic description of Revision 3 and the Full description (`consent.level.full.description`) in 18-COPY-FIRST-LAUNCH.md, in all six languages; both are retired. Its `consent.level.recommended` table is approved as well: the owner chose "Basic marked Recommended" (owner decision, options). Nothing is pre-selected; Basic only carries the label. The pre-selected variant was not chosen, so the section heading's "Basic is the default" (the owner's ask) means recommended, not pre-selected. Minimal (Revision 2), `consent.title`, `consent.body` (Revision 5) and the level names are unchanged.
 
-**Revision 7 (2026-11-08):** the owner drops the install-source lookup; the app now knows only which download it is (its distribution channel), not how it was installed. The copywriter's wording replaces "where you installed the app from" with "where you got the app from"; the owner was told by the developer and did not object. Revision 7 at the end of this file supersedes Revision 2's `consent.level.minimal.description` in de, en, ko, zh-Hans and zh-Hant; ja already said 入手元 and is unchanged. Nothing else changes.
+**Revision 7 (2026-11-08):** owner decision drops the install-source lookup; the app now knows only which download it is (its distribution channel), not how it was installed. The copywriter's wording replaces "where you installed the app from" with "where you got the app from"; the owner was told in developer check and did not object. Revision 7 at the end of this file supersedes Revision 2's `consent.level.minimal.description` in de, en, ko, zh-Hans and zh-Hant; ja already said 入手元 and is unchanged. Nothing else changes.
 
 ## What changes
 
@@ -40,14 +40,14 @@ Unchanged and still correct: `consent.title` ("Choose what EhPanda shares"), the
 - zh uses 最少 (least) beside 基本 / 完整; ja 最小限 and ko 최소 are the usual words for a minimal setting.
 - The description starts with "Sends", like Basic's, so the three read as one ladder.
 
-## Knock-on for the website (the web developer, at 3.0 ship, not before)
+## Knock-on for the website (the webmaster, at 3.0 ship, not before)
 
 The privacy page rewrite for the three levels now uses Minimal / Basic / Full and these descriptions. There is no level that sends nothing, so the page must not say sharing can be turned off completely.
 Since Revision 5 the in-app intro no longer names TelemetryDeck or says why analytics are collected; the privacy page, linked from the same screen, must carry both (D-06e).
 
 ## Revision 2 (owner decision; APPROVED owner decision)
 
-Only `consent.level.minimal.description` changes. The name "Minimal", `consent.body` and everything else stay as approved in the approved revision.
+Only `consent.level.minimal.description` changes. The name "Minimal", `consent.body` and everything else stay as approved.
 
 | Key | en | de | ko | ja | zh-Hans | zh-Hant |
 |---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Only `consent.body` changes. Revision 4 was not approved. The owner chose versio
 
 Notes:
 - Developer check: at no level does any gallery ID, title, link, tag name or search text go out. Full sends a gallery's category and per-namespace tag counts on open; a search sends only word count, length, tag-syntax flag and a result-count bucket.
-- 77 characters in English, two lines on iPhone at default size (designer decision).
+- 77 characters in English, two lines on iPhone at default size (designer).
 - The purpose ("which features matter") and TelemetryDeck's name move to the Privacy Policy, linked on the same screen (website, Phase 20).
 
 ## Revision 6 (owner decision: screens and features move from Full to Basic; Basic is the default)
@@ -108,4 +108,4 @@ Only `consent.level.minimal.description` changes.
 
 Notes:
 - The signal carries only the channel the download was published for (GitHub, AltStore, SideStore, AltStore PAL, EhPanda Beta, or `source`), so "got the app from" is what the app knows; "installed from" claimed more.
-- The READMEs' Analytics sections use the same line (copywriter decision).
+- The READMEs' Analytics sections use the same line (copywriter).

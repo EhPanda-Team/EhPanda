@@ -1,5 +1,7 @@
 import AppComponents
 import AppModels
+import AppTools
+import AutomationIdentifiers
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
@@ -11,6 +13,9 @@ struct ReadingToolbar: ToolbarContent {
     let autoPlayHandler: AutoPlayHandler
     let title: String
     let isLandscape: Bool
+    /// Whether the open gallery is a webtoon read vertically (D-02), which leaves the two-page controls nothing to
+    /// change: the menu is disabled, as the reading settings lock their direction picker (D-03).
+    let forcesVerticalReading: Bool
     let dismissAction: () -> Void
     let navigateSettingAction: () -> Void
     let reloadAllImagesAction: () -> Void
@@ -35,7 +40,7 @@ struct ReadingToolbar: ToolbarContent {
                 .fixedSize(horizontal: true, vertical: false)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .accessibilityIdentifier("reading_page_indicator")
+                .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
                 .animation(.default, value: title)
                 .padding(.horizontal, 12)
                 // Match the native toolbar glass height while allowing taller content to grow.
@@ -57,10 +62,10 @@ struct ReadingToolbar: ToolbarContent {
                         .symbolEffect(.pulse, options: .repeating, isActive: enablesLiveText)
                 }
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
             }
             // The automatic toolbar button style renders the symbol without its pulse.
             .buttonStyle(.plain)
+            .interactiveIconHover()
             .accessibilityAddTraits(enablesLiveText ? .isSelected : [])
         }
         if isLandscape {
@@ -75,8 +80,9 @@ struct ReadingToolbar: ToolbarContent {
                     .disabled(!setting.usesHorizontalDualPages)
                 } label: {
                     Label(.dualPageMode, systemSymbol: .rectangleSplit2x1)
-                        .symbolVariant(setting.usesHorizontalDualPages ? .fill : .none)
+                        .symbolVariant(setting.usesHorizontalDualPages && !forcesVerticalReading ? .fill : .none)
                 }
+                .disabled(forcesVerticalReading)
             }
         }
         ToolbarItem(placement: .topBarTrailing) {

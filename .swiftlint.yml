@@ -119,6 +119,34 @@ custom_rules:
       - string
     severity: error
 
+  # Keeps the crash reporting SDK behind one module, so every report that leaves the app is shaped by that
+  # module's explicit options and its scrubber, and no other code can start a second, unscrubbed client.
+  crash_reporting_sdk_import_boundary:
+    name: "Crash Reporting SDK Import Boundary"
+    regex: '\bimport\s+Sentry\w*\b'
+    message: "Only the CrashReporting module and its tests may import the Sentry SDK. Start crash reporting through CrashReporter instead."
+    # `excluded` matches file paths, not source text: the module that legitimately owns the import, and its tests.
+    excluded:
+      - ".*/Sources/CrashReporting/.*"
+      - ".*/Tests/CrashReportingTests/.*"
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    severity: error
+
+  # Keeps the SDK to the one call that starts it. Nothing in first-party code reports by hand, so the only
+  # reports are the crashes the SDK finds on the next launch, and no first-party data can ride along.
+  crash_reporting_start_only:
+    name: "Crash Reporting Start Only"
+    regex: '\bSentrySDK\s*\.\s*(?!start\b)\w+'
+    message: "Nothing sends a report by hand: the only reports are crashes the SDK finds on the next launch, and SentrySDK.start is the one SDK call."
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    severity: error
+
   date_property_at_suffix:
     name: "Date Property At Suffix"
     regex: '\b(?:let|var)\s+\w*[a-z]At\b'
@@ -239,6 +267,22 @@ custom_rules:
       - string
     severity: error
 
+  # Bans Sharing's `UserDefaults.inMemory` in tests (quick task 261123-bcj, D-1): it names its suite by a path under
+  # the temporary directory, and such file-backed suites stop reflecting new writes under parallel test load.
+  # `(?!\s*\()` keeps `.inMemory("key")` (InMemoryKey) legal; the lookbehinds keep FileStorage's `.inMemory` legal.
+  no_in_memory_user_defaults:
+    name: "No In-Memory UserDefaults"
+    included:
+      - '.*/AppPackage/Tests/.*'
+      - '.*/EhPandaUITests/.*'
+    regex: '(?<!FileStorage)(?<!defaultFileStorage = )\.inMemory\b(?!\s*\()'
+    message: 'UserDefaults.inMemory is a file-backed suite that goes stale under parallel test load. Give the suite .isolatedAppStorage (TestingSupport) and read @Dependency(\.defaultAppStorage); an XCTest case calls makeIsolatedAppStorage().'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    severity: error
+
   no_minimum_scale_factor:
     name: "No minimumScaleFactor"
     # Banned outright, not grandfathered (Phase 16 D-14). Landed only once the tree reached 0 sites,
@@ -269,6 +313,19 @@ custom_rules:
     message: "@preconcurrency is banned, resolve the underlying Sendable / concurrency issue instead of suppressing it."
     excluded_match_kinds:
       - comment
+      - string
+    severity: error
+
+  # Bans the two UIWindow initializers that take no scene, deprecated since iOS 26. A window belongs to a
+  # scene, and only a process inside the app has one. A package test target runs in a bare test process
+  # with no scene to give, so a test that needs a window belongs in the app-hosted HostedViewTests target.
+  no_sceneless_window:
+    name: "No Scene-less Window"
+    regex: '\bUIWindow\s*\(\s*(?:frame\s*:|\))'
+    message: "UIWindow(frame:) and UIWindow() are deprecated: a window belongs to a scene. Use UIWindow(windowScene:). A test that needs a window belongs in the app-hosted HostedViewTests target."
+    excluded_match_kinds:
+      - comment
+      - doccomment
       - string
     severity: error
 

@@ -75,7 +75,7 @@ coverage:
     requirement: REL-18-01
     verification:
       - kind: integration
-        ref: "Task 3 verify: seven 200s; 20-02-RECORD.md cites owner decision"
+        ref: "Task 3 verify: seven 200s; 20-02-RECORD.md cites an owner decision"
         status: pass
     human_judgment: true
     rationale: "Creating the repository needed the owner's OK and his sign-in; the orchestrator did it"

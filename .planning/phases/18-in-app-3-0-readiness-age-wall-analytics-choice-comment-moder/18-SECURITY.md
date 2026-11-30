@@ -131,7 +131,7 @@ Other checks:
 
 | ID | Severity | Risk | Rationale | Accepted By | Date |
 |----|----------|------|-----------|-------------|------|
-| T-18-SC | low | Tampering through package installs | No plan installs a package: no `Package.resolved` changed in the phase, and `Package.swift` adds only the local `InstallSourceClient` target. No third-party dependency was added or bumped, so a separate check would guard nothing new. | owner decision | 2026-11-06 |
+| T-18-SC | low | Tampering through package installs | No plan installs a package: no `Package.resolved` changed in the phase, and `Package.swift` adds only the local `InstallSourceClient` target. No third-party dependency was added or bumped, so a separate check would guard nothing new. | owner | 2026-11-06 |
 
 ---
 

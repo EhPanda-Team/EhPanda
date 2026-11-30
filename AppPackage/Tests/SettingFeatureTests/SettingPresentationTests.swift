@@ -9,6 +9,7 @@ import LogsClient
 import ReadingSettingFeature
 @testable import SettingFeature
 import Testing
+import TestingSupport
 
 // The Setting screens' loads used to be kicked off by their views' `onAppear`; they are now sent by
 // `SettingReducer` on the push that presents them, and the EhSetting teardown that used to run in
@@ -17,7 +18,7 @@ import Testing
 // main-actor-isolated, so every store-driving case needs it. Annotating the type instead would
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
 // Any case left unannotated is deliberately free to run off the main actor.
-@Suite
+@Suite(.isolatedAppStorage)
 struct SettingPresentationTests {
     // MARK: Screen → load-action mapping
 
@@ -38,6 +39,11 @@ struct SettingPresentationTests {
             SettingPath.State.appActivityLogs(.init())
                 .onPresentedAction?.is(\.appActivityLogs.refreshAvailableRuns) == true
         )
+        #expect(SettingPath.State.myTags(.init()).onPresentedAction?.is(\.myTags.onPresented) == true)
+        #expect(
+            SettingPath.State.about(.init())
+                .onPresentedAction?.is(\.about.fetchCodeContributors) == true
+        )
 
         // Screens driven entirely by `@Shared(.setting)`, which fetch nothing.
         #expect(SettingPath.State.appearance(.init()).onPresentedAction == nil)
@@ -45,7 +51,6 @@ struct SettingPresentationTests {
         #expect(SettingPath.State.download(.init()).onPresentedAction == nil)
         #expect(SettingPath.State.reading(.init()).onPresentedAction == nil)
         #expect(SettingPath.State.laboratory(.init()).onPresentedAction == nil)
-        #expect(SettingPath.State.about(.init()).onPresentedAction == nil)
         #expect(SettingPath.State.appIcon(.init()).onPresentedAction == nil)
     }
 

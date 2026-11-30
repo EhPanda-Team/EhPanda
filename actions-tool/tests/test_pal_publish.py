@@ -1,14 +1,16 @@
-"""The AltStore PAL publish tool (`pal_publish.py`) against fakes (Phase 20 plan 20-05; D-19; Research §4, §5).
+"""The AltStore PAL publish tool (`pal_publish.py`) against fakes (Phase 20 plan 20-05, amended
+2026-11-21 and 2026-11-30; D-19, D-26; Research §4, §5).
 
 Nothing here reaches AltStore, App Store Connect or GitHub:
 - AltStore is a local `http.server` that answers `POST /adps` and `GET /adps/<id>` and serves the ADP zip;
 - `gh` is `fixtures/fake-gh/gh`, which keeps releases and their assets in a temporary directory and logs each call;
-- `codesign` is `fixtures/adp/fake-codesign`, which prints each bundle's `fake-entitlements.plist`;
-- `main` lives in a local bare repository, and the tool works in a clone of it.
+- `main` lives in a local bare repository, and the tool works in a clone of it;
+- `main` carries an `AltStore.json` that lists the fixture's 3.0.0 (159), as the Classic release would (D-26).
 
-The ADP is synthetic (`fixtures/adp/`): `manifest.json` and `signature` with fixed bytes, and one variant IPA that the
-tests zip from `fixtures/adp/variant/EhPanda.app`. It follows AltStore's documented `assetURLs` example; the real
-layout is first seen at 20-08.
+The ADP is synthetic (`fixtures/adp/`) and has the layout of the real 3.0.0 ADP (20-08): `manifest.json`, with
+Apple's field names and fixed bytes, `signature`, and `variant/<publicId>.ipa`, whose bytes are opaque because Apple
+encrypts the variants. The entitlements and privacy keys come from the project's files, so the publish tests write
+a small project of their own.
 """
 
 import hashlib
@@ -17,6 +19,7 @@ import json
 import os
 import pathlib
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +27,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from unittest import mock
 
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
@@ -31,11 +35,11 @@ TOOL = TOOLS / "pal_publish.py"
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
 ADP_FIXTURE = FIXTURES / "adp"
 FAKE_GH = FIXTURES / "fake-gh" / "gh"
-FAKE_CODESIGN = ADP_FIXTURE / "fake-codesign"
 NOTES = FIXTURES / "release-notes" / "9.9.9.md"
 sys.path.insert(0, str(TOOLS))
 
 import altstore_languages as languages  # noqa: E402
+import pal_publish  # noqa: E402
 
 REPO = "example-owner/example-repo"
 VERSION = "3.0.0"
@@ -43,6 +47,9 @@ ADP_ID = "1a2b3c4d-0000-4000-8000-00000000adp1"
 VARIANT = "fb855afc-8ce8-39b7-877e-63444105c95c"
 MARKETPLACE_ID = "6448401697"
 PREFIX = "EhPanda-AltStorePAL-"
+VARIANT_PATH = f"variant/{VARIANT}.ipa"
+# Like Apple's encrypted variants, these bytes are no zip and nothing can be read from them.
+OPAQUE_VARIANT = b"".join(hashlib.sha256(bytes([index])).digest() for index in range(128))
 JQ = shutil.which("jq")
 GIT = shutil.which("git")
 
@@ -52,17 +59,19 @@ def sha256(path):
 
 
 def build_adp(directory):
-    """The synthetic ADP as a directory: manifest.json, signature and variants/<uuid>.ipa."""
+    """The synthetic ADP as a directory: manifest.json, signature and variant/<publicId>.ipa."""
     adp = pathlib.Path(directory)
-    (adp / "variants").mkdir(parents=True)
+    (adp / "variant").mkdir(parents=True)
     shutil.copyfile(ADP_FIXTURE / "manifest.json", adp / "manifest.json")
     shutil.copyfile(ADP_FIXTURE / "signature", adp / "signature")
-    app = ADP_FIXTURE / "variant" / "EhPanda.app"
-    with zipfile.ZipFile(adp / "variants" / f"{VARIANT}.ipa", "w", zipfile.ZIP_DEFLATED) as ipa:
-        for path in sorted(app.rglob("*")):
-            if path.is_file():
-                ipa.write(path, "Payload/EhPanda.app/" + path.relative_to(app).as_posix())
+    (adp / VARIANT_PATH).write_bytes(OPAQUE_VARIANT)
     return adp
+
+
+def write_plist(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(plistlib.dumps(value))
+    return path
 
 
 def zip_adp(adp, path):
@@ -73,14 +82,21 @@ def zip_adp(adp, path):
     return path
 
 
+def classic_source(versions):
+    return json.dumps({"apps": [{"bundleIdentifier": "app.ehpanda", "versions": versions}]}, indent=2) + "\n"
+
+
 class FakeAltStore:
     """`GET /adps/<id>` answers the replies in `statuses` in turn (the last one repeats); a reply's
-    `downloadURL` of "ZIP" becomes this server's URL for `zip_path`."""
+    `downloadURL` of "ZIP" becomes this server's URL for `zip_path`. `POST /adps` is kept in `requests` with its JSON
+    body and answered with `post_reply`; its Content-Type and Authorization headers go to `post_headers`."""
 
     def __init__(self):
         self.statuses = []
         self.requests = []
         self.zip_path = None
+        self.post_reply = (200, b'{"status":"processing"}')
+        self.post_headers = []
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -96,9 +112,11 @@ class FakeAltStore:
 
             def do_POST(self):
                 length = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(length) or b"null")
+                raw = self.rfile.read(length)
+                body = json.loads(raw or b"null")
                 fake.requests.append(("POST", self.path, body))
-                self.reply(200, b'{"status":"processing"}')
+                fake.post_headers.append((self.headers.get("Content-Type"), self.headers.get("Authorization")))
+                self.reply(*fake.post_reply)
 
             def do_GET(self):
                 fake.requests.append(("GET", self.path, None))
@@ -126,13 +144,72 @@ class ToolTestCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.env = {key: value for key, value in os.environ.items()
                     if not key.startswith(("FAKE_GH_", "PAL_", "ALTSTORE_", "GIT_"))}
-        self.env.update({"PAL_CODESIGN": str(FAKE_CODESIGN), "PAL_GH": str(FAKE_GH)})
+        self.env.update({"PAL_GH": str(FAKE_GH)})
 
     def run_tool(self, *args, cwd=None):
         result = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, env=self.env,
                                 cwd=cwd, timeout=120)
         self.output = result.stdout + result.stderr
         return result
+
+
+class ProcessTests(ToolTestCase):
+    def setUp(self):
+        super().setUp()
+        self.altstore = FakeAltStore()
+        self.addCleanup(self.altstore.close)
+        self.env["ALTSTORE_API_URL"] = self.altstore.base_url
+
+    def test_process_asks_altstore_to_process_the_adp_without_a_token(self):
+        result = self.run_tool("process", "--adp-id", ADP_ID)
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(self.altstore.requests, [("POST", "/adps", {"adpID": ADP_ID})])
+        self.assertEqual(self.altstore.post_headers, [("application/json", None)])
+        self.assertIn("processing", self.output)
+
+    def test_a_refused_process_request_fails_with_altstores_status(self):
+        self.altstore.post_reply = (500, b'{"error":"boom"}')
+        result = self.run_tool("process", "--adp-id", ADP_ID)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("POST /adps", self.output)
+        self.assertIn("HTTP 500", self.output)
+        self.assertEqual(len(self.altstore.requests), 1)
+
+    def test_an_adp_id_that_could_change_the_request_is_refused(self):
+        for adp_id in ("../adps", "a/b", "x?y=1"):
+            with self.subTest(adp_id=adp_id):
+                result = self.run_tool("process", "--adp-id", adp_id)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("is not an ADP ID", self.output)
+                self.assertEqual(self.altstore.requests, [])
+
+
+class AltStoreAddressTests(ToolTestCase):
+    def test_only_a_local_fake_may_replace_altstores_address(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("ALTSTORE_API_URL", None)
+            self.assertEqual(pal_publish.api_url(), "https://api.altstore.io")
+            for url in ("http://127.0.0.1:8080/", "https://localhost:8443", "http://[::1]:8080"):
+                with self.subTest(url=url):
+                    os.environ["ALTSTORE_API_URL"] = url
+                    self.assertEqual(pal_publish.api_url(), url.rstrip("/"))
+            for url in ("https://altstore.invalid", "http://api.altstore.io", "ftp://127.0.0.1",
+                        "http://127.0.0.1.invalid"):
+                with self.subTest(url=url):
+                    os.environ["ALTSTORE_API_URL"] = url
+                    with self.assertRaises(pal_publish.PublishError):
+                        pal_publish.api_url()
+
+    def test_a_request_to_another_address_is_refused_before_it_is_sent(self):
+        # The host is under `.invalid`, which never resolves, so nothing is sent anywhere either way.
+        self.env["ALTSTORE_API_URL"] = "https://altstore.invalid"
+        for args in (("process", "--adp-id", ADP_ID),
+                     ("fetch", "--adp-id", ADP_ID, "--out", str(self.tmp / "fetched"), "--interval", "0",
+                      "--timeout", "1")):
+            with self.subTest(command=args[0]):
+                result = self.run_tool(*args)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("local fake", self.output)
 
 
 class FetchTests(ToolTestCase):
@@ -144,11 +221,6 @@ class FetchTests(ToolTestCase):
         self.adp = build_adp(self.tmp / "adp-source")
         self.altstore.zip_path = zip_adp(self.adp, self.tmp / "adp.zip")
 
-    def test_process_asks_altstore_to_process_the_adp(self):
-        result = self.run_tool("process", "--adp-id", ADP_ID)
-        self.assertEqual(result.returncode, 0, self.output)
-        self.assertEqual(self.altstore.requests, [("POST", "/adps", {"adpID": ADP_ID})])
-
     def test_fetch_waits_for_the_download_url_then_downloads_the_adp_unchanged(self):
         self.altstore.statuses = [{"status": "processing"}, {"status": "processing"},
                                   {"status": "completed", "downloadURL": "ZIP"}]
@@ -158,12 +230,12 @@ class FetchTests(ToolTestCase):
         polls = [request for request in self.altstore.requests if request[1] == f"/adps/{ADP_ID}"]
         self.assertEqual(len(polls), 3)
         self.assertEqual(sha256(out / "adp.zip"), sha256(self.altstore.zip_path))
-        for name in ("manifest.json", "signature", f"variants/{VARIANT}.ipa"):
+        for name in ("manifest.json", "signature", VARIANT_PATH):
             with self.subTest(name=name):
                 self.assertEqual(sha256(out / "adp" / name), sha256(self.adp / name))
         hashes = json.loads((out / "adp-files.json").read_text())
         self.assertEqual(hashes, {name: sha256(self.adp / name)
-                                  for name in ("manifest.json", "signature", f"variants/{VARIANT}.ipa")})
+                                  for name in ("manifest.json", "signature", VARIANT_PATH)})
 
     def test_fetch_times_out_with_the_adp_id_and_altstores_status(self):
         self.altstore.statuses = [{"status": "processing"}]
@@ -185,7 +257,7 @@ class FetchTests(ToolTestCase):
                          json.loads((from_dir / "adp-files.json").read_text()))
 
     def test_an_adp_without_a_signature_or_a_variant_is_refused(self):
-        for missing in ("signature", f"variants/{VARIANT}.ipa", "manifest.json"):
+        for missing in ("signature", VARIANT_PATH, "manifest.json"):
             with self.subTest(missing=missing):
                 adp = build_adp(self.tmp / f"broken-{missing.replace('/', '-')}")
                 (adp / missing).unlink()
@@ -237,7 +309,8 @@ class PublishTests(ToolTestCase):
         seed = self.tmp / "seed"
         self.git("clone", "-q", self.bare.as_uri(), str(seed))
         (seed / "README.md").write_text("seed\n")
-        self.git("-C", str(seed), "add", "README.md")
+        (seed / "AltStore.json").write_text(classic_source([{"version": VERSION, "buildVersion": "159"}]))
+        self.git("-C", str(seed), "add", "README.md", "AltStore.json")
         self.git("-C", str(seed), "commit", "-q", "-m", "seed")
         self.git("-C", str(seed), "push", "-q", "origin", "HEAD:refs/heads/main")
         self.checkout = self.tmp / "checkout"
@@ -246,10 +319,55 @@ class PublishTests(ToolTestCase):
         result = self.run_tool("fetch", "--from", str(build_adp(self.tmp / "adp-source")), "--out", str(fetched))
         self.assertEqual(result.returncode, 0, self.output)
         self.fetched = fetched
+        # The project's files, as the workflow passes them: an entitlements file per bundle that has one, and each
+        # bundle's Info.plist. The identity keys are left out of the source, and a build setting is fine outside
+        # the usage descriptions.
+        project = self.tmp / "project"
+        self.app_entitlements = write_plist(project / "App" / "EhPanda.entitlements", {
+            "application-identifier": "TEAM.app.ehpanda.store", "com.apple.developer.team-identifier": "TEAM",
+            "com.apple.security.application-groups": ["group.app.ehpanda.store"]})
+        self.extension_entitlements = write_plist(project / "ShareExtension" / "ShareExtension.entitlements", {
+            "com.apple.security.application-groups": ["group.app.ehpanda.store"],
+            "keychain-access-groups": ["TEAM.app.ehpanda.store"]})
+        self.app_info = write_plist(project / "App" / "Info.plist", {
+            "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)",
+            "NSPhotoLibraryAddUsageDescription": "Save images.", "NSCameraUsageDescription": "Scan codes."})
+        self.extension_info = write_plist(project / "ShareExtension" / "Info.plist", {
+            "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER).ShareExtension",
+            "NSCameraUsageDescription": "Scan codes."})
+        self.project_args = ["--entitlements", str(self.app_entitlements),
+                             "--entitlements", str(self.extension_entitlements),
+                             "--info-plist", str(self.app_info), "--info-plist", str(self.extension_info)]
+        self.notes_dir = self.tmp / "notes"
+        self.notes_dir.mkdir()
+        shutil.copyfile(NOTES, self.notes_dir / f"{VERSION}.md")
 
     def git(self, *args, cwd=None):
         return subprocess.run([GIT, *args], capture_output=True, text=True, env=self.env, cwd=cwd,
                               check=True).stdout
+
+    def replace_on_main(self, name, text):
+        """Changes one file on main: writes `text` to it, or removes it when `text` is None."""
+        checkout = str(self.checkout)
+        self.git("-C", checkout, "pull", "-q", "--ff-only", "origin", "main")
+        if text is None:
+            self.git("-C", checkout, "rm", "-q", name)
+        else:
+            (self.checkout / name).write_text(text)
+            self.git("-C", checkout, "add", name)
+        self.git("-C", checkout, "commit", "-q", "-m", f"change {name}")
+        self.git("-C", checkout, "push", "-q", "origin", "HEAD:refs/heads/main")
+
+    def adp_with_manifest(self, name, **changes):
+        """The fetched fixture ADP with some manifest fields changed."""
+        adp = build_adp(self.tmp / name)
+        manifest = json.loads((ADP_FIXTURE / "manifest.json").read_text())
+        manifest.update(changes)
+        (adp / "manifest.json").write_text(json.dumps(manifest))
+        fetched = self.tmp / f"{name}-fetched"
+        result = self.run_tool("fetch", "--from", str(adp), "--out", str(fetched))
+        self.assertEqual(result.returncode, 0, self.output)
+        return fetched
 
     def make_release(self, tag=VERSION):
         releases_path = self.gh_state / "releases.json"
@@ -259,10 +377,18 @@ class PublishTests(ToolTestCase):
              "browser_download_url": f"https://github.com/{REPO}/releases/download/{tag}/EhPanda-GitHub.ipa"}]}
         releases_path.write_text(json.dumps(releases))
 
-    def publish(self, *extra):
-        return self.run_tool("publish", "--version", VERSION, "--adp", str(self.fetched), "--repo", REPO,
-                             "--notes", str(NOTES), "--marketplace-id", MARKETPLACE_ID, "--work",
-                             str(self.tmp / "work"), "--retry-delay", "0", *extra, cwd=self.checkout)
+    def publish(self, *extra, project=None, marketplace_id=MARKETPLACE_ID, adp=None):
+        return self.run_tool("publish", "--adp", str(adp or self.fetched), "--repo", REPO,
+                             "--notes-dir", str(self.notes_dir), "--marketplace-id", marketplace_id, "--work",
+                             str(self.tmp / "work"), "--retry-delay", "0",
+                             *(self.project_args if project is None else project), *extra, cwd=self.checkout)
+
+    def assert_refused_before_upload(self, result, *needles):
+        self.assertEqual(result.returncode, 1, self.output)
+        for needle in needles:
+            self.assertIn(needle, self.output)
+        self.assertEqual([call for call in self.gh_calls() if call[:2] == ["release", "upload"]], [])
+        self.assertNotIn("AltStorePAL.json", self.main_files())
 
     def gh_calls(self):
         if not self.gh_log.exists():
@@ -295,22 +421,57 @@ class PublishTests(ToolTestCase):
                                               "signature": base + f"{PREFIX}signature",
                                               VARIANT: base + f"{PREFIX}{VARIANT}.ipa"})
         self.assertEqual(entry["downloadURL"], entry["assetURLs"]["manifest"])
-        self.assertEqual(entry["size"], (self.fetched / "adp" / "variants" / f"{VARIANT}.ipa").stat().st_size)
+        self.assertEqual(entry["size"], (self.fetched / "adp" / VARIANT_PATH).stat().st_size)
         self.assertNotIn("sha256", entry)
         self.assertEqual((entry["version"], entry["buildVersion"], entry["minOSVersion"]), (VERSION, "159", "27.0"))
         self.assertEqual(entry["date"], "2026-11-20T08:00:00Z")
         self.assertEqual(set(entry["localizedDescriptions"]), set(languages.CODES))
 
-    def test_the_entitlements_and_privacy_come_from_the_signed_variant(self):
+    def test_the_entitlements_and_privacy_come_from_the_project_files(self):
+        # Owner decision (20-08): the project's entitlements files, not what Apple's signing adds; the variants are
+        # encrypted and are never read.
         self.assertEqual(self.publish().returncode, 0, self.output)
         permissions = self.main_source()["apps"][0]["appPermissions"]
-        expected = set()
-        for path in (ADP_FIXTURE / "variant").rglob("fake-entitlements.plist"):
-            expected |= set(plistlib.loads(path.read_bytes()))
-        expected -= {"application-identifier", "com.apple.developer.team-identifier"}
-        self.assertEqual(set(permissions["entitlements"]), expected)
-        self.assertEqual(len(permissions["entitlements"]), len(expected))
-        self.assertEqual(set(permissions["privacy"]), {"NSPhotoLibraryAddUsageDescription", "NSCameraUsageDescription"})
+        self.assertEqual(permissions["entitlements"],
+                         ["com.apple.security.application-groups", "keychain-access-groups"])
+        self.assertEqual(permissions["privacy"], {"NSCameraUsageDescription": "Scan codes.",
+                                                  "NSPhotoLibraryAddUsageDescription": "Save images."})
+
+    def test_a_project_without_an_entitlements_file_lists_none(self):
+        result = self.publish(project=["--info-plist", str(self.app_info), "--info-plist", str(self.extension_info)])
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(self.main_source()["apps"][0]["appPermissions"]["entitlements"], [])
+
+    def test_a_usage_description_that_differs_between_bundles_is_refused(self):
+        write_plist(self.extension_info, {"NSCameraUsageDescription": "Scan other codes."})
+        self.assert_refused_before_upload(self.publish(), "NSCameraUsageDescription", str(self.extension_info))
+
+    def test_a_usage_description_from_a_build_setting_is_refused(self):
+        write_plist(self.app_info, {"NSPhotoLibraryAddUsageDescription": "$(APP_NAME) saves images."})
+        self.assert_refused_before_upload(self.publish(), "NSPhotoLibraryAddUsageDescription", "$(")
+
+    def test_a_missing_project_file_is_refused(self):
+        self.app_entitlements.unlink()
+        self.assert_refused_before_upload(self.publish(), str(self.app_entitlements))
+
+    def test_a_marketplace_id_other_than_the_manifests_is_refused(self):
+        self.assert_refused_before_upload(self.publish(marketplace_id="1234567890"), "1234567890", MARKETPLACE_ID)
+
+    def test_a_variant_the_manifest_does_not_list_is_refused(self):
+        adp = build_adp(self.tmp / "extra-variant")
+        (adp / "variant" / "0b1c2d3e-0000-4000-8000-000000000000.ipa").write_bytes(OPAQUE_VARIANT[::-1])
+        fetched = self.tmp / "extra-fetched"
+        self.assertEqual(self.run_tool("fetch", "--from", str(adp), "--out", str(fetched)).returncode, 0, self.output)
+        self.assert_refused_before_upload(self.publish(adp=fetched), "0b1c2d3e-0000-4000-8000-000000000000")
+
+    def test_the_repositorys_files_give_the_published_permissions(self):
+        # The files publish-pal.yml passes (test_workflows holds them to the project) give AltStorePAL.json's list.
+        import pal_publish
+        entitlements, privacy = pal_publish.project_permissions(
+            [ROOT / "App" / "EhPanda.entitlements"],
+            [ROOT / "App" / "Info.plist", ROOT / "ShareExtension" / "Info.plist"])
+        published = json.loads((ROOT / "AltStorePAL.json").read_text(encoding="utf-8"))["apps"][0]["appPermissions"]
+        self.assertEqual({"entitlements": entitlements, "privacy": privacy}, published)
 
     def test_the_manifest_bytes_never_change(self):
         original = sha256(ADP_FIXTURE / "manifest.json")
@@ -411,12 +572,43 @@ class PublishTests(ToolTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(f"{PREFIX}signature", self.output)
 
-    def test_a_variant_of_another_version_is_refused(self):
-        result = self.run_tool("publish", "--version", "3.0.1", "--adp", str(self.fetched), "--repo", REPO,
-                               "--notes", str(NOTES), "--marketplace-id", MARKETPLACE_ID,
-                               "--work", str(self.tmp / "work"), cwd=self.checkout)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("3.0.0", self.output)
+    def test_a_manifest_version_that_is_not_a_release_version_is_refused(self):
+        adp = self.adp_with_manifest("bad-version", shortVersionString="3.0")
+        self.assert_refused_before_upload(self.publish(adp=adp), "'3.0'", "not one like 3.0.0")
+
+    def test_a_manifest_version_with_a_trailing_newline_is_refused(self):
+        # `$` also matches before a final newline; the version becomes a notes file name and a release tag path (IN-03).
+        for number, bad in enumerate(("3.0.0\n", "3.0.0\n\n")):
+            with self.subTest(version=bad):
+                adp = self.adp_with_manifest(f"newline-version-{number}", shortVersionString=bad)
+                self.assert_refused_before_upload(self.publish(adp=adp), repr(bad), "not one like 3.0.0")
+
+    def test_a_manifest_of_another_bundle_is_refused(self):
+        adp = self.adp_with_manifest("other-bundle", bundleId="app.ehpanda")
+        self.assert_refused_before_upload(self.publish(adp=adp), "bundle identifier mismatch", "app.ehpanda.store")
+
+    def test_the_notes_are_the_manifest_versions_file(self):
+        with self.subTest("missing"):
+            shutil.copyfile(NOTES, self.notes_dir / "9.9.9.md")
+            (self.notes_dir / f"{VERSION}.md").unlink()
+            self.assert_refused_before_upload(self.publish(), str(self.notes_dir / f"{VERSION}.md"))
+        with self.subTest("incomplete"):
+            (self.notes_dir / f"{VERSION}.md").write_text("# 3.0.0\n\n## English\n\nNew.\n")
+            self.assert_refused_before_upload(self.publish(), f"{VERSION}.md")
+
+    def test_a_version_the_classic_source_does_not_list_is_refused(self):
+        self.replace_on_main("AltStore.json", classic_source([{"version": "2.8.1", "buildVersion": "158"}]))
+        self.assert_refused_before_upload(self.publish(), "AltStore.json", "does not list 3.0.0", "D-26")
+
+    def test_a_build_other_than_the_classic_releases_is_refused(self):
+        self.replace_on_main("AltStore.json", classic_source([{"version": VERSION, "buildVersion": "163"}]))
+        for label, extra in (("live", []), ("dry run", ["--dry-run"])):
+            with self.subTest(label):
+                self.assert_refused_before_upload(self.publish(*extra), "3.0.0 (159)", "3.0.0 (163)", "D-26")
+
+    def test_main_without_the_classic_source_is_refused(self):
+        self.replace_on_main("AltStore.json", None)
+        self.assert_refused_before_upload(self.publish(), "main has no AltStore.json", "D-26")
 
     def install_reject_hook(self, rejections):
         """A pre-receive hook that, for the first `rejections` pushes, lands another commit on main (as a
@@ -466,6 +658,13 @@ class SourceTextTests(unittest.TestCase):
         self.assertNotRegex(text, r"json\.dumps?\(.*manifest")
         self.assertNotIn("release create", text)
         self.assertNotIn("--clobber", text)
+
+    def test_the_tool_asks_altstore_to_process_and_otherwise_only_reads(self):
+        text = TOOL.read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'request_json\("([A-Z]+)"', text), ["POST", "GET"])
+        self.assertNotRegex(text, r'"(PUT|PATCH|DELETE)"')
+        self.assertNotIn("Authorization", text)
+        self.assertIn('add_parser("process")', text)
 
 
 if __name__ == "__main__":

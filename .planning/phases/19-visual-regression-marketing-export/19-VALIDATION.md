@@ -188,7 +188,7 @@ pushes (owner decision). Row 19-17-04 is answered: Required check: not required 
 - [x] Wave 0 covers all MISSING references (the executed rows; the seven deferred rows keep their ❌ W0 files, see Wave 0 Requirements)
 - [x] No watch-mode flags
 - [x] Feedback latency < 360 s (a phone class in `en-large` is 132 to 146 pictures at about 1.5 s each, 19-05 to 19-07; Python suites under 60 s)
-- [x] `nyquist_compliant: true` set in frontmatter (set by 19-17 Task 5 under the accepted rules: owner decision for the UITests first-run flakes and iPad retries, the owner's answers for the deferred hosted rows, the owner's answer for the required check)
+- [x] `nyquist_compliant: true` set in frontmatter (set by 19-17 Task 5 under the accepted rules: owner decision for the UITests first-run flakes and iPad retries for the deferred hosted rows for the required check)
 
 **Approval:** approved 2026-11-11 for the executed rows. Seven rows stay ⏸ deferred (19-10-04, 19-12-01..03, 19-13-01..04,
 19-17-03) and are not counted as green; they are owed before release day or before any baseline publication (STATE.md

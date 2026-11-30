@@ -45,11 +45,11 @@ coverage:
         status: pass
     human_judgment: false
   - id: D2
-    description: "Sign-off recorded with message numbers before any implementation"
+    description: "Sign-off recorded before any implementation"
     requirement: ANALYTICS-02
     verification:
       - kind: manual
-        ref: "Sign-off table: product lead, owner decision; OI-4 and SC8 marked as developer calls; no AppPackage change on the branch for this plan"
+        ref: "Sign-off table: product lead decision, owner decision; OI-4 and SC8 marked as developer calls; no AppPackage change on the branch for this plan"
         status: pass
     human_judgment: true
 
@@ -87,7 +87,7 @@ changed; 20-13 implements the record.**
   Research's `FirstLaunch.kind` was dropped (note c): 3.0 has no stored fact that tells an upgrade from a new
   install.
 - **Sign-off (Task 2).** The record now carries the following, with a table that names who decided each item:
-  - the approvals: product lead, the owner's decision;
+  - the approvals: product lead decision, owner decision;
   - the two developer calls: OI-4 answer A and the SC8 wording.
 
   Where a decision changed the proposal, the record marks the change in place:
@@ -110,7 +110,7 @@ See `key-decisions`. No level description changes, because (3-i) was chosen and 
 
 1. **OI-4 and SC8 were decided by the developer, not by the product lead and the owner.** The plan's truth asks
    for the approvers to sign off OI-4 and SC8. The coordinator's instruction for Task 2 assigned both to the
-   developer as technical calls. The sign-off table records them that way, with no approver message number.
+   developer as technical calls. The sign-off table records them that way, with no approver.
 2. **The product lead's column for §3 is empty.** The owner decided the channel. Product lead decision
    approved the §2 list only.
 

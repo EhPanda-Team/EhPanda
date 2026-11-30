@@ -1,9 +1,11 @@
+import AnalyticsClient
 public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+public import DetailFeature
+import GalleryClient
 import HapticsClient
-import NetworkingFeature
 import Resources
 import UIKit
 
@@ -25,6 +27,7 @@ public struct ToplistsReducer: Sendable {
     public struct State: Equatable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        public var reading = GalleryReadingReducer.State()
         public var keyword = ""
         public var jumpPageIndex = ""
         @Presents public var alert: AppAlertState<Alert>?
@@ -55,20 +58,13 @@ public struct ToplistsReducer: Sendable {
         }
 
         public init() {}
-
-        mutating func insertGalleries(type: ToplistsType, galleries: [Gallery]) {
-            galleries.forEach { gallery in
-                if rawGalleries[type]?.contains(gallery) == false {
-                    rawGalleries[type]?.append(gallery)
-                }
-            }
-        }
     }
 
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
+        case reading(GalleryReadingReducer.Action)
         case setToplistsType(ToplistsType)
 
         case alert(PresentationAction<Alert>)
@@ -84,12 +80,14 @@ public struct ToplistsReducer: Sendable {
         )
     }
 
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -103,12 +101,17 @@ public struct ToplistsReducer: Sendable {
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
 
-            case .delegate:
+            case .delegate(.pushDetail):
+                state.reading.cancelOpening()
+                return .none
+
+            case .reading:
                 return .none
 
             case .setToplistsType(let type):
                 guard type != state.type else { return .none }
                 state.type = type
+                state.reading.cancelOpening()
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
 
@@ -158,12 +161,7 @@ public struct ToplistsReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { [type = state.type] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await ToplistsGalleriesRequest(
-                            host: host,
-                            catIndex: type.categoryIndex,
-                            pageNum: pageNum
-                        )
-                        .response()
+                        try await galleryClient.fetchToplistsGalleries(host, type.categoryIndex, pageNum)
                     }
                     await send(.fetchGalleriesDone(type: type, result: result))
                 }
@@ -173,14 +171,12 @@ public struct ToplistsReducer: Sendable {
                 state.rawLoadingState[type] = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
-                    guard !galleries.isEmpty else {
-                        state.rawLoadingState[type] = .failed(.notFound)
-                        guard pageNumber.hasNextPage() else { return .none }
-                        return .send(.fetchMoreGalleries)
-                    }
+                    // The page's index is kept even when the page is empty, since the next page is fetched from it.
                     state.rawPageNumber[type] = pageNumber
                     state.rawGalleries[type] = galleries
-                    return .none
+                    guard galleries.isEmpty else { return .none }
+                    state.rawLoadingState[type] = .failed(.notFound)
+                    return pageNumber.hasNextPage() ? .send(.fetchMoreGalleries) : .none
                 case .failure(let error):
                     state.rawLoadingState[type] = .failed(error)
                 }
@@ -196,12 +192,7 @@ public struct ToplistsReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { [type = state.type] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await MoreToplistsGalleriesRequest(
-                            host: host,
-                            catIndex: type.categoryIndex,
-                            pageNum: pageNum
-                        )
-                        .response()
+                        try await galleryClient.fetchMoreToplistsGalleries(host, type.categoryIndex, pageNum)
                     }
                     await send(.fetchMoreGalleriesDone(type: type, result: result))
                 }
@@ -211,16 +202,15 @@ public struct ToplistsReducer: Sendable {
                 state.rawFooterLoadingState[type] = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
+                    let previous = state.rawPageNumber[type] ?? .init()
                     state.rawPageNumber[type] = pageNumber
-                    state.insertGalleries(type: type, galleries: galleries)
-
-                    var effects: [Effect<Action>] = []
-                    if galleries.isEmpty, pageNumber.hasNextPage() {
-                        effects.append(.send(.fetchMoreGalleries))
-                    } else if !galleries.isEmpty {
+                    if state.rawGalleries[type, default: []].appendNew(galleries) > 0 {
                         state.rawLoadingState[type] = .idle
+                        return .none
                     }
-                    return .merge(effects)
+                    // A ranking shifts while it is read, so a page can hold only galleries already listed. Nothing new
+                    // leaves the last gallery where it was, so no scroll will ask again: go on from here.
+                    return pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
 
                 case .failure(let error):
                     state.rawFooterLoadingState[type] = .failed(error)
@@ -229,5 +219,7 @@ public struct ToplistsReducer: Sendable {
             }
         }
         .ifLet(\.$alert, action: \.alert)
+        .signalsErrors(of: \.rawLoadingState, on: .toplists)
+        .signalsErrors(of: \.rawFooterLoadingState, on: .toplists)
     }
 }

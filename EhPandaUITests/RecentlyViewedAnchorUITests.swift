@@ -1,3 +1,4 @@
+import AutomationIdentifiers
 import UIKit
 import XCTest
 
@@ -38,7 +39,9 @@ final class RecentlyViewedAnchorUITests: XCTestCase {
         app.requireForeground()
         defer { app.terminate() }
 
-        let covers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home_front_page_title_"))
+        let covers = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityIdentifiers.homeFrontPageTitlePrefix)
+        )
         XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20), "Front Page has no cover.")
         clearHistory(app)
         app.tabBars.buttons["Home"].tap()
@@ -137,9 +140,9 @@ final class RecentlyViewedAnchorUITests: XCTestCase {
             let window = app.windows.firstMatch.frame
             let rowY = min(max(covers.firstMatch.frame.midY, window.height * 0.3), window.height * 0.8)
             let origin = app.coordinate(withNormalizedOffset: .zero)
-            let from = origin.withOffset(CGVector(dx: window.width * 0.85, dy: rowY))
-            let to = origin.withOffset(CGVector(dx: window.width * 0.15, dy: rowY))
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            let start = origin.withOffset(CGVector(dx: window.width * 0.85, dy: rowY))
+            let end = origin.withOffset(CGVector(dx: window.width * 0.15, dy: rowY))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             tries += 1
         }
         XCTFail("No cover left to open.")
@@ -148,7 +151,7 @@ final class RecentlyViewedAnchorUITests: XCTestCase {
     /// Empties Search's Recently Viewed, which a simulator keeps from one launch to the next.
     private func clearHistory(_ app: XCUIApplication) {
         app.tabBars.buttons["Search"].tap()
-        let remove = app.buttons["search-remove-all-galleries"]
+        let remove = app.buttons[AccessibilityIdentifiers.searchRemoveAllGalleries]
         guard remove.waitForExistence(timeout: 10) else { return XCTFail("Search has no Recently Viewed.") }
         guard remove.isEnabled else { return }
         remove.tap()
@@ -173,9 +176,9 @@ final class RecentlyViewedAnchorUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         let rowY = row.cards.first.map({ $0.midY }) ?? window.midY
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        let from = origin.withOffset(CGVector(dx: window.width * (direction == .left ? 0.8 : 0.2), dy: rowY))
-        let to = origin.withOffset(CGVector(dx: window.width * (direction == .left ? 0.35 : 0.65), dy: rowY))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        let start = origin.withOffset(CGVector(dx: window.width * (direction == .left ? 0.8 : 0.2), dy: rowY))
+        let end = origin.withOffset(CGVector(dx: window.width * (direction == .left ? 0.35 : 0.65), dy: rowY))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         settle(app)
     }
 

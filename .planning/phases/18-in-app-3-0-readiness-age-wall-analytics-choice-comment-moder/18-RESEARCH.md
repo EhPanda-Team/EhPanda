@@ -9,22 +9,21 @@ question (fixture evidence only, see Open Item OI-1).
 **How this file was made.** The plan-phase roles (researcher, pattern mapper, planner, checker) were run inline, in
 sequence, by the developer, as the user asked for this run; no subagents were spawned. Interactive questions were
 replaced by recorded defaults (section 9). `/gsd-ui-phase` was not run, on the user's instruction. The designer
-(the designer) supplied `18-UI-SPEC.md` with 24 mockups (final 1826), committed unchanged; every UI task reads
+supplied `18-UI-SPEC.md` with 24 mockups (final version), committed unchanged; every UI task reads
 it as its design contract (D-17a).
 
-**Revised 2026-11-05 during planning** for the owner's analytics change (Minimal replaces None; owner decisions),
-the developer decision on what Minimal sends (CONTEXT D-06b), Blocked Users in Account settings (D-14a), and
+**Revised 2026-11-05 during planning** for the owner's analytics change (Minimal replaces None), the developer decision on what Minimal sends (CONTEXT D-06b), Blocked Users in Account settings (D-14a), and
 the three technical questions the designer asked (§5.6). Sections 4, 5, 8, 9, 10, 11 and 12 carry the changes.
 **Revised again the same day** for D-06c (owner decision): the install signal carries the install source,
 produced by a new `InstallSourceClient` (§4.6); the Minimal description is Revision 2 of `18-COPY-MINIMAL.md`, and
-the UI-SPEC refreshes (adds the title line-break rule, C-3) are committed.
+the UI-SPEC refreshes ( adds the title line-break rule, C-3) are committed.
 **Revised a third time the same day** for D-06d (owner decision): Basic's description is Revision 3 of
 `18-COPY-MINIMAL.md` ("Everything in Minimal, plus ..."), superseding the first-launch Basic description; what Basic
 sends is unchanged. The UI-SPEC and mockups refresh for it is committed. Only User Constraints, §8, Validation Architecture and Sources change.
 **Revised a fourth time the same day** for D-06e (owner decision): `consent.body` is Revision 5 of
 `18-COPY-MINIMAL.md` ("Anonymous analytics. Your searches and the galleries you view are never sent."), superseding
-the msg-1805 intro; the purpose and TelemetryDeck's name move to the Privacy Policy (website, Phase 20). Revision 4
-(Revision 4) was not approved. The same sections change.
+the original intro; the purpose and TelemetryDeck's name move to the Privacy Policy (website, Phase 20). Revision 4
+ was not approved. The same sections change.
 **Revised a fifth time the same day** for D-06f (owner decision; developer mapping): the
 screen and feature signals move from Full to Basic and `cloudflareChallengeEncountered` is Basic (§4.3, A-3; OI-3
 closed); Basic's and Full's descriptions are Revision 6 of `18-COPY-MINIMAL.md`, which also adds
@@ -548,7 +547,7 @@ The key is absent today. Add `<key>MKSellsDigitalGoods</key><false/>`. Verify on
   proves it and compares each value with the copy file's table cell byte for byte.
 - **Minimal (D-06a, `18-COPY-MINIMAL.md`, owner decision):** the catalog gets `consentLevelMinimal`,
   `consentLevelMinimalDescription` and `consentBody` with the Minimal file's text (the description from its
-  Revision 2, the owner's decision, D-06c; the first-table description is superseded; `consentBody` from its Revision 5,
+  Revision 2, owner decision, D-06c; the first-table description is superseded; `consentBody` from its Revision 5,
   below); the first-launch file's
   `consent.level.none`, `consent.level.none.description` and old `consent.body` are never added.
 - **Basic (D-06d, owner decision):** `consentLevelBasicDescription` takes Revision 3 of the Minimal file
@@ -563,7 +562,7 @@ The key is absent today. Add `<key>MKSellsDigitalGoods</key><false/>`. Verify on
   `consent.level.recommended` ("Recommended" and its five translations, Revision 6) labels Basic on the first-launch
   screen only (UI-SPEC C-3).
 - **Intro (D-06e, owner decision):** `consentBody` takes Revision 5 of the Minimal file ("Anonymous
-  analytics. Your searches and the galleries you view are never sent." and its five translations); the msg-1805
+  analytics. Your searches and the galleries you view are never sent." and its five translations); the original
   first-table `consent.body` is retired, like the original first-launch one. Revision 4 was not approved.
 - Copy precedence: the Minimal file's Revision 6 (Basic and Full descriptions, `consent.level.recommended`),
   Revision 5 (`consent.body`) and Revision 2 (Minimal description) > its first table > the first-launch file
@@ -583,7 +582,7 @@ The key is absent today. Add `<key>MKSellsDigitalGoods</key><false/>`. Verify on
 |----|---------|-----|-----------|
 | A-1 | Run all GSD roles inline; no `/gsd-ui-phase`; UI gate honoured by task dependencies on the committed UI-SPEC | user instruction for this run | — |
 | A-2 | Network may start at age confirmation, before the analytics choice is made | D-04 ties the network rule to the age wall; only the SDK waits for the choice (D-06) | technical |
-| A-3 | *Amended by D-06f (owner decision):* Basic = SDK session/acquisition signals + `tabOpened`, `homeSectionViewed`, `filterPanelOpened`, `quickSearchPanelOpened`, `savedSearchUsed`, `tagTapped`, `searchPerformed` + `errorSurfaced`, `loginFailed`, `cloudflareChallengeEncountered`; Full = Basic + `galleryDetailOpened`, `readingSessionEnded`, `downloadStateChanged`; default parameters Full only; Minimal = the own install signal only, SDK never initialised (D-06b) | approved descriptions | technical; owner tagged |
+| A-3 | *Amended by D-06f (owner decision; developer check):* Basic = SDK session/acquisition signals + `tabOpened`, `homeSectionViewed`, `filterPanelOpened`, `quickSearchPanelOpened`, `savedSearchUsed`, `tagTapped`, `searchPerformed` + `errorSurfaced`, `loginFailed`, `cloudflareChallengeEncountered`; Full = Basic + `galleryDetailOpened`, `readingSessionEnded`, `downloadStateChanged`; default parameters Full only; Minimal = the own install signal only, SDK never initialised (D-06b) | approved descriptions | technical; owner tagged |
 | A-4 | Both new fields on `Setting`; retire `shareAnalyticsData` by removal | DD-08, D-22 | technical |
 | A-5 | Report page opens in an in-app sheet (`SessionWebView`) whose non-persistent web view is seeded with the app's cookies for the gallery host (revised from "system browser" after reading the cookie code, §5.2) | the site's form needs the session, which only the app's cookie store holds; the designer's preference | technical |
 | A-6 | Privacy URL `https://ehpanda.app/privacy` as a constant, confirmed by the website owner before Phase 20 | the page exists (copy file, "Knock-on for the website"); its exact path is not in the repo | open item OI-2 |
@@ -634,8 +633,7 @@ The key is absent today. Add `<key>MKSellsDigitalGoods</key><false/>`. Verify on
   sentence stays. If an executor or the owner finds a per-comment report link on the live site, drop the second
   sentence of `comment.report.confirm_body` in all six locales (copy file note) and point the action at that link.
 - **OI-2 Privacy page URL.** Default A-6; the website owner confirms the path before Phase 20's listing work.
-- **OI-3 Basic vs Full classification of `cloudflareChallengeEncountered`.** CLOSED: Basic (developer decision,
-  with D-06f).
+- **OI-3 Basic vs Full classification of `cloudflareChallengeEncountered`.** CLOSED: Basic (developer decision, with D-06f).
 - **OI-4 Install-count duplicate at Basic/Full.** The SDK's `newInstallDetected` and the own `App.installed` both
   arrive for Basic/Full installs. Carry to Phase 20's ANALYTICS-02 (D-06b); the dashboard should count `App.installed`.
 - **OI-5 Existing web sheets' sign-in.** uConfig and My Tags use the default WebKit store (§5.2), so their sign-in can
@@ -719,7 +717,7 @@ adds the failing tests. No framework install is needed.
 
 - Code at `a9d3f5da7` (files cited inline); TelemetryDeck SwiftSDK 2.14.2 resolved checkout.
 - `18-CONTEXT.md` (incl. amendments D-06a, D-06b, D-06c, D-06d, D-06e, D-06f, DD-09a, D-14a, D-17a), `18-COPY-FIRST-LAUNCH.md`,
-  `18-COPY-MINIMAL.md` (with Revision 2, Revision 3, Revision 5, and Revision 6), `18-COPY-COMMENTS.md`, `18-UI-SPEC.md` (final; refreshed with the last refresh adding the Recommended label), `18-DISCUSSION-PREP.md`,
+  `18-COPY-MINIMAL.md` (with Revision 2, Revision 3, Revision 5, and Revision 6), `18-COPY-COMMENTS.md`, `18-UI-SPEC.md` (final; refreshed, the last adding the Recommended label), `18-DISCUSSION-PREP.md`,
   `18-DISCUSSION-LOG.md`.
 - iOS 27.2 SDK `MarketplaceKit.framework` Swift interface (`AppDistributor`).
 - TelemetryDeck SwiftSDK 2.14.2 at `AppPackage/.build/checkouts/SwiftSDK`: `TelemetryDeck.swift`,

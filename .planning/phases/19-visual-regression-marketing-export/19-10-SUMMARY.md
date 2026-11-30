@@ -47,7 +47,7 @@ deferred:
 
 # 19-10 summary: the snapshot gate is built; its green hosted run is deferred
 
-**Status: closed without a passing hosted run** (owner decision). Tasks 1 to 3 are done
+**Status: closed without a passing hosted run** (owner decision, product lead decision). Tasks 1 to 3 are done
 and verified locally. Task 4's proof of retries and error handling has been tried in three hosted runs, each
 failing on causes that were then fixed. A fourth run was still running at handoff, and its result was not read.
 The green run is a deferred item, owed before release day. VIS-18-01 stays Pending.

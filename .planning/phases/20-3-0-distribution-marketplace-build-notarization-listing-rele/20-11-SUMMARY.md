@@ -76,9 +76,8 @@ baseline exists.**
 
 ## Accomplishments
 
-- **Task 1, OQ-F.** Answered by owner decision ("wait for phase 19 closure. before that, we update the github
-  actions workflow"): `main-first`. Phase 19 closed and reached `origin/main` (`0f399db93`, the owner's decision);
-  this branch merged it as `5246b41e9`.
+- **Task 1, OQ-F.** Answered by an owner decision ("wait for phase 19 closure. before that, we update the github
+  actions workflow"): `main-first`. Phase 19 closed and reached `origin/main` (`0f399db93`, owner decision); this branch merged it as `5246b41e9`.
 - **The merge.** Conflicts in `.github/actionlint.yaml` (add/add; `main`'s comment kept, same `xcode-27` label),
   `.github/workflows/deploy.yml` (both kept: `main`'s `snapshot-gate` reusable-workflow job, `needs`, timeout and
   concurrency, plus this branch's "Require the screenshot check" step and `checks: read`), `.planning/ROADMAP.md`

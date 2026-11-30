@@ -1,5 +1,7 @@
 import AppComponents
+import AppTools
 public import ComposableArchitecture
+import DetailFeature
 import ReadingSettingFeature
 import Resources
 import SFSafeSymbols
@@ -94,14 +96,20 @@ public struct SettingView: View {
         case .laboratory(let laboratoryStore):
             LaboratorySettingView(store: laboratoryStore)
 
-        case .about:
-            AboutView()
+        case .about(let aboutStore):
+            AboutView(store: aboutStore)
 
         case .appIcon(let appIconStore):
             AppIconView(store: appIconStore)
 
         case .blockedUsers(let blockedUsersStore):
             BlockedUsersView(store: blockedUsersStore)
+
+        case .myTags(let myTagsStore):
+            MyTagsView(store: myTagsStore)
+
+        case .gallery(let galleryStore):
+            galleryDestination(galleryStore)
         }
     }
 }
@@ -163,6 +171,7 @@ private struct SettingRowStyle: ButtonStyle {
             .background(configuration.isPressed ? color.opacity(0.1) : .clear)
             .clipShape(.rect(cornerRadius: 10))
             .contentShape(.rect)
+            .interactiveHover(.highlight, in: .rect(cornerRadius: 10))
     }
 }
 

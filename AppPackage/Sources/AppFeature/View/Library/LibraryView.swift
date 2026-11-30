@@ -1,5 +1,7 @@
 import AppComponents
 import AppModels
+import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
 import DownloadsFeature
 import FavoritesFeature
@@ -10,7 +12,7 @@ import SwiftUI
 
 struct LibraryView: View {
     @Environment(\.tabBarPlacement) private var tabBarPlacement
-    @Bindable var store: StoreOf<LibraryFeature>
+    @Bindable var store: StoreOf<LibraryReducer>
     var favoritesStore: StoreOf<FavoritesReducer>
     var downloadsStore: StoreOf<DownloadsReducer>
 
@@ -43,7 +45,7 @@ struct LibraryView: View {
 
 private struct LibrarySidebarView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    let store: StoreOf<LibraryFeature>
+    let store: StoreOf<LibraryReducer>
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
 
@@ -93,9 +95,17 @@ private struct LibraryDetailView: View {
 }
 
 private struct LibraryCategoriesList: View {
-    @Bindable var store: StoreOf<LibraryFeature>
+    @Bindable var store: StoreOf<LibraryReducer>
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
+    @State private var listWidth: CGFloat = 0
+
+    /// The split view's sidebar column is narrower than the Library viewport, and a collapsed split view's list fills
+    /// it, so the width alone tells the two apart (never a size class). The column draws sidebar rows; the collapsed
+    /// list draws card rows.
+    private var rowFill: CellHoverFill {
+        listWidth < store.viewport.width ? .sidebarSelection : .cardRow
+    }
 
     var body: some View {
         List(selection: $store.selection.sending(\.select)) {
@@ -104,7 +114,8 @@ private struct LibraryCategoriesList: View {
                     NavigationLink(value: LibraryGroup.downloads(.folder(folder))) {
                         Label(folder, systemSymbol: .folder)
                     }
-                    .accessibilityIdentifier("library-downloads-\(folder)")
+                    .accessibilityIdentifier(AccessibilityIdentifiers.libraryDownloads(folder: folder))
+                    .cellRowHover(rowFill)
                 }
             } header: {
                 Text(.RLocalizable.downloads)
@@ -115,6 +126,7 @@ private struct LibraryCategoriesList: View {
                 } label: {
                     Label(.RLocalizable.manageFolders, systemSymbol: .folderBadgeGearshape)
                 }
+                .cellRowHover(rowFill)
                 .accessibilityIdentifier("library-manage-folders")
 
                 if downloadsStore.folders.isEmpty {
@@ -123,6 +135,7 @@ private struct LibraryCategoriesList: View {
                     } label: {
                         Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
                     }
+                    .cellRowHover(rowFill)
                     .disabled(downloadsStore.isCreatingDefaultFolder)
                     .accessibilityIdentifier("library-create-default-folder")
                 }
@@ -133,14 +146,16 @@ private struct LibraryCategoriesList: View {
                     NavigationLink(value: LibraryGroup.favorites(index)) {
                         Label(favoritesStore.user.getFavoriteCategory(index: index), systemSymbol: .heart)
                     }
-                    .accessibilityIdentifier("library-favorites-\(index)")
+                    .accessibilityIdentifier(AccessibilityIdentifiers.libraryFavorites(index: index))
+                    .cellRowHover(rowFill)
                 }
             } header: {
                 Text(.RLocalizable.favorites)
             }
         }
-        .accessibilityIdentifier("library-categories")
+        .accessibilityIdentifier(AccessibilityIdentifiers.libraryCategories)
         .listStyle(.sidebar)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { listWidth = $0 }
         .navigationTitle(.RLocalizable.library)
         .toolbarTitleDisplayMode(.inlineLarge)
         .scrollEdgeEffectStyle(.soft, for: .top)

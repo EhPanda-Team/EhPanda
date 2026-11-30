@@ -106,13 +106,13 @@
     {
       "number": "20",
       "name": "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
-    "command": "/gsd-discuss-phase 20",
-    "label": "Discuss and plan Phase 20 (3.0 Distribution)",
-    "reason": "Phase 19 complete with deferred items (19-12, 19-13, the green hosted gate run and the hosted controlled regression; owner decision); Phase 20 has a CONTEXT file and no plans"
+    "command": "/gsd-resume-work",
+    "label": "Resume work",
+    "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-11-11T09:16:37.000Z"
+  "updated_at": "2026-11-30T06:17:41.149Z"
 }

@@ -2,6 +2,7 @@ import AppComponents
 import AppLaunchAutomationClient
 import AppModels
 import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
 import CookieClient
 import Kingfisher
@@ -121,6 +122,7 @@ struct DescriptionSection: View {
                 .labelStyle(.iconOnly)
                 .font(.title3.weight(.bold))
         }
+        .interactiveIconHover()
     }
 
     @ContentBuilder private func item(for info: DescScrollInfo) -> some View {
@@ -284,6 +286,14 @@ struct ActionSection: View {
         return didLogin
     }
 
+    /// Edit Rating once the site has the user's rating, Rate Gallery before (design decision, 2026-11-21). The
+    /// label reads the fetched page, not the row's `userRating`: a drag across the stars moves only the row's value,
+    /// so a first rating turns it into Edit Rating once the site has accepted it and the page has been fetched again,
+    /// never mid-gesture.
+    private var ratingButtonTitle: LocalizedStringResource {
+        galleryDetail.userRating > 0 ? .editRating : .rateGallery
+    }
+
     var body: some View {
         VStack {
             if dynamicTypeSize.isAccessibilitySize {
@@ -297,8 +307,13 @@ struct ActionSection: View {
             }
             if showUserRating {
                 HStack {
+                    // The user's own rating shows here and nowhere else, in the site's colour for it
+                    // (design decision, 2026-11-21).
                     RatingView(rating: Float(userRating) / 2)
                         .font(.system(size: userRatingSymbolSize))
+                        .foregroundStyle(
+                            galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) }) ?? AnyShapeStyle(.foreground)
+                        )
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged(updateRatingAction)
@@ -315,13 +330,14 @@ struct ActionSection: View {
         Group {
             Button(action: showUserRatingAction) {
                 Label {
-                    Text(.rateGallery)
+                    Text(ratingButtonTitle)
                         .bold()
                 } icon: {
                     Image(systemSymbol: .squareAndPencil)
                 }
                 .frame(maxWidth: .infinity)
             }
+            .interactiveHover(.highlight, in: HoverTextCapsule())
             .disabled(!isRatingEnabled)
 
             Button(action: findSimilarAction) {
@@ -332,15 +348,21 @@ struct ActionSection: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            .interactiveHover(.highlight, in: HoverTextCapsule())
         }
         .font(.callout)
         .tint(.primary)
     }
 }
 
-@MainActor private func previewActionSection(userRating: Int, showUserRating: Bool) -> some View {
-    ActionSection(
-        galleryDetail: .preview,
+@MainActor private func previewActionSection(
+    siteUserRating: Float, userRatingTint: UserRatingTint?, userRating: Int, showUserRating: Bool
+) -> some View {
+    var galleryDetail = GalleryDetail.preview
+    galleryDetail.userRating = siteUserRating
+    galleryDetail.userRatingTint = userRatingTint
+    return ActionSection(
+        galleryDetail: galleryDetail,
         userRating: userRating,
         showUserRating: showUserRating,
         showUserRatingAction: {},
@@ -354,7 +376,7 @@ struct ActionSection: View {
     withDependencies {
         $0.cookieClient = .previewLoggedIn
     } operation: {
-        previewActionSection(userRating: 0, showUserRating: false)
+        previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 0, showUserRating: false)
     }
 }
 
@@ -362,7 +384,23 @@ struct ActionSection: View {
     withDependencies {
         $0.cookieClient = .previewLoggedIn
     } operation: {
-        previewActionSection(userRating: 7, showUserRating: true)
+        previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 7, showUserRating: true)
+    }
+}
+
+#Preview("Actions (rated)") {
+    withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: false)
+    }
+}
+
+#Preview("Actions (rated, rating shown)") {
+    withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: true)
     }
 }
 
@@ -370,7 +408,13 @@ struct ActionSection: View {
 struct TagsSection: View {
     let tags: [GalleryTag]
     let showsImages: Bool
+    /// The account's cached My Tags, whose tags carry their symbol (design approved 2026-11-22).
+    let myTags: MyTags?
     let voteTagAction: (String, Int) -> Void
+    /// Add to My Tags: the tag's full `namespace:tag`.
+    let addToMyTagsAction: (String) -> Void
+    /// Remove from My Tags: the tag's id in the tag set last chosen on My Tags.
+    let removeFromMyTagsAction: (Int) -> Void
     // Carries the tapped tag's namespace alongside the assembled search keyword so the reducer can
     // emit the namespace without parsing it back out of the keyword (which would be tag content).
     let navigateSearchAction: (String, TagNamespace?) -> Void
@@ -381,8 +425,10 @@ struct TagsSection: View {
         VStack(alignment: .leading) {
             ForEach(tags) { tag in
                 TagRow(
-                    tag: tag, showsImages: showsImages,
+                    tag: tag, showsImages: showsImages, myTags: myTags,
                     voteTagAction: voteTagAction,
+                    addToMyTagsAction: addToMyTagsAction,
+                    removeFromMyTagsAction: removeFromMyTagsAction,
                     navigateSearchAction: navigateSearchAction,
                     navigateTagDetailAction: navigateTagDetailAction,
                     translateAction: translateAction
@@ -401,7 +447,10 @@ extension TagsSection {
 
         let tag: GalleryTag
         let showsImages: Bool
+        let myTags: MyTags?
         let voteTagAction: (String, Int) -> Void
+        let addToMyTagsAction: (String) -> Void
+        let removeFromMyTagsAction: (Int) -> Void
         // Mirrors `TagsSection`: the row passes the namespace it already holds for its header text,
         // so no caller has to recover it from the assembled keyword.
         let navigateSearchAction: (String, TagNamespace?) -> Void
@@ -466,9 +515,11 @@ extension TagsSection {
                     imageURL: translation?.valueImageURL,
                     showsImages: showsImages,
                     font: .subheadline, padding: padding, textColor: .primary,
-                    backgroundColor: backgroundColor
+                    backgroundColor: backgroundColor,
+                    myTag: content.myTagHighlight(in: myTags)
                 )
             }
+            .interactiveHover(.highlight, in: .rect(cornerRadius: 5))
             .contextMenu {
                 tagContextMenu(content: content, translation: translation)
             }
@@ -494,6 +545,31 @@ extension TagsSection {
             }
             if didLogin {
                 tagVoteButtons(content: content)
+                if let tagSet = myTags?.selectedTagSet {
+                    Divider()
+                    myTagsItem(content: content, tagSet: tagSet)
+                }
+            }
+        }
+
+        /// The tag's My Tags item, after the shipped items (design approved 2026-11-22): Remove from My Tags for a tag
+        /// the tag set last chosen on My Tags holds, which removes it at once; otherwise Add to My Tags, which opens
+        /// Add Tag with the tag filled in.
+        @ContentBuilder
+        private func myTagsItem(content: GalleryTag.Content, tagSet: MyTagSet) -> some View {
+            let name = content.myTagsName
+            if let myTag = tagSet.tags.first(where: { $0.name == name }) {
+                Button(role: .destructive) {
+                    removeFromMyTagsAction(myTag.id)
+                } label: {
+                    Label(.RLocalizable.myTagsRemoveFromMyTags, systemSymbol: .tagSlash)
+                }
+            } else {
+                Button {
+                    addToMyTagsAction(name)
+                } label: {
+                    Label(.myTagsAddToMyTags, systemSymbol: .tag)
+                }
             }
         }
 
@@ -542,7 +618,10 @@ extension TagsSection {
                 ])
             ],
             showsImages: false,
+            myTags: nil,
             voteTagAction: { _, _ in },
+            addToMyTagsAction: { _ in },
+            removeFromMyTagsAction: { _ in },
             navigateSearchAction: { _, _ in },
             navigateTagDetailAction: { _ in },
             translateAction: { .init(text: $0, translation: nil) }
@@ -578,6 +657,7 @@ struct PreviewsSection: View {
                             PreviewThumbnail(url: previewURL)
                                 .frame(width: width, height: height)
                         }
+                        .interactiveHover(.lift, in: GalleryCover.clipShape)
                         // The thumbnail is the button's only content; the page it opens is its name.
                         .accessibilityLabel(.accessibilityPreviewPage(page: index))
                     }
@@ -591,6 +671,8 @@ struct PreviewsSection: View {
             .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollIndicators(.hidden)
+            // A hovered tile lifts past the row's edges, which the scroll view would otherwise cut off.
+            .scrollClipDisabled()
         }
     }
 }
@@ -622,7 +704,7 @@ struct CommentsSection: View {
     let comments: [GalleryComment]
     /// The screen's moderation, as a store: a copy of its state would go stale, as a Show or Hide changes the
     /// moderation state without the Detail screen observing that change.
-    let moderationStore: StoreOf<CommentModerationFeature>
+    let moderationStore: StoreOf<CommentModerationReducer>
     let moderationAlert: CommentModerationAlertItem
     let navigateCommentAction: () -> Void
     let navigatePostCommentAction: () -> Void
@@ -630,9 +712,9 @@ struct CommentsSection: View {
     let voteAction: (_ commentID: String, _ vote: Int) -> Void
 
     private var backgroundColor: Color { Color(uiColor: .systemGray5) }
-    private var moderation: CommentModerationFeature.State { moderationStore.state }
+    private var moderation: CommentModerationReducer.State { moderationStore.state }
 
-    private func moderationAction(_ action: CommentModerationFeature.Action) {
+    private func moderationAction(_ action: CommentModerationReducer.Action) {
         moderationStore.send(action)
     }
 
@@ -691,7 +773,7 @@ struct CommentsSection: View {
             // The vote row leads the menu, and the user's own comment keeps it, disabled, as its whole menu.
             let actions = moderationActions(for: comment)
             DetailView.CommentCell(comment: comment, backgroundColor: backgroundColor, moderation: actions)
-                .accessibilityIdentifier("comment_card_" + comment.commentID)
+                .accessibilityIdentifier(AccessibilityIdentifiers.commentCard(id: comment.commentID))
                 .contentShape(.contextMenuPreview, .rect(cornerRadius: CommentCardMetrics.cornerRadius))
                 .contextMenu {
                     CommentModerationButtons(actions: actions)
@@ -748,7 +830,7 @@ private func previewComment(
                     text: "Agreed. The later pages look excellent."
                 )
             ],
-            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationFeature.init),
+            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
             navigatePostCommentAction: {},
@@ -763,7 +845,7 @@ private func previewComment(
     } operation: {
         CommentsSection(
             comments: [],
-            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationFeature.init),
+            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
             navigatePostCommentAction: {},

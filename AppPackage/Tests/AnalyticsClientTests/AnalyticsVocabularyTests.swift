@@ -1,6 +1,7 @@
 @testable import AnalyticsClient
 import AppModels
 import Testing
+import TestingSupport
 
 // Every spelling is pinned case by case rather than derived from `allCases`. These raw values are
 // dashboard column values: renaming a case silently renames the column and orphans every signal
@@ -11,7 +12,7 @@ struct TabFixture: Sendable {
     let tab: AppTab
 }
 
-@Suite
+@Suite(.isolatedAppStorage)
 struct AnalyticsVocabularyTests {
     @Test
     func homeSectionSpellsEveryCase() {
@@ -46,6 +47,18 @@ struct AnalyticsVocabularyTests {
             DownloadOutcome.allCases.map(\.rawValue) == [
                 "started", "retried", "completed", "failed", "deleted", "moved",
                 "paused", "resumed", "updated"
+            ]
+        )
+    }
+
+    @Test
+    func errorScreenSpellsEveryCase() {
+        #expect(ErrorScreen.allCases.count == 17)
+        #expect(
+            ErrorScreen.allCases.map(\.rawValue) == [
+                "deepLink", "home", "frontPage", "popular", "watched", "toplists", "history", "favorites",
+                "search", "detail", "detailSearch", "archives", "torrents", "folderManager", "downloadInspector",
+                "reading", "ehSetting"
             ]
         )
     }
@@ -135,6 +148,7 @@ struct AnalyticsVocabularyTests {
         #expect(Set(AppTab.allCases.map(\.rawValue)).count == AppTab.allCases.count)
         #expect(Set(SearchSurface.allCases.map(\.rawValue)).count == SearchSurface.allCases.count)
         #expect(Set(DownloadOutcome.allCases.map(\.rawValue)).count == DownloadOutcome.allCases.count)
+        #expect(Set(ErrorScreen.allCases.map(\.rawValue)).count == ErrorScreen.allCases.count)
         #expect(Set(LoginFailureKind.allCases.map(\.rawValue)).count == LoginFailureKind.allCases.count)
         #expect(Set(ReportOutcome.allCases.map(\.rawValue)).count == ReportOutcome.allCases.count)
         #expect(Set(UnblockSurface.allCases.map(\.rawValue)).count == UnblockSurface.allCases.count)

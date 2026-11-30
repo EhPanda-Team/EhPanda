@@ -1,6 +1,6 @@
 # 20-12: Analytics vocabulary for the 3.0 flows
 
-**Status: SIGNED OFF (OQ-E), 2026-11-09.** The product lead approved the §2 list. The owner
+**Status: SIGNED OFF (OQ-E), 2026-11-09.** The product lead approved the §2 list (product lead decision). The owner
 dropped the report reason (owner decision, option 3-i) and chose the channel on every signal (owner decision, §3
 option 1). OI-4 (§5, answer A) and the SC8 wording (§6) were technical calls by the developer. The sign-off table
 at the end has the details. 20-13 implements this version: §2 as amended by §4, with §3 option 1. Text kept from
@@ -65,7 +65,7 @@ Notes:
 - **e. Report outcomes are the ones the reducer sees.** A swipe-down dismissal is not an action, so "closed without
   sending" is not counted. Counting it with an `onDisappear` hook would undercount in other ways. *(The proposal's
   reason values, `none` for a form that ended before a reason was picked and `illegal` for the site's `other`, are
-  gone with the reason, the owner's decision.)*
+  gone with the reason, owner decision.)*
 - **f. The unblock surface** comes from which reducer handles it, so no moderation state has to learn where it is
   scoped. A comparable surface on Block or Show would need such a field. Not proposed.
 
@@ -197,7 +197,7 @@ under Minimal.
 
 | Item | Decision | Approved by |
 |------|----------|-------------|
-| §2 signals | the list as proposed: 1, 2, 3, 4a, 4b, 4c, 5 (6: nothing new) | product lead |
+| §2 signals | the list as proposed: 1, 2, 3, 4a, 4b, 4c, 5 (6: nothing new) | product lead decision |
 | §4 report reason | (3-i): drop `Moderation.reportReason`; the report signal carries the outcome only, and the README line loses "with its reason" | owner decision ("No, only how it ended") |
 | §3 channel default parameter | option 1: `App.distributionChannel` on every signal at Basic and Full; one README line in the Basic section | owner decision ("Yes, on every signal") |
 | §5 OI-4 | answer A: keep both install signals; `App.installed` is the install count | technical call by the developer at sign-off |

@@ -128,7 +128,7 @@ script found all nine guest pages `ok`, so the reporter would take no action, an
 
 ## Verification
 
-- Task 1: `grep -E "Choice: (hosted|...) \(owner msg [0-9]+\)"` prints `Choice: hosted (owner decision)`.
+- Task 1: `grep -E "Choice: (hosted|...) \(owner decision\)"` prints `Choice: hosted (owner decision)`.
 - Task 2: `python3 -m unittest discover -s Scripts/live-check -p 'test_report_issues.py'`: 16 tests, OK. All
   `test_*.py` in `Scripts/live-check`: OK.
 - Task 3: `syntax-ok`; `plutil` OK; the workflow assertion prints `ok`; `grep -c xcresult` prints 0;

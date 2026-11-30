@@ -236,6 +236,6 @@ with their plans.
   (owner decision, 2026-11-05) (row above).
 - Prohibitions: "Marketing MUST NOT invent gallery content" stays flagged-unverified, with the
   owner-approved synthetic comment in gallery 2758456 (FV section 3). The owner accepted that
-  exception (comment 9000000001 by CedarComet91, and the edited image B) on 2026-11-05 (owner decision).
-  The other two moved to Phase 18
+  exception (comment 9000000001 by CedarComet91, and the edited image B) on 2026-11-05 (owner
+ decision). The other two moved to Phase 18
   with 17-12 and 17-22.

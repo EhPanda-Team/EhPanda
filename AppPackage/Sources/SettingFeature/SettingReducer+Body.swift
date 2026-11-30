@@ -3,9 +3,11 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
+import DetailFeature
 import FileClient
 import Foundation
 import LibraryClient
+import MyTagsClient
 import NetworkingFeature
 import OSLogExt
 
@@ -35,6 +37,21 @@ extension SettingReducer {
             case .path(.element(id: _, action: .account(.delegate(.pushBlockedUsers)))):
                 return present(&state, .blockedUsers(.init()))
 
+            // My Tags is read again on the host Account switches to (design approved 2026-11-22).
+            case .path(.element(id: _, action: .account(.delegate(.galleryHostChanged)))):
+                return .send(.fetchMyTags)
+
+            case .path(.element(id: _, action: .account(.delegate(.pushMyTags)))):
+                return present(&state, .myTags(.init()))
+
+            case .path(.element(id: _, action: .myTags(.delegate(.pushLogin)))):
+                return present(&state, .login(.init()))
+
+            // Show Galleries on My Tags pushes Detail Search for the tag on this stack, in the Settings sheet on iPad
+            // (J-1 of quick 261126-wzj).
+            case .path(.element(id: _, action: .myTags(.delegate(.showGalleries(let keyword))))):
+                return present(&state, .gallery(.detailSearch(.init(keyword: keyword))))
+
             case .path(.element(id: _, action: .general(.delegate(.pushAppActivityLogs)))):
                 return present(&state, .appActivityLogs(.init()))
 
@@ -47,6 +64,25 @@ extension SettingReducer {
 
             case .path(.element(id: _, action: .appearance(.delegate(.pushAppIcon)))):
                 return present(&state, .appIcon(.init()))
+
+            // The gallery drill-down on this stack, as on Home's (quick 261126-wzj): a vote's answer goes to the
+            // detail's own copy of the comment, a comment action reads the detail again, and every other push follows
+            // `GalleryNavigation`.
+            case let .path(.element(
+                id: _, action: .gallery(.comments(.delegate(.commentVoted(gid, commentID, score, vote))))
+            )):
+                guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.detail(
+                    .applyCommentVote(commentID: commentID, score: score, vote: vote)
+                )))))
+
+            case let .path(.element(id: _, action: .gallery(.comments(.delegate(.performedCommentAction(gid)))))):
+                guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.detail(.fetchGalleryDetail)))))
+
+            case let .path(.element(id: _, action: .gallery(galleryAction))):
+                guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
+                return present(&state, .gallery(next))
 
             // Dismissal interception, the teardown counterpart of `present`. `forEach` runs this
             // reducer *before* it pops the element, so the popped screen's final state is still
@@ -227,9 +263,32 @@ extension SettingReducer {
                 }
                 return .none
 
+            case .fetchMyTags:
+                guard cookieClient.didLogin else { return .none }
+                let host = state.setting.galleryHost
+                return .run { send in
+                    let result = await Result.Swift::init { () async throws(AppError) in
+                        try await myTagsClient.fetchMyTags(host)
+                    }
+                    await send(.fetchMyTagsDone(result))
+                }
+
+            // The cache keeps the tag sets and the set last chosen on My Tags; the edit API's credentials stay with
+            // the My Tags page, which fetches its own. A failed fetch keeps the cache it had.
+            case .fetchMyTagsDone(let result):
+                if case .success(let response) = result {
+                    state.$user.withLock({ $0.myTags = response.myTags.selecting($0.myTags?.selectedTagSetID) })
+                }
+                return .none
+
             // Login is a top-level stack element; it self-dismisses on success while Setting runs
-            // the post-login setup.
+            // the post-login setup. A My Tags page on the stack reads every set again too (W-5 of quick
+            // 261126-wzf): a session the site ended leaves its cookies in place, so the page's own watch for a
+            // sign-in, which waits for them to arrive, never fires.
             case .path(.element(id: _, action: .login(.loginDone))):
+                let myTagsReads = state.path.ids
+                    .filter({ state.path[id: $0]?.is(\.myTags) == true })
+                    .map({ Effect<Action>.send(.path(.element(id: $0, action: .myTags(.fetchMyTags)))) })
                 return .merge(
                     .run(operation: { _ in cookieClient.removeYay() }),
                     .run(operation: { _ in cookieClient.syncExCookies() }),
@@ -237,7 +296,9 @@ extension SettingReducer {
                     .send(.fetchIgneous),
                     .send(.fetchUserInfo),
                     .send(.fetchFavoriteCategories),
-                    .send(.fetchEhProfileIndex)
+                    .send(.fetchMyTags),
+                    .send(.fetchEhProfileIndex),
+                    .merge(myTagsReads)
                 )
 
             case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))):

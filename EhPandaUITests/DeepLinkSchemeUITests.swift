@@ -1,18 +1,28 @@
+import AutomationIdentifiers
 import XCTest
 
 @MainActor
 final class DeepLinkSchemeUITests: XCTestCase {
     private let pageCount = 156
 
-    /// The page link's reader is checked in portrait: in landscape the iPad shows a two-page spread whose indicator
-    /// reads the spread's first page. A test that ran earlier on the same clone can leave the device in landscape.
     override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    /// The application of a case, on a device turned to portrait. The page link's reader is checked in portrait: in
+    /// landscape the iPad shows a two-page spread whose indicator reads the spread's first page. A test that ran
+    /// earlier on the same clone can leave the device in landscape.
+    ///
+    /// Every case starts here and not in set-up. The device belongs to the main actor, and XCTest declares its
+    /// synchronous set-up outside it. Its asynchronous set-up does take this class's isolation, but with it
+    /// overridden a failing case ends the runner process, and the plan's retries of that case are never run.
+    private func applicationInPortrait() -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
+        return XCUIApplication()
     }
 
     func testGalleryLinkColdLaunchLandsOnDetail() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
 
         try app.openCold(url)
@@ -21,7 +31,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testGalleryLinkWarmForegroundLandsOnDetail() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
 
         try app.launchStubbed()
@@ -32,7 +42,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testPageLinkColdLaunchOpensReaderAtPage() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
 
         try app.openCold(url)
@@ -41,7 +51,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testPageLinkWarmForegroundOpensReaderAtPage() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
 
         try app.launchStubbed()
@@ -52,7 +62,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testCommentLinkColdLaunchScrollsToComment() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.commentURL(scheme: "ehpanda"))
 
         try app.openCold(url)
@@ -61,7 +71,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testCommentLinkWarmForegroundScrollsToComment() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.commentURL(scheme: "ehpanda"))
 
         try app.launchStubbed()
@@ -72,7 +82,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testMalformedLinkColdLaunchShowsErrorToast() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.malformedURL(scheme: "ehpanda"))
 
         try app.openCold(url)
@@ -81,7 +91,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
     }
 
     func testMalformedLinkWarmForegroundShowsErrorToast() throws {
-        let app = XCUIApplication()
+        let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.malformedURL(scheme: "ehpanda"))
 
         try app.launchStubbed()
@@ -97,7 +107,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) {
         app.requireForeground(file: file, line: line)
-        app.requireElement("detail_view", matching: .scrollView, file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle]
                 .waitForExistence(timeout: 5),
@@ -106,7 +116,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
             line: line
         )
         XCTAssertFalse(
-            app.descendants(matching: .scrollView)["reading_view"]
+            app.descendants(matching: .scrollView)[AccessibilityIdentifiers.readingView]
                 .waitForExistence(timeout: 2),
             "A gallery-only link unexpectedly opened the reader.",
             file: file,
@@ -120,9 +130,9 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) throws {
         app.requireForeground(file: file, line: line)
-        app.requireElement("detail_view", matching: .scrollView, file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
         let readingView = app.requireElement(
-            "reading_view",
+            AccessibilityIdentifiers.readingView,
             file: file,
             line: line
         )
@@ -130,7 +140,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         readingView.tap()
 
         let pageIndicator = app.requireElement(
-            "reading_page_indicator",
+            AccessibilityIdentifiers.readingPageIndicator,
             matching: .staticText,
             timeout: 5,
             file: file,
@@ -161,9 +171,9 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) {
         app.requireForeground(file: file, line: line)
-        app.requireElement("comments_view", matching: .collectionView, file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.commentsView, matching: .collectionView, file: file, line: line)
         let linkedComment = app.requireElement(
-            "comment_cell_" + UITestConstants.commentID,
+            AccessibilityIdentifiers.commentCell(id: UITestConstants.commentID),
             file: file,
             line: line
         )
@@ -182,7 +192,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
             line: line
         )
         backButton.tap()
-        app.requireElement("detail_view", matching: .scrollView, file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
     }
 
     private func assertMalformedLinkDestination(
@@ -191,7 +201,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) {
         app.requireForeground(file: file, line: line)
-        let toast = app.requireElement("toast_message", file: file, line: line)
+        let toast = app.requireElement(AccessibilityIdentifiers.toastMessage, file: file, line: line)
         XCTAssertTrue(
             toast.label.contains(UITestConstants.unsupportedLinkDescription),
             "The malformed-link toast did not explain that the link is unsupported; "
@@ -199,22 +209,21 @@ final class DeepLinkSchemeUITests: XCTestCase {
             file: file,
             line: line
         )
-        XCTAssertTrue(
-            toast.isHittable,
-            "The malformed-link toast was not tappable.",
-            file: file,
-            line: line
-        )
         XCTAssertFalse(
-            app.descendants(matching: .scrollView)["detail_view"]
+            app.descendants(matching: .scrollView)[AccessibilityIdentifiers.detailView]
                 .waitForExistence(timeout: 2),
             "A malformed link unexpectedly opened a gallery detail screen.",
             file: file,
             line: line
         )
 
-        toast.tap()
+        // The toast slides and fades in under a spring, and until the spring ends the toast's UIKit alpha stays at
+        // the 0 it began with, so a touch passes through a toast that already looks whole (`revealed(_:)` in
+        // AppComponents has the mechanism). A whole run on 2026-11-16 found the toast untouchable for 0.1 to 0.7
+        // seconds after it showed, and its hit point once answered with what lay beneath it. So the tap waits for
+        // the toast to take it, as it would for any control behind a transition.
+        toast.tapWhenHittable("The malformed-link toast", file: file, line: line)
 
-        app.requireElement("error_info_view", file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.errorInfoView, file: file, line: line)
     }
 }

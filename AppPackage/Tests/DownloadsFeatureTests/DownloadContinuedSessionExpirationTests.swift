@@ -3,6 +3,7 @@ import BackgroundProcessingClient
 import DownloadClient
 import Foundation
 import Testing
+import TestingSupport
 
 /// Expiration and teardown semantics of the continued-processing session: what the queue, the
 /// scheduling-blocked bookkeeping, and the client seam must look like once the system — or a
@@ -11,7 +12,7 @@ import Testing
 ///
 /// Split whole out of `DownloadContinuedSessionTests`, which sits against the 1000-line
 /// `file_length` gate. Every case moved with its body and its doc comment unchanged.
-@Suite
+@Suite(.isolatedAppStorage)
 struct DownloadContinuedSessionExpirationTests: DownloadFeatureTestCase {
     /// SC2's "consistent with an in-app cancel", checked literally rather than paraphrased: the
     /// expected state is computed by running the identical fixture and pausing each gallery
@@ -261,7 +262,7 @@ struct DownloadContinuedSessionExpirationTests: DownloadFeatureTestCase {
 
         #expect(spy.finishCount == 1)
         #expect(spy.finishSuccesses == [true])
-        #expect(spy.progressUpdates.last?.subtitle == "1 / 1 page · 1 gallery")
+        #expect(spy.progressUpdates.last?.subtitle == "1 of 1 page in 1 gallery")
         #expect(!(await fixture.manager.testingHasContinuedSession()))
 
         // D-07: the next queue-mobilizing moment starts a fresh session rather than folding into
@@ -281,8 +282,8 @@ struct DownloadContinuedSessionExpirationTests: DownloadFeatureTestCase {
         // because the second is a fresh one whose ledger opens empty and whose entire Y is that one
         // persisted-complete page, retired again by its own pause-drain.
         #expect(spy.progressUpdates.map(\.subtitle) == [
-            "1 / 1 page · 1 gallery",
-            "1 / 1 page · 1 gallery"
+            "1 of 1 page in 1 gallery",
+            "1 of 1 page in 1 gallery"
         ])
         #expect(spy.rejectedProgressUpdates.isEmpty)
         #expect(!(await fixture.manager.testingHasContinuedSession()))

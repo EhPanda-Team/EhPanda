@@ -16,7 +16,7 @@ behavior_unverified_items:
     why_human: "Needs the hosted runner and an approved baseline, neither of which exists. Only the local 1-point shift (19-01 tracer) was proven. Deferred, owner decision."
 human_verification:
   - test: "Hosted candidate run, public snapshot repository, agent pre-check, the owner's one approval, pinned baseline, green compare run (19-12, 19-13)"
-    expected: "snapshot repository created; Baseline/fingerprints.json and manifest.json committed; approval recorded with its message number; a compare run is green"
+    expected: "snapshot repository created; Baseline/fingerprints.json and manifest.json committed; approval recorded; a compare run is green"
     why_human: "Owner judgement and hosted pushes. Deferred before release day, owner decision. SC 3 cannot be marked met until then."
   - test: "Green snapshot-gate run before release day (19-10 Task 4)"
     expected: "A successful aggregate check on the shipped commit; deploy.yml and deploy-beta.yml need it and are blocked until it exists (compare mode fails with 'no approved baseline yet' today)"
