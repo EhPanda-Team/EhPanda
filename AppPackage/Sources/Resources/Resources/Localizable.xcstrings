@@ -2818,6 +2818,47 @@
         }
       }
     },
+    "consent.crash_reports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unabhängig von deiner Wahl, auch bei „Minimal“, sendet EhPanda außerdem Absturzberichte an die Entwickler, damit sie Abstürze beheben können. Ein Bericht wird nur nach einem Absturz beim nächsten Start gesendet, und die App entfernt vorher alle Angaben zu dir."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whatever you choose, if EhPanda crashes, it also sends a crash report to its developers the next time you open it, so they can fix the problem. Any details about you are removed before it's sent."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分析データとは別に、アプリがクラッシュしたときだけ、次回の起動時にクラッシュレポートを開発者に送信し、修正に役立てます。「最小限」を含めてどれを選んでも送信しますが、個人に関する情報は送信前に取り除きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "또한 아래 선택과 관계없이 개발자가 문제를 고칠 수 있도록 충돌 보고서를 보냅니다. 앱이 비정상 종료된 뒤 다음에 앱을 열 때만 보내며, 사용자에 관한 정보는 보내기 전에 모두 지웁니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除了下方你选择分享的内容，EhPanda 还会向开发者发送崩溃报告，以便修复崩溃，选“最少”也不例外。报告只在应用崩溃后、下次打开时发送，发送前会去除所有与你有关的信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不論你怎麼選，App 都會在分析資料之外傳送當機報告，讓開發者找出並修正問題。報告只在 App 當機後下次開啟時傳送，並會先移除與你有關的資訊。"
+          }
+        }
+      }
+    },
     "consent.level.basic" : {
       "extractionState" : "manual",
       "localizations" : {

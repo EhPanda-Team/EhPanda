@@ -627,6 +627,24 @@ struct FirstLaunchGateTests {
     func theIntroSeparatorFollowsTheLanguage(languageCode: String?, separator: String) {
         #expect(AnalyticsChoiceView.introSeparator(languageCode: languageCode) == separator)
     }
+
+    // A build that reports crashes ends the intro with the crash reports sentence, after the footer, joined like the
+    // other sentences; a build without crash reporting leaves it out.
+    @Test(arguments: [
+        ("en", "Body. Footer. Crashes."), ("ja", "Body.Footer.Crashes.")
+    ] as [(String?, String)])
+    func aBuildThatReportsCrashesEndsTheIntroWithThem(languageCode: String?, intro: String) {
+        #expect(AnalyticsChoiceView.intro(
+            body: "Body.", footer: "Footer.", crashReports: "Crashes.", languageCode: languageCode
+        ) == intro)
+    }
+
+    @Test
+    func aBuildWithoutCrashReportingLeavesThemOut() {
+        #expect(AnalyticsChoiceView.intro(
+            body: "Body.", footer: "Footer.", crashReports: nil, languageCode: "en"
+        ) == "Body. Footer.")
+    }
 }
 
 // MARK: Helpers

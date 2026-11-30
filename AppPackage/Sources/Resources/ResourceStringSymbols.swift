@@ -71,6 +71,8 @@ public nonisolated extension LocalizedStringResource {
 
         public static var consentBody: LocalizedStringResource { .consentBody }
 
+        public static var consentCrashReports: LocalizedStringResource { .consentCrashReports }
+
         public static var consentFooter: LocalizedStringResource { .consentFooter }
 
         public static var consentLevelMinimal: LocalizedStringResource { .consentLevelMinimal }

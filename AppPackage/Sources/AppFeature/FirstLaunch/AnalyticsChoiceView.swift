@@ -13,7 +13,8 @@ import SwiftUI
 /// until one is picked.
 ///
 /// The intro is `consent.body` and `consent.footer` as one paragraph in one `Text` (D-06g, owner decision); both
-/// strings stay as approved and only the separator between them depends on the language. Basic carries the
+/// strings stay as approved and only the separator between them depends on the language. A build that reports
+/// crashes ends the paragraph with `consent.crash_reports` (owner decision, 2026-11-30). Basic carries the
 /// "Recommended" label but is not pre-selected (D-06f). Nothing sits under the cards. The title is a
 /// `FirstLaunchTitle`, which wraps freely and keeps a single word off its last line (UI-SPEC C-3).
 struct AnalyticsChoiceView: View {
@@ -111,14 +112,37 @@ struct AnalyticsChoiceView: View {
     /// Half of what the link's hit area adds to a footnote line to reach 44pt.
     private static let linkHitPadding: CGFloat = 14
 
-    /// `consent.body` then `consent.footer`, as one paragraph in the app's language.
+    /// `consent.body`, `consent.footer` and, in a build that reports crashes, `consent.crash_reports`, as one
+    /// paragraph in the app's language.
     private static var intro: String {
-        let body = String(localized: .RLocalizable.consentBody)
-        let footer = String(localized: .RLocalizable.consentFooter)
-        return body + introSeparator(languageCode: ResolvedAppLanguage.code) + footer
+        intro(
+            body: String(localized: .RLocalizable.consentBody),
+            footer: String(localized: .RLocalizable.consentFooter),
+            crashReports: AppInfo.sentryDSN == nil ? nil : String(localized: .RLocalizable.consentCrashReports),
+            languageCode: ResolvedAppLanguage.code
+        )
     }
 
-    /// What joins the intro's two sentences (D-06g): one space in en, de and ko; nothing in ja, zh-Hans and zh-Hant,
+    /// The intro's sentences in order, joined by ``introSeparator(languageCode:)``.
+    ///
+    /// The crash reports sentence comes last, after the footer, so that the footer's "change this in Settings" cannot
+    /// read as covering crash reports, which have no setting (owner decision, 2026-11-30). It is left out when
+    /// `crashReports` is `nil`: a build from source has no crash reporting DSN and never sends a report, so its
+    /// screen must not say it does.
+    nonisolated static func intro(
+        body: String,
+        footer: String,
+        crashReports: String?,
+        languageCode: String?
+    ) -> String {
+        var sentences = [body, footer]
+        if let crashReports {
+            sentences.append(crashReports)
+        }
+        return sentences.joined(separator: introSeparator(languageCode: languageCode))
+    }
+
+    /// What joins the intro's sentences (D-06g): one space in en, de and ko; nothing in ja, zh-Hans and zh-Hant,
     /// whose sentences end in full-width punctuation.
     nonisolated static func introSeparator(languageCode: String?) -> String {
         switch languageCode {
