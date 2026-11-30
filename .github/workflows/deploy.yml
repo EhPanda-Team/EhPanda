@@ -6,7 +6,8 @@ name: Deploy
 # Three jobs. `Deploy` makes the release: the archive, the GitHub release, and AltStore.json and SideStore.json on
 # main. `Announce` and `AltStorePAL` both follow it and neither waits for the other: a failed Telegram or Discord post
 # cannot keep the AltStore PAL build from being uploaded, because a rerun of `Deploy` could not recover it (the build
-# number of a published release is refused). `Announce` posts the release notes to Telegram and Discord.
+# number of a published release is refused). `Announce` posts the release notes to Telegram, as two posts (繁體中文,
+# then English), and to Discord.
 # `AltStorePAL` calls marketplace-upload.yml, which builds the AltStore PAL flavor (DIST-18-03) from the same commit
 # with the release's version and build number (D-26), uploads it to App Store Connect and submits it for notarization
 # (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists its environment (`app-marketplace`,
@@ -358,12 +359,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$BUILDS_PATH"
-          # Telegram: English, then 繁體中文, then the link, as plain text. Discord: English, then the link.
-          telegram_text="$BUILDS_PATH/telegram.txt"
-          python3 "$RELEASE_NOTES_TOOL_PATH" telegram "$RELEASE_NOTES_PATH" "$RELEASE_URL" > "$telegram_text"
-          curl -sS --fail-with-body "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-            --data-urlencode "chat_id=$TELEGRAM_CHANNEL_ID" \
-            --data-urlencode "text@$telegram_text"
+          # Telegram: two posts, 繁體中文 first and then English, each its notes and then the link, as plain text. The
+          # second goes out only after the first succeeded. Discord: English, then the link.
+          for language in zh-Hant en; do
+            telegram_text="$BUILDS_PATH/telegram-$language.txt"
+            python3 "$RELEASE_NOTES_TOOL_PATH" telegram "$language" "$RELEASE_NOTES_PATH" "$RELEASE_URL" > "$telegram_text"
+            curl -sS --fail-with-body "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=$TELEGRAM_CHANNEL_ID" \
+              --data-urlencode "text@$telegram_text"
+          done
 
           discord_payload="$BUILDS_PATH/discord.json"
           python3 "$RELEASE_NOTES_TOOL_PATH" discord "$RELEASE_NOTES_PATH" "$RELEASE_URL" | jq -Rs '{content: .}' > "$discord_payload"

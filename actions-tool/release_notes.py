@@ -24,7 +24,10 @@ Usage:
   release_notes.py github <file>                 the GitHub release body: English, then each other
                                                  language in a collapsed section; bulleted; only
                                                  English ends with the link
-  release_notes.py telegram <file> <url>         English, a blank line, 繁體中文, then the link; bulleted
+  release_notes.py telegram <zh-Hant|en> <file> <url>
+                                                 one of Telegram's two posts: that language's notes,
+                                                 then the link; bulleted; the channel gets 繁體中文
+                                                 first, then English
   release_notes.py discord <file> <url>          English, then the link; bulleted
   release_notes.py description altstore|github   a beta's release description, read from stdin and held
                                                  to a section's rules: as AltStore shows it (no bullets)
@@ -56,6 +59,8 @@ PROJECT = ROOT / "EhPanda.xcodeproj" / "project.pbxproj"
 HEADINGS = {name: code for code, name in LANGUAGES}
 # Telegram refuses a message over 4,096 characters and Discord one over 2,000.
 TELEGRAM_LIMIT = 4096
+# Telegram gets one post per language, in this order (owner decision): 繁體中文 first, then English.
+TELEGRAM_LANGUAGES = ("zh-Hant", "en")
 DISCORD_LIMIT = 2000
 # Room kept for the release link, which is only known once the release exists.
 LINK_ALLOWANCE = 200
@@ -133,8 +138,10 @@ def parse(text):
     if order != [code for code, _ in LANGUAGES]:
         names = dict(LANGUAGES)
         raise NotesError("the sections are not in order; use: " + ", ".join(names[code] for code, _ in LANGUAGES))
-    if length(telegram(notes, "")) + LINK_ALLOWANCE > TELEGRAM_LIMIT:
-        raise NotesError(f"English and 繁體中文 together are too long for Telegram ({TELEGRAM_LIMIT} characters)")
+    names = dict(LANGUAGES)
+    for code in TELEGRAM_LANGUAGES:
+        if length(telegram(notes, code, "")) + LINK_ALLOWANCE > TELEGRAM_LIMIT:
+            raise NotesError(f"{names[code]} is too long for a Telegram post ({TELEGRAM_LIMIT} characters)")
     if length(discord(notes, "")) + LINK_ALLOWANCE > DISCORD_LIMIT:
         raise NotesError(f"English is too long for Discord ({DISCORD_LIMIT} characters)")
     return notes
@@ -226,14 +233,12 @@ def last_link(text):
     return last if "\n\n" in text and re.fullmatch(r"https?://\S+", last) else None
 
 
-def telegram(notes, url):
-    # No language is named (owner decision). A link both languages end with is shown once, after 繁體中文.
-    english, chinese = without_link(notes["en"], url), without_link(notes["zh-Hant"], url)
-    shared = last_link(english)
-    if shared and shared == last_link(chinese):
-        english = without_link(english, shared)
-    english, chinese = bulleted(english, TELEGRAM_BULLET), bulleted(chinese, TELEGRAM_BULLET)
-    return f"{english}\n\n{chinese}\n\n{url}".rstrip("\n") + "\n"
+def telegram(notes, code, url):
+    """One of Telegram's posts: the notes of one language, then the link. Each post stands on its own, so a link
+    the section ends with stays in it. No language is named (owner decision)."""
+    if code not in TELEGRAM_LANGUAGES:
+        raise NotesError(f"Telegram has no post in {code!r}; use: {', '.join(TELEGRAM_LANGUAGES)}")
+    return f"{bulleted(without_link(notes[code], url), TELEGRAM_BULLET)}\n\n{url}".rstrip("\n") + "\n"
 
 
 def discord(notes, url):
@@ -294,8 +299,8 @@ def main(argv):
         elif command == "description" and args in (["altstore"], ["github"]):
             text = sys.stdin.read()
             print(description_altstore(text) if args[0] == "altstore" else description_github(text))
-        elif command == "telegram" and len(args) == 2:
-            sys.stdout.write(telegram(read(args[0]), args[1]))
+        elif command == "telegram" and len(args) == 3 and args[0] in TELEGRAM_LANGUAGES:
+            sys.stdout.write(telegram(read(args[1]), args[0], args[2]))
         elif command == "discord" and len(args) == 2:
             sys.stdout.write(discord(read(args[0]), args[1]))
         else:
