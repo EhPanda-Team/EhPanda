@@ -87,7 +87,7 @@ class SnapshotMatrixCase: XCTestCase {
             return
         }
         let coordinates = Self.coordinates(scenario: id, family: family, configuration: configuration)
-            .filter({ run.orientations.contains($0.orientation) })
+            .filter({ run.orientations.contains($0.orientation) && run.themes.contains($0.theme) })
         // A shard's re-run (Scripts/visual/run-shard.sh) runs a class again in every configuration of the
         // invocation; a scenario that already wrote every line of this configuration keeps them (run 42577585956
         // re-captured, then dropped, whole configurations a crash had left finished).
@@ -499,6 +499,8 @@ struct SnapshotRunEnvironment {
     /// iPadOS refuses programmatic orientation changes, so an iPad process captures the orientation its device was
     /// turned to before launch.
     let orientations: [String]
+    /// The themes this process captures, `light,dark` unless `EHPANDA_SNAPSHOT_THEMES` names one.
+    let themes: [String]
     /// The shard's re-run: a scenario whose lines of this configuration are all written already is skipped.
     var keepCaptured = false
 
@@ -518,6 +520,10 @@ struct SnapshotRunEnvironment {
                 let wanted = Set(names.split(separator: ",").map(String.init))
                 return SnapshotCoordinate.orientations.filter(wanted.contains)
             } ?? SnapshotCoordinate.orientations,
+            themes: value("EHPANDA_SNAPSHOT_THEMES").map { names in
+                let wanted = Set(names.split(separator: ",").map(String.init))
+                return SnapshotCoordinate.themes.filter(wanted.contains)
+            } ?? SnapshotCoordinate.themes,
             keepCaptured: value("EHPANDA_SNAPSHOT_KEEP_CAPTURED") == "1"
         )
     }

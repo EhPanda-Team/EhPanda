@@ -4,7 +4,10 @@
 #
 # usage: Scripts/visual/run-snapshot-local.sh --device phone|pad --config <locale>-<size>[,...] --classes A,B
 #            --mode candidate|compare | --measure-heights [--refs DIR] [--orientation portrait|landscape]
-#            [--workers N] [--simulator NAME] --out DIR
+#            [--scenarios IDS] [--themes light|dark|light,dark] [--workers N] [--simulator NAME] --out DIR
+#
+# --scenarios IDS (comma-separated scenario IDs) and --themes capture a slice of the matrix: they pass
+# EHPANDA_SNAPSHOT_ONLY and EHPANDA_SNAPSHOT_THEMES to the test host (19-42).
 #
 # Only one xcodebuild runs on this host at a time (.planning/codebase/TESTING.md): the script waits for any other
 # run to finish first. The simulator settings follow 19-01-MEASURE.md: Reduce Motion and the app accessibility
@@ -35,6 +38,7 @@ usage() {
     exit 2
 }
 
+# SCENARIOS and THEMES stay unset until named, so an empty value is told from an absent option.
 DEVICE='' CONFIG='' CLASSES='' MODE='' REFS='' OUT='' ORIENTATION='' WORKERS='' SIMULATOR='' MEASURE=''
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,6 +51,8 @@ while [ $# -gt 0 ]; do
         --orientation) ORIENTATION=${2:-}; shift 2 ;;
         --workers) WORKERS=${2:-}; shift 2 ;;
         --simulator) SIMULATOR=${2:-}; shift 2 ;;
+        --scenarios) SCENARIOS=${2:-}; shift 2 ;;
+        --themes) THEMES=${2:-}; shift 2 ;;
         --measure-heights) MEASURE=1; shift ;;
         *) usage ;;
     esac
@@ -68,6 +74,13 @@ else
 fi
 case "$ORIENTATION" in '' | portrait | landscape) ;; *) usage ;; esac
 case "$WORKERS" in '' | [1-9]) ;; *) usage ;; esac
+# A list names every element: an empty list, an empty element or an unknown theme is a usage error.
+if [ -n "${SCENARIOS+x}" ]; then
+    case "$SCENARIOS" in '' | ,* | *, | *,,*) usage ;; esac
+fi
+if [ -n "${THEMES+x}" ]; then
+    case "$THEMES" in light | dark | light,dark | dark,light) ;; *) usage ;; esac
+fi
 [ -n "$CONFIG" ] && [ -n "$CLASSES" ] && [ -n "$OUT" ] || usage
 if [ "$DEVICE" = pad ] && [ "$ORIENTATION" = landscape ] && [ -n "$WORKERS" ]; then
     echo 'An iPad landscape run takes no --workers: clones boot in portrait, not in the turned orientation.' >&2
@@ -154,6 +167,12 @@ if [ -n "$REFS" ]; then
 fi
 if [ -n "$ORIENTATION" ]; then
     VARIABLES+=(TEST_RUNNER_EHPANDA_SNAPSHOT_ORIENTATIONS="$ORIENTATION")
+fi
+if [ -n "${SCENARIOS+x}" ]; then
+    VARIABLES+=(TEST_RUNNER_EHPANDA_SNAPSHOT_ONLY="$SCENARIOS")
+fi
+if [ -n "${THEMES+x}" ]; then
+    VARIABLES+=(TEST_RUNNER_EHPANDA_SNAPSHOT_THEMES="$THEMES")
 fi
 STATUS=0
 env "${VARIABLES[@]}" xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan SnapshotMatrix \

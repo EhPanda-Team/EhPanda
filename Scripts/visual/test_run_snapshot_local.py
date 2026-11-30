@@ -103,6 +103,60 @@ class SimulatorLookupTests(StubbedRunnerCase):
         self.assertFalse(self.arguments.exists())
 
 
+class SliceOptionTests(StubbedRunnerCase):
+    """`--scenarios` and `--themes` pick a slice of the matrix through the test host's environment (19-42)."""
+
+    def run_slice(self, *extra):
+        self.stub('xcodebuild', f'echo "$@" >>"{self.arguments}"\n'
+                  f'env | grep ^TEST_RUNNER_ >"{self.root / "environment"}"\n'
+                  'echo "Executed 5 tests"\necho "** TEST SUCCEEDED **"')
+        self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [
+            device('EhPanda iPhone Air', EXACT)]}}))
+        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
+        return subprocess.run(
+            ['bash', str(SCRIPT), '--device', 'phone', '--config', 'en-large', '--classes', 'SettingsSnapshotTests',
+             '--mode', 'candidate', '--out', str(self.root / 'out'), *extra],
+            capture_output=True, text=True, timeout=60, env=environment)
+
+    def test_scenarios_become_the_only_variable(self):
+        result = self.run_slice('--scenarios', 'a,b')
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertIn('TEST_RUNNER_EHPANDA_SNAPSHOT_ONLY=a,b\n', (self.root / 'environment').read_text())
+
+    def test_themes_become_the_themes_variable(self):
+        result = self.run_slice('--themes', 'light')
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertIn('TEST_RUNNER_EHPANDA_SNAPSHOT_THEMES=light\n', (self.root / 'environment').read_text())
+
+    def test_without_the_options_the_variables_are_not_set(self):
+        self.run_slice()
+        text = (self.root / 'environment').read_text()
+        self.assertNotIn('EHPANDA_SNAPSHOT_ONLY', text)
+        self.assertNotIn('EHPANDA_SNAPSHOT_THEMES', text)
+
+    def test_an_unknown_theme_or_an_empty_list_is_refused_before_anything_runs(self):
+        for extra in (('--themes', 'sepia'), ('--themes', ''), ('--themes', 'light,'), ('--scenarios', ''),
+                      ('--scenarios', 'a,,b')):
+            with self.subTest(extra=extra):
+                result = self.run_slice(*extra)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(self.arguments.exists())
+
+    def test_both_themes_may_be_named(self):
+        result = self.run_slice('--themes', 'light,dark')
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+
+    def test_the_options_do_not_change_the_parallel_flags(self):
+        self.run_slice()
+        plain = self.arguments.read_text()
+        self.arguments.unlink()
+        self.run_slice('--scenarios', 'a', '--themes', 'dark')
+        sliced = self.arguments.read_text()
+        flags = lambda text: [word for word in text.split() if word.startswith('-parallel-testing')]
+        self.assertEqual(flags(plain), flags(sliced))
+        self.assertTrue(flags(plain))
+
+
 class MeasuringModeTests(StubbedRunnerCase):
     """The measuring run's summary reads `heights.jsonl`; the stub `xcodebuild` writes it where the test host would."""
 
