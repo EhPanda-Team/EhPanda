@@ -669,6 +669,7 @@ PAL_VARIABLES = ["ALTSTORE_PAL_MARKETPLACE_ID"]
 PAL_REPOSITORY_SECRETS = ["TELEMETRYDECK_APP_ID", "TELEMETRYDECK_SALT", "SENTRY_DSN", "SENTRY_AUTH_TOKEN"]
 PAL_UPLOAD_STEPS = [
     "Checkout",
+    "Check the reuse request",
     "Read the version",
     "Check the release notes",
     "Write the key for the build number check",
@@ -700,6 +701,12 @@ PAL_SUBMIT_STEPS = ["Wait for the build", "Ensure the notarization version", "Fi
                     "Attach the build", "Submit for notarization"]
 # The check before the build that runs only with `submit` on.
 PAL_SUBMIT_CHECKS = ["Check the release notes"]
+# The steps that only build, verify, sign and upload the .ipa: a reuse run (`build` set) skips them (owner decision,
+# 2026-11-30). Tearing down the signing is one of them, and still always runs for a run that builds.
+PAL_BUILD_ONLY_STEPS = ["Install iOS 27 Platform", "Show Xcode version", "Set up signing", "Xcode archive",
+                        "Verify analytics credentials", "Verify crash reporting DSN", "Verify marketplace build",
+                        "Upload dSYMs", "Keep the dSYMs", "Export .ipa file", "Upload to App Store Connect"]
+PAL_SKIPPED_FOR_REUSE = "${{ inputs.build == '' }}"
 PAL_ALWAYS_STEPS = ["Remove the key before the build", "Tear down signing", "Upload the call record",
                     "Remove the API key"]
 # The steps that write the API key, and the steps that make an App Store Connect call (each takes the key's path from
@@ -715,6 +722,10 @@ PAL_SIGNING_NAMES = ["DISTRIBUTION_CERTIFICATE", "DISTRIBUTION_CERTIFICATE_PASSW
                      "MARKETPLACE_KEYCHAIN", "MARKETPLACE_XCCONFIG", "MARKETPLACE_EXPORT_OPTIONS"]
 PAL_SUBMIT_INPUT = {"description": "Submit the uploaded build for notarization", "required": False,
                     "type": "boolean", "default": False}
+# The hand dispatch's own input (owner decision, 2026-11-30): a build already in App Store Connect to submit again.
+PAL_BUILD_INPUT = {"description": "Reuse this build number of the project's version, already uploaded to App Store "
+                                  "Connect: build and upload nothing, and submit it (needs submit)",
+                   "required": False, "type": "string", "default": ""}
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -741,10 +752,12 @@ class PalUploadJobTests(unittest.TestCase):
     def test_it_is_the_only_job_and_is_called_by_deploy_or_started_by_hand(self):
         self.assertEqual(list(self.upload["jobs"]), ["AltStorePAL"])
         triggers = self.upload.get("on", self.upload.get("true"))
-        # The version and build number come from the checked-out project; the one input is `submit`, off unless set
-        # (owner decisions, 2026-11-26). No push starts it.
-        self.assertEqual(triggers, {"workflow_call": {"inputs": {"submit": PAL_SUBMIT_INPUT}},
-                                    "workflow_dispatch": {"inputs": {"submit": PAL_SUBMIT_INPUT}}})
+        # The version and build number come from the checked-out project; the input is `submit`, off unless set
+        # (owner decisions, 2026-11-26), and for a hand dispatch only, `build` (owner decision, 2026-11-30). No push
+        # starts it, and deploy.yml's call has no `build`.
+        self.assertEqual(triggers, {
+            "workflow_call": {"inputs": {"submit": PAL_SUBMIT_INPUT}},
+            "workflow_dispatch": {"inputs": {"submit": PAL_SUBMIT_INPUT, "build": PAL_BUILD_INPUT}}})
         text = code(self.text)
         for word in ("push", "pull_request", "schedule", "release", "workflow_run"):
             with self.subTest(trigger=word):
@@ -791,7 +804,7 @@ class PalUploadJobTests(unittest.TestCase):
                      "Fill What's New"):
             with self.subTest(step=name):
                 self.assertEqual(step_named(self.job, name)["env"]["VERSION"], "${{ steps.version.outputs.version }}")
-        self.assertEqual(set(re.findall(r"inputs\.(\w+)", json.dumps(self.job))), {"submit"})
+        self.assertEqual(set(re.findall(r"inputs\.(\w+)", json.dumps(self.job))), {"submit", "build"})
         self.assertNotIn("github.event.", json.dumps(self.job))
 
     def test_the_build_number_is_checked_against_the_pal_source_and_app_store_connect(self):
@@ -863,7 +876,7 @@ class PalUploadJobTests(unittest.TestCase):
 
     def test_the_upload_goes_through_the_build_upload_api_with_the_key(self):
         upload = step_named(self.job, "Upload to App Store Connect")
-        self.assertNotIn("if", upload)
+        self.assertEqual(upload["if"], PAL_SKIPPED_FOR_REUSE)
         self.assertEqual(upload["env"], {
             "APP_STORE_CONNECT_KEY_ID": "${{ secrets.APP_STORE_CONNECT_KEY_ID }}",
             "ASC_KEY_PATH": "${{ steps.upload-key.outputs.key_path }}",
@@ -891,10 +904,50 @@ class PalUploadJobTests(unittest.TestCase):
             with self.subTest(step=name):
                 if name in PAL_SUBMIT_CHECKS + PAL_SUBMIT_STEPS:
                     self.assertEqual(step.get("if"), "inputs.submit")
+                elif name == "Check the reuse request":
+                    self.assertEqual(step.get("if"), "${{ inputs.build != '' }}")
+                elif name in PAL_BUILD_ONLY_STEPS:
+                    self.assertEqual(step.get("if"), PAL_SKIPPED_FOR_REUSE)
+                elif name == "Tear down signing":
+                    self.assertEqual(step.get("if"), "${{ always() && inputs.build == '' }}")
                 elif name in PAL_ALWAYS_STEPS:
                     self.assertEqual(step.get("if"), "always()")
                 else:
                     self.assertNotIn("if", step)
+
+    def test_a_reuse_run_submits_an_uploaded_build_and_builds_nothing(self):
+        # Owner decision, 2026-11-30: `build` names a build already in App Store Connect; the run builds and uploads
+        # nothing, and submits it. Every step that exists only to produce and upload the .ipa is skipped, and every
+        # step the submission needs still runs.
+        for step in self.job["steps"]:
+            name = step.get("name")
+            with self.subTest(step=name):
+                condition = str(step.get("if", ""))
+                if "xcodebuild" in json.dumps(step) or "signing.sh\" setup" in json.dumps(step) or name in (
+                        "Keep the dSYMs", "Upload dSYMs", "Upload to App Store Connect"):
+                    self.assertIn("inputs.build ==", condition)
+                if name in ("Checkout", "Read the version", "Check the release notes", "Check build number",
+                            "Write the key for the build number check", "Write the key for the upload",
+                            "Wait for the build", "Ensure the notarization version", "Fill What's New",
+                            "Attach the build", "Submit for notarization", "Upload the call record",
+                            "Remove the API key"):
+                    self.assertNotIn("inputs.build ==", condition)
+        check = step_named(self.job, "Check the reuse request")
+        self.assertEqual(check["env"], {"BUILD_INPUT": "${{ inputs.build }}", "SUBMIT": "${{ inputs.submit }}"})
+        run = self.run_text("Check the reuse request")
+        for needle in ('"$SUBMIT" == "true"', "^[0-9]+$", "::error::", "GITHUB_STEP_SUMMARY", "uploaded nothing"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, run)
+        self.assertLess(run.index('"$SUBMIT" == "true"'), run.index("GITHUB_STEP_SUMMARY"))
+        self.assertLess(step_index(self.job, "Check the reuse request"), step_index(self.job, "Read the version"))
+        # The build number step passes the input on without checking it, and the later steps read it from there.
+        number = step_named(self.job, "Check build number")
+        self.assertEqual(number["env"]["BUILD_INPUT"], "${{ inputs.build }}")
+        run = self.run_text("Check build number")
+        self.assertIn('if [[ -n "$BUILD_INPUT" ]]; then\n  echo "build=$BUILD_INPUT" >> "$GITHUB_OUTPUT"\n  exit 0\n'
+                      "fi", run)
+        self.assertLess(run.index('exit 0'), run.index("check-build"))
+        self.assertLess(run.index('exit 0'), run.index("git fetch"))
 
     def test_the_client_calls_are_the_check_the_upload_then_the_submission(self):
         text = "\n".join(self.run_text(step["name"]) for step in self.job["steps"] if "run" in step)
