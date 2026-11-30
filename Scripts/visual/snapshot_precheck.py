@@ -7,8 +7,9 @@ Each `--run DIR` is a local capture run's output directory (`run-snapshot-local.
 recorded are the `recorded` lines of `DIR/results.jsonl`, each at its baseline path under `DIR`
 (`<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`, from `snapshot_matrix.key_path`). A key recorded in
 two of the directories is an error naming it. Every picture is read once by `picture-probe.swift` (Vision text and
-pixel statistics; the results are kept in `OUT/probe.jsonl` by SHA-256, so a re-run reads only new pictures), then
-checked:
+pixel statistics; a picture taller than its device's screen is read in bands of that height, so the smallest text
+is found in a full-page picture as in a one-screen one; the results are kept in `OUT/probe.jsonl` by SHA-256 and
+band height, so a re-run reads only new pictures), then checked:
 
 - `uniform`: blank or near-uniform (luminance deviation under 2, or one colour over 99.5 % of the pixels).
 - `placeholder`: a solid rectangle of the colour of the app's image placeholder, at least 40 pixels a side and
@@ -104,26 +105,39 @@ def axes(key):
             'theme': theme}
 
 
-def probe(pictures, digests, cache_path, binary, workers):
-    """`{key: probe}`, reading only pictures whose digest the cache does not hold."""
+def screen_heights(pictures, env):
+    """`{key: pixels}`: the screen height of each picture's device and orientation in picture pixels. Pictures are
+    taken at scale 1 (19-20, design section 4), so it is the rendering pin's height in points."""
+    return {key: int(env['devices'][axes(key)['family']]['orientations'][axes(key)['orientation']]['points'][1])
+            for key in pictures}
+
+
+def probe(pictures, digests, cache_path, binary, workers, bands=None):
+    """`{key: probe}`, reading only pictures whose digest the cache does not hold. `bands` (`screen_heights`) tells
+    the probe to read a picture taller than its screen in bands of that height (`picture-probe.swift`); a cached
+    result read with another band height, or none, is read again."""
+    bands = bands or {}
     cache = {}
     if cache_path.is_file():
         for text in cache_path.read_text().splitlines():
             entry = json.loads(text)
             cache[entry['sha256']] = entry
-    missing = [key for key in pictures if digests[key] not in cache]
+    missing = [key for key in pictures
+               if digests[key] not in cache or cache[digests[key]].get('bandHeight') != bands.get(key)]
     chunks = [missing[index::workers] for index in range(workers)]
 
     def run(chunk):
         if not chunk:
             return []
-        requests = ''.join(json.dumps({'path': str(pictures[key]), 'languages': LANGUAGES[axes(key)['locale']]})
-                           + '\n' for key in chunk)
+        requests = ''.join(json.dumps({'path': str(pictures[key]), 'languages': LANGUAGES[axes(key)['locale']],
+                                       **({'bandHeight': bands[key]} if key in bands else {})}) + '\n'
+                           for key in chunk)
         output = subprocess.run([str(binary)], input=requests, capture_output=True, text=True, check=True).stdout
         results = [json.loads(line) for line in output.splitlines() if line.strip()]
         if len(results) != len(chunk):
             raise RuntimeError(f'the probe answered {len(results)} of {len(chunk)} pictures')
-        return [{**result, 'sha256': digests[key]} for key, result in zip(chunk, results)]
+        return [{**result, 'sha256': digests[key], **({'bandHeight': bands[key]} if key in bands else {})}
+                for key, result in zip(chunk, results)]
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for results in pool.map(run, chunks):
@@ -333,11 +347,12 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as scratch:
         build_directory = args.build or Path(scratch)
         build_directory.mkdir(parents=True, exist_ok=True)
+        _, env = snapshot_matrix.load()
         probes = probe(pictures, digests, args.out / 'probe.jsonl', build(HERE / 'picture-probe.swift',
-                                                                            build_directory), args.workers)
+                                                                            build_directory), args.workers,
+                       screen_heights(pictures, env))
         expected = None
         if args.heights:
-            _, env = snapshot_matrix.load()
             expected = expected_pixels(json.loads(args.heights.read_text()), env)
         flags = check(pictures, probes, digests, sizes, catalog_strings(), fixture_markers(), fixture_strings(),
                       expected)
