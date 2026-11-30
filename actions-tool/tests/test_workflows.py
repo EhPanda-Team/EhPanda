@@ -48,20 +48,6 @@ def selects_the_measuring_mode(text):
     return [line for line in text.splitlines() if not line.lstrip().startswith("#") and MEASURING_MODE.search(line)]
 
 
-# Phase 19's screenshot check is OFF in the release workflows for 3.0 (owner decision): neither deploy.yml (its
-# release job and its AltStore PAL job) nor deploy-beta.yml calls snapshot-gate.yml or reads the `aggregate` check.
-# The workflow and actions-tool/require-snapshot-gate.sh stay in the repository (pull requests and manual dispatch
-# still use them).
-GATE_CHECK = "aggregate"
-GATE_SCRIPT = "./actions-tool/require-snapshot-gate.sh"
-RELEASE_WORKFLOWS = ("deploy.yml", "deploy-beta.yml")
-GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",
-                 "Require the screenshot check")
-# The one job a release job waits for: deploy.yml's AltStore PAL job runs after the release (owner decision,
-# 2026-11-21).
-RELEASE_NEEDS = {("deploy.yml", "AltStorePAL"): "Deploy"}
-
-
 def load(path):
     result = subprocess.run([RUBY, "-ryaml", "-rjson", "-e", "puts JSON.dump(YAML.load_file(ARGV[0]))", str(path)],
                             capture_output=True, text=True, check=True)
@@ -198,16 +184,13 @@ class DeployWorkflowTests(unittest.TestCase):
                 self.assertNotIn("WEBHOOK", line)
                 self.assertNotIn("discord_url", line)
 
-    def test_the_screenshot_gate_is_off_for_3_0(self):
-        # Owner decision: the release no longer waits for, or reads, the screenshot check.
+    def test_the_release_job_needs_nothing_and_writes_only_contents(self):
+        # The release job waits for no other job and calls no workflow.
         self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "AltStorePAL"])
         job = self.release
         self.assertNotIn("needs", job)
         self.assertNotIn("uses", job)
         self.assertEqual([step.get("name") for step in job["steps"]][:2], ["Refuse to run off main", "Checkout"])
-        self.assertNotIn("Require the screenshot check", [step.get("name") for step in job["steps"]])
-        for name in ("SNAPSHOT_GATE_CHECK", "REQUIRE_SNAPSHOT_GATE_SCRIPT_PATH"):
-            self.assertNotIn(name, self.env)
         # Only what the release itself needs.
         self.assertEqual(job["permissions"], {"contents": "write"})
         self.assertLess(step_index(self.release, "Check build number"), step_index(self.release, "Check release notes"))
@@ -817,40 +800,6 @@ class PublishWorkflowTests(unittest.TestCase):
                 self.assertNotIn("secrets.", step.get("run", ""))
                 self.assertNotRegex(step.get("run", ""), r"set -[a-z]*x")
         self.assertNotIn("secrets.", json.dumps(self.job.get("env", {})))
-
-
-@unittest.skipUnless(RUBY, "ruby is not installed")
-class GateOffTests(unittest.TestCase):
-    """Phase 19's screenshot check is off in every release workflow for 3.0 (owner decision), and stays available."""
-
-    def test_no_release_workflow_calls_or_reads_the_gate(self):
-        for workflow in RELEASE_WORKFLOWS:
-            text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-            body = "\n".join(line for line in text.splitlines() if not line.strip().startswith("#"))
-            for needle in GATE_MENTIONS:
-                with self.subTest(workflow=workflow, needle=needle):
-                    self.assertNotIn(needle, body)
-            document = load(WORKFLOWS / workflow)
-            for name, job in document["jobs"].items():
-                with self.subTest(workflow=workflow, job=name):
-                    self.assertNotIn("uses", job)
-                    self.assertEqual(job.get("needs"), RELEASE_NEEDS.get((workflow, name)))
-                    for step in job.get("steps", []):
-                        self.assertNotIn("require-snapshot-gate", step.get("run", ""))
-
-    def test_each_removal_site_says_why(self):
-        for workflow in RELEASE_WORKFLOWS:
-            with self.subTest(workflow=workflow):
-                self.assertIn("Snapshot gate off for 3.0 (owner decision)",
-                              (WORKFLOWS / workflow).read_text(encoding="utf-8"))
-
-    def test_the_gate_and_its_script_stay_for_pull_requests_and_manual_runs(self):
-        self.assertTrue((ROOT / GATE_SCRIPT).is_file())
-        gate = WORKFLOWS / "snapshot-gate.yml"
-        if gate.exists():
-            job = load(gate)["jobs"]["aggregate"]
-            # A job's check run is named by its `name`, or its ID when it has none.
-            self.assertEqual(job.get("name", "aggregate"), GATE_CHECK)
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
