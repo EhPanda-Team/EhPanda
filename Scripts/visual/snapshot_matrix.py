@@ -53,6 +53,21 @@ class Coordinate:
         return f'{self.locale}-{self.size}'
 
 
+def key_path(key):
+    """`scenario__locale__size__orientation__family__theme` to `<family>/<locale>/<size>/<scenario>/<o>-<t>.png`."""
+    scenario, locale, size, orientation, family, theme = key.split('__')
+    return Coordinate(scenario, locale, size, orientation, family, theme).baseline_path
+
+
+def path_key(path):
+    """The key of a slice-relative picture path, or the path itself when it is not one."""
+    parts = path.split('/')
+    if len(parts) == 5 and parts[4].endswith('.png') and parts[4].count('-') >= 1:
+        orientation, theme = parts[4][:-4].split('-', 1)
+        return Coordinate(parts[3], parts[1], parts[2], orientation, parts[0], theme).key
+    return path
+
+
 def configurations():
     """The 18 `<locale>-<size>` configurations of `SnapshotMatrix.xctestplan`."""
     return [f'{locale}-{size}' for locale, size in itertools.product(LOCALES, SIZES)]
