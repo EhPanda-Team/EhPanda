@@ -48,7 +48,7 @@ created: "2026-11-30"
 | T-20-03 | Tampering | stamp missing or wrong in a channel | medium | mitigate | `App/Info.plist` reads `$(EHPANDA_DISTRIBUTION_CHANNEL)`; signed-build stamp checked in `marketplace-upload.yml`; `actions-tool/package-channel.sh` unchanged since before the phase; both archives checked (`20-01-SUMMARY.md`) | closed |
 | T-20-04 | Denial of service | a repeated build number never offered as an update | medium | mitigate | check before tests in `deploy.yml` with `actions-tool/check-build-number.sh`; tests in `test_workflows.py`; bump from main's real highest (`20-02-RECORD.md`) | closed |
 | T-20-05 | Repudiation | repository created without consent | high | mitigate | blocking checkpoint (`20-02-PLAN.md`); consent recorded (`20-02-RECORD.md`) | closed |
-| T-20-06 | Tampering | tag operations slipping into workflows | medium | mitigate | `TagOperationTests` in `test_workflows.py` scan every step of every workflow; only `softprops/action-gh-release` sets `tag_name`. The guard now also catches refspec tag pushes and `gh api … refs/tags` (`4960f04d1`), and the one exception names deploy.yml's two tag-move commands exactly (see Notes) | closed |
+| T-20-06 | Tampering | tag operations slipping into workflows | medium | mitigate | `TagOperationTests` in `test_workflows.py` scan every step of every workflow; only `softprops/action-gh-release` sets `tag_name`. The guard now also catches refspec tag pushes and `gh api … refs/tags` (`4960f04d1`), and, since plan 20-15, there is no exception: no workflow runs a tag command (see Notes) | closed |
 | T-20-07 | Tampering | entry pointing at a non-manifest URL | medium | mitigate | `actions-tool/altstore-add-version.jq`, `actions-tool/altstore_languages.py`; publish sets `downloadURL` to the manifest asset and checks the source (`actions-tool/pal_publish.py`) | closed |
 | T-20-08 | Denial of service | stale Classic entitlements make AltStore refuse the app | medium | mitigate | the list is replaced (`altstore-add-version.jq`, `test_altstore_add_version.py`); since the owner decision of 2026-11-21 it comes from the project's `CODE_SIGN_ENTITLEMENTS` and `INFOPLIST_FILE`, held to `project.pbxproj` by `test_workflows.py` | closed |
 | T-20-09 | Tampering | regression in Classic or SideStore output | medium | mitigate | golden byte comparison in `test_altstore_add_version.py` against `tests/fixtures/add-version-golden/` | closed |
@@ -77,6 +77,19 @@ created: "2026-11-30"
 | T-20-32 | Information disclosure | moderation data in parameters | high | mitigate | closed enums rendered as raw values (`AppPackage/Sources/AnalyticsClient/AnalyticsVocabulary.swift`, `AnalyticsSignal+Rendering.swift`); `ContentLeakProbe` used across the analytics, comment-moderation and report-form tests | closed |
 | T-20-33 | Repudiation | signals before consent | high | mitigate | every new signal is `.basic` (`AnalyticsSignal+Level.swift`); `AnalyticsLevelGateTests` prove nothing before a level and nothing at Minimal | closed |
 | T-20-34 | Elevation of privilege | test or capture code active in Release | high | mitigate | scan both flavors with the launch probe (`Scripts/visual/verify-release.py`). The 20-14 scan ran on `482eedde4`, 75 commits before 3.0.0; by owner decision the re-scan covered `develop` (2026-11-30, `20-14-RELEASE-SCAN.md`). It found the capture identifier `capture_diagnostics` in Release (added 2026-11-22, after 3.0.0); with `6182ed247` both flavors pass with 0 findings, Release alive and the Debug control ended under the probe. 3.0.0 itself: accepted risk AR-01 | closed |
+| T-20-35 | Tampering | a published tag repointed at other code (`git tag -f`, force push) | high | mitigate | no tag write in any step or script: `FORBIDDEN` in `test_workflows.py` has no exception and `git grep` finds no `git tag` or tag push in `.github` or `actions-tool` outside tests; the tag is created by the release step on `github.sha`; `release-tag.sh` only reads (20-15) | closed |
+| T-20-36 | Tampering | a release reusing a tag already on another commit | high | mitigate | `release-tag.sh release` stops `deploy.yml` before the archive; `verify` runs after the release and before the sources are written. Run against the real remote: `release 3.0.0` on another commit fails with exit 1; `test_release_tag.py` (20-15) | closed |
+| T-20-37 | Spoofing | two betas sharing one tag and one asset | medium | mitigate | one `x.y.z-beta.<n>` per commit, reuse only on the same commit, `verify` after the release (`deploy-beta.yml`); against the real remote `beta 3.1.0` prints `3.1.0-beta.1` for its commit and `3.1.0-beta.2` for another (20-15) | closed |
+| T-20-38 | Denial of service | the 3.1.0 beta holding `refs/tags/3.1.0` blocks a 3.1.0 release | medium | accept | the owner renamed the beta's tag to `3.1.0-beta.1` by hand and `AltStoreBeta.json` names it (`de96f4e4a`); `refs/tags/3.1.0` is free on origin and the beta asset URL answers 200 with the listed SHA-256 | closed |
+| T-261130-epk-01 | Information disclosure | the owner's individual key in `ProcessADP` | high | mitigate | secrets only in `app-marketplace`; `api-key` writes the key with umask 077 and returns only its path as a step output; only "Read the ADP ID" takes it; `teardown` runs under `if: always()` right after the read, before the record upload and the AltStore call (`publish-pal.yml`, `marketplace-signing.sh`; tests in `test_workflows.py`) | closed |
+| T-261130-epk-02 | Elevation of privilege | `asc.py` `ALLOWED` | high | mitigate | one new GET entry for the version's ADP, matched with `re.fullmatch`; the list has 17 entries and no ADP create or change (`test_asc.py` allow-list tests) | closed |
+| T-261130-epk-03 | Tampering | the `version` dispatch input | high | mitigate | reaches the shell only through `env`, checked against `^[0-9]+(\.[0-9]+){1,2}$` before the key is written; `asc.py` checks it again | closed |
+| T-261130-epk-04 | Tampering | the ADP ID into outputs, the AltStore body and URL | high | mitigate | `adp-id` prints only a bare UUID; "Check the ADP ID" checks it again before AltStore and `Publish`; `pal_publish.py` keeps its check and quotes the URL part | closed |
+| T-261130-epk-05 | Spoofing | AltStore `POST /adps` | medium | mitigate | fixed https host; `ALTSTORE_API_URL` refused unless a loopback fake and never set in the workflows (`grep` finds it in no workflow); the body is the ADP ID only | closed |
+| T-261130-epk-06 | Repudiation | the call record of `ProcessADP` | medium | mitigate | `ASC_CALL_RECORD` set with the key; the record is uploaded under `if: always()` as `asc-call-record-<version>-publish` | closed |
+| T-261130-epk-07 | Elevation of privilege | `Publish` (deploy key, `contents: write`) | high | mitigate | `needs: ProcessADP`, no environment, names only `DEPLOY_KEY` and the repository variable (`grep` of `secrets.` and `vars.` in `publish-pal.yml`); tests pin it | closed |
+| T-261130-epk-08 | Denial of service | publishing a version Apple has not accepted | low | mitigate | a 404 or `data: null` fails `ProcessADP`, so `Publish` never starts | closed |
+| T-261130-epk-09 | Information disclosure | the ADP ID in logs and the summary | low | accept | an identifier AltStore shows; no credential | closed |
 
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*
@@ -99,12 +112,12 @@ created: "2026-11-30"
 
 Recorded for the owner; none counts toward `threats_open`.
 
-- **The tag-move exception (T-20-06).** `deploy.yml`'s commit step force-moves the release tag onto the source update commit (`git tag -f`, `git push -f origin "refs/tags/…"`, added in `3794a8d31`). The owner said on 2026-11-30 that this way of doing it was not their request, and whether it stays is a separate discussion. Until then the guard exempts exactly those two commands.
+- **The tag-move exception (T-20-06), closed.** `deploy.yml` used to force-move the release tag onto the source update commit. Plan 20-15 (D-27) removed it: a release is tagged once on the commit it was built from, a beta has its own `x.y.z-beta.<n>` tag, and the tests allow no exception.
 - **The individual App Store Connect key.** Since the owner decisions of 2026-11-26, CI holds the owner's individual key with the owner's full permissions, not the App Manager team key the plans assumed. The allow-list and the key-off-disk rule limit what the code does with it; a leaked key would expose more.
 - **Environment review.** `app-marketplace` has no deployment branch policy, admins can bypass it, and `prevent_self_review` is false while agents run `gh` as the reviewer's own account, so a review cannot tell an agent from the owner. `publish-pal.yml` uses `DEPLOY_KEY` outside any environment by recorded owner decision (`20-CONTEXT.md`), on `main` only, with `dry_run` on by default.
 - **Secrets set by the agent.** On 2026-11-22 the agent set `DISTRIBUTION_CERTIFICATE` and `APPLE_TEAM_ID` from the owner's files on the owner's instruction (`.planning/STATE.md`); the values were re-set on 2026-11-26.
 - **Run 46245014319** (2026-11-29, `submit` on) created version 3.1.0 for notarization and left an open review submission with no 3.1.0 Classic release; its approver is only in GitHub's deployment history.
-- **Leftovers below the threshold.** Profiles under `~/Library` survive only a killed runner (T-20-12); the install with the `[]` entitlements list is untried (T-20-08); the privacy URL entered for 3.0.0 is not recorded (T-20-20).
+- **Leftovers below the threshold.** Profiles under `~/Library` survive only a killed runner (T-20-12); the install with the `[]` entitlements list was done by the owner and completed (UAT check 1; T-20-08); the privacy URL entered for 3.0.0 is not recorded (T-20-20).
 
 ---
 
@@ -114,6 +127,7 @@ Recorded for the owner; none counts toward `threats_open`.
 |------------|---------------|--------|------|--------|
 | 2026-11-30 | 34 | 29 + 4 superseded | 1 | gsd-security-auditor (claude-opus-5-5) |
 | 2026-11-30 | 34 | 34 (4 superseded, 2 accepted as AR-01 and AR-02) | 0 | orchestrator: owner decisions, `develop` Release isolation re-scan, `6182ed247`, `4960f04d1` |
+| 2026-11-30 | 47 | 47 (4 superseded, 2 accepted as AR-01 and AR-02) | 0 | verification run: T-20-35 to T-20-38 (plan 20-15) and T-261130-epk-01 to -09 (quick 261130-epk) checked against the code at `de96f4e4a` |
 
 ---
 
@@ -130,6 +144,6 @@ Recorded for the owner; none counts toward `threats_open`.
 
 | Metric | Count |
 |---|---|
-| Threats found | 34 |
-| Closed | 34 |
+| Threats found | 47 |
+| Closed | 47 |
 | Open | 0 |
