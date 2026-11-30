@@ -61,6 +61,9 @@ The Phase 18 hover and layout commits that sit on this branch (for example `ce2b
 - Renamed types appear in no user-facing string (the rename touched code identifiers and one doc comment only).
 
 **Finding W-1 (WARNING): consent copy does not disclose crash reporting.**
+
+*Resolved 2026-11-30 (`db70813e0`, owner decision):* the intro paragraph now ends, after `consent.footer`, with `consent.crash_reports` in all six locales, each written from the facts by its own writer and read by its own blind reviewer. A build from source, which has no crash reporting DSN, leaves the sentence out. No design change (owner: a simple copy change).
+
 - `consent.body` reads "Anonymous analytics. Your searches and the galleries you view are never sent."
 - `consent.footer` reads "You can change this anytime in Settings."
 - Nothing in the first-launch consent copy (`AnalyticsChoiceView.swift`, `FirstLaunchGateView.swift`) mentions crash reports or Sentry.
