@@ -65,6 +65,11 @@ The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from li
 |---|---|---|---|
 | IN-01 | info | fixed (c8fb9a36d) | a host-mismatch certificate message ended in `.).` |
 
-## Iteration 6 (`20-REVIEW.md`)
+## Iteration 6 (`20-REVIEW.iter6.md`)
 
 Clean: no findings. The review of the phase is closed with every finding of every iteration fixed.
+
+## Iteration 7 (`20-REVIEW.md`)
+
+Clean: no findings. It reviews the changes after iteration 6 (the ADP lookup, the consent crash-report sentence, the
+`Reducer` rename and plan 20-15). Iteration 6 moved to `20-REVIEW.iter6.md`.
