@@ -8,6 +8,9 @@ import io
 import json
 import math
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 from unittest import mock
 import unittest
@@ -191,6 +194,156 @@ class CheckTests(unittest.TestCase):
         self.assertTrue(all(name.split('__')[1] == 'en' for name in shown[:20]))
         self.assertEqual(list(sheets)[0], 'sheet-0001.png')
         self.assertEqual(snapshot_precheck.tile_label(3, names[0]), '3 s00 portrait-light\niphone/ja/large')
+
+
+class BandTests(unittest.TestCase):
+    """The probe's request for a picture taller than its screen: the band height, and the cache that holds it."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.requests = self.root / 'requests.jsonl'
+        self.binary = self.root / 'picture-probe'
+        self.binary.write_text('#!/usr/bin/env python3\nimport json, sys\n'
+                               f'with open({str(self.requests)!r}, "a") as log:\n'
+                               '    for line in sys.stdin:\n'
+                               '        log.write(line)\n'
+                               '        print(json.dumps({"width": 420, "height": 912, "lines": []}))\n')
+        self.binary.chmod(0o755)
+
+    def read(self, names, bands, digest='d'):
+        pictures = {name: self.root / f'{number}.png' for number, name in enumerate(names)}
+        digests = {name: f'{digest}-{number}' for number, name in enumerate(names)}
+        return snapshot_precheck.probe(pictures, digests, self.root / 'probe.jsonl', self.binary, 1, bands)
+
+    def sent(self):
+        return [json.loads(line) for line in self.requests.read_text().splitlines()] if self.requests.exists() else []
+
+    def test_a_screen_height_is_the_pinned_height_of_the_pictures_device_and_orientation(self):
+        _, env = snapshot_precheck.snapshot_matrix.load()
+        names = [key(), key(family='ipad'), key(orientation='landscape'), key(family='ipad', orientation='landscape')]
+        heights = snapshot_precheck.screen_heights(names, env)
+        self.assertEqual([heights[name] for name in names], [912, 1210, 420, 834])
+
+    def test_the_request_carries_the_band_height_only_when_it_is_given(self):
+        first, second = key(), key(family='ipad')
+        self.read([first, second], {first: 912})
+        sent = self.sent()
+        self.assertEqual(sent[0]['bandHeight'], 912)
+        self.assertNotIn('bandHeight', sent[1])
+
+    def test_a_cached_result_is_read_again_when_its_band_height_differs(self):
+        name = key()
+        self.read([name], {name: 912})
+        self.read([name], {name: 912})
+        self.assertEqual(len(self.sent()), 1)
+        self.read([name], {name: 420})
+        self.assertEqual([request['bandHeight'] for request in self.sent()], [912, 420])
+        self.read([name], None)
+        self.assertEqual(len(self.sent()), 3)
+        self.assertNotIn('bandHeight', self.sent()[2])
+
+
+SWIFT_RENDERER = '''
+import CoreGraphics
+import CoreText
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+// usage: renderer OUT WIDTH HEIGHT "CENTRE_Y|text" ...  (CENTRE_Y in pixels from the top)
+let arguments = CommandLine.arguments
+let width = Int(arguments[2])!
+let height = Int(arguments[3])!
+let space = CGColorSpace(name: CGColorSpace.sRGB)!
+let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+let font = CTFontCreateWithName("Helvetica" as CFString, 26, nil)
+for argument in arguments.dropFirst(4) {
+    let parts = argument.split(separator: "|", maxSplits: 1).map(String.init)
+    let centre = Double(parts[0])!
+    let attributes: [NSAttributedString.Key: Any] = [
+        NSAttributedString.Key(kCTFontAttributeName as String): font,
+        NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true
+    ]
+    context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: parts[1], attributes: attributes))
+    context.textPosition = CGPoint(x: 20, y: Double(height) - centre - 9)
+    CTLineDraw(line, context)
+}
+let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: arguments[1]) as CFURL,
+                                                  UTType.png.identifier as CFString, 1, nil)!
+CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+CGImageDestinationFinalize(destination)
+'''
+
+
+@unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'needs macOS and a Swift toolchain')
+class TallPictureProbeTests(unittest.TestCase):
+    """The real probe on synthetic pictures several screens tall, with known text (19-44)."""
+
+    SCREEN = 912
+    WIDTH = 420
+
+    @classmethod
+    def setUpClass(cls):
+        cls.directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.directory.cleanup)
+        cls.root = Path(cls.directory.name)
+        source = cls.root / 'renderer.swift'
+        source.write_text(SWIFT_RENDERER)
+        subprocess.run(['swiftc', '-O', '-o', str(cls.root / 'renderer'), str(source)], check=True,
+                       capture_output=True)
+        cls.probe = snapshot_precheck.build(snapshot_precheck.HERE / 'picture-probe.swift', cls.root)
+
+    def picture(self, name, height, texts):
+        path = self.root / f'{name}.png'
+        subprocess.run([str(self.root / 'renderer'), str(path), str(self.WIDTH), str(height),
+                        *[f'{centre}|{text}' for centre, text in texts]], check=True)
+        return path
+
+    def read(self, path, band=None):
+        request = {'path': str(path), 'languages': ['en-US'], **({'bandHeight': band} if band else {})}
+        done = subprocess.run([str(self.probe)], input=json.dumps(request) + '\n', capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr[-300:])
+        return done.stdout
+
+    def lines(self, path, band=None):
+        return json.loads(self.read(path, band))['lines']
+
+    def test_every_line_of_a_picture_several_screens_tall_is_read_once_where_it_is(self):
+        # Bands of 912 rows overlapping by 160 start every 752 rows and are cut at 832, 1584, 2336, 3088 and so on:
+        # the second line sits on the first cut, the third at the first band's last row, the fifth on the second cut.
+        # At 7,600 rows Vision's minimum text height (a fraction of the height it reads) would pass no line of this
+        # text size if the picture were read whole.
+        height = 7600
+        texts = [(100, 'Alpha Bravo'), (832, 'Charlie Delta'), (912, 'Echo Foxtrot'), (1300, 'Golf Hotel'),
+                 (1584, 'India Juliet'), (3088, 'Kilo Lima'), (4000, 'Mike November'), (6000, 'Oscar Papa'),
+                 (7500, 'Quebec Romeo')]
+        path = self.picture('tall', height, texts)
+        found = self.lines(path, self.SCREEN)
+        self.assertEqual(sorted(line['text'] for line in found), sorted(text for _, text in texts))
+        for centre, text in texts:
+            (line,) = [line for line in found if line['text'] == text]
+            middle = (line['box'][1] + line['box'][3] / 2) * height
+            self.assertAlmostEqual(middle, height - centre, delta=24, msg=text)
+            self.assertLess(line['box'][3] * height, 60, text)
+
+    def test_a_picture_far_taller_than_the_gpu_texture_limit_is_read_in_bands_and_does_not_abort(self):
+        texts = [(50, 'Alpha Bravo'), (10000, 'Charlie Delta'), (19950, 'Echo Foxtrot')]
+        found = self.lines(self.picture('huge', 20000, texts), self.SCREEN)
+        self.assertEqual(sorted(line['text'] for line in found), sorted(text for _, text in texts))
+
+    def test_a_picture_no_taller_than_the_band_is_read_exactly_as_without_a_band_height(self):
+        path = self.picture('screen', self.SCREEN, [(100, 'Alpha Bravo'), (500, 'Charlie Delta')])
+        plain = self.read(path)
+        self.assertEqual(self.read(path, self.SCREEN), plain)
+        self.assertEqual(self.read(path, self.SCREEN + 300), plain)
+        self.assertEqual(len(json.loads(plain)['lines']), 2)
+
 
 class RunTests(unittest.TestCase):
     """`--run DIR`: the pictures a run recorded, read through its `results.jsonl` and `snapshot_matrix.key_path`."""
