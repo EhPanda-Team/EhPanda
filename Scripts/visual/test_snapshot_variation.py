@@ -1,4 +1,4 @@
-"""The run-to-run comparison's pairs, report and compare commands (19-27) on synthetic sets and runs."""
+"""The run-to-run comparison's pairs, report and compare commands (19-27) on synthetic run directories."""
 import hashlib
 import io
 import json
@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import snapshot_fetch  # noqa: E402
+import snapshot_matrix  # noqa: E402
 import snapshot_variation  # noqa: E402
 
 LIST = 'front-page-list__en__large__portrait__iphone__light'
@@ -31,23 +31,11 @@ class VariationCase(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
 
-    def make_set(self, name, pictures):
-        """An assembled set: `fingerprints.json` and `pictures/` at the baseline paths."""
-        directory = self.root / name
-        for key, data in pictures.items():
-            path = directory / 'pictures' / snapshot_fetch.key_path(key)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        directory.mkdir(parents=True, exist_ok=True)
-        fingerprints = {key: digest(data) for key, data in pictures.items()}
-        (directory / 'fingerprints.json').write_text(json.dumps({'count': len(pictures), 'pictures': fingerprints}))
-        return directory
-
     def make_run(self, directory, pictures, extra=None):
-        """A local run's output (or one artifact): `results.jsonl` and the pictures at the baseline paths."""
+        """A local run's output: `results.jsonl` and the pictures at the baseline paths."""
         lines = []
         for key, data in pictures.items():
-            path = directory / snapshot_fetch.key_path(key)
+            path = directory / snapshot_matrix.key_path(key)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             line = {'key': key, 'status': 'recorded', 'sha256': digest(data), 'attempts': 1, 'flaky': False}
@@ -56,6 +44,12 @@ class VariationCase(unittest.TestCase):
         directory.mkdir(parents=True, exist_ok=True)
         (directory / 'results.jsonl').write_text('\n'.join(lines) + '\n')
         return directory
+
+    def unrecord(self, directory, *keys, status='timeout', reason='settle-timeout:pixels:0,0,1x1'):
+        """Ends keys as a run does when it could not take them: a `timeout` or `error` line with its reason."""
+        with (directory / 'results.jsonl').open('a') as results:
+            for key in keys:
+                results.write(json.dumps({'key': key, 'status': status, 'reason': reason}) + '\n')
 
     def run_main(self, *args):
         out, err = io.StringIO(), io.StringIO()
@@ -66,57 +60,42 @@ class VariationCase(unittest.TestCase):
 
 class PairsTests(VariationCase):
     def test_lists_only_the_keys_whose_digests_differ_with_both_paths(self):
-        a = self.make_set('a', {LIST: b'1', DARK: b'2', GRID: b'3'})
-        b = self.make_set('b', {LIST: b'1', DARK: b'x', GRID: b'y'})
+        a = self.make_run(self.root / 'a', {LIST: b'1', DARK: b'2', GRID: b'3'})
+        b = self.make_run(self.root / 'b', {LIST: b'1', DARK: b'x', GRID: b'y'})
         status, _, _ = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 0)
         lines = [json.loads(text) for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
         self.assertEqual([line['key'] for line in lines], sorted([DARK, GRID]))
         dark = next(line for line in lines if line['key'] == DARK)
-        self.assertEqual(Path(dark['a']), (a / 'pictures' / snapshot_fetch.key_path(DARK)).resolve())
-        self.assertEqual(Path(dark['b']), (b / 'pictures' / snapshot_fetch.key_path(DARK)).resolve())
+        self.assertEqual(Path(dark['a']), (a / snapshot_matrix.key_path(DARK)).resolve())
+        self.assertEqual(Path(dark['b']), (b / snapshot_matrix.key_path(DARK)).resolve())
         self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [], 'b': []})
 
     def test_paths_are_absolute_when_the_sides_are_named_relatively(self):
-        self.make_set('a', {DARK: b'2'})
-        self.make_set('b', {DARK: b'x'})
+        self.make_run(self.root / 'a', {DARK: b'2'})
+        self.make_run(self.root / 'b', {DARK: b'x'})
         previous = Path.cwd()
         os.chdir(self.root)
         self.addCleanup(os.chdir, previous)
         status, _, _ = self.run_main('pairs', '--a', 'a', '--b', 'b', '--out', 'out/pairs.jsonl')
         self.assertEqual(status, 0)
         [line] = [json.loads(text) for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
-        self.assertEqual(Path(line['a']), (self.root / 'a/pictures' / snapshot_fetch.key_path(DARK)).resolve())
-        self.assertEqual(Path(line['b']), (self.root / 'b/pictures' / snapshot_fetch.key_path(DARK)).resolve())
-
-    def test_reads_a_local_run_as_a_side(self):
-        a = self.make_set('a', {LIST: b'1', DARK: b'2'})
-        run = self.make_run(self.root / 'run', {LIST: b'1', DARK: b'z'})
-        status, _, _ = self.run_main('pairs', '--a', a, '--b', run, '--out', self.root / 'out/pairs.jsonl')
-        self.assertEqual(status, 0)
-        [line] = [json.loads(text) for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
-        self.assertEqual(line['key'], DARK)
-        self.assertEqual(Path(line['b']), (run / snapshot_fetch.key_path(DARK)).resolve())
+        self.assertEqual(Path(line['a']), (self.root / 'a' / snapshot_matrix.key_path(DARK)).resolve())
+        self.assertEqual(Path(line['b']), (self.root / 'b' / snapshot_matrix.key_path(DARK)).resolve())
 
     def test_keys_on_one_side_only_are_listed_and_fail(self):
-        a = self.make_set('a', {LIST: b'1', DARK: b'2'})
-        b = self.make_set('b', {LIST: b'1', GRID: b'3'})
+        a = self.make_run(self.root / 'a', {LIST: b'1', DARK: b'2'})
+        b = self.make_run(self.root / 'b', {LIST: b'1', GRID: b'3'})
         status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 1)
         self.assertIn(f'{DARK}: only in a', err)
         self.assertIn(f'{GRID}: only in b', err)
         self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [DARK], 'b': [GRID]})
 
-    def unrecord(self, directory, *keys):
-        """Lists keys in a set's `unrecorded.json`, as `assemble --unrecorded` writes it."""
-        (directory / 'unrecorded.json').write_text(json.dumps(
-            {key: {'artifact': 'pictures-shard-s01', 'reason': 'settle-timeout:pixels:0,0,1x1', 'status': 'timeout'}
-             for key in keys}))
-
     def test_keys_a_side_could_not_record_are_their_own_class(self):
-        a = self.make_set('a', {LIST: b'1'})
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
         self.unrecord(a, DARK, GRID)
-        b = self.make_set('b', {LIST: b'x', DARK: b'2'})
+        b = self.make_run(self.root / 'b', {LIST: b'x', DARK: b'2'})
         self.unrecord(b, GRID)
         status, out, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 0, err)
@@ -128,49 +107,73 @@ class PairsTests(VariationCase):
         self.assertIn('2 unrecorded in a, 1 in b', out)
 
     def test_a_key_missing_without_an_unrecorded_line_still_fails(self):
-        a = self.make_set('a', {LIST: b'1'})
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
         self.unrecord(a, GRID)
-        b = self.make_set('b', {LIST: b'1', DARK: b'2', GRID: b'3'})
+        b = self.make_run(self.root / 'b', {LIST: b'1', DARK: b'2', GRID: b'3'})
         status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 1)
         self.assertIn(f'{DARK}: only in b', err)
         self.assertNotIn(GRID, err)
 
-    def test_a_set_that_both_recorded_and_lists_a_key_unrecorded_fails(self):
-        a = self.make_set('a', {LIST: b'1'})
-        self.unrecord(a, LIST)
-        b = self.make_set('b', {LIST: b'1'})
-        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
-        self.assertEqual(status, 1)
-        self.assertIn(f'{LIST}: {a} both recorded it and lists it unrecorded', err)
-
-    def test_a_local_runs_timed_out_or_failed_lines_are_unrecorded(self):
-        a = self.make_set('a', {LIST: b'1', DARK: b'2', GRID: b'3'})
+    def test_a_timed_out_or_failed_line_for_a_key_never_recorded_is_unrecorded(self):
+        a = self.make_run(self.root / 'a', {LIST: b'1', DARK: b'2', GRID: b'3'})
         run = self.make_run(self.root / 'run', {LIST: b'1'})
-        with (run / 'results.jsonl').open('a') as results:
-            results.write(json.dumps({'key': DARK, 'status': 'timeout', 'reason': 'settle-timeout'}) + '\n')
-            results.write(json.dumps({'key': GRID, 'status': 'error', 'reason': 'render-server'}) + '\n')
+        self.unrecord(run, DARK)
+        self.unrecord(run, GRID, status='error', reason='render-server')
         status, _, err = self.run_main('pairs', '--a', a, '--b', run, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 0, err)
         self.assertEqual(json.loads((self.root / 'out/unrecorded.json').read_text()),
                          {'a': [], 'b': sorted([DARK, GRID])})
 
+    def test_a_key_recorded_after_a_timeout_is_a_picture_not_an_unrecorded_key(self):
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
+        b = self.make_run(self.root / 'b', {})
+        self.unrecord(b, LIST)
+        with (b / 'results.jsonl').open('a') as results:
+            results.write(json.dumps({'key': LIST, 'status': 'recorded', 'sha256': digest(b'x')}) + '\n')
+        path = b / snapshot_matrix.key_path(LIST)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b'x')
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(json.loads((self.root / 'out/unrecorded.json').read_text()), {'a': [], 'b': []})
+        keys = [json.loads(text)['key'] for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
+        self.assertEqual(keys, [LIST])
+
+    def test_a_key_recorded_with_two_digests_fails(self):
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
+        b = self.make_run(self.root / 'b', {LIST: b'1'})
+        with (b / 'results.jsonl').open('a') as results:
+            results.write(json.dumps({'key': LIST, 'status': 'recorded', 'sha256': digest(b'2')}) + '\n')
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 1)
+        self.assertIn(f'{LIST}: {b} recorded it with 2 different digests', err)
+
     def test_scenarios_limit_the_keys(self):
-        a = self.make_set('a', {LIST: b'1', GRID: b'3'})
-        b = self.make_set('b', {LIST: b'x', ALERT: b'4'})
+        a = self.make_run(self.root / 'a', {LIST: b'1', GRID: b'3'})
+        b = self.make_run(self.root / 'b', {LIST: b'x', ALERT: b'4'})
         status, _, _ = self.run_main('pairs', '--a', a, '--b', b, '--scenarios', 'front-page-list',
                                      '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 0)
         keys = [json.loads(text)['key'] for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
         self.assertEqual(keys, [LIST])
 
-    def test_a_directory_that_is_neither_side_fails(self):
+    def test_a_directory_without_results_fails(self):
         (self.root / 'empty').mkdir()
-        a = self.make_set('a', {LIST: b'1'})
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
         status, _, err = self.run_main('pairs', '--a', a, '--b', self.root / 'empty',
                                        '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 1)
-        self.assertIn('neither an assembled set', err)
+        self.assertIn('no results.jsonl', err)
+
+    def test_a_malformed_results_line_fails_naming_the_line(self):
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
+        b = self.make_run(self.root / 'b', {LIST: b'1'})
+        with (b / 'results.jsonl').open('a') as results:
+            results.write('{"key": \n')
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 1)
+        self.assertIn(f'{b / "results.jsonl"}:2: not JSON', err)
 
 
 class ReportTests(VariationCase):
@@ -184,8 +187,8 @@ class ReportTests(VariationCase):
         keys = [LIST, DARK, GRID, ALERT, 'front-page-list__de__large__landscape__iphone__dark']
         self.keys = keys
         same = {'search-root-empty__en__large__portrait__ipad__light': b's'}
-        self.a = self.make_set('a', {key: b'a' for key in keys} | same)
-        self.b = self.make_set('b', {key: b'b' for key in keys} | same)
+        self.a = self.make_run(self.root / 'a', {key: b'a' for key in keys} | same)
+        self.b = self.make_run(self.root / 'b', {key: b'b' for key in keys} | same)
         self.pairs = self.write_lines('pairs.jsonl', [{'key': key, 'a': '', 'b': ''} for key in keys])
         classes = ['beyond-tolerance', 'within-tolerance', 'identical-pixels', 'size-differs', 'beyond-tolerance']
         self.outcomes = self.write_lines('outcomes.jsonl',
@@ -209,26 +212,26 @@ class ReportTests(VariationCase):
         self.assertEqual(document['flaky'], {'a': [], 'b': []})
         self.assertEqual(document['unrecorded'], {'a': {}, 'b': {}})
 
-    def test_lists_the_flaky_keys_of_the_chosen_attempt(self):
-        artifacts = self.root / 'artifacts-b'
-        self.make_run(artifacts / 'pictures-shard-s01', {LIST: b'b', DARK: b'b'}, {LIST: {'flaky': True}})
-        # A later attempt re-recorded DARK after two attempts: the chosen line is that one.
-        self.make_run(artifacts / 'pictures-retry-s01', {DARK: b'b'}, {DARK: {'attempts': 2}})
-        status, _, _ = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
-                                     '--outcomes', self.outcomes, '--artifacts-b', artifacts,
-                                     '--out', self.root / 'report.json')
-        self.assertEqual(status, 0)
+    def test_lists_the_flaky_keys_of_each_sides_own_results(self):
+        extra = {LIST: {'flaky': True}, DARK: {'attempts': 2}}
+        b = self.make_run(self.root / 'flaky-b', {key: b'b' for key in self.keys}, extra)
+        a = self.make_run(self.root / 'flaky-a', {key: b'a' for key in self.keys}, {GRID: {'flaky': True}})
+        status, _, err = self.run_main('report', '--a', a, '--b', b, '--pairs', self.pairs,
+                                       '--outcomes', self.outcomes, '--out', self.root / 'report.json')
+        self.assertEqual(status, 0, err)
         self.assertEqual(json.loads((self.root / 'report.json').read_text())['flaky'],
-                         {'a': [], 'b': sorted([LIST, DARK])})
+                         {'a': [GRID], 'b': sorted([LIST, DARK])})
+
+    def test_report_has_no_artifacts_options(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            snapshot_variation.main(['report', '--a', 'a', '--b', 'b', '--pairs', 'p', '--outcomes', 'o',
+                                     '--artifacts-a', 'x', '--out', 'r'])
 
     def test_lists_each_sides_unrecorded_keys_by_scenario(self):
         timed_out = 'reader-controls__de__xSmall__landscape__iphone__dark'
         failed = 'favorites-grid__en__accessibility5__landscape__ipad__light'
-        (self.a / 'unrecorded.json').write_text(json.dumps({
-            timed_out: {'artifact': 'pictures-shard-s03', 'reason': 'settle-timeout:pixels:0,310,912x110',
-                        'status': 'timeout'},
-            failed: {'artifact': 'pictures-shard-s40', 'reason': 'render-server:readChanged(sliceIndex: 13)',
-                     'status': 'error'}}))
+        self.unrecord(self.a, timed_out, reason='settle-timeout:pixels:0,310,912x110')
+        self.unrecord(self.a, failed, status='error', reason='render-server:readChanged(sliceIndex: 13)')
         status, _, err = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
                                        '--outcomes', self.outcomes, '--out', self.root / 'report.json')
         self.assertEqual(status, 0, err)
