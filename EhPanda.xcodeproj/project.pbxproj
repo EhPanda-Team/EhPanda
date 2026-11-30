@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A17000000000000000000011 /* VisualSnapshotSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A17000000000000000000010 /* VisualSnapshotSupport */; };
+		A1800000000000000000000F /* CatalogTextSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A18000000000000000000010 /* CatalogTextSupport */; };
 		A0F00000000000000000F001 /* AppFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A0F00000000000000000F002 /* AppFeature */; };
 		AB5BE68026B95FDD007D4A55 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB5BE67626B95FDD007D4A55 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EA0C92592C3EB49500D211F6 /* README.cht.md in Resources */ = {isa = PBXBuildFile; fileRef = EA0C92532C3EB49500D211F6 /* README.cht.md */; };
@@ -178,6 +179,7 @@
 		A18000000000000000000004 /* HostedViewTests Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				A1800000000000000000000F /* CatalogTextSupport in Frameworks */,
 			);
 		};
 		A13080000000000000000004 /* Frameworks */ = {
@@ -318,6 +320,7 @@
 			);
 			name = HostedViewTests;
 			packageProductDependencies = (
+				A18000000000000000000010 /* CatalogTextSupport */,
 			);
 			productName = HostedViewTests;
 			productReference = A18000000000000000000001 /* HostedViewTests.xctest */;
@@ -1020,6 +1023,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A18000000000000000000010 /* CatalogTextSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0F00000000000000000F003 /* XCLocalSwiftPackageReference "AppPackage" */;
+			productName = CatalogTextSupport;
+		};
 		A17000000000000000000010 /* VisualSnapshotSupport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A0F00000000000000000F003 /* XCLocalSwiftPackageReference "AppPackage" */;

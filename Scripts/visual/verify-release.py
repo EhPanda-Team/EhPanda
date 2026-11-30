@@ -58,7 +58,7 @@ FORBIDDEN_PAYLOAD = re.compile(
 # Targets, packages and object files a Release graph or link must not contain.
 FORBIDDEN_LINKAGE = re.compile(
     r'SnapshotTesting|snapshot-testing|VisualSnapshotTests|Appshot|XCTest|XCUIAutomation|(^|[/(])Testing\.framework'
-    r'|lib_TestingInterop|EhPandaUITests|FeatureTests',
+    r'|lib_TestingInterop|EhPandaUITests|FeatureTests|CatalogTextSupport',
     re.IGNORECASE,
 )
 

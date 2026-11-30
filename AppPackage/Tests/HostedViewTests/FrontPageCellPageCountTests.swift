@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import CatalogTextSupport
 import ComposableArchitecture
 import Foundation
 @testable import HomeFeature
@@ -128,7 +129,11 @@ struct FrontPageCellPageCountTests {
     /// quarter of the line's height (9.5 pt at `.accessibility4`). A centred second line starts 30 pt or more in.
     private static func leadingTolerance(lineHeight: CGFloat) -> CGFloat { max(4, 0.3 * lineHeight) }
 
-    @Test(arguments: ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"], TextEnvironment.all)
+    /// The catalog keys the cell renders: its page count. The cell's other field is a language name, which is data, not
+    /// a catalog string of the cell. The locales the pin runs in are the picks of these keys (D-31, D-32).
+    nonisolated static let pinKeys = ["Resources/Localizable/pages"]
+
+    @Test(arguments: try CatalogText.pinLocales(for: FrontPageCellPageCountTests.pinKeys), TextEnvironment.all)
     func everyCellKeepsItsFieldsWholeAndOnItsLeadingEdge(identifier: String, environment: TextEnvironment) throws {
         let scenario = Scenario(identifier: identifier, sizeClass: environment.sizeClass, size: environment.size)
         let measures = try Self.measures(scenario)
