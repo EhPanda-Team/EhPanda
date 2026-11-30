@@ -20,13 +20,14 @@ import XCTest
 /// process captures the one orientation its device was turned to before launch, named by
 /// `EHPANDA_SNAPSHOT_ORIENTATIONS`; the window must still match the pinned geometry.
 ///
-/// Capture is serial, by the owner's approval for the screenshot runs only (D-11; owner decision): a process
-/// captures one picture at a time and runs one class at a time. The hosted gate also runs a shard's classes one
-/// after another on its one prepared simulator, with XCTest's parallel testing off (`Scripts/visual/run-shard.sh`),
-/// by the owner's decision of 2026-11-15: two parallel-testing clones overloaded the hosted runner (run
-/// 43670819839), and the same shards on one simulator each passed at the first attempt in fewer runner minutes (run
-/// 43681082788). Several CI jobs still run at once, no serial trait is involved, and every other test stays
-/// parallel (AGENTS.md test parallelism).
+/// Capture is serial, by the owner's approval of 2026-11-30 (OQ-7; the owner's words: "One at a time"): a process
+/// captures one picture at a time, and the advisory and acceptance capture invocations
+/// (`Scripts/visual/run-snapshot-local.sh`, `xcodebuild test -testPlan SnapshotMatrix`) run one class at a time on one
+/// simulator, with XCTest's parallel testing off unless `--workers` asks for clones. The approval covers those
+/// invocations only. The reason: a capture session must control one simulator's settled window, and two
+/// parallel-testing clones overloaded the hosted runner (run 43670819839) while the same work on one simulator each
+/// passed at the first attempt in fewer runner minutes (run 43681082788). No serial trait is involved, and every
+/// other test stays parallel (AGENTS.md test parallelism).
 class SnapshotMatrixCase: XCTestCase {
     /// The scenario this test method captures. XCTest makes one instance per method, so this is the method's own.
     private var scenarioOfThisMethod = OneScenarioPerMethod()
@@ -88,19 +89,6 @@ class SnapshotMatrixCase: XCTestCase {
         }
         let coordinates = Self.coordinates(scenario: id, family: family, configuration: configuration)
             .filter({ run.orientations.contains($0.orientation) && run.themes.contains($0.theme) })
-        // A shard's re-run (Scripts/visual/run-shard.sh) runs a class again in every configuration of the
-        // invocation; a scenario that already wrote every line of this configuration keeps them (run 42577585956
-        // re-captured, then dropped, whole configurations a crash had left finished).
-        // Captured coordinates count, as in Scripts/visual/snapshot_shard.py's `pending`; a scenario with none
-        // counts its not-applicable lines.
-        if run.keepCaptured {
-            let recorded = try writer.recordedKeys()
-            let captured = coordinates.filter({ inventory.notApplicableReason(for: $0, pins: pins) == nil })
-            let needed = captured.isEmpty ? coordinates : captured
-            if !needed.isEmpty, needed.allSatisfy({ recorded.contains($0.key) }) {
-                throw XCTSkip("Captured before this re-run (EHPANDA_SNAPSHOT_KEEP_CAPTURED)")
-            }
-        }
         if let failure = configuration.failedCheck() {
             for coordinate in coordinates {
                 try Self.recordFailure(coordinate.key, reason: "configuration-\(failure)", mode: mode, writer: writer)
@@ -361,8 +349,8 @@ class SnapshotMatrixCase: XCTestCase {
 
     /// A result line's reason: the last attempt's, then the first attempt's when a second was made
     /// (`attempt 1: …`, also on a picture that passed on the retry), then which of the test's pictures it was
-    /// (`picture 1 of 2`); `nil` for a picture that passed at once. `Scripts/visual/snapshot_aggregate.py` shows it
-    /// beside the coordinate's infrastructure error or in the flake log.
+    /// (`picture 1 of 2`); `nil` for a picture that passed at once. `Scripts/visual/snapshot_variation.py` shows it
+    /// beside the coordinate's status.
     static func lineReason(_ outcome: CaptureOutcome, picture: Int, of pictures: Int) -> String? {
         let parts = [outcome.reason, outcome.firstReason.map({ "attempt 1: \($0)" })].compactMap({ $0 })
         guard !parts.isEmpty else { return nil }
@@ -501,8 +489,6 @@ struct SnapshotRunEnvironment {
     let orientations: [String]
     /// The themes this process captures, `light,dark` unless `EHPANDA_SNAPSHOT_THEMES` names one.
     let themes: [String]
-    /// The shard's re-run: a scenario whose lines of this configuration are all written already is skipped.
-    var keepCaptured = false
 
     static var current: Self {
         let environment = ProcessInfo.processInfo.environment
@@ -523,8 +509,7 @@ struct SnapshotRunEnvironment {
             themes: value("EHPANDA_SNAPSHOT_THEMES").map { names in
                 let wanted = Set(names.split(separator: ",").map(String.init))
                 return SnapshotCoordinate.themes.filter(wanted.contains)
-            } ?? SnapshotCoordinate.themes,
-            keepCaptured: value("EHPANDA_SNAPSHOT_KEEP_CAPTURED") == "1"
+            } ?? SnapshotCoordinate.themes
         )
     }
 }
