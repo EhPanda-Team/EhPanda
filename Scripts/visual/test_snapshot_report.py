@@ -1,4 +1,4 @@
-"""The snapshot gate's static offline report and the owner's short packet (19-09)."""
+"""The advisory report: a static offline page of changed pictures (19-38; 19-CONTEXT D-18, D-34)."""
 import contextlib
 from html.parser import HTMLParser
 import io
@@ -8,147 +8,276 @@ import re
 import tempfile
 import unittest
 
+import snapshot_matrix
 import snapshot_report
 
-SCENARIOS = {
-    'home-populated': {'group': 'home', 'state': 'Populated', 'notApplicable': []},
-    'library-sidebar': {'group': 'library', 'state': 'Sidebar',
-                        'notApplicable': [{'when': {'widthClass': 'compact'}, 'reason': 'Needs a regular width.'}]},
-}
+PNG = b'\x89PNG\r\n\x1a\n-picture'
+HEADER = {'base': '1111111', 'head': '2222222', 'dirty': True, 'testTargetFiles': [], 'workers': 2,
+          'simulators': {'phone': 'EhPanda iPhone Air (phase19)', 'pad': 'EhPanda iPad Pro 11-inch (M5) (phase19)'},
+          'xcode': 'Xcode 27.0 (27A1)', 'slice': [{'device': 'phone', 'config': 'en-large'}],
+          'passes': ['base', 'head1', 'head2']}
 
 
 class Tags(HTMLParser):
-    """Every start tag with its attributes."""
+    """Every start tag with its attributes, and all the text."""
 
     def __init__(self):
         super().__init__()
-        self.tags = []
+        self.tags, self.words = [], []
 
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
+
+    def handle_data(self, data):
+        self.words.append(data)
 
 
 def key(scenario, locale='en', size='large', orientation='portrait', family='iphone', theme='light'):
     return '__'.join((scenario, locale, size, orientation, family, theme))
 
 
-class ReportTests(unittest.TestCase):
+class ReportCase(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.shard = self.root / 'results/s01'
-        self.baseline = self.root / 'baseline'
         self.out = self.root / 'report'
 
-    def tearDown(self):
-        self.directory.cleanup()
-
-    def picture(self, base, key_value):
-        path = base / snapshot_report.relative_path(key_value)
+    def picture(self, name):
+        path = self.root / 'pictures' / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b'png')
+        path.write_bytes(PNG + name.encode())
+        return str(path)
 
-    def document(self, results, flaky=(), items=None):
-        rows = [{'key': key_value, 'status': status, 'shard': 's01', 'attempts': 1, 'flaky': False,
-                 'seconds': 1.0} for key_value, status in results]
-        classes = {'pictureChanges': [], 'infrastructureErrors': [], 'drift': [], 'baselineMismatches': []}
-        classes.update(items or {})
-        return {'schema': 1, 'counts': {name: len(entries) for name, entries in classes.items()}, 'items': classes,
-                'flaky': list(flaky), 'shards': {'s01': {'attempt': 1, 'infra': None, 'directory': str(self.shard)}},
-                'statusCounts': {}, 'results': rows, 'scenarios': SCENARIOS,
-                'environment': {'xcode': 'Build version 27A266a', 'runtime': '27.0', 'runtimeBuild': '24A434',
-                                'devices': {'iphone': 'iPhone Air', 'ipad': 'iPad Pro 11-inch (M5)'}}}
+    def changed_row(self, coordinate, klass='beyond-tolerance', differing=10, region='pixels:0,0,2x2',
+                    difference=True):
+        return {'key': coordinate, 'class': klass, 'differingBytes': differing, 'region': region, 'largestStep': 9,
+                'base': self.picture(f'base-{coordinate}.png'), 'head': self.picture(f'head-{coordinate}.png'),
+                'difference': self.picture(f'difference-{coordinate}.png') if difference else None}
+
+    def document(self, changed=(), added=(), removed=(), noisy=(), unrecorded=None, applicable=None, header=None,
+                 counts=None):
+        return {'schema': 1, 'header': header or dict(HEADER),
+                'counts': counts or {'identical-digest': 7, 'identical-pixels': 2, 'within-tolerance': 3,
+                                     'beyond-tolerance': len(changed), 'noise-floor': 4},
+                'changed': list(changed), 'noisy': list(noisy),
+                'added': [{'key': name, 'picture': self.picture(f'head-{name}.png')} for name in added],
+                'removed': [{'key': name, 'picture': self.picture(f'base-{name}.png')} for name in removed],
+                'unrecorded': unrecorded or {'base': {}, 'head1': {}, 'head2': {}}, 'notApplicable': applicable or {}}
+
+    def render(self, document):
+        return snapshot_report.render(document, self.out)
 
     def page(self):
         return (self.out / 'index.html').read_text()
 
-    def tags(self):
+    def parsed(self):
         parser = Tags()
         parser.feed(self.page())
-        return parser.tags
+        return parser
 
-    def test_page_loads_nothing_from_the_network(self):
-        changed = key('home-populated')
-        for base in (self.baseline, self.shard / 'actual', self.shard / 'difference'):
-            self.picture(base, changed)
-        snapshot_report.render(self.document([(changed, 'changed')]), self.baseline, self.out)
+    def images(self):
+        return sorted(str(path.relative_to(self.out)) for path in (self.out / 'img').rglob('*.png'))
+
+
+class RowTests(ReportCase):
+    def test_only_changed_rows_show_base_head_and_difference_inside_the_report(self):
+        changed = key('home-populated', theme='dark')
+        shown = self.render(self.document(changed=[self.changed_row(changed)]))
+        self.assertEqual(shown, [changed])
+        path = snapshot_matrix.key_path(changed)
+        sources = [attributes['src'] for tag, attributes in self.parsed().tags if tag == 'img']
+        self.assertEqual(sources, [f'img/base/{path}', f'img/head/{path}', f'img/difference/{path}'])
+        for source in sources:
+            self.assertEqual((self.out / source).read_bytes()[:8], PNG[:8])
+        self.assertEqual(self.images(), sorted(sources))
+
+    def test_added_and_removed_keys_show_their_one_picture_and_other_lists_none(self):
+        added, removed, noisy = key('library-grid'), key('library-list'), key('home-populated', locale='ja')
+        self.render(self.document(
+            added=[added], removed=[removed], noisy=[{'key': noisy, 'reasons': ['flaky-in-head1']}],
+            unrecorded={'base': {}, 'head1': {key('reader'): 'timeout: settle'}, 'head2': {}},
+            applicable={key('library-sidebar'): 'Needs a regular width.'}))
+        self.assertEqual(self.images(), sorted([f'img/added/{snapshot_matrix.key_path(added)}',
+                                                f'img/removed/{snapshot_matrix.key_path(removed)}']))
+        page = self.page()
+        for expected in (noisy, 'flaky-in-head1', key('reader'), 'timeout: settle', key('library-sidebar'),
+                         'Needs a regular width.'):
+            self.assertIn(expected, page)
+
+    def test_rows_keep_the_documents_order(self):
+        first, second, third = key('b-scenario'), key('a-scenario'), key('c-scenario')
+        shown = self.render(self.document(changed=[self.changed_row(name) for name in (first, second, third)]))
+        self.assertEqual(shown, [first, second, third])
+        page = self.page()
+        self.assertLess(page.index(first), page.index(second))
+        self.assertLess(page.index(second), page.index(third))
+
+    def test_a_changed_row_without_a_difference_picture_says_so(self):
+        name = key('home-populated')
+        self.render(self.document(changed=[self.changed_row(name, klass='size-differs', differing=None, region=None,
+                                                            difference=False)]))
+        self.assertEqual(len(self.images()), 2)
+        self.assertIn('no picture', self.page())
+        self.assertIn('size-differs', self.page())
+
+    def test_filters_cover_the_five_axes_with_an_inline_script(self):
+        rows = [self.changed_row(key('home-populated', locale=locale, theme=theme))
+                for locale in ('en', 'ja') for theme in ('light', 'dark')]
+        self.render(self.document(changed=rows))
+        parsed = self.parsed()
+        axes = [attributes['data-axis'] for tag, attributes in parsed.tags if tag == 'select']
+        self.assertEqual(axes, ['locale', 'size', 'device', 'orientation', 'appearance'])
+        row = next(attributes for tag, attributes in parsed.tags
+                   if attributes.get('data-key') == key('home-populated', locale='ja', theme='dark'))
+        self.assertEqual((row['data-locale'], row['data-size'], row['data-device'], row['data-orientation'],
+                          row['data-appearance']), ('ja', 'large', 'iphone', 'portrait', 'dark'))
+        self.assertIn('row.hidden', self.page())
+        self.assertEqual([attributes for tag, attributes in parsed.tags if tag == 'script'], [{}])
+
+
+class HeaderTests(ReportCase):
+    def test_the_header_names_both_commits_the_flag_simulators_xcode_slice_passes_workers_and_floor(self):
+        self.render(self.document())
+        words = ' '.join(self.parsed().words)
+        for expected in ('1111111', '2222222', 'yes', 'phone=EhPanda iPhone Air (phase19)',
+                         'pad=EhPanda iPad Pro 11-inch (M5) (phase19)', 'Xcode 27.0 (27A1)',
+                         'config=en-large device=phone', 'base, head1, head2', '4 pictures differ between'):
+            self.assertIn(expected, words)
+        figures = re.findall(r'<th>([^<]+)</th><td>(\d+)</td>', self.page())
+        self.assertIn(('identical-digest', '7'), figures)
+        self.assertIn(('identical-pixels', '2'), figures)
+        self.assertIn(('within-tolerance', '3'), figures)
+
+    def test_equal_and_tolerated_pairs_are_counted_and_never_rows(self):
+        self.render(self.document(changed=[self.changed_row(key('home-populated'))]))
+        rows = [attributes['data-key'] for tag, attributes in self.parsed().tags if 'data-key' in attributes]
+        self.assertEqual(rows, [key('home-populated')])
+
+    def test_a_warning_banner_names_the_differing_test_target_files_sorted(self):
+        header = dict(HEADER, testTargetFiles=['b/Second.swift', 'a/First.swift'])
+        self.render(self.document(header=header))
+        page = self.page()
+        self.assertIn('role="alert"', page)
+        self.assertLess(page.index('a/First.swift'), page.index('b/Second.swift'))
+        self.assertLess(page.index('role="alert"'), page.index('<h1>'))
+
+    def test_no_banner_without_differing_files(self):
+        self.render(self.document())
+        self.assertNotIn('role="alert"', self.page())
+
+    def test_an_empty_run_says_no_changed_pictures_and_shows_no_rows(self):
+        shown = self.render(self.document())
+        self.assertEqual(shown, [])
+        page = self.page()
+        self.assertIn('No changed pictures.', page)
+        self.assertNotIn('<select', page)
+        self.assertEqual([attributes for tag, attributes in self.parsed().tags if tag in ('img', 'figure')], [])
+
+
+class SafetyTests(ReportCase):
+    def test_the_page_loads_nothing_from_the_network(self):
+        self.render(self.document(changed=[self.changed_row(key('home-populated'))], added=[key('library-grid')]))
         page = self.page()
         self.assertNotIn('<link', page)
         self.assertIsNone(re.search(r'<script[^>]*\bsrc=', page))
-        for tag, attributes in self.tags():
+        self.assertNotIn('url(', page)
+        for tag, attributes in self.parsed().tags:
             for name in ('src', 'href'):
                 value = attributes.get(name) or ''
                 self.assertNotRegex(value, r'^(https?:)?//', f'{tag} {name}={value}')
         self.assertNotRegex(page, r'https?://')
 
-    def test_filters_cover_the_five_axes_with_an_inline_script(self):
-        rows = [(key('home-populated', locale=locale, theme=theme), 'recorded')
-                for locale in ('en', 'ja') for theme in ('light', 'dark')]
-        snapshot_report.render(self.document(rows), None, self.out)
-        tags = self.tags()
-        axes = [attributes['data-axis'] for tag, attributes in tags if tag == 'select']
-        self.assertEqual(axes, ['locale', 'size', 'device', 'orientation', 'appearance'])
-        row = next(attributes for tag, attributes in tags
-                   if attributes.get('data-key') == key('home-populated', locale='ja', theme='dark'))
-        self.assertEqual((row['data-locale'], row['data-size'], row['data-device'], row['data-orientation'],
-                          row['data-appearance']), ('ja', 'large', 'iphone', 'portrait', 'dark'))
-        self.assertIn('row.hidden', self.page())
-        self.assertEqual([attributes for tag, attributes in tags if tag == 'script'], [{}])
-
-    def test_failing_coordinate_shows_baseline_actual_and_difference_inside_the_report(self):
-        changed, passed = key('home-populated', theme='dark'), key('home-populated')
-        for base in (self.baseline, self.shard / 'actual', self.shard / 'difference'):
-            self.picture(base, changed)
-        shown = snapshot_report.render(self.document([(changed, 'changed'), (passed, 'passed')]),
-                                       self.baseline, self.out)
-        self.assertEqual(shown, [changed])
-        sources = [attributes['src'] for tag, attributes in self.tags() if tag == 'img']
-        path = snapshot_report.relative_path(changed)
-        self.assertEqual(sources, [f'img/baseline/{path}', f'img/actual/{path}', f'img/difference/{path}'])
-        for source in sources:
-            self.assertTrue((self.out / source).is_file())
-        self.assertEqual(sorted(str(p.relative_to(self.out)) for p in self.out.rglob('*.png')), sorted(sources))
-
-    def test_packet_takes_one_picture_per_scenario_plus_flags_and_lists_rules(self):
-        home = [key('home-populated', locale=locale, size=size, orientation=orientation, family=family, theme=theme)
-                for locale in ('en', 'de') for size in ('xSmall', 'large') for orientation in ('portrait', 'landscape')
-                for family in ('iphone', 'ipad') for theme in ('light', 'dark')]
-        # The sidebar is not applicable on an upright iPhone, so its first captured coordinate in axis order
-        # (locale, size, orientation, device, appearance) is en-xSmall portrait iPad light.
-        sidebar = [row for row in (value.replace('home-populated', 'library-sidebar') for value in home)
-                   if '__portrait__iphone__' not in row]
-        for value in home + sidebar:
-            self.picture(self.shard, value)
-        flagged = key('home-populated', locale='de', theme='dark')
-        shown = snapshot_report.render(self.document([(value, 'recorded') for value in home + sidebar]), None,
-                                       self.out, packet=True, flags={flagged: 'Text clipped.'})
-        self.assertEqual(shown, [key('home-populated'), flagged,
-                                 key('library-sidebar', size='xSmall', family='ipad')])
+    def test_every_text_is_escaped(self):
+        nasty = '<b>&"\'x'
+        name = key('home<b>&"\'populated')
+        self.render(self.document(
+            changed=[self.changed_row(name)], noisy=[{'key': key('noisy&'), 'reasons': [nasty]}],
+            unrecorded={'base': {key('lost'): f'error: {nasty}'}, 'head1': {}, 'head2': {}},
+            applicable={key('fixed'): nasty}, header=dict(HEADER, xcode=nasty, testTargetFiles=[f'File{nasty}.swift'])))
         page = self.page()
-        self.assertIn('Flagged: Text clipped.', page)
-        self.assertIn('Needs a regular width.', page)
-        self.assertIn('widthClass=compact', page)
-        self.assertEqual(len(list(self.out.rglob('*.png'))), 3)
+        self.assertNotIn('<b>', page)
+        self.assertNotIn('File<', page)
+        self.assertIn('&lt;b&gt;&amp;&quot;&#x27;x', page)
+        self.assertIn('home&lt;b&gt;&amp;&quot;&#x27;populated', page)
+        self.assertIn('src="img/base/iphone/en/large/home&lt;b&gt;&amp;&quot;&#x27;populated/', page)
 
-    def test_flake_log_and_infrastructure_items_are_listed(self):
-        flaky = {'key': key('home-populated'), 'shard': 's01', 'seconds': 2.5, 'attempts': 2}
-        lost = {'shard': 's02', 'kind': 'runner-lost', 'detail': 'no artifact'}
-        snapshot_report.render(self.document([(key('home-populated'), 'passed')], flaky=[flaky],
-                                             items={'infrastructureErrors': [lost]}), None, self.out)
+    def test_a_key_that_would_leave_the_report_directory_fails(self):
+        name = key('escape', family='../..')
+        with self.assertRaises(snapshot_report.ReportError):
+            self.render(self.document(changed=[self.changed_row(name)]))
+        self.assertEqual([path for path in self.root.rglob('*.png') if 'pictures' not in path.parts], [])
+
+    def test_a_key_that_is_not_a_coordinate_fails(self):
+        with self.assertRaises(snapshot_report.ReportError):
+            self.render(self.document(added=['not-a-key']))
+
+    def test_one_document_gives_the_same_bytes_and_replaces_an_older_picture_directory(self):
+        document = self.document(changed=[self.changed_row(key('home-populated'))], added=[key('library-grid')],
+                                 noisy=[{'key': key('z'), 'reasons': ['b', 'a']}])
+        self.render(document)
+        first = self.page()
+        stale = self.out / 'img/base/stale.png'
+        stale.write_bytes(b'old')
+        self.render(document)
+        self.assertEqual(self.page(), first)
+        self.assertFalse(stale.exists())
+
+    def test_lists_are_written_sorted_whatever_the_documents_order(self):
+        names = [key('c-scenario'), key('a-scenario'), key('b-scenario')]
+        self.render(self.document(added=names, noisy=[{'key': name, 'reasons': ['z', 'a']} for name in names]))
         page = self.page()
-        self.assertIn(f'<code>{key("home-populated")}</code></td><td>2.50</td><td>2</td>', page)
-        self.assertIn('runner-lost', page)
-        self.assertIn('1 infrastructure errors', page)
+        added = page.split('<h2>Added</h2>')[1].split('<h2>')[0]
+        self.assertEqual(re.findall(r'data-key="([^"]+)"', added), sorted(names))
+        noisy = page.split('<h2>Noisy')[1].split('<h2>')[0]
+        self.assertEqual(re.findall(r'<code>([^<]+)</code>', noisy), sorted(names))
+        self.assertIn('a, z', noisy)
+
+    def test_no_name_of_a_removed_tool_remains_in_the_report_source(self):
+        source = (Path(__file__).resolve().parent / 'snapshot_report.py').read_text().lower()
+        for name in ('aggregate', 'shard', 'snapshot_publish', 'fingerprints', 'packet', 'candidate'):
+            self.assertNotIn(name, source)
 
 
-    def test_command_line_writes_the_report_from_an_aggregate_file(self):
-        (self.root / 'aggregate.json').write_text(json.dumps(self.document([])))
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            code = snapshot_report.main(['--aggregate', str(self.root / 'aggregate.json'), '--out', str(self.out)])
-        self.assertEqual(code, 0)
-        self.assertIn('0 coordinates', output.getvalue())
-        self.assertIn('No picture to review.', self.page())
+class CommandLineTests(ReportCase):
+    def run_main(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = snapshot_report.main([str(arg) for arg in args])
+        return status, out.getvalue(), err.getvalue()
+
+    def test_writes_the_report_from_an_advisory_file(self):
+        (self.root / 'advisory.json').write_text(json.dumps(self.document(
+            changed=[self.changed_row(key('home-populated'))])))
+        status, out, err = self.run_main('--advisory', self.root / 'advisory.json', '--out', self.out)
+        self.assertEqual(status, 0, err)
+        self.assertIn('1 changed pictures', out)
+        self.assertTrue((self.out / 'index.html').is_file())
+
+    def test_an_empty_document_still_writes_a_report(self):
+        (self.root / 'advisory.json').write_text(json.dumps(self.document()))
+        status, out, err = self.run_main('--advisory', self.root / 'advisory.json', '--out', self.out)
+        self.assertEqual(status, 0, err)
+        self.assertIn('0 changed pictures', out)
+        self.assertIn('No changed pictures.', self.page())
+
+    def test_a_missing_or_malformed_document_exits_1(self):
+        status, _, err = self.run_main('--advisory', self.root / 'none.json', '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn('none.json', err)
+        (self.root / 'bad.json').write_text('{"schema": 1}')
+        status, _, err = self.run_main('--advisory', self.root / 'bad.json', '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn('not an advisory document of schema 1', err)
+        (self.root / 'broken.json').write_text(json.dumps(dict(self.document(), changed=[{'key': key('x')}])))
+        status, _, err = self.run_main('--advisory', self.root / 'broken.json', '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn('malformed document', err)
+
+    def test_the_old_options_are_gone(self):
+        for option in ('--aggregate', '--pictures', '--packet', '--flags'):
+            with self.subTest(option=option), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                snapshot_report.main([option, 'x', '--advisory', 'a', '--out', 'o'])
 
 
 if __name__ == '__main__':
