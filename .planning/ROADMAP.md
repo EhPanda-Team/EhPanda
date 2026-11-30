@@ -48,7 +48,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 17: Screenshot Automation, Visual Regression & OS 27 Modernization** - Reduced 2026-11-03: capture foundation and the approved 192-image website set, verification of the landed size-class layout, the remaining idiom census and the Release isolation check; regression, marketing export and AltStore work moved to Phase 18 (now split: regression and marketing export → Phase 19, AltStore work → Phase 20) (completed 2026-11-05)
 - [x] **Phase 18: In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework** - Two first-launch screens for everyone (age wall, then Minimal/Basic/Full analytics choice, SDK off until chosen), E-Hentai comment report, posting warning, collapsed blocking and a Blocked Users list, the reader page-tracking rework with G1/G2 UI tests, IN-02/IN-03 and `MKSellsDigitalGoods` (completed 2026-11-06)
 - [x] **Phase 18.1: Native report form (INSERTED)** - EhPanda's own report form for comments (owner decision): two illegal-content reasons, required email never stored, English prefill, pinned Send Report; the site's page stays as the fallback; no gallery reports (owner decision) (completed 2026-11-07)
-- [x] **Phase 19: Visual Regression & Daily Live-Parsing Check** - The screenshot check moved from Phase 17 (snapshot matrix, one owner-approved baseline, the full-matrix CI gate, preview review and the `Scripts/visual/README.md` rewrite), covering the Phase 18 and 18.1 screens, plus a daily CI check that runs the app's parsers on the live pages (owner decision); the 384 export and final gallery selection are dropped (owner decision) (completed 2026-11-11 with deferred items: the hosted gate pass, the candidate run and public snapshot repository, the owner-approved baseline and the hosted controlled regression, owner decision)
+- [x] **Phase 19: Visual Regression & Daily Live-Parsing Check** - The screenshot check moved from Phase 17, covering the Phase 18 and 18.1 screens: deterministic PR checks, nightly native policy tests, an advisory base-versus-head report and a one-off acceptance pass for a new language, plus preview review and the `Scripts/visual/README.md` rewrite, and a daily CI check that runs the app's parsers on the live pages (owner decision); the 384 export and final gallery selection are dropped (owner decision) (completed 2026-11-11; amended 2026-11-30, D-29 to D-41: the baseline, its repository and the gate are dropped, owner decision)
 - [ ] **Phase 20: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks** - AltStore PAL marketplace build (same features), notarization pipeline, PAL source and listing with decorated store screenshots, website privacy link, the GitHub repository page as the support URL, release mechanics, real-device checks, the repeated Release isolation scan and, last, the analytics revision with install source
 
 ## Future milestones (after 3.0)
@@ -716,7 +716,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 17. Screenshot Automation, Visual Regression & OS 27 Modernization | 13/13 | Complete    | 2026-11-05 |
 | 18. In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework | 12/12 | Complete    | 2026-11-06 |
 | 18.1. Native report form (INSERTED) | 5/5 | Complete    | 2026-11-07 |
-| 19. Visual Regression & Daily Live-Parsing Check | 31/43 | In Progress with deferred items; follow-up plans 19-18 to 19-31 planned |  |
+| 19. Visual Regression & Daily Live-Parsing Check | 31/47 | In progress: amendment 19-32 to 19-47 (D-29 to D-41) |  |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 8/14 | In Progress |  |
 
 ### Phase 12: Cloudflare Login Restoration
@@ -1464,34 +1464,34 @@ Plans:
 
 ### Phase 19: Visual Regression & Daily Live-Parsing Check
 
-**Goal**: Complete the visual-regression (screenshot) check moved from Phase 17, against the settled 3.0 UI and including every Phase 18 and Phase 18.1 screen: the snapshot scenario matrix, public real-app dispatch, strict never-record comparison and the review report, one owner-approved baseline, the full-matrix CI gate on every PR and release, preview review documentation and the `Scripts/visual/README.md` rewrite. Add a daily live-parsing check: a scheduled CI workflow that runs the app's own parsers on the live pages EhPanda reads and reports a break through one GitHub issue (owner decision). No marketing pictures are produced here (owner decision).
-**Depends on**: Phase 18 and Phase 18.1 (every UI change, the native Report form included, lands before the one baseline approval).
+**Goal**: Complete the visual-regression (screenshot) check moved from Phase 17, against the settled 3.0 UI and including every Phase 18 and Phase 18.1 screen, as four parts (D-31 to D-37): deterministic PR checks that block (the reducer and feature tests, the string-catalog check, a catalog text-measurement check and the hosted layout pins), the native visual policy tests running nightly on iPhone and iPad, an advisory base-versus-head screenshot report that never blocks, and a one-off acceptance pass when a language is added; plus preview review documentation and the `Scripts/visual/README.md` rewrite. Add a daily live-parsing check: a scheduled CI workflow that runs the app's own parsers on the live pages EhPanda reads and reports a break through one GitHub issue (owner decision). No marketing pictures are produced here (owner decision). *Amended 2026-11-30 (D-29 to D-41; owner decision):* the stored-baseline gate is dropped; no picture is kept between runs.
+**Depends on**: Phase 18 and Phase 18.1 (every UI change, the native Report form included, lands first). *Amended 2026-11-30 (D-29; owner decision):* there is no baseline approval to wait for.
 **Requirements**: VIS-18-01, VIS-19-01 (daily live-parsing check); moved from Phase 17: CAP-17-02, CAP-17-03, and the moved parts of CAP-17-01 (17-11) and CAP-17-06 (17-09-T2, 17-15). MKT-18-01's 384 export tooling, final gallery selection and regeneration, CAP-17-04's moved 384 export and 17-21 were dropped (owner decision); MKT-18-01's remaining part maps to Phase 20.
 
-**Scope and owner decisions** (context: [19-CONTEXT.md](phases/19-visual-regression-marketing-export/19-CONTEXT.md); discussed, decisions D-01 to D-28):
+**Scope and owner decisions** (context: [19-CONTEXT.md](phases/19-visual-regression-marketing-export/19-CONTEXT.md); discussed, decisions D-01 to D-41; D-29 to D-41 amend the phase on 2026-11-30 by owner decision):
 
-1. Owner decision: the snapshot tests (17-08 to 17-13, 17-14 T1/T3, 17-15, 17-20) are moved, not deferred past 3.0. 17-20's separate re-approval folds into the one baseline approval.
-2. Owner decision: three phases; this one runs after the in-app work so the baseline is approved once, against final UI.
+1. Owner decision: the snapshot tests (17-08 to 17-13, 17-14 T1/T3, 17-15, 17-20) are moved, not deferred past 3.0. 17-20's separate re-approval folds into the one baseline approval. *Superseded in part 2026-11-30 (D-29; owner decision):* no baseline is recorded or approved; the tests stay as the inventory, the capture harness and the policy tests that D-31 to D-37 use.
+2. Owner decision: three phases; this one runs after the in-app work so the baseline is approved once, against final UI. *Superseded in part 2026-11-30 (D-29; owner decision):* there is no baseline; the phase still runs after the in-app work.
 3. Coverage includes the Phase 18 and 18.1 screens: age wall, analytics choice, the Settings analytics picker, the native Report form (Phase 18.1), the posting warning, the collapsed blocked-comment row and the Blocked Users list with its empty state.
 4. Removed from this phase (owner decision; lead decision; restated by the product lead): no regenerated iPhone marketing pictures and no iPad marketing pictures are planned. The 384-coordinate export tooling and its handoff validator (17-07), the final gallery selection and the 384 regeneration (17-21) are dropped, not moved. The "at least six galleries per Toplists period" fixture requirement (Phase 17 scope 6) existed only for the regular-width grids of those pictures and is dropped with them; the fixtures keep three per period.
 5. Rewrite `Scripts/visual/README.md` (was scope item 8): the fixture index is now `website-capture-20261104.json` (11 fixture versions), not `website-capture-20261102.json`, and this phase, not 17-02, 17-05 or 17-07, owns the regression runner.
 6. Phase 17's decisions for the moved snapshot plans carry unchanged (17-CONTEXT.md D-07, D-12 to D-14). Pushing the fixture repository commits (R4-3) stays the owner's decision.
-7. Run limits (owner decision): one full check may take up to 2 days before options go back to the owner; weekly dependency updates also wait for the full check; per-simulator serial capture is allowed for screenshot runs only, with several simulators running in parallel; the screenshot check goes first.
-8. Matrix size and storage (owner decision): the owner questioned the image count and the 30–100 GB storage estimate ("I expected hundreds of reference pictures"; "swift-snapshot-testing snapshots won't take so much space"). Both are re-derived with swift-snapshot-testing during the discussion. A spike measured package-test snapshots at about 27, 80 and 124 KB per light image at 1x, 2x and 3x, but found that package tests cannot render Liquid Glass, materials, alerts or sheets, so the capture path (app-hosted or package tests) is decided in the discussion.
+7. Run limits (owner decision): one full check may take up to 2 days before options go back to the owner; weekly dependency updates also wait for the full check; per-simulator serial capture is allowed for screenshot runs only, with several simulators running in parallel; the screenshot check goes first. *Superseded 2026-11-30 (D-29; owner decision):* no full check is planned, so the 2-day limit and the wait of the weekly dependency updates end; the serial-capture approval ended with the gate, and a new one for the advisory and acceptance runs is open as OQ-7 (D-30).
+8. Matrix size and storage (owner decision): the owner questioned the image count and the 30–100 GB storage estimate ("I expected hundreds of reference pictures"; "swift-snapshot-testing snapshots won't take so much space"). Both are re-derived with swift-snapshot-testing during the discussion. A spike measured package-test snapshots at about 27, 80 and 124 KB per light image at 1x, 2x and 3x, but found that package tests cannot render Liquid Glass, materials, alerts or sheets, so the capture path (app-hosted or package tests) is decided in the discussion. *Superseded 2026-11-30 (D-29; owner decision):* no picture is stored between runs, so there is no storage to derive; the advisory slice is about 391 coordinates per side (D-35) and an acceptance pass about 500 pictures (D-37).
 9. Daily live-parsing check (owner decision; product lead decision): a scheduled GitHub Actions workflow runs once a day, fetches the live pages EhPanda parses (at least the Home front page, search, Popular, Toplists, a gallery with comments, the reader page and its image data, tag suggestions and the native Report form page) and runs the app's own parsers on them. It is read-only: it never sends a report, comment, vote, favorite or rating. On a failure it opens or updates one GitHub issue naming the page and what the parser expected, and closes that issue on the next clean run. Issues and logs carry no page content, images, gallery titles or account details, because the repository is public. Pages that need sign-in (Watched, Favorites, ExHentai) need a sign-in kept as a GitHub secret, which the owner supplies later; until then they are covered by saved fixtures only. Whether E-Hentai admits GitHub runner IPs is checked early; if it does not, options go back to the owner.
 
 **Success Criteria** (what must be TRUE):
 
-  1. The snapshot matrix covers every screen and state, the Phase 18 and 18.1 UI included, across six locales, three Dynamic Type sizes (xSmall, Large and AX5; owner decision), portrait and landscape, iPhone and iPad, and light and dark; each coordinate is captured, failed or justified not applicable. The matrix size and storage are re-derived in the discussion (scope item 8).
-  2. Comparison is strict and never records; the screen-grouped baseline/actual/diff report is filterable, and a controlled regression proves detection.
-  3. One owner-approved baseline covers the complete set, including the landed layout (17-20 folded in).
-  4. The complete matrix gates every PR and release in CI, with its runtime reported; the native visual policy tests (17-09-T2) run in it.
+  1. Every PR's checks are deterministic and blocking in intent (D-31): the reducer and feature tests, the string-catalog check, the catalog text-measurement check (D-32) and the hosted layout pins in `AppPackage/Tests/HostedViewTests`, whose locales come from the measurement's picks; no PR check compares pixels or reads a stored picture.
+  2. The native visual policy tests (D-19) run nightly and non-blocking in `.github/workflows/ui-tests.yml` on iPhone and iPad (D-33), with every test accounted for.
+  3. An advisory base-versus-head report (D-34, D-35) captures one slice of both commits on the same simulator, discards a warm-up, captures head twice for the noise floor, lists one-sided keys as their own class, warns when test-target sources differ, shows only changed pictures sorted by size of change, surfaces a controlled one-point change as exactly that scenario's keys, and stores nothing between runs; every phase or quick task that changes UI links one run over the screen groups it touched (D-36).
+  4. A one-off acceptance pass for a new language (D-37) captures every scenario in that language at Large and AX5, runs the pre-check's machine checks and records the owner's review of the flagged pictures; the procedure is documented and rehearsed on an existing language, and no picture is kept.
   5. Preview review is documented and validated (17-15).
   6. A scheduled workflow runs the app's own parsers once a day on the live pages listed in scope item 9, sends nothing to the site beyond page reads, opens or updates one GitHub issue per failure naming the page and the expected structure, closes it on the next clean run, and leaves no page content, images, gallery titles or account details in issues or logs. Sign-in pages are covered by saved fixtures until the owner supplies the sign-in secret, and the runner-IP result is recorded.
-  7. `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's regression runner.
+  7. `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's checks: the deterministic PR checks, the nightly policy tests, the advisory report and the acceptance pass (D-28, amended 2026-11-30).
   8. Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage.
 
-**Plans**: 31/43 plans executed; phase complete 2026-11-11 with deferred items (follow-up plans 19-18 to 19-31 added 2026-11-22, 2026-11-23 and 2026-11-25 for the owner's full-page capture design and pre-check fixes; 19-12 Task 2 and 19-13 run again after 19-29): 19-12 and 19-13 are not executed, and the hosted parts of 19-10 (green gate run) and 19-17 (controlled regression) are owed (owner decision); security: four threats accepted-deferred (owner decision); success criteria 2, 3 and 4 are not proven until those run, see `19-VERIFICATION.md` (planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
+**Plans**: 31/47 plans executed; 19-12, 19-13, the remaining tasks of 19-28 and 19-29 superseded by D-29 and D-30 (owner decision 2026-11-30); amendment plans 19-32 to 19-47 planned; security: three threats were accepted-deferred and close with the gate (19-46) (follow-up plans 19-18 to 19-31 were added 2026-11-22 to 2026-11-25 for the owner's full-page capture design and pre-check fixes; planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
 
 Plans:
 - [x] 19-32-PLAN.md
@@ -1537,20 +1537,20 @@ Plans:
 
 **Wave 5**
 
-- [x] 19-10-PLAN.md — inventory closed; the CI gate: 20 shards with retries, triage, aggregate and the native policy job *(checkpoint: owner go-ahead for the hosted proof on a `ci/` branch)* — closed without a passing hosted run (owner decision): Tasks 1 to 3 done, hosted runs 1 to 3 failed and were fixed, run 42951290351 unread; the green run is deferred and owed before release day ([summary](phases/19-visual-regression-marketing-export/19-10-SUMMARY.md), [proof](phases/19-visual-regression-marketing-export/19-10-PROOF.md))
+- [x] 19-10-PLAN.md — inventory closed; the CI gate: 20 shards with retries, triage, aggregate and the native policy job *(checkpoint: owner go-ahead for the hosted proof on a `ci/` branch)* — closed without a passing hosted run (owner decision): Tasks 1 to 3 done, hosted runs 1 to 3 failed and were fixed, run 42951290351 unread; the green run is deferred and owed before release day ([summary](phases/19-visual-regression-marketing-export/19-10-SUMMARY.md), [proof](phases/19-visual-regression-marketing-export/19-10-PROOF.md)) *the owed green run is closed by D-29 (owner decision 2026-11-30)*
 - [x] 19-16-PLAN.md — deploy the daily live check on the chosen runner and prove one real run *(checkpoint: owner go-ahead)*
 
 **Wave 6**
 
-- [ ] 19-12-PLAN.md — the full hosted candidate set and the public snapshot repository *(checkpoints: owner go-ahead for the run and for creating the repository)* — deferred, not executed (owner decision); owed before any baseline publication
+- [ ] 19-12-PLAN.md — the full hosted candidate set and the public snapshot repository *(checkpoints: owner go-ahead for the run and for creating the repository)* — deferred, not executed (owner decision); owed before any baseline publication *superseded by D-29 and D-30 (owner decision 2026-11-30)*
 
 **Wave 7**
 
-- [ ] 19-13-PLAN.md — agent pre-check of every picture, the owner's one approval, the push and the pinned baseline *(checkpoints: the approval, D-17, then the push go-ahead)* — deferred, not executed (owner decision); owed before release day
+- [ ] 19-13-PLAN.md — agent pre-check of every picture, the owner's one approval, the push and the pinned baseline *(checkpoints: the approval, D-17, then the push go-ahead)* — deferred, not executed (owner decision); owed before release day *superseded by D-29 and D-30 (owner decision 2026-11-30)*
 
 **Wave 8**
 
-- [x] 19-17-PLAN.md — the README rewrite, preview review docs, the controlled regression (red then green) and the phase gate *(checkpoints: the hosted regression and the owner's required-check choice)* — done except the hosted controlled regression (deferred, owner decision) and the real preview render; required check: not required (owner decision), for now; local gate green with the UITests first-run flakes and iPad retries accepted (owner decision), so `nyquist_compliant` is true ([summary](phases/19-visual-regression-marketing-export/19-17-SUMMARY.md))
+- [x] 19-17-PLAN.md — the README rewrite, preview review docs, the controlled regression (red then green) and the phase gate *(checkpoints: the hosted regression and the owner's required-check choice)* — done except the hosted controlled regression (deferred, owner decision) and the real preview render; required check: not required (owner decision), for now; local gate green with the UITests first-run flakes and iPad retries accepted (owner decision), so `nyquist_compliant` is true ([summary](phases/19-visual-regression-marketing-export/19-17-SUMMARY.md)) *the owed hosted controlled regression is closed by D-29 (owner decision 2026-11-30)*
 - [x] 19-18-PLAN.md — harness A: `SnapshotProvider` and one `*ViewSnapshot.swift` per view, a pure move proven against the old pictures and `baseline2` — done 2026-11-22; the move changes no picture (controlled old-versus-new capture); a fresh simulator's first iPad capture differs, an input for 19-27 ([summary](phases/19-visual-regression-marketing-export/19-18-SUMMARY.md), [proof](phases/19-visual-regression-marketing-export/19-18-MOVE-PROOF.md))
 - [x] 19-19-PLAN.md — harness B: the tall window with the Phase 17 remedies and the `page-height` check (tracer heights on `settings-root`) — done 2026-11-22; pictures shorter than the screen unchanged; slicing proven on synthetic pages only (a real page is owed); the local iPad turn now runs on the capturing device, serial for that one UI test (owner approval); iPad form sheets do not grow with the window, for 19-26 ([summary](phases/19-visual-regression-marketing-export/19-19-SUMMARY.md), [record](phases/19-visual-regression-marketing-export/19-19-TALL-WINDOW.md))
 - [x] 19-20-PLAN.md — the measuring mode, `snapshot_heights.py`, the pre-check's committed-height check, D-08 and README — done 2026-11-23; found that 19-19's order runs the user step after growth, so pages made still only by that step time out (owner decision: split the steps into two kinds, a new plan), and that keyboard states cannot be covered ([summary](phases/19-visual-regression-marketing-export/19-20-SUMMARY.md), [probes](phases/19-visual-regression-marketing-export/19-20-PROBES.md))
@@ -1563,8 +1563,54 @@ Plans:
 - [x] 19-25-PLAN.md — C15, insufficient funds on Archives *(checkpoint: the owner approves the option and the six-locale copy)* — done 2026-11-25; C15 accepted by the owner, since the site pays a GP shortfall from Credits, no source change ([record](phases/19-visual-regression-marketing-export/19-25-C15-PROPOSAL.md), [summary](phases/19-visual-regression-marketing-export/19-25-SUMMARY.md))
 - [x] 19-26-PLAN.md — the whole matrix measured and its heights committed *(checkpoint: the owner decides every conflict with the design)* — done 2026-11-28; 98 measured, 7 screen and 29 owner-kept screen heights, keyboard states removed, sheets fitted to their content ([record](phases/19-visual-regression-marketing-export/19-26-HEIGHTS.md), [summary](phases/19-visual-regression-marketing-export/19-26-SUMMARY.md))
 - [x] 19-27-PLAN.md — run-to-run comparison tooling, native policy, shard cost *(checkpoint: push and hosted run A)* — done 2026-11-29; run A (46152492425, `b71acbd93`) assembled as 18,881 pictures and 55 unrecorded coordinates, a class of their own by the owner's decision; shard target 40 minutes ([record](phases/19-visual-regression-marketing-export/19-27-VARIATION.md), [summary](phases/19-visual-regression-marketing-export/19-27-SUMMARY.md))
-- [ ] 19-28-PLAN.md — hosted run B, the A–B comparison and a fix for each cause *(checkpoint: run B)*
-- [ ] 19-29-PLAN.md — two confirming hosted runs of one commit, then the hand-back to 19-12 Task 2 and 19-13 *(checkpoints: push and runs C and D)*
+- [ ] 19-28-PLAN.md — hosted run B, the A–B comparison and a fix for each cause *(checkpoint: run B)* *superseded by D-29 and D-30 (owner decision 2026-11-30); its runs A and B stay as evidence*
+- [ ] 19-29-PLAN.md — two confirming hosted runs of one commit, then the hand-back to 19-12 Task 2 and 19-13 *(checkpoints: push and runs C and D)* *superseded by D-29 and D-30 (owner decision 2026-11-30)*
+
+**Wave 23**
+
+- [x] 19-32-PLAN.md: helpers kept before removal
+- [x] 19-33-PLAN.md: string-catalog check and the `point_value` fix
+- [x] 19-34-PLAN.md: catalog text measurement
+- [x] 19-35-PLAN.md: policy tests in the nightly
+- [ ] 19-36-PLAN.md: these records
+
+**Wave 24**
+
+- [ ] 19-37-PLAN.md: pins take the picks
+- [ ] 19-38-PLAN.md: advisory analysis and report
+- [ ] 19-39-PLAN.md: gate workflows removed
+
+**Wave 25**
+
+- [ ] 19-40-PLAN.md: baseline scripts removed
+
+**Wave 26**
+
+- [ ] 19-41-PLAN.md: shard tools removed
+
+**Wave 27**
+
+- [ ] 19-42-PLAN.md: runner options and the serial-capture decision
+
+**Wave 28**
+
+- [ ] 19-43-PLAN.md: advisory driver and its controlled run
+
+**Wave 29**
+
+- [ ] 19-44-PLAN.md: acceptance pass rehearsal
+
+**Wave 30**
+
+- [ ] 19-45-PLAN.md: README and the UI-verification rule
+
+**Wave 31**
+
+- [ ] 19-46-PLAN.md: phase gate and record closeout
+
+**Wave 32**
+
+- [ ] 19-47-PLAN.md: snapshot repository deletion (last)
 
 Cross-cutting constraints:
 
