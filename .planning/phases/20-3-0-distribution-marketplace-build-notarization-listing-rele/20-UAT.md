@@ -3,7 +3,7 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T05:55:39Z
+updated: 2026-11-30T05:58:32Z
 ---
 
 ## Current Test
@@ -27,7 +27,9 @@ result: [pending]
 
 ### 3. Owner decision on the release tag move in `deploy.yml` (`git tag -f "$RELEASE_VERSION" HEAD` and a force push of that tag, step `Commit update AltStore.json and SideStore.json`, added in `3794a8d31`)
 expected: The owner keeps it, changes it or removes it. `actions-tool/tests/test_workflows.py` records that the owner did not ask for this way of doing it and that whether it stays is an open owner discussion (2026-11-30).
-result: [pending]
+result: issue
+reported: "Is it necessary if I need to overwrite the tag to a new commit when the tag already exists?" After the answer (a beta of the same version shares the release's tag, so the release must move it), the owner chose: betas get their own tags.
+severity: major
 
 ### 4. Owner amends or closes CAP-17-05 in `REQUIREMENTS.md`
 expected: The requirement text (a designer agent, a validated local handoff) matches what was delivered (seven decorated iPhone screenshots by an outside designer the owner dispatched, published to `EhPanda-Team/ehpanda-assets`, no handoff validator).
@@ -38,9 +40,28 @@ reported: "4 pass, Claude design finished the screenshots." CAP-17-05 is closed 
 
 total: 4
 passed: 2
-issues: 0
-pending: 2
+issues: 1
+pending: 1
 skipped: 0
 blocked: 0
 
 ## Gaps
+
+- truth: "A release tag is created once, on the commit the release was built from, and is never moved or force-pushed"
+  status: failed
+  reason: "User reported: Is it necessary if I need to overwrite the tag to a new commit when the tag already exists? Owner decision: betas get their own tags (for example 3.0.0-beta.1)."
+  severity: major
+  test: 3
+  root_cause: "deploy-beta.yml tags a beta with the release version itself (tag_name: version), so the release's tag can already exist on the beta's commit; deploy.yml then moves it with git tag -f and a force push (step Commit update AltStore.json and SideStore.json, added in 3794a8d31)"
+  artifacts:
+    - path: ".github/workflows/deploy-beta.yml"
+      issue: "beta release tag_name is the plain version"
+    - path: ".github/workflows/deploy.yml"
+      issue: "git tag -f and git push -f of the release tag"
+    - path: "actions-tool/tests/test_workflows.py"
+      issue: "asserts the tag move and records it as an open owner discussion"
+  missing:
+    - "Give each beta its own tag (version plus a beta suffix)"
+    - "Tag the release once on the built commit; drop the tag move and the force push"
+    - "Update the workflow tests and any reader of the beta tag (AltStoreBeta.json, release notes, announce posts)"
+  debug_session: ""
