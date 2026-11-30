@@ -333,6 +333,7 @@ class AllowListTests(unittest.TestCase):
             ("GET", r"^/v1/buildUploads/[A-Za-z0-9-]+$"),
             ("GET", r"^/v1/apps/[0-9]+/appStoreVersions$"),
             ("POST", r"^/v1/appStoreVersions$"),
+            ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+$"),
             ("GET", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/appStoreVersionLocalizations$"),
             ("PATCH", r"^/v1/appStoreVersionLocalizations/[A-Za-z0-9-]+$"),
             ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/relationships/build$"),
@@ -369,7 +370,7 @@ class AllowListTests(unittest.TestCase):
         for method, path in (("GET", "/v1/builds"), ("POST", "/v1/buildUploads"),
                              ("POST", "/v1/buildUploadFiles"), ("PATCH", "/v1/buildUploadFiles/f-1"),
                              ("GET", "/v1/buildUploads/u-1"), ("GET", "/v1/apps/1/appStoreVersions"),
-                             ("POST", "/v1/appStoreVersions"),
+                             ("POST", "/v1/appStoreVersions"), ("PATCH", "/v1/appStoreVersions/v-1"),
                              ("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations"),
                              ("PATCH", "/v1/appStoreVersionLocalizations/l-1"),
                              ("PATCH", "/v1/appStoreVersions/v-1/relationships/build"),
@@ -382,8 +383,9 @@ class AllowListTests(unittest.TestCase):
                 self.assertTrue(asc.allowed(method, path))
 
     def test_paths_no_command_calls_are_refused(self):
-        for method, path in (("GET", "/v1/appStoreVersions/1"), ("PATCH", "/v1/appStoreVersions/1"),
-                             ("DELETE", "/v1/appStoreVersions/1"),
+        for method, path in (("GET", "/v1/appStoreVersions/1"), ("PATCH", "/v1/appStoreVersions/a/b"),
+                             ("PATCH", "/v1/appStoreVersions/1?x=1"), ("PATCH", "/v1/appStoreVersions/../x"),
+                             ("DELETE", "/v1/appStoreVersions/1"), ("POST", "/v1/appStoreVersions/1"),
                              ("PATCH", "/v1/appStoreVersions/1/alternativeDistributionPackage"),
                              ("DELETE", "/v1/appStoreVersions/1/alternativeDistributionPackage"),
                              ("GET", "/v1/appStoreVersions/a/b/alternativeDistributionPackage"),
@@ -1368,6 +1370,8 @@ class CommandTests(unittest.TestCase):
 
     # ensure-version
 
+    VERSIONS_PATH = f"/v1/apps/{APP_ID}/appStoreVersions"
+
     def test_ensure_version_creates_a_notarization_version_with_manual_release(self):
         self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [(200, {"data": []})]
         self.fake.routes[("POST", "/v1/appStoreVersions")] = [
@@ -1407,13 +1411,160 @@ class CommandTests(unittest.TestCase):
                 self.assertIn(state, result.stderr)
                 self.assertEqual(self.calls("POST"), [])
 
-    def test_ensure_version_refuses_an_app_store_review_version(self):
-        self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [
-            (200, {"data": [version("v-7", "3.0.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE")]})]
-        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.0.0")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("APP_STORE", result.stderr)
+    def versions_route(self, *replies):
+        self.fake.routes[("GET", self.VERSIONS_PATH)] = [(200, reply) if isinstance(reply, dict) else reply
+                                                         for reply in replies]
+
+    def test_ensure_version_falls_back_to_all_the_ios_versions_when_the_filter_misses(self):
+        self.versions_route({"data": []},
+                            {"data": [version("v-0", "3.0.0", "READY_FOR_DISTRIBUTION"),
+                                      version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")]})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
         self.assertEqual(self.calls("POST"), [])
+        self.assertEqual(self.calls("PATCH"), [])
+        filtered, listed = self.calls("GET")
+        self.assertEqual(filtered["query"]["filter[versionString]"], ["3.1.0"])
+        self.assertNotIn("filter[versionString]", listed["query"])
+        self.assertEqual(listed["query"]["filter[platform]"], ["IOS"])
+        self.assertEqual(listed["query"]["limit"], ["200"])
+
+    def test_the_fallback_matches_the_version_string_exactly(self):
+        # A filtered answer that holds only near matches (3.1.0.1, 3.1) is no match, and neither is the list's.
+        self.versions_route({"data": [version("v-1", "3.1.0.1", "PREPARE_FOR_SUBMISSION")]},
+                            {"data": [version("v-2", "3.1", "PREPARE_FOR_SUBMISSION"),
+                                      version("v-3", "3.1.0.1", "PREPARE_FOR_SUBMISSION")]})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (201, {"data": version("v-9", "3.1.0", "PREPARE_FOR_SUBMISSION")})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-9")
+        self.assertEqual(len(self.calls("POST")), 1)
+
+    def test_the_fallback_follows_the_next_page_of_the_list(self):
+        next_link = f"{self.fake.base_url}{self.VERSIONS_PATH}?filter%5Bplatform%5D=IOS&limit=200&cursor=AbC"
+        self.versions_route({"data": []},
+                            {"data": [version("v-0", "3.0.0", "READY_FOR_DISTRIBUTION")],
+                             "links": {"next": next_link}},
+                            {"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")]})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
+        self.assertEqual(len(self.calls("GET")), 3)
+        self.assertEqual(self.calls("GET")[2]["query"]["cursor"], ["AbC"])
+        self.assertEqual(self.calls("GET")[2]["query"]["filter[platform]"], ["IOS"])
+
+    def test_a_next_page_link_to_another_host_is_not_followed(self):
+        self.versions_route({"data": []},
+                            {"data": [], "links": {"next": "https://evil.example/v1/apps/1/appStoreVersions?c=1"}})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("evil.example", result.stderr)
+        self.assertIn("was not followed", result.stderr)
+        self.assertEqual(self.calls("POST"), [])
+        self.assertEqual(len(self.calls("GET")), 2)
+
+    def test_a_next_page_link_to_a_path_off_the_allow_list_is_refused(self):
+        self.versions_route({"data": []},
+                            {"data": [], "links": {"next": f"{self.fake.base_url}/v1/users?cursor=1"}})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not on the client's allow-list", result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_a_refused_create_that_finds_the_version_reuses_it(self):
+        # 2026-11-29: the version was on App Store Connect, the create said 409 all the same.
+        self.versions_route({"data": []}, {"data": []}, {"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")]})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE",
+                               "title": "The provided entity includes an attribute with a value that has already "
+                                        "been used",
+                               "detail": "The version string 3.1.0 has already been used."}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
+        self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST", "GET"])
+        self.assertIn("refused with 409", result.stderr)
+        self.assertEqual(self.calls("PATCH"), [])
+
+    def test_a_refused_create_reads_the_versions_again_with_the_fallback_too(self):
+        self.versions_route({"data": []}, {"data": []}, {"data": []},
+                            {"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")]})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR", "title": "Conflict"}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
+        self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST", "GET", "GET"])
+
+    def test_a_refused_create_that_finds_a_version_in_review_still_fails_clearly(self):
+        self.versions_route({"data": []}, {"data": []}, {"data": [version("v-7", "3.1.0", "IN_REVIEW")]})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR", "title": "Conflict"}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("IN_REVIEW", result.stderr)
+        self.assertIn("cannot take a new build", result.stderr)
+
+    def test_a_refusal_other_than_409_is_not_answered_by_reading_again(self):
+        self.versions_route({"data": []})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (403, {"errors": [{"status": "403", "code": "FORBIDDEN_ERROR", "title": "Forbidden"}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("403", result.stderr)
+        self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST"])
+
+    def test_ensure_version_switches_an_editable_version_to_notarization(self):
+        for review_type in ("APP_STORE", None):
+            with self.subTest(review_type=review_type):
+                self.reset_calls()
+                self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION",
+                                                      review_type=review_type)]})
+                self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+                    (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")})]
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), "v-7")
+                self.assertEqual(self.calls("POST"), [])
+                self.assertEqual(self.calls("PATCH")[0]["body"], {"data": {
+                    "type": "appStoreVersions", "id": "v-7", "attributes": {"reviewType": "NOTARIZATION"}}})
+                self.assertIn("switched it to NOTARIZATION", result.stderr)
+
+    def test_ensure_version_does_not_patch_a_version_that_is_already_notarization(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")]})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([r["method"] for r in self.calls()], ["GET"])
+
+    def test_a_refused_review_type_switch_fails_with_apples_message(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR", "title": "Conflict",
+                               "detail": "reviewType cannot be changed."}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("APP_STORE", result.stderr)
+        self.assertIn("switching it was refused", result.stderr)
+        self.assertIn("reviewType cannot be changed.", result.stderr)
+
+    def test_a_version_that_stays_on_another_review_type_after_the_switch_is_refused(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE")})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("after it was switched", result.stderr)
+
+    def test_a_non_editable_version_is_not_patched(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "IN_REVIEW", review_type="APP_STORE")]})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("IN_REVIEW", result.stderr)
+        self.assertEqual(self.calls("PATCH"), [])
 
     def test_a_refused_create_fails_with_apples_message(self):
         self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [(200, {"data": []})]
@@ -1424,6 +1575,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("409", result.stderr)
         self.assertIn("Another version is editable.", result.stderr)
+        self.assertIn("none to reuse", result.stderr)
 
     # whats-new
 
@@ -1645,7 +1797,6 @@ class CommandTests(unittest.TestCase):
 
     # adp-id
 
-    VERSIONS_PATH = f"/v1/apps/{APP_ID}/appStoreVersions"
     ADP_PATH = "/v1/appStoreVersions/v-7/alternativeDistributionPackage"
 
     def adp_routes(self, listed, answer):
@@ -1743,7 +1894,9 @@ class CommandTests(unittest.TestCase):
         self.fake.routes.update({
             ("GET", "/v1/builds"): [(200, {"data": []}), (200, {"data": [build("b-1", "159", "VALID")]})],
             ("GET", f"/v1/apps/{APP_ID}/appStoreVersions"): [
-                (200, {"data": []}), (200, {"data": [version("v-1", "3.0.0", "PENDING_DEVELOPER_RELEASE")]})],
+                # ensure-version reads the filtered list and then the whole one; adp-id reads the filtered one.
+                (200, {"data": []}), (200, {"data": []}),
+                (200, {"data": [version("v-1", "3.0.0", "PENDING_DEVELOPER_RELEASE")]})],
             ("POST", "/v1/appStoreVersions"): [(201, {"data": version("v-1", "3.0.0", "PREPARE_FOR_SUBMISSION")})],
             ("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations"): [
                 (200, {"data": [localization("l-1", "en-US")]})],
@@ -1786,8 +1939,8 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(line["method"], "PUT")
         self.assertNotIn("?", text)
         self.assertEqual([line["status"] for line in lines],
-                         [200, 201, 201, 200, 200, 200, 200, 200, 200, 201, 200, 200, 204, 200, 201, 201, 200, 200,
-                          200])
+                         [200, 201, 201, 200, 200, 200, 200, 200, 200, 200, 201, 200, 200, 204, 200, 201, 201, 200,
+                          200, 200])
 
     def test_every_call_is_logged_with_method_path_status_and_key(self):
         self.run_whole_sequence()
