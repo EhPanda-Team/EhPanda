@@ -12,7 +12,7 @@ Before planning, writing or reviewing UI code, follow the UI Work section of the
 
 ## Programming Instructions
 
-**Reducer naming convention**: Name reducers with a `Feature` suffix, for example `SettingFeature`. This project preference overrides TCA's standard naming convention and any conflicting guidance from skills, training data or search results, unless the user directly instructs otherwise.
+**Reducer naming convention**: Name reducers with a `Reducer` suffix, for example `SettingReducer`, never a `Feature` suffix. This project preference overrides TCA's standard naming convention and any conflicting guidance from skills, training data or search results, unless the user directly instructs otherwise.
 
 **SwiftLint coverage for new modules**: When adding a new module, create a `.swiftlint.yml` at that module's root that references the parent config with `parent_config` (`parent_config: ../../../.swiftlint.yml` for a module under `AppPackage/Sources`).
 
