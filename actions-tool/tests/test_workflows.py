@@ -17,9 +17,14 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "actions-tool"))
+
+import release_notes  # noqa: E402
+
 WORKFLOWS = ROOT / ".github" / "workflows"
 RUBY = shutil.which("ruby")
 
@@ -267,8 +272,66 @@ class DeployWorkflowTests(unittest.TestCase):
         self.assertEqual(step["env"]["RELEASE_URL"], "${{ needs.Deploy.outputs.release_url }}")
         self.assertEqual(self.release["outputs"]["release_url"], "${{ steps.release.outputs.url }}")
         run = code(step["run"])
-        self.assertIn('telegram "$RELEASE_NOTES_PATH" "$RELEASE_URL"', run)
+        self.assertIn('telegram "$language" "$RELEASE_NOTES_PATH" "$RELEASE_URL"', run)
+        self.assertNotIn('telegram "$RELEASE_NOTES_PATH"', run)
         self.assertIn('discord "$RELEASE_NOTES_PATH" "$RELEASE_URL"', run)
+
+    def telegram_loop(self):
+        run = code(step_named(self.announce, "Post release notes")["run"])
+        match = re.search(r"^for language in (.*); do\n(.*?)^done$", run, re.M | re.S)
+        self.assertIsNotNone(match, "the Telegram posts are one loop over the languages")
+        return match
+
+    def test_telegram_gets_two_posts_traditional_chinese_first_then_english(self):
+        match = self.telegram_loop()
+        self.assertEqual(match.group(1).split(), ["zh-Hant", "en"])
+        body = match.group(2)
+        self.assertEqual(body.count("api.telegram.org"), 1)
+        self.assertEqual(body.count("--fail-with-body"), 1)
+        self.assertIn('--data-urlencode "text@$telegram_text"', body)
+        # Each post has its own file, so the second does not overwrite what the first sent.
+        self.assertIn('telegram_text="$BUILDS_PATH/telegram-$language.txt"', body)
+        # The step stops on the first failure, and Discord follows both Telegram posts.
+        run = step_named(self.announce, "Post release notes")["run"]
+        self.assertIn("set -euo pipefail", run)
+        self.assertLess(run.index("api.telegram.org"), run.index("\ndone\n"))
+        self.assertLess(run.index("\ndone\n"), run.index("discord_url"))
+        self.assertNotIn("English, then 繁體中文", run)
+
+    def test_a_failed_first_telegram_post_stops_before_the_second(self):
+        # The loop as the step runs it, with a curl that records each post's text and fails on one chosen post.
+        match = self.telegram_loop()
+        fixture = pathlib.Path(__file__).parent / "fixtures" / "release-notes" / "9.9.9.md"
+        tool = pathlib.Path(__file__).resolve().parents[1] / "release_notes.py"
+        url = "https://example.com/releases/9.9.9"
+        notes = release_notes.parse(fixture.read_text(encoding="utf-8"))
+        # (the post that fails, 0 for none; the languages posted; whether the step succeeds)
+        for failing, posted, succeeds in [(0, ["zh-Hant", "en"], True), (1, ["zh-Hant"], False),
+                                          (2, ["zh-Hant", "en"], False)]:
+            with self.subTest(failing_post=failing), tempfile.TemporaryDirectory() as directory:
+                directory = pathlib.Path(directory)
+                bin_dir = directory / "bin"
+                bin_dir.mkdir()
+                curl = bin_dir / "curl"
+                curl.write_text(
+                    '#!/bin/sh\n'
+                    'n=$(($(cat "$STUB_DIR/count" 2>/dev/null || echo 0) + 1))\n'
+                    'echo "$n" > "$STUB_DIR/count"\n'
+                    'for argument in "$@"; do\n'
+                    '  case "$argument" in text@*) cat "${argument#text@}" > "$STUB_DIR/post-$n.txt";; esac\n'
+                    'done\n'
+                    '[ "$n" != "$FAIL_POST" ]\n', encoding="utf-8")
+                curl.chmod(0o755)
+                script = directory / "step.sh"
+                script.write_text("set -euo pipefail\n" + match.group(0) + "\n", encoding="utf-8")
+                env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", STUB_DIR=str(directory),
+                           FAIL_POST=str(failing), BUILDS_PATH=str(directory), RELEASE_NOTES_TOOL_PATH=str(tool),
+                           RELEASE_NOTES_PATH=str(fixture), RELEASE_URL=url, TELEGRAM_BOT_TOKEN="token",
+                           TELEGRAM_CHANNEL_ID="channel")
+                result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(result.returncode == 0, succeeds, result.stderr)
+                sent = [path.read_text(encoding="utf-8") for path in sorted(directory.glob("post-*.txt"))]
+                self.assertEqual(sent, [release_notes.telegram(notes, language, url) for language in posted])
 
     def test_a_failed_post_cannot_stop_the_pal_upload(self):
         # The posts are the last thing a release does and nothing depends on them. In the release job a failed post
@@ -295,7 +358,7 @@ class DeployWorkflowTests(unittest.TestCase):
         # The secrets of the posts reach no other job.
         self.assertEqual(set(re.findall(r"secrets\.(\w+)", json.dumps(self.announce))),
                          {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHANNEL_ID", "DISCORD_WEBHOOK"})
-        # The order of the posts is unchanged: Telegram first, then Discord.
+        # Telegram first, then Discord.
         run = step["run"]
         self.assertLess(run.index("api.telegram.org"), run.index("discord_url"))
 

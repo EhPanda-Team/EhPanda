@@ -121,8 +121,30 @@ class ParseTests(unittest.TestCase):
             release_notes.parse(TEXT.replace("Fixed reading page gestures not responding when scale is greater than 1.",
                                              long_line))
         long_line = "修" * 3900
-        with self.assertRaisesRegex(release_notes.NotesError, "too long for Telegram"):
+        with self.assertRaisesRegex(release_notes.NotesError, "繁體中文 is too long for a Telegram post"):
             release_notes.parse(TEXT.replace("修正了閱讀頁面中縮放比例大於 1 時出現的手勢失效問題。", long_line))
+        # English is also held to Discord's limit, which is checked after Telegram's: a post too long for Telegram is
+        # reported as that.
+        long_line = "x" * 3900
+        with self.assertRaisesRegex(release_notes.NotesError, "English is too long for a Telegram post"):
+            release_notes.parse(TEXT.replace("Improved the search page. (credit @someone)", long_line))
+
+    def test_the_telegram_limit_is_checked_for_each_post_not_for_both_together(self):
+        # Each post fits on its own, though together they would not fit in one message.
+        english_old = "Improved the search page. (credit @someone)"
+        chinese_old = "改善了搜尋頁面。 (credit @someone)"
+        english = "\n".join(["y" * 17] * 80)
+        chinese = "\n".join(["修" * 18] * 150)
+        notes = release_notes.parse(TEXT.replace(english_old, english).replace(chinese_old, chinese))
+        posts = [release_notes.telegram(notes, code, URL) for code in release_notes.TELEGRAM_LANGUAGES]
+        for post in posts:
+            self.assertLessEqual(release_notes.length(post), release_notes.TELEGRAM_LIMIT)
+        self.assertGreater(sum(release_notes.length(post) for post in posts), release_notes.TELEGRAM_LIMIT)
+
+
+def telegram_posts(notes, url):
+    """Both Telegram posts, in the order they are sent."""
+    return "\n\n".join(release_notes.telegram(notes, code, url) for code in release_notes.TELEGRAM_LANGUAGES)
 
 
 def listed(notes, code, marker):
@@ -157,11 +179,25 @@ class DestinationTests(unittest.TestCase):
             expected.append(f"<details>\n<summary>{name}</summary>\n\n{listed(self.notes, code, '-')}\n\n</details>")
         self.assertEqual(release_notes.github(self.notes), "\n\n".join(expected) + "\n")
 
-    def test_telegram_is_english_then_traditional_chinese_then_the_link_with_no_language_named(self):
-        message = release_notes.telegram(self.notes, URL)
-        self.assertEqual(message, f"{listed(self.notes, 'en', '•')}\n\n{listed(self.notes, 'zh-Hant', '•')}\n\n{URL}\n")
-        for heading in HEADINGS:
-            self.assertNotIn(heading, message)
+    def test_telegram_has_two_posts_traditional_chinese_first_then_english(self):
+        self.assertEqual(release_notes.TELEGRAM_LANGUAGES, ("zh-Hant", "en"))
+
+    def test_each_telegram_post_is_one_language_then_the_link_with_no_language_named(self):
+        for code in ["zh-Hant", "en"]:
+            with self.subTest(code=code):
+                post = release_notes.telegram(self.notes, code, URL)
+                self.assertEqual(post, f"{listed(self.notes, code, '•')}\n\n{URL}\n")
+                for heading in HEADINGS:
+                    self.assertNotIn(heading, post)
+        # Each post stands on its own: the other language's text is not in it.
+        self.assertNotIn(self.notes["en"].split("\n")[0], release_notes.telegram(self.notes, "zh-Hant", URL))
+        self.assertNotIn(self.notes["zh-Hant"].split("\n")[0], release_notes.telegram(self.notes, "en", URL))
+
+    def test_telegram_has_no_post_in_another_language(self):
+        for code in ["de", "ja", "ko", "zh-Hans", "fr", ""]:
+            with self.subTest(code=code):
+                with self.assertRaisesRegex(release_notes.NotesError, "no post in"):
+                    release_notes.telegram(self.notes, code, URL)
 
     def test_the_destinations_bullet_the_items_and_the_raw_notes_stay_plain(self):
         # Owner decision: AltStore and SideStore show the lines as written, so the parsed notes carry no
@@ -169,7 +205,7 @@ class DestinationTests(unittest.TestCase):
         for text in self.notes.values():
             for line in text.split("\n"):
                 self.assertIsNone(release_notes.LIST_MARKER.match(line), line)
-        for marker, output in [("-", release_notes.github(self.notes)), ("•", release_notes.telegram(self.notes, URL)),
+        for marker, output in [("-", release_notes.github(self.notes)), ("•", telegram_posts(self.notes, URL)),
                                ("-", release_notes.discord(self.notes, URL))]:
             with self.subTest(marker=marker):
                 bulleted = [line for line in output.split("\n") if release_notes.LIST_MARKER.match(line)]
@@ -177,7 +213,7 @@ class DestinationTests(unittest.TestCase):
                 self.assertTrue(all(line.startswith(f"{marker} ") for line in bulleted), bulleted)
         self.assertNotIn("•", release_notes.github(self.notes))
         self.assertNotIn("•", release_notes.discord(self.notes, URL))
-        self.assertNotIn("\n- ", release_notes.telegram(self.notes, URL))
+        self.assertNotIn("\n- ", telegram_posts(self.notes, URL))
 
     def test_discord_is_english_then_the_link(self):
         self.assertEqual(release_notes.discord(self.notes, URL), f"{listed(self.notes, 'en', '-')}\n\n{URL}\n")
@@ -186,8 +222,8 @@ class DestinationTests(unittest.TestCase):
         notes = {code: "Lead.\nOne.\nTwo.\nThree." for code in self.notes}
         expected = "Lead.\n\n{m} One.\n{m} Two.\n{m} Three."
         self.assertEqual(release_notes.discord(notes, URL), expected.format(m="-") + f"\n\n{URL}\n")
-        self.assertEqual(release_notes.telegram(notes, URL),
-                         expected.format(m="•") + "\n\n" + expected.format(m="•") + f"\n\n{URL}\n")
+        for code in ["zh-Hant", "en"]:
+            self.assertEqual(release_notes.telegram(notes, code, URL), expected.format(m="•") + f"\n\n{URL}\n")
         self.assertTrue(release_notes.github(notes).startswith(expected.format(m="-") + "\n\n<details>"))
 
     def test_items_separated_by_blank_lines_are_the_same_list(self):
@@ -195,14 +231,16 @@ class DestinationTests(unittest.TestCase):
         spaced = {code: "Lead.\n\nOne.\n\nTwo.\n\nThree." for code in self.notes}
         packed = {code: "Lead.\nOne.\nTwo.\nThree." for code in self.notes}
         self.assertEqual(release_notes.github(spaced), release_notes.github(packed))
-        self.assertEqual(release_notes.telegram(spaced, URL), release_notes.telegram(packed, URL))
+        for code in ["zh-Hant", "en"]:
+            self.assertEqual(release_notes.telegram(spaced, code, URL), release_notes.telegram(packed, code, URL))
         self.assertEqual(release_notes.discord(spaced, URL), release_notes.discord(packed, URL))
         self.assertEqual(release_notes.discord(spaced, URL), f"Lead.\n\n- One.\n- Two.\n- Three.\n\n{URL}\n")
 
     def test_a_section_with_only_a_lead_is_just_the_lead(self):
         notes = {code: "Only the lead." for code in self.notes}
         self.assertEqual(release_notes.discord(notes, URL), f"Only the lead.\n\n{URL}\n")
-        self.assertEqual(release_notes.telegram(notes, URL), f"Only the lead.\n\nOnly the lead.\n\n{URL}\n")
+        for code in ["zh-Hant", "en"]:
+            self.assertEqual(release_notes.telegram(notes, code, URL), f"Only the lead.\n\n{URL}\n")
         self.assertIn("<summary>Deutsch</summary>\n\nOnly the lead.\n\n</details>", release_notes.github(notes))
         self.assertTrue(release_notes.github(notes).startswith("Only the lead.\n\n<details>"))
 
@@ -223,12 +261,13 @@ class DestinationTests(unittest.TestCase):
         self.assertEqual(body.count(self.SITE), 1)
         self.assertTrue(body.startswith(f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n<details>"))
 
-    def test_a_link_only_in_english_is_posted_once_at_the_end_of_the_english_block(self):
+    def test_a_link_only_in_english_is_in_the_english_post_before_the_release_url(self):
         # 3.0.0.md as it will be: https://ehpanda.app ends the English section only.
         notes = dict(self.notes, en=f"{self.notes['en']}\n\n{self.SITE}")
-        self.assertEqual(release_notes.telegram(notes, URL),
-                         f"{listed(self.notes, 'en', '•')}\n\n{self.SITE}\n\n{listed(self.notes, 'zh-Hant', '•')}\n\n{URL}\n")
-        self.assertEqual(release_notes.telegram(notes, URL).count(self.SITE), 1)
+        english = release_notes.telegram(notes, "en", URL)
+        self.assertEqual(english, f"{listed(self.notes, 'en', '•')}\n\n{self.SITE}\n\n{URL}\n")
+        self.assertEqual(english.count(self.SITE), 1)
+        self.assertEqual(release_notes.telegram(notes, "zh-Hant", URL), f"{listed(self.notes, 'zh-Hant', '•')}\n\n{URL}\n")
         self.assertEqual(release_notes.discord(notes, URL), f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n{URL}\n")
 
     def test_the_committed_3_0_0_notes_end_only_english_with_the_link(self):
@@ -237,7 +276,12 @@ class DestinationTests(unittest.TestCase):
         self.assertTrue(notes["en"].endswith(f"\n\n{self.SITE}"))
         for code in ["de", "ja", "ko", "zh-Hans", "zh-Hant"]:
             self.assertNotIn(self.SITE, notes[code])
-        self.assertEqual(release_notes.read(path, lambda text: release_notes.telegram(release_notes.parse(text), URL)).count(self.SITE), 1)
+        posts = {code: release_notes.read(path, lambda text: release_notes.telegram(release_notes.parse(text), code, URL))
+                 for code in release_notes.TELEGRAM_LANGUAGES}
+        self.assertEqual(posts["en"].count(self.SITE), 1)
+        self.assertEqual(posts["zh-Hant"].count(self.SITE), 0)
+        for post in posts.values():
+            self.assertTrue(post.endswith(f"\n\n{URL}\n"))
 
     def test_a_lead_with_only_a_link_after_it_has_no_list(self):
         notes = {code: f"Lead.\n\n{self.SITE}" for code in self.notes}
@@ -246,15 +290,16 @@ class DestinationTests(unittest.TestCase):
     def test_a_link_the_notes_already_end_with_is_posted_once(self):
         # Owner decision: the 3.0.0 notes themselves end with the website link, which the posts also end with.
         notes = {code: f"{text}\n\n{self.SITE}" for code, text in self.notes.items()}
-        self.assertEqual(release_notes.telegram(notes, self.SITE),
-                         f"{listed(self.notes, 'en', '•')}\n\n{listed(self.notes, 'zh-Hant', '•')}\n\n{self.SITE}\n")
+        for code in ["zh-Hant", "en"]:
+            self.assertEqual(release_notes.telegram(notes, code, self.SITE), f"{listed(self.notes, code, '•')}\n\n{self.SITE}\n")
         self.assertEqual(release_notes.discord(notes, self.SITE), f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n")
 
-    def test_a_link_both_telegram_languages_end_with_is_posted_once_before_the_release_url(self):
-        # Owner decision: the 3.0.0 notes end with https://ehpanda.app; the post ends with the release URL.
+    def test_a_link_both_telegram_languages_end_with_stays_in_each_post_before_the_release_url(self):
+        # Each post stands on its own, so each keeps the link its section ends with; the post ends with the release URL.
         notes = {code: f"{text}\n\n{self.SITE}" for code, text in self.notes.items()}
-        self.assertEqual(release_notes.telegram(notes, URL),
-                         f"{listed(self.notes, 'en', '•')}\n\n{listed(self.notes, 'zh-Hant', '•')}\n\n{self.SITE}\n\n{URL}\n")
+        for code in ["zh-Hant", "en"]:
+            self.assertEqual(release_notes.telegram(notes, code, URL),
+                             f"{listed(self.notes, code, '•')}\n\n{self.SITE}\n\n{URL}\n")
         self.assertEqual(release_notes.discord(notes, URL),
                          f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n{URL}\n")
 
@@ -270,11 +315,15 @@ class DestinationTests(unittest.TestCase):
         with self.assertRaisesRegex(release_notes.NotesError, "too long for Discord"):
             release_notes.parse(TEXT.replace(english_old, english))
 
-        english = "\n".join(["y" * 18] * 100)  # 1,899 as written
-        chinese = "\n".join(["修" * 18] * 100)
-        self.assertLessEqual(len(english) + len(chinese) + 2 + release_notes.LINK_ALLOWANCE, release_notes.TELEGRAM_LIMIT)
-        with self.assertRaisesRegex(release_notes.NotesError, "too long for Telegram"):
-            release_notes.parse(TEXT.replace(english_old, english).replace(chinese_old, chinese))
+        # Each Telegram post is measured alone: 360 lines of 8 characters are 3,239 as written, 3,958 rendered.
+        english = "\n".join(["y" * 8] * 360)
+        chinese = "\n".join(["修" * 8] * 360)
+        for text in [chinese, english]:
+            self.assertLessEqual(len(text) + release_notes.LINK_ALLOWANCE, release_notes.TELEGRAM_LIMIT)
+        with self.assertRaisesRegex(release_notes.NotesError, "繁體中文 is too long for a Telegram post"):
+            release_notes.parse(TEXT.replace(chinese_old, chinese))
+        with self.assertRaisesRegex(release_notes.NotesError, "English is too long for a Telegram post"):
+            release_notes.parse(TEXT.replace(english_old, english))
 
 
 class VersionTests(unittest.TestCase):
@@ -335,6 +384,17 @@ class CommandLineTests(unittest.TestCase):
 
     def test_a_wrong_command_fails(self):
         self.assertEqual(self.run_tool("telegram", str(FIXTURE)).returncode, 2)
+        # Telegram's posts take the language first; the old order, with no language, is refused.
+        self.assertEqual(self.run_tool("telegram", str(FIXTURE), URL).returncode, 2)
+        self.assertEqual(self.run_tool("telegram", "de", str(FIXTURE), URL).returncode, 2)
+
+    def test_telegram_prints_one_post_per_language(self):
+        notes = release_notes.parse(TEXT)
+        for code in ["zh-Hant", "en"]:
+            with self.subTest(code=code):
+                result = self.run_tool("telegram", code, str(FIXTURE), URL)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, release_notes.telegram(notes, code, URL))
 
 
 class BetaDescriptionTests(unittest.TestCase):
