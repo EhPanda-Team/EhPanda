@@ -6,7 +6,6 @@ YAML is read through Ruby's standard library (`ruby -ryaml -rjson`), because PyY
 machines that run these tests. YAML 1.1 reads the `on:` key as `true`; only the PAL tests read triggers.
 """
 
-import ast
 import json
 import os
 import pathlib
@@ -32,6 +31,21 @@ FORBIDDEN = [
     r"\bgh\s+release\s+(delete|create|edit)\b",
     r"\bgh\s+api\b[^\n]*git/refs/tags",
 ]
+
+
+# The measuring mode of the screenshot runner adjusts the committed heights, so only a local run may select it: the
+# words "measure" and "measurement" stay in comments and workflow names, and never set the mode or pass the flag.
+MEASURING_MODE = re.compile(r'MODE="?measure|mode=measure|measure-heights')
+
+# The third-party actions the workflows use, each at the major it is pinned to. A new action, or a version bump that
+# misses this list, fails here, so a change is a decision and never a side effect.
+ALLOWED_ACTIONS = ("actions/checkout@v7", "actions/download-artifact@v8", "actions/upload-artifact@v7",
+                   "nick-fields/retry@v4", "peter-evans/create-pull-request@v8", "softprops/action-gh-release@v3")
+
+
+def selects_the_measuring_mode(text):
+    """The non-comment lines of `text` that set the snapshot mode to the measuring mode or pass the runner's flag."""
+    return [line for line in text.splitlines() if not line.lstrip().startswith("#") and MEASURING_MODE.search(line)]
 
 
 # Phase 19's screenshot check is OFF in the release workflows for 3.0 (owner decision): neither deploy.yml (its
@@ -880,30 +894,46 @@ class ActionPinTests(unittest.TestCase):
                 with self.subTest(workflow=path.name, uses=ref):
                     self.assertRegex(ref, r"^[\w.-]+/[\w./-]+@v\d+$")
 
-    def test_the_snapshot_gate_allows_the_versions_the_workflows_use(self):
-        """A version bump that misses the snapshot gate's own allow-list stops the gate before it records anything
-        (run 43284991580: download-artifact went to v8 in the workflows while the list still named v7)."""
-        gate_tests = ROOT / "Scripts/visual/test_snapshot_gate.py"
-        allowed = next(
-            ast.literal_eval(node.value)
-            for node in ast.parse(gate_tests.read_text(encoding="utf-8")).body
-            if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ALLOWED_ACTIONS" for t in node.targets)
-        )
+    def test_only_the_actions_already_in_use(self):
+        """Every action a workflow uses is on the list, and every entry of the list is used at that major."""
         used = set()
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             used.update(
                 ref for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", path.read_text(encoding="utf-8"))
                 if not ref.startswith("./")
             )
+        self.assertTrue(used)
+        for ref in sorted(used):
+            with self.subTest(used=ref):
+                self.assertIn(ref, ALLOWED_ACTIONS)
         used_majors = {}
         for ref in used:
             name, _, major = ref.partition("@")
             used_majors.setdefault(name, set()).add(major)
-        for entry in allowed:
+        for entry in ALLOWED_ACTIONS:
             name, _, major = entry.partition("@")
             with self.subTest(allowed=entry):
                 self.assertIn(name, used_majors, "allowed but used by no workflow")
                 self.assertEqual(used_majors[name], {major}, "the workflows use another version")
+
+
+class MeasuringModeTests(unittest.TestCase):
+    """No workflow runs the screenshot runner's measuring mode (19-20, T-19-47)."""
+
+    def test_no_workflow_selects_the_measuring_mode(self):
+        paths = sorted(WORKFLOWS.glob("*.y*ml"))
+        self.assertGreater(len(paths), 5)
+        for path in paths:
+            with self.subTest(workflow=path.name):
+                self.assertEqual(selects_the_measuring_mode(path.read_text(encoding="utf-8")), [])
+
+    def test_the_measuring_mode_check_sees_a_workflow_that_selects_it(self):
+        # Mutation guard: the check above must fail for each way a workflow could select the mode.
+        for line in ("TEST_RUNNER_EHPANDA_SNAPSHOT_MODE=measure", 'MODE="measure"', "  mode=measure",
+                     "Scripts/visual/run-snapshot-local.sh --measure-heights --out x",
+                     "env EHPANDA_SNAPSHOT_MODE=measure xcodebuild test"):
+            self.assertEqual(selects_the_measuring_mode(f"# comment\n{line}\n"), [line], line)
+        self.assertEqual(selects_the_measuring_mode("  # MODE=measure --measure-heights\nMODE=candidate\n"), [])
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -978,6 +1008,20 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertIn('-name "${SCHEME_NAME}_${PLAN}_*.xctestrun"', create)
         # `find` succeeds when it finds nothing, so the step says that the plan's file is missing.
         self.assertIn('[ -n "$xctestrun" ] || {', create)
+
+    def test_every_macos_job_selects_the_pinned_xcode(self):
+        # The image's default Xcode moved to 27.1 and every shard of one hosted run recorded drift; the image still
+        # carries the pinned Xcode, under /Applications/Xcode_<version>.app.
+        toolchain = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["toolchain"]
+        version = re.fullmatch(r"Xcode (\S+)\nBuild version \S+", toolchain["xcode"].strip()).group(1)
+        self.assertEqual(toolchain["sdkVersion"], version)
+        expected = f"/Applications/Xcode_{version}.app/Contents/Developer"
+        macos = {name: job for name, job in self.document["jobs"].items() if job["runs-on"] != "ubuntu-latest"}
+        self.assertEqual(sorted(macos), ["build", "run"])
+        for name, job in macos.items():
+            with self.subTest(job=name):
+                selected = job.get("env", {}).get("DEVELOPER_DIR", self.document.get("env", {}).get("DEVELOPER_DIR"))
+                self.assertEqual(selected, expected)
 
     def test_nothing_caps_parallel_testing(self):
         # Tests run in parallel unless the owner approved a serial run for the invocation concerned (AGENTS.md).
