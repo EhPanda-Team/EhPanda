@@ -62,7 +62,9 @@ The submit PATCH is not sent blindly again either: after a lost connection `subm
 submitted one as done, and sends the call once more only if the submission is still open.
 A certificate that does not verify (a bad chain, a TLS-intercepting proxy) is never sent again: it fails at once.
 
-A list that goes on (`links.next`) is read to its end, and only at the API's own host.
+A list that goes on (`links.next`) is read to its end, and only at the API's own host. An error answer is shown with
+Apple's code, title and detail and, when it has them, the errors associated with other resources
+(`meta.associatedErrors`) that say why it was refused.
 
 The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular it
 can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the collaborator
@@ -426,9 +428,35 @@ def describe_errors(payload):
     errors = payload.get("errors") if isinstance(payload, dict) else None
     if not isinstance(errors, list):
         return "no details"
-    parts = [" ".join(str(error.get(key)) for key in ("code", "title", "detail") if error.get(key))
-             for error in errors if isinstance(error, dict)]
+    parts = [describe_error(error) for error in errors if isinstance(error, dict)]
     return "; ".join(part for part in parts if part) or "no details"
+
+
+def error_text(error):
+    return " ".join(str(error.get(key)) for key in ("code", "title", "detail") if error.get(key))
+
+
+def describe_error(error):
+    """One error of an answer: its code, title and detail, then, when Apple gives them, the errors it associates with
+    other resources (`meta.associatedErrors`: a resource path mapped to a list of errors), which hold the reason a call
+    such as adding a version to a review submission was refused. Only what Apple's answer holds is shown."""
+    text = error_text(error)
+    meta = error.get("meta")
+    associated = meta.get("associatedErrors") if isinstance(meta, dict) else None
+    if not isinstance(associated, dict):
+        return text
+    entries = []
+    for resource, listed in associated.items():
+        if isinstance(listed, dict):
+            listed = [listed]
+        reasons = [error_text(entry) for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else []
+        reasons = [reason for reason in reasons if reason]
+        if reasons:
+            entries.append(f"{resource}: {' | '.join(reasons)}")
+    if not entries:
+        return text
+    detail = "associated errors: " + "; ".join(entries)
+    return f"{text} ({detail})" if text else detail
 
 
 class Tolerance:

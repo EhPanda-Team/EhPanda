@@ -999,6 +999,32 @@ class TransportTests(unittest.TestCase):
                 self.assertEqual(asc.describe_errors(payload), "no details")
         self.assertEqual(asc.describe_errors({"errors": ["boom", {"code": "A", "title": "T"}]}), "A T")
 
+    def test_associated_errors_are_rendered_with_their_resource(self):
+        payload = {"errors": [{
+            "status": "409", "code": "STATE_ERROR.ENTITY_STATE_INVALID", "title": "The request cannot be fulfilled",
+            "detail": "appStoreVersions with id 'v-1' is not in valid state.",
+            "meta": {"associatedErrors": {
+                "/v1/appStoreVersions/v-1": [
+                    {"code": "ENTITY_ERROR.ATTRIBUTE.REQUIRED", "title": "Missing", "detail": "No contact phone."},
+                    {"code": "ENTITY_ERROR.RELATIONSHIP.REQUIRED", "title": "Needed", "detail": "No build."}],
+                "/v1/apps/1/appInfos": [{"code": "ENTITY_ERROR", "detail": "Age rating missing."}]}}}]}
+        text = asc.describe_errors(payload)
+        self.assertEqual(text, (
+            "STATE_ERROR.ENTITY_STATE_INVALID The request cannot be fulfilled appStoreVersions with id 'v-1' is not "
+            "in valid state. (associated errors: /v1/appStoreVersions/v-1: ENTITY_ERROR.ATTRIBUTE.REQUIRED Missing "
+            "No contact phone. | ENTITY_ERROR.RELATIONSHIP.REQUIRED Needed No build.; /v1/apps/1/appInfos: "
+            "ENTITY_ERROR Age rating missing.)"))
+
+    def test_associated_errors_of_an_unexpected_shape_are_ignored_not_fatal(self):
+        base = {"code": "A", "title": "T"}
+        for meta in ({"associatedErrors": None}, {"associatedErrors": []}, {"associatedErrors": "x"},
+                     {"associatedErrors": {"/p": "x"}}, {"associatedErrors": {"/p": [None, 3, {}]}},
+                     {"associatedErrors": {}}, {"other": 1}, "meta", None):
+            with self.subTest(meta=meta):
+                self.assertEqual(asc.describe_errors({"errors": [{**base, "meta": meta}]}), "A T")
+        self.assertEqual(asc.describe_errors({"errors": [{"meta": {"associatedErrors": {
+            "/p": {"code": "C", "detail": "D"}}}}]}), "associated errors: /p: C D")
+
     def test_main_reports_a_lost_connection_as_an_error_annotation_not_a_traceback(self):
         server = self.served("drop")
         with tempfile.TemporaryDirectory() as directory:
@@ -1714,6 +1740,25 @@ class CommandTests(unittest.TestCase):
         result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([r["path"] for r in self.calls("POST")], ["/v1/reviewSubmissionItems"])
+
+    def test_a_refused_item_lists_the_errors_apple_associates_with_it(self):
+        self.fake.routes[("GET", "/v1/reviewSubmissions")] = [(200, {"data": []})]
+        self.fake.routes[("POST", "/v1/reviewSubmissions")] = [
+            (201, {"data": self.submission("s-1", "READY_FOR_REVIEW")})]
+        self.fake.routes[("POST", "/v1/reviewSubmissionItems")] = [
+            (409, {"errors": [{
+                "status": "409", "code": "STATE_ERROR.ENTITY_STATE_INVALID", "title": "The request cannot be "
+                "fulfilled because of the state of another resource.",
+                "detail": "appStoreVersions with id 'v-1' is not in valid state. This resource cannot be reviewed.",
+                "meta": {"associatedErrors": {"/v1/appStoreVersions/v-1": [
+                    {"code": "ENTITY_ERROR.ATTRIBUTE.REQUIRED", "title": "Missing attribute",
+                     "detail": "You must provide a value for the attribute 'contactPhone'."}]}}}]})]
+        result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("409", result.stderr)
+        self.assertIn("is not in valid state", result.stderr)
+        self.assertIn("associated errors: /v1/appStoreVersions/v-1: ENTITY_ERROR.ATTRIBUTE.REQUIRED", result.stderr)
+        self.assertIn("contactPhone", result.stderr)
 
     def open_submission_with(self, items, **extra):
         self.fake.routes[("GET", "/v1/reviewSubmissions")] = [
