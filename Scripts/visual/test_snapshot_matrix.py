@@ -1,4 +1,6 @@
 """The Phase 19 coordinate space, its not-applicable rules and its totals (19-02)."""
+from pathlib import Path
+import tempfile
 import unittest
 
 import snapshot_matrix
@@ -13,6 +15,29 @@ SWIFT_SAMPLES = [
     (('agewall-unticked', 'de', 'xSmall', 'portrait', 'ipad', 'light'),
      'agewall-unticked__de__xSmall__portrait__ipad__light', 'ipad/de/xSmall/agewall-unticked/portrait-light.png'),
 ]
+
+
+SOURCE = '''import XCTest
+
+final class HomeSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testPopulated() async throws { try await capture(scenario: "home-populated") }
+    @MainActor func testLoading() async throws {
+        try await capture(scenario: "home-loading")
+    }
+}
+
+final class ShellSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testSidebar() async throws { try await capture(scenario: "library-sidebar") }
+}
+
+final class TracerSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testTracer() async throws { try await capture(scenario: "home-populated") }
+}
+
+final class HostedWindowCaptureTests: XCTestCase {
+    func testWindow() {}
+}
+'''
 
 
 def scenario(identifier, rules=()):
@@ -51,6 +76,24 @@ class SnapshotMatrixTests(unittest.TestCase):
                      'a/iphone/en/large/home/portrait-light.png'):
             with self.subTest(path):
                 self.assertEqual(snapshot_matrix.path_key(path), path)
+
+    def test_classes_are_the_matrix_cases_without_the_tracers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'Matrix').mkdir()
+            (Path(directory) / 'Matrix/HomeSnapshotTests.swift').write_text(SOURCE)
+            found = snapshot_matrix.classes(sources=directory)
+        self.assertEqual(list(found), ['HomeSnapshotTests', 'ShellSnapshotTests'])
+        self.assertEqual(found['HomeSnapshotTests'], ['home-populated', 'home-loading'])
+        self.assertEqual(found['ShellSnapshotTests'], ['library-sidebar'])
+
+    def test_the_real_classes_cover_the_whole_inventory_once(self):
+        found = snapshot_matrix.classes()
+        covered = [name for scenarios in found.values() for name in scenarios]
+        inventory = {row['id'] for row in self.document['scenarios']}
+        # Every scenario once: a scenario without a method would leave its coordinates without results, and a
+        # class naming a scenario the inventory lacks would capture a coordinate nobody expects.
+        self.assertEqual(sorted(covered), sorted(inventory))
+        self.assertFalse([name for name in found if name.startswith('Tracer')])
 
     def test_each_scenario_has_144_unique_coordinates(self):
         rows = snapshot_matrix.coordinates(self.document, self.env)
