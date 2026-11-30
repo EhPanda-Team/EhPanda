@@ -18,7 +18,7 @@ The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source o
 | WR-02 | warning | fixed (b0986f131) | API key readable while `xcodebuild archive` runs dependency code |
 | WR-03 | warning | fixed (6a81374c2) | `asc.py` transient network errors and non-JSON bodies escape |
 | WR-04 | warning | fixed (725230a6f) | `submit` null relationship crash; submits other items in an open submission |
-| WR-05 | warning | fixed (c4bbd963e, da1b3d773) | `BlockedUsersReducer` (and `FirstLaunchReducer`, outside the list) break the `Feature` suffix rule |
+| WR-05 | warning | fixed (c4bbd963e, da1b3d773); superseded 2026-11-30 | `BlockedUsersReducer` (and `FirstLaunchReducer`, outside the list) break the `Feature` suffix rule. The owner reversed the rule on 2026-11-30: reducers take the `Reducer` suffix, and every `*Feature` reducer was renamed to `*Reducer` |
 | WR-06 | warning | fixed (978627d78) | impossible `workflow_dispatch` guard on `Deploy` (necessity) |
 | IN-01 | info | fixed (a9e2ed753) | stale workflow reference in `Config/Marketplace.xcconfig` |
 | IN-02 | info | fixed (3430dc03c) | README Analytics section omits Sentry crash reports |
