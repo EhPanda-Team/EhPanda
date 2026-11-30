@@ -779,6 +779,7 @@ class TransportTests(unittest.TestCase):
         with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscTransientError) as raised:
             self.client.request("GET", "/v1/builds")
         self.assertIn("GET /v1/builds failed", str(raised.exception))
+        self.assertIsNone(raised.exception.status)
         self.assertEqual(len(server.paths), 3)
         self.assertEqual(slept.call_args_list, [mock.call(5), mock.call(10)])
         self.assertEqual([line for line in self.lines if line.endswith("key=" + KEY_ID)],
@@ -982,11 +983,13 @@ class TransportTests(unittest.TestCase):
         self.assertIn("502", str(raised.exception))
         self.assertIn("no details", str(raised.exception))
         self.assertEqual(len(server.paths), 3)
+        self.assertEqual(raised.exception.status, 502)
         self.served((404, b"<html>nothing here</html>"))
         with self.assertRaises(asc.AscError) as raised:
             self.client.request("GET", "/v1/builds")
         self.assertNotIsInstance(raised.exception, asc.AscTransientError)
         self.assertIn("404", str(raised.exception))
+        self.assertEqual(raised.exception.status, 404)
 
     def test_an_errors_list_that_is_not_made_of_objects_is_still_described(self):
         for payload in ({"errors": ["boom"]}, {"errors": [None, 3]}, {"errors": "boom"}, {"errors": [{}]}, [], None):
@@ -1692,7 +1695,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)
 
     def test_adp_id_says_apple_has_not_accepted_a_version_without_an_adp(self):
-        cases = {"null": (200, {"data": None})}
+        cases = {"null": (200, {"data": None}),
+                 "404": (404, {"errors": [{"status": "404", "code": "NOT_FOUND", "title": "Not found"}]})}
         for name, answer in cases.items():
             with self.subTest(name=name):
                 self.reset_calls()
@@ -1703,6 +1707,17 @@ class CommandTests(unittest.TestCase):
                               "email.", result.stderr)
                 self.assertEqual(result.stdout, "")
                 self.assertEqual([r["path"] for r in self.calls()], [self.VERSIONS_PATH, self.ADP_PATH])
+
+    def test_adp_id_names_any_other_refusal_with_its_status(self):
+        self.adp_routes([version("v-7", "3.1.0", "PENDING_DEVELOPER_RELEASE")],
+                        (403, {"errors": [{"status": "403", "code": "FORBIDDEN_ERROR", "title": "Forbidden",
+                                           "detail": "The API key in use does not allow this request."}]}))
+        result = self.run_adp_id()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("returned 403", result.stderr)
+        self.assertIn("The API key in use does not allow this request.", result.stderr)
+        self.assertNotIn("has not accepted", result.stderr)
+        self.assertEqual(result.stdout, "")
 
     def test_adp_id_refuses_an_id_that_is_not_a_bare_uuid(self):
         answers = {"a URL": (200, {"data": package("https://api.altstore.io/adps/" + ADP_ID)}),
