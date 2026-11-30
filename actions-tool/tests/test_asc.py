@@ -1730,6 +1730,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.calls()[1]["query"]["include"], ["appStoreVersion"])
 
     def test_submit_adds_the_version_to_an_open_submission_without_it(self):
+        # 2026-11-29: the item POST was refused after the submission had been created, which left it open and empty.
+        # The next run puts the version into that submission; it does not create a second one.
         self.fake.routes[("GET", "/v1/reviewSubmissions")] = [
             (200, {"data": [self.submission("s-9", "READY_FOR_REVIEW")]})]
         self.fake.routes[("GET", "/v1/reviewSubmissions/s-9/items")] = [(200, {"data": []})]
@@ -1739,7 +1741,14 @@ class CommandTests(unittest.TestCase):
             (200, {"data": self.submission("s-9", "WAITING_FOR_REVIEW")})]
         result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual([r["path"] for r in self.calls("POST")], ["/v1/reviewSubmissionItems"])
+        self.assertEqual(result.stdout.strip(), "s-9")
+        self.assertEqual([(r["method"], r["path"]) for r in self.calls()], [
+            ("GET", "/v1/reviewSubmissions"), ("GET", "/v1/reviewSubmissions/s-9/items"),
+            ("POST", "/v1/reviewSubmissionItems"), ("PATCH", "/v1/reviewSubmissions/s-9")])
+        self.assertEqual(self.calls("POST")[0]["body"], {"data": {
+            "type": "reviewSubmissionItems",
+            "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": "s-9"}},
+                              "appStoreVersion": {"data": {"type": "appStoreVersions", "id": "v-1"}}}}})
 
     def test_a_refused_item_lists_the_errors_apple_associates_with_it(self):
         self.fake.routes[("GET", "/v1/reviewSubmissions")] = [(200, {"data": []})]
