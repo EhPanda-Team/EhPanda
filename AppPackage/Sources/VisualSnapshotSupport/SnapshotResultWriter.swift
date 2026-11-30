@@ -164,7 +164,8 @@ public struct SnapshotPicture: Sendable {
 /// their classes again, and the old runners woke and went on with the same classes. Both wrote each coordinate, the
 /// aggregate kept the first line and the disk kept the last picture, and 34 lines named pictures whose digest and
 /// size were not the ones on disk. A failed capture's line (`error`, `timeout`) is provisional: a later capture of
-/// the coordinate is written after it, and `Scripts/visual/snapshot_aggregate.py` takes the later line.
+/// the coordinate is written after it, and the readers in `Scripts/visual/snapshot_results.py` count a recorded line
+/// over a failed one.
 ///
 /// The pictures are written to a staging directory first, outside the lock; under the lock the writer only reads
 /// the lines, moves the staged pictures into place and appends the line, so a writer holds the lock briefly. A
@@ -203,8 +204,8 @@ public struct SnapshotResultWriter: Sendable {
     /// and the key has any line); returns whether it wrote them.
     ///
     /// The pictures go into place before the line: a process killed between the two leaves pictures without a
-    /// line, which a re-run replaces (`Scripts/visual/snapshot_shard.py` `prune`), never a line without its
-    /// pictures. A picture that cannot be staged leaves nothing behind.
+    /// line, which the coordinate's next capture replaces, never a line without its pictures. A picture that cannot
+    /// be staged leaves nothing behind.
     @discardableResult
     public func append(_ line: SnapshotResultLine, pictures: [SnapshotPicture] = []) throws -> Bool {
         let encoder = JSONEncoder()

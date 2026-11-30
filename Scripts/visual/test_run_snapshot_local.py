@@ -1,9 +1,10 @@
-"""The local snapshot runner's argument checks (19-02, 19-10), its simulator lookup (19-18) and its measuring mode
-(19-20)."""
+"""The local snapshot runner's argument checks (19-02, 19-10), its simulator lookup (19-18), its measuring mode
+(19-20), its slice options (19-42) and its capture setting (OQ-7, 19-42)."""
 import json
 import os
 from pathlib import Path
 import subprocess
+import re
 import tempfile
 import unittest
 
@@ -155,6 +156,144 @@ class SliceOptionTests(StubbedRunnerCase):
         flags = lambda text: [word for word in text.split() if word.startswith('-parallel-testing')]
         self.assertEqual(flags(plain), flags(sliced))
         self.assertTrue(flags(plain))
+
+
+class CaptureSettingTests(StubbedRunnerCase):
+    """`--root`, `--shift`, the per-test allowance and the owner's OQ-7 capture setting (19-42)."""
+
+    def prepare(self, name='EhPanda iPhone Air'):
+        # The stub records its working directory beside its arguments, one line per invocation.
+        self.stub('xcodebuild', f'echo "$PWD: $@" >>"{self.arguments}"\n'
+                  f'env | grep ^TEST_RUNNER_ >"{self.root / "environment"}"\n'
+                  'echo "Executed 5 tests"\necho "** TEST SUCCEEDED **"')
+        self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [
+            device(name, EXACT)]}}))
+
+    def run_capture(self, *extra, device_name='phone'):
+        name = 'EhPanda iPad Pro 11-inch (M5)' if device_name == 'pad' else 'EhPanda iPhone Air'
+        self.prepare(name)
+        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
+        return subprocess.run(
+            ['bash', str(SCRIPT), '--device', device_name, '--config', 'en-large', '--classes',
+             'SettingsSnapshotTests', '--mode', 'candidate', '--out', str(self.root / 'out'), *extra],
+            capture_output=True, text=True, timeout=60, env=environment)
+
+    def tree(self, name='tree', project=True, plan=True):
+        tree = self.root / name
+        if project:
+            (tree / 'EhPanda.xcodeproj').mkdir(parents=True)
+        if plan:
+            (tree / 'AppPackage' / 'Tests').mkdir(parents=True, exist_ok=True)
+            (tree / 'AppPackage' / 'Tests' / 'SnapshotMatrix.xctestplan').write_text('{}')
+        tree.mkdir(exist_ok=True)
+        return tree
+
+    def capture_lines(self):
+        return self.arguments.read_text().splitlines()
+
+    def test_root_runs_the_capture_from_that_tree(self):
+        tree = self.tree()
+        result = self.run_capture('--root', str(tree))
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        directory, _, _ = self.capture_lines()[-1].partition(': ')
+        self.assertEqual(Path(directory).resolve(), tree.resolve())
+
+    def test_without_root_the_capture_runs_from_the_scripts_own_checkout(self):
+        self.run_capture()
+        directory, _, _ = self.capture_lines()[-1].partition(': ')
+        self.assertEqual(Path(directory).resolve(), SCRIPT.parents[2].resolve())
+
+    def test_a_tree_without_the_project_or_the_test_plan_is_refused_before_anything_runs(self):
+        for name, kwargs in (('no-project', {'project': False}), ('no-plan', {'plan': False})):
+            with self.subTest(name=name):
+                result = self.run_capture('--root', str(self.tree(name, **kwargs)))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(self.arguments.exists())
+
+    def test_a_missing_tree_or_an_empty_root_is_refused(self):
+        for value in (str(self.root / 'absent'), ''):
+            with self.subTest(value=value):
+                result = self.run_capture('--root', value)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(self.arguments.exists())
+
+    def test_the_ipad_turn_stays_in_the_scripts_checkout_while_the_capture_uses_root(self):
+        tree = self.tree()
+        result = self.run_capture('--root', str(tree), device_name='pad')
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        turn, capture = self.capture_lines()
+        self.assertIn('VisualCaptureOrientationUITests', turn)
+        self.assertEqual(Path(turn.partition(': ')[0]).resolve(), SCRIPT.parents[2].resolve())
+        self.assertEqual(Path(capture.partition(': ')[0]).resolve(), tree.resolve())
+
+    def test_shift_becomes_the_shift_variable(self):
+        result = self.run_capture('--shift', 'settings-pages-about')
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertIn('TEST_RUNNER_EHPANDA_SNAPSHOT_SHIFT=settings-pages-about\n',
+                      (self.root / 'environment').read_text())
+
+    def test_without_shift_the_variable_is_not_set(self):
+        self.run_capture()
+        self.assertNotIn('EHPANDA_SNAPSHOT_SHIFT', (self.root / 'environment').read_text())
+
+    def test_an_empty_shift_is_refused_before_anything_runs(self):
+        result = self.run_capture('--shift', '')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.arguments.exists())
+
+    def test_the_options_never_change_the_mode_or_the_references(self):
+        tree = self.tree()
+        self.run_capture('--root', str(tree), '--scenarios', 'a', '--themes', 'dark', '--shift', 'a')
+        environment = (self.root / 'environment').read_text()
+        self.assertIn('TEST_RUNNER_EHPANDA_SNAPSHOT_MODE=candidate\n', environment)
+        self.assertNotIn('EHPANDA_SNAPSHOT_REFERENCES', environment)
+
+    def test_the_capture_carries_the_per_test_allowance(self):
+        self.run_capture()
+        arguments = self.capture_lines()[-1]
+        self.assertIn('-test-timeouts-enabled YES', arguments)
+        self.assertIn('-default-test-execution-time-allowance 300', arguments)
+        self.assertIn('-maximum-test-execution-time-allowance 600', arguments)
+
+    def test_the_capture_is_serial_by_default_and_parallel_with_workers(self):
+        # OQ-7, owner decision 2026-11-30: one simulator at a time unless --workers asks for clones.
+        self.run_capture()
+        self.assertIn('-parallel-testing-enabled NO', self.capture_lines()[-1])
+        self.assertNotIn('-parallel-testing-worker-count', self.capture_lines()[-1])
+        self.arguments.unlink()
+        self.run_capture('--workers', '2')
+        arguments = self.capture_lines()[-1]
+        self.assertIn('-parallel-testing-enabled YES -parallel-testing-worker-count 2', arguments)
+        self.assertNotIn('-parallel-testing-enabled NO', arguments)
+
+    def test_the_owners_approval_sits_directly_above_the_serial_default(self):
+        # AGENTS.md: the approval is written immediately above the exact line it covers, with its reason and scope.
+        lines = SCRIPT.read_text().splitlines()
+        index = lines.index('PARALLEL=(-parallel-testing-enabled NO)')
+        block = []
+        while lines[index - 1 - len(block)].startswith('#'):
+            block.insert(0, lines[index - 1 - len(block)])
+        text = ' '.join(line.lstrip('# ').strip() for line in block)
+        self.assertTrue(block, 'no comment directly above the serial default')
+        for part in ('2026-11-30', '"One at a time"', 'advisory and acceptance capture invocations only'):
+            self.assertIn(part, text)
+        self.assertRegex(text, r'owner')
+        self.assertRegex(text, r'--workers')
+
+    def test_serial_is_written_once_for_the_capture_and_once_for_the_ipad_turn(self):
+        self.assertEqual(len(re.findall(r'-parallel-testing-enabled NO', SCRIPT.read_text())), 2)
+
+    def test_the_gate_only_rerun_path_and_deleted_tools_are_gone_from_the_capture(self):
+        root = SCRIPT.parents[2]
+        files = [SCRIPT,
+                 root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/SnapshotMatrixCase.swift',
+                 root / 'AppPackage/Sources/VisualSnapshotSupport/SnapshotResultWriter.swift',
+                 root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/StepBudget.swift']
+        deleted = re.compile(r'KEEP_CAPTURED|keepCaptured|snapshot[-_]gate|snapshot_shard|snapshot_aggregate|run-shard',
+                             re.IGNORECASE)
+        for path in files:
+            with self.subTest(path=path.name):
+                self.assertEqual(deleted.findall(path.read_text()), [])
 
 
 class MeasuringModeTests(StubbedRunnerCase):

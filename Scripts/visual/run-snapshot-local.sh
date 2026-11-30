@@ -4,18 +4,24 @@
 #
 # usage: Scripts/visual/run-snapshot-local.sh --device phone|pad --config <locale>-<size>[,...] --classes A,B
 #            --mode candidate|compare | --measure-heights [--refs DIR] [--orientation portrait|landscape]
-#            [--scenarios IDS] [--themes light|dark|light,dark] [--workers N] [--simulator NAME] --out DIR
+#            [--scenarios IDS] [--themes light|dark|light,dark] [--shift SCENARIO] [--root DIR] [--workers N]
+#            [--simulator NAME] --out DIR
 #
-# --scenarios IDS (comma-separated scenario IDs) and --themes capture a slice of the matrix: they pass
-# EHPANDA_SNAPSHOT_ONLY and EHPANDA_SNAPSHOT_THEMES to the test host (19-42).
+# --scenarios IDS (comma-separated scenario IDs), --themes and --shift capture a slice of the matrix: they pass
+# EHPANDA_SNAPSHOT_ONLY, EHPANDA_SNAPSHOT_THEMES and EHPANDA_SNAPSHOT_SHIFT (the one scenario whose root is offset by
+# a controlled point) to the test host (19-42). --root DIR builds and runs the capture in the project tree at DIR (it
+# needs EhPanda.xcodeproj and AppPackage/Tests/SnapshotMatrix.xctestplan), so one script drives the capture of two
+# commits' trees; these options change only what is captured, never the mode or the references.
 #
 # Only one xcodebuild runs on this host at a time (.planning/codebase/TESTING.md): the script waits for any other
 # run to finish first. The simulator settings follow 19-01-MEASURE.md: Reduce Motion and the app accessibility
 # runtime on before every run. An iPad process captures one orientation (iPadOS refuses in-process rotation), so
 # on iPad the device is turned first with VisualCaptureOrientationUITests; the iPhone captures both in process.
 # Several configurations run in one invocation, one after another. --workers N runs the classes on N simulator clones;
-# without it the run is not parallel, as on the hosted check. Clones boot in portrait whatever the turned iPad shows
-# (19-10-PROOF.md), so an iPad landscape run takes no --workers.
+# without it the capture runs one class at a time on the one simulator, by the owner's approval recorded above the
+# `PARALLEL` line. Clones boot in portrait whatever the turned iPad shows (19-10-PROOF.md), so an iPad landscape run
+# takes no --workers. Every capture also carries a per-test allowance of 300 s (600 s at most), which ends a process
+# that never comes back.
 #
 # The simulator is found by its exact name (the default is `EhPanda iPhone Air` or `EhPanda iPad Pro 11-inch (M5)`;
 # --simulator NAME names another for either --device), never by a prefix: other sessions on this host keep their own
@@ -30,15 +36,15 @@
 # page is hosted again at each taller height, in the capture's order (19-30). The summary counts the lines per status
 # and the run fails when the file is missing or empty or holds an `error` or `did-not-converge` line.
 # `Scripts/visual/snapshot_heights.py` turns such runs into the committed heights.
-# Local only: the hosted gate never runs this mode (`Scripts/visual/test_snapshot_gate.py`).
+# Local only: no workflow selects this mode (`actions-tool/tests/test_workflows.py`).
 set -euo pipefail
 
 usage() {
-    sed -n '5,7p' "$0" >&2
+    sed -n '5,8p' "$0" >&2
     exit 2
 }
 
-# SCENARIOS and THEMES stay unset until named, so an empty value is told from an absent option.
+# SCENARIOS, THEMES, SHIFT_SCENARIO and TREE stay unset until named, so an empty value is told from an absent option.
 DEVICE='' CONFIG='' CLASSES='' MODE='' REFS='' OUT='' ORIENTATION='' WORKERS='' SIMULATOR='' MEASURE=''
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -53,6 +59,8 @@ while [ $# -gt 0 ]; do
         --simulator) SIMULATOR=${2:-}; shift 2 ;;
         --scenarios) SCENARIOS=${2:-}; shift 2 ;;
         --themes) THEMES=${2:-}; shift 2 ;;
+        --shift) SHIFT_SCENARIO=${2:-}; shift 2 ;;
+        --root) TREE=${2:-}; shift 2 ;;
         --measure-heights) MEASURE=1; shift ;;
         *) usage ;;
     esac
@@ -81,6 +89,9 @@ fi
 if [ -n "${THEMES+x}" ]; then
     case "$THEMES" in light | dark | light,dark | dark,light) ;; *) usage ;; esac
 fi
+if [ -n "${SHIFT_SCENARIO+x}" ]; then
+    case "$SHIFT_SCENARIO" in '') usage ;; esac
+fi
 [ -n "$CONFIG" ] && [ -n "$CLASSES" ] && [ -n "$OUT" ] || usage
 if [ "$DEVICE" = pad ] && [ "$ORIENTATION" = landscape ] && [ -n "$WORKERS" ]; then
     echo 'An iPad landscape run takes no --workers: clones boot in portrait, not in the turned orientation.' >&2
@@ -92,6 +103,19 @@ if [ "$MODE" = compare ] && [ -z "$REFS" ]; then
 fi
 
 ROOT=$(CDPATH='' cd "$(dirname "$0")/../.." && pwd)
+# The capture builds and runs in CAPTURE_ROOT; the iPad turn always runs from the script's own checkout.
+CAPTURE_ROOT=$ROOT
+if [ -n "${TREE+x}" ]; then
+    if [ -z "$TREE" ] || ! CAPTURE_ROOT=$(CDPATH='' cd "$TREE" 2>/dev/null && pwd); then
+        echo "--root names no directory: $TREE" >&2
+        exit 2
+    fi
+    PLAN=$CAPTURE_ROOT/AppPackage/Tests/SnapshotMatrix.xctestplan
+    if [ ! -d "$CAPTURE_ROOT/EhPanda.xcodeproj" ] || [ ! -f "$PLAN" ]; then
+        echo "--root needs EhPanda.xcodeproj and AppPackage/Tests/SnapshotMatrix.xctestplan in $CAPTURE_ROOT." >&2
+        exit 2
+    fi
+fi
 cd "$ROOT"
 MATCHES=$(xcrun simctl list devices available -j | python3 -c '
 import json
@@ -154,6 +178,11 @@ IFS=',' read -r -a NAMES <<<"$CONFIG"
 for NAME_ in "${NAMES[@]}"; do
     CONFIGURATIONS+=(-only-test-configuration "$NAME_")
 done
+# Owner approval (2026-11-30, OQ-7), in the owner's words "One at a time": serial testing for the advisory and
+# acceptance capture invocations only, that is, this one `xcodebuild test -testPlan SnapshotMatrix` and no other test.
+# Reason: a capture session must control one simulator's settled window, and two parallel-testing clones overloaded
+# the hosted runner and were no faster (2026-11-15 measurements). Every other test stays parallel; --workers N still
+# runs this capture on N clones, and the iPad turn above keeps its own approval of 2026-11-22.
 PARALLEL=(-parallel-testing-enabled NO)
 if [ -n "$WORKERS" ]; then
     PARALLEL=(-parallel-testing-enabled YES -parallel-testing-worker-count "$WORKERS")
@@ -174,10 +203,18 @@ fi
 if [ -n "${THEMES+x}" ]; then
     VARIABLES+=(TEST_RUNNER_EHPANDA_SNAPSHOT_THEMES="$THEMES")
 fi
+if [ -n "${SHIFT_SCENARIO+x}" ]; then
+    VARIABLES+=(TEST_RUNNER_EHPANDA_SNAPSHOT_SHIFT="$SHIFT_SCENARIO")
+fi
 STATUS=0
-env "${VARIABLES[@]}" xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan SnapshotMatrix \
-    "${CONFIGURATIONS[@]}" -destination "platform=iOS Simulator,id=$UDID" -collect-test-diagnostics never \
-    -resultBundlePath "$OUT/run.xcresult" ${PARALLEL[@]+"${PARALLEL[@]}"} "${ONLY[@]}" >"$LOG" 2>&1 || STATUS=$?
+(
+    cd "$CAPTURE_ROOT"
+    env "${VARIABLES[@]}" xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan SnapshotMatrix \
+        "${CONFIGURATIONS[@]}" -destination "platform=iOS Simulator,id=$UDID" -collect-test-diagnostics never \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+        -maximum-test-execution-time-allowance 600 \
+        -resultBundlePath "$OUT/run.xcresult" ${PARALLEL[@]+"${PARALLEL[@]}"} "${ONLY[@]}" >"$LOG" 2>&1
+) || STATUS=$?
 
 grep -E 'Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' "$LOG" | sort -u || true
 if [ "$MODE" = measure ]; then

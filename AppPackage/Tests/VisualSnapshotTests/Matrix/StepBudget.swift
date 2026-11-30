@@ -25,7 +25,8 @@ import Foundation
 @MainActor
 struct StepBudget {
     /// The longest any step waits on the wall clock. Two attempts of a step at this bound and their settles stay
-    /// within XCTest's 300 s per-test allowance (`run-shard.sh`), which ends a process that never comes back.
+    /// within XCTest's 300 s per-test allowance (`Scripts/visual/run-snapshot-local.sh`), which ends a process that
+    /// never comes back.
     static let wallBound: Duration = .seconds(120)
 
     let allowance: Duration
