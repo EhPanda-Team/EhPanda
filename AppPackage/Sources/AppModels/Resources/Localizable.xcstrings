@@ -14333,43 +14333,43 @@
         }
       }
     },
-    "greeting.end": {
+    "greeting.gain_content": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "!"
+            "value": "You gain %@!"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "!"
+            "value": "Du erhältst %@!"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "を手に入れた！"
+            "value": "%@を手に入れた！"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": " 획득!"
+            "value": "%@ 획득!"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "！"
+            "value": "你获得了 %@！"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "！"
+            "value": "你獲得了 %@！"
           }
         }
       }
@@ -14575,47 +14575,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "、"
-          }
-        }
-      }
-    },
-    "greeting.start": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You gain "
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du erhältst "
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你获得了 "
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你獲得了 "
           }
         }
       }
