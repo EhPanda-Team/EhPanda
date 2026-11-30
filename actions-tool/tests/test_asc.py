@@ -6,7 +6,8 @@ tokens. The tests check the token, the requests and bodies of each command (App 
 upload's parts and checksums, the endpoint allow-list, and that neither the key nor a token ever reaches the logs or
 the call record. Since 2026-11-26 (owner decisions) it submits again: after the upload it waits for the build, creates
 or reuses the version, attaches the build and submits it. Since 2026-11-26 the build goes up through the Build Upload
-API with an individual key (owner decisions).
+API with an individual key (owner decisions). Since 2026-11-30 (owner decisions) it also reads a version's ADP ID for
+`publish-pal.yml`.
 """
 
 import base64
@@ -40,6 +41,7 @@ import release_notes  # noqa: E402
 OPENSSL = shutil.which("openssl")
 KEY_ID = "FAKEKEY123"
 APP_ID = "1234567890"
+ADP_ID = "453ead28-2d2b-49d1-a398-5a06ca29186b"
 NOTES = TOOLS / "tests" / "fixtures" / "release-notes" / "9.9.9.md"
 
 
@@ -226,6 +228,10 @@ def localization(localization_id, locale):
             "attributes": {"locale": locale, "whatsNew": None}}
 
 
+def package(package_id):
+    return {"type": "alternativeDistributionPackages", "id": package_id}
+
+
 def operation(storage, number, offset, length):
     return {"method": "PUT",
             "url": f"{storage.base_url}/upload/part-{number}?X-Signature=secret-sig-{number}&X-Expires=600",
@@ -336,6 +342,7 @@ class AllowListTests(unittest.TestCase):
             ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+/items$"),
             ("POST", r"^/v1/reviewSubmissionItems$"),
             ("PATCH", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
+            ("GET", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/alternativeDistributionPackage$"),
         ])
 
     def test_the_allow_list_has_no_record_making_endpoint(self):
@@ -369,14 +376,20 @@ class AllowListTests(unittest.TestCase):
                              ("GET", "/v1/reviewSubmissions"), ("POST", "/v1/reviewSubmissions"),
                              ("GET", "/v1/reviewSubmissions/s-1"), ("GET", "/v1/reviewSubmissions/s-1/items"),
                              ("POST", "/v1/reviewSubmissionItems"),
-                             ("PATCH", "/v1/reviewSubmissions/s-1")):
+                             ("PATCH", "/v1/reviewSubmissions/s-1"),
+                             ("GET", "/v1/appStoreVersions/v-1/alternativeDistributionPackage")):
             with self.subTest(method=method, path=path):
                 self.assertTrue(asc.allowed(method, path))
 
     def test_paths_no_command_calls_are_refused(self):
         for method, path in (("GET", "/v1/appStoreVersions/1"), ("PATCH", "/v1/appStoreVersions/1"),
                              ("DELETE", "/v1/appStoreVersions/1"),
-                             ("GET", "/v1/appStoreVersions/1/alternativeDistributionPackage"),
+                             ("PATCH", "/v1/appStoreVersions/1/alternativeDistributionPackage"),
+                             ("DELETE", "/v1/appStoreVersions/1/alternativeDistributionPackage"),
+                             ("GET", "/v1/appStoreVersions/a/b/alternativeDistributionPackage"),
+                             ("GET", "/v1/appStoreVersions/1/alternativeDistributionPackage?x=1"),
+                             ("GET", "/v1/appStoreVersions/1/alternativeDistributionPackage/versions"),
+                             ("GET", "/v1/alternativeDistributionPackages/p-1"),
                              ("GET", "/v1/builds/1"), ("GET", "/v1/preReleaseVersions"),
                              ("DELETE", "/v1/reviewSubmissions/1"), ("PATCH", "/v1/reviewSubmissionItems/1"),
                              ("GET", "/v1/apps/app-1/appStoreVersions"),
@@ -396,12 +409,23 @@ class AllowListTests(unittest.TestCase):
             with self.subTest(method=method, path=path):
                 self.assertFalse(asc.allowed(method, path))
 
-    def test_the_commands_are_the_build_check_and_the_submission(self):
+    def test_the_commands_are_the_upload_the_submission_and_the_adp_read(self):
         self.assertEqual(set(asc.COMMANDS), {"check-build", "upload", "wait-build", "ensure-version",
-                                             "whats-new", "attach-build", "submit"})
-        result = subprocess.run([sys.executable, str(ASC), "adp-id"], capture_output=True, text=True, timeout=60)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("invalid choice", result.stderr)
+                                             "whats-new", "attach-build", "submit", "adp-id"})
+        result = subprocess.run([sys.executable, str(ASC), "adp-id", "--help"], capture_output=True, text=True,
+                                timeout=60)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("--version", result.stdout)
+
+    def test_adp_id_takes_only_an_app_number_and_a_version(self):
+        for args, text in ((("adp-id", "--app", "app-1", "--version", "3.1.0"), "is not a whole number"),
+                           (("adp-id", "--app", APP_ID, "--version", "3.1.0\n"), "is not a version like 3.0.0"),
+                           (("adp-id", "--app", APP_ID, "--version", "../1"), "is not a version like 3.0.0")):
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, str(ASC), *args], capture_output=True, text=True,
+                                        timeout=60)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(text, result.stderr)
 
     def test_an_id_that_could_change_the_path_is_refused_by_the_parser(self):
         for args in (("attach-build", "--version-id", "v/1", "--build-id", "b-1"),
@@ -1616,13 +1640,95 @@ class CommandTests(unittest.TestCase):
                 self.assertIn(state, result.stderr)
                 self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
 
+    # adp-id
+
+    VERSIONS_PATH = f"/v1/apps/{APP_ID}/appStoreVersions"
+    ADP_PATH = "/v1/appStoreVersions/v-7/alternativeDistributionPackage"
+
+    def adp_routes(self, listed, answer):
+        self.fake.routes[("GET", self.VERSIONS_PATH)] = [(200, {"data": listed})]
+        self.fake.routes[("GET", self.ADP_PATH)] = [answer]
+
+    def run_adp_id(self):
+        return self.run_asc("adp-id", "--app", APP_ID, "--version", "3.1.0")
+
+    def test_adp_id_prints_the_versions_adp_id(self):
+        self.adp_routes([version("v-7", "3.1.0", "PENDING_DEVELOPER_RELEASE")], (200, {"data": package(ADP_ID)}))
+        result = self.run_adp_id()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, ADP_ID + "\n")
+        self.assertIn("Version 3.1.0 has ADP", result.stderr)
+        query = self.calls()[0]["query"]
+        self.assertEqual(query["filter[platform]"], ["IOS"])
+        self.assertEqual(query["filter[versionString]"], ["3.1.0"])
+        self.assertEqual([r["path"] for r in self.calls()], [self.VERSIONS_PATH, self.ADP_PATH])
+
+    def test_adp_id_reads_the_exact_version_only(self):
+        self.adp_routes([version("v-1", "3.1", "READY_FOR_DISTRIBUTION"),
+                         version("v-7", "3.1.0", "PENDING_DEVELOPER_RELEASE")], (200, {"data": package(ADP_ID)}))
+        result = self.run_adp_id()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, ADP_ID + "\n")
+        self.assertEqual(self.calls()[1]["path"], self.ADP_PATH)
+
+    def test_adp_id_refuses_a_version_app_store_connect_does_not_list(self):
+        for name, listed in (("none", []), ("another version", [version("v-1", "3.1", "READY_FOR_DISTRIBUTION")])):
+            with self.subTest(name=name):
+                self.reset_calls()
+                self.adp_routes(listed, (200, {"data": package(ADP_ID)}))
+                result = self.run_adp_id()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("App Store Connect lists no iOS version 3.1.0 for app 1234567890. Check the version and "
+                              "dispatch again.", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(len(self.calls()), 1)
+
+    def test_adp_id_refuses_a_listed_version_without_an_id(self):
+        self.adp_routes([{"type": "appStoreVersions", "attributes": {"versionString": "3.1.0"}}],
+                        (200, {"data": package(ADP_ID)}))
+        result = self.run_adp_id()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("without an ID", result.stderr)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_adp_id_says_apple_has_not_accepted_a_version_without_an_adp(self):
+        cases = {"null": (200, {"data": None})}
+        for name, answer in cases.items():
+            with self.subTest(name=name):
+                self.reset_calls()
+                self.adp_routes([version("v-7", "3.1.0", "PENDING_DEVELOPER_RELEASE")], answer)
+                result = self.run_adp_id()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Apple has not accepted version 3.1.0 yet (no ADP); dispatch again after the acceptance "
+                              "email.", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual([r["path"] for r in self.calls()], [self.VERSIONS_PATH, self.ADP_PATH])
+
+    def test_adp_id_refuses_an_id_that_is_not_a_bare_uuid(self):
+        answers = {"a URL": (200, {"data": package("https://api.altstore.io/adps/" + ADP_ID)}),
+                   "a short ID": (200, {"data": package("453ead28")}),
+                   "a trailing newline": (200, {"data": package(ADP_ID + "\n")}),
+                   "no ID": (200, {"data": {"type": "alternativeDistributionPackages"}}),
+                   "a list": (200, {"data": [package(ADP_ID)]}),
+                   "no data": (200, {})}
+        for name, answer in answers.items():
+            with self.subTest(name=name):
+                self.reset_calls()
+                self.adp_routes([version("v-7", "3.1.0", "PENDING_DEVELOPER_RELEASE")], answer)
+                result = self.run_adp_id()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("has no ID that is a bare UUID", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("https://api.altstore.io", result.stderr)
+
     # the call record (D-21) and the logs
 
     def run_whole_sequence(self):
         self.upload_routes(bytes(range(256)) * 6, 1024)
         self.fake.routes.update({
             ("GET", "/v1/builds"): [(200, {"data": []}), (200, {"data": [build("b-1", "159", "VALID")]})],
-            ("GET", f"/v1/apps/{APP_ID}/appStoreVersions"): [(200, {"data": []})],
+            ("GET", f"/v1/apps/{APP_ID}/appStoreVersions"): [
+                (200, {"data": []}), (200, {"data": [version("v-1", "3.0.0", "PENDING_DEVELOPER_RELEASE")]})],
             ("POST", "/v1/appStoreVersions"): [(201, {"data": version("v-1", "3.0.0", "PREPARE_FOR_SUBMISSION")})],
             ("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations"): [
                 (200, {"data": [localization("l-1", "en-US")]})],
@@ -1632,6 +1738,7 @@ class CommandTests(unittest.TestCase):
             ("POST", "/v1/reviewSubmissions"): [(201, {"data": self.submission("s-1", "READY_FOR_REVIEW")})],
             ("POST", "/v1/reviewSubmissionItems"): [(201, {"data": {"type": "reviewSubmissionItems", "id": "i-1"}})],
             ("PATCH", "/v1/reviewSubmissions/s-1"): [(200, {"data": self.submission("s-1", "WAITING_FOR_REVIEW")})],
+            ("GET", "/v1/appStoreVersions/v-1/alternativeDistributionPackage"): [(200, {"data": package(ADP_ID)})],
         })
         for args in (("check-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159"),
                      ("upload", "--app", APP_ID, "--version", "3.0.0", "--build", "159", "--ipa", str(self.ipa),
@@ -1640,7 +1747,8 @@ class CommandTests(unittest.TestCase):
                      ("ensure-version", "--app", APP_ID, "--version", "3.0.0"),
                      ("whats-new", "--version-id", "v-1", "--notes", str(NOTES)),
                      ("attach-build", "--version-id", "v-1", "--build-id", "b-1"),
-                     ("submit", "--app", APP_ID, "--version-id", "v-1")):
+                     ("submit", "--app", APP_ID, "--version-id", "v-1"),
+                     ("adp-id", "--app", APP_ID, "--version", "3.0.0")):
             result = self.run_asc(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -1663,7 +1771,8 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(line["method"], "PUT")
         self.assertNotIn("?", text)
         self.assertEqual([line["status"] for line in lines],
-                         [200, 201, 201, 200, 200, 200, 200, 200, 200, 201, 200, 200, 204, 200, 201, 201, 200])
+                         [200, 201, 201, 200, 200, 200, 200, 200, 200, 201, 200, 200, 204, 200, 201, 201, 200, 200,
+                          200])
 
     def test_every_call_is_logged_with_method_path_status_and_key(self):
         self.run_whole_sequence()

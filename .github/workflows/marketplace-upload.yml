@@ -1,10 +1,10 @@
 name: AltStore PAL upload
-# Builds the AltStore PAL flavor (DIST-18-03) and uploads it to App Store Connect through the Build Upload API, with
-# the owner's individual API key (owner decisions, 2026-11-26). With `submit` on, the same job then submits it for
+# Builds the AltStore PAL flavor (DIST-18-03) and uploads it to App Store Connect through the Build Upload API, with the
+# owner's individual API key (owner decisions, 2026-11-26). With `submit` on, the same job then submits it for
 # notarization (owner decisions, 2026-11-26): it waits until App Store Connect has processed the build, creates the
-# version with review type Notarization (or reuses an editable one), fills What's New for each of its localizations
-# from that language's section of ReleaseNotes/<version>.md, attaches the build and submits it. Once Apple accepts it,
-# publish-pal.yml publishes the package with the ADP ID the collaborator shares.
+# version with review type Notarization (or reuses an editable one), fills What's New for each of its localizations from
+# that language's section of ReleaseNotes/<version>.md, attaches the build and submits it. Once Apple accepts it, the
+# owner starts publish-pal.yml with the version, and it finds the package and publishes it (owner decision, 2026-11-30).
 #
 # Two ways in. deploy.yml calls it after each release with `submit` on (owner decision, 2026-11-26), so the PAL build
 # carries the release's commit, version and build number (D-26). It can also be started by hand, from any branch, to
@@ -30,12 +30,12 @@ name: AltStore PAL upload
 #   PROVISIONING_PROFILE_APP              the App Store Connect profile for app.ehpanda.store, base64
 #   PROVISIONING_PROFILE_SHARE_EXTENSION  the App Store Connect profile for app.ehpanda.store.ShareExtension, base64
 #   APPLE_TEAM_ID                         the team that owns the certificate and the profiles
-# It also reads the repository variable ALTSTORE_PAL_MARKETPLACE_ID, the app's Apple ID in App Store Connect (also
-# the PAL source's marketplaceID), kept at repository level because publish-pal.yml, which runs in no environment,
-# reads it too. The archive also reads the repository secrets TELEMETRYDECK_APP_ID, TELEMETRYDECK_SALT and
-# SENTRY_DSN (crash reporting), and its dSYM upload the repository secret SENTRY_AUTH_TOKEN and the repository
-# variables SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes the repository secrets with
-# `secrets: inherit`; the environment's secrets come from the job's `environment`.
+# It also reads the repository variable ALTSTORE_PAL_MARKETPLACE_ID, the app's Apple ID in App Store Connect (also the
+# PAL source's marketplaceID), kept at repository level because the Publish job of publish-pal.yml, which runs in no
+# environment, reads it too. The archive also reads the repository secrets TELEMETRYDECK_APP_ID, TELEMETRYDECK_SALT and
+# SENTRY_DSN (crash reporting), and its dSYM upload the repository secret SENTRY_AUTH_TOKEN and the repository variables
+# SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes the repository secrets with `secrets: inherit`;
+# the environment's secrets come from the job's `environment`.
 #
 # Nothing here creates an App ID, certificate, profile or key: signing is manual with the profiles above, and
 # actions-tool/asc.py refuses every endpoint outside its allow-list (D-07). The .ipa's parts go only to the storage URLs
@@ -303,7 +303,7 @@ jobs:
             if [[ "$SUBMIT" == "true" ]]; then
               echo "This run now waits for App Store Connect to process the build, then submits it for notarization."
             else
-              echo "Submit was off for this run, so nothing was submitted. The collaborator can add this build to version $VERSION in App Store Connect, with review type Notarization, and submit it there. Once Apple accepts it, run Publish AltStore PAL with the ADP ID."
+              echo "Submit was off for this run, so nothing was submitted. The collaborator can add this build to version $VERSION in App Store Connect, with review type Notarization, and submit it there. Once Apple accepts it, run Publish AltStore PAL with version $VERSION."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Wait for the build
@@ -366,7 +366,7 @@ jobs:
           {
             echo "### AltStore PAL $VERSION ($BUILD_NUMBER) submitted for notarization"
             echo ""
-            echo "Review submission \`$submission_id\`. Once Apple accepts it, run Publish AltStore PAL with the ADP ID the collaborator shares."
+            echo "Review submission \`$submission_id\`. Once Apple accepts it, run Publish AltStore PAL with version $VERSION."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the call record
         if: always()

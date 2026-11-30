@@ -1,8 +1,8 @@
 """The AltStore PAL publish tool (`pal_publish.py`) against fakes (Phase 20 plan 20-05, amended
-2026-11-21; D-19, D-26; Research §4, §5).
+2026-11-21 and 2026-11-30; D-19, D-26; Research §4, §5).
 
 Nothing here reaches AltStore, App Store Connect or GitHub:
-- AltStore is a local `http.server` that answers `GET /adps/<id>` and serves the ADP zip;
+- AltStore is a local `http.server` that answers `POST /adps` and `GET /adps/<id>` and serves the ADP zip;
 - `gh` is `fixtures/fake-gh/gh`, which keeps releases and their assets in a temporary directory and logs each call;
 - `main` lives in a local bare repository, and the tool works in a clone of it;
 - `main` carries an `AltStore.json` that lists the fixture's 3.0.0 (159), as the Classic release would (D-26).
@@ -19,6 +19,7 @@ import json
 import os
 import pathlib
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -85,12 +86,15 @@ def classic_source(versions):
 
 class FakeAltStore:
     """`GET /adps/<id>` answers the replies in `statuses` in turn (the last one repeats); a reply's
-    `downloadURL` of "ZIP" becomes this server's URL for `zip_path`."""
+    `downloadURL` of "ZIP" becomes this server's URL for `zip_path`. `POST /adps` is kept in `requests` with its JSON
+    body and answered with `post_reply`; its Content-Type and Authorization headers go to `post_headers`."""
 
     def __init__(self):
         self.statuses = []
         self.requests = []
         self.zip_path = None
+        self.post_reply = (200, b'{"status":"processing"}')
+        self.post_headers = []
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -103,6 +107,14 @@ class FakeAltStore:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length)
+                body = json.loads(raw or b"null")
+                fake.requests.append(("POST", self.path, body))
+                fake.post_headers.append((self.headers.get("Content-Type"), self.headers.get("Authorization")))
+                self.reply(*fake.post_reply)
 
             def do_GET(self):
                 fake.requests.append(("GET", self.path, None))
@@ -137,6 +149,37 @@ class ToolTestCase(unittest.TestCase):
                                 cwd=cwd, timeout=120)
         self.output = result.stdout + result.stderr
         return result
+
+
+class ProcessTests(ToolTestCase):
+    def setUp(self):
+        super().setUp()
+        self.altstore = FakeAltStore()
+        self.addCleanup(self.altstore.close)
+        self.env["ALTSTORE_API_URL"] = self.altstore.base_url
+
+    def test_process_asks_altstore_to_process_the_adp_without_a_token(self):
+        result = self.run_tool("process", "--adp-id", ADP_ID)
+        self.assertEqual(result.returncode, 0, self.output)
+        self.assertEqual(self.altstore.requests, [("POST", "/adps", {"adpID": ADP_ID})])
+        self.assertEqual(self.altstore.post_headers, [("application/json", None)])
+        self.assertIn("processing", self.output)
+
+    def test_a_refused_process_request_fails_with_altstores_status(self):
+        self.altstore.post_reply = (500, b'{"error":"boom"}')
+        result = self.run_tool("process", "--adp-id", ADP_ID)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("POST /adps", self.output)
+        self.assertIn("HTTP 500", self.output)
+        self.assertEqual(len(self.altstore.requests), 1)
+
+    def test_an_adp_id_that_could_change_the_request_is_refused(self):
+        for adp_id in ("../adps", "a/b", "x?y=1"):
+            with self.subTest(adp_id=adp_id):
+                result = self.run_tool("process", "--adp-id", adp_id)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("is not an ADP ID", self.output)
+                self.assertEqual(self.altstore.requests, [])
 
 
 class FetchTests(ToolTestCase):
@@ -586,10 +629,12 @@ class SourceTextTests(unittest.TestCase):
         self.assertNotIn("release create", text)
         self.assertNotIn("--clobber", text)
 
-    def test_the_tool_only_reads_from_altstore(self):
+    def test_the_tool_asks_altstore_to_process_and_otherwise_only_reads(self):
         text = TOOL.read_text(encoding="utf-8")
-        self.assertNotIn("POST", text)
-        self.assertNotIn('add_parser("process")', text)
+        self.assertEqual(re.findall(r'request_json\("([A-Z]+)"', text), ["POST", "GET"])
+        self.assertNotRegex(text, r'"(PUT|PATCH|DELETE)"')
+        self.assertNotIn("Authorization", text)
+        self.assertIn('add_parser("process")', text)
 
 
 if __name__ == "__main__":

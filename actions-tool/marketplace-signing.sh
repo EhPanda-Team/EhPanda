@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
 # Signing for the AltStore PAL build (the `AltStorePAL` job of `.github/workflows/marketplace-upload.yml`, Phase 20 plan 20-04).
+# Its `api-key` and `teardown` also serve the `ProcessADP` job of `.github/workflows/publish-pal.yml`, which reads the
+# ADP ID (owner decisions, 2026-11-30).
 #
 # Usage:
 #   marketplace-signing.sh api-key
