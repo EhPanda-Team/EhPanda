@@ -226,6 +226,11 @@ public enum AccessibilityIdentifiers {
     public static let errorInfoView = "error_info_view"
     /// The web view that opens a site page in the signed-in session, such as the site's own report page.
     public static let sessionWebView = "session_web_view"
+    #if DEBUG
     /// The capture builds' diagnostics element, whose value is the capture record as JSON.
+    ///
+    /// DEBUG only, like the element and the capture code that read it: this module ships in Release, and a capture
+    /// identifier in a Release binary is a finding of the Release isolation scan (`Scripts/visual/verify-release.py`).
     public static let captureDiagnostics = "capture_diagnostics"
+    #endif
 }
