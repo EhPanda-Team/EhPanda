@@ -198,6 +198,19 @@ class RepositoryTests(unittest.TestCase):
     def test_the_ipad_plan_selects_tests_that_exist(self):
         self.assert_declared(report.selected(json.loads(PAD_PLAN.read_text(encoding='utf-8'))), PAD_PLAN.name)
 
+    def test_the_ipad_plan_selects_every_native_visual_policy_test(self):
+        # The policy tests run nightly on both devices (D-33): the iPhone plan runs the whole bundle, so a method the
+        # iPad plan does not select would silently run on one device only.
+        source = (SOURCES / 'NativeVisualPolicyUITests.swift').read_text(encoding='utf-8')
+        body = source.split('final class NativeVisualPolicyUITests', 1)[1]
+        methods = set(re.findall(r'func (test\w+)\(\)', body))
+        self.assertGreater(len(methods), 0)
+        prefix = 'NativeVisualPolicyUITests/'
+        selected = {name[len(prefix):].removesuffix('()')
+                    for name in report.selected(json.loads(PAD_PLAN.read_text(encoding='utf-8')))
+                    if name.startswith(prefix)}
+        self.assertEqual(methods, selected)
+
     def test_the_local_only_list_names_tests_that_exist_and_says_why(self):
         tests = json.loads(LOCAL_ONLY.read_text(encoding='utf-8'))['tests']
         self.assert_declared(tests, LOCAL_ONLY.name)
