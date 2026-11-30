@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Machine checks on every candidate picture before the owner sees any, and the agent's contact sheets (19-13; D-17).
+"""Machine checks on the pictures of capture runs before the owner sees any (19-13, 19-44; D-17, D-37).
 
-usage: snapshot_precheck.py --set SET [--out FLAGS] [--sheets DIR] [--workers N] [--heights FILE]
+usage: snapshot_precheck.py --run DIR [--run DIR ...] --out DIR [--sheets DIR] [--workers N] [--heights FILE]
 
-`SET` is a candidate set: its pictures sit under `SET/pictures/` at their baseline paths
-(`<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`). Every picture is read once by
-`picture-probe.swift` (Vision text and pixel statistics; the results are kept in `SET/probe.jsonl` by SHA-256, so a
-re-run reads only new pictures), then checked:
+Each `--run DIR` is a local capture run's output directory (`run-snapshot-local.sh --out DIR`): the pictures it
+recorded are the `recorded` lines of `DIR/results.jsonl`, each at its baseline path under `DIR`
+(`<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`, from `snapshot_matrix.key_path`). A key recorded in
+two of the directories is an error naming it. Every picture is read once by `picture-probe.swift` (Vision text and
+pixel statistics; the results are kept in `OUT/probe.jsonl` by SHA-256, so a re-run reads only new pictures), then
+checked:
 
 - `uniform`: blank or near-uniform (luminance deviation under 2, or one colour over 99.5 % of the pixels).
 - `placeholder`: a solid rectangle of the colour of the app's image placeholder, at least 40 pixels a side and
@@ -24,10 +26,10 @@ re-run reads only new pictures), then checked:
 - `real-content`: text from the real site pages kept as parser fixtures, which no synthetic fixture uses.
 - `unreadable`: the probe could not read the picture.
 
-Writes `FLAGS` (`{key: "check: detail; …"}`, the shape `snapshot_report.py --flags` reads; default
-`SET/flags.json`), `SET/checks.json` (each check's flagged keys) and, with `--sheets`, one contact sheet of 16
-pictures per PNG with `sheets.json` naming each sheet's keys in order. The agent views every sheet and each flagged
-picture at full size and records a verdict per flag.
+Writes `OUT/flags.json` (`{key: "check: detail; …"}`, the shape `snapshot_report.py --flags` reads), `OUT/checks.json`
+(each check's flagged keys), `OUT/probe.jsonl` and, with `--sheets`, one contact sheet of 16 pictures per PNG with
+`sheets.json` naming each sheet's keys in order. The acceptance pass (D-37) shows the owner only the flagged
+pictures: `snapshot_report.py --run DIR --flags OUT/flags.json --flagged-only --out REPORT`.
 """
 
 import argparse
@@ -45,6 +47,7 @@ import sys
 import tempfile
 
 import snapshot_matrix
+import snapshot_results
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -75,15 +78,23 @@ def build(source, directory):
     return binary
 
 
-def pictures_of(root):
-    """`{key: path}` of every picture in the layout; a file outside it is an error."""
-    found = {}
-    for path in sorted(root.rglob('*.png')):
-        relative = path.relative_to(root).as_posix()
-        key = snapshot_matrix.path_key(relative)
-        if key == relative:
-            raise ValueError(f'{relative}: not a baseline path')
-        found[key] = path
+def pictures_of(directories):
+    """`{key: path}` of every picture the runs in `directories` recorded (`results.jsonl`, then each key's baseline
+    path under its directory). A key recorded in two directories, a missing `results.jsonl` and a recorded key
+    without its picture are errors."""
+    found, home = {}, {}
+    for directory in directories:
+        try:
+            recorded = snapshot_results.recorded_lines(directory)
+        except snapshot_results.ResultsError as error:
+            raise ValueError(str(error)) from error
+        for key in sorted(recorded):
+            if key in home:
+                raise ValueError(f'{key}: recorded in both {home[key]} and {directory}')
+            path = directory / snapshot_matrix.key_path(key)
+            if not path.is_file():
+                raise ValueError(f'{key}: recorded, but {path} is not a picture')
+            home[key], found[key] = directory, path
     return found
 
 
@@ -299,18 +310,22 @@ def write_sheets(pictures, directory, binary):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--set', type=Path, required=True)
-    parser.add_argument('--out', type=Path)
+    parser.add_argument('--run', type=Path, action='append', required=True, metavar='DIR',
+                        help="a capture run's output directory (repeatable)")
+    parser.add_argument('--out', type=Path, required=True, help='where flags.json, checks.json and probe.jsonl go')
     parser.add_argument('--sheets', type=Path)
     parser.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument('--heights', type=Path, help='the committed heights (snapshot_heights.py export): '
                         'check each picture against its coordinate\'s pinned width and committed height')
     parser.add_argument('--build', type=Path, help='where to compile the Swift tools (default: a temporary directory)')
     args = parser.parse_args(argv)
-    root = args.set / 'pictures'
-    pictures = pictures_of(root)
+    try:
+        pictures = pictures_of(args.run)
+    except ValueError as error:
+        parser.error(str(error))
     if not pictures:
-        parser.error(f'{root}: no pictures')
+        parser.error('the runs recorded no pictures')
+    args.out.mkdir(parents=True, exist_ok=True)
     digests, sizes = {}, {}
     for key, path in pictures.items():
         data = path.read_bytes()
@@ -318,7 +333,7 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as scratch:
         build_directory = args.build or Path(scratch)
         build_directory.mkdir(parents=True, exist_ok=True)
-        probes = probe(pictures, digests, args.set / 'probe.jsonl', build(HERE / 'picture-probe.swift',
+        probes = probe(pictures, digests, args.out / 'probe.jsonl', build(HERE / 'picture-probe.swift',
                                                                             build_directory), args.workers)
         expected = None
         if args.heights:
@@ -331,10 +346,9 @@ def main(argv=None):
             print(f'{len(sheets)} contact sheets in {args.sheets}')
     by_check = {name: sorted(key for key, entries in flags.items() if any(entry[0] == name for entry in entries))
                 for name in CHECKS}
-    out = args.out or args.set / 'flags.json'
-    out.write_text(json.dumps({key: '; '.join(f'{name}: {detail}' for name, detail in entries)
-                               for key, entries in sorted(flags.items())}, indent=2, ensure_ascii=False) + '\n')
-    (args.set / 'checks.json').write_text(json.dumps(by_check, indent=2) + '\n')
+    written = {key: '; '.join(f'{name}: {detail}' for name, detail in entries) for key, entries in sorted(flags.items())}
+    (args.out / 'flags.json').write_text(json.dumps(written, indent=2, ensure_ascii=False) + '\n')
+    (args.out / 'checks.json').write_text(json.dumps(by_check, indent=2) + '\n')
     print(f'{len(pictures)} pictures, {len(flags)} flagged')
     for name in CHECKS:
         print(f'  {name}: {len(by_check[name])}')

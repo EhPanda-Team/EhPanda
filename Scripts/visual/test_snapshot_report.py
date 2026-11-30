@@ -1,4 +1,5 @@
-"""The advisory report: a static offline page of changed pictures (19-38; 19-CONTEXT D-18, D-34)."""
+"""The advisory report: a static offline page of changed pictures (19-38; 19-CONTEXT D-18, D-34), and its
+flagged-only mode over run directories (19-44; D-37)."""
 import contextlib
 from html.parser import HTMLParser
 import io
@@ -275,9 +276,129 @@ class CommandLineTests(ReportCase):
         self.assertIn('malformed document', err)
 
     def test_the_old_options_are_gone(self):
-        for option in ('--aggregate', '--pictures', '--packet', '--flags'):
+        for option in ('--aggregate', '--pictures', '--packet'):
             with self.subTest(option=option), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 snapshot_report.main([option, 'x', '--advisory', 'a', '--out', 'o'])
+
+
+class FlaggedTests(ReportCase):
+    """`--run DIR... --flags FILE --flagged-only --out DIR`: only the flagged pictures of the runs."""
+
+    def run_directory(self, name, keys):
+        directory = self.root / name
+        directory.mkdir()
+        for coordinate in keys:
+            picture = directory / snapshot_matrix.key_path(coordinate)
+            picture.parent.mkdir(parents=True, exist_ok=True)
+            picture.write_bytes(PNG + coordinate.encode())
+        (directory / 'results.jsonl').write_text(''.join(
+            json.dumps({'key': coordinate, 'status': 'recorded', 'sha256': coordinate}) + '\n' for coordinate in keys))
+        return directory
+
+    def write_flags(self, flags):
+        path = self.root / 'flags.json'
+        path.write_text(json.dumps(flags))
+        return path
+
+    def run_main(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                status = snapshot_report.main([str(arg) for arg in args])
+            except SystemExit as error:
+                status = error.code
+        return status, out.getvalue(), err.getvalue()
+
+    def test_only_the_flagged_keys_get_a_picture_with_their_notes_and_counts_by_check(self):
+        flat, placeholder, fine = key('flat'), key('card', family='ipad'), key('fine')
+        phone = self.run_directory('phone', [flat, fine])
+        pad = self.run_directory('pad', [placeholder])
+        flags = self.write_flags({flat: 'uniform: deviation 0.40; truncated: Long tit…',
+                                  placeholder: 'placeholder: 80x113 at 10,20'})
+        status, out, err = self.run_main('--run', phone, '--run', pad, '--flags', flags, '--flagged-only',
+                                         '--out', self.out)
+        self.assertEqual(status, 0, err)
+        self.assertIn('2 flagged pictures', out)
+        self.assertEqual(self.images(), sorted([f'img/flagged/{snapshot_matrix.key_path(flat)}',
+                                                f'img/flagged/{snapshot_matrix.key_path(placeholder)}']))
+        page = self.page()
+        self.assertEqual(re.findall(r'data-key="([^"]+)"', page), sorted([flat, placeholder]))
+        self.assertIn('uniform: deviation 0.40; truncated: Long tit…', page)
+        self.assertIn('<tr><th>Pictures checked</th><td>3</td></tr>', page)
+        self.assertIn('<tr><th>Pictures flagged</th><td>2</td></tr>', page)
+        for name, count in (('uniform', 1), ('truncated', 1), ('placeholder', 1)):
+            self.assertIn(f'<tr><th>{name}</th><td>{count}</td></tr>', page)
+        self.assertNotIn('<th>untranslated</th>', page)
+
+    def test_flag_notes_and_keys_are_escaped(self):
+        name = key('flat')
+        phone = self.run_directory('phone', [name])
+        flags = self.write_flags({name: 'truncated: <b>&"\'x'})
+        status, _, err = self.run_main('--run', phone, '--flags', flags, '--flagged-only', '--out', self.out)
+        self.assertEqual(status, 0, err)
+        self.assertNotIn('<b>', self.page())
+        self.assertIn('truncated: &lt;b&gt;&amp;&quot;&#x27;x', self.page())
+
+    def test_an_empty_flags_file_says_nothing_flagged(self):
+        phone = self.run_directory('phone', [key('fine')])
+        status, out, err = self.run_main('--run', phone, '--flags', self.write_flags({}), '--flagged-only',
+                                         '--out', self.out)
+        self.assertEqual(status, 0, err)
+        self.assertIn('0 flagged pictures', out)
+        self.assertIn('Nothing flagged.', self.page())
+        self.assertEqual(self.images(), [])
+        self.assertEqual(re.findall(r'data-key="', self.page()), [])
+
+    def test_the_page_loads_nothing_from_the_network_and_is_the_same_each_time(self):
+        name = key('flat')
+        phone = self.run_directory('phone', [name])
+        flags = self.write_flags({name: 'uniform: x'})
+        arguments = ('--run', phone, '--flags', flags, '--flagged-only', '--out', self.out)
+        self.run_main(*arguments)
+        first = self.page()
+        stale = self.out / 'img/flagged/stale.png'
+        stale.write_bytes(b'old')
+        self.run_main(*arguments)
+        self.assertEqual(self.page(), first)
+        self.assertFalse(stale.exists())
+        self.assertNotRegex(first, r'https?://')
+        self.assertNotIn('<link', first)
+
+    def test_a_flagged_key_no_run_recorded_a_missing_results_file_and_a_repeated_key_exit_1(self):
+        phone = self.run_directory('phone', [key('flat')])
+        status, _, err = self.run_main('--run', phone, '--flags', self.write_flags({key('lost'): 'uniform: x'}),
+                                       '--flagged-only', '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn(key('lost'), err)
+        empty = self.root / 'empty'
+        empty.mkdir()
+        status, _, err = self.run_main('--run', empty, '--flags', self.write_flags({}), '--flagged-only',
+                                       '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn('no results.jsonl', err)
+        again = self.run_directory('again', [key('flat')])
+        status, _, err = self.run_main('--run', phone, '--run', again, '--flags', self.write_flags({}),
+                                       '--flagged-only', '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn(key('flat'), err)
+        status, _, err = self.run_main('--run', phone, '--flags', self.root / 'none.json', '--flagged-only',
+                                       '--out', self.out)
+        self.assertEqual(status, 1)
+        self.assertIn('none.json', err)
+
+    def test_the_two_modes_do_not_mix_and_neither_is_optional(self):
+        phone = self.run_directory('phone', [key('flat')])
+        flags = self.write_flags({})
+        (self.root / 'advisory.json').write_text(json.dumps(self.document()))
+        for arguments in (('--advisory', self.root / 'advisory.json', '--run', phone),
+                          ('--advisory', self.root / 'advisory.json', '--flagged-only'),
+                          ('--run', phone, '--flags', flags),
+                          ('--run', phone, '--flagged-only'),
+                          ('--flags', flags, '--flagged-only'),
+                          ()):
+            with self.subTest(arguments=arguments):
+                status, _, _ = self.run_main(*arguments, '--out', self.out)
+                self.assertEqual(status, 2)
 
 
 if __name__ == '__main__':
