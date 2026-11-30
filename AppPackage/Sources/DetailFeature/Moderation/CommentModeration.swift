@@ -17,7 +17,7 @@ public import Sharing
 /// value (the choice, or the surface) and nothing else, so no author name, member ID or comment text leaves the device
 /// this way. Reporting is the Report form's signal, not this reducer's.
 @Reducer
-public struct CommentModerationFeature: Sendable {
+public struct CommentModerationReducer: Sendable {
     /// The buttons of the screen's moderation alerts.
     @CasePathable
     public enum Alert: Equatable, Sendable {
@@ -37,7 +37,7 @@ public struct CommentModerationFeature: Sendable {
         /// Give the editor its focus back; the editor and its text stay as they are.
         case resumeEditing
         /// Present EhPanda's Report form for one comment in the screen's sheet (18.1 D-01).
-        case openReportForm(ReportFormFeature.State)
+        case openReportForm(ReportFormReducer.State)
         /// The poster with `memberID` was blocked, so every comment of theirs on the screen collapses, revealed ones
         /// included.
         case didBlock(memberID: String)
@@ -142,7 +142,7 @@ public struct CommentModerationFeature: Sendable {
                 // No alert: Report opens the form at once (18.1 D-01). A gallery with no report target opens
                 // nothing, since the form would have nowhere to read or send (A-5).
                 guard !isOwn(comment), let galleryURL = state.galleryURL,
-                      let form = ReportFormFeature.State(comment: comment, galleryURL: galleryURL)
+                      let form = ReportFormReducer.State(comment: comment, galleryURL: galleryURL)
                 else { return .none }
                 return .send(.delegate(.openReportForm(form)))
 
@@ -197,7 +197,7 @@ public struct CommentModerationFeature: Sendable {
     }
 }
 
-extension CommentModerationFeature.State {
+extension CommentModerationReducer.State {
     /// Collapses the comments of the poster with `memberID` among `comments` again, revealed ones included, after a
     /// block (C-4).
     mutating func collapseComments(by memberID: String, in comments: [GalleryComment]) {

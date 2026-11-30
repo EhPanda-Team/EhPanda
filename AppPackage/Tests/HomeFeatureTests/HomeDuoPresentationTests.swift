@@ -240,8 +240,8 @@ struct HomeDuoPresentationTests {
         var list = HistoryReducer.State()
         list.galleries = [.preview]
         let store = TestStore(
-            initialState: HomeSheetFeature.State(root: .history(list), side: side),
-            reducer: HomeSheetFeature.init
+            initialState: HomeSheetReducer.State(root: .history(list), side: side),
+            reducer: HomeSheetReducer.init
         ) {
             $0.analyticsClient = .noop
             $0.date = .constant(.init(timeIntervalSince1970: 0))
@@ -317,7 +317,7 @@ private extension HomeDuoPresentationTests {
         }
     }
 
-    static func loadingState(of root: HomeSheetFeature.RootFeature.State?) -> LoadingState? {
+    static func loadingState(of root: HomeSheetReducer.RootFeature.State?) -> LoadingState? {
         switch root {
         case .frontPage(let list)?: list.loadingState
         case .popular(let list)?: list.loadingState

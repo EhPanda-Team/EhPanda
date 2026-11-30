@@ -7,7 +7,7 @@ public import Sharing
 /// page's keyword. Unlike the editor pushed inside Quick Search, it has no list underneath: Cancel
 /// and Confirm both close the sheet and return to the results (owner decision, 261123-1ep D-02).
 @Reducer
-public struct NewSavedSearchFeature: Sendable {
+public struct NewSavedSearchReducer: Sendable {
     @ObservableState
     public struct State: Equatable, Sendable {
         public var savedSearch: SavedSearch

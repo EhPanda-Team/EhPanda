@@ -28,7 +28,7 @@ import UIKit
 ///   refresh the folder list so the new destination appears and its bootstrap action disappears.
 ///
 /// The screen's other presentation surfaces are confirmation prompts rather than outcome channels:
-/// the per-item move and delete dialogs owned by ``DownloadRowFeature``. Neither reports an outcome,
+/// the per-item move and delete dialogs owned by ``DownloadRowReducer``. Neither reports an outcome,
 /// so the argument is unchanged by where the confirmation lives:
 ///
 /// - `moveDownloadDone` — **deliberately silent** on failure: the row keeps its current folder, so
@@ -80,7 +80,7 @@ public struct DownloadsReducer: Sendable {
         public var folderFilter: DownloadFolderFilter = .all
         public var folders = [String]()
         public var isCreatingDefaultFolder = false
-        public var rows = IdentifiedArrayOf<DownloadRowFeature.State>()
+        public var rows = IdentifiedArrayOf<DownloadRowReducer.State>()
         /// Only `.loading` (until the first snapshot lands) and `.idle` ever occur: the list reads
         /// the coordinator's in-memory index, which cannot fail (DEF-15-06), so the view carries no
         /// error state for it.
@@ -90,7 +90,7 @@ public struct DownloadsReducer: Sendable {
         /// The observed snapshot, stored one row at a time.
         ///
         /// The rows are the storage because each carries its own delete confirmation
-        /// (see ``DownloadRowFeature``); this projection keeps the snapshot the shape the rest of
+        /// (see ``DownloadRowReducer``); this projection keeps the snapshot the shape the rest of
         /// the reducer reads and writes it in. The setter matches incoming galleries onto existing
         /// rows by id rather than rebuilding the array, which is what lets a presented dialog
         /// survive an `observeDownloads` tick — and those tick constantly while a download runs, so
@@ -102,7 +102,7 @@ public struct DownloadsReducer: Sendable {
         public var downloads: [DownloadedGallery] {
             get { rows.map(\.download) }
             set {
-                rows = IdentifiedArrayOf<DownloadRowFeature.State>(
+                rows = IdentifiedArrayOf<DownloadRowReducer.State>(
                     newValue.map({ download in
                         guard var row = rows[id: download.id] else { return .init(download: download) }
                         row.download = download
@@ -138,7 +138,7 @@ public struct DownloadsReducer: Sendable {
         case inspectorButtonTapped(String)
         case folderManagerButtonTapped
         case toast(PresentationAction<Never>)
-        case rows(IdentifiedActionOf<DownloadRowFeature>)
+        case rows(IdentifiedActionOf<DownloadRowReducer>)
 
         case onPresented
         case fetchDownloads
@@ -516,7 +516,7 @@ public struct DownloadsReducer: Sendable {
         }
         .ifLet(\.$destination, action: \.destination)
         .ifLet(\.$toast, action: \.toast)
-        .forEach(\.rows, action: \.rows, element: DownloadRowFeature.init)
+        .forEach(\.rows, action: \.rows, element: DownloadRowReducer.init)
         .forEach(\.path, action: \.path)
     }
 }

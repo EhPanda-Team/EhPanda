@@ -4,7 +4,7 @@ import DetailFeature
 import SwiftUI
 
 struct HomeSheetView: View {
-    @Bindable var store: StoreOf<HomeSheetFeature>
+    @Bindable var store: StoreOf<HomeSheetReducer>
     let viewport: CGSize
     let usesSplitLayout: Bool
 

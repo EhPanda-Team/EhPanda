@@ -230,7 +230,7 @@ enum ListReaderHost: CaseIterable, Sendable {
     case detailSearch
 
     func present(_ reader: ReadingReducer.State, in state: inout AppReducer.State) {
-        var reading = GalleryReadingFeature.State()
+        var reading = GalleryReadingReducer.State()
         reading.reader = reader
         switch self {
         case .favorites:
@@ -242,7 +242,7 @@ enum ListReaderHost: CaseIterable, Sendable {
         case .homeSheetList:
             var popular = PopularReducer.State()
             popular.reading = reading
-            state.homeState.sheet = HomeSheetFeature.State(root: .popular(popular), side: .left)
+            state.homeState.sheet = HomeSheetReducer.State(root: .popular(popular), side: .left)
         case .searchResults:
             var search = SearchReducer.State(keyword: "fixture")
             search.reading = reading

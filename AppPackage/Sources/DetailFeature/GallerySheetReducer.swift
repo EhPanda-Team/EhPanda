@@ -3,7 +3,7 @@ import ReadingFeature
 
 /// A modal gallery owns the detail root and every subsequent gallery drill-down.
 @Reducer
-public struct GallerySheetFeature {
+public struct GallerySheetReducer {
     @ObservableState
     public struct State: Equatable {
         public var detail: DetailReducer.State

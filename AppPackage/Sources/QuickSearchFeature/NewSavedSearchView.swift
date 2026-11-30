@@ -5,10 +5,10 @@ public import SwiftUI
 /// pushes, hosted as the root of its own stack so Cancel replaces the back button.
 public struct NewSavedSearchView: View {
     @Environment(\.dismiss) private var dismiss
-    @Bindable private var store: StoreOf<NewSavedSearchFeature>
+    @Bindable private var store: StoreOf<NewSavedSearchReducer>
     @FocusState private var focusedField: QuickSearchReducer.FocusField?
 
-    public init(store: StoreOf<NewSavedSearchFeature>) {
+    public init(store: StoreOf<NewSavedSearchReducer>) {
         self.store = store
     }
 
@@ -36,8 +36,8 @@ public struct NewSavedSearchView: View {
 #Preview("Prefilled") {
     NewSavedSearchView(
         store: .init(
-            initialState: NewSavedSearchFeature.State(id: UUID(), keyword: "language:english"),
-            reducer: NewSavedSearchFeature.init
+            initialState: NewSavedSearchReducer.State(id: UUID(), keyword: "language:english"),
+            reducer: NewSavedSearchReducer.init
         )
     )
 }

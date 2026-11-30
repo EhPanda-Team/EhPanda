@@ -40,9 +40,9 @@ public struct DetailReducer: Sendable {
         @ReducerCaseIgnored case newDawn(Greeting)
         @ReducerCaseIgnored case tagDetail(TagDetail)
         /// EhPanda's Report form, opened from a comment's Report in the strip (18.1 D-01).
-        case reportForm(ReportFormFeature)
+        case reportForm(ReportFormReducer)
         /// Add Tag, opened from a tag's Add to My Tags (design approved 2026-11-22).
-        case myTagEditor(MyTagEditorFeature)
+        case myTagEditor(MyTagEditorReducer)
     }
 
     public enum Alert: Equatable, Sendable {
@@ -75,7 +75,7 @@ public struct DetailReducer: Sendable {
         @Presents public var destination: Destination.State?
         @Presents public var alert: AppAlertState<Alert>?
         @Presents public var toast: AppAlertState<Never>?
-        public var moderation: CommentModerationFeature.State
+        public var moderation: CommentModerationReducer.State
         public var commentContent = ""
         public var postCommentFocused = false
         public var showsUserRating = false
@@ -173,7 +173,7 @@ public struct DetailReducer: Sendable {
             self.gid = gallery.id
             self.gallery = gallery
             self.pendingDeepLink = pendingDeepLink
-            moderation = CommentModerationFeature.State(galleryURL: gallery.galleryURL)
+            moderation = CommentModerationReducer.State(galleryURL: gallery.galleryURL)
         }
 
         mutating func updateRating(value: DragGesture.Value) {
@@ -242,7 +242,7 @@ public struct DetailReducer: Sendable {
         case postComment(URL)
         /// The editor's Post: sends the comment and closes the editor, or holds both for the posting warning.
         case postTapped
-        case moderation(CommentModerationFeature.Action)
+        case moderation(CommentModerationReducer.Action)
         case voteTag(tag: String, weight: Int)
         /// A tag's Add to My Tags: opens Add Tag with the tag filled in, for the tag set last chosen on My Tags.
         case addTagToMyTagsTapped(name: String)
@@ -284,7 +284,7 @@ extension DetailReducer {
         // Combined so the error observer sees writes from every Detail sub-reducer, not just the last one.
         CombineReducers {
             BindingReducer()
-            Scope(\.moderation, action: \.moderation, CommentModerationFeature.init)
+            Scope(\.moderation, action: \.moderation, CommentModerationReducer.init)
             navigationReducer
             uiReducer
             syncReducer

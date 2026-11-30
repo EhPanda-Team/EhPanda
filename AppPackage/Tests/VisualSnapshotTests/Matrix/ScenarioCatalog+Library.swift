@@ -381,7 +381,7 @@ enum LibraryScenarios {
     private static func favoritesLibrary(_ favorites: FavoritesReducer.State) -> AnyView {
         AnyView(LibraryView(
             store: Store(
-                initialState: LibraryFeature.State(selection: .favorites(-1)), reducer: LibraryFeature.init
+                initialState: LibraryReducer.State(selection: .favorites(-1)), reducer: LibraryReducer.init
             ),
             favoritesStore: Store(initialState: favorites, reducer: FavoritesReducer.init),
             downloadsStore: Store(initialState: DownloadsReducer.State(), reducer: DownloadsReducer.init)
@@ -529,8 +529,8 @@ enum LibraryScenarios {
         }
         return AnyView(LibraryView(
             store: Store(
-                initialState: LibraryFeature.State(selection: .downloads(.folder(folder))),
-                reducer: LibraryFeature.init
+                initialState: LibraryReducer.State(selection: .downloads(.folder(folder))),
+                reducer: LibraryReducer.init
             ),
             favoritesStore: Store(initialState: FavoritesReducer.State(), reducer: FavoritesReducer.init),
             downloadsStore: store
@@ -620,7 +620,7 @@ enum LibraryScenarios {
     static func gallerySheet() throws -> AnyView {
         var app = AppReducer.State()
         app.tabBarState.tabBarItemType = .search
-        app.presentationState.gallery = GallerySheetFeature.State(detail: try detailState(.loaded))
+        app.presentationState.gallery = GallerySheetReducer.State(detail: try detailState(.loaded))
         return AnyView(TabBarView(store: Store(initialState: app, reducer: AppReducer.init)))
     }
 

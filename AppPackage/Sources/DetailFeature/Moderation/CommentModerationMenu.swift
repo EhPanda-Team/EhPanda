@@ -102,7 +102,7 @@ struct CommentModerationActions {
     }
 }
 
-extension CommentModerationFeature.State {
+extension CommentModerationReducer.State {
     /// The moderation items `comment` offers on `surface`; `didLogin` and `displayName` decide whether it is the
     /// signed-in user's own (A-10).
     func actions(

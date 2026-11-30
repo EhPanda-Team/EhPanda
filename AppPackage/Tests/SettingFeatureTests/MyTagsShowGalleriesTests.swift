@@ -22,7 +22,7 @@ struct MyTagsShowGalleriesTests {
     @MainActor
     @Test
     func showGalleriesAsksForTheTagsSearch() async {
-        let store = TestStore(initialState: MyTagsFeature.State(), reducer: MyTagsFeature.init) {
+        let store = TestStore(initialState: MyTagsReducer.State(), reducer: MyTagsReducer.init) {
             $0.myTagsClient = .unimplemented
         }
 
@@ -34,7 +34,7 @@ struct MyTagsShowGalleriesTests {
     @Test
     func settingsPushesDetailSearchForTheTagOnItsStack() async throws {
         var state = SettingReducer.State()
-        state.path.append(.myTags(MyTagsFeature.State()))
+        state.path.append(.myTags(MyTagsReducer.State()))
         let myTagsID = try #require(state.path.ids.last)
         let store = TestStore(initialState: state, reducer: SettingReducer.init) {
             $0.analyticsClient = .noop

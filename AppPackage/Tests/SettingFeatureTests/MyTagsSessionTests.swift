@@ -174,22 +174,22 @@ struct MyTagsSessionTests {
     private func makeStore(
         credentials: Bool = false,
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagsFeature> {
+    ) -> TestStoreOf<MyTagsReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
-        var state = MyTagsFeature.State()
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2]) })
         if credentials {
             state.apiuid = 1234567
             state.apikey = "0123456789abcdef"
         }
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.myTagsClient = myTagsClient
         }
     }
 
     /// The New Tag Set alert as N-2 and N-3 of quick 261126-pfh specify it.
-    private static var newTagSetAlert: AppAlertState<MyTagsFeature.NewTagSetAlert> {
+    private static var newTagSetAlert: AppAlertState<MyTagsReducer.NewTagSetAlert> {
         AppAlertState(
             title: {
                 TextState(localized: .myTagsNewTagSetTitle)

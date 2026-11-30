@@ -2,7 +2,7 @@ public import AppModels
 public import ComposableArchitecture
 
 @Reducer
-public struct AboutFeature: Sendable {
+public struct AboutReducer: Sendable {
     @ObservableState
     public struct State: Equatable, Sendable {
         /// `nil` until a fetch succeeds, which keeps "not loaded yet" apart from "loaded, nobody eligible".
@@ -50,13 +50,13 @@ public struct AboutFeature: Sendable {
     }
 }
 
-extension AboutFeature {
+extension AboutReducer {
     /// The repository's maintainers. They own the project rather than contribute to it, so the Code Contributors
     /// section does not list them. Stored lowercased: logins compare case-insensitively.
     static let maintainerLogins: Set<String> = ["chihchy", "tatsuz0u"]
 
     /// The people the fixed Translation Contributors section already credits, so nobody is listed twice.
-    /// Stored lowercased, and kept equal to `AboutView.translationContributors` by `AboutFeatureTests`.
+    /// Stored lowercased, and kept equal to `AboutView.translationContributors` by `AboutReducerTests`.
     static let translationContributorLogins: Set<String> = [
         "nebulosa-cat", "paulhaeussler", "caxerx", "nekoouo"
     ]

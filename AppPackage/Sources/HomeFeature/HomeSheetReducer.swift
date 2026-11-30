@@ -4,7 +4,7 @@ public import ComposableArchitecture
 public import DetailFeature
 
 @Reducer
-public struct HomeSheetFeature {
+public struct HomeSheetReducer {
     @Reducer
     public enum RootFeature {
         case frontPage(FrontPageReducer)
@@ -12,14 +12,14 @@ public struct HomeSheetFeature {
         case toplists(ToplistsReducer)
         case watched(WatchedReducer)
         case history(HistoryReducer)
-        case gallery(GallerySheetFeature)
+        case gallery(GallerySheetReducer)
     }
 
     @ObservableState
     public struct State: Equatable {
         public var root: RootFeature.State
         public let side: HomePane
-        @Presents public var gallery: GallerySheetFeature.State?
+        @Presents public var gallery: GallerySheetReducer.State?
 
         public init(root: RootFeature.State, side: HomePane) {
             self.root = root
@@ -51,7 +51,7 @@ public struct HomeSheetFeature {
         case binding(BindingAction<State>)
         case onPresented
         case root(RootFeature.Action)
-        case gallery(PresentationAction<GallerySheetFeature.Action>)
+        case gallery(PresentationAction<GallerySheetReducer.Action>)
     }
 
     @Dependency(\.analyticsClient) private var analyticsClient
@@ -92,7 +92,7 @@ public struct HomeSheetFeature {
                 return .none
             }
         }
-        .ifLet(\.$gallery, action: \.gallery, destination: GallerySheetFeature.init)
+        .ifLet(\.$gallery, action: \.gallery, destination: GallerySheetReducer.init)
     }
 
     private func detailOpened(_ gallery: Gallery) -> Effect<Action> {
@@ -105,4 +105,4 @@ public struct HomeSheetFeature {
     }
 }
 
-extension HomeSheetFeature.RootFeature.State: Equatable {}
+extension HomeSheetReducer.RootFeature.State: Equatable {}

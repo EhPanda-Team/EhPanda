@@ -7,17 +7,17 @@ import SwiftUI
 /// the app until both are answered, so nothing of the app exists behind it. It has no navigation bar, back, close or
 /// skip.
 ///
-/// The step comes from the stored answers (`FirstLaunchFeature.State.step`), so an upgrader who answered the age
+/// The step comes from the stored answers (`FirstLaunchReducer.State.step`), so an upgrader who answered the age
 /// wall and quit before choosing opens on the analytics choice. The age wall slides out to the leading edge as the
 /// choice slides in from the trailing one; under Reduce Motion the two crossfade. VoiceOver focus moves to each
 /// screen's title as it appears.
 struct FirstLaunchGateView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AccessibilityFocusState private var focusedTitle: FirstLaunchFeature.Step?
+    @AccessibilityFocusState private var focusedTitle: FirstLaunchReducer.Step?
 
-    @Bindable private var store: StoreOf<FirstLaunchFeature>
+    @Bindable private var store: StoreOf<FirstLaunchReducer>
 
-    init(store: StoreOf<FirstLaunchFeature>) {
+    init(store: StoreOf<FirstLaunchReducer>) {
         self.store = store
     }
 

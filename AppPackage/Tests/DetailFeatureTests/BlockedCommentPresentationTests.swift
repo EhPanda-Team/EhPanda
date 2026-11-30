@@ -96,7 +96,7 @@ struct BlockedCommentPresentationTests {
     @Test
     func theStateDerivesTheItemsAndTheSiteFromTheGallery() throws {
         let galleryURL = try #require(URL(string: "https://e-hentai.org/g/3103480/0000000000/"))
-        let state = CommentModerationFeature.State(galleryURL: galleryURL)
+        let state = CommentModerationReducer.State(galleryURL: galleryURL)
 
         let actions = state.actions(
             for: Self.comment(author: "someone"), on: .list, didLogin: true, displayName: "reader", perform: { _ in }
@@ -104,7 +104,7 @@ struct BlockedCommentPresentationTests {
         let own = state.actions(
             for: Self.comment(author: "reader"), on: .list, didLogin: true, displayName: "reader", perform: { _ in }
         )
-        let noGallery = CommentModerationFeature.State(galleryURL: nil).actions(
+        let noGallery = CommentModerationReducer.State(galleryURL: nil).actions(
             for: Self.comment(author: "someone"), on: .list, didLogin: false, displayName: nil, perform: { _ in }
         )
 

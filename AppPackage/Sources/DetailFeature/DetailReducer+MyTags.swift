@@ -16,7 +16,7 @@ extension DetailReducer {
             case .addTagToMyTagsTapped(let name):
                 guard let tagSet = state.user.myTags?.selectedTagSet else { return .none }
                 state.destination = .myTagEditor(
-                    MyTagEditorFeature.State(adding: name, isNameEditable: false, tagSet: tagSet)
+                    MyTagEditorReducer.State(adding: name, isNameEditable: false, tagSet: tagSet)
                 )
                 return .none
 

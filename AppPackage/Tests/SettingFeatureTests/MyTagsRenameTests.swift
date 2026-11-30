@@ -223,13 +223,13 @@ struct MyTagsRenameTests {
     private func makeStore(
         isChangingTagSets: Bool = false,
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagsFeature> {
+    ) -> TestStoreOf<MyTagsReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
-        var state = MyTagsFeature.State()
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2], selectedTagSetID: 2) })
         state.isChangingTagSets = isChangingTagSets
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.myTagsClient = myTagsClient
         }
     }
@@ -237,7 +237,7 @@ struct MyTagsRenameTests {
     /// Opens Rename Tag Set on set 2, types `name` and taps Rename, asserting each step: the in-flight flag rises and
     /// the picker shows the trimmed name at once. `name`, trimmed, is neither blank nor the set's own.
     @MainActor
-    private func rename(to name: String, in store: TestStoreOf<MyTagsFeature>) async {
+    private func rename(to name: String, in store: TestStoreOf<MyTagsReducer>) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         await store.send(.renameTagSetTapped) {
             $0.renameTagSetName = "Fixture Picks"
@@ -254,7 +254,7 @@ struct MyTagsRenameTests {
     }
 
     /// The Rename Tag Set alert as W-1 specifies it, opened for set 2.
-    private static var renameTagSetAlert: AppAlertState<MyTagsFeature.RenameTagSetAlert> {
+    private static var renameTagSetAlert: AppAlertState<MyTagsReducer.RenameTagSetAlert> {
         AppAlertState(
             title: {
                 TextState(localized: .myTagsRenameTagSetTitle)

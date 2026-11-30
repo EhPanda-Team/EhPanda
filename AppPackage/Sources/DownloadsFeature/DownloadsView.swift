@@ -146,7 +146,7 @@ private extension DownloadsView {
     }
 
     /// The row stores the current keyword and folder filter admit.
-    private var visibleRows: [StoreOf<DownloadRowFeature>] {
+    private var visibleRows: [StoreOf<DownloadRowReducer>] {
         let visible = Set(store.filteredDownloads.map(\.id))
         return store.scope(\.rows, action: \.rows).filter({ visible.contains($0.state.id) })
     }
@@ -232,14 +232,14 @@ private extension DownloadsView {
 /// Native List supplies swipe actions; its anchored rows bridge scroll restoration to the grid.
 private struct DownloadRows: View {
     let store: StoreOf<DownloadsReducer>
-    let rows: [StoreOf<DownloadRowFeature>]
+    let rows: [StoreOf<DownloadRowReducer>]
     let rowFocus: AccessibilityFocusState<String?>.Binding
     @Binding var scrollPositionID: String?
     let openInspectorAction: (String) -> Void
 
     init(
         store: StoreOf<DownloadsReducer>,
-        rows: [StoreOf<DownloadRowFeature>],
+        rows: [StoreOf<DownloadRowReducer>],
         rowFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>,
         openInspectorAction: @escaping (String) -> Void

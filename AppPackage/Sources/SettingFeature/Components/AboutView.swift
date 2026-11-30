@@ -6,9 +6,9 @@ import Resources
 import SwiftUI
 
 struct AboutView: View {
-    private let store: StoreOf<AboutFeature>
+    private let store: StoreOf<AboutReducer>
 
-    init(store: StoreOf<AboutFeature>) {
+    init(store: StoreOf<AboutReducer>) {
         self.store = store
     }
 
@@ -123,8 +123,8 @@ struct AboutView: View {
     ]}()
 
     // MARK: Translation contributors
-    /// The fixed Translation Contributors list. Internal so `AboutFeatureTests` can pin
-    /// `AboutFeature.translationContributorLogins` against it.
+    /// The fixed Translation Contributors list. Internal so `AboutReducerTests` can pin
+    /// `AboutReducer.translationContributorLogins` against it.
     static let translationContributors: [AboutLink] = [
         .init(
             urlString: String(localized: .Constant.translationContributorNebulosaCatLink),
@@ -217,13 +217,13 @@ struct AboutLink: Identifiable {
 }
 
 #Preview("Initial") {
-    var state = AboutFeature.State()
+    var state = AboutReducer.State()
     state.codeContributors = ["aalberrty", "xioxin"].enumerated().compactMap({ offset, login in
         URL(string: "https://github.com/\(login)").map({ url in
             GitHubContributor(id: offset, login: login, htmlURL: url, accountType: "User")
         })
     })
     return NavigationStack {
-        AboutView(store: Store(initialState: state, reducer: AboutFeature.init))
+        AboutView(store: Store(initialState: state, reducer: AboutReducer.init))
     }
 }

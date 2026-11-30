@@ -18,7 +18,7 @@ import Resources
 /// Move and delete confirmations belong to the item that presents them. The parent performs the
 /// confirmed operations so client effects, analytics and failure handling remain shared by layouts.
 @Reducer
-public struct DownloadRowFeature: Sendable {
+public struct DownloadRowReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
         case confirmDelete
         case move(String)

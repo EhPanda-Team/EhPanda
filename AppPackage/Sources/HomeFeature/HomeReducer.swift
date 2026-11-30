@@ -33,7 +33,7 @@ public struct HomeReducer: Sendable {
             guard case .duo = device else { return false }
             return device.supportsLandscapePanes(in: viewportSize)
         }
-        @Presents public var sheet: HomeSheetFeature.State?
+        @Presents public var sheet: HomeSheetReducer.State?
         var opensAccountAfterSheetDismissal = false
         public var cardPageIndex = Self.initialCardPageIndex
         public var currentCardID = ""
@@ -78,7 +78,7 @@ public struct HomeReducer: Sendable {
         case sectionTapped(HomeSectionType)
         case miscTapped(HomeMiscGridType)
         case path(StackActionOf<HomePath>)
-        case sheet(PresentationAction<HomeSheetFeature.Action>)
+        case sheet(PresentationAction<HomeSheetReducer.Action>)
         case sheetDismissed
         case setAllowsCardHitTesting(Bool)
         case analyzeImageColors(gid: String, result: RetrieveImageResult)

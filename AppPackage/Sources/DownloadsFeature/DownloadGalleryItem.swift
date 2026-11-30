@@ -23,7 +23,7 @@ struct DownloadGalleryItem: View {
     @State private var gridCellWidth: CGFloat?
 
     @Bindable var store: StoreOf<DownloadsReducer>
-    @Bindable var rowStore: StoreOf<DownloadRowFeature>
+    @Bindable var rowStore: StoreOf<DownloadRowReducer>
     let layout: Layout
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void

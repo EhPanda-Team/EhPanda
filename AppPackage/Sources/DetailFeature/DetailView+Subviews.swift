@@ -704,7 +704,7 @@ struct CommentsSection: View {
     let comments: [GalleryComment]
     /// The screen's moderation, as a store: a copy of its state would go stale, as a Show or Hide changes the
     /// moderation state without the Detail screen observing that change.
-    let moderationStore: StoreOf<CommentModerationFeature>
+    let moderationStore: StoreOf<CommentModerationReducer>
     let moderationAlert: CommentModerationAlertItem
     let navigateCommentAction: () -> Void
     let navigatePostCommentAction: () -> Void
@@ -712,9 +712,9 @@ struct CommentsSection: View {
     let voteAction: (_ commentID: String, _ vote: Int) -> Void
 
     private var backgroundColor: Color { Color(uiColor: .systemGray5) }
-    private var moderation: CommentModerationFeature.State { moderationStore.state }
+    private var moderation: CommentModerationReducer.State { moderationStore.state }
 
-    private func moderationAction(_ action: CommentModerationFeature.Action) {
+    private func moderationAction(_ action: CommentModerationReducer.Action) {
         moderationStore.send(action)
     }
 
@@ -830,7 +830,7 @@ private func previewComment(
                     text: "Agreed. The later pages look excellent."
                 )
             ],
-            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationFeature.init),
+            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
             navigatePostCommentAction: {},
@@ -845,7 +845,7 @@ private func previewComment(
     } operation: {
         CommentsSection(
             comments: [],
-            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationFeature.init),
+            moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
             navigatePostCommentAction: {},

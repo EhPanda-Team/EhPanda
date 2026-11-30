@@ -21,7 +21,7 @@ struct SaveSearchTests {
         #expect(store.state.canSaveSearch)
 
         await store.send(.saveSearchButtonTapped) {
-            $0.destination = .newSavedSearch(NewSavedSearchFeature.State(id: UUID(0), keyword: Self.keyword))
+            $0.destination = .newSavedSearch(NewSavedSearchReducer.State(id: UUID(0), keyword: Self.keyword))
         }
     }
 
@@ -48,7 +48,7 @@ struct SaveSearchTests {
     func confirmingSavesTheKeywordAndReturnsToTheResults() async {
         let store = makeStore(keyword: Self.keyword)
         await store.send(.saveSearchButtonTapped) {
-            $0.destination = .newSavedSearch(NewSavedSearchFeature.State(id: UUID(0), keyword: Self.keyword))
+            $0.destination = .newSavedSearch(NewSavedSearchReducer.State(id: UUID(0), keyword: Self.keyword))
         }
         await store.send(.destination(.presented(.newSavedSearch(.confirmButtonTapped)))) {
             $0.destination?.newSavedSearch?.$savedSearches.withLock({

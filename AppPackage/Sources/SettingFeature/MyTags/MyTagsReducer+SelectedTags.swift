@@ -9,7 +9,7 @@ import SwiftUI
 /// Select mode and the move and delete of the selected tags (quick 261126-wzj), reduced apart from the page's other
 /// cases: one reducer body for all of them is more than the compiler type-checks in reasonable time. The Delete
 /// confirmation is this domain's own presentation, so it is scoped here with its cases.
-extension MyTagsFeature {
+extension MyTagsReducer {
     var selectedTagsReducer: some ReducerOf<Self> {
         Reduce<State, Action> { state, action in
             switch action {

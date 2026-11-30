@@ -6,13 +6,13 @@ import SystemNotification
 
 extension View {
     /// Presents the reader a gallery list opened directly, and the toast for an open that failed.
-    public func galleryReading(_ store: StoreOf<GalleryReadingFeature>) -> some View {
+    public func galleryReading(_ store: StoreOf<GalleryReadingReducer>) -> some View {
         modifier(GalleryReadingPresentation(store: store))
     }
 }
 
 private struct GalleryReadingPresentation: ViewModifier {
-    @Bindable var store: StoreOf<GalleryReadingFeature>
+    @Bindable var store: StoreOf<GalleryReadingReducer>
 
     func body(content: Content) -> some View {
         content

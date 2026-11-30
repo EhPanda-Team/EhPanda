@@ -56,7 +56,7 @@ struct ReportPrefillTests {
         )
         let galleryURL = try #require(URL(string: "https://e-hentai.org/g/42/abc123/"))
 
-        let form = try #require(ReportFormFeature.State(comment: comment, galleryURL: galleryURL))
+        let form = try #require(ReportFormReducer.State(comment: comment, galleryURL: galleryURL))
 
         #expect(form.comment.text == "Cyber library\nAnother gallery\nhttps://example.com/a")
     }

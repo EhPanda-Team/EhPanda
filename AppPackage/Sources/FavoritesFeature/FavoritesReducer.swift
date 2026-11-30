@@ -40,7 +40,7 @@ public struct FavoritesReducer: Sendable {
         @SharedReader(.setting) public var setting: Setting
         public var path = StackState<GalleryPath.State>()
         @Presents public var destination: Destination.State?
-        public var reading = GalleryReadingFeature.State()
+        public var reading = GalleryReadingReducer.State()
         public var keyword = ""
         public var visibleGalleryID: String?
 
@@ -87,7 +87,7 @@ public struct FavoritesReducer: Sendable {
         case loginSucceeded
         case delegate(Delegate)
         case galleryTapped(Gallery)
-        case reading(GalleryReadingFeature.Action)
+        case reading(GalleryReadingReducer.Action)
         case pushGalleryDetail(Gallery)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
@@ -116,7 +116,7 @@ public struct FavoritesReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Scope(\.reading, action: \.reading, GalleryReadingFeature.init)
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {

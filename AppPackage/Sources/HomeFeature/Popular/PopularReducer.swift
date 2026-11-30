@@ -28,7 +28,7 @@ public struct PopularReducer: Sendable {
         @SharedReader(.globalFilter) public var globalFilter: Filter
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
-        public var reading = GalleryReadingFeature.State()
+        public var reading = GalleryReadingReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
@@ -46,7 +46,7 @@ public struct PopularReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
-        case reading(GalleryReadingFeature.Action)
+        case reading(GalleryReadingReducer.Action)
         case filtersButtonTapped
         case destination(PresentationAction<Destination.Action>)
 
@@ -62,7 +62,7 @@ public struct PopularReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Scope(\.reading, action: \.reading, GalleryReadingFeature.init)
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {

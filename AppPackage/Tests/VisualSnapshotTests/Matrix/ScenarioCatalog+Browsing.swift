@@ -148,24 +148,24 @@ enum BrowsingScenarios {
     // MARK: First launch
 
     static func ageWall(ticked: Bool) -> AnyView {
-        var state = FirstLaunchFeature.State()
+        var state = FirstLaunchReducer.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = nil
             $0.analyticsLevel = nil
         }
         state.isDeclarationTicked = ticked
-        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchFeature.init)))
+        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchReducer.init)))
     }
 
     /// The analytics choice after a confirmed age, with `level` selected (nil: nothing yet; Continue dimmed).
     static func analyticsChoice(_ level: AnalyticsLevel?) -> AnyView {
-        var state = FirstLaunchFeature.State()
+        var state = FirstLaunchReducer.State()
         state.$setting.withLock {
             $0.ageDeclarationVersion = AgeDeclaration.currentVersion
             $0.analyticsLevel = nil
         }
         state.selectedLevel = level
-        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchFeature.init)))
+        return AnyView(FirstLaunchGateView(store: Store(initialState: state, reducer: FirstLaunchReducer.init)))
     }
 
     // MARK: Home
@@ -287,7 +287,7 @@ enum BrowsingScenarios {
         favorites.rawGalleries[-1] = TracerScenarios.homeGalleries()
         favorites.rawLoadingState[-1] = .idle
         return AnyView(LibraryView(
-            store: Store(initialState: LibraryFeature.State(selection: selection), reducer: LibraryFeature.init),
+            store: Store(initialState: LibraryReducer.State(selection: selection), reducer: LibraryReducer.init),
             favoritesStore: Store(initialState: favorites, reducer: FavoritesReducer.init),
             downloadsStore: Store(initialState: DownloadsReducer.State(), reducer: DownloadsReducer.init)
         ))

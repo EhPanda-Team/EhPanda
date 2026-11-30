@@ -19,7 +19,7 @@ import TestingSupport
 //
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are main-actor-isolated.
 @Suite(.isolatedAppStorage)
-struct MyTagsFeatureTests {
+struct MyTagsReducerTests {
     private static let refusal = "No matching tag found"
     private static let createRefusal = "Sample refusal from the site"
     private static let deleteRefusal = "Sample delete refusal from the site"
@@ -739,17 +739,17 @@ struct MyTagsFeatureTests {
         isChangingTagSets: Bool = false,
         clock: any Clock<Duration> = TestClock(),
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagsFeature> {
+    ) -> TestStoreOf<MyTagsReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
-        var state = MyTagsFeature.State()
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = myTags })
         if credentials {
             state.apiuid = 1234567
             state.apikey = "0123456789abcdef"
         }
         state.isChangingTagSets = isChangingTagSets
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.continuousClock = clock
             $0.cookieClient = signedIn ? .previewLoggedIn : .noop
             $0.myTagsClient = myTagsClient
@@ -758,7 +758,7 @@ struct MyTagsFeatureTests {
 
     /// Opens New Tag Set, types `name` and taps Create, asserting each step; `name` is not blank.
     @MainActor
-    private func create(_ name: String, in store: TestStoreOf<MyTagsFeature>) async {
+    private func create(_ name: String, in store: TestStoreOf<MyTagsReducer>) async {
         await store.send(.newTagSetTapped) {
             $0.newTagSetAlert = Self.newTagSetAlert
         }
@@ -772,7 +772,7 @@ struct MyTagsFeatureTests {
     }
 
     /// The New Tag Set alert as N-2 and N-3 specify it.
-    private static var newTagSetAlert: AppAlertState<MyTagsFeature.NewTagSetAlert> {
+    private static var newTagSetAlert: AppAlertState<MyTagsReducer.NewTagSetAlert> {
         AppAlertState(
             title: {
                 TextState(localized: .myTagsNewTagSetTitle)
@@ -797,7 +797,7 @@ struct MyTagsFeatureTests {
 
     /// Taps Delete Tag Set on the shown set `tagSetID` and confirms, asserting each step; the set's page offers it.
     @MainActor
-    private func confirmDelete(of tagSetID: Int, in store: TestStoreOf<MyTagsFeature>) async {
+    private func confirmDelete(of tagSetID: Int, in store: TestStoreOf<MyTagsReducer>) async {
         await store.send(.deleteTagSetTapped) {
             $0.deleteTagSetDialog = Self.deleteTagSetDialog(for: tagSetID)
         }
@@ -810,7 +810,7 @@ struct MyTagsFeatureTests {
     /// The Delete Tag Set confirmation as U-3 specifies it, opened for the set `tagSetID`.
     private static func deleteTagSetDialog(
         for tagSetID: Int
-    ) -> ConfirmationDialogState<MyTagsFeature.DeleteTagSetDialog> {
+    ) -> ConfirmationDialogState<MyTagsReducer.DeleteTagSetDialog> {
         ConfirmationDialogState(titleVisibility: .hidden) {
             TextState(localized: .RLocalizable.delete)
         } actions: {

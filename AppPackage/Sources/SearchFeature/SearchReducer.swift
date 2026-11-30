@@ -24,7 +24,7 @@ public struct SearchReducer: Sendable {
     public enum Destination {
         case filters(FiltersReducer)
         case quickSearch(QuickSearchReducer)
-        case newSavedSearch(NewSavedSearchFeature)
+        case newSavedSearch(NewSavedSearchReducer)
         case dateSeek(DateSeekReducer)
     }
 
@@ -38,7 +38,7 @@ public struct SearchReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         @SharedReader(.savedSearches) public var savedSearches: [SavedSearch]
-        public var reading = GalleryReadingFeature.State()
+        public var reading = GalleryReadingReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
         public var lastKeyword = ""
@@ -57,7 +57,7 @@ public struct SearchReducer: Sendable {
 
         /// Whether Save Search is enabled for the keyword this page shows.
         public var canSaveSearch: Bool {
-            NewSavedSearchFeature.canSave(keyword: lastKeyword, into: savedSearches)
+            NewSavedSearchReducer.canSave(keyword: lastKeyword, into: savedSearches)
         }
     }
 
@@ -65,7 +65,7 @@ public struct SearchReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
-        case reading(GalleryReadingFeature.Action)
+        case reading(GalleryReadingReducer.Action)
         case filtersButtonTapped
         case quickSearchButtonTapped
         case saveSearchButtonTapped
@@ -91,7 +91,7 @@ public struct SearchReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Scope(\.reading, action: \.reading, GalleryReadingFeature.init)
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
             .onChange(of: \.keyword) { _, state in
                 if !state.keyword.isEmpty {
                     state.lastKeyword = state.keyword
@@ -141,7 +141,7 @@ public struct SearchReducer: Sendable {
 
             case .saveSearchButtonTapped:
                 guard state.canSaveSearch else { return .none }
-                state.destination = .newSavedSearch(NewSavedSearchFeature.State(id: uuid(), keyword: state.lastKeyword))
+                state.destination = .newSavedSearch(NewSavedSearchReducer.State(id: uuid(), keyword: state.lastKeyword))
                 return .none
 
             case .dateSeekButtonTapped(let navigation):

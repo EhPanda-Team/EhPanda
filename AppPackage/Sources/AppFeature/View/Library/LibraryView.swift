@@ -12,7 +12,7 @@ import SwiftUI
 
 struct LibraryView: View {
     @Environment(\.tabBarPlacement) private var tabBarPlacement
-    @Bindable var store: StoreOf<LibraryFeature>
+    @Bindable var store: StoreOf<LibraryReducer>
     var favoritesStore: StoreOf<FavoritesReducer>
     var downloadsStore: StoreOf<DownloadsReducer>
 
@@ -45,7 +45,7 @@ struct LibraryView: View {
 
 private struct LibrarySidebarView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    let store: StoreOf<LibraryFeature>
+    let store: StoreOf<LibraryReducer>
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
 
@@ -95,7 +95,7 @@ private struct LibraryDetailView: View {
 }
 
 private struct LibraryCategoriesList: View {
-    @Bindable var store: StoreOf<LibraryFeature>
+    @Bindable var store: StoreOf<LibraryReducer>
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
     @State private var listWidth: CGFloat = 0

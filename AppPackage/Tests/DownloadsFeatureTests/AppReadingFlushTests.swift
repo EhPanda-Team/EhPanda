@@ -79,7 +79,7 @@ struct AppReadingFlushTests: DownloadFeatureTestCase {
         reader.readingProgress = 9
         var detail = DetailReducer.State(gallery: gallery)
         detail.destination = .reading(reader)
-        let gallerySheet = GallerySheetFeature.State(detail: detail)
+        let gallerySheet = GallerySheetReducer.State(detail: detail)
 
         var initialState = AppReducer.State()
         initialState.settingState.hasLoadedInitialSetting = true

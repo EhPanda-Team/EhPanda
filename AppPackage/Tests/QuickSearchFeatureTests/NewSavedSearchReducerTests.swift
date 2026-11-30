@@ -8,12 +8,12 @@ import TestingSupport
 
 // Each case reads and writes `@Shared(.savedSearches)` in its own app storage, so the suite runs in parallel.
 @Suite(.isolatedAppStorage)
-struct NewSavedSearchFeatureTests {
+struct NewSavedSearchReducerTests {
     // MARK: Prefill
 
     @Test
     func theDraftCarriesTheKeywordAsSearchTermsAndNoName() {
-        let state = NewSavedSearchFeature.State(id: UUID(0), keyword: "language:english")
+        let state = NewSavedSearchReducer.State(id: UUID(0), keyword: "language:english")
         #expect(state.savedSearch.id == UUID(0))
         #expect(state.savedSearch.name.isEmpty)
         #expect(state.savedSearch.content == "language:english")
@@ -23,36 +23,36 @@ struct NewSavedSearchFeatureTests {
 
     @Test(arguments: ["", " ", "\n\t "])
     func anEmptyKeywordCannotBeSaved(keyword: String) {
-        #expect(!NewSavedSearchFeature.canSave(keyword: keyword, into: []))
+        #expect(!NewSavedSearchReducer.canSave(keyword: keyword, into: []))
     }
 
     @Test
     func aNewKeywordCanBeSaved() {
         let savedSearches = [SavedSearch(name: "", content: "rating:5")]
-        #expect(NewSavedSearchFeature.canSave(keyword: "language:english", into: savedSearches))
+        #expect(NewSavedSearchReducer.canSave(keyword: "language:english", into: savedSearches))
     }
 
     @Test
     func aKeywordAnExistingSavedSearchRunsCannotBeSavedAgain() {
         let savedSearches = [SavedSearch(name: "English", content: "language:english")]
-        #expect(!NewSavedSearchFeature.canSave(keyword: "language:english", into: savedSearches))
-        #expect(!NewSavedSearchFeature.canSave(keyword: "  language:english \n", into: savedSearches))
+        #expect(!NewSavedSearchReducer.canSave(keyword: "language:english", into: savedSearches))
+        #expect(!NewSavedSearchReducer.canSave(keyword: "  language:english \n", into: savedSearches))
     }
 
     // A saved search with no search terms runs its name, so the name is what a keyword duplicates.
     @Test
     func aNameOnlySavedSearchIsComparedByTheTextItRuns() {
         let savedSearches = [SavedSearch(name: "female:glasses", content: "")]
-        #expect(!NewSavedSearchFeature.canSave(keyword: "female:glasses", into: savedSearches))
+        #expect(!NewSavedSearchReducer.canSave(keyword: "female:glasses", into: savedSearches))
         let named = [SavedSearch(name: "female:glasses", content: "female:glasses$ language:english")]
-        #expect(NewSavedSearchFeature.canSave(keyword: "female:glasses", into: named))
+        #expect(NewSavedSearchReducer.canSave(keyword: "female:glasses", into: named))
     }
 
     @Test
     func nothingCanBeSavedAtTheLimit() {
         let full = (0..<QuickSearchReducer.savedSearchLimit).map({ SavedSearch(name: "", content: "tag\($0)") })
-        #expect(!NewSavedSearchFeature.canSave(keyword: "new", into: full))
-        #expect(NewSavedSearchFeature.canSave(keyword: "new", into: Array(full.dropLast())))
+        #expect(!NewSavedSearchReducer.canSave(keyword: "new", into: full))
+        #expect(NewSavedSearchReducer.canSave(keyword: "new", into: Array(full.dropLast())))
     }
 
     // MARK: Confirm
@@ -91,10 +91,10 @@ struct NewSavedSearchFeatureTests {
     @MainActor
     private func makeStore(
         keyword: String, existing: [SavedSearch], dismissed: LockIsolated<Bool>
-    ) -> TestStoreOf<NewSavedSearchFeature> {
-        let state = NewSavedSearchFeature.State(id: UUID(0), keyword: keyword)
+    ) -> TestStoreOf<NewSavedSearchReducer> {
+        let state = NewSavedSearchReducer.State(id: UUID(0), keyword: keyword)
         state.$savedSearches.withLock({ $0 = existing })
-        return TestStore(initialState: state, reducer: NewSavedSearchFeature.init) {
+        return TestStore(initialState: state, reducer: NewSavedSearchReducer.init) {
             $0.dismiss = DismissEffect({ dismissed.setValue(true) })
         }
     }

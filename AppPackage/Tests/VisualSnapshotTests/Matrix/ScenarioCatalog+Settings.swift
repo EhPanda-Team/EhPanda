@@ -149,8 +149,8 @@ enum SettingsScenarios {
 
     /// About with its five featured code contributors already loaded, so its picture is the list and not the
     /// spinner a fetch still in flight draws. The stack only fetches when an action says so, and none does here.
-    static var aboutState: AboutFeature.State {
-        var state = AboutFeature.State()
+    static var aboutState: AboutReducer.State {
+        var state = AboutReducer.State()
         state.codeContributors = ["aalberrty", "xioxin", "Jimmy-Prime", "vvbbnn00", "remlostime"]
             .enumerated()
             .compactMap({ offset, login in

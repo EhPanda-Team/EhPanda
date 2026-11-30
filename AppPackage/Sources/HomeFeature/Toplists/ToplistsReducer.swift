@@ -27,7 +27,7 @@ public struct ToplistsReducer: Sendable {
     public struct State: Equatable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
-        public var reading = GalleryReadingFeature.State()
+        public var reading = GalleryReadingReducer.State()
         public var keyword = ""
         public var jumpPageIndex = ""
         @Presents public var alert: AppAlertState<Alert>?
@@ -64,7 +64,7 @@ public struct ToplistsReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
-        case reading(GalleryReadingFeature.Action)
+        case reading(GalleryReadingReducer.Action)
         case setToplistsType(ToplistsType)
 
         case alert(PresentationAction<Alert>)
@@ -87,7 +87,7 @@ public struct ToplistsReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Scope(\.reading, action: \.reading, GalleryReadingFeature.init)
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {

@@ -181,7 +181,7 @@ struct MyTagsDeleteTagsTests {
     }
 
     /// The Delete confirmation as J-4 specifies it, opened for set 1 ("Tagset #1").
-    private static func deleteTagsDialog(tagIDs: [Int]) -> ConfirmationDialogState<MyTagsFeature.DeleteTagsDialog> {
+    private static func deleteTagsDialog(tagIDs: [Int]) -> ConfirmationDialogState<MyTagsReducer.DeleteTagsDialog> {
         ConfirmationDialogState(titleVisibility: .hidden) {
             TextState(localized: .myTagsDeleteTags(count: tagIDs.count))
         } actions: {
@@ -218,21 +218,21 @@ struct MyTagsDeleteTagsTests {
         myTags: MyTags = MyTags(tagSets: [Self.set1, Self.set2, Self.set3], selectedTagSetID: 1),
         isSelecting: Bool = false,
         selectedTagIDs: Set<Int> = [],
-        selectedTagsRequest: MyTagsFeature.SelectedTagsRequest? = nil,
+        selectedTagsRequest: MyTagsReducer.SelectedTagsRequest? = nil,
         isChangingTagSets: Bool = false,
-        deleteTagsDialog: ConfirmationDialogState<MyTagsFeature.DeleteTagsDialog>? = nil,
+        deleteTagsDialog: ConfirmationDialogState<MyTagsReducer.DeleteTagsDialog>? = nil,
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagsFeature> {
+    ) -> TestStoreOf<MyTagsReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
-        var state = MyTagsFeature.State()
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = myTags })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
         state.selectedTagsRequest = selectedTagsRequest
         state.isChangingTagSets = isChangingTagSets
         state.deleteTagsDialog = deleteTagsDialog
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.myTagsClient = myTagsClient
         }
     }
