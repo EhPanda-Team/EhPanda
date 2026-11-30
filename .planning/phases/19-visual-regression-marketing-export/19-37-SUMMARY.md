@@ -90,11 +90,11 @@ All on `EhPanda iPhone Air (phase19)` (iOS 27.2), `-testPlan FeatureTests`, `-co
 
 - **The Front Page cell is not right-to-left safe.** `HomeFrontPageCellLayout` places its subviews at `bounds.minX` with a `.topLeading` anchor, which a custom `Layout` does not mirror. No shipped locale is right to left, so the pin passes, but the first right-to-left pick would make `everyCellKeepsItsFieldsWholeAndOnItsLeadingEdge` fail on the cover and fields (the pin now reads edges in the locale's direction, so the failure would be real). No production code was changed here.
 - The Front Page pin keys only `pages`: the cell's language field (`AppModels/Localizable/language.german`) is not in `catalog-text-roles.json` as a caption key, so its picks would use the body role. Adding it to the manifest is a 19-34 file and was left alone.
-- `pinLocales` for the slideshow keys and the Front Page key give `de`, `ja` and `ko` in the first two cases; if a pin key's picks ever exceed four locales, `pinLocales` caps and the 19-34 test that every pick is pinned names the key.
+- The picks are `en, de, ja, ko` for the Front Page key and `en, de, ja` for both slideshow key sets, so no case is at the four-locale cap. If a pin key's picks ever exceed four locales, `pinLocales` caps, and the 19-34 test that every pick is pinned names the key.
 
 ## State tooling
 
-STATE_TOOLING_PLACEHOLDER
+`state advance-plan` refused (`plan_position_unreadable`) and `state update-progress` skipped (milestone `v3.0.0` against a ROADMAP with no milestone headings), as expected for this worktree; neither was worked around and STATE.md was not hand-edited. `state record-metric`, `state record-session` and `roadmap update-plan-progress` ran (the progress row now reads 33/43). `requirements mark-complete` was not run: VIS-18-01 is declared by plans of this phase that have no summary yet, so it stays Pending.
 
 ## Auth gates
 

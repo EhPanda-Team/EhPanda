@@ -716,7 +716,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 17. Screenshot Automation, Visual Regression & OS 27 Modernization | 13/13 | Complete    | 2026-11-05 |
 | 18. In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework | 12/12 | Complete    | 2026-11-06 |
 | 18.1. Native report form (INSERTED) | 5/5 | Complete    | 2026-11-07 |
-| 19. Visual Regression & Daily Live-Parsing Check | 32/43 | In Progress: amendment 19-32 to 19-47 (D-29 to D-41) |  |
+| 19. Visual Regression & Daily Live-Parsing Check | 33/43 | In Progress: amendment 19-32 to 19-47 (D-29 to D-41) |  |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 8/14 | In Progress |  |
 
 ### Phase 12: Cloudflare Login Restoration
@@ -1491,7 +1491,7 @@ Plans:
   7. `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's checks: the deterministic PR checks, the nightly policy tests, the advisory report and the acceptance pass (D-28, amended 2026-11-30).
   8. Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage.
 
-**Plans**: 32/43 plans executed; 19-12, 19-13, the remaining tasks of 19-28 and 19-29 superseded by D-29 and D-30 (owner decision 2026-11-30); amendment plans 19-32 to 19-47 planned; security: three threats were accepted-deferred and close with the gate (19-46) (follow-up plans 19-18 to 19-31 were added 2026-11-22 to 2026-11-25 for the owner's full-page capture design and pre-check fixes; planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
+**Plans**: 33/43 plans executed; 19-12, 19-13, the remaining tasks of 19-28 and 19-29 superseded by D-29 and D-30 (owner decision 2026-11-30); amendment plans 19-32 to 19-47 planned; security: three threats were accepted-deferred and close with the gate (19-46) (follow-up plans 19-18 to 19-31 were added 2026-11-22 to 2026-11-25 for the owner's full-page capture design and pre-check fixes; planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
 
 Plans:
 - [x] 19-32-PLAN.md
@@ -1499,7 +1499,7 @@ Plans:
 - [x] 19-34-PLAN.md
 - [x] 19-35-PLAN.md
 - [x] 19-36-PLAN.md
-- [ ] 19-37-PLAN.md
+- [x] 19-37-PLAN.md
 - [ ] 19-38-PLAN.md
 - [ ] 19-39-PLAN.md
 - [ ] 19-40-PLAN.md
@@ -1572,7 +1572,7 @@ Plans:
 - [x] 19-33-PLAN.md: string-catalog check and the `point_value` fix
 - [x] 19-34-PLAN.md: catalog text measurement
 - [x] 19-35-PLAN.md: policy tests in the nightly
-- [ ] 19-36-PLAN.md: these records
+- [x] 19-36-PLAN.md: these records
 
 **Wave 24**
 
