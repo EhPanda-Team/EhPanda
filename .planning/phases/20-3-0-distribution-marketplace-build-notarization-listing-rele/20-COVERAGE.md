@@ -9,6 +9,7 @@
 `.github/workflows/publish-pal.yml`; decisions from `20-CONTEXT.md` (D-02, D-07, D-11, D-21, D-26) and the dated
 owner decisions recorded in `20-08-SUBMISSION.md` (2026-11-21, 2026-11-25, 2026-11-26).
 **Written:** 2026-11-30, at `/gsd-verify-work 20`, because the `api-coverage.verify-pre` gate found no matrix.
+**Amended:** 2026-11-30, quick 261130-epk (owner decisions): rows 23 and 31 became INTEGRATE.
 
 The matrix validator reads one header row per file, so the three services share one table. Group boundaries, by row:
 
@@ -16,7 +17,8 @@ The matrix validator reads one header row per file, so the three services share 
 - Rows 3–10: builds and the Build Upload API
 - Rows 11–16: App Store versions and What's New
 - Rows 17–22: review submissions
-- Rows 23–28: App Store Connect surface left to the collaborator
+- Row 23: reading a version's ADP
+- Rows 24–28: App Store Connect surface left to the collaborator
 - Rows 29–31: AltStore's ADP API
 - Rows 32–35: GitHub Releases
 
@@ -44,7 +46,7 @@ The matrix validator reads one header row per file, so the three services share 
 | ASC: add the version to the submission (`POST /v1/reviewSubmissionItems`) | INTEGRATE |  |
 | ASC: submit for notarization | INTEGRATE | `PATCH /v1/reviewSubmissions/{id}`, `submitted: true`. Owner decision 2026-11-26: the release path submits again (`submit: true`), reversing the upload-only split of 2026-11-21. |
 | ASC: cancel a submission or remove an item from it | OPT-OUT | `submit` refuses a busy or mixed submission rather than changing it; the owner resolves it by hand in App Store Connect (owner decision 2026-11-30). |
-| ASC: read a version's ADP (`.../alternativeDistributionPackage`) | OPT-OUT | Not built yet: owner decision 2026-11-30 has `publish-pal.yml` read it from the version (quick 261130-epk); today the ADP ID is pasted by hand. |
+| ASC: read a version's ADP (`.../alternativeDistributionPackage`) | INTEGRATE | `asc.py adp-id`, run by `publish-pal.yml`'s ProcessADP job with the version (owner decision 2026-11-30, quick 261130-epk); a 404 or `data: null` means Apple has not accepted it yet. |
 | ASC: create an ADP (`POST /v1/alternativeDistributionPackages`) | OPT-OUT | Apple creates the ADP for a notarized version; a create would be an account action outside D-07. |
 | ASC: marketplace registration, alternative distribution keys and domains | OPT-OUT | D-21 and D-07: adding AltStore PAL as a marketplace needs the Account Holder or an Admin in the web UI, and stays with the collaborator. |
 | ASC: apps, bundle IDs, certificates, profiles, users and API keys | OPT-OUT | The owner does these by hand (owner decision 2026-11-30); an individual key cannot call the provisioning endpoints (Apple), and `asc.py` refuses them. |
@@ -52,7 +54,7 @@ The matrix validator reads one header row per file, so the three services share 
 | ASC: release requests, phased release, pricing, age rating, privacy | OPT-OUT | A notarized PAL build reaches users through AltStore with the ADP (D-02), not through an App Store release; the app record's settings are the collaborator's (D-07). |
 | AltStore: ADP status until it has a `downloadURL` (`GET /adps/{id}`) | INTEGRATE |  |
 | AltStore: download the ADP from that `downloadURL` | INTEGRATE |  |
-| AltStore: ask AltStore to process an ADP (`POST /adps`) | OPT-OUT | Not built yet: owner decision 2026-11-30 restores it after the ADP read (quick 261130-epk); removed in `df7709ef5`, it needs no token. |
+| AltStore: ask AltStore to process an ADP (`POST /adps`) | INTEGRATE | `pal_publish.py process`, run by ProcessADP after the ADP read, with no token (owner decision 2026-11-30, quick 261130-epk); harmless when AltStore has processed it (Research §5). |
 | GitHub: find the release tagged with the version | INTEGRATE | `gh api repos/{repo}/releases/tags/{version}`. |
 | GitHub: upload the ADP files as release assets (`gh release upload`) | INTEGRATE |  |
 | GitHub: download the uploaded assets again to compare hashes | INTEGRATE | `gh release download`. |

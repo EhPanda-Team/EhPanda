@@ -167,5 +167,18 @@ Sentry in the Upload dSYMs step.
   `develop` is gone. `publish-pal.yml` is unchanged and still takes the ADP ID by hand. This reverses the
   upload-only part of the 2026-11-21 split (quick 261121-jps). DIST-18-03 stays Complete; the first live submission
   is the next release (quick 261126-0b9).
+  *Amended 2026-11-30 (owner decisions):* `publish-pal.yml` takes the version instead of the ADP ID. The owner
+  dispatches it with the version (for example 3.1.0) once Apple's acceptance email arrives; the `adp_id` input is
+  gone, with no fallback, and `dry_run` stays. Its first job, `ProcessADP`, runs in the `app-marketplace` environment
+  (one OK per run, D-07), because reading the ADP takes the owner's individual key: `asc.py adp-id` finds the iOS
+  version by its version string and reads its ADP ID (`GET /v1/appStoreVersions/{id}/alternativeDistributionPackage`),
+  with the key on disk only for that call and the call record kept (D-21); then `pal_publish.py process` asks AltStore
+  to process the ADP (`POST /adps`, no token). A version Apple has not accepted yet has no ADP (a 404 or
+  `data: null`), and the run stops before anything is published. The `Publish` job takes the ADP ID and the version
+  from `ProcessADP` and is otherwise unchanged: no key, no environment, the deploy key for `main`. The collaborator no
+  longer shares the ADP ID. Cancelling or editing a review submission, the account records (apps, bundle IDs,
+  certificates, profiles, users, keys) and version metadata besides What's New stay with the owner by hand
+  (20-COVERAGE.md). Whether the owner's App Manager user may read the ADP is first shown by the first real run's call
+  record (quick 261130-epk).
 - **Not recorded:** the owner's copy-and-caption approval and the collaborator's App Store Connect entries (Task 3,
   steps 1 and 2).

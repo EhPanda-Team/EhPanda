@@ -314,6 +314,9 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
   - *Amended 2026-11-21 (owner decision):* the CI uploads the signed build and stops. Creating the version with
     `reviewType: NOTARIZATION`, attaching the build and submitting are the collaborator's steps by hand in App Store
     Connect, and publishing takes only the ADP ID (Developer defaults, Notarization CI; D-21).
+  - *Amended 2026-11-30 (owner decisions):* publishing takes the version; the workflow reads the version's ADP ID
+    from App Store Connect itself, in the `app-marketplace` environment, and asks AltStore to process it (quick
+    261130-epk).
   - **Checkpoints (collaborator and owner, D-07), each at its own time:**
     - the App IDs, with the suffix confirmed;
     - the certificate and profiles;
@@ -402,6 +405,13 @@ These were not put to the owner (prep section 3).
     GitHub release (D-19) and adds it to `AltStorePAL.json` on `main`, pushing with the repository's deploy key. It no
     longer asks AltStore to process the ADP: AltStore has processed it by the time the ID is shared. `deploy-pal.yml`
     is deleted.
+  - *Amended 2026-11-30 (owner decisions):* `publish-pal.yml` is dispatched with the version once Apple's acceptance
+    email arrives; the `adp_id` input is gone, with no fallback. A first job, `ProcessADP`, runs in the
+    `app-marketplace` environment, whose required reviewer is the per-run OK (D-07): `asc.py adp-id` reads the
+    version's ADP ID with the owner's individual key, which is on disk only for that call, and
+    `pal_publish.py process` asks AltStore to process the ADP (`POST /adps`, harmless when it already has). The
+    `Publish` job takes the ADP ID from it and is otherwise as above: no key, no environment, the deploy key for
+    `main`. The collaborator no longer shares the ADP ID (quick 261130-epk).
 - **App Store Connect metadata** (description, screenshots, privacy policy URL, support URL, age rating, App Privacy):
   entered by hand by the collaborator, or with the owner's OK at the first submission. Later versions may set it
   through the API once the D-21 test shows the key can.
