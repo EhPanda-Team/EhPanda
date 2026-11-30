@@ -1621,7 +1621,7 @@ Cross-cutting constraints:
 ### Phase 20: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
 
 **Goal**: Make 3.0 distributable on the GitHub/AltStore Classic channel and on AltStore PAL: the marketplace build (same features as the GitHub IPA), the PAL source and listing with store screenshots decorated by the designer, the notarization pipeline through the collaborator's App Store Connect account, the website dependencies (the privacy policy and the PAL source URL; the support URL is the GitHub repository page), the fixed release mechanics and the two real-device checks. The last plan revises analytics for every 3.0 change, including the install source; the closing gate repeats the Release isolation scan on that final build. Tag creation and release order are not planned (owner decision).
-**Depends on**: Phase 19, relaxed by an owner decision: only store screenshots from the approved reference set and the release's reliance on the screenshot check wait for it (product lead decision; CONTEXT D-13, D-14). Phases 18 and 18.1 are complete.
+**Depends on**: Phase 19, relaxed by an owner decision: only store screenshots from the approved reference set and the release's reliance on the screenshot check wait for it (product lead decision; CONTEXT D-13, D-14). Phases 18 and 18.1 are complete. *Amended 2026-11-30 (Phase 19 D-39; owner decision):* Phase 20 no longer depends on Phase 19. Phase 19 has no approved reference set and no screenshot check to wait for; the store screenshots are captured at App Store Connect sizes through Phase 17's capture harness and kept in `ehpanda-assets`, and the capture stays Phase 20 work.
 **Requirements**: DIST-18-01 (marketplace build flavor), DIST-18-02, DIST-18-03, DEV-18-01, REL-18-01, MKT-18-01 (promotional images and store screenshots), UGC-18-01 (its published contact link is dropped, owner decision), ANALYTICS-02 (last plan); moved from Phase 17: CAP-17-05.
 
 **Scope and owner decisions** (context: [20-CONTEXT.md](phases/20-3-0-distribution-marketplace-build-notarization-listing-rele/20-CONTEXT.md); discussed 2026-11-09, decisions D-01 to D-22; OQ-1, the marketplace build's primary icon, resolved by D-22 (product lead decision: the current icon is kept); items 3 and 5 are amended there by D-04, D-17 and D-19):
@@ -1657,7 +1657,7 @@ Ordered plan outline (CONTEXT D-14; product lead decision; old step numbers are 
 - **(c) Notarization CI job** (was Step 10; DIST-18-03). **Checkpoints (collaborator and owner, at the time):** Apple-account setup, keys, secrets and the first submission with the App Manager key test (D-07, D-21).
 - **(d) Website dependencies check** (the webmaster): privacy policy, the support URL (the GitHub repository page), the PAL source URL. *Amended 2026-11-11 (owner decision):* the published contact link and the support page are dropped.
 - **(e) Real-device checks** (was Step 11; DEV-18-01). **Checkpoint (owner hardware).**
-- **(f) Needs Phase 19** (D-14): PAL listing assets and store screenshots from the approved reference set (MKT-18-01 remaining part, from 17-22; the current icon is kept, D-22), and the release's reliance on the screenshot check. **Checkpoint (owner):** store screenshots and listing assets.
+- **(f) Store screenshots and listing assets** (D-14, amended 2026-11-30 by Phase 19 D-39, owner decision; formerly the part that needed Phase 19): 1. the PAL listing assets and store screenshots, captured at App Store Connect sizes (1179 by 2556 or 1206 by 2622 for the iPhone, 2064 by 2752 for a 13-inch iPad) through Phase 17's capture harness and kept in `ehpanda-assets` (MKT-18-01 remaining part, from 17-22; the current icon is kept, D-22). Item 2, the release's reliance on Phase 19's screenshot check, was removed on 2026-11-30 (D-39): Phase 19 has no such check. **Checkpoint (owner):** store screenshots and listing assets.
 - **(g) Analytics revision** (was Step 12; ANALYTICS-02; the distribution channel is already in the install signal, D-06).
 - **(h) Closing gate:** the Release isolation scan on the final build (from Step 7).
 
@@ -1684,10 +1684,10 @@ Plans:
 - [x] 20-05-PLAN.md — offline-tested publish side: ADP, AltStore processing, release assets, PAL source update
 - [ ] 20-06-PLAN.md — the collaborator's account setup and the GitHub environment *(checkpoints: App IDs, certificate, profiles, API key; agreements, marketplace, trader status, ratings, privacy answers, countries; environment and secrets; D-07)*
 
-**Wave 5** *(blocked on 20-03, 20-05, 20-09 and Phase 19)* — (f)
+**Wave 5** *(blocked on 20-03, 20-05 and 20-09; no longer on Phase 19, D-39, 2026-11-30)* — (f)
 
 - [x] 20-10-PLAN.md — store screenshots from Phase 19's approved references *(checkpoints: owner's screens, decoration and wording; owner approval, push and upload)* — *closed 2026-11-10 by a product lead decision (owner decision) with the owner's seven decorated iPhone screenshots (owner decision; assets `41f9a13`), now in the PAL template; no longer depends on Phase 19. The App Store Connect upload, the PAL copy approval and any iPad set move to 20-08 (`20-10-SUMMARY.md`).*
-- [x] 20-11-PLAN.md — the release and the PAL submission require the screenshot check's verdict *(checkpoint: OQ-F, answered by an owner decision: main-first; `main` merged 2026-11-11; the live reads exit 1 because Phase 19's gate pass is deferred, `20-11-GATE.md`)*
+- [x] 20-11-PLAN.md — the release and the PAL submission require the screenshot check's verdict *(checkpoint: OQ-F, answered by an owner decision: main-first; `main` merged 2026-11-11; the live reads exit 1 because Phase 19's gate pass is deferred, `20-11-GATE.md`)* *Note 2026-11-30 (Phase 19 D-30): the gate was removed in Phase 19, so no gate verdict exists to read; the closed plan is not reopened.*
 
 **Wave 6** *(blocked on Wave 5 and 20-12)* — (g)
 
