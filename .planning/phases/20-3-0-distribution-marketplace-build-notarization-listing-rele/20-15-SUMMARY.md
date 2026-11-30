@@ -128,5 +128,6 @@ REL-18-01 is passed to the requirements step as declared by this plan.
   (for example 3.1.1) under a new number; B. rename the pre-release's tag once by hand to `3.1.0-beta.1` before the
   release (touches one published tag, and AltStoreBeta.json's download URL for it changes with a commit); C. let Deploy
   reuse the `3.1.0` tag for this one version (breaks the rule; not recommended). The plan's code is the same either way.
+- **Resolved after this plan (2026-11-30, owner):** option B. The owner renamed the 3.1.0 beta's tag to `3.1.0-beta.1` by hand on GitHub and `AltStoreBeta.json` names it (`434b4f617`); `refs/tags/3.1.0` is free, so Deploy for 3.1.0 passes `Check the release tag`.
 - **UAT check 3** is re-checked by the verify-work run after this plan; the first real Deploy Beta run will also show
   whether the runner's `git ls-remote` over the deploy key reads tags as the tests assume.

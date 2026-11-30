@@ -88,9 +88,9 @@ created: "2026-11-09"
 | 20-13-03 | 13 | 6 | ANALYTICS-02 | — | README in six languages; full suite | script + suite | `18-copy-check.py --readmes`; FeatureTests both devices | ✅ | ✅ green |
 | 20-14-01 | 14 | 7 | DIST-18-01 | T-20-34 | 0 findings, both flavors | scan | `verify-release.py` → `release-isolation.json` | ✅ | ✅ green |
 | 20-14-02 | 14 | 7 | all | — | phase gate | suite | Full suite command | ✅ | ✅ green |
-| 20-15-01 | 15 | 1 | REL-18-01 | T-20-36, T-20-37 | beta tag per commit; release tag refused on another commit; read-only lookups (D-27) | unit (fake git) | `test_release_tag.py`; shellcheck | ❌ W0 | ⬜ pending |
-| 20-15-02 | 15 | 1 | REL-18-01 | T-20-37 | each beta under `x.y.z-beta.<n>` on `github.sha`, checked after the release (D-27) | workflow | `test_workflows.py`; actionlint | ✅ | ⬜ pending |
-| 20-15-03 | 15 | 1 | REL-18-01 | T-20-35, T-20-36 | release tag once on `github.sha`; no tag move; no exception in the tag tests (D-27) | workflow | `test_workflows.py`, `test_release_tag.py`; actionlint; full actions-tool suite once | ✅ | ⬜ pending |
+| 20-15-01 | 15 | 1 | REL-18-01 | T-20-36, T-20-37 | beta tag per commit; release tag refused on another commit; read-only lookups (D-27) | unit (fake git) | `test_release_tag.py`; shellcheck | ✅ | ✅ green |
+| 20-15-02 | 15 | 1 | REL-18-01 | T-20-37 | each beta under `x.y.z-beta.<n>` on `github.sha`, checked after the release (D-27) | workflow | `test_workflows.py`; actionlint | ✅ | ✅ green |
+| 20-15-03 | 15 | 1 | REL-18-01 | T-20-35, T-20-36 | release tag once on `github.sha`; no tag move; no exception in the tag tests (D-27) | workflow | `test_workflows.py`, `test_release_tag.py`; actionlint; full actions-tool suite once | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky · ➖ superseded · ⏸ deferred*
 
@@ -166,3 +166,5 @@ Each is written first in its own task (TDD), so no separate Wave 0 plan is neede
 | Gaps found | 0 |
 | Resolved | 9 |
 | Escalated | 0 |
+
+Evidence at verification (2026-11-30, `develop` `434b4f617`): `actions-tool` 475 tests OK, `Scripts/visual` OK, `actionlint` clean on the four release and publish workflows, `shellcheck` clean on `release-tag.sh`, strict lint 0 violations on 1009 tracked Swift files. This closes the 20-15 rows.
