@@ -41,7 +41,7 @@ does not redo them.
 
 ### Owner decisions recorded 2026-11-05 (kept; amendments marked)
 
-- **D-01:** Three phases, with all waiting on outside parties in this one: the App Store Connect collaborator, the
+- **D-01 [informational]:** Three phases, with all waiting on outside parties in this one: the App Store Connect collaborator, the
   website and Apple (owner decision).
 - **D-02:** **The marketplace build has the same features as the GitHub IPA and is listed on AltStore PAL only**
   (owner decision). Something is hidden only if Apple objects. The ADP pipeline stays generic, so other marketplaces
@@ -50,6 +50,7 @@ does not redo them.
   the existing `3.0.0` tag, no tag creation and no release-order planning. Prep L22 and L23 and GA-7 are dropped. The
   AltStore download URL must still resolve to the release's actual asset.
   *Amended 2026-11-09:* answered by D-19; for Classic, SideStore and the beta it is already true in the workflows.
+  *Amended by D-27:* the workflows' tag naming and placement are now set (UAT test 3); existing tags stay as they are.
 - **D-04:** **Store screenshots** are the website screenshots plus extra decorations (owner decision). An AltStore
   listing can use only non-adult pictures (the compliance advisor, guideline 2.3.8). These are the AltStore promotional
   images moved from Phase 17 (17-22). The listing icon is all-ages (prep L28), and no "Apple-approved" wording
@@ -274,6 +275,16 @@ does not redo them.
   - **D-22:** an icon rejection now pauses only the PAL submission. The Classic 3.0 release is already out.
   - **Unchanged:** no plan creates a tag or dispatches the Classic release (D-03). When the accepted PAL build is
     published is still the owner's call.
+- **D-27:** **Each beta gets its own tag, and a release tag is created once, on the commit the release was built
+  from, and is never moved or force-pushed** (UAT test 3; amends D-03 for the workflows' tags). The consequences:
+  - **Beta tags.** A beta of version `x.y.z` is tagged `x.y.z-beta.<n>` (for example `3.1.0-beta.1`), so a beta
+    never takes the release's plain `x.y.z` tag. `<n>` counts the betas of that version; a rerun of the same commit
+    keeps its tag.
+  - **Release tags.** A release keeps the plain `x.y.z` tag, created by the release step on the commit the IPA was
+    built from (`github.sha`, main's HEAD when Deploy was started). The source update commit that follows is not
+    tagged. A run whose tag already exists on another commit stops before it publishes anything.
+  - **Existing tags stay.** `3.0.0`, the `3.1.0` beta pre-release and every `v*` tag are not moved, renamed or
+    deleted by any plan; only future runs change (20-15).
 
 ### Resolved owner question
 
