@@ -39,6 +39,9 @@ struct FrontPageCellPageCountTests {
         let size: DynamicTypeSize
 
         var name: String { "\(identifier) \(sizeClass == .regular ? "regular" : "compact") \(size)" }
+
+        /// The way the locale is written: the wall is laid out in it and every edge is read in it.
+        var direction: LayoutDirection { LeadingEdge.direction(ofLocale: identifier) }
     }
 
     private struct Cell {
@@ -184,27 +187,33 @@ struct FrontPageCellPageCountTests {
         )
         let lines = ink.lines(in: block, threshold: 215)
         #expect(lines.count == lineCount, "\(name): the fields are \(lines.count) lines, expected \(lineCount).")
-        for line in lines {
-            let offset = line.lowerBound - cell.frame.minX
+        let direction = scenario.direction
+        for line in lines.map(LeadingEdge.rect(of:)) {
+            let offset = LeadingEdge.offset(of: line, in: cell.frame, direction: direction)
             #expect(
                 offset >= -1 && offset <= leadingTolerance(lineHeight: measures.lineHeight),
                 "\(name): a field line starts \(offset) pt from the cell's leading edge."
             )
-            #expect(
-                line.upperBound <= cell.frame.maxX + 0.5,
-                "\(name): a field line ends at \(line.upperBound), past the cell's trailing edge \(cell.frame.maxX)."
-            )
+            let trailing = LeadingEdge.trailingOffset(of: line, in: cell.frame, direction: direction)
+            #expect(trailing >= -0.5, "\(name): a field line runs \(-trailing) pt past the cell's trailing edge.")
         }
-        if let next, let trailing = lines.map(\.upperBound).max() {
-            #expect(
-                trailing + columnSpacing <= next.frame.minX + 0.5,
-                "\(name): ink reaches \(trailing), within \(columnSpacing) pt of the next column at \(next.frame.minX)."
-            )
+        if let next {
+            let clearances = lines.map({
+                LeadingEdge.clearance(of: LeadingEdge.rect(of: $0), before: next.frame, direction: direction)
+            })
+            if let clearance = clearances.min() {
+                #expect(
+                    clearance >= columnSpacing - 0.5,
+                    "\(name): ink comes within \(clearance) pt of the next column, which needs \(columnSpacing) pt."
+                )
+            }
         }
-        try checkCover(of: cell, measures: measures, ink: ink, name: name)
+        try checkCover(of: cell, measures: measures, ink: ink, scenario: scenario, name: name)
     }
 
-    private static func checkCover(of cell: Cell, measures: Measures, ink: Ink, name: String) throws {
+    private static func checkCover(
+        of cell: Cell, measures: Measures, ink: Ink, scenario: Scenario, name: String
+    ) throws {
         let expected = measures.coverSize
         let region = CGRect(
             x: cell.frame.minX - 2, y: cell.frame.minY - 2, width: cell.frame.width + 4, height: expected.height + 7
@@ -219,10 +228,8 @@ struct FrontPageCellPageCountTests {
             abs(cover.height - expected.height) <= pixel,
             "\(name): the cover is \(cover.height) pt tall, not \(expected.height)."
         )
-        #expect(
-            abs(cover.minX - cell.frame.minX) <= pixel,
-            "\(name): the cover starts \(cover.minX - cell.frame.minX) pt in."
-        )
+        let coverOffset = LeadingEdge.offset(of: cover, in: cell.frame, direction: scenario.direction)
+        #expect(abs(coverOffset) <= pixel, "\(name): the cover starts \(coverOffset) pt in.")
     }
 
     // MARK: Hosting
@@ -232,6 +239,7 @@ struct FrontPageCellPageCountTests {
             view
                 .environment(\.dynamicTypeSize, scenario.size)
                 .environment(\.locale, Locale(identifier: scenario.identifier))
+                .environment(\.layoutDirection, scenario.direction)
                 .environment(\.horizontalSizeClass, scenario.sizeClass)
                 .environment(\.colorScheme, .light)
         )

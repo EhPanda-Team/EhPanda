@@ -1,4 +1,5 @@
 import AppModels
+import CatalogTextSupport
 import ComposableArchitecture
 import Foundation
 @testable import HomeFeature
@@ -26,7 +27,19 @@ struct SlideshowInformationLayoutTests {
         postedDate: Date(timeIntervalSince1970: 1_700_000_000), coverURL: nil, galleryURL: nil
     )
 
-    @Test(arguments: ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"])
+    /// The catalog keys each card renders as a label. The locales a case runs in are the picks of these keys (D-31,
+    /// D-32), not a list written here.
+    nonisolated static let compactKeys = [
+        "HomeFeature/Localizable/home_metadata_rating",
+        "HomeFeature/Localizable/home_metadata_pages",
+        "HomeFeature/Localizable/home_metadata_category"
+    ]
+    nonisolated static let regularKeys = [
+        "HomeFeature/Localizable/home_metadata_pages",
+        "HomeFeature/Localizable/home_metadata_category"
+    ]
+
+    @Test(arguments: try CatalogText.pinLocales(for: SlideshowInformationLayoutTests.compactKeys))
     func everyStatLabelOfTheCompactCardIsOneLineAndBelowTheCoverAtTheLargestAccessibilitySize(
         identifier: String
     ) throws {
@@ -42,9 +55,11 @@ struct SlideshowInformationLayoutTests {
                 abs(frame.height - layout.singleLine) <= Self.tolerance,
                 "\(identifier): \(stat) is \(frame.height) pt tall, one line is \(layout.singleLine)."
             )
+            let start = layout.leadingOffset(of: frame)
+            let titleStart = layout.leadingOffset(of: title)
             #expect(
-                frame.minX < title.minX - 1,
-                "\(identifier): \(stat) starts at \(frame.minX), beside the cover (the title starts at \(title.minX))."
+                start < titleStart - 1,
+                "\(identifier): \(stat) starts \(start) pt in, beside the cover (the title starts \(titleStart) pt in)."
             )
         }
     }
@@ -58,13 +73,13 @@ struct SlideshowInformationLayoutTests {
         for stat in Self.statLabels(identifier: "en", includesRating: true) {
             let frame = try #require(layout.frame(labelled: stat), "No element reads \(stat); \(layout.labels).")
             #expect(
-                frame.minX >= title.minX - 1,
+                layout.leadingOffset(of: frame) >= layout.leadingOffset(of: title) - 1,
                 "\(stat) starts at \(frame.minX), below the cover (the title starts at \(title.minX))."
             )
         }
     }
 
-    @Test(arguments: ["en", "de"])
+    @Test(arguments: try CatalogText.pinLocales(for: SlideshowInformationLayoutTests.regularKeys))
     func everyStatLabelAndTheCategoryOfTheRegularCardIsOneLineAtTheLargestAccessibilitySize(
         identifier: String
     ) throws {
@@ -93,11 +108,18 @@ struct SlideshowInformationLayoutTests {
         let title: CGRect?
         let singleLine: CGFloat
         let valueLine: CGFloat
+        let direction: LayoutDirection
 
         var labels: [String] { frames.map(\.label) }
 
         func frame(labelled label: String) -> CGRect? {
             frames.first(where: { $0.label == label })?.frame
+        }
+
+        /// How far `frame` starts from the leading edge of everything the card laid out, in the reading direction.
+        func leadingOffset(of frame: CGRect) -> CGFloat {
+            let container = frames.map(\.frame).reduce(CGRect.null, { $0.union($1) })
+            return LeadingEdge.offset(of: frame, in: container, direction: direction)
         }
     }
 
@@ -116,6 +138,7 @@ struct SlideshowInformationLayoutTests {
     private static func read(
         _ card: GalleryCardCell, width: CGFloat, identifier: String, size: DynamicTypeSize = .accessibility5
     ) throws -> Laid {
+        let direction = LeadingEdge.direction(ofLocale: identifier)
         let content = VStack(alignment: .leading, spacing: 0) {
             card.frame(width: width)
             Text(verbatim: "One line").font(.caption)
@@ -125,6 +148,7 @@ struct SlideshowInformationLayoutTests {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.dynamicTypeSize, size)
         .environment(\.locale, Locale(identifier: identifier))
+        .environment(\.layoutDirection, direction)
         let window = try CGSize(width: width + 40, height: max(HostedView.sceneSize().height, 2000))
         return try AccessibilityElements.read(of: content, size: window) { elements in
             let frames = elements.compactMap { element -> (label: String, frame: CGRect)? in
@@ -136,7 +160,9 @@ struct SlideshowInformationLayoutTests {
                 .accessibilityFrame
             let singleLine = try #require(frames.first(where: { $0.label == "One line" })?.frame.height)
             let valueLine = try #require(frames.first(where: { $0.label == "One value line" })?.frame.height)
-            return Laid(frames: frames, title: title, singleLine: singleLine, valueLine: valueLine)
+            return Laid(
+                frames: frames, title: title, singleLine: singleLine, valueLine: valueLine, direction: direction
+            )
         }
     }
 
