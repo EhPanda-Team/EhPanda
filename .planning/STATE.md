@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v3.0.0
-current_phase: 20
-current_phase_name: "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks"
+current_phase: 19
+current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
-stopped_at: Completed 20-14-PLAN.md (Release isolation scan, both flavors 0 findings; phase gate green)
-last_updated: "2026-11-21T08:50:44.190Z"
-last_activity: 2026-11-21
-last_activity_desc: "Quick task 261121-m6q completed: every gallery list and detail fetch a reducer starts now goes through the injected GalleryClient (14 closures, 22 call sites in 11 files; HomeClient and the download client keep theirs), so tests state each fetch outcome; the three errorSurfaced filters from 261121-ifi are gone and the signal partition is shared from TestingSupport. Earlier, quick task 261121-neo completed: the History grid notice has 16 pt above and below it; the detail header's download ring takes the Read ring's geometry (whole 48-pt button, 4 pt in, 2.5-pt stroke, centre glyph at .callout), its outline glyphs are drawn at 1.1x (download icons) and 1.15x (heart); a queued download shows the ring with a 12-dash track, the saved pages and pause.fill, cross-fading into the solid track in 0.3 s (at once under Reduce Motion, a documented D-29 exception), and VoiceOver reads Queued, n of m. Pause download (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-ifi completed: user-visible errors now reach TelemetryDeck; errorSurfaced is sent when state changes (the toast and each LoadingState via Reducer.signalsErrors), carries a closed Error.screen value (17 screens, owner decision), counts notFound as its own kind and reader page failures once per kind per session (owner decisions); the dead setToast action is gone. Earlier, quick task 261121-jps completed: Deploy now uploads the PAL build after the release (upload only; the collaborator creates the version and submits it), and Publish AltStore PAL takes only the ADP ID and pushes with the deploy key (owner decisions); deploy-pal.yml is gone. Earlier, 20-08 recorded (20-08-SUBMISSION.md): Apple accepted 3.0.0 (163) for Notarization, the ADP is fetched and its variants are encrypted, and the hand-made AltStorePAL.json is live on main (owner decision); develop re-signed for main's signature rule. Earlier, quick task 261117-tyj completed: the compact Library picker remembers its last choice across launches (the sidebar does not), and a user-deleted gallery, singly or by folder, leaves the continued-download card's pages and galleries count. Earlier, 20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
-state_head: 41b6a791da597476a696d25d285f6f05e9c9f9c2
+stopped_at: Phase 19 replanned for the 2026-11-30 amendment; plans 19-32 to 19-47 ready to execute
+last_updated: "2026-11-30T02:50:09.754Z"
+last_activity: 2026-11-30
+last_activity_desc: "Phase 19 replanned for the 2026-11-30 amendment (D-29 to D-41): 16 new plans, 19-32 to 19-47, replace the stored-baseline screenshot gate with deterministic PR checks, a catalog text-measurement check, nightly policy tests on iPhone and iPad, an advisory base-versus-head report and a new-language acceptance pass, and delete the snapshot repository last with the owner's confirmation then; 19-12, 19-13, 19-28 and 19-29 are superseded. Earlier, quick task 261121-m6q completed: every gallery list and detail fetch a reducer starts now goes through the injected GalleryClient (14 closures, 22 call sites in 11 files; HomeClient and the download client keep theirs), so tests state each fetch outcome; the three errorSurfaced filters from 261121-ifi are gone and the signal partition is shared from TestingSupport. Earlier, quick task 261121-neo completed: the History grid notice has 16 pt above and below it; the detail header's download ring takes the Read ring's geometry (whole 48-pt button, 4 pt in, 2.5-pt stroke, centre glyph at .callout), its outline glyphs are drawn at 1.1x (download icons) and 1.15x (heart); a queued download shows the ring with a 12-dash track, the saved pages and pause.fill, cross-fading into the solid track in 0.3 s (at once under Reduce Motion, a documented D-29 exception), and VoiceOver reads Queued, n of m. Pause download (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-ifi completed: user-visible errors now reach TelemetryDeck; errorSurfaced is sent when state changes (the toast and each LoadingState via Reducer.signalsErrors), carries a closed Error.screen value (17 screens, owner decision), counts notFound as its own kind and reader page failures once per kind per session (owner decisions); the dead setToast action is gone. Earlier, quick task 261121-jps completed: Deploy now uploads the PAL build after the release (upload only; the collaborator creates the version and submits it), and Publish AltStore PAL takes only the ADP ID and pushes with the deploy key (owner decisions); deploy-pal.yml is gone. Earlier, 20-08 recorded (20-08-SUBMISSION.md): Apple accepted 3.0.0 (163) for Notarization, the ADP is fetched and its variants are encrypted, and the hand-made AltStorePAL.json is live on main (owner decision); develop re-signed for main's signature rule. Earlier, quick task 261117-tyj completed: the compact Library picker remembers its last choice across launches (the sidebar does not), and a user-deleted gallery, singly or by folder, leaves the continued-download card's pages and galleries count. Earlier, 20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
+state_head: 8a5dd1769035e476c8b818e76250ea5081dd4b08
 progress:
   total_phases: 21
   completed_phases: 19
-  total_plans: 321
-  completed_plans: 327
+  total_plans: 361
+  completed_plans: 342
   percent: 90
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
@@ -1268,14 +1268,14 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 See: .planning/PROJECT.md (updated 2026-11-05)
 
 **Core value:** The load-bearing paths — fetch, parse, read, download galleries — keep working; every task is a foundation change held to behavior/appearance parity.
-**Current focus:** Phase 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks (Phases 17, 18, 18.1 and 19 complete; Phase 19 with deferred items)
+**Current focus:** Phase 19's 2026-11-30 amendment (plans 19-32 to 19-47, D-29 to D-41), then Phase 20, 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks (Phases 17, 18 and 18.1 complete; Phase 19 reopened from its deferred close)
 
 ## Current Position
 
-Phase: 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
-Plan: Not started (no plans yet)
-Status: Ready to discuss and plan; Phase 19 complete with deferred items
-Last activity: 2026-11-21 - Completed quick task 261121-m6q: Inject gallery list and detail fetches so tests control them
+Phase: 19 (Visual Regression & Daily Live-Parsing Check), READY TO EXECUTE (reopened for the 2026-11-30 amendment)
+Plan: 43 active plans; 19-01 to 19-31 executed except the superseded 19-12, 19-13, 19-28 and 19-29; next 19-32 (new plans 19-32 to 19-47, waves 23 to 32)
+Status: Ready to execute (`/gsd-execute-phase 19`); Phase 20 stays where 20-14 left it
+Last activity: 2026-11-30 - Phase 19 replanned: 16 new plans for D-29 to D-41, checker passed after two revisions
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
