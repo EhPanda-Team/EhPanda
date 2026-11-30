@@ -118,6 +118,7 @@ enum Module: String {
     case userDefaultsClient = "UserDefaultsClient"
 
     // Test support
+    case catalogTextSupport = "CatalogTextSupport"
     case testingSupport = "TestingSupport"
     case testNetworkGuard = "TestNetworkGuard"
     case visualSnapshotSupport = "VisualSnapshotSupport"
@@ -146,6 +147,7 @@ enum Module: String {
     case searchFeatureTests = "SearchFeatureTests"
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case liveCheckTests = "LiveCheckTests"
+    case catalogTextTests = "CatalogTextTests"
 }
 
 extension Module {
@@ -1155,6 +1157,12 @@ let targets: [PackageDescription.Target] = [
             .module(.hapticsClient)
         ]
     ),
+    .testTarget(
+        module: .catalogTextTests,
+        dependencies: [
+            .module(.catalogTextSupport)
+        ]
+    ),
     .liveCheckTestTarget(
         dependencies: [
             .module(.appModels),
@@ -1170,7 +1178,10 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .targetDependency(.snapshotTesting)
         ]
-    )
+    ),
+    // Test-only: measures the string catalogs per locale and picks the locales a pin runs in (19-34). Linked by test
+    // targets only; the Release app must never link it.
+    .target(module: .catalogTextSupport)
 ]
 
 // MARK: Package

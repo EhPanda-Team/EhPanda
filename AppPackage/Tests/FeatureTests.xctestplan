@@ -199,6 +199,14 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
+        "identifier": "CatalogTextTests",
+        "name": "CatalogTextTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
         "identifier": "LiveCheckTests",
         "name": "LiveCheckTests"
       },
