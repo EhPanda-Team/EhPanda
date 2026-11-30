@@ -3,7 +3,7 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T06:27:26Z
+updated: 2026-11-30T06:49:18Z
 ---
 
 ## Current Test
@@ -36,12 +36,20 @@ expected: The requirement text (a designer agent, a validated local handoff) mat
 result: pass
 reported: "4 pass, Claude design finished the screenshots." CAP-17-05 is closed as delivered: the seven decorated iPhone screenshots were made by Claude Design and published to `EhPanda-Team/ehpanda-assets`; the requirement text is not reworded.
 
+### 5. At the next Deploy Beta run and the next Deploy run, watch the tag steps (`release-tag.sh`: `Choose the beta tag` and `Check the beta tag`; `Check the release tag` and `Check the release tag on the built commit`)
+expected: The beta is released under `x.y.z-beta.<n>` and the release under `x.y.z`, each tag on the commit the run built (`github.sha`); no step moves a tag; the runner's `git ls-remote` over the checkout's credentials reads the tags as the offline tests assume. The 3.1.0 release finds `refs/tags/3.1.0` free.
+result: [pending]
+
+### 6. At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
+expected: The job (environment `app-marketplace`, one OK) finds the iOS version, reads its ADP ID and has AltStore process it; a version Apple has not accepted yet stops there with "has not accepted version ... yet" and the `Publish` job never starts; the call record `asc-call-record-<version>-publish` lists the calls. App Store Connect's answer for a version with no ADP is undocumented (the code treats a 404 and `data: null` alike), so the first real answer settles it.
+result: [pending]
+
 ## Summary
 
-total: 4
+total: 6
 passed: 2
 issues: 1
-pending: 1
+pending: 3
 skipped: 0
 blocked: 0
 
