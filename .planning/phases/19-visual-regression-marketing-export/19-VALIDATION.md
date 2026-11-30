@@ -2,14 +2,90 @@
 phase: "19"
 slug: "visual-regression-marketing-export"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-status: validated
-nyquist_compliant: true
-wave_0_complete: true
+status: draft
+nyquist_compliant: false
+wave_0_complete: false
 created: "2026-11-07"
-validated: "2026-11-11"
+previously_validated: "2026-11-11"
+amended: "2026-11-30"
 ---
 
 # Phase 19 — Validation Strategy
+
+> Per-phase validation contract for feedback sampling during execution. Reconciled on 2026-11-30 with the
+> amendment in `19-CONTEXT.md` (D-29 to D-41): the stored-baseline gate is dropped, so the rows below replace the
+> gate's hosted compare run, controlled red-then-green regression and approved baseline. Source: `19-RESEARCH.md`
+> "Validation Architecture" (regenerated 2026-11-30). The pre-amendment strategy and its 2026-11-11 results stay
+> below under "History" for the executed plans 19-01 to 19-31; its gate rows no longer apply.
+
+---
+
+## Amended validation (2026-11-30)
+
+
+Framework per layer: Python `unittest` for scripts and workflow YAML (read through Ruby), Swift Testing for the package tests, XCTest for app-hosted and UI tests. `.planning/config.json` does not exist, so Nyquist validation is treated as enabled. No test here may overlap another `xcodebuild`; run Swift commands one at a time.
+
+### Test Framework
+| Property | Value |
+|----------|-------|
+| Framework | `unittest` (Scripts, actions-tool), Swift Testing (package targets), XCTest (`HostedViewTests`, `VisualSnapshotTests`, `EhPandaUITests`) |
+| Config file | `AppPackage/Tests/FeatureTests.xctestplan`, `AppPackage/Tests/SnapshotMatrix.xctestplan`, `UITests.xctestplan`, `UITests-iPad.xctestplan`, `.swiftlint.yml`, `Scripts/visual/regression-environment.json` |
+| Quick run command | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'` (after the removal about 45 s: 172 s now minus the gate's 126.6 s `[ASSUMED]`); `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'` |
+| Full suite command | the five Python directories (about 4 min now); then `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan FeatureTests -destination 'platform=iOS Simulator,id=$PHONE'` (about 26 min test time, 37 to 72 min in CI with build) and `-testPlan UITests` on `$PHONE` and `UITests-iPad` on `$PAD` |
+
+`$PHONE` and `$PAD` are the `EhPanda iPhone Air (...)` and `EhPanda iPad Pro 11-inch (M5) (...)` simulators of this host, resolved by exact name.
+
+### Phase Requirements to Test Map
+
+| Id | Requirement / decision | Behavior | Test Type | Automated Command | Expected runtime | Must exist first |
+|----|------------------------|----------|-----------|-------------------|------------------|------------------|
+| V-1 | D-30 | No file, import or doc line still needs the gate | repo grep + unit | `git grep -n -i -E 'fingerprints.json\|snapshot-gate\|require-snapshot-gate\|snapshot_publish\|snapshot_fetch\|ehpanda-snapshot' -- . ':!.planning' ':!.capture'` prints nothing; then all five Python directories pass | grep under 1 s; Python about 4 min now, about 2 min after | F1 extraction commits |
+| V-2 | D-30 | Release workflows stay gate-free; action pins hold | unit | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'` | 45 s (293 tests now) | `test_workflows.py` edited, `GateOffTests` removed, allow-list test removed or re-homed |
+| V-3 | D-30 (generic guards) | pinned Xcode on every macOS job; SDK declares used APIs; measuring mode never selected in CI | unit | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'` and `-s actions-tool/tests` | as above | the five tests re-homed (F1.4) |
+| V-4 | D-31 | Every catalog key has six locales, `translated`, format-arg parity, plural coherence, non-translated copy rule, with the two documented exceptions | unit | `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'` (fixture cases and one over the real catalogs) | under 2 s | `Scripts/catalog/check_catalogs.py` and its test (Wave 0) |
+| V-5 | D-31 | Reducer and feature tests still pass | unit | `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan FeatureTests -destination 'platform=iOS Simulator,id=$PHONE'` | about 26 min test time `[CITED: 19-VALIDATION.md "FeatureTests ~26 min per device"]` | the new targets listed in `FeatureTests.xctestplan` |
+| V-6 | D-31, D-32 | Hosted pins pass in the picked locales; none hard-codes six | hosted unit | `... -testPlan FeatureTests -only-testing:HostedViewTests` on `$PHONE` | the 144-case pin was 158 s before (`[CITED D-31]`); with 3 to 4 picked locales about a third | `CatalogTextSupport` linked into the `HostedViewTests` Xcode target |
+| V-7 | D-32 | Catalog text check: manifest complete, every locale measurable, picks deterministic, `rtl` empty today, ranking Large equals AX5 | unit (Swift Testing) | `... -testPlan FeatureTests -only-testing:CatalogTextTests` | about 5 s (A1) plus build | `Sources/CatalogTextSupport`, `Tests/CatalogTextTests`, `.swiftlint.yml` for both, `Package.swift` target and test target, `FeatureTests.xctestplan` entry |
+| V-8 | D-32 calibration | `UIFont.preferredFont(.body).lineHeight` equals the pinned `20.287109375` at Large on the pinned runtime; five keys agree with SwiftUI `Text` within 1 pt | unit | same as V-7 | within V-7 | Wave 0 spike |
+| V-9 | D-33 | The policy class runs on both devices, every test accounted for | UI + unit | `python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'`; `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan UITests-iPad -destination 'platform=iOS Simulator,id=$PAD' -only-testing:EhPandaUITests/NativeVisualPolicyUITests -collect-test-diagnostics never` | 0.013 s; about 1,329 s on the iPad and 1,049 s on the iPhone `[CITED 19-27-VARIATION.md]` | the class in `UITests-iPad.xctestplan`; `$PAD` booted at Large (`xcrun simctl ui $PAD content_size large`) |
+| V-10 | D-33 (workflow) | `ui-tests.yml` unchanged in shape: schedule, both legs, no parallel cap, one infra retry | unit | `python3 -m unittest actions-tool.tests.test_workflows` equivalent: `-s actions-tool/tests` | 45 s | none |
+| V-11 | D-33 (proof) | The workflow starts and the iPad leg ends green from a branch | hosted | push to `ci/ui-tests` (owner go-ahead) then `gh run list --workflow ui-tests.yml` | about 1 to 2 h | owner's go-ahead; nightly itself begins only from `main` |
+| V-12 | D-34 | Pairing, noise floor, one-sided keys, unrecorded keys, test-target warning, size ordering | unit | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_variation.py'` and `test_snapshot_report.py` | under 10 s | edited tools with fixtures (no simulator) |
+| V-13 | D-34, D-35 | A real advisory run over one screen group: base 3 passes plus warm-up, report produced; controlled one-point change (`--shift <scenario>` on head) appears as exactly that scenario's keys | local integration | `Scripts/visual/<advisory driver> --groups front-page --out DIR` then open `DIR/report/index.html` | estimated 30 to 60 min for one group `[ASSUMED]`; full default slice 65 to 170 min `[ASSUMED, A6]` | OQ-7 answered; `run-snapshot-local.sh` options; builds of both trees; `$PHONE` and `$PAD` |
+| V-14 | D-34 (no gating) | The report never fails a run and never compares against stored pictures | unit | a test that feeds an `added` key and a `beyond-tolerance` key and asserts exit 0 | under 1 s | as V-12 |
+| V-15 | D-37 | Precheck runs on a run directory and a flagged-only report lists only flagged pictures | unit + local | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_precheck.py'`; then one language, one device, Large and AX5, `snapshot_precheck.py --run DIR` | seconds; capture 524 pictures about 30 to 50 min `[ASSUMED]` | `--run` option; a language configuration (an existing language such as `ja` can serve as the rehearsal) |
+| V-16 | D-38, D-39 | Record edits are consistent | grep | `git grep -n -E 'baseline approval\|full-matrix\|approved reference set' -- .planning/ROADMAP.md .planning/REQUIREMENTS.md .planning/phases/20-*/20-CONTEXT.md` shows only intended history lines | under 1 s | edits done |
+| V-17 | D-40 | The repository is gone | gh | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | 2 s | owner confirmation; `V-1` clean first |
+| V-18 | D-36 | The UI-verification rule is written | grep | `grep -n -i 'screen groups' Scripts/visual/README.md` | under 1 s | README rewritten |
+| V-19 | VIS-19-01 | Live check unchanged and healthy | unit + gh | `python3 -m unittest discover -s Scripts/live-check -p 'test_*.py'`; `gh run list --workflow live-check.yml --limit 3` | 6.7 s (27 tests) `[VERIFIED]`; 2 s | none |
+| V-20 | CAP-17-02, CAP-17-01 | Inventory and factories agree | unit | `python3 Scripts/visual/snapshot_matrix.py --totals`; `... -only-testing:VisualSnapshotTests/ScenarioInventoryTests` | 1 s; seconds | none |
+| V-21 | CAP-17-03 | Compare mode never writes into the references | unit | `... -only-testing:VisualSnapshotTests/HostedWindowCaptureTests` | seconds | none |
+| V-22 | CAP-17-06 (17-15) | Preview review validators | unit | `python3 -m unittest discover -s Scripts/visual -p 'test_preview.py'` | under 5 s | none |
+| V-23 | Success criterion 8 | Release isolation | build + script | Release build, then `python3 Scripts/visual/verify-release.py ...` (see `Scripts/visual/README.md` "Release isolation") ; `test_release.py` | the build, tens of minutes | the new module named in `FORBIDDEN_LINKAGE` |
+| V-24 | Lint | 0 violations, 0 warnings | build | `python3 Scripts/lint/lint_check.py --output DIR` | the Lint workflow, about 12 minutes (run 46324340588 took 11m55s) | new `.swiftlint.yml` files |
+
+### Sampling Rate
+- **Per task commit:** the touched Python directory; for Swift edits the one touched target on `$PHONE`, one `xcodebuild` at a time.
+- **Per wave merge:** all five Python directories, then `FeatureTests` on `$PHONE`.
+- **Phase gate:** the five Python directories, `FeatureTests` on `$PHONE`, `UITests` on `$PHONE`, `UITests-iPad` on `$PAD`, lint at 0, the Release scan at 0 findings, one advisory run, one acceptance rehearsal, before `/gsd-verify-work`.
+
+### Wave 0 Gaps
+- [ ] `Scripts/catalog/check_catalogs.py` and `test_check_catalogs.py` (V-4)
+- [ ] `AppPackage/Sources/CatalogTextSupport/` and `AppPackage/Tests/CatalogTextTests/` with `.swiftlint.yml`, `Package.swift` entries, the `FeatureTests.xctestplan` entry, the `HostedViewTests` product link (V-6 to V-8)
+- [ ] The extraction of `key_path`, `path_key`, `recorded_lines`, `unrecorded_lines`, the class scanner (V-1)
+- [ ] Re-homed generic tests (V-3)
+- [ ] `run-snapshot-local.sh --root --scenarios --themes --shift`, the Swift theme filter, and tests of the shell script's argument handling (`test_run_snapshot_local.py`) (V-12, V-13)
+- [ ] `snapshot_precheck.py --run`, flagged-only report (V-15)
+- [ ] Measurements: the 144-case pin runtime, a local full-page seconds per picture, text-measurement calibration (V-6, V-8, A6)
+
+### Per-Task Verification Map
+
+Filled per task when the plans from 19-32 on are written; each task's `<automated>` command must come from, or be
+traced to, a V-row above.
+
+---
+
+# History: validation before the 2026-11-30 amendment
 
 > Per-phase validation contract for feedback sampling during execution. Source: 19-RESEARCH.md §11 "Validation
 > Architecture". `nyquist_compliant` is set by plan 19-17 Task 5 once every automated row is green.
