@@ -1,4 +1,4 @@
-import CatalogTextSupport
+@testable import CatalogTextSupport
 import Foundation
 import Testing
 import UIKit
@@ -214,6 +214,190 @@ struct CatalogTextMeasurementTests {
         #expect(pointSize == 17)
         #expect(pointSize == body.pointSize)
         #expect(lineHeight == body.lineHeight)
+    }
+}
+
+// MARK: Picks
+
+@Suite
+struct CatalogTextPicksTests {
+    typealias Ranking = CatalogText.Ranking
+
+    /// Per locale, a width and a height; the same at every size.
+    struct Row {
+        let width: Double
+        let height: Double
+    }
+
+    static let shipped = ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"]
+
+    /// A synthetic measurement table: `rows` maps each key to its rows in `locales` order, at Large, and at AX5 too
+    /// unless `accessibilityRows` gives different ones.
+    static func ranking(
+        locales: [String],
+        rows: [String: [Row]],
+        accessibilityRows: [String: [Row]]? = nil
+    ) -> Ranking {
+        var cells: [CatalogTextMeasure.Cell: CatalogTextMeasure.Metrics] = [:]
+        for size in CatalogTextMeasure.Size.allCases {
+            for (key, perLocale) in (size == .large ? rows : accessibilityRows ?? rows) {
+                for (locale, row) in zip(locales, perLocale) {
+                    cells[.init(key: key, locale: locale, size: size)] = .init(width: row.width, height: row.height)
+                }
+            }
+        }
+        return Ranking(table: .init(locales: locales, keys: rows.keys.sorted(), cells: cells))
+    }
+
+    static func rows(widths: [Double], heights: [Double]) -> [Row] {
+        zip(widths, heights).map({ Row(width: $0, height: $1) })
+    }
+
+    @Test
+    func theWidestAndTheTallestLocaleAreThePicks() throws {
+        let ranking = Self.ranking(locales: Self.shipped, rows: [
+            "k": Self.rows(widths: [40, 90, 30, 30, 20, 20], heights: [14, 14, 17, 18, 17, 17])
+        ])
+        let picks = try ranking.picks(for: "k", size: .large)
+        #expect(picks == CatalogText.Picks(widest: "de", tallest: "ko", rtl: nil))
+    }
+
+    @Test
+    func aTieGoesToTheEarlierLocaleInShippedOrder() throws {
+        let flat = Self.rows(widths: [50, 50, 50, 50, 50, 50], heights: [14, 14, 14, 14, 14, 14])
+        let ranking = Self.ranking(locales: Self.shipped, rows: ["flat": flat])
+        let first = CatalogText.Picks(widest: "en", tallest: "en", rtl: nil)
+        #expect(try ranking.picks(for: "flat", size: .large) == first)
+
+        let partial = Self.rows(widths: [10, 50, 20, 50, 50, 10], heights: [14, 14, 18, 18, 18, 14])
+        let tied = Self.ranking(locales: Self.shipped, rows: ["partial": partial])
+        let earlier = CatalogText.Picks(widest: "de", tallest: "ja", rtl: nil)
+        #expect(try tied.picks(for: "partial", size: .large) == earlier)
+    }
+
+    @Test
+    func noShippedLocaleIsRightToLeftToday() throws {
+        let strings = try CatalogStrings.load()
+        #expect(strings.locales.allSatisfy({ Locale.Language(identifier: $0).characterDirection != .rightToLeft }))
+        let ranking = try Ranking.current()
+        #expect(ranking.rightToLeft.isEmpty)
+        for key in ranking.table.keys {
+            for size in CatalogTextMeasure.Size.allCases {
+                #expect(try ranking.picks(for: key, size: size).rtl == nil, "\(key)")
+            }
+        }
+    }
+
+    @Test
+    func aSyntheticRightToLeftLocaleIsPickedAndPinnedWithNoCodeChange() throws {
+        #expect(Locale.Language(identifier: "ar").characterDirection == .rightToLeft)
+        #expect(Locale.Language(identifier: "he").characterDirection == .rightToLeft)
+        let locales = ["en", "ar", "de", "he"]
+        let ranking = Self.ranking(locales: locales, rows: [
+            "arWider": Self.rows(widths: [40, 60, 90, 50], heights: [14, 14, 14, 14]),
+            "heWider": Self.rows(widths: [40, 60, 90, 70], heights: [14, 14, 14, 14])
+        ])
+        #expect(ranking.rightToLeft == ["ar", "he"])
+        #expect(try ranking.picks(for: "arWider", size: .large).rtl == "ar")
+        #expect(try ranking.picks(for: "heWider", size: .large).rtl == "he")
+        #expect(try ranking.pinLocales(for: ["arWider"]) == ["en", "de", "ar"])
+        #expect(try ranking.pinLocales(for: ["heWider"]) == ["en", "de", "he"])
+    }
+
+    @Test
+    func pinLocalesAreEnThenThePicksInPickOrder() throws {
+        let ranking = Self.ranking(locales: Self.shipped, rows: [
+            "a": Self.rows(widths: [40, 20, 20, 20, 20, 90], heights: [14, 14, 17, 14, 14, 14])
+        ])
+        // Large and AX5 agree here: widest zh-Hant comes before tallest ja.
+        #expect(try ranking.pinLocales(for: ["a"]) == ["en", "zh-Hant", "ja"])
+        #expect(try ranking.pinLocales(for: []) == ["en"])
+    }
+
+    @Test
+    func pinLocalesTakeLargeThenAX5PicksInThatOrderWithDuplicatesDropped() throws {
+        let ranking = Self.ranking(
+            locales: Self.shipped,
+            rows: ["a": Self.rows(widths: [10, 90, 10, 10, 10, 10], heights: [14, 14, 14, 14, 14, 14])],
+            accessibilityRows: ["a": Self.rows(widths: [10, 10, 10, 10, 90, 10], heights: [14, 14, 18, 14, 14, 14])]
+        )
+        #expect(try ranking.picks(for: "a", size: .large) == CatalogText.Picks(widest: "de", tallest: "en", rtl: nil))
+        #expect(
+            try ranking.picks(for: "a", size: .accessibility5)
+                == CatalogText.Picks(widest: "zh-Hans", tallest: "ja", rtl: nil)
+        )
+        #expect(try ranking.pinLocales(for: ["a"]) == ["en", "de", "zh-Hans", "ja"])
+    }
+
+    @Test
+    func moreThanFourLocalesKeepTheMostPickedAndTiesKeepShippedOrder() throws {
+        let ranking = Self.ranking(locales: Self.shipped, rows: [
+            "k1": Self.rows(widths: [10, 90, 10, 10, 10, 10], heights: [14, 14, 17, 14, 14, 14]),
+            "k2": Self.rows(widths: [10, 90, 10, 10, 10, 10], heights: [14, 14, 14, 17, 14, 14]),
+            "k3": Self.rows(widths: [10, 10, 10, 10, 90, 10], heights: [14, 14, 14, 14, 14, 17])
+        ])
+        // de is picked by two keys; ja, ko, zh-Hans and zh-Hant by one each, so the earlier two of those stay.
+        #expect(try ranking.pinLocales(for: ["k1", "k2", "k3"]) == ["en", "de", "ja", "ko"])
+    }
+
+    @Test
+    func theRealPinKeysPinAtMostFourLocalesStartingWithEn() throws {
+        let keys = try CatalogTextRoles.load().keys.keys.sorted()
+        let locales = try CatalogText.pinLocales(for: keys)
+        #expect(locales.first == "en")
+        #expect(locales.count <= CatalogText.pinLocaleLimit)
+        #expect(Set(locales).count == locales.count)
+    }
+
+    /// Research A2 (ranking is size-insensitive) is false, so a pin covers the picks at both sizes. A pin key whose
+    /// picks do not fit in `pinLocaleLimit` fails here, naming the key and its picks, rather than lose one silently.
+    @Test
+    func theRealPinKeysPinEveryPickAtLargeAndAX5() throws {
+        for key in try CatalogTextRoles.load().keys.keys.sorted() {
+            let large = try CatalogText.picks(for: key, size: .large)
+            let accessibility5 = try CatalogText.picks(for: key, size: .accessibility5)
+            let locales = try CatalogText.pinLocales(for: [key])
+            let missing = (large.ordered + accessibility5.ordered).filter({ !locales.contains($0) })
+            #expect(
+                missing.isEmpty,
+                "\(key): picks Large \(large), AX5 \(accessibility5) do not fit in \(locales)"
+            )
+            #expect(locales.first == "en")
+        }
+    }
+
+    @Test
+    func aKeyTheTableLacksThrows() throws {
+        #expect(throws: CatalogText.Failure.unknownKey("Nope/Nope/nope")) {
+            try CatalogText.picks(for: "Nope/Nope/nope")
+        }
+    }
+
+    @Test
+    func theSummaryCountsAreIntegersThatSumToTheKeyCount() throws {
+        let summary = try CatalogText.summary()
+        let root = try #require(try JSONSerialization.jsonObject(with: summary.json()) as? [String: Any])
+        #expect(root["schema"] as? Int == 1)
+        let locales = try #require(root["locales"] as? [String])
+        #expect(locales.first == "en")
+        #expect(locales.count == 6)
+        let keys = try #require(root["keys"] as? [String: [String: [String: Any]]])
+        #expect(keys.count == summary.keys.count)
+        let counts = try #require(root["counts"] as? [String: [String: [String: Int]]])
+        for size in CatalogTextMeasure.Size.allCases {
+            let perKind = try #require(counts[size.rawValue])
+            #expect(perKind["widest"]?.values.reduce(0, +) == keys.count)
+            #expect(perKind["tallest"]?.values.reduce(0, +) == keys.count)
+            #expect(perKind["rtl"]?.values.reduce(0, +) == 0)
+        }
+        let sample = try #require(keys.values.first?["large"])
+        #expect(sample["rtl"] is NSNull)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["EHPANDA_CATALOG_PICKS_OUTPUT"] != nil))
+    func writesThePicksSummaryForTheAdvisoryDriver() throws {
+        let path = try #require(ProcessInfo.processInfo.environment["EHPANDA_CATALOG_PICKS_OUTPUT"])
+        try CatalogText.summary().json().write(to: URL(filePath: path))
     }
 }
 
