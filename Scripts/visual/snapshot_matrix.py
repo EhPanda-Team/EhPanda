@@ -17,6 +17,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = ROOT / 'AppPackage/Tests/VisualSnapshotTests/Resources/scenarios.json'
 ENVIRONMENT = ROOT / 'Scripts/visual/regression-environment.json'
+SOURCES = ROOT / 'AppPackage/Tests/VisualSnapshotTests'
+CLASS = re.compile(r'^\s*(?:final\s+)?class\s+(\w+)\s*:\s*SnapshotMatrixCase\b', re.MULTILINE)
+CAPTURE = re.compile(r'capture\(scenario:\s*"([^"]+)"')
 LOCALES = ('en', 'de', 'ja', 'ko', 'zh-Hans', 'zh-Hant')
 SIZES = ('xSmall', 'large', 'accessibility5')
 ORIENTATIONS = ('portrait', 'landscape')
@@ -150,6 +153,20 @@ def expected_keys(document, env, family, configuration):
     """The keys a (device, configuration) unit captures."""
     return [row.key for row, reason in coordinates(document, env)
             if reason is None and row.family == family and row.configuration == configuration]
+
+
+def classes(sources=SOURCES):
+    """`{class: [scenario, ...]}` in source order, from every Swift file under `sources`, tracers left out."""
+    found = {}
+    for path in sorted(Path(sources).rglob('*.swift')):
+        text = path.read_text()
+        starts = [(match.start(), match.group(1)) for match in CLASS.finditer(text)]
+        others = [match.start() for match in re.finditer(r'^\s*(?:final\s+)?class\s+\w+', text, re.MULTILINE)]
+        for start, name in starts:
+            end = min([offset for offset in others if offset > start] or [len(text)])
+            if not name.startswith('Tracer'):
+                found[name] = CAPTURE.findall(text[start:end])
+    return found
 
 
 def load(path=INVENTORY, env_path=ENVIRONMENT):

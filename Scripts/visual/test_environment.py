@@ -5,12 +5,16 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import re
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import environment
+
+ROOT = Path(__file__).resolve().parents[2]
+ENVIRONMENT = ROOT / 'Scripts/visual/regression-environment.json'
 
 
 def rendering_pin():
@@ -370,6 +374,21 @@ class MeasurementOrderTests(unittest.TestCase):
             self.assertEqual(invocations[:2], ['geometry-build', 'orientation-build'])
             self.assertEqual(sum(name.endswith('-geometry') for name in invocations), 4)
             self.assertEqual(report['status'], 'passed')
+
+
+class PinnedSdkTests(unittest.TestCase):
+    def test_the_pinned_sdk_declares_every_api_the_app_checks_for(self):
+        # An `#available(iOS 27.1, *)` branch calls API that only the 27.1 SDK declares (UIHingeInteraction,
+        # `toolbarVerticalCompressionBehavior`, `axisBehavior`), so an older pinned Xcode cannot build the gate's app.
+        sdk = json.loads(ENVIRONMENT.read_text())['toolchain']['sdkVersion']
+        checks = []
+        for folder in ('AppPackage/Sources', 'EhPanda', 'EhPandaUITests'):
+            for path in sorted((ROOT / folder).rglob('*.swift')):
+                for match in re.finditer(r'[#@]available\(iOS (\d+(?:\.\d+)*)', path.read_text()):
+                    checks.append((tuple(int(part) for part in match.group(1).split('.')), path.name))
+        newest, where = max(checks)
+        self.assertGreaterEqual(tuple(int(part) for part in sdk.split('.')), newest,
+                                f"{where} checks for iOS {'.'.join(map(str, newest))}; the pinned SDK is {sdk}")
 
 
 if __name__ == '__main__':
