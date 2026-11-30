@@ -201,79 +201,6 @@ class PairsTests(VariationCase):
         self.assertIn(f'{b / "results.jsonl"}:2: not JSON', err)
 
 
-class ReportTests(VariationCase):
-    def write_lines(self, name, lines):
-        path = self.root / name
-        path.write_text(''.join(json.dumps(line) + '\n' for line in lines))
-        return path
-
-    def setUp(self):
-        super().setUp()
-        keys = [LIST, DARK, GRID, ALERT, 'front-page-list__de__large__landscape__iphone__dark']
-        self.keys = keys
-        same = {'search-root-empty__en__large__portrait__ipad__light': b's'}
-        self.a = self.make_run(self.root / 'a', {key: b'a' for key in keys} | same)
-        self.b = self.make_run(self.root / 'b', {key: b'b' for key in keys} | same)
-        self.pairs = self.write_lines('pairs.jsonl', [{'key': key, 'a': '', 'b': ''} for key in keys])
-        classes = ['beyond-tolerance', 'within-tolerance', 'identical-pixels', 'size-differs', 'beyond-tolerance']
-        self.outcomes = self.write_lines('outcomes.jsonl',
-                                         [{'key': key, 'outcome': outcome} for key, outcome in zip(keys, classes)])
-
-    def test_counts_every_class_and_groups_beyond_by_scenario(self):
-        status, _, _ = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
-                                     '--outcomes', self.outcomes, '--out', self.root / 'report.json')
-        self.assertEqual(status, 0)
-        document = json.loads((self.root / 'report.json').read_text())
-        self.assertEqual(document['counts'], {'identical-digest': 1, 'identical-pixels': 1, 'within-tolerance': 1,
-                                              'beyond-tolerance': 2, 'size-differs': 1, 'unreadable': 0})
-        self.assertEqual(list(document['beyond']), ['front-page-list'])
-        entry = document['beyond']['front-page-list']
-        self.assertEqual(entry['count'], 2)
-        self.assertEqual(entry['families'], {'iphone': 2})
-        self.assertEqual(entry['orientations'], {'portrait': 1, 'landscape': 1})
-        self.assertEqual(entry['themes'], {'light': 1, 'dark': 1})
-        self.assertEqual(entry['locales'], {'en': 1, 'de': 1})
-        self.assertEqual(entry['sizes'], {'large': 2})
-        self.assertEqual(document['flaky'], {'a': [], 'b': []})
-        self.assertEqual(document['unrecorded'], {'a': {}, 'b': {}})
-
-    def test_lists_the_flaky_keys_of_each_sides_own_results(self):
-        extra = {LIST: {'flaky': True}, DARK: {'attempts': 2}}
-        b = self.make_run(self.root / 'flaky-b', {key: b'b' for key in self.keys}, extra)
-        a = self.make_run(self.root / 'flaky-a', {key: b'a' for key in self.keys}, {GRID: {'flaky': True}})
-        status, _, err = self.run_main('report', '--a', a, '--b', b, '--pairs', self.pairs,
-                                       '--outcomes', self.outcomes, '--out', self.root / 'report.json')
-        self.assertEqual(status, 0, err)
-        self.assertEqual(json.loads((self.root / 'report.json').read_text())['flaky'],
-                         {'a': [GRID], 'b': sorted([LIST, DARK])})
-
-    def test_report_has_no_artifacts_options(self):
-        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
-            snapshot_variation.main(['report', '--a', 'a', '--b', 'b', '--pairs', 'p', '--outcomes', 'o',
-                                     '--artifacts-a', 'x', '--out', 'r'])
-
-    def test_lists_each_sides_unrecorded_keys_by_scenario(self):
-        timed_out = 'reader-controls__de__xSmall__landscape__iphone__dark'
-        failed = 'favorites-grid__en__accessibility5__landscape__ipad__light'
-        self.unrecord(self.a, timed_out, reason='settle-timeout:pixels:0,310,912x110')
-        self.unrecord(self.a, failed, status='error', reason='render-server:readChanged(sliceIndex: 13)')
-        status, _, err = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
-                                       '--outcomes', self.outcomes, '--out', self.root / 'report.json')
-        self.assertEqual(status, 0, err)
-        document = json.loads((self.root / 'report.json').read_text())
-        self.assertEqual(document['unrecorded'], {
-            'a': {'favorites-grid': {failed: 'error: render-server:readChanged(sliceIndex: 13)'},
-                  'reader-controls': {timed_out: 'timeout: settle-timeout:pixels:0,310,912x110'}},
-            'b': {}})
-
-    def test_a_pair_without_an_outcome_fails(self):
-        outcomes = self.write_lines('short.jsonl', [{'key': LIST, 'outcome': 'within-tolerance'}])
-        status, _, err = self.run_main('report', '--a', self.a, '--b', self.b, '--pairs', self.pairs,
-                                       '--outcomes', outcomes, '--out', self.root / 'report.json')
-        self.assertEqual(status, 1)
-        self.assertIn(f'{DARK}: no outcome line', err)
-
-
 class AdvisoryCase(VariationCase):
     """Three run directories (base, head 1, head 2) and the `pairs` and outcome files of the two comparisons."""
 
@@ -293,7 +220,7 @@ class AdvisoryCase(VariationCase):
         self.assertEqual(status, 0, err)
         keys = [json.loads(text)['key'] for text in (out / 'pairs.jsonl').read_text().splitlines()]
         self.assertEqual(keys, sorted(outcomes), 'the fixture outcomes name exactly the differing pairs')
-        (out / 'difference').mkdir()
+        (out / 'difference').mkdir(exist_ok=True)
         lines = []
         for key in keys:
             lines.append(json.dumps({'key': key, **outcomes[key]}))
@@ -346,6 +273,240 @@ class AdvisoryTracerTests(AdvisoryCase):
         path = snapshot_matrix.key_path(LIST)
         self.assertEqual(pictures, sorted([f'img/base/{path}', f'img/head/{path}', f'img/difference/{path}',
                                            f'img/added/{snapshot_matrix.key_path(GRID)}']))
+
+
+def named(name, locale='en'):
+    return f'{name}__{locale}__large__portrait__iphone__light'
+
+
+def beyond(differing, area=None, step=9):
+    region = None if area is None else f'pixels:1,2,{area}x1'
+    return {'outcome': 'beyond-tolerance', 'region': region, 'largestStep': step, 'differingBytes': differing}
+
+
+class AdvisoryBehaviourTests(AdvisoryCase):
+    """Every case builds three passes of the same keys and the outcome files the two comparisons would write."""
+
+    def three(self, base, head1, head2, change, noise, extra1=None, extra2=None):
+        base = self.make_pass('base', base)
+        head1 = self.make_pass('head1', head1, extra1)
+        head2 = self.make_pass('head2', head2, extra2)
+        change = self.compared('change', [base], [head1], change)
+        noise = self.compared('noise', [head1], [head2], noise)
+        return [base], [head1], [head2], change, noise
+
+    def document(self, *args, **options):
+        status, _, err, out = self.advisory(*args, **options)
+        self.assertEqual(status, 0, err)
+        return json.loads(out.read_text())
+
+    def test_a_key_that_differs_in_both_comparisons_is_noisy_not_changed(self):
+        one, two, three = named('one'), named('two'), named('three')
+        runs = self.three({one: b'0', two: b'0', three: b'0'}, {one: b'1', two: b'1', three: b'1'},
+                          {one: b'2', two: b'1', three: b'2'},
+                          {one: beyond(5), two: beyond(7), three: beyond(3)},
+                          {one: beyond(2), three: {'outcome': 'within-tolerance', 'differingBytes': 1}})
+        document = self.document(*runs)
+        self.assertEqual([row['key'] for row in document['changed']], [two, three])
+        self.assertEqual(document['noisy'], [{'key': one, 'reasons': ['head-passes-differ']}])
+        self.assertEqual(document['counts']['noisy'], 1)
+        self.assertEqual(document['counts']['noise-floor'], 1)
+        self.assertEqual(document['counts']['beyond-tolerance'], 2)
+
+    def test_a_flaky_or_retried_head_key_is_noise_evidence_with_its_reason(self):
+        one, two, three = named('one'), named('two'), named('three')
+        runs = self.three({one: b'0', two: b'0', three: b'0'}, {one: b'1', two: b'1', three: b'0'},
+                          {one: b'1', two: b'1', three: b'0'},
+                          {one: beyond(5), two: beyond(7)}, {},
+                          extra1={one: {'flaky': True}}, extra2={two: {'attempts': 3}, three: {'flaky': True}})
+        document = self.document(*runs)
+        self.assertEqual(document['changed'], [])
+        self.assertEqual(document['noisy'], [{'key': one, 'reasons': ['flaky-in-head1']},
+                                             {'key': three, 'reasons': ['flaky-in-head2']},
+                                             {'key': two, 'reasons': ['attempts-3-in-head2']}])
+
+    def test_equal_and_tolerated_pairs_are_only_counted(self):
+        keys = [named(name) for name in ('digest', 'pixels', 'tolerated', 'real')]
+        runs = self.three({key: b'0' for key in keys}, {keys[0]: b'0', keys[1]: b'1', keys[2]: b'2', keys[3]: b'3'},
+                          {keys[0]: b'0', keys[1]: b'1', keys[2]: b'2', keys[3]: b'3'},
+                          {keys[1]: {'outcome': 'identical-pixels'},
+                           keys[2]: {'outcome': 'within-tolerance', 'largestStep': 1, 'differingBytes': 1},
+                           keys[3]: beyond(4, 4)}, {})
+        document = self.document(*runs)
+        self.assertEqual([row['key'] for row in document['changed']], [keys[3]])
+        self.assertEqual({name: document['counts'][name] for name in (
+            'identical-digest', 'identical-pixels', 'within-tolerance', 'beyond-tolerance')},
+            {'identical-digest': 1, 'identical-pixels': 1, 'within-tolerance': 1, 'beyond-tolerance': 1})
+        self.assertEqual(document['noisy'], [])
+
+    def test_changed_rows_have_a_total_order(self):
+        names = ['a-small', 'b-wide', 'c-tie', 'd-tie', 'e-hundred', 'f-ninety', 'g-broken', 'h-size']
+        keys = {name: named(name) for name in names}
+        outcomes = {
+            keys['a-small']: beyond(9, 50), keys['b-wide']: beyond(10, 1000), keys['c-tie']: beyond(10, 200),
+            keys['d-tie']: beyond(10, 200), keys['e-hundred']: beyond(100, 1), keys['f-ninety']: beyond(90, 1),
+            keys['g-broken']: {'outcome': 'unreadable'}, keys['h-size']: {'outcome': 'size-differs'}}
+        runs = self.three({key: b'0' for key in keys.values()}, {key: b'1' for key in keys.values()},
+                          {key: b'1' for key in keys.values()}, outcomes, {})
+        document = self.document(*runs)
+        self.assertEqual([row['key'] for row in document['changed']],
+                         [keys[name] for name in ('h-size', 'g-broken', 'e-hundred', 'f-ninety', 'b-wide', 'c-tie',
+                                                  'd-tie', 'a-small')])
+        for row in document['changed']:
+            self.assertTrue(row['differingBytes'] is None or type(row['differingBytes']) is int)
+
+    def test_each_step_of_the_order_decides_when_the_earlier_ones_tie(self):
+        first, second = named('first'), named('second')
+        for outcomes, expected in (
+                ({first: beyond(5, 10), second: beyond(6, 1)}, [second, first]),
+                ({first: beyond(5, 10), second: beyond(5, 11)}, [second, first]),
+                ({first: beyond(5, 10), second: beyond(5, 10)}, [first, second]),
+                ({first: {'outcome': 'unreadable'}, second: {'outcome': 'size-differs'}}, [second, first])):
+            with self.subTest(outcomes=outcomes):
+                directory = tempfile.TemporaryDirectory()
+                self.addCleanup(directory.cleanup)
+                self.root = Path(directory.name)
+                self.header = self.root / 'header.json'
+                self.header.write_text(json.dumps(HEADER))
+                runs = self.three({first: b'0', second: b'0'}, {first: b'1', second: b'1'},
+                                  {first: b'1', second: b'1'}, outcomes, {})
+                document = self.document(*runs)
+                self.assertEqual([row['key'] for row in document['changed']], expected)
+
+    def test_unrecorded_and_not_applicable_keys_are_listed_per_pass_with_reasons(self):
+        one, two, three, four = named('one'), named('two'), named('three'), named('four')
+        base = self.make_pass('base', {one: b'0'})
+        head1 = self.make_pass('head1', {one: b'0'})
+        head2 = self.make_pass('head2', {one: b'0'})
+        self.unrecord(base, three, reason='settle-timeout:pixels:0,0,1x1')
+        self.unrecord(head1, two, status='error', reason='render-server')
+        self.unrecord(head2, four)
+        for directory in (head1, head2):
+            with (directory / 'results.jsonl').open('a') as results:
+                results.write(json.dumps({'key': named('wide'), 'status': 'notApplicable',
+                                          'reason': 'Needs a regular width.'}) + '\n')
+        with (base / 'results.jsonl').open('a') as results:
+            results.write(json.dumps({'key': named('another'), 'status': 'notApplicable', 'reason': 'Other.'}) + '\n')
+        change = self.compared('change', [base], [head1], {})
+        noise = self.compared('noise', [head1], [head2], {})
+        document = self.document([base], [head1], [head2], change, noise)
+        self.assertEqual(document['unrecorded'], {
+            'base': {three: 'timeout: settle-timeout:pixels:0,0,1x1'}, 'head1': {two: 'error: render-server'},
+            'head2': {four: 'timeout: settle-timeout:pixels:0,0,1x1'}})
+        self.assertEqual(document['notApplicable'],
+                         {named('another'): 'Other.', named('wide'): 'Needs a regular width.'})
+        self.assertEqual(document['counts']['unrecorded'], 3)
+        self.assertEqual(document['counts']['notApplicable'], 2)
+        self.assertEqual(document['added'], [])
+        self.assertEqual(document['removed'], [])
+
+    def test_no_differing_pair_still_writes_a_document(self):
+        one = named('one')
+        runs = self.three({one: b'0'}, {one: b'0'}, {one: b'0'}, {}, {})
+        document = self.document(*runs)
+        self.assertEqual(document['changed'], [])
+        self.assertEqual(document['counts']['identical-digest'], 1)
+        self.assertEqual(document['schema'], 1)
+        self.assertEqual(sorted(document), ['added', 'changed', 'counts', 'header', 'noisy', 'notApplicable',
+                                            'removed', 'schema', 'unrecorded'])
+
+    def test_every_list_and_mapping_is_sorted_by_key_and_one_input_gives_the_same_bytes(self):
+        late, early, middle = named('z-late'), named('a-early'), named('m-middle')
+        base = self.make_pass('base', {early: b'0', named('y-gone'): b'1', named('b-gone'): b'1'})
+        head1 = self.make_pass('head1', {early: b'0', late: b'1', middle: b'1'})
+        head2 = self.make_pass('head2', {early: b'0', late: b'1', middle: b'1'})
+        change = self.compared('change', [base], [head1], {})
+        noise = self.compared('noise', [head1], [head2], {})
+        status, _, err, first = self.advisory([base], [head1], [head2], change, noise)
+        self.assertEqual(status, 0, err)
+        document = json.loads(first.read_text())
+        self.assertEqual([row['key'] for row in document['added']], [middle, late])
+        self.assertEqual([row['key'] for row in document['removed']], [named('b-gone'), named('y-gone')])
+        status, _, err, second = self.advisory([base], [head1], [head2], change, noise, out=self.root / 'again.json')
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_a_pair_without_an_outcome_line_fails(self):
+        one = named('one')
+        base = self.make_pass('base', {one: b'0'})
+        head = self.make_pass('head1', {one: b'1'})
+        head2 = self.make_pass('head2', {one: b'1'})
+        change = self.compared('change', [base], [head], {one: beyond(1, 1)})
+        change[1].write_text('')
+        noise = self.compared('noise', [head], [head2], {})
+        status, _, err, _ = self.advisory([base], [head], [head2], change, noise)
+        self.assertEqual(status, 1)
+        self.assertIn(f'{one}: no outcome line', err)
+
+    def test_a_missing_outcome_file_fails_naming_it(self):
+        one = named('one')
+        runs = self.three({one: b'0'}, {one: b'1'}, {one: b'1'}, {one: beyond(1, 1)}, {})
+        runs[3][1].unlink()
+        status, _, err, _ = self.advisory(*runs)
+        self.assertEqual(status, 1)
+        self.assertIn('outcomes.jsonl', err)
+
+    def test_an_unreadable_results_file_fails(self):
+        one = named('one')
+        runs = self.three({one: b'0'}, {one: b'0'}, {one: b'0'}, {}, {})
+        (runs[2][0] / 'results.jsonl').write_text('{"key": \n')
+        status, _, err, _ = self.advisory(*runs)
+        self.assertEqual(status, 1)
+        self.assertIn('not JSON', err)
+
+    def test_a_picture_outcome_never_fails_the_run_and_the_run_directories_are_left_alone(self):
+        names = ['a', 'b', 'c']
+        keys = [named(name) for name in names]
+        runs = self.three({key: b'0' for key in keys}, {key: b'1' for key in keys},
+                          {key: b'2' for key in keys},
+                          {keys[0]: beyond(1, 1), keys[1]: {'outcome': 'unreadable'},
+                           keys[2]: {'outcome': 'size-differs'}},
+                          {keys[0]: beyond(1, 1), keys[1]: {'outcome': 'unreadable'},
+                           keys[2]: {'outcome': 'identical-pixels'}})
+        listing = lambda: sorted(str(path.relative_to(self.root)) for directory in ('base', 'head1', 'head2')
+                                 for path in (self.root / directory).rglob('*'))
+        before = listing()
+        status, _, err, out = self.advisory(*runs)
+        self.assertEqual(status, 0, err)
+        self.assertEqual(listing(), before)
+        self.assertEqual(json.loads(out.read_text())['counts']['noise-floor'], 2)
+
+    def test_the_header_is_required_and_its_warning_files_are_sorted(self):
+        one = named('one')
+        runs = self.three({one: b'0'}, {one: b'0'}, {one: b'0'}, {}, {})
+        header = dict(HEADER, testTargetFiles=['b.swift', 'a.swift'])
+        (self.root / 'warn.json').write_text(json.dumps(header))
+        document = self.document(*runs, header=self.root / 'warn.json')
+        self.assertEqual(document['header']['testTargetFiles'], ['a.swift', 'b.swift'])
+        self.assertEqual(document['header']['slice'], HEADER['slice'])
+        (self.root / 'bad.json').write_text(json.dumps({key: value for key, value in HEADER.items() if key != 'xcode'}))
+        status, _, err, _ = self.advisory(*runs, header=self.root / 'bad.json')
+        self.assertEqual(status, 1)
+        self.assertIn('header: missing xcode', err)
+
+    def test_the_advisory_command_has_no_artifacts_options_and_the_old_report_command_is_gone(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            snapshot_variation.main(['advisory', '--base', 'a', '--head1', 'b', '--head2', 'c', '--artifacts-a', 'x',
+                                     '--change-pairs', 'p', '--change-outcomes', 'o', '--noise-pairs', 'p',
+                                     '--noise-outcomes', 'o', '--header', 'h', '--out', 'r'])
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            snapshot_variation.main(['report', '--a', 'a', '--b', 'b', '--pairs', 'p', '--outcomes', 'o',
+                                     '--out', 'r'])
+
+    def test_an_unknown_outcome_or_a_non_integer_measure_fails(self):
+        one = named('one')
+        for line, message in (({'outcome': 'sort-of-different'}, 'unknown outcome'),
+                              ({'outcome': 'beyond-tolerance', 'differingBytes': '12'}, 'differingBytes'),
+                              ({'outcome': 'beyond-tolerance', 'differingBytes': 3, 'region': 'somewhere'}, 'region')):
+            with self.subTest(line=line):
+                directory = tempfile.TemporaryDirectory()
+                self.addCleanup(directory.cleanup)
+                self.root = Path(directory.name)
+                self.header = self.root / 'header.json'
+                self.header.write_text(json.dumps(HEADER))
+                runs = self.three({one: b'0'}, {one: b'1'}, {one: b'1'}, {one: line}, {})
+                status, _, err, _ = self.advisory(*runs)
+                self.assertEqual(status, 1)
+                self.assertIn(message, err)
 
 
 UDID = '33333333-3333-3333-3333-333333333333'
