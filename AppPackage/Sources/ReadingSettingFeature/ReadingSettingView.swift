@@ -64,7 +64,7 @@ public struct ReadingSettingView: View {
                     selection: Binding(store.sharedSetting.contentDividerHeight)
                 ) {
                     ForEach(Array(stride(from: 0, through: 20, by: 5)), id: \.self) { value in
-                        Text(.Constant.pointValue(value)).tag(Double(value))
+                        Text(.Constant.pointValue(value: value)).tag(Double(value))
                     }
                 }
                 .pickerStyle(.menu)
