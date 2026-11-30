@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""A static offline report of an advisory base-versus-head snapshot document (19-CONTEXT D-18, D-34).
+"""A static offline report of an advisory base-versus-head snapshot document, or of the flagged pictures of capture
+runs (19-CONTEXT D-18, D-34, D-37).
 
-`snapshot_variation.py advisory` writes the document; `--advisory FILE --out DIR` renders `DIR/index.html`. Only the
+Two modes, each writing `DIR/index.html` and the pictures it shows under `DIR/img/`.
+
+Advisory: `snapshot_variation.py advisory` writes the document; `--advisory FILE --out DIR` renders it. Only the
 changed pictures are shown, each as base, head and difference, in the document's order (the size of the change,
 largest first). A key that exists on one side only (`added` or `removed`) shows its one picture. Noisy keys, keys a
 run could not record and not-applicable coordinates are listed with their reasons and no picture. Pairs with equal
@@ -14,6 +17,12 @@ Only the pictures shown are copied, into `<out>/img/<kind>/` (an earlier `img` d
 document always gives the same page and the same files). The page loads nothing from the network: no stylesheet,
 script, font or image leaves the report directory. Every text goes through `html.escape`. The command exits 1 when the
 document cannot be read or a key would place a picture outside the report; no picture outcome fails it.
+
+Flagged only (the acceptance pass, D-37): `--run DIR [--run DIR ...] --flags FILE --flagged-only --out DIR` takes the
+pictures of the capture runs' `results.jsonl` `recorded` lines (each at its baseline path under its run directory) and
+`snapshot_precheck.py`'s `flags.json`. Only the flagged pictures are shown, each with its flag notes, in key order;
+the page counts the flags by check and the pictures checked. An empty `flags.json` renders a "nothing flagged"
+section. A flagged key no run recorded, a run without `results.jsonl` and a key recorded by two runs exit 1.
 """
 
 import argparse
@@ -24,6 +33,8 @@ import shutil
 import sys
 
 import snapshot_matrix
+import snapshot_precheck
+import snapshot_results
 
 AXES = (('locale', 'Language', snapshot_matrix.LOCALES), ('size', 'Text size', snapshot_matrix.SIZES),
         ('device', 'Device', snapshot_matrix.FAMILIES), ('orientation', 'Orientation', snapshot_matrix.ORIENTATIONS),
@@ -212,26 +223,107 @@ def render(document, out):
     return [row['key'] for row in document['changed']]
 
 
+def read_flags(path):
+    """`{key: "check: detail; ..."}` of a pre-check's `flags.json`."""
+    try:
+        flags = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReportError(f'{path}: {error}') from error
+    if not isinstance(flags, dict) or not all(isinstance(key, str) and isinstance(note, str)
+                                              for key, note in flags.items()):
+        raise ReportError(f'{path}: not a flags file ({{key: note}})')
+    return flags
+
+
+def run_pictures(directories):
+    """`{key: path}` of the pictures the run directories recorded; a key two of them recorded fails."""
+    found, home = {}, {}
+    for directory in directories:
+        try:
+            recorded = snapshot_results.recorded_lines(directory)
+        except snapshot_results.ResultsError as error:
+            raise ReportError(str(error)) from error
+        for key in sorted(recorded):
+            if key in home:
+                raise ReportError(f'{key}: recorded in both {home[key]} and {directory}')
+            home[key], found[key] = directory, directory / snapshot_matrix.key_path(key)
+    return found
+
+
+def flag_checks(note):
+    """The names of the checks in a flag note, in note order; a segment counts when it starts with a known check."""
+    names = []
+    for segment in note.split('; '):
+        name = segment.split(': ', 1)[0]
+        if name in snapshot_precheck.CHECKS:
+            names.append(name)
+    return names
+
+
+def flagged_header_html(flags, pictures):
+    counts = {name: sum(1 for note in flags.values() if name in flag_checks(note)) for name in snapshot_precheck.CHECKS}
+    rows = [('Pictures checked', len(pictures)), ('Pictures flagged', len(flags))]
+    figures = ''.join(f'<tr><th>{text(name)}</th><td>{count}</td></tr>' for name, count in counts.items() if count)
+    return ('<h1>Flagged pictures report</h1><table>'
+            + ''.join(f'<tr><th>{text(name)}</th><td>{text(value)}</td></tr>' for name, value in rows) + '</table>'
+            + '<h2>Flags by check</h2>' + (f'<table>{figures}</table>' if figures else '<p>None.</p>'))
+
+
+def render_flagged(flags, pictures, out):
+    """Writes `<out>/index.html` and the flagged pictures it shows; returns the flagged keys shown, in page order.
+    `pictures` is `{key: path}` of what the runs recorded."""
+    for key in flags:
+        parse_key(key)
+        if key not in pictures:
+            raise ReportError(f'{key}: flagged, but no run recorded it')
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / 'img').exists():
+        shutil.rmtree(out / 'img')
+    rows = [row_html(key, flags[key], [('Flagged', copy_picture(pictures[key], 'flagged', key, out))])
+            for key in sorted(flags)]
+    body = ''.join(rows) if rows else '<p>Nothing flagged.</p>'
+    page = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>Flagged pictures report</title><style>{STYLE}</style></head><body>'
+            f'{flagged_header_html(flags, pictures)}{filters_html() if rows else ""}'
+            f'<h2>Flagged pictures</h2>{body}<script>{SCRIPT}</script></body></html>\n')
+    (out / 'index.html').write_text(page)
+    return sorted(flags)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--advisory', type=Path, required=True, help="snapshot_variation.py's advisory document")
+    parser.add_argument('--advisory', type=Path, help="snapshot_variation.py's advisory document")
+    parser.add_argument('--run', type=Path, action='append', metavar='DIR',
+                        help="a capture run's output directory (repeatable; with --flags and --flagged-only)")
+    parser.add_argument('--flags', type=Path, help="snapshot_precheck.py's flags.json")
+    parser.add_argument('--flagged-only', action='store_true', help='show only the flagged pictures of the runs')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
+    flagged = (args.run, args.flags, args.flagged_only)
+    if args.advisory and any(flagged):
+        parser.error('--advisory cannot be combined with --run, --flags or --flagged-only')
+    if not args.advisory and not all(flagged):
+        parser.error('give --advisory, or --run, --flags and --flagged-only together')
     try:
-        try:
-            document = json.loads(args.advisory.read_text())
-        except (OSError, json.JSONDecodeError) as error:
-            raise ReportError(f'{args.advisory}: {error}') from error
-        if not isinstance(document, dict):
-            raise ReportError(f'{args.advisory}: not an advisory document')
-        try:
-            shown = render(document, args.out)
-        except (KeyError, TypeError, AttributeError) as error:
-            raise ReportError(f'{args.advisory}: malformed document ({type(error).__name__}: {error})') from error
+        if args.advisory:
+            try:
+                document = json.loads(args.advisory.read_text())
+            except (OSError, json.JSONDecodeError) as error:
+                raise ReportError(f'{args.advisory}: {error}') from error
+            if not isinstance(document, dict):
+                raise ReportError(f'{args.advisory}: not an advisory document')
+            try:
+                shown = render(document, args.out)
+            except (KeyError, TypeError, AttributeError) as error:
+                raise ReportError(f'{args.advisory}: malformed document ({type(error).__name__}: {error})') from error
+        else:
+            pictures = run_pictures(args.run)
+            shown = render_flagged(read_flags(args.flags), pictures, args.out)
     except ReportError as error:
         print(error, file=sys.stderr)
         return 1
-    print(f'{args.out / "index.html"}: {len(shown)} changed pictures')
+    print(f'{args.out / "index.html"}: {len(shown)} {"changed" if args.advisory else "flagged"} pictures')
     return 0
 
 

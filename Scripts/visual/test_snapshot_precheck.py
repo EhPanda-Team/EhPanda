@@ -3,10 +3,13 @@
 The probe's output is synthetic here, so the checks run without Vision or a Swift toolchain; the string catalogs
 and parser pages are small stand-ins written per test.
 """
+import contextlib
+import io
 import json
 import math
 from pathlib import Path
 import tempfile
+from unittest import mock
 import unittest
 
 import snapshot_precheck
@@ -189,13 +192,111 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(list(sheets)[0], 'sheet-0001.png')
         self.assertEqual(snapshot_precheck.tile_label(3, names[0]), '3 s00 portrait-light\niphone/ja/large')
 
-    def test_a_file_outside_the_layout_is_refused(self):
-        pictures = self.root / 'pictures'
-        (pictures / 'iphone/en/large/home').mkdir(parents=True)
-        (pictures / 'iphone/en/large/home/portrait-light.png').write_bytes(b'png')
-        (pictures / 'stray.png').write_bytes(b'png')
-        with self.assertRaises(ValueError):
-            snapshot_precheck.pictures_of(pictures)
+class RunTests(unittest.TestCase):
+    """`--run DIR`: the pictures a run recorded, read through its `results.jsonl` and `snapshot_matrix.key_path`."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def run_directory(self, name, keys, results=None):
+        """A run directory with a recorded line and a picture for each key; `results` replaces the lines."""
+        directory = self.root / name
+        directory.mkdir()
+        lines = []
+        for coordinate in keys:
+            picture = directory / snapshot_precheck.snapshot_matrix.key_path(coordinate)
+            picture.parent.mkdir(parents=True, exist_ok=True)
+            picture.write_bytes(b'png-' + coordinate.encode())
+            lines.append({'key': coordinate, 'status': 'recorded', 'sha256': f'digest-{coordinate}'})
+        lines = results if results is not None else lines
+        (directory / 'results.jsonl').write_text(''.join(json.dumps(line) + '\n' for line in lines))
+        return directory
+
+    def fake_probe(self):
+        """A probe binary stand-in: one answer per request line, a flat picture when its path says `flat`."""
+        script = self.root / 'picture-probe'
+        script.write_text('#!/usr/bin/env python3\nimport json, sys\n'
+                          'for line in sys.stdin:\n'
+                          '    path = json.loads(line)["path"]\n'
+                          '    flat = "flat" in path\n'
+                          '    print(json.dumps({"width": 420, "height": 912, "lumaDeviation": 0.4 if flat else 40.0,'
+                          ' "dominantShare": 0.5, "grayRectangles": [], "lines": []}))\n')
+        script.chmod(0o755)
+        return script
+
+    def run_main(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                mock.patch.object(snapshot_precheck, 'build', return_value=self.fake_probe()):
+            try:
+                status = snapshot_precheck.main([str(arg) for arg in args])
+            except SystemExit as error:
+                status = error.code
+        return status, out.getvalue(), err.getvalue()
+
+    def test_only_recorded_keys_are_read_each_at_its_baseline_path(self):
+        first, second = key(), key(scenario='library-grid', family='ipad')
+        failed = key(scenario='lost')
+        directory = self.run_directory('a', [first, second], results=[
+            {'key': first, 'status': 'recorded', 'sha256': 'a'}, {'key': second, 'status': 'recorded', 'sha256': 'b'},
+            {'key': failed, 'status': 'error', 'reason': 'page-height'}])
+        found = snapshot_precheck.pictures_of([directory])
+        self.assertEqual(sorted(found), sorted([first, second]))
+        self.assertEqual(found[first], directory / 'iphone/en/large/home-populated/portrait-light.png')
+
+    def test_two_runs_are_read_together_and_a_key_in_both_names_the_key(self):
+        phone, pad = key(), key(family='ipad')
+        one, two = self.run_directory('phone', [phone]), self.run_directory('pad', [pad])
+        self.assertEqual(sorted(snapshot_precheck.pictures_of([one, two])), sorted([phone, pad]))
+        again = self.run_directory('again', [phone])
+        with self.assertRaisesRegex(ValueError, phone):
+            snapshot_precheck.pictures_of([one, again])
+
+    def test_a_run_without_results_or_a_recorded_key_without_its_picture_is_refused(self):
+        empty = self.root / 'empty'
+        empty.mkdir()
+        with self.assertRaisesRegex(ValueError, 'no results.jsonl'):
+            snapshot_precheck.pictures_of([empty])
+        lost = key(scenario='lost')
+        directory = self.run_directory('lost', [], results=[{'key': lost, 'status': 'recorded', 'sha256': 'a'}])
+        with self.assertRaisesRegex(ValueError, lost):
+            snapshot_precheck.pictures_of([directory])
+
+    def test_the_files_land_under_out_and_a_flat_picture_is_flagged(self):
+        flat, normal = key(scenario='flat'), key(scenario='normal')
+        directory = self.run_directory('a', [flat, normal])
+        out = self.root / 'check'
+        status, printed, err = self.run_main('--run', directory, '--out', out)
+        self.assertEqual(status, 0, err)
+        self.assertIn('2 pictures, 1 flagged', printed)
+        flags = json.loads((out / 'flags.json').read_text())
+        self.assertEqual(list(flags), [flat])
+        self.assertTrue(flags[flat].startswith('uniform: '))
+        self.assertEqual(json.loads((out / 'checks.json').read_text())['uniform'], [flat])
+        self.assertEqual(len((out / 'probe.jsonl').read_text().splitlines()), 2)
+        self.assertEqual(sorted(path.name for path in out.iterdir()), ['checks.json', 'flags.json', 'probe.jsonl'])
+
+    def test_run_is_repeatable_and_a_repeated_key_is_an_error(self):
+        phone, pad = key(), key(family='ipad')
+        one, two = self.run_directory('phone', [phone]), self.run_directory('pad', [pad])
+        status, printed, err = self.run_main('--run', one, '--run', two, '--out', self.root / 'check')
+        self.assertEqual(status, 0, err)
+        self.assertIn('2 pictures, 0 flagged', printed)
+        again = self.run_directory('again', [phone])
+        status, _, err = self.run_main('--run', one, '--run', again, '--out', self.root / 'other')
+        self.assertEqual(status, 2)
+        self.assertIn(phone, err)
+
+    def test_the_baseline_set_input_is_gone(self):
+        directory = self.run_directory('a', [key()])
+        status, _, err = self.run_main('--run', directory, '--set', self.root, '--out', self.root / 'check')
+        self.assertEqual(status, 2)
+        self.assertIn('unrecognized arguments', err)
+        status, _, err = self.run_main('--out', self.root / 'check')
+        self.assertEqual(status, 2)
+        self.assertIn('--run', err)
 
 
 if __name__ == '__main__':
