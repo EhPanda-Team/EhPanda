@@ -487,7 +487,13 @@ Phase 17 was: the executed work is verified and the rest is recorded as deferred
   grid reads), listed by `assemble --unrecorded` (owner: 「把沒錄到的列成一類（建議）」). Native policy failed on
   iPhone `testColdEntryAtAX1` (crash) and iPad `testColdEntryAtAX3` (UI query timeout). Shards ran a median 40.2
   and 42.3 minutes against 35.6 and 34.1 planned; 15 used their re-run pass. `origin` holds the branch at
-  `b71acbd93`; later commits stay local until run B has started. Next: 19-28 (run B needs the owner's go-ahead).
+  `b71acbd93`; later commits stay local until run B has started. Run B was recorded in `19-27-VARIATION.md`
+  (`81dcfb0b7`; cancelled, the gate's `--attempt 4` defect, 22 coordinates with no result; work paused by the owner).
+  **Amended 2026-11-30 (owner decision):** the stored-baseline gate is dropped for deterministic PR checks, nightly
+  native policy tests on both devices, an advisory base-versus-head report and a one-off acceptance pass per new
+  language (`19-CONTEXT.md` D-29 to D-41, written without a discussion at the owner's instruction, three choices
+  `[auto]`; `19-DISCUSSION-LOG.md`). 19-12, 19-13, the rest of 19-28 and 19-29 are superseded; OQ-7 (serial capture
+  for the new runs) is open. Next: `/gsd-plan-phase 19` to replan.
 
 Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and carries on below.
 
@@ -1344,7 +1350,7 @@ Progress: [███████████████████░] 331/335
 counts 19 of 21 phases complete: Phase 6 is recorded as "Delivered (rescoped)"; Phase 19 is complete with deferred
 items and Phase 20 has not started.
 Phase 17 has 13/13 in-scope plans complete. Phase 18 has 12 of 12 plans complete (18-01 to 18-12). Phase 18.1 has
-5 of 5 plans complete. Phase 19 has 27 of 31 plans executed (19-12 and 19-13 are deferred, owner decision; 19-18 to 19-29 planned 2026-11-22, 19-30 on 2026-11-23 and 19-31 on 2026-11-25; 19-18 to 19-27, 19-30 and 19-31 done); Phase 20
+5 of 5 plans complete. Phase 19 has 27 of 31 plans executed (19-12 and 19-13 are deferred, owner decision; 19-18 to 19-29 planned 2026-11-22, 19-30 on 2026-11-23 and 19-31 on 2026-11-25; 19-18 to 19-27, 19-30 and 19-31 done; 2026-11-30: 19-12, 19-13, the rest of 19-28 and 19-29 superseded by the context amendment, replanning next); Phase 20
 has no plans yet. They keep the milestone open.
 18-12's gate passed on `c46b381f0`, and its Task 3 live
 report-page check passed on 2026-11-05 17:51Z, verified by an agent per owner rule (`18-12-SUMMARY.md`).
