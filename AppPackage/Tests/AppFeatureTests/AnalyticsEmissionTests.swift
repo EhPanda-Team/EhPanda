@@ -60,7 +60,7 @@ struct AnalyticsEmissionTests {
         expectNoDifference(recorded.value, [])
     }
 
-    // MARK: Modal gallery detail (PresentationFeature)
+    // MARK: Modal gallery detail (PresentationReducer)
 
     @MainActor
     @Test
@@ -101,7 +101,7 @@ struct AnalyticsEmissionTests {
         #expect(leaves.contains(where: { $0.contains(Self.sentinelTagText) }) == false)
     }
 
-    // MARK: User-visible errors (PresentationFeature)
+    // MARK: User-visible errors (PresentationReducer)
 
     @MainActor
     @Test
@@ -159,7 +159,7 @@ struct AnalyticsEmissionTests {
     func aDeepLinkGalleryThatFailsToLoadRecordsOneErrorSignalOfItsKind() async throws {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let url = try #require(URL(string: "https://e-hentai.org/g/123/token/"))
-        var initialState = PresentationFeature.State()
+        var initialState = PresentationReducer.State()
         initialState.toast = .loading()
         let store = makePresentationStore(
             analyticsClient: .recording(into: recorded),
@@ -244,11 +244,11 @@ private extension AnalyticsEmissionTests {
     @MainActor
     func makePresentationStore(
         analyticsClient: AnalyticsClient,
-        initialState: PresentationFeature.State = .init()
-    ) -> TestStoreOf<PresentationFeature> {
+        initialState: PresentationReducer.State = .init()
+    ) -> TestStoreOf<PresentationReducer> {
         TestStore(
             initialState: initialState,
-            reducer: PresentationFeature.init,
+            reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = analyticsClient
                 $0.date = .constant(Date(timeIntervalSince1970: 0))

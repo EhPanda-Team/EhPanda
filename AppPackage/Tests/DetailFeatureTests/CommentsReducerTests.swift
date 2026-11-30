@@ -149,7 +149,7 @@ struct CommentsReducerTests {
             author: "someone", authorMemberID: "12", contents: [], commentID: "1",
             commentDate: Date(timeIntervalSince1970: 0)
         )
-        var form = try #require(ReportFormFeature.State(comment: comment, galleryURL: galleryURL))
+        var form = try #require(ReportFormReducer.State(comment: comment, galleryURL: galleryURL))
         form.phase = .sent
         let initialState = CommentsReducer.State(galleryURL: galleryURL)
         let store = TestStore(initialState: initialState, reducer: CommentsReducer.init) {

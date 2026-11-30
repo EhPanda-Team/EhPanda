@@ -100,7 +100,7 @@ extension HomeReducer {
                     analyticsClient.send(.homeSectionViewed(homeSection(for: type)))
                 })
                 if state.usesSplitLayout {
-                    let root: HomeSheetFeature.RootFeature.State = switch type {
+                    let root: HomeSheetReducer.RootFeature.State = switch type {
                     case .frontPage: .frontPage(.init())
                     case .toplists: .toplists(.init())
                     }
@@ -133,7 +133,7 @@ extension HomeReducer {
                     analyticsClient.send(.homeSectionViewed(homeSection(for: type)))
                 })
                 if state.usesSplitLayout {
-                    let root: HomeSheetFeature.RootFeature.State = switch type {
+                    let root: HomeSheetReducer.RootFeature.State = switch type {
                     case .popular: .popular(.init())
                     case .watched: .watched(.init())
                     case .history: .history(.init())
@@ -303,13 +303,13 @@ extension HomeReducer {
             }
         }
         .forEach(\.path, action: \.path)
-        .ifLet(\.$sheet, action: \.sheet, destination: HomeSheetFeature.init)
+        .ifLet(\.$sheet, action: \.sheet, destination: HomeSheetReducer.init)
         // The front-page and toplists card states are not observed: Home never shows their failure.
         .signalsErrors(of: \.popularLoadingState.failed, on: .home)
     }
 
     private func presentSheet(
-        root: HomeSheetFeature.RootFeature.State,
+        root: HomeSheetReducer.RootFeature.State,
         on side: HomePane,
         state: inout State
     ) -> Effect<Action> {

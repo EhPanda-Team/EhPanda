@@ -18,13 +18,13 @@ import SwiftUI
 /// the site's page in `ReportPageSheet` over the kept form (Research P-7).
 struct ReportFormView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Bindable private var store: StoreOf<ReportFormFeature>
-    @FocusState private var focus: ReportFormFeature.Field?
+    @Bindable private var store: StoreOf<ReportFormReducer>
+    @FocusState private var focus: ReportFormReducer.Field?
     @AccessibilityFocusState private var sentTitleFocused: Bool
     @State private var sentBounce = false
     @ScaledMetric(relativeTo: .title) private var sentSymbolSize: CGFloat = 64
 
-    init(store: StoreOf<ReportFormFeature>) {
+    init(store: StoreOf<ReportFormReducer>) {
         self.store = store
     }
 
@@ -185,7 +185,7 @@ struct ReportFormView: View {
         .accessibilityIdentifier(AccessibilityIdentifiers.reportForm)
     }
 
-    private func reasonRow(_ reason: ReportFormFeature.Reason) -> some View {
+    private func reasonRow(_ reason: ReportFormReducer.Reason) -> some View {
         let isSelected = store.reason == reason
         return Button {
             store.send(.reasonTapped(reason))
@@ -211,7 +211,7 @@ struct ReportFormView: View {
         .cellRowHover()
     }
 
-    private func title(for reason: ReportFormFeature.Reason) -> LocalizedStringResource {
+    private func title(for reason: ReportFormReducer.Reason) -> LocalizedStringResource {
         switch reason {
         case .child: .reportReasonChild
         case .illegal: .reportReasonIllegal
@@ -292,7 +292,7 @@ struct ReportFormView: View {
 private struct ReportPrimaryButton: View {
     @Environment(\.isEnabled) private var isEnabled
 
-    let kind: ReportFormFeature.PrimaryKind
+    let kind: ReportFormReducer.PrimaryKind
     let action: () -> Void
 
     var body: some View {
@@ -339,7 +339,7 @@ private struct ReportPrimaryButton: View {
 /// The failed alert (C-13 Failed), drawn like `appAlert` but with Retry as the alert's default button: it is the
 /// first button, and the one Return chooses. The buttons keep the reducer's order: Retry, Open Report Page, Cancel.
 private struct ReportFailedAlert: ViewModifier {
-    @Binding var item: Store<AppAlertState<ReportFormFeature.Alert>, ReportFormFeature.Alert>?
+    @Binding var item: Store<AppAlertState<ReportFormReducer.Alert>, ReportFormReducer.Alert>?
 
     func body(content: Content) -> some View {
         content.alert(

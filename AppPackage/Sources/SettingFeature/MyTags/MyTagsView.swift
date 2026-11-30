@@ -18,10 +18,10 @@ import SystemNotification
 /// context menu shows the tag's galleries, edits the tag and removes it at once (quick 261126-wzj). Select starts
 /// select mode (quick 261126-wzj).
 struct MyTagsView: View {
-    @Bindable private var store: StoreOf<MyTagsFeature>
+    @Bindable private var store: StoreOf<MyTagsReducer>
     @SharedReader(.didLogin) private var didLogin: Bool
 
-    init(store: StoreOf<MyTagsFeature>) {
+    init(store: StoreOf<MyTagsReducer>) {
         self.store = store
     }
 
@@ -338,7 +338,7 @@ struct MyTagsView: View {
     }
 
     /// The alert of a failed request, on the control that sent it; every other control's binding is nil.
-    private func alert(for source: MyTagsFeature.AlertSource) -> Binding<Store<AppAlertState<Never>, Never>?> {
+    private func alert(for source: MyTagsReducer.AlertSource) -> Binding<Store<AppAlertState<Never>, Never>?> {
         guard store.alertSource == source else { return .constant(nil) }
         return $store.scope(\.$alert, action: \.alert)
     }

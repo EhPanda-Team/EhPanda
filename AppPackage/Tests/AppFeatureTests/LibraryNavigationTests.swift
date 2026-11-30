@@ -16,7 +16,7 @@ import TestingSupport
 struct LibraryNavigationTests {
     @Test(arguments: [WindowDevice.other, .duo(.closed), .duo(.partiallyOpen), .duo(.fullyOpen), .pad])
     func sidebarFollowsDeviceAndAvailableShape(device: WindowDevice) {
-        var state = LibraryFeature.State(selection: .downloads(.folder("Reading")))
+        var state = LibraryReducer.State(selection: .downloads(.folder("Reading")))
         state.device = device
         state.viewport = CGSize(width: 390, height: 844)
         #expect(state.usesSidebar == (device == .pad))
@@ -80,10 +80,10 @@ struct LibraryNavigationTests {
     @MainActor
     @Test
     func rotatingAndFoldingRetainsTheSelectedDownloadFolder() async {
-        var state = LibraryFeature.State(selection: .downloads(.folder("Reading")))
+        var state = LibraryReducer.State(selection: .downloads(.folder("Reading")))
         state.device = .duo(.fullyOpen)
         state.viewport = CGSize(width: 1000, height: 700)
-        let store = TestStore(initialState: state, reducer: LibraryFeature.init)
+        let store = TestStore(initialState: state, reducer: LibraryReducer.init)
 
         await store.send(.viewportChanged(CGSize(width: 700, height: 1000))) {
             $0.viewport = CGSize(width: 700, height: 1000)
@@ -104,7 +104,7 @@ struct LibraryNavigationTests {
     @MainActor
     @Test
     func selectingEachLibraryGroupUpdatesTypedSelection() async {
-        let store = TestStore(initialState: LibraryFeature.State(), reducer: LibraryFeature.init)
+        let store = TestStore(initialState: LibraryReducer.State(), reducer: LibraryReducer.init)
 
         await store.send(.select(.favorites(-1))) {
             $0.selection = .favorites(-1)
@@ -125,8 +125,8 @@ struct LibraryNavigationTests {
     @Test
     func selectingTheSameLibraryGroupDoesNotChangeState() async {
         let store = TestStore(
-            initialState: LibraryFeature.State(selection: .downloads(.all)),
-            reducer: LibraryFeature.init
+            initialState: LibraryReducer.State(selection: .downloads(.all)),
+            reducer: LibraryReducer.init
         )
         await store.send(.select(.downloads(.all)))
         await store.finish()

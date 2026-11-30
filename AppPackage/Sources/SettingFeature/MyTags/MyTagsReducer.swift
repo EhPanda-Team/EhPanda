@@ -49,10 +49,10 @@ public import SwiftUI
 /// A read or a write the site answers as signed out shows Log In, as the page does signed out, instead of the error or
 /// an alert; so does Edit Tag's, beneath its sheet. A sign-in then reads every set again (W-5 of quick 261126-wzf).
 @Reducer
-public struct MyTagsFeature: Sendable {
+public struct MyTagsReducer: Sendable {
     @Reducer
     public enum Destination {
-        case editor(MyTagEditorFeature)
+        case editor(MyTagEditorReducer)
         /// The site's own My Tags page, the fallback when this page cannot read it.
         @ReducerCaseIgnored
         case browser(URL)
@@ -370,14 +370,14 @@ public struct MyTagsFeature: Sendable {
 
                 case .addTagTapped:
                     guard let tagSet = state.selectedTagSet else { return .none }
-                    state.destination = .editor(MyTagEditorFeature.State(tagSet: tagSet))
+                    state.destination = .editor(MyTagEditorReducer.State(tagSet: tagSet))
                     return .none
 
                 case .tagTapped(let tag):
                     guard let tagSet = state.selectedTagSet, let apiuid = state.apiuid, let apikey = state.apikey
                     else { return .none }
                     state.destination = .editor(
-                        MyTagEditorFeature.State(editing: tag, tagSet: tagSet, apiuid: apiuid, apikey: apikey)
+                        MyTagEditorReducer.State(editing: tag, tagSet: tagSet, apiuid: apiuid, apikey: apikey)
                     )
                     return .none
 
@@ -742,4 +742,4 @@ public struct MyTagsFeature: Sendable {
     }
 }
 
-extension MyTagsFeature.Destination.State: Equatable, Sendable {}
+extension MyTagsReducer.Destination.State: Equatable, Sendable {}

@@ -178,7 +178,7 @@ enum GalleryScenarios {
         let url = try XCTUnwrap(galleryURL)
         let comments = TracerScenarios.commentFixtures()
         let comment = try XCTUnwrap(comments.first)
-        var form = try XCTUnwrap(ReportFormFeature.State(comment: comment, galleryURL: url))
+        var form = try XCTUnwrap(ReportFormReducer.State(comment: comment, galleryURL: url))
         switch kind {
         case .loading:
             form.phase = .loading

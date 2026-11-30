@@ -19,7 +19,7 @@ public import ReadingFeature
 /// Every host is registered with the app's scene-phase router through `flushAction`, so a background
 /// force-quit keeps the presented reader's last page.
 @Reducer
-public struct GalleryReadingFeature: Sendable {
+public struct GalleryReadingReducer: Sendable {
     @ObservableState
     public struct State: Equatable, Sendable {
         @Presents public var reader: ReadingReducer.State?

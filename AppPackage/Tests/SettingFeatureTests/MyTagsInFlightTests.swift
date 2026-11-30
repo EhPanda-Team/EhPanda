@@ -29,7 +29,7 @@ struct MyTagsInFlightTests {
     @MainActor
     @Test
     func whileAMoveOrADeleteIsOnItsWayTheRowsTakeNoInput() async {
-        for request in [MyTagsFeature.SelectedTagsRequest.move, .delete] {
+        for request in [MyTagsReducer.SelectedTagsRequest.move, .delete] {
             let store = makeStore(isSelecting: true, selectedTagIDs: [101], selectedTagsRequest: request)
 
             await store.send(.tagSelectionChanged([101, 102]))
@@ -53,14 +53,14 @@ struct MyTagsInFlightTests {
     private func makeStore(
         isSelecting: Bool,
         selectedTagIDs: Set<Int>,
-        selectedTagsRequest: MyTagsFeature.SelectedTagsRequest?
-    ) -> TestStoreOf<MyTagsFeature> {
-        var state = MyTagsFeature.State()
+        selectedTagsRequest: MyTagsReducer.SelectedTagsRequest?
+    ) -> TestStoreOf<MyTagsReducer> {
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2], selectedTagSetID: 1) })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
         state.selectedTagsRequest = selectedTagsRequest
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.myTagsClient = .unimplemented
         }
     }

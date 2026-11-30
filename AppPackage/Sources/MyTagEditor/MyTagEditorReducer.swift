@@ -18,7 +18,7 @@ public import SwiftUI
 /// text last changed, a change cancels the question on its way, and nothing is asked while fewer than two characters
 /// follow the namespace; a failed question shows no rows and no alert (G-1 of quick 261126-wzg).
 @Reducer
-public struct MyTagEditorFeature: Sendable {
+public struct MyTagEditorReducer: Sendable {
     public enum Mode: Equatable, Sendable {
         case add
         /// The tag as it was, with the edit API's credentials of the page that opened it.

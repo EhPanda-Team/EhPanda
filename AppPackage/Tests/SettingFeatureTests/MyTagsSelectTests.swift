@@ -183,15 +183,15 @@ struct MyTagsSelectTests {
         selectedTagIDs: Set<Int> = [],
         isChangingTagSets: Bool = false,
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagsFeature> {
+    ) -> TestStoreOf<MyTagsReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
-        var state = MyTagsFeature.State()
+        var state = MyTagsReducer.State()
         state.$user.withLock({ $0.myTags = myTags })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
         state.isChangingTagSets = isChangingTagSets
-        return TestStore(initialState: state, reducer: MyTagsFeature.init) {
+        return TestStore(initialState: state, reducer: MyTagsReducer.init) {
             $0.myTagsClient = myTagsClient
         }
     }

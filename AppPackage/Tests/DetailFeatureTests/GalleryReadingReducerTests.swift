@@ -15,7 +15,7 @@ import TestingSupport
 /// The reader a gallery list opens directly (D89, D146): its source, its failure and its late results.
 @Suite(.isolatedAppStorage)
 @MainActor
-struct GalleryReadingFeatureTests {
+struct GalleryReadingReducerTests {
     private let gallery = Gallery(
         gid: "12345", token: "token", title: "List reading", rating: 0, tags: [],
         category: .manga, uploader: "", pageCount: 2, postedDate: .distantPast,
@@ -84,7 +84,7 @@ struct GalleryReadingFeatureTests {
 
     @Test
     func aCancelledOpenDropsItsLateResult() async {
-        var state = GalleryReadingFeature.State()
+        var state = GalleryReadingReducer.State()
         state.requestID = UUID(0)
         state.cancelOpening()
         let store = makeStore(state)
@@ -94,7 +94,7 @@ struct GalleryReadingFeatureTests {
 
     @Test
     func flushActionTargetsOnlyAPresentedReader() {
-        var state = GalleryReadingFeature.State()
+        var state = GalleryReadingReducer.State()
         #expect(state.flushAction == nil)
         state.reader = ReadingReducer.State(gallery: gallery)
         #expect(state.flushAction?.is(\.reader) == true)
@@ -110,10 +110,10 @@ struct GalleryReadingFeatureTests {
     }
 
     private func makeStore(
-        _ state: GalleryReadingFeature.State = .init(),
+        _ state: GalleryReadingReducer.State = .init(),
         dependencies: @escaping (inout DependencyValues) -> Void = { _ in }
-    ) -> TestStoreOf<GalleryReadingFeature> {
-        TestStore(initialState: state, reducer: GalleryReadingFeature.init) {
+    ) -> TestStoreOf<GalleryReadingReducer> {
+        TestStore(initialState: state, reducer: GalleryReadingReducer.init) {
             // A presented reader reads the launch's capture route and stamps its session with the date.
             $0.analyticsClient = .noop
             $0.appLaunchAutomationClient = .none

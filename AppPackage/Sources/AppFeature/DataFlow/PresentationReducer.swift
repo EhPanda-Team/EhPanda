@@ -12,7 +12,7 @@ import SwiftUI
 import UserDefaultsClient
 
 @Reducer
-struct PresentationFeature {
+struct PresentationReducer {
     private enum CancelID {
         case fetchGallery
     }
@@ -36,7 +36,7 @@ struct PresentationFeature {
     struct State: Equatable {
         @Presents var toast: AppAlertState<Never>?
         // The deep-link/clipboard gallery, presented modally as the root of its own gallery stack.
-        @Presents var gallery: GallerySheetFeature.State?
+        @Presents var gallery: GallerySheetReducer.State?
         @Presents var destination: Destination.State?
         var isAwaitingDetailDismissal = false
         var pendingGalleryLink: PendingGalleryLink?
@@ -48,7 +48,7 @@ struct PresentationFeature {
         case binding(BindingAction<State>)
         case toast(PresentationAction<Never>)
         case destination(PresentationAction<Destination.Action>)
-        case gallery(PresentationAction<GallerySheetFeature.Action>)
+        case gallery(PresentationAction<GallerySheetReducer.Action>)
         case presentErrorInfo(ErrorInfo)
         case presentSetting
         case presentNewDawn(Greeting)
@@ -253,11 +253,11 @@ struct PresentationFeature {
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)
-        .ifLet(\.$gallery, action: \.gallery, destination: GallerySheetFeature.init)
+        .ifLet(\.$gallery, action: \.gallery, destination: GallerySheetReducer.init)
         .ifLet(\.$toast, action: \.toast)
         .signalsErrors(of: \.toast?.errorInfo?.error, on: .deepLink)
     }
 }
 
-extension PresentationFeature.Destination.State: Equatable, Sendable {}
-extension PresentationFeature.Destination.Action: Equatable, Sendable {}
+extension PresentationReducer.Destination.State: Equatable, Sendable {}
+extension PresentationReducer.Destination.Action: Equatable, Sendable {}

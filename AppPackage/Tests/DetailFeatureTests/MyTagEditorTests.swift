@@ -44,7 +44,7 @@ struct MyTagEditorTests {
     @MainActor
     @Test
     func aNewTagStartsNormalAtTheDefaultWeightAndNeedsAName() {
-        var state = MyTagEditorFeature.State(tagSet: Self.set2)
+        var state = MyTagEditorReducer.State(tagSet: Self.set2)
         #expect(state.kind == .flagged)
         #expect(state.weight == MyTag.defaultWeight)
         #expect(state.color == nil)
@@ -64,7 +64,7 @@ struct MyTagEditorTests {
         let dismissed = LockIsolated(0)
         let added = MyTagSet(id: 2, name: "Fixture Picks", isEnabled: false, color: Self.slate, tags: [Self.artist])
         let store = makeStore(
-            state: { MyTagEditorFeature.State(tagSet: Self.set2) },
+            state: { MyTagEditorReducer.State(tagSet: Self.set2) },
             dismissed: dismissed
         ) {
             $0.addTag = { (host: GalleryHost, tag: MyTagDraft, tagSetID: Int) async throws(AppError) in
@@ -100,7 +100,7 @@ struct MyTagEditorTests {
         let dismissed = LockIsolated(0)
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(adding: "artist:no such tag", isNameEditable: false, tagSet: Self.set1)
+                MyTagEditorReducer.State(adding: "artist:no such tag", isNameEditable: false, tagSet: Self.set1)
             },
             dismissed: dismissed
         ) {
@@ -123,7 +123,7 @@ struct MyTagEditorTests {
     @MainActor
     @Test
     func anEditCanBeConfirmedOnceSomethingChanged() {
-        var state = MyTagEditorFeature.State(
+        var state = MyTagEditorReducer.State(
             editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
         )
         #expect(!state.isAdding)
@@ -144,7 +144,7 @@ struct MyTagEditorTests {
         let dismissed = LockIsolated(0)
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             },
@@ -188,7 +188,7 @@ struct MyTagEditorTests {
         let reason = "Weight must be between 99 and -99"
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             },
@@ -222,7 +222,7 @@ struct MyTagEditorTests {
         let emptied = MyTagSet(id: 1, name: "Tagset #1", isEnabled: true, color: nil, tags: [])
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             },
@@ -252,7 +252,7 @@ struct MyTagEditorTests {
         let dismissed = LockIsolated(0)
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             },
@@ -284,7 +284,7 @@ struct MyTagEditorTests {
         let dismissed = LockIsolated(0)
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.glasses, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             },
@@ -333,7 +333,7 @@ struct MyTagEditorTests {
     func theSuggestionsAreAskedForOnceTheTextRestsAndListTheWordStartMatches() async {
         let calls = LockIsolated<[String]>([])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (host: GalleryHost, query: TagSuggestQuery) async throws(AppError) in
                 calls.withValue({ $0.append("\(host.rawValue) \(query.text)") })
                 return [Self.sampleGlasses, Self.sampleFrames, Self.unsampleGlow]
@@ -359,7 +359,7 @@ struct MyTagEditorTests {
     func aChangedTextCancelsTheQuestionItReplaces() async {
         let calls = LockIsolated<[String]>([])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (_: GalleryHost, query: TagSuggestQuery) async throws(AppError) in
                 calls.withValue({ $0.append(query.text) })
                 return [Self.sampleGlasses, Self.sampleFrames]
@@ -389,7 +389,7 @@ struct MyTagEditorTests {
     func fewerThanTwoCharactersAfterTheNamespaceAskNothing() async {
         let calls = LockIsolated<[String]>([])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (_: GalleryHost, query: TagSuggestQuery) async throws(AppError) in
                 calls.withValue({ $0.append(query.text) })
                 return [Self.sampleGlasses]
@@ -436,7 +436,7 @@ struct MyTagEditorTests {
     func aLooseNamespaceIsWrittenOutBeforeTheQuestion(typed: String, sent: String) async {
         let calls = LockIsolated<[String]>([])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (_: GalleryHost, query: TagSuggestQuery) async throws(AppError) in
                 calls.withValue({ $0.append(query.text) })
                 return []
@@ -458,7 +458,7 @@ struct MyTagEditorTests {
     func choosingAnAliasPutsItsCanonicalTagInTheField() async throws {
         let calls = LockIsolated<[String]>([])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (_: GalleryHost, query: TagSuggestQuery) async throws(AppError) in
                 calls.withValue({ $0.append(query.text) })
                 return [Self.sampleGlasses, Self.sampleFrames]
@@ -491,7 +491,7 @@ struct MyTagEditorTests {
             .success([Self.sampleGlasses]), .failure(.networkingFailed)
         ])
         let clock = TestClock()
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) }, clock: clock) {
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) }, clock: clock) {
             $0.suggestTags = { (_: GalleryHost, _: TagSuggestQuery) async throws(AppError) in
                 try answers.withValue({ $0.removeFirst() }).get()
             }
@@ -532,7 +532,7 @@ struct MyTagEditorTests {
     @MainActor
     @Test
     func anInvalidCodeTakesTheColorFooterAndHoldsConfirmBack() async {
-        let store = makeStore(state: { MyTagEditorFeature.State(adding: "artist:sample artist", tagSet: Self.set2) })
+        let store = makeStore(state: { MyTagEditorReducer.State(adding: "artist:sample artist", tagSet: Self.set2) })
         #expect(store.state.colorFooter == .tagSetColor)
         #expect(store.state.canConfirm)
 
@@ -567,7 +567,7 @@ struct MyTagEditorTests {
         coloured.color = Self.slate
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: coloured, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             }
@@ -596,10 +596,10 @@ struct MyTagEditorTests {
     @MainActor
     @Test
     func theWeightFieldAndTheStepperFollowEachOther() async {
-        #expect(MyTagEditorFeature.State(tagSet: Self.set2).weightText == "10")
+        #expect(MyTagEditorReducer.State(tagSet: Self.set2).weightText == "10")
         let store = makeStore(
             state: {
-                MyTagEditorFeature.State(
+                MyTagEditorReducer.State(
                     editing: Self.artist, tagSet: Self.set1, apiuid: 1234567, apikey: "0123456789abcdef"
                 )
             }
@@ -622,7 +622,7 @@ struct MyTagEditorTests {
     @MainActor
     @Test
     func aTypedWeightIsClampedIntoTheSitesRange() async {
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) })
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) })
 
         await store.send(.binding(.set(\.weightText, "150"))) {
             $0.weightText = "150"
@@ -653,7 +653,7 @@ struct MyTagEditorTests {
     @MainActor
     @Test(arguments: ["", "-", "1-", "abc"])
     func anEmptyOrUnreadableWeightReturnsToTheLastOne(text: String) async {
-        let store = makeStore(state: { MyTagEditorFeature.State(tagSet: Self.set2) })
+        let store = makeStore(state: { MyTagEditorReducer.State(tagSet: Self.set2) })
 
         await store.send(.binding(.set(\.weightText, text))) {
             $0.weightText = text
@@ -665,16 +665,16 @@ struct MyTagEditorTests {
 
     @MainActor
     private func makeStore(
-        state: () -> MyTagEditorFeature.State,
+        state: () -> MyTagEditorReducer.State,
         dismissed: LockIsolated<Int> = LockIsolated(0),
         clock: any Clock<Duration> = TestClock(),
         client: (inout MyTagsClient) -> Void = { _ in }
-    ) -> TestStoreOf<MyTagEditorFeature> {
+    ) -> TestStoreOf<MyTagEditorReducer> {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
         let initial = state()
         initial.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2]) })
-        return TestStore(initialState: initial, reducer: MyTagEditorFeature.init) {
+        return TestStore(initialState: initial, reducer: MyTagEditorReducer.init) {
             $0.continuousClock = clock
             $0.dismiss = DismissEffect { dismissed.withValue({ $0 += 1 }) }
             $0.myTagsClient = myTagsClient

@@ -23,10 +23,10 @@ struct AppReducer {
     @ObservableState
     struct State: Equatable {
         var appDelegateState = AppDelegateReducer.State()
-        var presentationState = PresentationFeature.State()
+        var presentationState = PresentationReducer.State()
         var tabBarState = TabBarReducer.State()
         var homeState = HomeReducer.State()
-        var libraryState = LibraryFeature.State()
+        var libraryState = LibraryReducer.State()
         var favoritesState = FavoritesReducer.State()
         var searchRootState = SearchRootReducer.State()
         var downloadsState = DownloadsReducer.State()
@@ -46,7 +46,7 @@ struct AppReducer {
         // The first-launch gate (D-03, D-04, DD-06). Until the current age declaration is confirmed,
         // only local work runs: nothing touches the download client, loads settings (which starts the
         // network) or routes a link.
-        var firstLaunch = FirstLaunchFeature.State()
+        var firstLaunch = FirstLaunchReducer.State()
         /// Whether the current age declaration is confirmed, which is what opens the network.
         var isUnlocked: Bool {
             AgeDeclaration.isConfirmed(settingState.setting.ageDeclarationVersion)
@@ -75,18 +75,18 @@ struct AppReducer {
         case launchPreparationFinished
 
         case appDelegate(AppDelegateReducer.Action)
-        case presentation(PresentationFeature.Action)
+        case presentation(PresentationReducer.Action)
 
         case tabBar(TabBarReducer.Action)
 
         case home(HomeReducer.Action)
-        case library(LibraryFeature.Action)
+        case library(LibraryReducer.Action)
         case favorites(FavoritesReducer.Action)
         case searchRoot(SearchRootReducer.Action)
         case downloads(DownloadsReducer.Action)
         case setting(SettingReducer.Action)
         case appLogsPump(AppActivityLogsPumpReducer.Action)
-        case firstLaunch(FirstLaunchFeature.Action)
+        case firstLaunch(FirstLaunchReducer.Action)
     }
 
     @Dependency(\.hapticsClient) private var hapticsClient
@@ -474,7 +474,7 @@ struct AppReducer {
         // Only the compact layout's picker choice is remembered (A-2). One hook covers every route, because
         // every selection change runs through this `Reduce` (the picker select, a category change inside
         // Favorites, a folder-filter change or the missing-folder fallback inside Downloads, and the initial
-        // selection), where per-case writes could miss one; LibraryFeature's own `.select` only repeats the
+        // selection), where per-case writes could miss one; LibraryReducer's own `.select` only repeats the
         // value set here. So a sidebar change never writes and cannot overwrite the remembered choice, an
         // unknown layout reads as sidebar and writes nothing, a layout flip is not a selection change so a
         // carried-over selection is not written by it, `nil` is not a choice and is never written, and the
@@ -485,17 +485,17 @@ struct AppReducer {
             return .none
         }
 
-        Scope(\.presentationState, action: \.presentation, PresentationFeature.init)
+        Scope(\.presentationState, action: \.presentation, PresentationReducer.init)
         Scope(\.appDelegateState, action: \.appDelegate, AppDelegateReducer.init)
         Scope(\.tabBarState, action: \.tabBar, TabBarReducer.init)
         Scope(\.homeState, action: \.home, HomeReducer.init)
-        Scope(\.libraryState, action: \.library, LibraryFeature.init)
+        Scope(\.libraryState, action: \.library, LibraryReducer.init)
         Scope(\.favoritesState, action: \.favorites, FavoritesReducer.init)
         Scope(\.searchRootState, action: \.searchRoot, SearchRootReducer.init)
         Scope(\.downloadsState, action: \.downloads, DownloadsReducer.init)
         Scope(\.settingState, action: \.setting, SettingReducer.init)
         Scope(\.appLogsPumpState, action: \.appLogsPump, AppActivityLogsPumpReducer.init)
-        Scope(\.firstLaunch, action: \.firstLaunch, FirstLaunchFeature.init)
+        Scope(\.firstLaunch, action: \.firstLaunch, FirstLaunchReducer.init)
     }
 }
 
@@ -699,7 +699,7 @@ private extension AppReducer {
     /// Flush actions for every reading session currently on top of a navigation host, so a background
     /// force-quit persists each reader's last debounced page. A reader is presented as a `.reading`
     /// destination of `.detail`/`.previews` (elements of the gallery stacks), by a list screen's
-    /// `GalleryReadingFeature`, or, for the Downloads tab and the modal detail, directly as a host
+    /// `GalleryReadingReducer`, or, for the Downloads tab and the modal detail, directly as a host
     /// destination. Any new host that can present a reader must be registered here.
     func readingFlushEffects(_ state: State) -> [Effect<Action>] {
         var effects: [Effect<Action>] = []

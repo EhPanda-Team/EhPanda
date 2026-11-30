@@ -9,13 +9,13 @@ import TagTranslationFeature
 /// colour, the weight and, for an edit, Remove from My Tags. The confirm checkmark turns into a spinner while its
 /// request is on its way.
 public struct MyTagEditorView: View {
-    @Bindable private var store: StoreOf<MyTagEditorFeature>
+    @Bindable private var store: StoreOf<MyTagEditorReducer>
     @SharedReader(.tagTranslator) private var tagTranslator: TagTranslator
     /// The weight field: 3 em at the body size, scaling with it (G-3 of quick 261126-wzg).
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth = 48.0
     @FocusState private var isWeightFieldFocused: Bool
 
-    public init(store: StoreOf<MyTagEditorFeature>) {
+    public init(store: StoreOf<MyTagEditorReducer>) {
         self.store = store
     }
 
@@ -180,7 +180,7 @@ public struct MyTagEditorView: View {
     }
 
     /// The alert of a failed request, on the control that sent it; every other control's binding is nil.
-    private func alert(for control: MyTagEditorFeature.Control) -> Binding<Store<AppAlertState<Never>, Never>?> {
+    private func alert(for control: MyTagEditorReducer.Control) -> Binding<Store<AppAlertState<Never>, Never>?> {
         guard store.alertSource == control else { return .constant(nil) }
         return $store.scope(\.$alert, action: \.alert)
     }

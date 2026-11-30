@@ -19,15 +19,15 @@ import TestingSupport
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
 // Any case left unannotated is deliberately free to run off the main actor.
 @Suite(.isolatedAppStorage)
-struct PresentationFeatureTests {
+struct PresentationReducerTests {
     @MainActor
     @Test
     func unsupportedExplicitDeepLinkSurfacesErrorToast() async throws {
         let url = try #require(URL(string: "ehpanda://evil.example/g/123/token?secret=value"))
         let errorInfo = ErrorInfo(error: .unsupportedDeepLink, context: .unsupportedLink(url: url))
         let store = TestStore(
-            initialState: PresentationFeature.State(),
-            reducer: PresentationFeature.init,
+            initialState: PresentationReducer.State(),
+            reducer: PresentationReducer.init,
             withDependencies: { $0.analyticsClient = .noop }
         )
 
@@ -43,8 +43,8 @@ struct PresentationFeatureTests {
         let url = try #require(URL(string: "https://example.com/not-a-gallery"))
         let changeCount = 42
         let store = TestStore(
-            initialState: PresentationFeature.State(),
-            reducer: PresentationFeature.init,
+            initialState: PresentationReducer.State(),
+            reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
                 $0.clipboardClient = .fixed(url: url, changeCount: changeCount)
@@ -66,8 +66,8 @@ struct PresentationFeatureTests {
         let url = try #require(URL(string: "https://e-hentai.org/g/123/abcdef0123/"))
         let changeCount = 42
         let store = TestStore(
-            initialState: PresentationFeature.State(),
-            reducer: PresentationFeature.init,
+            initialState: PresentationReducer.State(),
+            reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
                 $0.clipboardClient = .fixed(url: url, changeCount: changeCount)
@@ -88,7 +88,7 @@ struct PresentationFeatureTests {
         let currentGallery = gallery(id: "111")
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
-        var initialState = PresentationFeature.State()
+        var initialState = PresentationReducer.State()
         initialState.gallery = .init(detail: .init(gallery: currentGallery))
         let fetchStore = presentationStore(initialState: initialState)
 
@@ -127,7 +127,7 @@ struct PresentationFeatureTests {
     func dismissalCompletingBeforeFetchPresentsWhenFetchFinishes() async throws {
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
-        var initialState = PresentationFeature.State()
+        var initialState = PresentationReducer.State()
         initialState.isAwaitingDetailDismissal = true
         let store = presentationStore(initialState: initialState)
 
@@ -192,7 +192,7 @@ struct PresentationFeatureTests {
         let latestGallery = gallery(id: "333")
         let firstURL = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
         let latestURL = try #require(URL(string: "https://e-hentai.org/g/333/fedcba3210/"))
-        var initialState = PresentationFeature.State()
+        var initialState = PresentationReducer.State()
         initialState.isAwaitingDetailDismissal = true
         let store = presentationStore(initialState: initialState)
 
@@ -234,11 +234,11 @@ struct PresentationFeatureTests {
             reason: AppError.networkingFailed.localizedDescription
         )
         let errorInfo = ErrorInfo(error: .networkingFailed, context: context)
-        var initialState = PresentationFeature.State()
+        var initialState = PresentationReducer.State()
         initialState.toast = .loading()
         let store = TestStore(
             initialState: initialState,
-            reducer: PresentationFeature.init,
+            reducer: PresentationReducer.init,
             withDependencies: { $0.analyticsClient = .noop }
         )
 
@@ -262,8 +262,8 @@ struct PresentationFeatureTests {
             context: [.action: "test"]
         )
         let store = TestStore(
-            initialState: PresentationFeature.State(),
-            reducer: PresentationFeature.init,
+            initialState: PresentationReducer.State(),
+            reducer: PresentationReducer.init,
             withDependencies: { $0.analyticsClient = .noop }
         )
 
@@ -284,8 +284,8 @@ struct PresentationFeatureTests {
 
         await withSeededProcessGlobal(conflicting: 999) {
             let store = TestStore(
-                initialState: PresentationFeature.State(),
-                reducer: PresentationFeature.init,
+                initialState: PresentationReducer.State(),
+                reducer: PresentationReducer.init,
                 withDependencies: {
                     $0.analyticsClient = .noop
                     $0.clipboardClient = .fixed(changeCount: matchingChangeCount)
@@ -311,8 +311,8 @@ struct PresentationFeatureTests {
 
         await withSeededProcessGlobal(conflicting: 999) {
             let store = TestStore(
-                initialState: PresentationFeature.State(),
-                reducer: PresentationFeature.init,
+                initialState: PresentationReducer.State(),
+                reducer: PresentationReducer.init,
                 withDependencies: {
                     $0.analyticsClient = .noop
                     $0.clipboardClient = .fixed(changeCount: clipboardChangeCount)
@@ -335,7 +335,7 @@ private struct GalleryFailureRouteFixture: CustomTestStringConvertible, Sendable
     var testDescription: String { url }
 }
 
-private extension PresentationFeatureTests {
+private extension PresentationReducerTests {
     func gallery(id: String) -> Gallery {
         Gallery(
             gid: id,
@@ -354,11 +354,11 @@ private extension PresentationFeatureTests {
 
     @MainActor
     func presentationStore(
-        initialState: PresentationFeature.State = .init()
-    ) -> TestStoreOf<PresentationFeature> {
+        initialState: PresentationReducer.State = .init()
+    ) -> TestStoreOf<PresentationReducer> {
         TestStore(
             initialState: initialState,
-            reducer: PresentationFeature.init,
+            reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
                 $0.date = .constant(Date(timeIntervalSince1970: 0))

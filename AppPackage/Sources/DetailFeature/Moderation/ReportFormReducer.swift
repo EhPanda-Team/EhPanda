@@ -17,7 +17,7 @@ import Resources
 /// ended (sent, failed, unavailable or the site's page opened) and nothing else: not the reason (owner decision), the
 /// comment, its poster, the email, the details or the gallery.
 @Reducer
-public struct ReportFormFeature: Sendable {
+public struct ReportFormReducer: Sendable {
     /// A reason the form offers, in the form's order (C-13 item 2).
     public enum Reason: CaseIterable, Equatable, Sendable {
         case child
@@ -393,5 +393,5 @@ public struct ReportFormFeature: Sendable {
     }
 }
 
-extension ReportFormFeature.Destination.State: Equatable, Sendable {}
-extension ReportFormFeature.Destination.Action: Equatable, Sendable {}
+extension ReportFormReducer.Destination.State: Equatable, Sendable {}
+extension ReportFormReducer.Destination.Action: Equatable, Sendable {}

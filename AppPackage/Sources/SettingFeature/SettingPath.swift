@@ -6,7 +6,7 @@ public import ReadingSettingFeature
 // screen is a path element; child screens never push directly — they emit `delegate` actions that
 // `SettingReducer` observes and appends to `path`. Each screen's view reads and writes `setting`
 // through its own `@Shared(.setting)`/`@SharedReader(.setting)`. Screens whose edits trigger a side
-// effect own a dedicated reducer for it: About owns `AboutFeature` for its contributors fetch, and the one
+// effect own a dedicated reducer for it: About owns `AboutReducer` for its contributors fetch, and the one
 // remaining state-free screen (download) uses `StaticSettingScreenReducer`.
 @Reducer
 public enum SettingPath {
@@ -19,10 +19,10 @@ public enum SettingPath {
     case download(StaticSettingScreenReducer)
     case reading(ReadingSettingReducer)
     case laboratory(LaboratorySettingReducer)
-    case about(AboutFeature)
+    case about(AboutReducer)
     case appIcon(AppIconReducer)
-    case blockedUsers(BlockedUsersFeature)
-    case myTags(MyTagsFeature)
+    case blockedUsers(BlockedUsersReducer)
+    case myTags(MyTagsReducer)
     // The gallery drill-down, nested as Home's and Search's stacks nest it: Detail Search opened from My Tags, and the
     // galleries it opens (J-1 of quick 261126-wzj).
     case gallery(GalleryPath.Body = GalleryPath.body)

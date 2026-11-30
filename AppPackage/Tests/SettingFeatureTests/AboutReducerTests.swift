@@ -10,7 +10,7 @@ import TestingSupport
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
 // Any case left unannotated is deliberately free to run off the main actor.
 @Suite(.isolatedAppStorage)
-struct AboutFeatureTests {
+struct AboutReducerTests {
     private func contributor(_ login: String, accountType: String = "User", id: Int = 0) throws -> GitHubContributor {
         let base = try #require(URL(string: "https://github.com"))
         return GitHubContributor(
@@ -36,7 +36,7 @@ struct AboutFeatureTests {
 
     @Test
     func featuredContributorsSkipBotsMaintainersAndTranslators() throws {
-        let featured = AboutFeature.featuredCodeContributors(from: try contributorsFixture())
+        let featured = AboutReducer.featuredCodeContributors(from: try contributorsFixture())
 
         #expect(featured.map(\.login) == ["aalberrty", "xioxin", "Jimmy-Prime", "vvbbnn00", "remlostime"])
     }
@@ -47,7 +47,7 @@ struct AboutFeatureTests {
             .map({ try contributor($0) })
         let unrelated = try contributor("someone-else")
 
-        #expect(AboutFeature.featuredCodeContributors(from: excluded + [unrelated]) == [unrelated])
+        #expect(AboutReducer.featuredCodeContributors(from: excluded + [unrelated]) == [unrelated])
     }
 
     @Test
@@ -56,7 +56,7 @@ struct AboutFeatureTests {
         let user = try contributor("alice", accountType: "User")
         let organization = try contributor("some-org", accountType: "Organization")
 
-        #expect(AboutFeature.featuredCodeContributors(from: [bot, user, organization]) == [user, organization])
+        #expect(AboutReducer.featuredCodeContributors(from: [bot, user, organization]) == [user, organization])
     }
 
     @Test
@@ -64,7 +64,7 @@ struct AboutFeatureTests {
         let eligible = try ["zed", "amy", "bob"].map({ try contributor($0) })
         let input = try [contributor("chihchy")] + eligible
 
-        #expect(AboutFeature.featuredCodeContributors(from: input) == eligible)
+        #expect(AboutReducer.featuredCodeContributors(from: input) == eligible)
     }
 
     // The two lists describe the same four people, once as fixed rows and once as exclusions. `AboutView` is
@@ -77,7 +77,7 @@ struct AboutFeatureTests {
         })
 
         #expect(fixedLogins.count == 4)
-        #expect(Set(fixedLogins) == AboutFeature.translationContributorLogins)
+        #expect(Set(fixedLogins) == AboutReducer.translationContributorLogins)
     }
 
     // MARK: Fetch
@@ -86,7 +86,7 @@ struct AboutFeatureTests {
     @Test
     func fetchLoadsTheFeaturedContributors() async throws {
         let all = try contributorsFixture()
-        let store = TestStore(initialState: AboutFeature.State(), reducer: AboutFeature.init) {
+        let store = TestStore(initialState: AboutReducer.State(), reducer: AboutReducer.init) {
             $0.codeContributorsClient.fetch = { all }
         }
 
@@ -94,7 +94,7 @@ struct AboutFeatureTests {
             $0.codeContributorsLoadingState = .loading
         }
         await store.receive(\.fetchCodeContributorsDone) {
-            $0.codeContributors = AboutFeature.featuredCodeContributors(from: all)
+            $0.codeContributors = AboutReducer.featuredCodeContributors(from: all)
             $0.codeContributorsLoadingState = .idle
         }
         #expect(store.state.codeContributors?.count == 5)
@@ -103,7 +103,7 @@ struct AboutFeatureTests {
     @MainActor
     @Test
     func failedFetchLeavesNothingLoadedAndKeepsTheError() async {
-        let store = TestStore(initialState: AboutFeature.State(), reducer: AboutFeature.init) {
+        let store = TestStore(initialState: AboutReducer.State(), reducer: AboutReducer.init) {
             $0.codeContributorsClient.fetch = { () async throws(AppError) -> [GitHubContributor] in
                 throw .networkingFailed
             }
@@ -123,9 +123,9 @@ struct AboutFeatureTests {
     @Test
     func retryAfterFailureLoadsTheFeaturedContributors() async throws {
         let all = try contributorsFixture()
-        var state = AboutFeature.State()
+        var state = AboutReducer.State()
         state.codeContributorsLoadingState = .failed(.networkingFailed)
-        let store = TestStore(initialState: state, reducer: AboutFeature.init) {
+        let store = TestStore(initialState: state, reducer: AboutReducer.init) {
             $0.codeContributorsClient.fetch = { all }
         }
 
@@ -133,7 +133,7 @@ struct AboutFeatureTests {
             $0.codeContributorsLoadingState = .loading
         }
         await store.receive(\.fetchCodeContributorsDone) {
-            $0.codeContributors = AboutFeature.featuredCodeContributors(from: all)
+            $0.codeContributors = AboutReducer.featuredCodeContributors(from: all)
             $0.codeContributorsLoadingState = .idle
         }
     }
@@ -142,9 +142,9 @@ struct AboutFeatureTests {
     @MainActor
     @Test
     func fetchWhileLoadingChangesNothing() async {
-        var state = AboutFeature.State()
+        var state = AboutReducer.State()
         state.codeContributorsLoadingState = .loading
-        let store = TestStore(initialState: state, reducer: AboutFeature.init)
+        let store = TestStore(initialState: state, reducer: AboutReducer.init)
 
         await store.send(.fetchCodeContributors)
     }
@@ -152,9 +152,9 @@ struct AboutFeatureTests {
     @MainActor
     @Test
     func fetchAfterSuccessChangesNothing() async throws {
-        var state = AboutFeature.State()
+        var state = AboutReducer.State()
         state.codeContributors = [try contributor("alice")]
-        let store = TestStore(initialState: state, reducer: AboutFeature.init)
+        let store = TestStore(initialState: state, reducer: AboutReducer.init)
 
         await store.send(.fetchCodeContributors)
     }

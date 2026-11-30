@@ -51,10 +51,10 @@ struct PresentationLifecycleTests {
 
 private extension PresentationLifecycleTests {
     @MainActor
-    func makePresentationStore() -> TestStoreOf<PresentationFeature> {
+    func makePresentationStore() -> TestStoreOf<PresentationReducer> {
         let store = TestStore(
-            initialState: PresentationFeature.State(),
-            reducer: PresentationFeature.init,
+            initialState: PresentationReducer.State(),
+            reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
                 $0.downloadClient = .noop

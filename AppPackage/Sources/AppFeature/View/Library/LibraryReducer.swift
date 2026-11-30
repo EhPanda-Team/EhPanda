@@ -5,7 +5,7 @@ import CoreGraphics
 import Sharing
 
 @Reducer
-struct LibraryFeature: Sendable {
+struct LibraryReducer: Sendable {
     @ObservableState
     struct State: Equatable {
         /// What both layouts show. It is kept in memory only and carries over between layouts within one process,

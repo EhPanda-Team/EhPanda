@@ -15,7 +15,7 @@ public import Sharing
 /// Unblocking reports only that it happened and where (`Moderation.posterUnblocked`, 20-12): the name and the member
 /// ID stay on the device.
 @Reducer
-public struct BlockedUsersFeature: Sendable {
+public struct BlockedUsersReducer: Sendable {
     @ObservableState
     public struct State: Equatable, Sendable {
         @Shared(.blockedCommentUsers) public var blockedUsers: [BlockedCommentUser]
