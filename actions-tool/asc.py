@@ -23,7 +23,11 @@ Usage:
       waits until the uploaded build is VALID and prints its ID; fails on INVALID, FAILED or timeout
   asc.py ensure-version --app <id> --version <x.y.z>
       prints the ID of the editable iOS version <x.y.z>, creating it with review type NOTARIZATION and manual
-      release if there is none; refuses an existing version with another review type
+      release if there is none. A version that exists is reused, never an error: it is looked up by its version
+      string and, failing that, among all the app's iOS versions; a create that App Store Connect refuses with 409
+      (the version is there after all) reads the versions again and reuses the one it finds. An existing editable
+      version with another review type is switched to NOTARIZATION (PATCH) and reused; a version that is no longer
+      editable (in review, accepted, released) is refused, since it cannot take a build
   asc.py whats-new --version-id <id> --notes <file>
       writes each of the version's localizations' What's New from that language's section of the notes file
       (ReleaseNotes/<version>.md); refuses, before writing anything, a localization whose language has no section
@@ -57,6 +61,8 @@ sets a fixed value, so it is sent again after a lost connection (not after an an
 The submit PATCH is not sent blindly again either: after a lost connection `submit` reads the submission, counts a
 submitted one as done, and sends the call once more only if the submission is still open.
 A certificate that does not verify (a bad chain, a TLS-intercepting proxy) is never sent again: it fails at once.
+
+A list that goes on (`links.next`) is read to its end, and only at the API's own host.
 
 The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular it
 can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the collaborator
@@ -100,6 +106,8 @@ PART_ATTEMPTS = 3
 # How many polls in a row may fail in transit before the wait gives up. The state a poll waits for (an upload taken, a
 # build processed) is decided on Apple's side, and the upload it follows cannot be made again.
 POLL_FAILURES = 3
+# How many pages of a list a command reads before it gives up: a list that long is not the one it was made for.
+MAX_PAGES = 20
 
 # The only endpoints this client may call, as (method, path pattern): exactly what the commands below call. An ID in a
 # path is letters, digits and hyphens, so it can never add a segment or a query.
@@ -111,6 +119,7 @@ ALLOWED = [
     ("GET", r"^/v1/buildUploads/[A-Za-z0-9-]+$"),
     ("GET", r"^/v1/apps/[0-9]+/appStoreVersions$"),
     ("POST", r"^/v1/appStoreVersions$"),
+    ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+$"),
     ("GET", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/appStoreVersionLocalizations$"),
     ("PATCH", r"^/v1/appStoreVersionLocalizations/[A-Za-z0-9-]+$"),
     ("PATCH", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/relationships/build$"),
@@ -336,6 +345,32 @@ class Client:
                     f"{method} {path} returned {status}: {describe_errors(payload)}", status=status)
             return payload
         raise AscError(f"{method} {path} failed after {attempts} attempts.")
+
+    def link_target(self, link):
+        """The path and query of a `links.next` URL, for `request`. It must be on the API's own scheme and host: a link
+        to anywhere else is refused, since the next call would carry the API token there."""
+        parsed = urllib.parse.urlsplit(link) if isinstance(link, str) else None
+        base = urllib.parse.urlsplit(self.base_url)
+        if (parsed is None or (parsed.scheme, parsed.netloc.lower()) != (base.scheme, base.netloc.lower())
+                or not parsed.path.startswith(base.path + "/")):
+            where = f"{parsed.scheme}://{parsed.netloc}" if parsed is not None and parsed.netloc else "somewhere else"
+            raise AscError(f"App Store Connect's next-page link goes to {where}, not to the API at {base.scheme}://"
+                           f"{base.netloc}; it was not followed.")
+        return parsed.path[len(base.path):], urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+
+    def list_all(self, path, query=None, max_pages=MAX_PAGES):
+        """Every entry of a list, reading the page after the one just read as long as it gives a `links.next`."""
+        items, pages = [], 0
+        while True:
+            payload = self.request("GET", path, query) or {}
+            pages += 1
+            items.extend(payload.get("data") or [])
+            link = (payload.get("links") or {}).get("next")
+            if not link:
+                return items
+            if pages >= max_pages:
+                raise AscError(f"GET {path} goes on after {pages} pages; stopped reading it.")
+            path, query = self.link_target(link)
 
     def send_part(self, part, data):
         """PUTs one part to the storage URL App Store Connect gave for it: only the headers it listed, plus Host and
@@ -622,30 +657,77 @@ def find_versions(client, app, version):
     return (client.request("GET", f"/v1/apps/{app}/appStoreVersions", query) or {}).get("data") or []
 
 
+def list_versions(client, app):
+    """Every iOS version of the app, whatever its version string (the filtered lookup's fallback)."""
+    return client.list_all(f"/v1/apps/{app}/appStoreVersions", {"filter[platform]": "IOS", "limit": "200"})
+
+
+def locate_version(client, app, version):
+    """The app's iOS version with exactly the version string `version`, or None. The lookup filtered by the string comes
+    first; if it finds no exact match, all the app's iOS versions are read and matched the same way."""
+    for listing in (lambda: find_versions(client, app, version), lambda: list_versions(client, app)):
+        for item in listing():
+            if attributes_of(item).get("versionString") == version:
+                return item
+    return None
+
+
+def reuse_version(client, args, item):
+    """Prints the ID of a version that already exists, if it can take a build: one in an editable state. One with
+    another review type is switched to NOTARIZATION first. A version that is no longer editable is refused."""
+    attributes = attributes_of(item)
+    state = attributes.get("appVersionState") or attributes.get("appStoreState")
+    if state not in EDITABLE_VERSION_STATES:
+        raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
+                       f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
+    version_id = item.get("id")
+    review_type = attributes.get("reviewType")
+    if review_type != "NOTARIZATION":
+        body = {"data": {"type": "appStoreVersions", "id": version_id, "attributes": {"reviewType": "NOTARIZATION"}}}
+        try:
+            # Sets a fixed value, so a lost connection may be answered by sending it again.
+            updated = client.request("PATCH", f"/v1/appStoreVersions/{version_id}", body=body, repeatable=True)
+        except AscError as error:
+            raise AscError(f"Version {args.version} exists with review type {review_type}, not NOTARIZATION, and "
+                           f"switching it was refused: {error}. Change it in App Store Connect, or remove it, before "
+                           f"submitting.", status=error.status) from None
+        now = attributes_of((updated or {}).get("data")).get("reviewType")
+        if now not in (None, "NOTARIZATION"):
+            raise AscError(f"Version {args.version} has review type {now} after it was switched to NOTARIZATION. "
+                           f"Change it in App Store Connect before submitting.")
+        print(f"Version {args.version} had review type {review_type}; switched it to NOTARIZATION.", file=sys.stderr)
+    print(f"Reusing version {args.version} ({state}).", file=sys.stderr)
+    print(version_id)
+
+
 def ensure_version(client, args):
-    for item in find_versions(client, args.app, args.version):
-        attributes = item.get("attributes", {})
-        if attributes.get("versionString") != args.version:
-            continue
-        state = attributes.get("appVersionState") or attributes.get("appStoreState")
-        if state not in EDITABLE_VERSION_STATES:
-            raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build.")
-        review_type = attributes.get("reviewType")
-        if review_type != "NOTARIZATION":
-            raise AscError(f"Version {args.version} exists with review type {review_type}, not NOTARIZATION. "
-                           f"Change it in App Store Connect, or remove it, before submitting.")
-        print(f"Reusing version {args.version} ({state}).", file=sys.stderr)
-        print(item["id"])
-        return
-    body = {"data": {
-        "type": "appStoreVersions",
-        "attributes": {"platform": "IOS", "versionString": args.version, "reviewType": "NOTARIZATION",
-                       "releaseType": "MANUAL"},
-        "relationships": {"app": {"data": {"type": "apps", "id": args.app}}},
-    }}
-    created = client.request("POST", "/v1/appStoreVersions", body=body)
-    print(f"Created version {args.version} for notarization.", file=sys.stderr)
-    print(created["data"]["id"])
+    """Owner decision (2026-11-30): a version that is already on App Store Connect is reused, never a failure. It is
+    looked up by its string, then among all the app's iOS versions; a create that is refused with 409 reads the
+    versions again, since the version may have appeared meanwhile or have been missed, and reuses the one it finds."""
+    item = locate_version(client, args.app, args.version)
+    if item is None:
+        body = {"data": {
+            "type": "appStoreVersions",
+            "attributes": {"platform": "IOS", "versionString": args.version, "reviewType": "NOTARIZATION",
+                           "releaseType": "MANUAL"},
+            "relationships": {"app": {"data": {"type": "apps", "id": args.app}}},
+        }}
+        try:
+            created = client.request("POST", "/v1/appStoreVersions", body=body)
+        except AscError as error:
+            if error.status != 409:
+                raise
+            item = locate_version(client, args.app, args.version)
+            if item is None:
+                raise AscError(f"{error} (the app's iOS versions do not list version {args.version}, so there is "
+                               f"none to reuse)", status=409) from None
+            print(f"Creating version {args.version} was refused with 409, and it is listed: reusing it.",
+                  file=sys.stderr)
+        else:
+            print(f"Created version {args.version} for notarization.", file=sys.stderr)
+            print(created["data"]["id"])
+            return
+    reuse_version(client, args, item)
 
 
 def whats_new(client, args):
