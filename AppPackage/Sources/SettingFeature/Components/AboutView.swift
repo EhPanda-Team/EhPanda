@@ -88,7 +88,7 @@ struct AboutView: View {
             text: .Constant.specialThanksTaylorlannister
         ),
         .init(
-            urlString: String(localized: .Constant.specialThanksLuminescentYqLink),
+            urlString: nil,
             text: .Constant.specialThanksLuminescentYq
         ),
         .init(
@@ -188,10 +188,10 @@ struct AboutView: View {
 
 // MARK: LinkRow
 private struct LinkRow: View {
-    private let urlString: String
+    private let urlString: String?
     private let text: LocalizedStringResource
 
-    init(urlString: String, text: LocalizedStringResource) {
+    init(urlString: String?, text: LocalizedStringResource) {
         self.urlString = urlString
         self.text = text
     }
@@ -201,7 +201,7 @@ private struct LinkRow: View {
             let text = Text(text)
                 .fontWeight(.medium)
 
-            if let url = URL(string: urlString) {
+            if let urlString, let url = URL(string: urlString) {
                 Link(destination: url) {
                     text.withArrow()
                 }
@@ -215,9 +215,9 @@ private struct LinkRow: View {
 
 // MARK: Definition
 private struct Info: Identifiable {
-    var id: String { urlString }
+    var id: String { urlString ?? text.key }
 
-    let urlString: String
+    let urlString: String?
     let text: LocalizedStringResource
 }
 
