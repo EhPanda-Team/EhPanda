@@ -159,6 +159,14 @@ class ScannerTests(unittest.TestCase):
         self.assertIn('link-object', self.kinds(report))
         self.assertIn('link-symbol', self.kinds(report))
 
+    def test_linked_catalog_text_measurement_module_fails(self):
+        self.fixture.link_map.write_text(CLEAN_LINK_MAP.replace(
+            '# Sections:',
+            '[  3] /DD/Build/Products/Release-iphonesimulator/CatalogTextSupport.o\n# Sections:',
+        ))
+        report = self.scanner.verify(self.fixture.args())
+        self.assertIn('link-object', self.kinds(report))
+
     def test_dead_stripped_capture_symbol_and_empty_capture_object_are_not_linkage(self):
         objects, symbols = self.scanner.link_map_sections(CLEAN_LINK_MAP)
         self.assertEqual(len(objects), 3)
