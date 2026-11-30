@@ -328,8 +328,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          # Review type NOTARIZATION and manual release; an existing version with another review type, or one in
-          # review, is refused.
+          # Review type NOTARIZATION, released after approval (Apple refuses a manual release setting for a
+          # notarization version); an existing editable version with another review type or release type is
+          # switched, and one in review is refused.
           version_id="$(python3 "$ASC_TOOL_PATH" ensure-version --app "$ASC_APP_ID" --version "$VERSION")"
           echo "version_id=$version_id" >> "$GITHUB_OUTPUT"
       - name: Fill What's New
