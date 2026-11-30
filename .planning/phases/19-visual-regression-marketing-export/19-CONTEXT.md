@@ -445,11 +445,11 @@ Plain-language versions with options are in the owner handoff.
   packet below, which the owner may change at the approval checkpoint): a short packet (each screen and state once,
   plus everything agents flagged and the not-applicable list), the full report, or the designer first.
   Recommendation: the short packet. *Moot 2026-11-30 (D-29):* there is no baseline approval.
-- **OQ-7, serial capture for the advisory and acceptance runs** (asked at the plan that builds the runner): AGENTS.md
+- **OQ-7, serial capture for the advisory and acceptance runs** (asked at the plan that builds the runner): AGENTS.md *Resolved 2026-11-30 (owner decision): `serial`*
   requires the owner's explicit approval for serialized tests, and D-11's approval covers the gate's captures only.
   Options: approve serial capture for these runs, scoped and documented the same way; or capture them with the
   default parallel testing and accept the measured overload risk (D-15's 2026-11-15 amendment). Recommendation:
-  approve the scoped serial capture. Auto mode did not decide this, because only the owner can grant it.
+  approve the scoped serial capture. Auto mode did not decide this, because only the owner can grant it. The owner's words: "One at a time".
 - **OQ-3, if E-Hentai blocks GitHub's machines** (asked only if the probe shows a block): run the daily check on the
   owner's Mac on a timer, register that Mac as a GitHub runner, or keep only saved fixtures. Recommendation: the Mac
   timer.
