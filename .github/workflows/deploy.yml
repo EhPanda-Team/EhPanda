@@ -11,6 +11,8 @@ name: Deploy
 # with the release's version and build number (D-26), uploads it to App Store Connect and submits it for notarization
 # (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists its environment (`app-marketplace`,
 # D-07) and secrets; it receives the repository secrets through `secrets: inherit`.
+# The release's tag names the commit it was built from, and the source update commit is not tagged: the tag is created
+# once, on `github.sha`, and never moved (D-27).
 on:
   workflow_dispatch:
 env:
@@ -19,6 +21,7 @@ env:
   SIDESTORE_JSON_PATH: './SideStore.json'
   ALTSTORE_BETA_JSON_PATH: './AltStoreBeta.json'
   CHECK_BUILD_NUMBER_SCRIPT_PATH: './actions-tool/check-build-number.sh'
+  RELEASE_TAG_SCRIPT_PATH: './actions-tool/release-tag.sh'
   SIDESTORE_TEMPLATE_PATH: './actions-tool/sidestore.template.json'
   SOURCE_FILTER_PATH: './actions-tool/altstore-add-version.jq'
   PACKAGE_CHANNEL_SCRIPT_PATH: './actions-tool/package-channel.sh'
@@ -101,6 +104,19 @@ jobs:
           bash "$CHECK_BUILD_NUMBER_SCRIPT_PATH" "$build_version" "$published_path"/*.json
       - name: Check release notes
         run: python3 "$RELEASE_NOTES_TOOL_PATH" check
+      # Before anything is built: the version's tag may be created on this run's commit only, so a tag already on
+      # another commit (a beta's, or a stale one) stops the run here. A release tag is never moved.
+      - name: Check the release tag
+        id: release-tag
+        run: |
+          set -euo pipefail
+          # The version, read from the project as the build gets it: every app and extension target carries the same
+          # MARKETING_VERSION; test targets carry 1.0.
+          versions="$(grep -Eo 'MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+          [[ "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The project's targets do not share one MARKETING_VERSION: '$(tr '\n' ' ' <<< "$versions")'."; exit 1; }
+          version="$versions"
+          bash "$RELEASE_TAG_SCRIPT_PATH" release "$version" "$GITHUB_SHA"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -210,6 +226,7 @@ jobs:
           RELEASE_MIN_OS_VERSION: ${{ steps.retrieve-data.outputs.min_os_version }}
           RELEASE_DATE: ${{ steps.retrieve-data.outputs.version_date }}
           RELEASE_PRIVACY: ${{ steps.retrieve-data.outputs.privacy }}
+          RELEASE_TAG_VERSION: ${{ steps.release-tag.outputs.version }}
         run: |
           [[ ! -z "$RELEASE_TITLE" ]] || exit 1
           [[ -f "$RELEASE_NOTES_PATH" ]] || exit 1
@@ -220,6 +237,8 @@ jobs:
           [[ ! -z "$RELEASE_MIN_OS_VERSION" ]] || exit 1
           [[ ! -z "$RELEASE_DATE" ]] || exit 1
           printf '%s' "$RELEASE_PRIVACY" | jq -e 'type == "object"' >/dev/null
+          # The tag was checked for the project's version before the build; the build must carry the same one.
+          [[ "$RELEASE_VERSION" == "$RELEASE_TAG_VERSION" ]] || { echo "::error::The build is version '$RELEASE_VERSION' but the release tag was checked for '$RELEASE_TAG_VERSION'."; exit 1; }
       - name: Release to GitHub
         id: release
         uses: softprops/action-gh-release@v3
@@ -233,11 +252,15 @@ jobs:
          body_path: ${{ env.GITHUB_RELEASE_BODY_PATH }}
          name: ${{ steps.retrieve-data.outputs.title }}
          tag_name: ${{ steps.retrieve-data.outputs.version }}
-         # The version's release is published as a normal, latest release (a beta of the same version may have
-         # made it a pre-release). The tag is first created on main's HEAD and
-         # moved onto the source update commit by the commit step below.
+         # A regular release, the latest, tagged once on the commit this run built and never moved (D-27).
+         target_commitish: ${{ github.sha }}
          prerelease: false
          make_latest: 'true'
+      # Before the sources name this release's files: the tag is on the commit this run built.
+      - name: Check the release tag on the built commit
+        env:
+          RELEASE_VERSION: ${{ steps.retrieve-data.outputs.version }}
+        run: bash "$RELEASE_TAG_SCRIPT_PATH" verify "$RELEASE_VERSION" "$GITHUB_SHA"
       - name: Update AltStore.json and SideStore.json
         env:
           RELEASE_ASSETS: ${{ steps.release.outputs.assets }}
@@ -306,21 +329,11 @@ jobs:
           fi
           add_version "$sidestore_source" "$SIDESTORE_JSON_PATH" "$SIDESTORE_IPA_PATH" null
       - name: Commit update AltStore.json and SideStore.json
-        env:
-          RELEASE_VERSION: ${{ steps.retrieve-data.outputs.version }}
         run: |
           set -euo pipefail
           git add "$ALTSTORE_JSON_PATH" "$SIDESTORE_JSON_PATH"
           git commit -m "Update AltStore.json and SideStore.json"
           git push origin HEAD
-          # The release's tag was created on main's HEAD before this commit; it belongs on the source update commit.
-          git tag -f "$RELEASE_VERSION" HEAD
-          git push -f origin "refs/tags/$RELEASE_VERSION"
-          remote_tag="$(git ls-remote origin "refs/tags/$RELEASE_VERSION" | awk 'NR == 1 { print $1 }')"
-          if [[ "$remote_tag" != "$(git rev-parse HEAD)" ]]; then
-            echo "::error::The tag $RELEASE_VERSION is on ${remote_tag:-no commit}, not on the source update commit $(git rev-parse HEAD)."
-            exit 1
-          fi
 
   # The posts to Telegram and Discord. A side channel nothing else waits for: when one post fails, the release, the
   # sources and the AltStore PAL upload stand, and only this job is red.
