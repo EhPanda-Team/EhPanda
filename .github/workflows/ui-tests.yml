@@ -1,8 +1,9 @@
 name: UI tests
 # The UI tests on a hosted runner, every night and by hand: the whole `UITests` plan on the iPhone, and the cases
-# only an iPad runs (`UITests-iPad`) on the iPad. No other workflow runs them: Test runs the package's plan, Lint
-# builds them without running them, and the screenshot check runs one class. Three of them were left behind by
-# behaviour changes on 2026-11-12, and nothing reported it for three days.
+# only an iPad runs (`UITests-iPad`) on the iPad. No other workflow runs them: Test runs the package's plan and Lint
+# builds them without running them. The native visual policy tests (`NativeVisualPolicyUITests`) run here, on both
+# devices, nightly and non-blocking, and nowhere else (D-33). Three tests were left behind by behaviour changes on
+# 2026-11-12, and nothing reported it for three days.
 #
 # It reports and blocks nothing: no branch rule reads it and no release waits for it. A night's failure reaches
 # whoever GitHub notifies for a scheduled run.
@@ -21,9 +22,9 @@ name: UI tests
 # XCTest's parallel testing stays as the plans set it: on. Running one test at a time needs the owner's approval
 # for the invocation concerned (AGENTS.md), and none was asked for here.
 #
-# The simulators are the screenshot check's pinned devices, made by its helper for the limits it puts on a hosted
-# simulator's setup (Scripts/visual/hosted-simulator.sh). That setup turns Reduce Motion on and puts the iPad in
-# Full Screen Apps.
+# The simulators are the pinned devices of Scripts/visual/regression-environment.json, made by
+# Scripts/visual/hosted-simulator.sh for the limits it puts on a hosted simulator's setup. That setup turns Reduce
+# Motion on and puts the iPad in Full Screen Apps.
 on:
   schedule:
     - cron: '41 17 * * *'
@@ -36,7 +37,8 @@ concurrency:
   cancel-in-progress: true
 env:
   SCHEME_NAME: 'EhPanda'
-  # The screenshot check's Xcode (snapshot-gate.yml): the helper below makes the simulator its pin names.
+  # The Xcode pinned in Scripts/visual/regression-environment.json (`toolchain`): the helper below makes the simulator
+  # that pin names.
   DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
 jobs:
   build:
