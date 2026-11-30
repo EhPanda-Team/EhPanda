@@ -704,7 +704,7 @@ class ArtifactLayoutTests(unittest.TestCase):
 
 
 class WiringTests(unittest.TestCase):
-    # Snapshot gate off for 3.0 (owner decision): the release workflows neither call the gate nor wait for it.
+    # Snapshot gate off since 3.0 (owner decision): the release workflows neither call the gate nor wait for it.
     # The gate itself is still run by pull requests, dispatches and dependency updates.
     def assert_gate_off(self, path, needs=None, uses=None):
         workflow = load(path)
@@ -718,11 +718,13 @@ class WiringTests(unittest.TestCase):
         return workflow
 
     def test_the_release_does_not_wait_for_the_gate(self):
-        # deploy.yml's AltStore PAL job waits only for the release job (owner decision, 2026-11-21) and calls
-        # marketplace-upload.yml, which runs no gate either (owner decision, 2026-11-25).
-        workflow = self.assert_gate_off(WORKFLOWS / 'deploy.yml', needs={'AltStorePAL': 'Deploy'},
+        # deploy.yml's announcement and AltStore PAL jobs wait only for the release job (owner decision, 2026-11-21;
+        # the announcement became its own job in review fix WR-01), and the PAL job calls marketplace-upload.yml,
+        # which runs no gate either (owner decision, 2026-11-25).
+        workflow = self.assert_gate_off(WORKFLOWS / 'deploy.yml',
+                                        needs={'Announce': 'Deploy', 'AltStorePAL': 'Deploy'},
                                         uses={'AltStorePAL': './.github/workflows/marketplace-upload.yml'})
-        self.assertEqual(list(workflow['jobs']), ['Deploy', 'AltStorePAL'])
+        self.assertEqual(list(workflow['jobs']), ['Deploy', 'Announce', 'AltStorePAL'])
         upload = self.assert_gate_off(WORKFLOWS / 'marketplace-upload.yml')
         self.assertEqual(list(upload['jobs']), ['AltStorePAL'])
 
