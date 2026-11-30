@@ -41,7 +41,8 @@ decision, 20-08): the keys of each `--entitlements` file (a bundle's CODE_SIGN_E
 and `beta-reports-active`, are deliberately not listed.
 
 Environment:
-  ALTSTORE_API_URL   AltStore's API (default https://api.altstore.io; tests point it at a local fake)
+  ALTSTORE_API_URL   tests only: a local fake of AltStore's API on a loopback host; any other value is refused, so
+                     every real run talks to https://api.altstore.io
   PAL_GH, PAL_JQ, PAL_GIT   the tools to run (default gh, jq, git)
 
 The standard library, `gh`, `jq` and `git` only. Nothing here talks to App Store Connect.
@@ -71,6 +72,9 @@ import altstore_languages  # noqa: E402
 import release_notes  # noqa: E402
 
 DEFAULT_API_URL = "https://api.altstore.io"
+# The only hosts ALTSTORE_API_URL may name: a local fake (the tests). Every other run talks to DEFAULT_API_URL, over
+# https.
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 FILTER = TOOLS / "altstore-add-version.jq"
 TEMPLATE = TOOLS / "altstore-pal.template.json"
 SOURCE_NAME = "AltStorePAL.json"
@@ -113,7 +117,14 @@ def sha256(path):
 # AltStore ------------------------------------------------------------------------------------------------------
 
 def api_url():
-    return (os.environ.get("ALTSTORE_API_URL") or DEFAULT_API_URL).rstrip("/")
+    override = os.environ.get("ALTSTORE_API_URL")
+    if not override:
+        return DEFAULT_API_URL
+    parts = urllib.parse.urlsplit(override)
+    if parts.scheme not in ("http", "https") or parts.hostname not in LOCAL_HOSTS:
+        raise PublishError("ALTSTORE_API_URL may name only a local fake on a loopback host; unset it to reach "
+                           "AltStore at https://api.altstore.io.")
+    return override.rstrip("/")
 
 
 def origin(url):

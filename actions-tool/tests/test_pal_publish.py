@@ -27,6 +27,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from unittest import mock
 
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
@@ -38,6 +39,7 @@ NOTES = FIXTURES / "release-notes" / "9.9.9.md"
 sys.path.insert(0, str(TOOLS))
 
 import altstore_languages as languages  # noqa: E402
+import pal_publish  # noqa: E402
 
 REPO = "example-owner/example-repo"
 VERSION = "3.0.0"
@@ -180,6 +182,34 @@ class ProcessTests(ToolTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("is not an ADP ID", self.output)
                 self.assertEqual(self.altstore.requests, [])
+
+
+class AltStoreAddressTests(ToolTestCase):
+    def test_only_a_local_fake_may_replace_altstores_address(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("ALTSTORE_API_URL", None)
+            self.assertEqual(pal_publish.api_url(), "https://api.altstore.io")
+            for url in ("http://127.0.0.1:8080/", "https://localhost:8443", "http://[::1]:8080"):
+                with self.subTest(url=url):
+                    os.environ["ALTSTORE_API_URL"] = url
+                    self.assertEqual(pal_publish.api_url(), url.rstrip("/"))
+            for url in ("https://altstore.invalid", "http://api.altstore.io", "ftp://127.0.0.1",
+                        "http://127.0.0.1.invalid"):
+                with self.subTest(url=url):
+                    os.environ["ALTSTORE_API_URL"] = url
+                    with self.assertRaises(pal_publish.PublishError):
+                        pal_publish.api_url()
+
+    def test_a_request_to_another_address_is_refused_before_it_is_sent(self):
+        # The host is under `.invalid`, which never resolves, so nothing is sent anywhere either way.
+        self.env["ALTSTORE_API_URL"] = "https://altstore.invalid"
+        for args in (("process", "--adp-id", ADP_ID),
+                     ("fetch", "--adp-id", ADP_ID, "--out", str(self.tmp / "fetched"), "--interval", "0",
+                      "--timeout", "1")):
+            with self.subTest(command=args[0]):
+                result = self.run_tool(*args)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("local fake", self.output)
 
 
 class FetchTests(ToolTestCase):

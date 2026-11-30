@@ -143,7 +143,12 @@ ADP_ID_PATTERN = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A
 
 
 class AscError(Exception):
-    pass
+    """A call or check that failed. `status` is the HTTP status of the answer that refused a call, or None when no
+    answer did (a lost connection, a path off the allow-list, a check of this client's own)."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
 class AscTransientError(AscError):
@@ -328,7 +333,7 @@ class Client:
                 payload = None
             if status >= 400:
                 raise (AscTransientError if transient else AscError)(
-                    f"{method} {path} returned {status}: {describe_errors(payload)}")
+                    f"{method} {path} returned {status}: {describe_errors(payload)}", status=status)
             return payload
         raise AscError(f"{method} {path} failed after {attempts} attempts.")
 
@@ -796,8 +801,9 @@ def not_accepted(version):
 
 def adp_id(client, args):
     """Owner decision 2 (2026-11-30): prints the ID of the alternative distribution package (ADP) that Apple made for
-    iOS version `--version` when it accepted it for notarization. A version Apple has not accepted yet has no ADP; an
-    answer of `data: null` stops the run with `not_accepted`, before anything is published. Only a bare UUID is ever
+    iOS version `--version` when it accepted it for notarization. A version Apple has not accepted yet has no ADP. App
+    Store Connect's answer for that is not documented, so a 404 and an answer of `data: null` both stop the run with
+    `not_accepted`, before anything is published; any other refusal names its status. Only a bare UUID is ever
     printed."""
     versions = [item for item in find_versions(client, args.app, args.version)
                 if attributes_of(item).get("versionString") == args.version]
@@ -807,7 +813,12 @@ def adp_id(client, args):
     version_id = versions[0].get("id")
     if not isinstance(version_id, str) or not version_id:
         raise AscError(f"App Store Connect lists iOS version {args.version} without an ID.")
-    package = client.request("GET", f"/v1/appStoreVersions/{version_id}/alternativeDistributionPackage")
+    try:
+        package = client.request("GET", f"/v1/appStoreVersions/{version_id}/alternativeDistributionPackage")
+    except AscError as error:
+        if error.status == 404:
+            raise not_accepted(args.version) from None
+        raise
     if isinstance(package, dict) and "data" in package and package["data"] is None:
         raise not_accepted(args.version)
     data = package.get("data") if isinstance(package, dict) else None
