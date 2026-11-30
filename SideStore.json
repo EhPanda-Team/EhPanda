@@ -122,6 +122,17 @@
       },
       "versions": [
         {
+          "version": "3.1.0",
+          "buildVersion": "170",
+          "marketingVersion": "3.1.0",
+          "date": "2026-11-30T09:08:46Z",
+          "localizedDescription": "EhPanda 3.1.0 includes the following improvements.\n\nTags you keep in My Tags are marked in every list and on gallery pages. Add or remove a tag from its menu, and manage your tag sets in Settings.\n\nWebtoons can always be read vertically. Turn it on in Reading settings, and EhPanda switches when a gallery's pages are tall.\n\nWaiting downloads are listed in the order they will run, and each gallery's menu can download it now, next or at another place in the queue.\n\nThe Read button shows the page you will resume at and how far you've read. Lists mark the galleries you've favorited and strike through the date of an expunged gallery. Each E-Hentai setting saves on its own, the Sort Order menu in Favorites shows the order in use, and editing a comment keeps its formatting.\n\nSave a search keyword as a saved search, and get tag suggestions in the saved search editor. Crash reports are sent, with personal details removed, so crashes can be fixed. Plus pointer hover effects on iPad and many fixes.",
+          "downloadURL": "https://github.com/EhPanda-Team/EhPanda/releases/download/3.1.0/EhPanda-SideStore.ipa",
+          "size": 21045443,
+          "sha256": "3f3553211d6717a6a7ecfe090c0f8a30135991a6d2be42572aa76cd1615f8096",
+          "minOSVersion": "27.0"
+        },
+        {
           "version": "3.0.0",
           "buildVersion": "163",
           "marketingVersion": "3.0.0",
