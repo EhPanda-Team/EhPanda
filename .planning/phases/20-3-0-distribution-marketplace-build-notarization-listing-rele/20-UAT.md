@@ -3,16 +3,16 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T06:49:18Z
+updated: 2026-11-30T13:06:00Z
 ---
 
 ## Current Test
 
-number: 2
-name: At the next release, watch the Deploy run's `AltStorePAL` job with `submit: true`
+number: 5
+name: At the next Deploy Beta run, watch the beta tag steps (`Choose the beta tag`, `Check the beta tag`)
 expected: |
-  Every step green, the version is submitted for notarization, and the call record `asc-call-record-*` lists every App Store Connect call.
-awaiting: next release
+  The beta is released under `x.y.z-beta.<n>`, tagged on the commit the run built; no step moves a tag.
+awaiting: next Deploy Beta run
 
 ## Tests
 
@@ -23,13 +23,13 @@ reported: "1 pass." The owner installed from the live PAL source with `appPermis
 
 ### 2. At the next release, watch the Deploy run's `AltStorePAL` job with `submit: true` (`marketplace-upload.yml`: wait for processing, create or reuse the Notarization version, fill What's New per localization, attach the build, submit)
 expected: Every step green, the version is submitted for notarization, and the call record `asc-call-record-*` lists every App Store Connect call. A localization with no `ReleaseNotes/<version>.md` section stops the run before anything is submitted.
-result: [pending]
+result: pass
+reported: "Check 2: PAL submit, Pass." The 3.1.0 Deploy run's `AltStorePAL` job (run 46385995556) failed at `Submit for notarization`; after `177a0f110` (release notarization versions after approval) and `6b0cba12f` (a `build` input that submits an uploaded build without rebuilding), the dispatch `submit=true build=170` (run 46419504698) passed every step: wait for the build, ensure the notarization version, fill What's New, attach the build, submit, and upload `asc-call-record-3.1.0-upload`. The owner counts the fixed path as proven. The missing-localization stop was not exercised.
 
 ### 3. Owner decision on the release tag move in `deploy.yml` (`git tag -f "$RELEASE_VERSION" HEAD` and a force push of that tag, step `Commit update AltStore.json and SideStore.json`, added in `3794a8d31`)
 expected: The owner keeps it, changes it or removes it. `actions-tool/tests/test_workflows.py` records that the owner did not ask for this way of doing it and that whether it stays is an open owner discussion (2026-11-30).
-result: issue
-reported: "Is it necessary if I need to overwrite the tag to a new commit when the tag already exists?" After the answer (a beta of the same version shares the release's tag, so the release must move it), the owner chose: betas get their own tags.
-severity: major
+result: pass
+reported: "Is it necessary if I need to overwrite the tag to a new commit when the tag already exists?" After the answer (a beta of the same version shares the release's tag, so the release must move it), the owner chose: betas get their own tags. Fixed by 20-15; on review of the fix: "Check 3: beta tags fix, Pass."
 
 ### 4. Owner amends or closes CAP-17-05 in `REQUIREMENTS.md`
 expected: The requirement text (a designer agent, a validated local handoff) matches what was delivered (seven decorated iPhone screenshots by an outside designer the owner dispatched, published to `EhPanda-Team/ehpanda-assets`, no handoff validator).
@@ -39,6 +39,7 @@ reported: "4 pass, Claude design finished the screenshots." CAP-17-05 is closed 
 ### 5. At the next Deploy Beta run and the next Deploy run, watch the tag steps (`release-tag.sh`: `Choose the beta tag` and `Check the beta tag`; `Check the release tag` and `Check the release tag on the built commit`)
 expected: The beta is released under `x.y.z-beta.<n>` and the release under `x.y.z`, each tag on the commit the run built (`github.sha`); no step moves a tag; the runner's `git ls-remote` over the checkout's credentials reads the tags as the offline tests assume. The 3.1.0 release finds `refs/tags/3.1.0` free.
 result: [pending]
+note: Release half observed in the 3.1.0 Deploy run (46385995556): `Check the release tag` and `Check the release tag on the built commit` succeeded, and `refs/tags/3.1.0` points at the built commit `2838524f7`. The beta half waits for the next Deploy Beta run (no beta has run since 20-15).
 
 ### 6. At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
 expected: The job (environment `app-marketplace`, one OK) finds the iOS version, reads its ADP ID and has AltStore process it; a version Apple has not accepted yet stops there with "has not accepted version ... yet" and the `Publish` job never starts; the call record `asc-call-record-<version>-publish` lists the calls. App Store Connect's answer for a version with no ADP is undocumented (the code treats a 404 and `data: null` alike), so the first real answer settles it.
@@ -47,9 +48,9 @@ result: [pending]
 ## Summary
 
 total: 6
-passed: 2
-issues: 1
-pending: 3
+passed: 4
+issues: 0
+pending: 2
 skipped: 0
 blocked: 0
 
