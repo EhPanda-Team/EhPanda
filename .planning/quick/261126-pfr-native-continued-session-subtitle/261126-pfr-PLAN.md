@@ -78,7 +78,7 @@ only; the path catalog, generated symbol, `DownloadCoordinator.continuedSessionS
 assertion is unchanged and already proven, and CONTEXT › Commits locks a single atomic commit, which a committed
 slice would break. Task 3's full DownloadsFeatureTests run is the end-to-end proof.
 
-Planning-time measurements (HEAD `4eb3e317b`, read-only): 182 lines under AppPackage/Tests/DownloadsFeatureTests
+Planning-time measurements (HEAD `dd0517710`, read-only): 182 lines under AppPackage/Tests/DownloadsFeatureTests
 carry the middle dot (183 occurrences; line 14 of DownloadRunProgressOverlayTests.swift carries two and is out of
 scope), so the CONTEXT mapping matches 181 test occurrences on 181 lines, plus 1 in
 DownloadClient+WorkingManifestReconciliation.swift:26, together the 182 CONTEXT names. A live sweep found four more
