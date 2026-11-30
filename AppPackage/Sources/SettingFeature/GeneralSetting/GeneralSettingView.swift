@@ -1,5 +1,7 @@
 import AppComponents
 import AppModels
+import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -49,6 +51,7 @@ struct GeneralSettingView: View {
                             store.send(.navigateToSystemSetting)
                         }
                         .foregroundStyle(.tint)
+                        .interactiveHover(.highlight, in: HoverTextCapsule())
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 } else {
@@ -60,12 +63,15 @@ struct GeneralSettingView: View {
                             store.send(.navigateToSystemSetting)
                         }
                         .foregroundStyle(.tint)
+                        .interactiveHover(.highlight, in: HoverTextCapsule())
                     }
                 }
                 Button(.appActivityLogs) {
                     store.send(.delegate(.pushAppActivityLogs))
                 }
-                .foregroundStyle(.primary).withArrow()
+                .foregroundStyle(.primary)
+                .withArrow()
+                .cellRowHover()
             }
             Section(.tags) {
                 HStack {
@@ -114,6 +120,7 @@ struct GeneralSettingView: View {
                         store.send(.onTranslationsFilePicked(url))
                     }
                 }
+                .cellRowHover()
                 if tagTranslatorHasCustomTranslations {
                     Button(
                         .removeCustomTranslations,
@@ -122,6 +129,7 @@ struct GeneralSettingView: View {
                     .confirmationDialog(
                         $store.scope(\.$removeTranslationsDialog, action: \.removeTranslationsDialog)
                     )
+                    .cellRowHover()
                 }
             }
             Section(.navigation) {
@@ -153,6 +161,7 @@ struct GeneralSettingView: View {
                 .confirmationDialog(
                     $store.scope(\.$clearCacheDialog, action: \.clearCacheDialog)
                 )
+                .cellRowHover()
             }
             analyticsSection
         }
@@ -197,7 +206,7 @@ struct GeneralSettingView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         } else {
-            levelPicker
+            levelPicker.cellRowHover()
         }
     }
 
@@ -209,24 +218,19 @@ struct GeneralSettingView: View {
             }
         }
         .pickerStyle(.menu)
-        .accessibilityIdentifier("setting_analytics_level")
+        .accessibilityIdentifier(AccessibilityIdentifiers.settingAnalyticsLevel)
     }
 
     /// Opens the website's privacy page in the default browser, like every other external link in the app.
     @ViewBuilder private var privacyPolicyRow: some View {
         if let url = URL(string: String(localized: .RConstant.contactPrivacyPolicy)) {
             Link(destination: url) {
-                HStack {
-                    Text(.RLocalizable.consentPrivacyLink)
-                    Spacer()
-                    Image(systemSymbol: .arrowUpRight)
-                        .imageScale(.small)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
+                Text(.RLocalizable.consentPrivacyLink)
+                    .withExternalLinkArrow()
             }
             .foregroundStyle(.primary)
-            .accessibilityIdentifier("setting_privacy_policy")
+            .accessibilityIdentifier(AccessibilityIdentifiers.settingPrivacyPolicy)
+            .cellRowHover()
         }
     }
 }

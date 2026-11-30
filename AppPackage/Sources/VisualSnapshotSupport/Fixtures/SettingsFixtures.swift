@@ -5,12 +5,18 @@ import Foundation
 /// public baselines (D-06); none is a real member, account, profile or log line.
 public enum SettingsFixtures {
     /// Blocked members as the comment moderation stores them, in the order they were blocked. Member IDs are the
-    /// identity (owner msg 1918); the names are the synthetic ones the comment fixtures use.
+    /// identity (owner decision); the names are the synthetic ones the comment fixtures use.
     public static let blockedMembers: [(memberID: String, name: String)] = [
         ("900003", "Visual Member 3"),
         ("900001", "Visual Member 1"),
         ("900002", "Visual Member 2")
     ]
+
+    /// The signed-in member's cookies as Account shows them: an invented member ID, a fixed 32-digit hexadecimal
+    /// pass hash and a fixed igneous, in the shapes the site hands out. None is a real account's.
+    public static let cookieMemberID = "1234567"
+    public static let cookiePassHash = "9f3c2a7d5e1b4c8a6d0e2f4a7b9c1d3e"
+    public static let cookieIgneous = "4e7a9c2b1d"
 
     /// The Login form as a user fills it. The password field draws dots, never the text.
     public static let loginUsername = "visual-fixture"

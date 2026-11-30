@@ -1,7 +1,18 @@
 name: Deploy
-# Started by hand on main only, after the release pull request is merged (owner msg 4611). Merging or
-# pushing to main never releases. The title and notes come from ReleaseNotes/<version>.md (owner msg
-# 4620), so nothing is typed in or read from a pull request.
+# Started by hand on main only, after the release pull request is merged (owner decision). Merging or
+# pushing to main never releases. The title and notes come from ReleaseNotes/<version>.md (owner
+# decision), so nothing is typed in or read from a pull request.
+#
+# Three jobs. `Deploy` makes the release: the archive, the GitHub release, and AltStore.json and SideStore.json on
+# main. `Announce` and `AltStorePAL` both follow it and neither waits for the other: a failed Telegram or Discord post
+# cannot keep the AltStore PAL build from being uploaded, because a rerun of `Deploy` could not recover it (the build
+# number of a published release is refused). `Announce` posts the release notes to Telegram and Discord.
+# `AltStorePAL` calls marketplace-upload.yml, which builds the AltStore PAL flavor (DIST-18-03) from the same commit
+# with the release's version and build number (D-26), uploads it to App Store Connect and submits it for notarization
+# (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists its environment (`app-marketplace`,
+# D-07) and secrets; it receives the repository secrets through `secrets: inherit`.
+# The release's tag names the commit it was built from, and the source update commit is not tagged: the tag is created
+# once, on `github.sha`, and never moved (D-27).
 on:
   workflow_dispatch:
 env:
@@ -10,10 +21,12 @@ env:
   SIDESTORE_JSON_PATH: './SideStore.json'
   ALTSTORE_BETA_JSON_PATH: './AltStoreBeta.json'
   CHECK_BUILD_NUMBER_SCRIPT_PATH: './actions-tool/check-build-number.sh'
+  RELEASE_TAG_SCRIPT_PATH: './actions-tool/release-tag.sh'
   SIDESTORE_TEMPLATE_PATH: './actions-tool/sidestore.template.json'
   SOURCE_FILTER_PATH: './actions-tool/altstore-add-version.jq'
   PACKAGE_CHANNEL_SCRIPT_PATH: './actions-tool/package-channel.sh'
   IPA_ENTITLEMENTS_SCRIPT_PATH: './actions-tool/ipa-entitlements.sh'
+  UPLOAD_DSYMS_SCRIPT_PATH: './actions-tool/upload-dsyms.sh'
   BUILDS_PATH: '/tmp/action-builds'
   PAYLOAD_PATH: '/tmp/action-builds/Payload'
   # The notes come from ReleaseNotes/<version>.md, never the PR description (ReleaseNotes/README.md).
@@ -28,7 +41,7 @@ env:
   SIDESTORE_IPA_PATH: '/tmp/action-builds/EhPanda-SideStore.ipa'
 
 jobs:
-  # Snapshot gate off for 3.0 (owner msg 3757); restore by re-adding the snapshot-gate job and the require step
+  # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
   # (see git history of this commit).
   Deploy:
     runs-on: xcode-27
@@ -38,10 +51,13 @@ jobs:
     concurrency:
       group: deploy-release
       cancel-in-progress: false
-    if: github.event_name == 'workflow_dispatch'
     # contents: the release, its tag and the push of the sources.
     permissions:
       contents: write
+    # What `Announce` posts: the notes file and the release page.
+    outputs:
+      notes_path: ${{ steps.retrieve-data.outputs.notes_path }}
+      release_url: ${{ steps.release.outputs.url }}
     steps:
       # The release is main's HEAD: its tag, sources and catalogue commit all belong to main.
       - name: Refuse to run off main
@@ -63,7 +79,7 @@ jobs:
         # the repository's deploy key: the push of the AltStore and SideStore sources below then goes through.
         with:
           ssh-key: ${{ secrets.DEPLOY_KEY }}
-      # Snapshot gate off for 3.0 (owner msg 3757); restore by re-adding the snapshot-gate job and the require step
+      # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
       # (see git history of this commit).
       - name: Modify git config
         run: |
@@ -74,7 +90,7 @@ jobs:
           set -euo pipefail
           # The sources as published on main: AltStore and SideStore compare against those. A beta's
           # build counts too, because the beta source lists it. AltStorePAL.json is left out; the PAL
-          # build has its own check in its own workflow.
+          # build has its own check in the AltStorePAL job below.
           published_path="$RUNNER_TEMP/published"
           mkdir -p "$published_path"
           git fetch --no-tags --depth 1 origin main
@@ -88,6 +104,19 @@ jobs:
           bash "$CHECK_BUILD_NUMBER_SCRIPT_PATH" "$build_version" "$published_path"/*.json
       - name: Check release notes
         run: python3 "$RELEASE_NOTES_TOOL_PATH" check
+      # Before anything is built: the version's tag may be created on this run's commit only, so a tag already on
+      # another commit (a beta's, or a stale one) stops the run here. A release tag is never moved.
+      - name: Check the release tag
+        id: release-tag
+        run: |
+          set -euo pipefail
+          # The version, read from the project as the build gets it: every app and extension target carries the same
+          # MARKETING_VERSION; test targets carry 1.0.
+          versions="$(grep -Eo 'MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+          [[ "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The project's targets do not share one MARKETING_VERSION: '$(tr '\n' ' ' <<< "$versions")'."; exit 1; }
+          version="$versions"
+          bash "$RELEASE_TAG_SCRIPT_PATH" release "$version" "$GITHUB_SHA"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -101,6 +130,7 @@ jobs:
         env:
           TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
           TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: xcodebuild archive
           -skipMacroValidation
           -skipPackagePluginValidation
@@ -115,6 +145,7 @@ jobs:
           SWIFT_OPTIMIZATION_LEVEL=-O
           TELEMETRYDECK_APP_ID="$TELEMETRYDECK_APP_ID"
           TELEMETRYDECK_SALT="$TELEMETRYDECK_SALT"
+          SENTRY_DSN="$SENTRY_DSN"
       - name: Verify analytics credentials
         run: |
           app_info_plist="$ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Info.plist"
@@ -122,6 +153,23 @@ jobs:
           salt="$(plutil -extract TelemetryDeckSalt raw -o - "$app_info_plist")"
           [[ ! -z "$app_id" ]] || exit 1
           [[ ! -z "$salt" ]] || exit 1
+      - name: Verify crash reporting DSN
+        run: |
+          app_info_plist="$ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Info.plist"
+          dsn="$(plutil -extract SentryDSN raw -o - "$app_info_plist" 2>/dev/null || true)"
+          [[ "$dsn" == https://* ]] || { echo "::error::The archive carries no crash reporting DSN. Set the repository secret SENTRY_DSN."; exit 1; }
+      - name: Upload dSYMs
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORGANIZATION: ${{ vars.SENTRY_ORGANIZATION }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+        run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$ARCHIVE_PATH"
+      - name: Keep the dSYMs
+        uses: actions/upload-artifact@v7
+        with:
+          name: EhPanda-dSYMs
+          path: ${{ env.ARCHIVE_PATH }}/dSYMs
       - name: Export .ipa files
         run: |
           set -euo pipefail
@@ -178,6 +226,7 @@ jobs:
           RELEASE_MIN_OS_VERSION: ${{ steps.retrieve-data.outputs.min_os_version }}
           RELEASE_DATE: ${{ steps.retrieve-data.outputs.version_date }}
           RELEASE_PRIVACY: ${{ steps.retrieve-data.outputs.privacy }}
+          RELEASE_TAG_VERSION: ${{ steps.release-tag.outputs.version }}
         run: |
           [[ ! -z "$RELEASE_TITLE" ]] || exit 1
           [[ -f "$RELEASE_NOTES_PATH" ]] || exit 1
@@ -188,6 +237,8 @@ jobs:
           [[ ! -z "$RELEASE_MIN_OS_VERSION" ]] || exit 1
           [[ ! -z "$RELEASE_DATE" ]] || exit 1
           printf '%s' "$RELEASE_PRIVACY" | jq -e 'type == "object"' >/dev/null
+          # The tag was checked for the project's version before the build; the build must carry the same one.
+          [[ "$RELEASE_VERSION" == "$RELEASE_TAG_VERSION" ]] || { echo "::error::The build is version '$RELEASE_VERSION' but the release tag was checked for '$RELEASE_TAG_VERSION'."; exit 1; }
       - name: Release to GitHub
         id: release
         uses: softprops/action-gh-release@v3
@@ -201,11 +252,15 @@ jobs:
          body_path: ${{ env.GITHUB_RELEASE_BODY_PATH }}
          name: ${{ steps.retrieve-data.outputs.title }}
          tag_name: ${{ steps.retrieve-data.outputs.version }}
-         # The version's release is published as a normal, latest release (a beta of the same version may have
-         # made it a pre-release). The tag is first created on main's HEAD and
-         # moved onto the source update commit by the commit step below.
+         # A regular release, the latest, tagged once on the commit this run built and never moved (D-27).
+         target_commitish: ${{ github.sha }}
          prerelease: false
          make_latest: 'true'
+      # Before the sources name this release's files: the tag is on the commit this run built.
+      - name: Check the release tag on the built commit
+        env:
+          RELEASE_VERSION: ${{ steps.retrieve-data.outputs.version }}
+        run: bash "$RELEASE_TAG_SCRIPT_PATH" verify "$RELEASE_VERSION" "$GITHUB_SHA"
       - name: Update AltStore.json and SideStore.json
         env:
           RELEASE_ASSETS: ${{ steps.release.outputs.assets }}
@@ -274,30 +329,35 @@ jobs:
           fi
           add_version "$sidestore_source" "$SIDESTORE_JSON_PATH" "$SIDESTORE_IPA_PATH" null
       - name: Commit update AltStore.json and SideStore.json
-        env:
-          RELEASE_VERSION: ${{ steps.retrieve-data.outputs.version }}
         run: |
           set -euo pipefail
           git add "$ALTSTORE_JSON_PATH" "$SIDESTORE_JSON_PATH"
           git commit -m "Update AltStore.json and SideStore.json"
           git push origin HEAD
-          # The release's tag was created on main's HEAD before this commit; it belongs on the source update commit.
-          git tag -f "$RELEASE_VERSION" HEAD
-          git push -f origin "refs/tags/$RELEASE_VERSION"
-          remote_tag="$(git ls-remote origin "refs/tags/$RELEASE_VERSION" | awk 'NR == 1 { print $1 }')"
-          if [[ "$remote_tag" != "$(git rev-parse HEAD)" ]]; then
-            echo "::error::The tag $RELEASE_VERSION is on ${remote_tag:-no commit}, not on the source update commit $(git rev-parse HEAD)."
-            exit 1
-          fi
+
+  # The posts to Telegram and Discord. A side channel nothing else waits for: when one post fails, the release, the
+  # sources and the AltStore PAL upload stand, and only this job is red.
+  Announce:
+    needs: Deploy
+    runs-on: xcode-27
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Post release notes
         env:
-          RELEASE_NOTES_PATH: ${{ steps.retrieve-data.outputs.notes_path }}
-          RELEASE_URL: ${{ steps.release.outputs.url }}
+          RELEASE_NOTES_PATH: ${{ needs.Deploy.outputs.notes_path }}
+          RELEASE_URL: ${{ needs.Deploy.outputs.release_url }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           set -euo pipefail
+          mkdir -p "$BUILDS_PATH"
           # Telegram: English, then 繁體中文, then the link, as plain text. Discord: English, then the link.
           telegram_text="$BUILDS_PATH/telegram.txt"
           python3 "$RELEASE_NOTES_TOOL_PATH" telegram "$RELEASE_NOTES_PATH" "$RELEASE_URL" > "$telegram_text"
@@ -320,3 +380,14 @@ jobs:
             --data-binary "@$discord_payload")"
           discord_id="$(printf '%s' "$discord_message" | jq -r .id)"
           echo "Discord message id: $discord_id"
+
+  # The AltStore PAL build of this release, from the same commit (D-26): marketplace-upload.yml archives, verifies,
+  # uploads and submits it for notarization in the app-marketplace environment (owner decision, 2026-11-26).
+  AltStorePAL:
+    needs: Deploy
+    permissions:
+      contents: read
+    uses: ./.github/workflows/marketplace-upload.yml
+    with:
+      submit: true
+    secrets: inherit

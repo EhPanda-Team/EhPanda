@@ -2,10 +2,13 @@ import AnalyticsClient
 import AppModels
 import AppTools
 import ComposableArchitecture
+import DetailFeature
 import DownloadClient
 @testable import DownloadsFeature
 import Foundation
+import GalleryClient
 import Testing
+import TestingSupport
 
 // Two layers of proof for this module's five emission sites.
 //
@@ -21,7 +24,7 @@ import Testing
 //
 // @MainActor sits on store-driving members only. The pure-helper cases need no actor and are
 // deliberately left free to run off the main actor.
-@Suite
+@Suite(.isolatedAppStorage)
 struct AnalyticsEmissionTests: DownloadFeatureTestCase {
 
     // MARK: Layer 1 — the pure transition diff
@@ -234,16 +237,21 @@ struct AnalyticsEmissionTests: DownloadFeatureTestCase {
     func pushingAGalleryDetailRecordsOneSignalMatchingTheFixture() async {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let store = makeDownloadsStore(recorded: recorded)
+        store.dependencies.galleryClient.fetchGalleryDetail =
+            GalleryClient.failing(.networkingFailed).fetchGalleryDetail
         let fixture = Self.sentinelDownload()
         let expected = TagNamespaceCounts(tags: fixture.gallery.tags)
 
         await store.send(.pushGalleryDetail(fixture))
-        await store.skipInFlightEffects(strict: false)
+        await store.finish()
 
+        // The pushed Detail's fetch fails as stubbed. Its `errorSurfaced` and the open signal come from two
+        // concurrently running effects, so each partition is exact, with no order between them.
         expectNoDifference(
-            recorded.value,
+            recorded.value.nonErrorSignals,
             [.galleryDetailOpened(category: fixture.gallery.category, tagNamespaces: expected)]
         )
+        expectNoDifference(recorded.value.errorSignals, [.errorSurfaced(.networkingFailed, screen: .detail)])
     }
 
     // Reflect over the whole recorded signal graph and prove the fixture's distinctive title, tag text
@@ -253,15 +261,56 @@ struct AnalyticsEmissionTests: DownloadFeatureTestCase {
     func pushedGalleryDetailSignalCarriesNoFixtureContent() async {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let store = makeDownloadsStore(recorded: recorded)
+        store.dependencies.galleryClient.fetchGalleryDetail =
+            GalleryClient.failing(.networkingFailed).fetchGalleryDetail
 
         await store.send(.pushGalleryDetail(Self.sentinelDownload()))
-        await store.skipInFlightEffects(strict: false)
+        await store.finish()
 
         #expect(recorded.value.isEmpty == false)
         let leaves = Mirror(reflecting: recorded.value).leafRenderings
         #expect(leaves.contains(where: { $0.contains(Self.sentinelTitle) }) == false)
         #expect(leaves.contains(where: { $0.contains(Self.sentinelTagText) }) == false)
         #expect(leaves.contains(where: { $0.contains(Self.sentinelFolderName) }) == false)
+    }
+
+    // MARK: Inline errors
+
+    // A blank name normalizes to nothing, so the folder manager shows its invalid-name failure without
+    // reaching the download client.
+    @MainActor
+    @Test
+    func anInvalidFolderNameRecordsOneErrorSignalNamingTheFolderManager() async {
+        let recorded = LockIsolated<[AnalyticsSignal]>([])
+        let store = TestStore(initialState: FolderManagerReducer.State(), reducer: FolderManagerReducer.init) {
+            $0.analyticsClient = .recording(into: recorded)
+            $0.downloadClient = .noop
+        }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(.createFolder)
+        await store.finish()
+
+        expectNoDifference(recorded.value, [.errorSurfaced(.fileOperationFailed, screen: .folderManager)])
+    }
+
+    @MainActor
+    @Test
+    func aFailedInspectionLoadRecordsOneErrorSignalNamingTheInspector() async {
+        let recorded = LockIsolated<[AnalyticsSignal]>([])
+        let store = TestStore(
+            initialState: DownloadInspectorReducer.State(gid: "1"),
+            reducer: DownloadInspectorReducer.init
+        ) {
+            $0.analyticsClient = .recording(into: recorded)
+            $0.downloadClient = .noop
+        }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(.loadInspectionDone(store.state.inspectionRequestID, .failure(.networkingFailed)))
+        await store.finish()
+
+        expectNoDifference(recorded.value, [.errorSurfaced(.networkingFailed, screen: .downloadInspector)])
     }
 }
 

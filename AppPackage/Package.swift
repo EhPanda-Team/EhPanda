@@ -21,6 +21,9 @@ var dependencies: [PackageDescription.Package.Dependency] = [
     // both. Keep the stable 2.x release series; upstream 3.0.0 tags are still prereleases.
     .package(url: "https://github.com/TelemetryDeck/SwiftSDK", .upToNextMajor(from: "2.14.2")),
     .package(url: "https://github.com/apple/swift-markdown", from: "0.9.0"),
+    // The crash reporting SDK, pinned exactly so that a new SDK option, possibly one that records more
+    // than the crash, can only arrive through a reviewed bump that rechecks CrashReporter's explicit options.
+    .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.35.0"),
     .package(url: "https://github.com/onevcat/Kingfisher", from: "8.13.0"),
     .package(url: "https://github.com/pointfreeco/swift-case-paths", from: "1.10.0"),
     .package(
@@ -48,6 +51,7 @@ extension PackageDescription.Target.Dependency {
     static let markdown: Self = .product(name: "Markdown", package: "swift-markdown")
     static let sdWebImageSwiftUI: Self = .product(name: "SDWebImageSwiftUI", package: "SDWebImageSwiftUI")
     static let sdWebImageWebPCoder: Self = .product(name: "SDWebImageWebPCoder", package: "SDWebImageWebPCoder")
+    static let sentry: Self = .product(name: "Sentry", package: "sentry-cocoa")
     static let sfSafeSymbols: Self = .product(name: "SFSafeSymbols", package: "SFSafeSymbols")
     static let sharing: Self = .product(name: "Sharing", package: "swift-sharing")
     static let snapshotTesting: Self = .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
@@ -79,18 +83,22 @@ enum Module: String {
     case appModels = "AppModels"
     case appTools = "AppTools"
     case applicationClient = "ApplicationClient"
+    case automationIdentifiers = "AutomationIdentifiers"
     case backgroundProcessingClient = "BackgroundProcessingClient"
     case clipboardClient = "ClipboardClient"
     case cookieClient = "CookieClient"
+    case crashReporting = "CrashReporting"
     case dfClient = "DFClient"
     case dateSeekFeature = "DateSeekFeature"
     case detailFeature = "DetailFeature"
     case deviceClient = "DeviceClient"
     case downloadClient = "DownloadClient"
     case downloadsFeature = "DownloadsFeature"
+    case ehSettingClient = "EhSettingClient"
     case favoritesFeature = "FavoritesFeature"
     case fileClient = "FileClient"
     case filtersFeature = "FiltersFeature"
+    case galleryClient = "GalleryClient"
     case galleryListComponents = "GalleryListComponents"
     case hapticsClient = "HapticsClient"
     case homeFeature = "HomeFeature"
@@ -101,6 +109,8 @@ enum Module: String {
     case liveTextTranslation = "LiveTextTranslation"
     case logsClient = "LogsClient"
     case markdownExt = "MarkdownExt"
+    case myTagEditor = "MyTagEditor"
+    case myTagsClient = "MyTagsClient"
     case networkingFeature = "NetworkingFeature"
     case osLogExt = "OSLogExt"
     case parserFeature = "ParserFeature"
@@ -142,9 +152,11 @@ enum Module: String {
     case readingFeatureTests = "ReadingFeatureTests"
     case systemNotificationTests = "SystemNotificationTests"
     case analyticsClientTests = "AnalyticsClientTests"
+    case quickSearchFeatureTests = "QuickSearchFeatureTests"
     case searchFeatureTests = "SearchFeatureTests"
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case liveCheckTests = "LiveCheckTests"
+    case crashReportingTests = "CrashReportingTests"
 }
 
 extension Module {
@@ -265,8 +277,10 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.applicationClient),
+            .module(.automationIdentifiers),
             .module(.clipboardClient),
             .module(.cookieClient),
+            .module(.crashReporting),
             .module(.dateSeekFeature),
             .module(.detailFeature),
             .module(.dfClient),
@@ -356,6 +370,8 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.appComponents),
             .module(.appModels),
+            .module(.appTools),
+            .module(.automationIdentifiers),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols)
         ]
@@ -407,6 +423,16 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.telemetryDeck)
         ]
     ),
+    // The sole importer of the Sentry SDK (enforced by the `crash_reporting_sdk_import_boundary` lint
+    // rule). Nothing in it sends a report by hand: the only reports are the crashes the SDK finds on the
+    // next launch. The `.appModels` edge supplies `AppInfo.sentryDSN` and `DistributionChannel`.
+    .target(
+        module: .crashReporting,
+        dependencies: [
+            .module(.appModels),
+            .targetDependency(.sentry)
+        ]
+    ),
     .target(
         module: .cookieClient,
         dependencies: [
@@ -423,6 +449,48 @@ let targets: [PackageDescription.Target] = [
             .module(.networkingFeature),
             .targetDependency(.composableArchitecture),
             .targetDependency(.kingfisher)
+        ]
+    ),
+    // The E-Hentai Settings page's three requests, behind one dependency so a test decides their outcome.
+    // The EhPanda profile request in `SettingReducer+Body.swift` is not part of it.
+    .target(
+        module: .ehSettingClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    // The gallery list and detail fetches reducers start, behind one dependency so a test decides their outcome.
+    // Outside `NetworkingFeature`, only this module, `HomeClient` and the download client build those requests.
+    .target(
+        module: .galleryClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    // My Tags' Add Tag and Edit Tag, presented from Detail and the My Tags page (port of PR 462 item 10).
+    .target(
+        module: .myTagEditor,
+        dependencies: [
+            .module(.appComponents),
+            .module(.appModels),
+            .module(.myTagsClient),
+            .module(.resources),
+            .module(.tagTranslationFeature),
+            .targetDependency(.composableArchitecture)
+        ],
+        resources: [.process(.resources)]
+    ),
+    // My Tags' reads and writes, behind one dependency so a test decides their outcome (port of PR 462 item 10).
+    .target(
+        module: .myTagsClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
         ]
     ),
     .target(
@@ -447,6 +515,7 @@ let targets: [PackageDescription.Target] = [
         module: .appComponents,
         dependencies: [
             .module(.sfSafeSymbolsExt),
+            .module(.automationIdentifiers),
             .module(.appModels),
             .module(.appTools),
             .module(.deviceClient),
@@ -467,6 +536,7 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.previewSupport),
             .module(.tagTranslationFeature),
             .targetDependency(.kingfisher),
@@ -500,6 +570,11 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .targetDependency(.sfSafeSymbols)
         ]
+    ),
+    // The accessibility identifiers the app's views carry and the UI tests find them by. No dependencies, so the
+    // UI-test target links it without linking any app code.
+    .target(
+        module: .automationIdentifiers
     ),
     // App-owned local dominant-color module. Clean-room reimplementation of the
     // app-needed dominant-color surface, replacing the external jathu/UIImageColors
@@ -556,6 +631,7 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.appComponents),
             .module(.appModels),
+            .module(.appTools),
             .module(.resources),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
@@ -591,6 +667,7 @@ let targets: [PackageDescription.Target] = [
             .module(.analyticsClient),
             .module(.appComponents),
             .module(.appModels),
+            .module(.appTools),
             .module(.resources),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols),
@@ -607,6 +684,7 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.detailFeature),
             .module(.downloadClient),
             .module(.galleryListComponents),
@@ -627,16 +705,16 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.cookieClient),
             .module(.dateSeekFeature),
             .module(.detailFeature),
             .module(.downloadClient),
+            .module(.galleryClient),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.networkingFeature),
             .module(.quickSearchFeature),
-            .module(.readingFeature),
-            .module(.systemNotification),
             .module(.resources),
             .module(.tagTranslationFeature),
             .targetDependency(.composableArchitecture),
@@ -654,13 +732,18 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.applicationClient),
+            .module(.automationIdentifiers),
             .module(.clipboardClient),
             .module(.cookieClient),
+            .module(.detailFeature),
             .module(.dfClient),
+            .module(.ehSettingClient),
             .module(.fileClient),
             .module(.hapticsClient),
             .module(.libraryClient),
             .module(.logsClient),
+            .module(.myTagEditor),
+            .module(.myTagsClient),
             .module(.networkingFeature),
             .module(.osLogExt),
             .module(.readingSettingFeature),
@@ -679,10 +762,12 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.dateSeekFeature),
             .module(.detailFeature),
             .module(.downloadClient),
             .module(.filtersFeature),
+            .module(.galleryClient),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.networkingFeature),
@@ -705,11 +790,13 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.cookieClient),
             .module(.dateSeekFeature),
             .module(.detailFeature),
             .module(.downloadClient),
             .module(.filtersFeature),
+            .module(.galleryClient),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.libraryClient),
@@ -737,13 +824,17 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.applicationClient),
+            .module(.automationIdentifiers),
             .module(.clipboardClient),
             .module(.cookieClient),
             .module(.downloadClient),
             .module(.fileClient),
             .module(.filtersFeature),
+            .module(.galleryClient),
             .module(.galleryListComponents),
             .module(.hapticsClient),
+            .module(.myTagEditor),
+            .module(.myTagsClient),
             .module(.networkingFeature),
             .module(.quickSearchFeature),
             .module(.readingFeature),
@@ -766,6 +857,7 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
+            .module(.automationIdentifiers),
             .module(.clipboardClient),
             .module(.cookieClient),
             .module(.downloadClient),
@@ -837,7 +929,10 @@ let targets: [PackageDescription.Target] = [
     .target(
         module: .testingSupport,
         dependencies: [
-            .targetDependency(.kanna)
+            .module(.analyticsClient),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.kanna),
+            .targetDependency(.sharing)
         ],
         resources: [.process(.resources)]
     ),
@@ -878,6 +973,7 @@ let targets: [PackageDescription.Target] = [
             .module(.userDefaultsClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.kingfisher),
+            .targetDependency(.sdWebImageSwiftUI),
             .targetDependency(.sharing)
         ]
     ),
@@ -898,8 +994,11 @@ let targets: [PackageDescription.Target] = [
             .module(.detailFeature),
             .module(.deviceClient),
             .module(.downloadClient),
+            .module(.galleryClient),
             .module(.filtersFeature),
             .module(.hapticsClient),
+            .module(.networkingFeature),
+            .module(.testingSupport),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
         ]
@@ -934,6 +1033,7 @@ let targets: [PackageDescription.Target] = [
             .module(.detailFeature),
             .module(.dfClient),
             .module(.downloadClient),
+            .module(.galleryClient),
             .module(.downloadsFeature),
             .module(.fileClient),
             .module(.hapticsClient),
@@ -948,6 +1048,7 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.sfSafeSymbols),
             .module(.appComponents),
             .module(.logsClient),
+            .module(.myTagsClient),
             .module(.parserFeature),
             .module(.resources),
             .module(.settingFeature),
@@ -969,18 +1070,24 @@ let targets: [PackageDescription.Target] = [
             .module(.applicationClient),
             .module(.appModels),
             .module(.cookieClient),
+            .module(.detailFeature),
             .module(.fileClient),
+            .module(.galleryClient),
             .module(.hapticsClient),
             .module(.logsClient),
+            .module(.myTagEditor),
+            .module(.myTagsClient),
             .module(.settingFeature),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing),
             .module(.appComponents),
             .module(.appTools),
             .module(.dfClient),
+            .module(.ehSettingClient),
             .module(.libraryClient),
             .module(.networkingFeature),
-            .module(.readingSettingFeature)
+            .module(.readingSettingFeature),
+            .module(.testingSupport)
         ]
     ),
     .testTarget(
@@ -990,18 +1097,25 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.detailFeature),
             .module(.hapticsClient),
+            .module(.myTagEditor),
+            .module(.myTagsClient),
             .targetDependency(.composableArchitecture),
             .module(.appComponents),
             .module(.appLaunchAutomationClient),
             .module(.downloadClient),
             .module(.fileClient),
+            .module(.galleryClient),
+            .module(.networkingFeature),
+            .module(.quickSearchFeature),
             .module(.readingFeature),
-            .targetDependency(.sharing)
+            .targetDependency(.sharing),
+            .module(.testingSupport)
         ]
     ),
     .testTarget(
         module: .networkingFeatureTests,
         dependencies: [
+            .module(.testingSupport),
             .module(.appModels),
             .module(.networkingFeature),
             .module(.appTools),
@@ -1012,7 +1126,8 @@ let targets: [PackageDescription.Target] = [
         module: .appModelsTests,
         dependencies: [
             .module(.appModels),
-            .targetDependency(.composableArchitecture)
+            .targetDependency(.composableArchitecture),
+            .module(.testingSupport)
         ]
     ),
     .testTarget(
@@ -1064,7 +1179,9 @@ let targets: [PackageDescription.Target] = [
     .testTarget(
         module: .galleryListComponentsTests,
         dependencies: [
-            .module(.galleryListComponents)
+            .module(.appModels),
+            .module(.galleryListComponents),
+            .module(.testingSupport)
         ]
     ),
     .testTarget(
@@ -1080,6 +1197,7 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .module(.liveTextTranslation),
             .module(.readingFeature),
+            .module(.readingSettingFeature),
             .module(.downloadClient),
             .module(.hapticsClient),
             .targetDependency(.sharing)
@@ -1090,7 +1208,8 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.systemNotification),
             .module(.appComponents),
-            .module(.appModels)
+            .module(.appModels),
+            .module(.testingSupport)
         ]
     ),
     .testTarget(
@@ -1101,7 +1220,28 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing),
-            .module(.deviceClient)
+            .module(.deviceClient),
+            .module(.testingSupport)
+        ]
+    ),
+    // The `.appTools` edge supplies `Defaults.Cookie`, which the cookie redaction test builds its names from.
+    .testTarget(
+        module: .crashReportingTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.appTools),
+            .module(.crashReporting),
+            .targetDependency(.sentry)
+        ]
+    ),
+    .testTarget(
+        module: .quickSearchFeatureTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.quickSearchFeature),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sharing)
         ]
     ),
     .testTarget(
@@ -1117,7 +1257,9 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.composableArchitecture),
             .module(.cookieClient),
             .module(.downloadClient),
-            .module(.hapticsClient)
+            .module(.hapticsClient),
+            .module(.testingSupport),
+            .targetDependency(.sharing)
         ]
     ),
     .testTarget(
@@ -1126,12 +1268,15 @@ let targets: [PackageDescription.Target] = [
             .module(.analyticsClient),
             .module(.appLaunchAutomationClient),
             .module(.appModels),
+            .module(.detailFeature),
             .module(.favoritesFeature),
             .module(.readingFeature),
             .targetDependency(.composableArchitecture),
             .module(.cookieClient),
             .module(.downloadClient),
-            .module(.hapticsClient)
+            .module(.galleryClient),
+            .module(.hapticsClient),
+            .module(.testingSupport)
         ]
     ),
     .liveCheckTestTarget(

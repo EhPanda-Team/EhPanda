@@ -1,6 +1,7 @@
 @testable import AnalyticsClient
 import AppModels
 import Testing
+import TestingSupport
 
 // One fixture per signal case: the value a reducer emits, beside the exact wire form it must
 // produce. A named struct rather than a positional tuple — the table is long, and `.0`/`.1` reads
@@ -10,7 +11,7 @@ struct SignalRenderingFixture: Sendable {
     let rendered: AnalyticsSignal.Rendered
 }
 
-@Suite
+@Suite(.isolatedAppStorage)
 struct AnalyticsSignalRenderingTests {
     // Distinctive enough that a substring search for it cannot collide with a signal name, a
     // parameter key, a bucket spelling or any other rendering a payload legitimately carries.
@@ -104,8 +105,8 @@ struct AnalyticsSignalRenderingTests {
         // identifier is the closed `AppErrorKind` spelling and the free-form `message:` parameter
         // the preset also offers is never reached. The sentinel rides in the error's payload.
         SignalRenderingFixture(
-            signal: .errorSurfaced(.init(.copyrightClaim(sentinel))),
-            rendered: .error(id: "copyrightClaim", category: .appState, parameters: [:])
+            signal: .errorSurfaced(.init(.copyrightClaim(sentinel)), screen: .reading),
+            rendered: .error(id: "copyrightClaim", category: .appState, parameters: ["Error.screen": "reading"])
         ),
         SignalRenderingFixture(
             signal: .loginFailed(.captchaRequired),
@@ -118,7 +119,7 @@ struct AnalyticsSignalRenderingTests {
             rendered: .signal(name: "Account.cloudflareChallengeEncountered", parameters: [:])
         ),
         // The 3.0 flows (20-12, signed off): first launch, the analytics choice, and comment moderation.
-        // Every value is a closed enum's spelling; the report signal carries its outcome only (owner msg 2837).
+        // Every value is a closed enum's spelling; the report signal carries its outcome only (owner decision).
         SignalRenderingFixture(
             signal: .firstLaunchCompleted(level: .basic),
             rendered: .signal(name: "FirstLaunch.completed", parameters: ["Analytics.level": "basic"])

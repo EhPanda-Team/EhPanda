@@ -1,5 +1,4 @@
 import AnalyticsClient
-public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
@@ -7,12 +6,11 @@ import CookieClient
 public import DateSeekFeature
 public import DetailFeature
 import DownloadClient
-public import Foundation
+import GalleryClient
 import HapticsClient
 import IdentifiedCollections
 public import NetworkingFeature
 public import QuickSearchFeature
-public import ReadingFeature
 import SwiftUI
 
 @Reducer
@@ -33,7 +31,6 @@ public struct FavoritesReducer: Sendable {
     public enum Destination {
         case quickSearch(QuickSearchReducer)
         case dateSeek(DateSeekReducer)
-        case reading(ReadingReducer)
     }
 
     @ObservableState
@@ -43,8 +40,7 @@ public struct FavoritesReducer: Sendable {
         @SharedReader(.setting) public var setting: Setting
         public var path = StackState<GalleryPath.State>()
         @Presents public var destination: Destination.State?
-        @Presents public var toast: AppAlertState<Never>?
-        public var readingRequestID: UUID?
+        public var reading = GalleryReadingReducer.State()
         public var keyword = ""
         public var visibleGalleryID: String?
 
@@ -59,7 +55,7 @@ public struct FavoritesReducer: Sendable {
         public var downloadBadges = [String: DownloadBadge]()
         /// The categories whose last load succeeded with nothing in them: nothing saved there yet, which
         /// Favorites shows as its own empty state. A keyword search or a date-seek with no hits is "no
-        /// results" instead and stays `.failed(.notFound)` (owner msg 2896).
+        /// results" instead and stays `.failed(.notFound)` (owner decision).
         public var emptyFavoritesIndices = Set<Int>()
 
         var galleries: [Gallery]? {
@@ -83,14 +79,6 @@ public struct FavoritesReducer: Sendable {
         }
 
         public init() {}
-
-        mutating func insertGalleries(favoritesIndex: Int, galleries: [Gallery]) {
-            galleries.forEach { gallery in
-                if rawGalleries[favoritesIndex]?.contains(gallery) == false {
-                    rawGalleries[favoritesIndex]?.append(gallery)
-                }
-            }
-        }
     }
 
     public enum Action: BindableAction {
@@ -99,9 +87,7 @@ public struct FavoritesReducer: Sendable {
         case loginSucceeded
         case delegate(Delegate)
         case galleryTapped(Gallery)
-        case openReading(Gallery)
-        case openReadingDone(requestID: UUID, Result<ReadingReducer.State, AppError>)
-        case toast(PresentationAction<Never>)
+        case reading(GalleryReadingReducer.Action)
         case pushGalleryDetail(Gallery)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
@@ -123,13 +109,14 @@ public struct FavoritesReducer: Sendable {
     @Dependency(\.analyticsClient) private var analyticsClient
     @Dependency(\.cookieClient) private var cookieClient
     @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        readingReducer
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -166,7 +153,7 @@ public struct FavoritesReducer: Sendable {
                 return .send(.fetchGalleries())
 
             case .galleryTapped(let gallery):
-                state.readingRequestID = nil
+                state.reading.cancelOpening()
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
             case .pushGalleryDetail(let gallery):
@@ -221,7 +208,7 @@ public struct FavoritesReducer: Sendable {
             case .setFavoritesIndex(let index):
                 guard index != state.favoritesIndex else { return .none }
                 state.favoritesIndex = index
-                state.readingRequestID = nil
+                state.reading.cancelOpening()
                 guard cookieClient.didLogin else { return .none }
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
@@ -252,13 +239,7 @@ public struct FavoritesReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { [index = state.favoritesIndex, keyword = state.keyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await FavoritesGalleriesRequest(
-                            host: host,
-                            favIndex: index,
-                            keyword: keyword,
-                            sortOrder: sortOrder
-                        )
-                        .response()
+                        try await galleryClient.fetchFavoritesGalleries(host, index, keyword, sortOrder)
                     }
                     await send(.fetchGalleriesDone(index: index, keyword: keyword, result: result))
                 }
@@ -270,24 +251,24 @@ public struct FavoritesReducer: Sendable {
                 case .success(let fetchResult):
                     let pageNumber = fetchResult.pageNumber
                     let galleries = fetchResult.galleries
+                    // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
+                    state.rawPageNumber[targetFavIndex] = pageNumber
+                    state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
+                    state.rawGalleries[targetFavIndex] = galleries
                     guard !galleries.isEmpty else {
                         // A keyword search with no hits is "no results": the shared not-found error.
                         guard keyword.isEmpty else {
                             state.rawLoadingState[targetFavIndex] = .failed(.notFound)
-                            guard pageNumber.hasNextPage() else { return .none }
-                            return .send(.fetchMoreGalleries)
+                            return pageNumber.hasNextPage() ? .send(.fetchMoreGalleries) : .none
                         }
                         // Nothing saved in this category: its own empty state, not an error.
-                        state.rawPageNumber[targetFavIndex] = pageNumber
-                        state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
-                        state.rawGalleries[targetFavIndex] = []
                         state.emptyFavoritesIndices.insert(targetFavIndex)
                         return .none
                     }
-                    state.rawPageNumber[targetFavIndex] = pageNumber
-                    state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
-                    state.rawGalleries[targetFavIndex] = galleries
-                    state.sortOrder = fetchResult.sortOrder
+                    // A page whose order was not read keeps the order the server last confirmed.
+                    if let sortOrder = fetchResult.sortOrder {
+                        state.sortOrder = sortOrder
+                    }
                     return .none
                 case .failure(let error):
                     state.rawLoadingState[targetFavIndex] = .failed(error)
@@ -295,24 +276,14 @@ public struct FavoritesReducer: Sendable {
                 return .none
 
             case .fetchMoreGalleries:
-                let pageNumber = state.pageNumber ?? .init()
-                guard pageNumber.hasNextPage(),
-                      state.footerLoadingState != .loading,
-                      let lastID = state.galleries?.last?.id,
-                      let lastItemTimestamp = pageNumber.lastItemTimestamp
+                guard state.footerLoadingState != .loading,
+                      let cursor = state.pageNumber?.nextCursor
                 else { return .none }
                 state.rawFooterLoadingState[state.favoritesIndex] = .loading
                 let host = state.setting.galleryHost
                 return .run { [index = state.favoritesIndex, keyword = state.keyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await MoreFavoritesGalleriesRequest(
-                            host: host,
-                            favIndex: index,
-                            lastID: lastID,
-                            lastTimestamp: lastItemTimestamp,
-                            keyword: keyword
-                        )
-                        .response()
+                        try await galleryClient.fetchMoreFavoritesGalleries(host, index, cursor, keyword)
                     }
                     await send(.fetchMoreGalleriesDone(index: index, result: result))
                 }
@@ -321,20 +292,18 @@ public struct FavoritesReducer: Sendable {
                 state.rawFooterLoadingState[targetFavIndex] = .idle
                 switch result {
                 case .success(let fetchResult):
-                    let pageNumber = fetchResult.pageNumber
-                    let galleries = fetchResult.galleries
-                    state.rawPageNumber[targetFavIndex] = pageNumber
+                    let previous = state.rawPageNumber[targetFavIndex] ?? .init()
+                    state.rawPageNumber[targetFavIndex] = fetchResult.pageNumber
                     state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
-                    state.insertGalleries(favoritesIndex: targetFavIndex, galleries: galleries)
-                    state.sortOrder = fetchResult.sortOrder
-
-                    var effects: [Effect<Action>] = []
-                    if galleries.isEmpty, pageNumber.hasNextPage() {
-                        effects.append(.send(.fetchMoreGalleries))
-                    } else if !galleries.isEmpty {
-                        state.rawLoadingState[targetFavIndex] = .idle
+                    if let sortOrder = fetchResult.sortOrder {
+                        state.sortOrder = sortOrder
                     }
-                    return .merge(effects)
+                    if state.rawGalleries[targetFavIndex, default: []].appendNew(fetchResult.galleries) > 0 {
+                        state.rawLoadingState[targetFavIndex] = .idle
+                        return .none
+                    }
+                    // Nothing new leaves the last gallery where it was, so no scroll will ask again: go on from here.
+                    return fetchResult.pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
 
                 case .failure(let error):
                     state.rawFooterLoadingState[targetFavIndex] = .failed(error)
@@ -363,7 +332,7 @@ public struct FavoritesReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { [index = state.favoritesIndex] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await DateSeekGalleriesRequest(host: host, url: url).response()
+                        try await galleryClient.fetchDateSeekGalleries(host, url)
                     }
                     await send(.performDateSeekDone(index: index, result: result))
                 }
@@ -387,7 +356,7 @@ public struct FavoritesReducer: Sendable {
                 }
                 return .none
 
-            case .destination, .openReading, .openReadingDone, .toast:
+            case .destination, .reading:
                 return .none
             }
         }
@@ -402,8 +371,9 @@ public struct FavoritesReducer: Sendable {
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)
-        .ifLet(\.$toast, action: \.toast)
         .forEach(\.path, action: \.path)
+        .signalsErrors(of: \.rawLoadingState, on: .favorites)
+        .signalsErrors(of: \.rawFooterLoadingState, on: .favorites)
     }
 }
 

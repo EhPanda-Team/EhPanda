@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A screen's moderation alert, scoped from its store, as an alert modifier takes it.
 typealias CommentModerationAlertBinding = Binding<
-    Store<AppAlertState<CommentModerationFeature.Alert>, CommentModerationFeature.Alert>?
+    Store<AppAlertState<CommentModerationReducer.Alert>, CommentModerationReducer.Alert>?
 >
 
 /// The comment editor sheet. Post sends the presenting reducer's post intent, which either posts and closes the sheet

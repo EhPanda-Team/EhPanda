@@ -1,3 +1,4 @@
+import AutomationIdentifiers
 import XCTest
 
 /// One marketing capture coordinate (D-16): the screen, selection set and rendering axes a single
@@ -52,7 +53,7 @@ struct CaptureCoordinate: Equatable, Sendable {
         case ipad
 
         /// The orientation every marketing capture on the family shows: iPhone screenshots are
-        /// portrait and iPad ones landscape (owner msg 5073).
+        /// portrait and iPad ones landscape (owner decision).
         var orientation: Orientation {
             switch self {
             case .iphone:
@@ -289,7 +290,7 @@ struct CaptureFixtureSelection: Decodable, Sendable {
         let status: String
         /// How many pages an incomplete download holds; `nil` for a complete one.
         let completedPages: Int?
-        /// Whether a complete download's folder holds no page file, only its record (owner msg 5113).
+        /// Whether a complete download's folder holds no page file, only its record (owner decision).
         let mockPages: Bool?
         /// Whether the gallery may also be visible on another screen of the set.
         let allowedRepeat: Bool?
@@ -680,7 +681,8 @@ extension XCUIApplication {
         as type: Diagnostics.Type,
         during launch: String
     ) throws -> (json: String, diagnostics: Diagnostics) {
-        let element = descendants(matching: .any).matching(identifier: "capture_diagnostics").firstMatch
+        let element = descendants(matching: .any)
+            .matching(identifier: AccessibilityIdentifiers.captureDiagnostics).firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: 30), "The \(launch) did not start a capture.")
         let settles = XCTNSPredicateExpectation(
             predicate: NSPredicate(
@@ -730,7 +732,10 @@ struct CaptureVisibleCover: Encodable, Equatable {
     /// and of Home's front page cells, which hide their covers from accessibility: a cell's cover fills
     /// its top, so a cell in sight counts as its cover, which can only count a cover too often.
     static let prefixes = [
-        "home_slideshow_cover_", "home_ranking_cover_", "gallery-grid-cover-", "home_front_page_title_"
+        AccessibilityIdentifiers.homeSlideshowCoverPrefix,
+        AccessibilityIdentifiers.homeRankingCoverPrefix,
+        AccessibilityIdentifiers.galleryGridCoverPrefix,
+        AccessibilityIdentifiers.homeFrontPageTitlePrefix
     ]
 
     let gid: String

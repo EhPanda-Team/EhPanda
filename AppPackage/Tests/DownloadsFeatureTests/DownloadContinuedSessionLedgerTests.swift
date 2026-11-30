@@ -3,10 +3,12 @@ import BackgroundProcessingClient
 import DownloadClient
 import Foundation
 import Testing
+import TestingSupport
 
 /// The multi-gallery half of the continued session's arithmetic: what the card reports as galleries
-/// leave the schedulable set — by finishing, by being paused, by being deleted — and what it
-/// reports when one of them comes back.
+/// leave the schedulable set — by finishing or by being paused — and what it reports when one of
+/// them comes back. A user deletion is not a retirement and lives in
+/// `DownloadContinuedSessionDeletionTests.swift`.
 ///
 /// A new file rather than more cases in `DownloadContinuedSessionTests.swift` for a concrete
 /// reason: that file already sits past 900 lines against a `file_length` limit of 1000 at error
@@ -25,11 +27,11 @@ import Testing
 /// drain below therefore ends at `scheduleNextIfNeeded()`, the tail every queue mutation converges
 /// on, and asserts the value that tail produced.
 ///
-/// A pause and a delete are driven through the coordinator's own `pause(gid:)` and `delete(gid:)`
-/// instead, because those cases exist to prove the product's entry points reach the ledger. Both
-/// converge on `scheduleNextIfNeeded`, whose tail reconciles the session, so those cases assert the
-/// last recorded update rather than a list of them.
-@Suite
+/// A pause is driven through the coordinator's own `pause(gid:)` instead, because that case exists
+/// to prove the product's entry point reaches the ledger. It converges on `scheduleNextIfNeeded`,
+/// whose tail reconciles the session, so that case asserts the last recorded update rather than a
+/// list of them.
+@Suite(.isolatedAppStorage)
 struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
     /// The pair a drained three-gallery queue owes, whatever order its galleries finished in.
     ///
@@ -46,26 +48,22 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
     static let drainedPair = PushedPair(
         completedUnitCount: 20,
         totalUnitCount: 20,
-        subtitle: "20 / 20 pages · 3 galleries"
+        subtitle: "20 of 20 pages in 3 galleries"
     )
 
-    /// The pair both departure paths owe once a 10-page gallery with 6 finished has left a queue
-    /// that also holds an untouched 4-page gallery.
-    ///
-    /// Named once and asserted from both cases, so a pause and a delete are pinned to each other
-    /// rather than to two copies of one literal. The ledger reaches this value by different routes:
-    /// the paused gallery still has a record to read, while the deleted one has none and is worth
-    /// only what the last observation says it finished. D-G2-01 is precisely the claim that those
-    /// two routes cannot disagree.
+    /// The pair a pause owes once a 10-page gallery with 6 finished has left a queue that also
+    /// holds an untouched 4-page gallery.
     ///
     /// Two galleries, not one: the departed gallery retired six pages into the denominator, so six
     /// of the ten pages this pair reports are its. **D-G2C-01** counts every gallery whose pages Y
     /// still carries, and a departure that retires a positive count leaves its pages behind — so
-    /// the gallery it belongs to stays named for as long as they are counted.
+    /// the gallery it belongs to stays named for as long as they are counted. A user deletion is
+    /// the one departure that does not reach this pair: it withdraws the gallery instead (B-1, see
+    /// `DownloadContinuedSessionDeletionTests`).
     static let departedPair = PushedPair(
         completedUnitCount: 6,
         totalUnitCount: 10,
-        subtitle: "6 / 10 pages · 2 galleries"
+        subtitle: "6 of 10 pages in 2 galleries"
     )
 
     /// The direct regression for the device-reported gap, at full size: three queued galleries, and
@@ -113,10 +111,10 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         #expect(spy.progressUpdates.map(\.completedUnitCount) == [0, 10, 16, 20])
         #expect(spy.progressUpdates.map(\.totalUnitCount) == [20, 20, 20, 20])
         #expect(spy.progressUpdates.map(\.subtitle) == [
-            "0 / 20 pages · 3 galleries",
-            "10 / 20 pages · 3 galleries",
-            "16 / 20 pages · 3 galleries",
-            "20 / 20 pages · 3 galleries"
+            "0 of 20 pages in 3 galleries",
+            "10 of 20 pages in 3 galleries",
+            "16 of 20 pages in 3 galleries",
+            "20 of 20 pages in 3 galleries"
         ])
         try expectTheFractionReachesOneOnlyAtTheDrain(spy.progressUpdates)
         let finalPair = try lastPushedPair(spy.progressUpdates)
@@ -170,8 +168,71 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         #expect(spy.rejectedProgressUpdates.isEmpty)
     }
 
+    /// The reachable empty-live-sum input: a session outliving its work for the moment between the
+    /// queue emptying and the scheduling tail completing it. A push taken in that window sums
+    /// nothing live at all, and here the emptying is a real completion rather than a bare dequeue.
+    ///
+    /// What holds the pair up is the ledger, not the monotonic floor: the departing gallery retires
+    /// all six of its pages to both sides, so completed equals total *because* nothing is
+    /// outstanding — the one moment a 1.0 fraction is honest. Under the old basis this same staging
+    /// pushed `2 of 2 pages`, a full card with two thirds of the work never done, so the case now
+    /// fails on the pre-fix code instead of passing verbatim on it.
+    ///
+    /// Those six retired pages are also the whole of Y, so the drained card names one gallery
+    /// rather than none (**D-G2C-01**). It is the positive-retirement side of the boundary read on
+    /// a completion; the zero-retirement side is
+    /// `testDrainingTheQueueCompletesTheSessionWithSuccess` in `DownloadContinuedSessionTests`,
+    /// where the gallery finished nothing and drains to `0 galleries`.
+    ///
+    /// A genuinely zero denominator — a session outliving work nobody finished at all — is reached
+    /// under the ledger only when the departing gallery finished no pages, so that guard is not
+    /// lost but moved: the case below supplies it.
+    ///
+    /// It lives here rather than beside that drain case because `DownloadContinuedSessionTests.swift`
+    /// had come within a few lines of its 1000-line limit; this is the move `15-22-SUMMARY.md` sanctioned.
+    ///
+    /// The terminal push is taken through `scheduleNextIfNeeded` rather than invoked directly. The
+    /// pair it owes is unchanged; what changes is that the product now makes the call, and a value
+    /// pinned on a call the product never makes is what hid G-15-2B.
+    @Test
+    func testEmptySchedulableSetStillPushesAPositiveTotal() async throws {
+        let gid = "210045"
+        let title = "Departing"
+        let spy = BackgroundProcessingClientSpy()
+        let fixture = try await makeQueuedCoordinator(
+            galleries: [.init(gid: gid, title: title, pageCount: 6, completedPageCount: 2)],
+            client: spy.client
+        )
+        defer { removeTemporaryItem(at: fixture.rootURL) }
+
+        await fixture.manager.testingEnsureContinuedSession()
+        let sessionID = try #require(await fixture.manager.testingContinuedSessionID())
+        await fixture.manager.testingPushContinuedSessionProgress(sessionID: sessionID)
+
+        await fixture.manager.updateDownloadIndex(
+            folderURL: fixture.storage.folderURL(
+                relativePath: "Folder/[\(gid)_token] \(title)"
+            ),
+            manifest: manifest(
+                for: .init(gid: gid, title: title, pageCount: 6, completedPageCount: 6)
+            )
+        )
+        await fixture.manager.settleCompletedDownload(gid: gid)
+        await fixture.manager.scheduleNextIfNeeded()
+
+        let update = try #require(spy.progressUpdates.last)
+        #expect(update.totalUnitCount >= 1)
+        #expect(spy.progressUpdates.map(\.completedUnitCount) == [2, 6])
+        #expect(update.totalUnitCount == 6)
+        #expect(spy.progressUpdates.map(\.subtitle) == [
+            "2 of 6 pages in 1 gallery",
+            "6 of 6 pages in 1 gallery"
+        ])
+        #expect(spy.finishSuccesses == [true])
+    }
+
     /// The zero-denominator guard, inherited from `testEmptySchedulableSetStillPushesAPositiveTotal`
-    /// in `DownloadContinuedSessionTests`.
+    /// above.
     ///
     /// That case now stages its departure as a real completion, so it no longer reaches a genuinely
     /// empty sum: under the ledger, both sides are zero only when the departing gallery finished no
@@ -201,8 +262,8 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         #expect(update.completedUnitCount >= 0)
         #expect(update.completedUnitCount <= update.totalUnitCount)
         #expect(spy.progressUpdates.map(\.subtitle) == [
-            "0 / 6 pages · 1 gallery",
-            "0 / 1 page · 0 galleries"
+            "0 of 6 pages in 1 gallery",
+            "0 of 1 page in 0 galleries"
         ])
     }
 
@@ -242,7 +303,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let openingPair = try firstPushedPair(spy.progressUpdates)
         #expect(openingPair.completedUnitCount == 6)
         #expect(openingPair.totalUnitCount == 14)
-        #expect(openingPair.subtitle == "6 / 14 pages · 2 galleries")
+        #expect(openingPair.subtitle == "6 of 14 pages in 2 galleries")
 
         try await fixture.manager.pause(gid: large.gid).get()
 
@@ -254,106 +315,11 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let pausedPair = try lastPushedPair(spy.progressUpdates)
         #expect(pausedPair.completedUnitCount == 6)
         #expect(pausedPair.totalUnitCount == 10)
-        #expect(pausedPair.subtitle == "6 / 10 pages · 2 galleries")
+        #expect(pausedPair.subtitle == "6 of 10 pages in 2 galleries")
         #expect(pausedPair == Self.departedPair)
         expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
         // A pause must never be able to report the session finished.
         #expect(pausedPair.completedUnitCount < pausedPair.totalUnitCount)
-    }
-
-    /// D-G2-01 on the delete path, which is the one with no record left to read.
-    ///
-    /// Deleting removes the gallery's folders and takes it out of the index, so the ledger cannot
-    /// ask what it finished and falls back to the last observation. Both wrong answers are
-    /// available there: dropping the six pages rewinds the numerator, and promoting the gallery to
-    /// its full 10 pages claims work that was never done. The pair is asserted against the pause
-    /// case's own constant as well as its literal, because a delete accounted differently from a
-    /// pause would mean the single formula D-G2-01 describes had quietly become two.
-    @Test
-    func testDeletedGalleryRetiresTheSamePagesAsAPause() async throws {
-        let large = SessionGallery(
-            gid: "210240",
-            title: "Deleted",
-            pageCount: 10,
-            completedPageCount: 6
-        )
-        let small = SessionGallery(gid: "210241", title: "Surviving", pageCount: 4)
-        let spy = BackgroundProcessingClientSpy()
-        let fixture = try await makeQueuedCoordinator(
-            galleries: [large, small],
-            client: spy.client,
-            taskRunner: DownloadTaskRunner(runScheduledDownload: { _, _ in .skippedOperation })
-        )
-        defer { removeTemporaryItem(at: fixture.rootURL) }
-
-        await fixture.manager.testingEnsureContinuedSession()
-        let sessionID = try #require(await fixture.manager.testingContinuedSessionID())
-        await fixture.manager.testingPushContinuedSessionProgress(sessionID: sessionID)
-
-        let openingPair = try firstPushedPair(spy.progressUpdates)
-        #expect(openingPair.completedUnitCount == 6)
-        #expect(openingPair.totalUnitCount == 14)
-        #expect(openingPair.subtitle == "6 / 14 pages · 2 galleries")
-
-        try await fixture.manager.delete(gid: large.gid).get()
-
-        let deletedPair = try lastPushedPair(spy.progressUpdates)
-        #expect(deletedPair.completedUnitCount == 6)
-        #expect(deletedPair.totalUnitCount == 10)
-        #expect(deletedPair.subtitle == "6 / 10 pages · 2 galleries")
-        #expect(deletedPair == Self.departedPair)
-        expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
-        #expect(deletedPair.completedUnitCount < deletedPair.totalUnitCount)
-    }
-
-    /// The delete that empties the queue, which is the state the device run fails in.
-    ///
-    /// The sibling delete case above leaves a survivor and therefore stops one gallery short of a
-    /// drain; this one goes all the way, so the session ends and the card's last word is the
-    /// terminal push D-G2B-01 installs rather than the stale pre-delete string. It also exercises
-    /// the ledger's no-record fallback at that drain: nothing survives the delete, so the six
-    /// finished pages are known only from the last observation, and they are what makes the
-    /// terminal fraction read six of six rather than rewinding to zero.
-    ///
-    /// Those same six pages are why the terminal subtitle still names one gallery under
-    /// **D-G2C-01**: they are the whole of Y, and the gallery that finished them is therefore the
-    /// one gallery Y represents. Only the denominator moves across this departure, which is the
-    /// point — the count was already truthful on the pre-delete frame, so nothing here rests on the
-    /// system repainting the terminal push.
-    @Test
-    func testDeletingTheLastGalleryEndsTheSessionWithNoStaleSubtitle() async throws {
-        let only = SessionGallery(
-            gid: "210260",
-            title: "Deleted",
-            pageCount: 10,
-            completedPageCount: 6
-        )
-        let spy = BackgroundProcessingClientSpy()
-        let fixture = try await makeQueuedCoordinator(
-            galleries: [only],
-            client: spy.client,
-            taskRunner: DownloadTaskRunner(runScheduledDownload: { _, _ in .skippedOperation })
-        )
-        defer { removeTemporaryItem(at: fixture.rootURL) }
-
-        await fixture.manager.testingEnsureContinuedSession()
-        let sessionID = try #require(await fixture.manager.testingContinuedSessionID())
-        await fixture.manager.testingPushContinuedSessionProgress(sessionID: sessionID)
-
-        let openingPair = try firstPushedPair(spy.progressUpdates)
-        #expect(openingPair.completedUnitCount == 6)
-        #expect(openingPair.totalUnitCount == 10)
-        #expect(openingPair.subtitle == "6 / 10 pages · 1 gallery")
-
-        try await fixture.manager.delete(gid: only.gid).get()
-
-        let terminalPair = try lastPushedPair(spy.progressUpdates)
-        #expect(terminalPair.completedUnitCount == 6)
-        #expect(terminalPair.totalUnitCount == 6)
-        #expect(terminalPair.subtitle == "6 / 6 pages · 1 gallery")
-        expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
-        #expect(spy.finishSuccesses == [true])
-        #expect(spy.rejectedProgressUpdates.isEmpty)
     }
 
     /// A gallery that leaves the schedulable set and comes back is worth its pages once.
@@ -378,7 +344,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
     /// `pause` and `resume`, and deliberately so: this case is about a single arithmetic hazard, and
     /// it asserts the whole pushed series, so it must not also depend on how many times the
     /// scheduling tail happens to converge. The product's own departure primitives are covered by
-    /// the pause and delete cases above, which assert their last update for exactly that reason.
+    /// the pause case above, which asserts its last update for exactly that reason.
     @Test
     func testResumedGalleryIsCountedOnce() async throws {
         let large = SessionGallery(
@@ -408,9 +374,9 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         #expect(spy.progressUpdates.map(\.completedUnitCount) == [6, 6, 6])
         #expect(spy.progressUpdates.map(\.totalUnitCount) == [14, 10, 14])
         #expect(spy.progressUpdates.map(\.subtitle) == [
-            "6 / 14 pages · 2 galleries",
-            "6 / 10 pages · 2 galleries",
-            "6 / 14 pages · 2 galleries"
+            "6 of 14 pages in 2 galleries",
+            "6 of 10 pages in 2 galleries",
+            "6 of 14 pages in 2 galleries"
         ])
         // Stated as an equality as well as as literals: what the rejoin owes is *the first pair
         // back*, whatever that pair happens to be worth.
@@ -443,7 +409,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
             queuedGIDs: [],
             client: spy.client,
             // The tap schedules for real; skipping the operation keeps the convergence and drops
-            // the network, exactly as the pause and delete cases above do.
+            // the network, exactly as the pause case above does.
             taskRunner: DownloadTaskRunner(runScheduledDownload: { _, _ in .skippedOperation })
         )
         defer { removeTemporaryItem(at: fixture.rootURL) }
@@ -456,7 +422,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
 
         #expect(spy.startCompletedUnitCounts.last == 0)
         #expect(spy.startTotalUnitCounts.last == 6)
-        #expect(spy.startSubtitles.last == "0 / 6 pages · 1 gallery")
+        #expect(spy.startSubtitles.last == "0 of 6 pages in 1 gallery")
 
         let sessionID = try #require(await manager.testingContinuedSessionID())
         await manager.testingPushContinuedSessionProgress(sessionID: sessionID)
@@ -464,7 +430,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let openingPair = try lastPushedPair(spy.progressUpdates)
         #expect(openingPair.completedUnitCount == 0)
         #expect(openingPair.totalUnitCount == 6)
-        #expect(openingPair.subtitle == "0 / 6 pages · 1 gallery")
+        #expect(openingPair.subtitle == "0 of 6 pages in 1 gallery")
         #expect(spy.rejectedProgressUpdates.isEmpty)
     }
 
@@ -489,7 +455,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         defer { removeTemporaryItem(at: fixture.rootURL) }
 
         await fixture.manager.testingEnsureContinuedSession()
-        #expect(spy.startSubtitles == ["0 / 6 pages · 1 gallery"])
+        #expect(spy.startSubtitles == ["0 of 6 pages in 1 gallery"])
 
         let download = try #require(await fixture.manager.indexedDownloads(gids: [redo.gid]).first)
         try await fixture.manager.cancelQueuedWorkItem(download, mode: .update).get()
@@ -500,7 +466,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let terminalPair = try lastPushedPair(spy.progressUpdates)
         #expect(terminalPair.completedUnitCount == 0)
         #expect(terminalPair.totalUnitCount == 1)
-        #expect(terminalPair.subtitle == "0 / 1 page · 0 galleries")
+        #expect(terminalPair.subtitle == "0 of 1 page in 0 galleries")
         #expect(spy.finishSuccesses == [true])
         #expect(spy.rejectedProgressUpdates.isEmpty)
         #expect(!(await fixture.manager.testingHasContinuedSession()))
@@ -537,7 +503,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
             await manager.testingHasActiveTask() == false
         }
 
-        #expect(spy.startSubtitles.last == "3 / 14 pages · 2 galleries")
+        #expect(spy.startSubtitles.last == "3 of 14 pages in 2 galleries")
 
         let download = try #require(await manager.indexedDownloads(gids: [redo.gid]).first)
         try await manager.cancelQueuedWorkItem(download, mode: .redownload).get()
@@ -558,7 +524,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let survivingPair = try lastPushedPair(spy.progressUpdates)
         #expect(survivingPair.completedUnitCount == 3)
         #expect(survivingPair.totalUnitCount == 8)
-        #expect(survivingPair.subtitle == "3 / 8 pages · 1 gallery")
+        #expect(survivingPair.subtitle == "3 of 8 pages in 1 gallery")
         // The numerator never reaches nine, on any push and on the start: that value is the whole
         // defect, and a series that merely ends correctly could still have shown it on the way.
         #expect(spy.startCompletedUnitCounts == [3])
@@ -599,7 +565,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let midRunPair = try lastPushedPair(spy.progressUpdates)
         #expect(midRunPair.completedUnitCount == 2)
         #expect(midRunPair.totalUnitCount == 6)
-        #expect(midRunPair.subtitle == "2 / 6 pages · 1 gallery")
+        #expect(midRunPair.subtitle == "2 of 6 pages in 1 gallery")
 
         await completeManifest(of: redo, in: fixture)
         await fixture.manager.settleCompletedDownload(gid: redo.gid)
@@ -608,7 +574,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let terminalPair = try lastPushedPair(spy.progressUpdates)
         #expect(terminalPair.completedUnitCount == 6)
         #expect(terminalPair.totalUnitCount == 6)
-        #expect(terminalPair.subtitle == "6 / 6 pages · 1 gallery")
+        #expect(terminalPair.subtitle == "6 of 6 pages in 1 gallery")
         try expectTheFractionReachesOneOnlyAtTheDrain(spy.progressUpdates)
         expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
         #expect(spy.finishSuccesses == [true])
@@ -621,7 +587,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
     /// claiming every page: `shouldReuseWorkingFolder` returns `true` unconditionally for `.repair`
     /// and `ensureWorkingManifest` returns the valid manifest verbatim. `isIncomplete` stayed false,
     /// so D-G4-01's basis counted zero session pages for the whole run and the untrusted departure
-    /// retired zero — a terminal `0 / 1 page · 0 galleries` reported with a successful completion.
+    /// retired zero — a terminal `0 of 1 page in 0 galleries` reported with a successful completion.
     /// That is the maximally stalled reading D-11's expiration policy punishes by pausing every
     /// schedulable download, so 15-24 traded a pinned-100% card for a pinned-zero one.
     ///
@@ -678,7 +644,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
 
         // The queued window still counts zero, which is D-G4-01's guarantee and not a regression:
         // nothing has run yet, so the manifest's six pages are the redo's target.
-        #expect(spy.startSubtitles.last == "0 / 6 pages · 1 gallery")
+        #expect(spy.startSubtitles.last == "0 of 6 pages in 1 gallery")
 
         let folderURL = fixture.storage.folderURL(
             relativePath: "Folder/[\(repair.gid)_token] \(repair.title)"
@@ -700,7 +666,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         // Asserted by presence rather than by position: a straggling convergence push may land on
         // either side of the preparation, and both values it can carry are admitted by the series
         // properties below.
-        #expect(spy.progressUpdates.map(\.subtitle).contains("5 / 6 pages · 1 gallery"))
+        #expect(spy.progressUpdates.map(\.subtitle).contains("5 of 6 pages in 1 gallery"))
 
         let pageThreeRelativePath = fixture.storage.makePageRelativePath(
             gid: repair.gid,
@@ -729,7 +695,7 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let terminalPair = try lastPushedPair(spy.progressUpdates)
         #expect(terminalPair.completedUnitCount == 6)
         #expect(terminalPair.totalUnitCount == 6)
-        #expect(terminalPair.subtitle == "6 / 6 pages · 1 gallery")
+        #expect(terminalPair.subtitle == "6 of 6 pages in 1 gallery")
         #expect(spy.finishSuccesses == [true])
         #expect(spy.rejectedProgressUpdates.isEmpty)
         expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
@@ -737,19 +703,20 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
     }
 
     /// WR-03 folded into the closure: an announcement landing inside the client-start main-actor hop
-    /// must survive the seeding that follows it.
+    /// must act on the seeded state.
     ///
     /// This interleaving is reachable on the canonical `retryPages` route, where the run is scheduled
     /// before the trailing `ensureContinuedSession`. The announcement's push deliberately runs its
     /// reconcile ahead of the nil-client guard, so it records membership and trust while there is no
-    /// card to paint — and the post-start seeding then *assigned* the pre-hop snapshot over both
-    /// collections. The pre-hop snapshot saw a still-complete record, so the trust the announcement
+    /// card to paint. The seed precedes the hop, so that recording replaces the seeded observation
+    /// instead of being overwritten by it. Seeded after the hop, the start assigned the opening
+    /// snapshot over both collections: it saw a still-complete record, so the trust the announcement
     /// had just earned was discarded, and at one missing page that reproduced the pinned zero
     /// exactly.
     ///
     /// The gate makes the ordering a fact rather than a race: the start parks inside the spy, the
     /// production preparation runs against a coordinator whose session id is already stamped, and the
-    /// start is released only afterwards. Merging is what makes the drain read six of six here.
+    /// start is released only afterwards. The drain reads six of six here.
     @Test
     func testAnAnnouncementDuringTheClientStartHopSurvivesTheSeed() async throws {
         let repair = SessionGallery(
@@ -822,49 +789,9 @@ struct DownloadContinuedSessionLedgerTests: DownloadFeatureTestCase {
         let terminalPair = try lastPushedPair(spy.progressUpdates)
         #expect(terminalPair.completedUnitCount == 6)
         #expect(terminalPair.totalUnitCount == 6)
-        #expect(terminalPair.subtitle == "6 / 6 pages · 1 gallery")
+        #expect(terminalPair.subtitle == "6 of 6 pages in 1 gallery")
         #expect(spy.finishSuccesses == [true])
         #expect(spy.rejectedProgressUpdates.isEmpty)
         expectTheCompletedSeriesNeverLosesGround(spy.progressUpdates)
-    }
-}
-
-// MARK: - Helpers
-
-private extension DownloadContinuedSessionLedgerTests {
-    /// Patches one gallery's record to an all-hashed, complete manifest through the index seam a
-    /// page flush writes through. The caller settles it afterwards, which is the queue-store
-    /// removal that actually makes it leave the schedulable set.
-    func completeManifest(
-        of gallery: SessionGallery,
-        in fixture: SessionFixture
-    ) async {
-        await patchManifest(
-            of: gallery,
-            completedPageCount: gallery.pageCount,
-            in: fixture
-        )
-    }
-
-    /// The same index seam at an arbitrary count: the mid-run state a download reaches once some of
-    /// its own page writes have landed and its record still reads incomplete.
-    func patchManifest(
-        of gallery: SessionGallery,
-        completedPageCount: Int,
-        in fixture: SessionFixture
-    ) async {
-        await fixture.manager.updateDownloadIndex(
-            folderURL: fixture.storage.folderURL(
-                relativePath: "Folder/[\(gallery.gid)_token] \(gallery.title)"
-            ),
-            manifest: manifest(
-                for: SessionGallery(
-                    gid: gallery.gid,
-                    title: gallery.title,
-                    pageCount: gallery.pageCount,
-                    completedPageCount: completedPageCount
-                )
-            )
-        )
     }
 }

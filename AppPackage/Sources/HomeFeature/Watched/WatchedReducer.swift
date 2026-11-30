@@ -4,8 +4,10 @@ import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import DateSeekFeature
+public import DetailFeature
 import DownloadClient
 public import FiltersFeature
+import GalleryClient
 import HapticsClient
 public import NetworkingFeature
 public import QuickSearchFeature
@@ -34,6 +36,7 @@ public struct WatchedReducer: Sendable {
         @SharedReader(.watchedFilter) public var watchedFilter: Filter
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        public var reading = GalleryReadingReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
@@ -46,13 +49,6 @@ public struct WatchedReducer: Sendable {
 
         public init() {}
 
-        mutating func insertGalleries(_ galleries: [Gallery]) {
-            galleries.forEach { gallery in
-                if !self.galleries.contains(gallery) {
-                    self.galleries.append(gallery)
-                }
-            }
-        }
     }
 
     public enum Action: BindableAction {
@@ -60,6 +56,7 @@ public struct WatchedReducer: Sendable {
         case onPresented
         case loginSucceeded
         case delegate(Delegate)
+        case reading(GalleryReadingReducer.Action)
         case filtersButtonTapped
         case quickSearchButtonTapped
         case dateSeekButtonTapped(DateSeekNavigation)
@@ -78,12 +75,14 @@ public struct WatchedReducer: Sendable {
     @Dependency(\.analyticsClient) private var analyticsClient
     @Dependency(\.cookieClient) private var cookieClient
     @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -119,7 +118,11 @@ public struct WatchedReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries())
 
-            case .delegate:
+            case .delegate(.pushDetail):
+                state.reading.cancelOpening()
+                return .none
+
+            case .reading:
                 return .none
 
             case .filtersButtonTapped:
@@ -156,12 +159,7 @@ public struct WatchedReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { [keyword = state.keyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await WatchedGalleriesRequest(
-                            host: host,
-                            filter: filter,
-                            keyword: keyword
-                        )
-                        .response()
+                        try await galleryClient.fetchWatchedGalleries(host, filter, keyword)
                     }
                     await send(.fetchGalleriesDone(result))
                 }
@@ -171,39 +169,28 @@ public struct WatchedReducer: Sendable {
                 state.loadingState = .idle
                 switch result {
                 case .success(let response):
-                    let galleries = response.galleries
-                    guard !galleries.isEmpty else {
-                        state.loadingState = .failed(.notFound)
-                        guard response.pageNumber.hasNextPage() else { return .none }
-                        return .send(.fetchMoreGalleries)
-                    }
+                    // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
-                    state.galleries = galleries
-                    return .none
+                    state.galleries = response.galleries
+                    guard response.galleries.isEmpty else { return .none }
+                    state.loadingState = .failed(.notFound)
+                    return response.pageNumber.hasNextPage() ? .send(.fetchMoreGalleries) : .none
                 case .failure(let error):
                     state.loadingState = .failed(error)
                 }
                 return .none
 
             case .fetchMoreGalleries:
-                let pageNumber = state.pageNumber
-                guard pageNumber.hasNextPage(),
-                      state.footerLoadingState != .loading,
-                      let lastID = state.galleries.last?.id
+                guard state.footerLoadingState != .loading,
+                      let cursor = state.pageNumber.nextCursor
                 else { return .none }
                 state.footerLoadingState = .loading
                 let filter = state.watchedFilter
                 let host = state.setting.galleryHost
                 return .run { [keyword = state.keyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await MoreWatchedGalleriesRequest(
-                            host: host,
-                            filter: filter,
-                            lastID: lastID,
-                            keyword: keyword
-                        )
-                        .response()
+                        try await galleryClient.fetchMoreWatchedGalleries(host, filter, cursor, keyword)
                     }
                     await send(.fetchMoreGalleriesDone(result))
                 }
@@ -213,18 +200,15 @@ public struct WatchedReducer: Sendable {
                 state.footerLoadingState = .idle
                 switch result {
                 case .success(let response):
-                    let galleries = response.galleries
+                    let previous = state.pageNumber
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
-                    state.insertGalleries(galleries)
-
-                    var effects: [Effect<Action>] = []
-                    if galleries.isEmpty, response.pageNumber.hasNextPage() {
-                        effects.append(.send(.fetchMoreGalleries))
-                    } else if !galleries.isEmpty {
+                    if state.galleries.appendNew(response.galleries) > 0 {
                         state.loadingState = .idle
+                        return .none
                     }
-                    return .merge(effects)
+                    // Nothing new leaves the last gallery where it was, so no scroll will ask again: go on from here.
+                    return response.pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
 
                 case .failure(let error):
                     state.footerLoadingState = .failed(error)
@@ -253,7 +237,7 @@ public struct WatchedReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await DateSeekGalleriesRequest(host: host, url: url).response()
+                        try await galleryClient.fetchDateSeekGalleries(host, url)
                     }
                     await send(.performDateSeekDone(result))
                 }
@@ -297,6 +281,8 @@ public struct WatchedReducer: Sendable {
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)
+        .signalsErrors(of: \.loadingState.failed, on: .watched)
+        .signalsErrors(of: \.footerLoadingState.failed, on: .watched)
     }
 }
 

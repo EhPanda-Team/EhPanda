@@ -1,0 +1,101 @@
+import AppModels
+import ComposableArchitecture
+import Foundation
+@testable import QuickSearchFeature
+import Sharing
+import Testing
+import TestingSupport
+
+// Each case reads and writes `@Shared(.savedSearches)` in its own app storage, so the suite runs in parallel.
+@Suite(.isolatedAppStorage)
+struct NewSavedSearchReducerTests {
+    // MARK: Prefill
+
+    @Test
+    func theDraftCarriesTheKeywordAsSearchTermsAndNoName() {
+        let state = NewSavedSearchReducer.State(id: UUID(0), keyword: "language:english")
+        #expect(state.savedSearch.id == UUID(0))
+        #expect(state.savedSearch.name.isEmpty)
+        #expect(state.savedSearch.content == "language:english")
+    }
+
+    // MARK: Eligibility
+
+    @Test(arguments: ["", " ", "\n\t "])
+    func anEmptyKeywordCannotBeSaved(keyword: String) {
+        #expect(!NewSavedSearchReducer.canSave(keyword: keyword, into: []))
+    }
+
+    @Test
+    func aNewKeywordCanBeSaved() {
+        let savedSearches = [SavedSearch(name: "", content: "rating:5")]
+        #expect(NewSavedSearchReducer.canSave(keyword: "language:english", into: savedSearches))
+    }
+
+    @Test
+    func aKeywordAnExistingSavedSearchRunsCannotBeSavedAgain() {
+        let savedSearches = [SavedSearch(name: "English", content: "language:english")]
+        #expect(!NewSavedSearchReducer.canSave(keyword: "language:english", into: savedSearches))
+        #expect(!NewSavedSearchReducer.canSave(keyword: "  language:english \n", into: savedSearches))
+    }
+
+    // A saved search with no search terms runs its name, so the name is what a keyword duplicates.
+    @Test
+    func aNameOnlySavedSearchIsComparedByTheTextItRuns() {
+        let savedSearches = [SavedSearch(name: "female:glasses", content: "")]
+        #expect(!NewSavedSearchReducer.canSave(keyword: "female:glasses", into: savedSearches))
+        let named = [SavedSearch(name: "female:glasses", content: "female:glasses$ language:english")]
+        #expect(NewSavedSearchReducer.canSave(keyword: "female:glasses", into: named))
+    }
+
+    @Test
+    func nothingCanBeSavedAtTheLimit() {
+        let full = (0..<QuickSearchReducer.savedSearchLimit).map({ SavedSearch(name: "", content: "tag\($0)") })
+        #expect(!NewSavedSearchReducer.canSave(keyword: "new", into: full))
+        #expect(NewSavedSearchReducer.canSave(keyword: "new", into: Array(full.dropLast())))
+    }
+
+    // MARK: Confirm
+
+    @MainActor
+    @Test
+    func confirmingAppendsTheEditedDraftAndDismisses() async {
+        let dismissed = LockIsolated(false)
+        let existing = SavedSearch(name: "High Rated", content: "rating:5")
+        let store = makeStore(keyword: "language:english", existing: [existing], dismissed: dismissed)
+
+        await store.send(.binding(.set(\.savedSearch.name, "English"))) {
+            $0.savedSearch.name = "English"
+        }
+        let draft = store.state.savedSearch
+        await store.send(.confirmButtonTapped) {
+            $0.$savedSearches.withLock({ $0 = [existing, draft] })
+        }
+        await store.finish()
+        #expect(dismissed.value)
+    }
+
+    @MainActor
+    @Test
+    func confirmingAtTheLimitSavesNothingButStillDismisses() async {
+        let dismissed = LockIsolated(false)
+        let full = (0..<QuickSearchReducer.savedSearchLimit).map({ SavedSearch(name: "", content: "tag\($0)") })
+        let store = makeStore(keyword: "language:english", existing: full, dismissed: dismissed)
+
+        await store.send(.confirmButtonTapped)
+        await store.finish()
+        #expect(store.state.savedSearches == full)
+        #expect(dismissed.value)
+    }
+
+    @MainActor
+    private func makeStore(
+        keyword: String, existing: [SavedSearch], dismissed: LockIsolated<Bool>
+    ) -> TestStoreOf<NewSavedSearchReducer> {
+        let state = NewSavedSearchReducer.State(id: UUID(0), keyword: keyword)
+        state.$savedSearches.withLock({ $0 = existing })
+        return TestStore(initialState: state, reducer: NewSavedSearchReducer.init) {
+            $0.dismiss = DismissEffect({ dismissed.setValue(true) })
+        }
+    }
+}

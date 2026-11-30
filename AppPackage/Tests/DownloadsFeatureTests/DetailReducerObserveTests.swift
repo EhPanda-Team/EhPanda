@@ -7,15 +7,18 @@ import CookieClient
 @testable import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryClient
 import HapticsClient
 import ReadingFeature
 import Testing
+import TestingSupport
 
 // `@MainActor` here is compiler-required, not stylistic: every case below builds a TCA
 // `TestStore`, whose `init` and `state` accessor are main-actor-isolated. It is applied
 // per member rather than to the suite so the type's `DownloadFeatureTestCase` conformance
 // stays nonisolated — a main-actor conformance cannot be used from the `@Sendable`
 // dependency closures these stores install.
+@Suite(.isolatedAppStorage)
 struct DetailReducerObserveTests: DownloadFeatureTestCase {
     @MainActor
     @Test
@@ -27,12 +30,15 @@ struct DetailReducerObserveTests: DownloadFeatureTestCase {
             continuationBox.value = continuation
         }
         let store = makeObserveTestStore(gallery: gallery, detail: detail, stream: stream)
+        store.dependencies.galleryClient.fetchGalleryDetail =
+            GalleryClient.failing(.networkingFailed).fetchGalleryDetail
         store.exhaustivity = .off
 
         await store.send(.onPresented) {
             $0.hasLoadedDownloadBadge = false
             $0.didRunLaunchAutomation = false
         }
+        await store.receive(\.fetchGalleryDetailDone)
         await store.skipReceivedActions(strict: false)
 
         continuationBox.value?.yield([
@@ -75,6 +81,7 @@ struct DetailReducerObserveTests: DownloadFeatureTestCase {
         }
 
         continuationBox.value?.finish()
+        #expect(store.state.loadingState == .failed(.networkingFailed))
     }
 
     @MainActor

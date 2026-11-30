@@ -611,27 +611,32 @@ public actor DownloadCoordinator {
     var continuedSessionHeartbeatTask: Task<Void, Never>?
     /// The monotonic floor under the numerator this session pushes to the card.
     ///
-    /// Five writers, verified exhaustive at this HEAD by grepping every assignment to this property
+    /// Six writers, verified exhaustive at this HEAD by grepping every mutation of this property
     /// across `AppPackage/Sources/DownloadClient`:
     ///
     /// 1. `ensureContinuedSession`'s synchronous reset to zero, at the start of a session.
-    /// 2. That same function's additive seed merge, once the client start returns.
+    /// 2. That same function's seed from the opening snapshot, before the client start's main-actor hop.
     /// 3. `markContinuedSessionEnded`'s teardown zero, at the end of a session.
     /// 4. The re-latch at the end of every accepted `pushContinuedSessionProgress`.
     /// 5. The **D-G7-01** withdrawal inside `withdrawingCountedBasisMovement`, which gives back
     ///    exactly the portion of a deliberate basis movement the numerator was actually counting.
-    ///    That bracket has six production call sites — `prepareWorkingSeed`'s whole preparation
+    ///    That bracket has seven production call sites — `prepareWorkingSeed`'s whole preparation
     ///    and the basis announcement in `prepareWorkingSeedAnnouncingProgress`, both in
     ///    `DownloadClient+ExecutionSupport.swift`, `writeInitialManifest`'s body in
     ///    `DownloadClient+PublicAPI.swift`, the verify-time `blankingPass` in
     ///    `DownloadClient+PersistenceNormalize.swift`, the run-exit write-back
-    ///    `writeBackInterruptedRunProgress` in `DownloadClient+Execution.swift`, and
-    ///    `advanceQueueIntentGeneration`'s own increment in this file — plus the deliberately-nesting probe in
-    ///    `DownloadClient+Testing.swift`, but one implementation, so this writer is
-    ///    one rule rather than a list of mechanisms. The count is owned by
+    ///    `writeBackInterruptedRunProgress` in `DownloadClient+Execution.swift`, B1's stop-time
+    ///    write-back in `DownloadClient+WholesaleAbsenceEvidence.swift`, and
+    ///    `advanceQueueIntentGeneration`'s own increment in this file — plus the deliberately-nesting
+    ///    probe in `DownloadClient+Testing.swift`, but one implementation, so this writer is one
+    ///    rule rather than a list of mechanisms. The count is owned by
     ///    `DownloadSourceInventoryTests`' bracket census rather than by this sentence, because the
-    ///    floor census below cannot see it: it counts ASSIGNMENTS to this property, and the
-    ///    bracket's single implementation keeps that at five however many callers it grows.
+    ///    floor census below cannot see it: it counts MUTATIONS of this property, and the
+    ///    bracket's single implementation keeps that constant however many callers it grows.
+    /// 6. The user-deletion withdrawal, `withdrawDeletedGalleryFromSession`
+    ///    (`DownloadClient+ContinuedSessionDeletion.swift`, B-1), which gives back what the session
+    ///    counted for a gallery the user deleted. It is the other deliberate withdrawal, and none of
+    ///    its callers opens a D-G7-01 bracket.
     ///
     /// The floor's own premise (why a deliberate movement must be excused rather than masked) is
     /// written on `pushContinuedSessionProgress`, and the withdrawal's exact-portion rule on the
@@ -641,13 +646,11 @@ public actor DownloadCoordinator {
     /// exhaustive-sounding inventory that source quietly answers with one more entry is what this
     /// phase has already lost rounds to.
     ///
-    /// One deliberate transient: inside the client start's main-actor hop this value can read
-    /// NEGATIVE. The reset has already run, so a withdrawal landing in that window leaves "zero
-    /// minus corrections the seed has not yet absorbed", and the seed's merge is what folds them
-    /// into the pre-hop snapshot. Elsewhere a negative value is inert — the push compares it
-    /// against a `displayCompletedPageCount` that is never negative. A reader finding a negative
-    /// value must not "fix" it by clamping the withdrawal: that silently re-opens the seed
-    /// overwrite, which is the second half of G-15-6.
+    /// The seed precedes the client start's main-actor hop, so a withdrawal landing in the hop acts on
+    /// seeded state, and the hop needs no negative floor. A negative value can still follow a
+    /// withdrawal larger than what the floor held, and it is inert: the push compares it against a
+    /// `displayCompletedPageCount` that is never negative. That is why neither writer clamps, and a
+    /// reader finding a negative value must not "fix" it by clamping the withdrawal.
     ///
     /// Session-scoped: cleared when a session starts (writer 1) and when one ends (writer 3), so no
     /// floor survives into the next session. The rule and the inventory name the same two writers,
@@ -674,7 +677,8 @@ public actor DownloadCoordinator {
     ///
     /// Keyed by gallery rather than accumulated into a scalar, deliberately: a scalar could not be
     /// corrected when a paused gallery is resumed back into the queue, and would then count that
-    /// gallery's finished pages twice — once in the ledger and once in the live sum.
+    /// gallery's finished pages twice — once in the ledger and once in the live sum. The key is also
+    /// what lets a user deletion remove exactly that gallery's entry (B-1).
     ///
     /// Session-scoped, like `lastPushedCompletedPageCount`: cleared when a session starts and when
     /// one ends, so no ledger survives into the next session.
@@ -685,8 +689,10 @@ public actor DownloadCoordinator {
     /// The ledger above is derived from this by difference: a gallery recorded here and absent from
     /// the next snapshot has departed. Observing membership at the point that already reads the
     /// schedulable set covers every departure path by construction — completion settle, the
-    /// incomplete-error dequeue, pause, delete, the queued-work-item cancel and the expiration
-    /// pause-all — rather than only the paths someone remembered to instrument.
+    /// incomplete-error dequeue, pause, the queued-work-item cancel and the expiration pause-all —
+    /// rather than only the paths someone remembered to instrument. A user deletion is the one
+    /// departure the deletion boundary removes from this map itself
+    /// (`withdrawDeletedGalleryFromSession`, B-1), so no reconcile ever retires it.
     var observedSchedulablePages = [String: Int]()
     /// For each gallery whose RECORD this session has observed reading incomplete while it was
     /// schedulable, the QUEUE-INTENT GENERATION that observation belongs to.
@@ -758,7 +764,7 @@ public actor DownloadCoordinator {
     var runProgressBases = [String: RunProgressBasis]()
 
     /// What Verify Images' full fresh scan found when it refused to blank a whole gallery because
-    /// EVERY claimed page was positively absent (B1, product lead's EhPanda msg 2903).
+    /// EVERY claimed page was positively absent (B1, product lead's decision).
     ///
     /// It is evidence, never an act: validation alone still blanks nothing wholesale (G-15-2G). A
     /// later stop (`commitPause`, for a run before its announcement or a gallery still queued) may

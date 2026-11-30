@@ -3,12 +3,14 @@ import AppComponents
 import AppModels
 import ComposableArchitecture
 import CookieClient
+import EhSettingClient
 import Foundation
 import HapticsClient
 import NetworkingFeature
 @testable import SettingFeature
 import Sharing
 import Testing
+import TestingSupport
 
 // Exact-sequence proof for the login flow's two emission sites, in the module that handles
 // credentials.
@@ -31,7 +33,7 @@ import Testing
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are
 // main-actor-isolated, so every store-driving case needs it. Annotating the type instead would
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
-@Suite
+@Suite(.isolatedAppStorage)
 struct AnalyticsEmissionTests {
 
     // MARK: Classified login failures
@@ -169,6 +171,28 @@ struct AnalyticsEmissionTests {
         let leaves = Mirror(reflecting: recorded.value).leafRenderings
         #expect(leaves.contains(where: { $0.contains(Self.sentinelUsername) }) == false)
         #expect(leaves.contains(where: { $0.contains(Self.sentinelPassword) }) == false)
+    }
+
+    // MARK: E-Hentai settings
+
+    // The page shows the first load's failure. A failed save or profile action shows nothing; the latest
+    // one quietly refetches, and a failed refetch only re-enables its control. Neither is counted.
+    @MainActor
+    @Test
+    func onlyAFailedSettingsFetchRecordsAnErrorSignal() async {
+        let recorded = LockIsolated<[AnalyticsSignal]>([])
+        let store = TestStore(initialState: EhSettingReducer.State(), reducer: EhSettingReducer.init) {
+            $0.analyticsClient = .recording(into: recorded)
+            $0.ehSettingClient = .failing(.networkingFailed)
+        }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(.fetchEhSettingDone(.failure(.networkingFailed)))
+        await store.send(.updateDone(option: .galleryName, revision: 0, result: .failure(.networkingFailed)))
+        await store.send(.updateDone(option: .profile, revision: 0, result: .failure(.parseFailed)))
+        await store.finish()
+
+        expectNoDifference(recorded.value, [.errorSurfaced(.networkingFailed, screen: .ehSetting)])
     }
 }
 

@@ -111,6 +111,8 @@ public enum UITestAutomation {
     /// `EHPANDA_UITEST_BLOCKED_USERS` holds the comment block list as a JSON array of
     /// `{"memberID": …, "name": …}` objects; absent or malformed, the list is empty.
     /// `EHPANDA_UITEST_DISPLAY_NAME` names the signed-in user for the own-comment tests; absent, no name is stored.
+    /// A stubbed launch also starts with no remembered Library picker choice, so a compact Library opens Favorites
+    /// whatever an earlier launch chose (the launch automation's group is applied afterwards).
     /// Both keys are read only here, inside `#if DEBUG` (P-9).
     struct StoragePreset: Equatable, Sendable {
         static let blockedUsersEnvironmentKey = "EHPANDA_UITEST_BLOCKED_USERS"
@@ -127,10 +129,13 @@ public enum UITestAutomation {
             self.displayName = displayName
         }
 
-        /// Replaces the stored block list and the user's display name in the current app storage.
+        /// Replaces the stored block list and the user's display name in the current app storage, and clears the
+        /// remembered Library picker choice.
         func apply() {
             @Shared(.blockedCommentUsers) var blockedUsers
             @Shared(.user) var user
+            @Shared(.libraryPickerChoice) var pickerChoice
+            $pickerChoice.withLock({ $0 = nil })
             $blockedUsers.withLock({ $0 = blockedCommentUsers })
             $user.withLock({ $0.displayName = displayName })
         }
@@ -163,6 +168,10 @@ public enum UITestAutomation {
         /// `EHPANDA_UITEST_REPORT_SCENARIO`: how the stub answers the Report form (18.1-04). Only a stubbed-network
         /// launch reads it; every other launch, and any unknown value, is `ready`.
         var reportScenario = UITestStubURLProtocol.ReportScenario.ready
+        /// `EHPANDA_UITEST_READER_PAGES=1`: the stub serves the reader's numbered pages, so a stubbed reader can be
+        /// seen with loaded pages. Without it no page of a stubbed reader loads, which the reader UI tests rely on
+        /// (`ReaderPageProbe`). Only a stubbed-network launch reads it.
+        var servesReaderPages = false
         #if DEBUG && canImport(Appshot) && canImport(AppshotProtocol)
         var appshotScene: AppshotProtocol.CaptureScene?
         #endif
@@ -202,6 +211,7 @@ public enum UITestAutomation {
             UITestStubURLProtocol.configure(fixtureDirectory: configuration.fixtureDirectory)
             UITestStubURLProtocol.configure(requestLog: configuration.requestLogURL)
             UITestStubURLProtocol.configure(reportScenario: configuration.reportScenario)
+            UITestStubURLProtocol.configure(servesReaderPages: configuration.servesReaderPages)
             URLProtocol.registerClass(UITestStubURLProtocol.self)
             // Set before the first reader is built; the reader reads it as its environment default.
             ReaderUITestOptions.dropsInitialIdleReport = configuration.dropsReaderInitialIdleReport
@@ -230,7 +240,9 @@ public enum UITestAutomation {
                 if configuration.shouldUseVisualTestHost {
                     // The hosted test process renders the app before XCTest enters any test case.
                     // Prepare explicit inert clients before the first Store or shared key is built.
-                    configureVisualTestHost(&$0, firstLaunch: configuration.firstLaunchPreset)
+                    configureVisualTestHost(
+                        &$0, firstLaunch: configuration.firstLaunchPreset, appStorage: .inMemory
+                    )
                 }
                 if let clipboardClient = configuration.clipboardClient {
                     $0.clipboardClient = clipboardClient
@@ -303,15 +315,14 @@ public enum UITestAutomation {
 
     /// Install isolated fixtures both for hosted rendering and explicitly on the app's Store.
     /// Global preparation alone cannot bind the host Store to fixtures when XCTest changes scopes.
-    static func configureVisualTestHost(_ dependencies: inout DependencyValues) {
-        configureVisualTestHost(&dependencies, firstLaunch: .answered)
-    }
-
-    /// `configureVisualTestHost(_:)` with the first-launch answers `firstLaunch` asks for, written
-    /// into the host's fresh storage; `nil` leaves that storage's never-answered defaults.
+    ///
+    /// `appStorage` becomes the host's app storage, and the first-launch answers `firstLaunch` asks for are written
+    /// into it; `nil` leaves its never-answered defaults. The UI-test app passes a fresh `UserDefaults.inMemory`, a
+    /// unit test the suite of its test case.
     static func configureVisualTestHost(
         _ dependencies: inout DependencyValues,
-        firstLaunch: FirstLaunchPreset?
+        firstLaunch: FirstLaunchPreset?,
+        appStorage: UserDefaults
     ) {
         dependencies.analyticsClient = .noop
         dependencies.appLaunchAutomationClient = .none
@@ -323,8 +334,6 @@ public enum UITestAutomation {
         dependencies.hapticsClient = .noop
         dependencies.libraryClient = .noop
         dependencies.userDefaultsClient = .noop
-        // One suite, held: each `UserDefaults.inMemory` access makes a new one.
-        let appStorage = UserDefaults.inMemory
         dependencies.defaultAppStorage = appStorage
         dependencies.defaultInMemoryStorage = InMemoryStorage()
         dependencies.date.now = fixedDate
@@ -455,7 +464,9 @@ public enum UITestAutomation {
                 launchValue: shouldStubNetwork
                     ? trimmedValue(environment: environment, key: "EHPANDA_UITEST_REPORT_SCENARIO")
                     : nil
-            )
+            ),
+            servesReaderPages: shouldStubNetwork
+                && trimmedValue(environment: environment, key: "EHPANDA_UITEST_READER_PAGES") == "1"
         )
         #if DEBUG && canImport(Appshot) && canImport(AppshotProtocol)
         configuration.appshotScene = appshot

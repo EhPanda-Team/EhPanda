@@ -12,12 +12,12 @@ public import Sharing
 /// each scope one in, so a comment behaves the same in the comments list and in the Detail strip; the views only send
 /// these actions and read this state.
 ///
-/// Five actions send an analytics signal, the ones signed off in `20-12-VOCABULARY.md` (product lead msg 2829): the
+/// Five actions send an analytics signal, the ones signed off in `20-12-VOCABULARY.md` (product lead decision): the
 /// answer to the posting warning, a confirmed block, an unblock, and showing a collapsed comment. Each carries a closed
 /// value (the choice, or the surface) and nothing else, so no author name, member ID or comment text leaves the device
 /// this way. Reporting is the Report form's signal, not this reducer's.
 @Reducer
-public struct CommentModerationFeature: Sendable {
+public struct CommentModerationReducer: Sendable {
     /// The buttons of the screen's moderation alerts.
     @CasePathable
     public enum Alert: Equatable, Sendable {
@@ -37,7 +37,7 @@ public struct CommentModerationFeature: Sendable {
         /// Give the editor its focus back; the editor and its text stay as they are.
         case resumeEditing
         /// Present EhPanda's Report form for one comment in the screen's sheet (18.1 D-01).
-        case openReportForm(ReportFormFeature.State)
+        case openReportForm(ReportFormReducer.State)
         /// The poster with `memberID` was blocked, so every comment of theirs on the screen collapses, revealed ones
         /// included.
         case didBlock(memberID: String)
@@ -62,7 +62,7 @@ public struct CommentModerationFeature: Sendable {
         }
 
         /// Whether `comment`'s poster is blocked, revealed or not; the menu offers Unblock instead of Block (C-4).
-        /// Matches the member ID, never the name (owner msg 1918), so a comment with no member ID is never blocked.
+        /// Matches the member ID, never the name (owner decision), so a comment with no member ID is never blocked.
         public func isBlocked(_ comment: GalleryComment) -> Bool {
             blockedUsers.isBlocked(memberID: comment.authorMemberID)
         }
@@ -142,12 +142,12 @@ public struct CommentModerationFeature: Sendable {
                 // No alert: Report opens the form at once (18.1 D-01). A gallery with no report target opens
                 // nothing, since the form would have nowhere to read or send (A-5).
                 guard !isOwn(comment), let galleryURL = state.galleryURL,
-                      let form = ReportFormFeature.State(comment: comment, galleryURL: galleryURL)
+                      let form = ReportFormReducer.State(comment: comment, galleryURL: galleryURL)
                 else { return .none }
                 return .send(.delegate(.openReportForm(form)))
 
             case .blockTapped(let comment):
-                // A comment with no member ID cannot be blocked: there is nothing stable to match (owner msg 1918).
+                // A comment with no member ID cannot be blocked: there is nothing stable to match (owner decision).
                 guard !isOwn(comment), let memberID = comment.authorMemberID, !memberID.isEmpty else { return .none }
                 state.alert = AppAlertState {
                     TextState(localized: .commentBlockConfirmTitle(comment.author))
@@ -197,7 +197,7 @@ public struct CommentModerationFeature: Sendable {
     }
 }
 
-extension CommentModerationFeature.State {
+extension CommentModerationReducer.State {
     /// Collapses the comments of the poster with `memberID` among `comments` again, revealed ones included, after a
     /// block (C-4).
     mutating func collapseComments(by memberID: String, in comments: [GalleryComment]) {

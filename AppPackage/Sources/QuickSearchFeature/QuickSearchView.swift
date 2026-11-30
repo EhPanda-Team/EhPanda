@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 public import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -115,6 +116,7 @@ public struct QuickSearchView: View {
                             }
                             .withArrow(isVisible: !store.isListEditing)
                             .padding(5)
+                            .cellRowHover(store.isListEditing ? .cardRowEditing : .cardRow)
                         }
                         .onDelete { offsets in
                             store.send(.deleteSavedSearchWithOffsets(offsets))
@@ -139,15 +141,6 @@ public struct QuickSearchView: View {
         }
     }
 
-    private func onTextFieldSubmitted() {
-        switch focusedField {
-        case .name:
-            focusedField = .content
-        default:
-            focusedField = nil
-        }
-    }
-
     private func toolbar() -> some ToolbarContent {
         Group {
             ToolbarItem(placement: .cancellationAction) {
@@ -163,7 +156,7 @@ public struct QuickSearchView: View {
                 Button {
                     store.send(.toggleListEditing)
                 } label: {
-                    Label(.edit, systemSymbol: .pencilCircle)
+                    Label(.RLocalizable.edit, systemSymbol: .pencilCircle)
                         .symbolVariant(store.isListEditing ? .fill : .none)
                 }
             }
@@ -176,10 +169,11 @@ public struct QuickSearchView: View {
                 : .editSavedSearch,
             savedSearch: $store.editingSavedSearch,
             focusedField: $focusedField,
-            submitAction: onTextFieldSubmitted,
             confirmAction: {
                 store.send(kind == .new ? .appendSavedSearch : .editSavedSearch)
-            }
+            },
+            tagTranslator: store.tagTranslator,
+            setting: store.setting
         )
     }
 }
@@ -190,19 +184,22 @@ extension QuickSearchView {
         private let title: LocalizedStringResource
         @Binding private var savedSearch: SavedSearch
         private let focusedField: FocusState<QuickSearchReducer.FocusField?>.Binding
-        private let submitAction: () -> Void
         private let confirmAction: () -> Void
+        private let tagTranslator: TagTranslator
+        private let setting: Setting
 
         init(
             title: LocalizedStringResource, savedSearch: Binding<SavedSearch>,
             focusedField: FocusState<QuickSearchReducer.FocusField?>.Binding,
-            submitAction: @escaping () -> Void, confirmAction: @escaping () -> Void
+            confirmAction: @escaping () -> Void,
+            tagTranslator: TagTranslator, setting: Setting
         ) {
             self.title = title
             _savedSearch = savedSearch
             self.focusedField = focusedField
-            self.submitAction = submitAction
             self.confirmAction = confirmAction
+            self.tagTranslator = tagTranslator
+            self.setting = setting
         }
 
         var body: some View {
@@ -212,16 +209,44 @@ extension QuickSearchView {
                         .submitLabel(.next).focused(focusedField, equals: .name)
                 }
                 Section(.searchTerms) {
-                    TextEditor(text: $savedSearch.content)
-                        .autocorrectionDisabled(true)
-                        .textInputAutocapitalization(.never)
-                        .focused(focusedField, equals: .content)
+                    // A vertical text field rather than a `TextEditor`: on iOS 27 a `TextEditor` in a form row
+                    // keeps a one-line height without its text insets from the second presentation on, clipping
+                    // the text. The field grows with its text and lines up with the Name field. The section
+                    // header names it on screen, so it shows no placeholder (owner decision, 2026-11-23). A text
+                    // field's label only ever becomes its placeholder, so the label is empty and VoiceOver gets the
+                    // name from an explicit accessibility label.
+                    TextField(text: $savedSearch.content, axis: .vertical) {
+                        EmptyView()
+                    }
+                    .accessibilityLabel(.searchTerms)
+                    .autocorrectionDisabled(true)
+                    .textInputAutocapitalization(.never)
+                    .focused(focusedField, equals: .content)
+                    // The field's text is left as typed (`.multilineField`): rewriting it while a Chinese or
+                    // Japanese composition is open would break the composition.
+                    TagSuggestionView(
+                        keyword: $savedSearch.content,
+                        translations: tagTranslator.translations,
+                        showsImages: setting.showImagesInTags,
+                        isEnabled: setting.showTagsSearchSuggestion,
+                        source: .multilineField
+                    )
                 }
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar(content: toolbar)
-            .onSubmit(of: .text, submitAction)
+            .onSubmit(of: .text, onTextFieldSubmitted)
             .navigationTitle(title)
+        }
+
+        /// Submitting the name moves on to the search terms; submitting anything else ends editing.
+        private func onTextFieldSubmitted() {
+            switch focusedField.wrappedValue {
+            case .name:
+                focusedField.wrappedValue = .content
+            default:
+                focusedField.wrappedValue = nil
+            }
         }
 
         private func toolbar() -> some ToolbarContent {

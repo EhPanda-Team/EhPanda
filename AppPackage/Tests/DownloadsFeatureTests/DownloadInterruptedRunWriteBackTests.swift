@@ -3,6 +3,7 @@ import BackgroundProcessingClient
 import DownloadClient
 import Foundation
 import Testing
+import TestingSupport
 
 /// G-20-09-1: a whole-gallery repair stopped part-way must leave its record reading the work it
 /// actually did, not the ceiling it claimed before the run began.
@@ -14,7 +15,7 @@ import Testing
 /// hashes, so nothing during the run can lower that claim either. Before the fix the run's exit
 /// retired the measurement and left the record as it was, so a paused repair with three of six pages
 /// on disk read "Downloaded 6 of 6", with Resume disabled because the record looked finished — the
-/// device finding on the owner's test iPhone (owner msg 2893).
+/// device finding on the owner's test iPhone (owner decision).
 ///
 /// **Every stop goes through production.** The run is a REAL scheduled run: the injected runner parks
 /// until the pause cancels it and then invokes the operation it was handed, which is the scheduler's
@@ -22,7 +23,7 @@ import Testing
 /// run's real `defer`. The measurement is announced by `prepareWorkingSeedAnnouncingProgress`, pages
 /// land through the production flush, and the stop is the product's own pause or the D-11
 /// expiration's bulk pause.
-@Suite
+@Suite(.isolatedAppStorage)
 struct DownloadInterruptedRunWriteBackTests: DownloadFeatureTestCase {
     /// The reported defect, through the in-app Pause.
     @Test
@@ -96,8 +97,7 @@ struct DownloadInterruptedRunWriteBackTests: DownloadFeatureTestCase {
     }
 
     /// K0-a: a repair stopped after its measurement was announced but before ANY page landed reads
-    /// Paused 0 of N with Resume, not the whole-gallery claim it started from (product lead, EhPanda
-    /// msg 2901).
+    /// Paused 0 of N with Resume, not the whole-gallery claim it started from (product lead decision).
     ///
     /// With nothing on disk every claimed page is a positive absence, so the all-or-nothing guard
     /// alone would refuse here exactly as it refused at the preparation. What licenses the blanking is
@@ -252,15 +252,6 @@ private extension DownloadInterruptedRunWriteBackTests {
             ),
             urlSession: makeStubbedURLSession(stubSessionID: stubSessionID)
         )
-    }
-
-    /// An offline stub for the run's detail request; the caller removes it when the case ends.
-    func makeOfflineStub() -> String {
-        let stubSessionID = UUID().uuidString
-        SharedSessionStubURLProtocol.setHandler(for: stubSessionID) { _ in
-            throw URLError(.notConnectedToInternet)
-        }
-        return stubSessionID
     }
 
     /// Schedules the repair, announces its measurement and lands `indices` through the production

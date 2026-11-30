@@ -34,6 +34,34 @@ and x86_64) and `--device $PHONE`.
 The one accepted name is the inert shell the README allows. The Debug control ending proves the probe would have
 activated capture had Release read it.
 
+**Correction (2026-11-30, security audit).** The default flavor's identity in the table above is a recording error.
+At `3c844a2bd` the default flavor had no bundle ID suffix (`Config/Signing.xcconfig`), so it was `app.ehpanda` (this
+Mac's local signing builds it as `app.ehpanda.personal`); `.store` is the marketplace flavor's suffix, adopted on
+2026-11-13. The scan results are unaffected.
+
+### Re-scan of `develop` (2026-11-30, T-20-34)
+
+The scan above ran 75 commits before the 3.0.0 tag, so the shipped 3.0.0 was never scanned itself. By owner decision
+(2026-11-30) the current `develop` was scanned instead, and 3.0.0 is an accepted risk (`20-SECURITY.md` AR-01).
+
+- **Build under test.** `develop` at `a22cd9589` (the second run adds the fix below), the same procedure as Task 1,
+  into `.capture/release-20-develop/<flavor>/` (ignored), with `--device` on `EhPanda iPhone Air (gate)`.
+- **First run: 3 findings per flavor.** The literal `capture_diagnostics` was in the Release binary (one content
+  finding, one link-symbol finding per architecture), from `AccessibilityIdentifiers.captureDiagnostics` in the
+  `AutomationIdentifiers` module, which ships in Release. It came in on 2026-11-22 (`e4bcd2b47`, `ff71dcb9c`), after
+  3.0.0, so 3.0.0 does not carry it. Every reader of the constant is DEBUG-only.
+- **Fix.** The constant is DEBUG-only, like its readers (`b0ec7a0f2`). With it, the UI-test target still builds and FeatureTests pass (3833 cases, 0 failed).
+- **Second run: 0 findings, both flavors.**
+
+| | default | marketplace |
+|---|---|---|
+| Release and Debug control builds | `** BUILD SUCCEEDED **` | `** BUILD SUCCEEDED **` |
+| App identity in the built plist | `app.ehpanda.personal` (local signing), stamp `source` | `app.ehpanda.store`, stamp `altstorePAL` |
+| `release-isolation.json` | `passed: true`, **0 findings** | `passed: true`, **0 findings** |
+| Link maps, payload files | 4, 394 | 4, 394 |
+| Accepted names | `UITestAutomation`, kind `inert-shell` (one) | same |
+| Probe launch, Release / Debug control | alive / ended | alive / ended |
+
 ## Task 2: Phase gate
 
 | Gate | Result |
@@ -60,7 +88,7 @@ Notes:
 ## TCA refactors: Detail, Comments and Settings snapshots
 
 There are **no recorded references** to compare with: `AppPackage/Tests/VisualSnapshotTests/Baseline` does not exist,
-because Phase 19's approved baseline is a deferred item (owner msgs 3425 and 3428), and no earlier local candidate run
+because Phase 19's approved baseline is a deferred item (owner decision), and no earlier local candidate run
 exists on this Mac. So the local comparison the refactors call for was made against a fresh before-state instead, which
 re-records no tracked reference:
 
@@ -90,7 +118,7 @@ iPad landscape.
 
 1. **The Classic release (D-26).** Phase 19's passing `snapshot-gate / aggregate` check, which `deploy.yml` and
    `deploy-pal.yml` require, does not exist yet: no approved baseline and no green hosted run (deferred items, owner
-   msgs 3425 and 3428). Until then every release and PAL dispatch is refused by design (`20-11-GATE.md`). Then the
+   decision). Until then every release and PAL dispatch is refused by design (`20-11-GATE.md`). Then the
    3.0 GitHub release and AltStore Classic, with ehpanda.app going live.
 2. **The PAL submission of the same build, 20-08 (D-03, D-26):** the App Manager key test, Apple's verdict, and a dry-run
    publish.

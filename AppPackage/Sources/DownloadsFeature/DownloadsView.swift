@@ -1,6 +1,7 @@
 public import AppComponents
 import AppModels
 import AppTools
+import AutomationIdentifiers
 public import ComposableArchitecture
 import DetailFeature
 import GalleryListComponents
@@ -86,7 +87,7 @@ private extension DownloadsView {
 
         default:
             downloadContent(for: store.setting.galleryListPresentation[.downloads])
-            .accessibilityIdentifier("downloads-gallery-list")
+            .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
             .refreshable { store.send(.refreshDownloads) }
             // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
             // list as pages land, so animating on `filteredDownloads` would animate every progress
@@ -145,7 +146,7 @@ private extension DownloadsView {
     }
 
     /// The row stores the current keyword and folder filter admit.
-    private var visibleRows: [StoreOf<DownloadRowFeature>] {
+    private var visibleRows: [StoreOf<DownloadRowReducer>] {
         let visible = Set(store.filteredDownloads.map(\.id))
         return store.scope(\.rows, action: \.rows).filter({ visible.contains($0.state.id) })
     }
@@ -179,6 +180,7 @@ private extension DownloadsView {
                     store.folderFilter = .all
                 }
                 .buttonStyle(.glass(.regular.tint(.init(.systemGray5))))
+                .interactiveHover(.highlight, in: .capsule)
                 .padding()
             }
         }
@@ -230,14 +232,14 @@ private extension DownloadsView {
 /// Native List supplies swipe actions; its anchored rows bridge scroll restoration to the grid.
 private struct DownloadRows: View {
     let store: StoreOf<DownloadsReducer>
-    let rows: [StoreOf<DownloadRowFeature>]
+    let rows: [StoreOf<DownloadRowReducer>]
     let rowFocus: AccessibilityFocusState<String?>.Binding
     @Binding var scrollPositionID: String?
     let openInspectorAction: (String) -> Void
 
     init(
         store: StoreOf<DownloadsReducer>,
-        rows: [StoreOf<DownloadRowFeature>],
+        rows: [StoreOf<DownloadRowReducer>],
         rowFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>,
         openInspectorAction: @escaping (String) -> Void

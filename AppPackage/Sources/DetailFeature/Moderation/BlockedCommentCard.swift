@@ -1,3 +1,5 @@
+import AppTools
+import AutomationIdentifiers
 import Resources
 import SFSafeSymbols
 import SwiftUI
@@ -39,7 +41,7 @@ struct BlockedCommentCard: View {
         .background(backgroundColor)
         .clipShape(.rect(cornerRadius: CommentCardMetrics.cornerRadius))
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("blocked_comment_card_" + commentID)
+        .accessibilityIdentifier(AccessibilityIdentifiers.blockedCommentCard(id: commentID))
     }
 
     @ViewBuilder private var pills: some View {
@@ -67,9 +69,8 @@ private struct BlockedCommentCardPill: View {
                 .frame(minHeight: 30)
                 .background(Self.fill, in: .capsule)
                 .overlay(Capsule().strokeBorder(Self.stroke, lineWidth: 1))
-                .contentShape(.hoverEffect, .capsule)
-                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
+        .interactiveHover(.highlight, in: .capsule)
     }
 }

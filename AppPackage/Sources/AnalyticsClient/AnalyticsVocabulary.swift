@@ -91,6 +91,31 @@ public enum DownloadOutcome: String, CaseIterable, Equatable, Sendable {
     case updated
 }
 
+/// The screen an error was shown on.
+///
+/// One case per screen that renders an inline error, plus `deepLink` for the error toasts that deep-link and
+/// clipboard handling raise. A closed spelling rather than a screen name, so no free-form name can travel
+/// (D-06, D-09).
+public enum ErrorScreen: String, CaseIterable, Equatable, Sendable {
+    case deepLink
+    case home
+    case frontPage
+    case popular
+    case watched
+    case toplists
+    case history
+    case favorites
+    case search
+    case detail
+    case detailSearch
+    case archives
+    case torrents
+    case folderManager
+    case downloadInspector
+    case reading
+    case ehSetting
+}
+
 /// Why a login attempt did not succeed.
 ///
 /// `other` exists so an unclassified failure still lands somewhere countable. It is a bucket for
@@ -106,7 +131,7 @@ public enum LoginFailureKind: String, CaseIterable, Equatable, Sendable {
 /// How a report of a comment ended, as the Report form saw it (20-12).
 ///
 /// There is no reason beside it: the owner chose that the signal says only how the report ended
-/// (owner msg 2837), so the Basic description needs no change. A form closed without a result is not
+/// (owner decision), so the Basic description needs no change. A form closed without a result is not
 /// a case, because closing is not an action the reducer sees.
 public enum ReportOutcome: String, CaseIterable, Equatable, Sendable {
     /// The site accepted the report.

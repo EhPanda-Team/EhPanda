@@ -1,11 +1,13 @@
+import AnalyticsClient
 import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+public import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryClient
 import HapticsClient
-import NetworkingFeature
 import Resources
 public import Sharing
 
@@ -32,6 +34,7 @@ public struct HistoryReducer: Sendable {
     public struct State: Equatable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        public var reading = GalleryReadingReducer.State()
         @Presents public var confirmationDialog: ConfirmationDialogState<Dialog>?
         public var keyword = ""
         public var downloadBadges = [String: DownloadBadge]()
@@ -61,6 +64,7 @@ public struct HistoryReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
+        case reading(GalleryReadingReducer.Action)
         case confirmationDialog(PresentationAction<Dialog>)
         case clearHistoryButtonTapped
         case clearHistoryGalleries
@@ -74,12 +78,14 @@ public struct HistoryReducer: Sendable {
     }
 
     @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -96,7 +102,11 @@ public struct HistoryReducer: Sendable {
                     .send(.fetchGalleries)
                 )
 
-            case .delegate:
+            case .delegate(.pushDetail):
+                state.reading.cancelOpening()
+                return .none
+
+            case .reading:
                 return .none
 
             case .clearHistoryButtonTapped:
@@ -146,11 +156,7 @@ public struct HistoryReducer: Sendable {
                 state.loadingState = .loading
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await GalleriesMetadataRequest(
-                            host: host,
-                            gidList: pairs
-                        )
-                        .response()
+                        try await galleryClient.fetchGalleriesMetadata(host, pairs)
                     }
                     await send(.fetchGalleriesDone(result: result, endIndex: end))
                 }
@@ -187,11 +193,7 @@ public struct HistoryReducer: Sendable {
                 state.footerLoadingState = .loading
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await GalleriesMetadataRequest(
-                            host: host,
-                            gidList: pairs
-                        )
-                        .response()
+                        try await galleryClient.fetchGalleriesMetadata(host, pairs)
                     }
                     await send(.fetchMoreGalleriesDone(result: result, endIndex: end))
                 }
@@ -228,5 +230,7 @@ public struct HistoryReducer: Sendable {
             }
         }
         .ifLet(\.$confirmationDialog, action: \.confirmationDialog)
+        .signalsErrors(of: \.loadingState.failed, on: .history)
+        .signalsErrors(of: \.footerLoadingState.failed, on: .history)
     }
 }

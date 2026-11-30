@@ -23,10 +23,10 @@ struct AppReducer {
     @ObservableState
     struct State: Equatable {
         var appDelegateState = AppDelegateReducer.State()
-        var presentationState = PresentationFeature.State()
+        var presentationState = PresentationReducer.State()
         var tabBarState = TabBarReducer.State()
         var homeState = HomeReducer.State()
-        var libraryState = LibraryFeature.State()
+        var libraryState = LibraryReducer.State()
         var favoritesState = FavoritesReducer.State()
         var searchRootState = SearchRootReducer.State()
         var downloadsState = DownloadsReducer.State()
@@ -75,12 +75,12 @@ struct AppReducer {
         case launchPreparationFinished
 
         case appDelegate(AppDelegateReducer.Action)
-        case presentation(PresentationFeature.Action)
+        case presentation(PresentationReducer.Action)
 
         case tabBar(TabBarReducer.Action)
 
         case home(HomeReducer.Action)
-        case library(LibraryFeature.Action)
+        case library(LibraryReducer.Action)
         case favorites(FavoritesReducer.Action)
         case searchRoot(SearchRootReducer.Action)
         case downloads(DownloadsReducer.Action)
@@ -401,9 +401,15 @@ struct AppReducer {
                 }
                 return .none
 
-            case .library(.showInitialFavorites):
+            // The compact layout's first resolution of an empty selection is where a restore belongs, because the
+            // layout is still unknown when State is built (A-2). The push seeds the sources exactly like a picker
+            // select does. Seeding them directly would bypass `setFavoritesIndex`'s reading-request reset and
+            // category fetch. A pull that lands before the push (a `syncFromSources` after an in-flight folder
+            // fetch) converges, because the push carries the group captured here.
+            case .library(.showInitialSelection):
                 guard state.libraryState.selection == nil else { return .none }
-                let selection = LibraryGroup.favorites(state.favoritesState.favoritesIndex)
+                let selection = state.libraryState.pickerChoice?.group
+                    ?? .favorites(state.favoritesState.favoritesIndex)
                 state.libraryState.selection = selection
                 return librarySelectionEffect(selection, state: &state)
 
@@ -465,12 +471,25 @@ struct AppReducer {
                 return .none
             }
         }
+        // Only the compact layout's picker choice is remembered (A-2). One hook covers every route, because
+        // every selection change runs through this `Reduce` (the picker select, a category change inside
+        // Favorites, a folder-filter change or the missing-folder fallback inside Downloads, and the initial
+        // selection), where per-case writes could miss one; LibraryReducer's own `.select` only repeats the
+        // value set here. So a sidebar change never writes and cannot overwrite the remembered choice, an
+        // unknown layout reads as sidebar and writes nothing, a layout flip is not a selection change so a
+        // carried-over selection is not written by it, `nil` is not a choice and is never written, and the
+        // initial selection is written because it is what the picker then shows.
+        .onChange(of: \.libraryState.selection) { _, state in
+            guard !state.libraryState.usesSidebar, let selection = state.libraryState.selection else { return .none }
+            state.libraryState.$pickerChoice.withLock({ $0 = LibraryPickerChoice(group: selection) })
+            return .none
+        }
 
-        Scope(\.presentationState, action: \.presentation, PresentationFeature.init)
+        Scope(\.presentationState, action: \.presentation, PresentationReducer.init)
         Scope(\.appDelegateState, action: \.appDelegate, AppDelegateReducer.init)
         Scope(\.tabBarState, action: \.tabBar, TabBarReducer.init)
         Scope(\.homeState, action: \.home, HomeReducer.init)
-        Scope(\.libraryState, action: \.library, LibraryFeature.init)
+        Scope(\.libraryState, action: \.library, LibraryReducer.init)
         Scope(\.favoritesState, action: \.favorites, FavoritesReducer.init)
         Scope(\.searchRootState, action: \.searchRoot, SearchRootReducer.init)
         Scope(\.downloadsState, action: \.downloads, DownloadsReducer.init)
@@ -679,9 +698,9 @@ private extension AppReducer {
 
     /// Flush actions for every reading session currently on top of a navigation host, so a background
     /// force-quit persists each reader's last debounced page. A reader is presented as a `.reading`
-    /// destination of `.detail`/`.previews` (elements of the gallery stacks) or, for the Downloads tab
-    /// and the modal detail, directly as a host destination. Any new host that can present a
-    /// `.reading` destination must be registered here.
+    /// destination of `.detail`/`.previews` (elements of the gallery stacks), by a list screen's
+    /// `GalleryReadingReducer`, or, for the Downloads tab and the modal detail, directly as a host
+    /// destination. Any new host that can present a reader must be registered here.
     func readingFlushEffects(_ state: State) -> [Effect<Action>] {
         var effects: [Effect<Action>] = []
 
@@ -699,22 +718,27 @@ private extension AppReducer {
             effects.append(.send(.downloads(.path(.element(id: id, action: action)))))
         }
 
-        // Home / SearchRoot nest the gallery stack under a `.gallery` element.
+        // Home / SearchRoot stack their list screens, each with its own list reader, and nest the
+        // gallery stack under a `.gallery` element.
         if let id = state.homeState.path.ids.last,
-           case .gallery(let gallery)? = state.homeState.path[id: id],
-           let action = gallery.readingFlushAction {
-            effects.append(.send(.home(.path(.element(id: id, action: .gallery(action))))))
+           let action = state.homeState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.home(.path(.element(id: id, action: action)))))
         }
         if let id = state.searchRootState.path.ids.last,
-           case .gallery(let gallery)? = state.searchRootState.path[id: id],
-           let action = gallery.readingFlushAction {
-            effects.append(.send(.searchRoot(.path(.element(id: id, action: .gallery(action))))))
+           let action = state.searchRootState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.searchRoot(.path(.element(id: id, action: action)))))
         }
 
-        // The modal detail (a deep link, or a tab's gallery in a window regular in both
-        // dimensions) and the Downloads tab present a reader directly.
-        if state.favoritesState.destination?.reading != nil {
-            effects.append(.send(.favorites(.destination(.presented(.reading(.flushReadingProgress))))))
+        // Settings nests the gallery stack under a `.gallery` element too: Detail Search opened from My Tags, and the
+        // galleries it opens (quick 261126-wzj).
+        if let id = state.settingState.path.ids.last,
+           let action = state.settingState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.setting(.path(.element(id: id, action: action)))))
+        }
+
+        // Favorites' list reader and the Downloads tab present a reader directly.
+        if let action = state.favoritesState.reading.flushAction {
+            effects.append(.send(.favorites(.reading(action))))
         }
         if state.downloadsState.destination?.reading != nil {
             effects.append(.send(.downloads(.destination(.presented(.reading(.flushReadingProgress))))))

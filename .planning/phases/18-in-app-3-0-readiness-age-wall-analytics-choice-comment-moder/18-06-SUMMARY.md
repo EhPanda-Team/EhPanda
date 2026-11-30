@@ -112,7 +112,7 @@ the privacy URL. `18-copy-check.py` proves it and fails on any drift or retired 
     U+2028, U+2029); a placeholder set different from en; `extractionState` not `manual`; a translatable privacy
     URL; a `consent.level.none*` key or any retired text in any `.xcstrings` under `AppPackage/Sources`.
   - `--self-test` builds temporary catalogs from the expected map and runs 11 cases (correct passes; curly
-    apostrophe, missing zh-Hant, msg-1805 Minimal description, first-launch Basic description, msg-1805
+    apostrophe, missing zh-Hant, original Minimal description, first-launch Basic description, original
     `consent.body`, Revision 3 Basic description, first-launch Full description, missing
     `consent.level.recommended`, `consent.title` with `\n`, `consent.level.none` key each fail). It also asserts the
     retired list holds all eight retired rows in all six languages.
@@ -173,7 +173,7 @@ None in scope or behaviour. Two notes:
 - `shareAnalyticsData` and `shareAnalyticsDataFooter` remain in SettingFeature's catalog, unread since 18-02. This
   plan's scope does not touch them (prohibition: "`shareAnalyticsDataFooter` is not removed here"). 18-10 reuses
   `shareAnalyticsData` as the picker's row label (D-07) and removes `shareAnalyticsDataFooter`.
-- D-06g (owner msg 1898) is layout only: `consent.body` and `consent.footer` stay separate keys, as added here; 18-09
+- D-06g (owner decision) is layout only: `consent.body` and `consent.footer` stay separate keys, as added here; 18-09
   joins them in one `Text` (one space in en, de, ko; none in ja, zh-Hans, zh-Hant).
 - OI-2: the privacy URL path (`/privacy`, A-6) is still to be confirmed by the website owner before Phase 20.
 
@@ -186,7 +186,7 @@ None in scope or behaviour. Two notes:
   DetailFeature and a recompile of `ResourceStringSymbols.swift`.
 - `swiftlint lint --strict --no-cache --config .swiftlint.yml AppPackage/Sources/Resources`: 0 violations.
 - Acceptance greps on the Resources catalog: Revision 2 Minimal, Revision 6 Basic and Full, Revision 5 intro and the
-  `"consent.level.recommended"` key each 1; Revision 3 Basic, first-launch Basic and Full, msg-1805 intro and
+  `"consent.level.recommended"` key each 1; Revision 3 Basic, first-launch Basic and Full, original intro and
   "EhPanda can send anonymous analytics" each 0; no catalog contains `consent.level.none`.
 
 ## User Setup Required

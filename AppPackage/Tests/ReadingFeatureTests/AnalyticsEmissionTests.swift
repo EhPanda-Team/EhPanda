@@ -9,6 +9,7 @@ import HapticsClient
 @testable import ReadingFeature
 import Sharing
 import Testing
+import TestingSupport
 
 // Exact-sequence proof for the reader-session signal — this module's single emission site.
 //
@@ -30,7 +31,7 @@ import Testing
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are
 // main-actor-isolated, so every store-driving case needs it. Annotating the type instead would
 // make the suite's protocol conformances main-actor-isolated too (see 11-22-SUMMARY.md).
-@Suite
+@Suite(.isolatedAppStorage)
 struct AnalyticsEmissionTests {
 
     // MARK: Silence
@@ -139,6 +140,42 @@ struct AnalyticsEmissionTests {
         let recorded = await Self.recordedSession(pages: [2], elapsed: elapsed)
 
         expectNoDifference(recorded, [.readingSessionEnded(pagesRead: .twoToFive, duration: expected)])
+    }
+
+    // MARK: Page errors
+
+    // One host or network failure can fail every page, so a kind is counted once per presentation
+    // (owner decision, 2026-11-21); the preview strip's failures are never shown and never counted.
+    @MainActor
+    @Test
+    func pageErrorsAreRecordedOncePerKindPerPresentation() async {
+        let recorded = LockIsolated<[AnalyticsSignal]>([])
+        let store = makeReadingStore(recorded: recorded, now: LockIsolated(Self.origin))
+
+        await store.send(.onPresented)
+        await store.skipReceivedActions(strict: false)
+        await store.send(.onWebImageFailed(1))
+        await store.send(.onWebImageFailed(2))
+        await store.send(.fetchThumbnailURLsDone(index: 5, result: .failure(.networkingFailed)))
+        await store.send(.onWebImageFailed(3))
+        await store.send(.fetchPreviewURLsDone(index: 1, result: .failure(.parseFailed)))
+        await store.send(.onPerformDismiss)
+        await store.send(.onPresented)
+        await store.skipReceivedActions(strict: false)
+        await store.send(.onWebImageFailed(11))
+        await store.skipInFlightEffects(strict: false)
+
+        // The dismissal's session signal runs in its own effect, so it is asserted apart from the
+        // error signals rather than in one cross-signal order.
+        expectNoDifference(
+            recorded.value.errorSignals,
+            [
+                .errorSurfaced(.webImageFailed, screen: .reading),
+                .errorSurfaced(.networkingFailed, screen: .reading),
+                .errorSurfaced(.webImageFailed, screen: .reading)
+            ]
+        )
+        #expect(recorded.value.nonErrorSignals.count == 1)
     }
 }
 

@@ -3,10 +3,10 @@ public import ComposableArchitecture
 public import SwiftUI
 
 public struct GallerySheetView: View {
-    @Bindable private var store: StoreOf<GallerySheetFeature>
+    @Bindable private var store: StoreOf<GallerySheetReducer>
     private let showsCloseButton: Bool
 
-    public init(store: StoreOf<GallerySheetFeature>, showsCloseButton: Bool = false) {
+    public init(store: StoreOf<GallerySheetReducer>, showsCloseButton: Bool = false) {
         self.store = store
         self.showsCloseButton = showsCloseButton
     }

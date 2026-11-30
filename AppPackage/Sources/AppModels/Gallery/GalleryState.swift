@@ -75,7 +75,6 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
             text: String,
             isVotedUp: Bool,
             isVotedDown: Bool,
-            textColor: Color? = nil,
             backgroundColor: Color? = nil,
             voteStrength: VoteStrength? = nil
         ) {
@@ -83,7 +82,6 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
             self.text = text
             self.isVotedUp = isVotedUp
             self.isVotedDown = isVotedDown
-            self.textColor = textColor
             self.backgroundColor = backgroundColor
             self.voteStrength = voteStrength
         }
@@ -96,16 +94,14 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
             return tag.namespace == .temp ? text : [namespace, text].joined(separator: ":")
         }
         public func serachKeyword(tag: GalleryTag) -> String {
-            let keyword = text.contains(" ") ? "\"\(text)$\"" : "\(text)$"
-            let namespace = tag.namespace?.abbreviation ?? tag.namespace?.rawValue ?? tag.rawNamespace.lowercased()
-            return tag.namespace == .temp ? keyword : [namespace, keyword].joined(separator: ":")
+            GalleryTag.searchKeyword(rawNamespace: tag.rawNamespace, text: text)
         }
 
         public let rawNamespace: String
         public let text: String
         public let isVotedUp: Bool
         public let isVotedDown: Bool
-        public let textColor: Color?
+        /// The tag's colour on a list page, which stands in for its My Tags colour until the cache has loaded.
         public let backgroundColor: Color?
         /// Nil preserves old cached records without inventing a vote strength.
         public let voteStrength: VoteStrength?
@@ -114,6 +110,16 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var id: String { rawNamespace }
     public var namespace: TagNamespace? {
         .init(rawValue: rawNamespace)
+    }
+
+    /// The search a tap on a tag in Detail makes: `namespace:tag$`, the namespace abbreviated where the site has an
+    /// abbreviation, the tag quoted when it holds a space, and a temp tag without its namespace. My Tags' Show
+    /// Galleries makes the same search (J-1 of quick 261126-wzj).
+    public static func searchKeyword(rawNamespace: String, text: String) -> String {
+        let tagNamespace = TagNamespace(rawValue: rawNamespace)
+        let keyword = text.contains(" ") ? "\"\(text)$\"" : "\(text)$"
+        let namespace = tagNamespace?.abbreviation ?? tagNamespace?.rawValue ?? rawNamespace.lowercased()
+        return tagNamespace == .temp ? keyword : [namespace, keyword].joined(separator: ":")
     }
 
     public let rawNamespace: String

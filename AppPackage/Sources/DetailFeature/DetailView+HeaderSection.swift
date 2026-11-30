@@ -33,6 +33,10 @@ struct HeaderSection: View {
     let createDefaultFolderAction: () -> Void
     let favorAction: (Int) -> Void
     let unfavorAction: () -> Void
+    /// The page the reader resumes at; 0 for a gallery that was never read.
+    let readingProgress: Int
+    /// Whether the reader's full-screen cover is on screen, from its presentation until it has finished closing.
+    let isReaderOnScreen: Bool
     let navigateReadingAction: () -> Void
     let readButtonFocus: AccessibilityFocusState<Bool>.Binding
     let navigateUploaderAction: () -> Void
@@ -44,13 +48,34 @@ struct HeaderSection: View {
     // 16pt at default (.large); scales with Dynamic Type relative to the nearest text style (.callout, 16pt).
     @ScaledMetric(relativeTo: .callout) private var actionIconFontSize: CGFloat = 16
     private var actionIconFont: Font { .system(size: actionIconFontSize, weight: .semibold) }
-    // 10pt at default (.large); scales with Dynamic Type relative to the nearest text style (.caption2, 11pt).
-    @ScaledMetric(relativeTo: .caption2) private var progressCenterSymbolSize: CGFloat = 10
-    // 2.5pt / 3pt at default (.large). The ring is drawn inside the download button, so it scales on
-    // the button's own metric: held at their literal values a 2.5pt stroke inset by 3pt reads as a
-    // hairline hugging the rim once the button is three times wider.
+    // The download and favourite glyphs are drawn larger than `.callout` so the three buttons' glyphs read as one
+    // size (owner decision, 2026-11-21): the Read button's book is a solid shape on a solid button, and the outline
+    // glyphs beside it look smaller at the same point size. Measured ink at `.callout`: cloud 20 x 18 pt, heart
+    // 16 x 14.75, book 18.5 x 14.5. The heart's factor applies to `heart` and `heart.fill` alike, so it keeps its
+    // size when tapped. Both multiply `actionIconFontSize`, so they scale with Dynamic Type exactly as the book
+    // does; every glass circle keeps `actionIconButtonSize`.
+    private static let downloadIconScale: CGFloat = 1.1
+    private static let heartIconScale: CGFloat = 1.15
+    private var downloadIconFont: Font {
+        .system(size: actionIconFontSize * Self.downloadIconScale, weight: .semibold)
+    }
+    private var heartIconFont: Font {
+        .system(size: actionIconFontSize * Self.heartIconScale, weight: .semibold)
+    }
+    // 2.5pt thick and 4pt in from the button's edge at default (.large). The ring is drawn over the whole glass
+    // button (48pt at default: the 32pt label and the glass style's padding), so it traces the button's own circle
+    // instead of sitting as a smaller disc inside the label (owner decision, 2026-11-21). Both scale on the
+    // button's own metric, so the ring keeps its place and weight as the button grows.
     @ScaledMetric(relativeTo: .callout) private var progressRingLineWidth: CGFloat = 2.5
-    @ScaledMetric(relativeTo: .callout) private var progressRingInset: CGFloat = 3
+    @ScaledMetric(relativeTo: .callout) private var progressRingInset: CGFloat = 4
+    // 4pt in from the Read button's edge and 2.5pt thick at default (.large), the download ring's inset and stroke, so
+    // the two rings match (design decision, 2026-11-21). Both scale with the button, which scales on the same metric,
+    // so the ring keeps its place at every size.
+    @ScaledMetric(relativeTo: .callout) private var readRingInset: CGFloat = 4
+    @ScaledMetric(relativeTo: .callout) private var readRingLineWidth: CGFloat = 2.5
+    /// The ring's length while the reader is on screen: the page it was opened at, kept until the cover has finished
+    /// closing so the growth to the new page is seen whole. `nil` draws the current progress.
+    @State private var heldReadFraction: Double?
 
     private var title: String {
         var titledGallery = gallery
@@ -106,26 +131,25 @@ struct HeaderSection: View {
     }
     private var downloadButton: some View {
         Group {
-            if let progress = activeDownloadProgress {
+            // Queued, downloading and paused are one button, so when a download starts the dashed track cross-fades
+            // and the arc grows instead of one button replacing another.
+            if let ring = downloadRing {
                 Button(action: downloadAction) {
-                    progressIndicator(
-                        progress: progress,
-                        isDeterminate: true,
-                        centerSymbol: activeDownloadIconSymbol
-                    )
+                    // Decorative: the button announces the status and the action through
+                    // `downloadButtonAccessibilityLabel`, so the glyph would only be read twice.
+                    Image(systemSymbol: activeDownloadIconSymbol)
+                        .font(actionIconFont)
+                        .foregroundStyle(downloadButtonTint)
+                        .frame(width: actionIconButtonSize, height: actionIconButtonSize)
+                        .contentShape(.circle)
+                        .accessibilityHidden(true)
                 }
                 .buttonStyle(.glass(.regular.interactive()))
                 .buttonBorderShape(.circle)
-            } else if let progress = queuedDownloadProgress {
-                Button(action: downloadAction) {
-                    progressIndicator(
-                        progress: progress,
-                        isDeterminate: false,
-                        centerSymbol: activeDownloadIconSymbol
-                    )
+                .interactiveHover(.highlight, in: .circle)
+                .overlay {
+                    downloadProgressRing(fraction: ring.fraction, isWaiting: ring.isWaiting)
                 }
-                .buttonStyle(.glass(.regular.interactive()))
-                .buttonBorderShape(.circle)
             } else if downloadBadge == nil {
                 Menu {
                     Section {
@@ -166,6 +190,7 @@ struct HeaderSection: View {
                 }
                 .buttonStyle(.glass(.regular.interactive()))
                 .buttonBorderShape(.circle)
+                .interactiveHover(.highlight, in: .circle)
                 .animation(downloadPreparationAnimation, value: showsMetadataPreparation)
             } else {
                 Button(action: downloadAction) {
@@ -173,6 +198,7 @@ struct HeaderSection: View {
                 }
                 .buttonStyle(.glass(.regular.interactive()))
                 .buttonBorderShape(.circle)
+                .interactiveHover(.highlight, in: .circle)
             }
         }
         .disabled(isDownloadActionDisabled)
@@ -182,11 +208,17 @@ struct HeaderSection: View {
         Image(systemSymbol: downloadIconSymbol)
             // Reduce Motion's stand-in for the spin below: same state, no rotation (D-29).
             .symbolEffect(.pulse, isActive: showsMetadataPreparation && reduceMotion)
-            .font(actionIconFont)
+            .font(downloadIconFont)
             .foregroundStyle(canDownload ? downloadButtonTint : .secondary)
             .rotationEffect(.degrees(spinsDownloadIcon ? 360 : 0))
             .frame(width: actionIconButtonSize, height: actionIconButtonSize)
             .contentShape(.circle)
+    }
+    /// The colour of the slot the gallery is favorited in: the detail page's own reading, else the one the list
+    /// row it was opened from carried; the accent colour when neither says which slot.
+    private var favoriteColor: Color {
+        Defaults.FavoriteColor.color(at: galleryDetail.favoriteTagIndex ?? gallery.favoriteTagIndex)
+            ?? Color.accentColor
     }
     private var favoriteButton: some View {
         Menu {
@@ -199,9 +231,12 @@ struct HeaderSection: View {
             // visibility, so the state travels as which control is present, not as label text.
             Label(.accessibilityAddToFavorites, systemSymbol: .heart)
                 .labelStyle(.iconOnly)
-                .font(actionIconFont)
+                .font(heartIconFont)
                 .frame(width: actionIconButtonSize, height: actionIconButtonSize)
         }
+        .interactiveHover(.highlight, in: .circle)
+        // Only the visible one of the pair lights: the other is drawn at zero opacity in the same place.
+        .hoverEffectDisabled(galleryDetail.isFavorited)
         .animation(.default) {
             $0.visible(!galleryDetail.isFavorited)
         }
@@ -209,11 +244,15 @@ struct HeaderSection: View {
             Button(action: unfavorAction) {
                 Label(.favorited, systemSymbol: .heartFill)
                     .labelStyle(.iconOnly)
-                    .font(actionIconFont)
+                    .font(heartIconFont)
                     .frame(width: actionIconButtonSize, height: actionIconButtonSize)
             }
+            // The heart takes the colour of the favorites slot the gallery is in.
+            .tint(favoriteColor)
             .accessibilityLabel(.accessibilityRemoveFromFavorites)
             .accessibilityAddTraits(.isSelected)
+            .interactiveHover(.highlight, in: .circle)
+            .hoverEffectDisabled(!galleryDetail.isFavorited)
             .animation(.default) {
                 $0.visible(galleryDetail.isFavorited)
             }
@@ -233,42 +272,92 @@ struct HeaderSection: View {
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
+        .interactiveHover(.highlight, in: .circle)
+        .overlay {
+            readProgressRing
+        }
+        .onChange(of: isReaderOnScreen, initial: true) { _, isReaderOnScreen in
+            holdReadProgressRing(isReaderOnScreen)
+        }
+        // The control stays "Read" for VoiceOver and Voice Control; the saved page and the total are its value.
+        .accessibilityValue(readButtonAccessibilityValue)
         .accessibilityFocused(readButtonFocus)
     }
-    private func progressIndicator(
-        progress: Double, isDeterminate: Bool, centerSymbol: SFSymbol
-    ) -> some View {
+    /// How far through the gallery the reader resumes, as a ring inside the Read button: a faint track and a solid arc
+    /// from 12 o'clock clockwise. A gallery that was never read has no ring. The arc grows to its new length once the
+    /// reader's cover has finished closing (see ``holdReadProgressRing(_:)``), unless Reduce Motion is on.
+    private var readProgressRing: some View {
         Circle()
-            .stroke(downloadButtonTint.opacity(0.18), lineWidth: progressRingLineWidth)
+            .stroke(.white.opacity(0.35), lineWidth: readRingLineWidth)
             .overlay {
                 Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(downloadButtonTint, style: .init(lineWidth: progressRingLineWidth, lineCap: .round))
+                    .trim(from: 0, to: drawnReadFraction)
+                    .stroke(.white, style: .init(lineWidth: readRingLineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.default, value: progress)
             }
-            .padding(progressRingInset)
-            .animation(.default) {
-                $0.visible(isDeterminate)
+            // The stroke is centred on its path, so the path sits half a line width past the inset.
+            .padding(readRingInset + readRingLineWidth / 2)
+            // No ring at length 0. The track shows the moment the arc starts growing rather than fading in under it.
+            .animation(nil) {
+                $0.opacity(drawnReadFraction > 0 ? 1 : 0)
             }
-            .overlay {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(downloadButtonTint)
-                    .controlSize(.small)
-                    .animation(.default) {
-                        $0.visible(!isDeterminate)
-                    }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+    private var drawnReadFraction: Double {
+        ReadProgress.drawnLength(fraction: readProgressFraction, held: heldReadFraction)
+    }
+    /// Holds the ring at its length while the reader is on screen and lets it go once the cover has finished closing,
+    /// so the arc grows from the length last drawn (0 for a gallery read for the first time) to the new page.
+    private func holdReadProgressRing(_ isReaderOnScreen: Bool) {
+        if isReaderOnScreen {
+            heldReadFraction = drawnReadFraction
+        } else if heldReadFraction != nil {
+            withAnimation(reduceMotion ? nil : ReadProgress.growth) {
+                heldReadFraction = nil
             }
-            .overlay {
-                // Decorative: the enclosing button already announces the status and the action
-                // through `downloadButtonAccessibilityLabel`, so the glyph would only be read twice.
-                Image(systemSymbol: centerSymbol)
-                    .font(.system(size: progressCenterSymbolSize, weight: .semibold))
-                    .foregroundStyle(downloadButtonTint)
-                    .accessibilityHidden(true)
-            }
-            .frame(width: actionIconButtonSize, height: actionIconButtonSize)
+        }
+    }
+    /// The gallery's page count: the detail page's once it is fetched, the row's until then.
+    private var readPageCount: Int {
+        galleryDetail.pageCount > 0 ? galleryDetail.pageCount : gallery.pageCount
+    }
+    private var readProgressFraction: Double? {
+        ReadProgress.fraction(page: readingProgress, pageCount: readPageCount)
+    }
+    private var readButtonAccessibilityValue: String {
+        ReadProgress.accessibilityValue(page: readingProgress, pageCount: readPageCount)
+    }
+    /// The download ring, drawn over the whole glass button rather than inside its label: a track in the tint at
+    /// 18 % and an arc in the tint from 12 o'clock clockwise for the pages saved, so an arc of 0 draws nothing.
+    /// While the download waits its turn the track is twelve dashes (``DownloadRingDashes``); when it starts they
+    /// cross-fade into the solid track over 0.3s while the arc grows from where it is, one view throughout. Under
+    /// Reduce Motion the track switches at once (owner decision, 2026-11-21), a deliberate exception to D-29, which
+    /// leaves an opacity change ungated. It neither takes touches nor speaks: the button under it does both.
+    private func downloadProgressRing(fraction: Double, isWaiting: Bool) -> some View {
+        ZStack {
+            Circle()
+                .stroke(downloadButtonTint.opacity(0.18), lineWidth: progressRingLineWidth)
+                .visible(!isWaiting)
+            DownloadRingDashes()
+                .stroke(
+                    downloadButtonTint.opacity(0.18),
+                    style: .init(lineWidth: progressRingLineWidth, lineCap: .butt)
+                )
+                .visible(isWaiting)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: isWaiting)
+        .overlay {
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(downloadButtonTint, style: .init(lineWidth: progressRingLineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.default, value: fraction)
+        }
+        // The stroke is centred on its path, so the path sits half a line width past the inset.
+        .padding(progressRingInset + progressRingLineWidth / 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
     private var bottomActionRow: some View {
         HeaderActionsLayout {
@@ -278,21 +367,19 @@ struct HeaderSection: View {
             readButton
         }
     }
-    private var queuedDownloadProgress: Double? {
-        downloadBadge?.status == .queued ? 0 : nil
-    }
-    private var activeDownloadProgress: Double? {
+    /// The download ring of a queued, downloading or paused gallery. The arc is the pages already saved, the queued
+    /// state included, so a resumed download keeps its arc while it waits its turn; `isWaiting` is the queued state,
+    /// whose track is dashed. `nil` for every other state, which shows a glyph.
+    private var downloadRing: (fraction: Double, isWaiting: Bool)? {
         guard let badge = downloadBadge,
-              [.active, .inactive].contains(badge.status)
+              [.queued, .active, .inactive].contains(badge.status)
         else { return nil }
-        return badge.progress.fraction
+        return (fraction: badge.progress.fraction, isWaiting: badge.status == .queued)
     }
+    /// The glyph inside the download ring is the action a tap performs: pause while the download is queued or
+    /// running, play to resume a paused one.
     private var activeDownloadIconSymbol: SFSymbol {
-        switch downloadBadge?.status {
-        case .inactive: return .playFill
-        case .active: return .pauseFill
-        default: return downloadIconSymbol
-        }
+        downloadBadge?.status == .inactive ? .playFill : .pauseFill
     }
     /// Three lines at every size until the reader expands the title, then none — the designed
     /// behaviour, restored (owner decision, 2026-09-03).
@@ -325,7 +412,6 @@ struct HeaderSection: View {
             return downloadNeedsRepair
                 ? .wrenchAndScrewdriver
                 : .exclamationmarkCircle
-        case .inactive: return .playFill
         default: return .icloudAndArrowDown
         }
     }
@@ -350,8 +436,10 @@ struct HeaderSection: View {
                     .lineLimit(titleLineLimit)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .interactiveHover(.highlight, in: HoverTextButtonShape())
 
             Button(gallery.uploader ?? "", action: navigateUploaderAction)
+                .interactiveHover(.highlight, in: HoverTextCapsule())
                 .accessibilityHidden(gallery.uploader?.isEmpty != false)
                 .lineLimit(uploaderLineLimit)
                 .font(.callout)
@@ -411,7 +499,13 @@ extension HeaderSection {
         let progress = badge.progress
         switch badge.status {
         case .queued:
-            return String(localized: .accessibilityQueued)
+            let queued = progress.completedPageCount == 0
+                ? String(localized: .accessibilityQueued)
+                : String(localized: .accessibilityQueuedProgress(
+                    completed: progress.completedPageCount, total: progress.displayPageCount
+                ))
+            return [queued, String(localized: .accessibilityPauseAction)]
+                .joined(separator: ". ")
         case .active:
             let downloading = String(localized: .accessibilityDownloading(
                 completed: progress.completedPageCount, total: progress.displayPageCount
@@ -439,13 +533,46 @@ extension HeaderSection {
     }
 }
 
+// MARK: DownloadRingDashes
+/// The download ring's track while the download waits its turn: twelve dashes on the circle inscribed in the rect,
+/// each covering 60 % of its 30-degree segment, the first starting at 12 o'clock and running clockwise (the
+/// design's dash pattern, 5 on and 3.333 off over a path length of 100). Stroked with butt caps, so the gaps stay
+/// open at every size. A shape rather than a dashed `StrokeStyle`: a dash pattern is given in points, so it would
+/// need the ring's measured circumference to land twelve whole dashes, where the shape divides whatever circle it
+/// is given.
+private struct DownloadRingDashes: Shape {
+    private static let dashCount = 12
+    private static let dashShare = 0.6
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = min(rect.width, rect.height) / 2
+        let segment = 360 / Double(Self.dashCount)
+        var path = Path()
+        for index in 0..<Self.dashCount {
+            // Each dash is its own subpath, so no line joins one dash to the next; a positive delta runs clockwise
+            // in SwiftUI's y-down space.
+            var dash = Path()
+            dash.addRelativeArc(
+                center: center,
+                radius: radius,
+                startAngle: .degrees(-90 + segment * Double(index)),
+                delta: .degrees(segment * Self.dashShare)
+            )
+            path.addPath(dash)
+        }
+        return path
+    }
+}
+
 // MARK: HeaderSection Previews
 // Section-scoped previews: the full DetailView preview pays the NavigationStack + ScrollView
 // scaffolding cost on every canvas update, so iterate on a single section here instead.
 @MainActor private func previewHeaderSection(
     readButtonFocus: AccessibilityFocusState<Bool>.Binding,
     downloadBadge: DownloadBadge? = nil,
-    downloadNeedsRepair: Bool = false
+    downloadNeedsRepair: Bool = false,
+    readingProgress: Int = 0
 ) -> some View {
     HeaderSection(
         gallery: .preview,
@@ -464,6 +591,8 @@ extension HeaderSection {
         createDefaultFolderAction: {},
         favorAction: { _ in },
         unfavorAction: {},
+        readingProgress: readingProgress,
+        isReaderOnScreen: false,
         navigateReadingAction: {},
         readButtonFocus: readButtonFocus,
         navigateUploaderAction: {}
@@ -495,6 +624,36 @@ extension HeaderSection {
     }
 }
 
+#Preview("Queued") {
+    @Previewable @AccessibilityFocusState var readButtonFocused: Bool
+    withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        previewHeaderSection(
+            readButtonFocus: $readButtonFocused,
+            downloadBadge: .init(
+                status: .queued,
+                progress: .init(completedPageCount: 0, pageCount: 114)
+            )
+        )
+    }
+}
+
+#Preview("Queued, resumed") {
+    @Previewable @AccessibilityFocusState var readButtonFocused: Bool
+    withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        previewHeaderSection(
+            readButtonFocus: $readButtonFocused,
+            downloadBadge: .init(
+                status: .queued,
+                progress: .init(completedPageCount: 47, pageCount: 114)
+            )
+        )
+    }
+}
+
 #Preview("Accessibility size") {
     @Previewable @AccessibilityFocusState var readButtonFocused: Bool
     withDependencies {
@@ -518,5 +677,14 @@ extension HeaderSection {
             ),
             downloadNeedsRepair: true
         )
+    }
+}
+
+#Preview("Resumes at page 12 of 114") {
+    @Previewable @AccessibilityFocusState var readButtonFocused: Bool
+    withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        previewHeaderSection(readButtonFocus: $readButtonFocused, readingProgress: 12)
     }
 }

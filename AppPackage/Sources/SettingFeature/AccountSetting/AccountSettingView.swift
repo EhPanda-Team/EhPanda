@@ -1,6 +1,7 @@
 import AppComponents
 import AppModels
 import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
 import CookieClient
 import Resources
@@ -21,7 +22,7 @@ struct AccountSettingView: View {
     var body: some View {
         Form {
             Section {
-                Picker(.website, selection: Binding($setting.galleryHost)) {
+                Picker(.website, selection: $store.galleryHost.sending(\.galleryHostChanged)) {
                     ForEach(GalleryHost.allCases) {
                         Text($0.rawValue).tag($0)
                     }
@@ -39,9 +40,7 @@ struct AccountSettingView: View {
                         \.$confirmationDialog, action: \.confirmationDialog
                     ),
                     openHostSettingsAction: { store.send(.delegate(.pushEhSetting)) },
-                    manageTagsAction: {
-                        store.send(.presentWebView(Defaults.URL.myTags(host: setting.galleryHost)))
-                    }
+                    manageTagsAction: { store.send(.delegate(.pushMyTags)) }
                 )
             }
             // Shown signed in and signed out: blocking is local to the device and needs no account (UI-SPEC C-10).
@@ -56,12 +55,6 @@ struct AccountSettingView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
-        .sheet(item: $store.destination.webView, id: \.absoluteString) { url in
-            WebView(url: url.wrappedValue)
-                .ignoresSafeArea(edges: .bottom)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .privacyMask()
-        }
         .navigationTitle(.account)
     }
 }
@@ -102,12 +95,14 @@ private struct AccountSection: View {
     var body: some View {
         if !didLogin {
             Button(.RLocalizable.login, action: loginAction)
+                .cellRowHover()
         } else {
             Button(
                 .logout,
                 role: .destructive, action: logoutDialogAction
             )
             .confirmationDialog(logoutConfirmationDialog)
+            .cellRowHover()
             Group {
                 if !bypassSNIFiltering {
                     Button(
@@ -115,12 +110,14 @@ private struct AccountSection: View {
                         action: manageTagsAction
                     )
                     .withArrow()
+                    .cellRowHover()
                 }
                 Button(
                     .hostSettings(galleryHost.rawValue),
                     action: openHostSettingsAction
                 )
                 .withArrow()
+                .cellRowHover()
                 AppToggle(.showNewDawnGreeting, isOn: $showNewDawnGreeting)
             }
             .foregroundStyle(.primary)
@@ -154,8 +151,9 @@ private struct BlockedUsersRow: View {
         .foregroundStyle(.primary)
         .accessibilityLabel(.RLocalizable.blockedUsers)
         .accessibilityValue(blockedUsers.count.formatted(.number))
-        .accessibilityIdentifier("setting_blocked_users")
+        .accessibilityIdentifier(AccessibilityIdentifiers.settingBlockedUsers)
         .withArrow()
+        .cellRowHover()
     }
 }
 
@@ -182,7 +180,9 @@ private struct CookieSection: View {
             Button(.copyCookies) {
                 copyAction(.ehentai)
             }
-            .foregroundStyle(.tint).font(.subheadline)
+            .foregroundStyle(.tint)
+            .font(.subheadline)
+            .cellRowHover()
         }
         Section(GalleryHost.exhentai.rawValue) {
             CookieRow(cookieState: $exCookiesState.igneous)
@@ -191,7 +191,9 @@ private struct CookieSection: View {
             Button(.copyCookies) {
                 copyAction(.exhentai)
             }
-            .foregroundStyle(.tint).font(.subheadline)
+            .foregroundStyle(.tint)
+            .font(.subheadline)
+            .cellRowHover()
         }
     }
 }

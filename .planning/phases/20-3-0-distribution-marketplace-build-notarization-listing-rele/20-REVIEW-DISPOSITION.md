@@ -1,0 +1,75 @@
+---
+phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
+review: 20-REVIEW.md (latest iteration); earlier iterations in 20-REVIEW.iterN.md
+updated: 2026-11-30
+---
+
+# Phase 20 Code Review Disposition
+
+One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding is fixed (owner decision 2026-11-29: fix every finding before verification).
+
+## Iteration 1 (`20-REVIEW.iter1.md`, fixes in `20-REVIEW-FIX.iter1.md`)
+
+The orchestrator spot-checked WR-01, WR-03, WR-05 and WR-06 against the source on 2026-11-29; each holds.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| WR-01 | warning | fixed (d12498c57) | announcement failure skips the PAL upload (`deploy.yml`) |
+| WR-02 | warning | fixed (7aa04c555) | API key readable while `xcodebuild archive` runs dependency code |
+| WR-03 | warning | fixed (98bed7d87) | `asc.py` transient network errors and non-JSON bodies escape |
+| WR-04 | warning | fixed (772b6a18f) | `submit` null relationship crash; submits other items in an open submission |
+| WR-05 | warning | fixed (6578f6d53, 350675801); superseded 2026-11-30 | `BlockedUsersReducer` (and `FirstLaunchReducer`, outside the list) break the `Feature` suffix rule. The owner reversed the rule on 2026-11-30: reducers take the `Reducer` suffix, and every `*Feature` reducer was renamed to `*Reducer` |
+| WR-06 | warning | fixed (5e81b22b9) | impossible `workflow_dispatch` guard on `Deploy` (necessity) |
+| IN-01 | info | fixed (fdbd1582b) | stale workflow reference in `Config/Marketplace.xcconfig` |
+| IN-02 | info | fixed (aac1fdc3e) | README Analytics section omits Sentry crash reports |
+| IN-03 | info | fixed (2b5c6c721) | `pal_publish.py` version regex accepts a trailing newline |
+| IN-04 | info | fixed (010748994) | JWT lifetime has no clock-skew margin |
+| IN-05 | info | fixed (12cc15c41) | `check_build` join fails on a `None` build version |
+
+## Iteration 2 (`20-REVIEW.iter2.md`, fixes in `20-REVIEW-FIX.iter2.md`)
+
+The orchestrator accepted the fixer's three judgment calls on 2026-11-30: the read-only `GET /v1/reviewSubmissions/{id}` joins the allow list for the re-read; any transient failure of the submit PATCH (lost connection, 429, 5xx) triggers the re-read, which treats `WAITING_FOR_REVIEW`, `IN_REVIEW`, `UNRESOLVED_ISSUES`, `COMPLETING` and `COMPLETE` as submitted and raises on any other state; and the certificate rule covers upload parts too.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (19600e18e) | test-only `APPLE_TOKEN_MAXIMUM`; skew test could not fail |
+| IN-02 | info | fixed (1008d7f88) | `submit` refusal did not name its cause or the items |
+| IN-03 | info | fixed (741b2dab7, 0cff995f6) | idempotent post-upload PATCH calls were never retried |
+| IN-04 | info | fixed (7592c0a02) | certificate verification failures were retried as transient |
+
+## Iteration 3 (`20-REVIEW.iter3.md`, fixes in `20-REVIEW-FIX.iter3.md`)
+
+The reviewer confirmed that all four iteration-2 fixes hold (it ran the token test with a lifetime of 1081 and saw it fail).
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (33870f333) | lost-submit error ran two sentences together; a second loss did not say the outcome is unknown |
+| IN-02 | info | fixed (cfdbdcecf) | tests covered 3 of 5 submitted states and no 429 or 5xx on the submit PATCH |
+| IN-03 | info | fixed (99f15993c) | `certificate_failure` read `verify_message` unguarded |
+
+## Iteration 4 (`20-REVIEW.iter4.md`, fixes in `20-REVIEW-FIX.iter4.md`)
+
+The reviewer found the iteration-3 code correct; all three findings are about tests that did not pin what they claimed.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (b014cea56) | no test that a refused second submit send surfaces as it is |
+| IN-02 | info | fixed (c035fd76f) | certificate "with a reason" case had no reason; an error's own text was dropped |
+| IN-03 | info | fixed (d01302de0) | unknown-state regex not tied to the read that produced it |
+
+## Iteration 5 (`20-REVIEW.iter5.md`, fixes in `20-REVIEW-FIX.md`)
+
+The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from live handshakes (expired, wrong host, untrusted root).
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (c8fb9a36d) | a host-mismatch certificate message ended in `.).` |
+
+## Iteration 6 (`20-REVIEW.iter6.md`)
+
+Clean: no findings. The review of the phase is closed with every finding of every iteration fixed.
+
+## Iteration 7 (`20-REVIEW.md`)
+
+Clean: no findings. It reviews the changes after iteration 6 (the ADP lookup, the consent crash-report sentence, the
+`Reducer` rename and plan 20-15). Iteration 6 moved to `20-REVIEW.iter6.md`.

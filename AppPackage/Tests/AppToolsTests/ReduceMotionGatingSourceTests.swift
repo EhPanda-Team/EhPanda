@@ -36,9 +36,13 @@ import Testing
 /// card already skipped its first fade under Reduce Motion, and the owner approved extending that to
 /// a late palette (17-05-PLAN.md, 2026-10-08).
 ///
-/// The first launch (Phase 18 UI-SPEC C-1) is the other: its step change slides and its handover to the
+/// The first launch (Phase 18 UI-SPEC C-1) is another: its step change slides and its handover to the
 /// app crossfades, and under Reduce Motion the spec turns the slide into a dissolve and shortens both
 /// crossfades from 0.35s and 0.3s to 0.2s. The crossfades still run; only their length reads the value.
+///
+/// The Detail header's download ring is a third: while a download waits its turn the ring's track is twelve dashes,
+/// and when the download starts they cross-fade into the solid track over 0.3s, an opacity change D-29 would leave
+/// ungated. The owner's design for the ring switches the track at once under Reduce Motion (2026-11-21).
 ///
 /// Comment moderation (Phase 18 UI-SPEC C-4, C-6, C-8) animates a Block or Unblock with `.default` and with none
 /// under Reduce Motion: in the comments list every row of the author collapses or expands, a height change D-29
@@ -47,6 +51,10 @@ import Testing
 ///
 /// The Login backdrop (19-10) is two waves that slide sideways from the wall clock for as long as the page is open, a
 /// position change D-29 gates: under Reduce Motion they stand still at a fixed phase.
+///
+/// The Read button's progress ring (Port #462) grows its arc to the new page once the reader's cover has finished
+/// closing, a length change D-29 gates: the growth is a programmatic change from the cover's dismissal, so it is a
+/// gated `withAnimation`, and under Reduce Motion the arc takes its new length at once, as the design asks.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -123,6 +131,9 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 2,
         "AppFeature/RootView.swift": 1,
         "DetailFeature/Comments/CommentsView.swift": 2,
+        // The download ring's dashed track switches at once under Reduce Motion (owner decision, 2026-11-21), and
+        // the Read button's ring grows its arc once the reader has closed (Port #462).
+        "DetailFeature/DetailView+HeaderSection.swift": 2,
         "DetailFeature/DetailView+Subviews.swift": 2,
         "DetailFeature/DetailView.swift": 3,
         "DetailFeature/FolderManager/FolderManagerView.swift": 1,
@@ -140,10 +151,11 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 36
+    private static let expectedTernaryPredicateTotal = 38
 
-    /// The deep-linked comment scroll and the reader's page jump.
-    private static let expectedWithAnimationGateTotal = 2
+    /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
+    /// reader has closed.
+    private static let expectedWithAnimationGateTotal = 3
 
     /// Executable lines mentioning the gate value at all — reads, predicates, compositions, and the
     /// parameter plumbing that hands it to a child — per file.
@@ -154,7 +166,8 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 3,
         "AppFeature/RootView.swift": 2,
         "DetailFeature/Comments/CommentsView.swift": 3,
-        "DetailFeature/DetailView+HeaderSection.swift": 3,
+        // The read, the spin and the pulse it composes, the download ring track's ternary and the Read ring's.
+        "DetailFeature/DetailView+HeaderSection.swift": 5,
         "DetailFeature/DetailView+Subviews.swift": 3,
         "DetailFeature/DetailView.swift": 4,
         "DetailFeature/FolderManager/FolderManagerView.swift": 2,
@@ -173,7 +186,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 80
+    private static let expectedGateMentionTotal = 82
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11

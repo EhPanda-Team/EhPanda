@@ -2,9 +2,10 @@ import AnalyticsClient
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+public import DetailFeature
 public import FiltersFeature
+import GalleryClient
 import HapticsClient
-import NetworkingFeature
 public import Sharing
 
 @Reducer
@@ -27,6 +28,7 @@ public struct PopularReducer: Sendable {
         @SharedReader(.globalFilter) public var globalFilter: Filter
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        public var reading = GalleryReadingReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
@@ -44,6 +46,7 @@ public struct PopularReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case delegate(Delegate)
+        case reading(GalleryReadingReducer.Action)
         case filtersButtonTapped
         case destination(PresentationAction<Destination.Action>)
 
@@ -52,12 +55,14 @@ public struct PopularReducer: Sendable {
     }
 
     @Dependency(\.analyticsClient) private var analyticsClient
+    @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -71,7 +76,11 @@ public struct PopularReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries)
 
-            case .delegate:
+            case .delegate(.pushDetail):
+                state.reading.cancelOpening()
+                return .none
+
+            case .reading:
                 return .none
 
             case .filtersButtonTapped:
@@ -95,7 +104,7 @@ public struct PopularReducer: Sendable {
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await PopularGalleriesRequest(host: host, filter: filter).response()
+                        try await galleryClient.fetchPopularGalleries(host, filter)
                     }
                     await send(.fetchGalleriesDone(result))
                 }
@@ -123,6 +132,7 @@ public struct PopularReducer: Sendable {
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)
+        .signalsErrors(of: \.loadingState.failed, on: .popular)
     }
 }
 

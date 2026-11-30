@@ -9,14 +9,17 @@ import DetailFeature
 import DownloadClient
 @testable import DownloadsFeature
 import Foundation
+import GalleryClient
 import HapticsClient
 import ReadingFeature
 import Testing
+import TestingSupport
 
 // `@MainActor` here is compiler-required, not stylistic: the annotated cases build a TCA
 // `TestStore`, whose `init` and `state` accessor are main-actor-isolated. The unannotated
 // cases deliberately stay nonisolated so they keep running concurrently rather than being
 // hopped onto the main actor by a suite-wide annotation.
+@Suite(.isolatedAppStorage)
 struct DownloadsReducerActionTests: DownloadFeatureTestCase {
     @MainActor
     @Test
@@ -54,6 +57,7 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
                 $0.cookieClient = .noop
                 $0.hapticsClient = .noop
                 $0.date = .constant(.init(timeIntervalSince1970: 0))
+                $0.galleryClient.fetchGalleryDetail = GalleryClient.failing(.networkingFailed).fetchGalleryDetail
             }
         )
         store.exhaustivity = .off
@@ -69,6 +73,8 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
         #expect(detailState.gallery.id == download.gid)
         #expect(detailState.downloadBadge?.status == .completed)
         #expect(detailState.shouldCheckForRemoteUpdates == true)
+        await store.receive(\.path[id: 0].detail.fetchGalleryDetailDone)
+        #expect(store.state.path.first?.detail?.loadingState == .failed(.networkingFailed))
     }
 
     @MainActor
@@ -93,16 +99,19 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
                 $0.cookieClient = .noop
                 $0.hapticsClient = .noop
                 $0.date = .constant(.init(timeIntervalSince1970: 0))
+                $0.galleryClient.fetchGalleryDetail = GalleryClient.failing(.networkingFailed).fetchGalleryDetail
             }
         )
         store.exhaustivity = .off
 
         await store.send(.pushGalleryDetail(download))
+        await store.receive(\.path[id: 0].detail.fetchGalleryDetailDone)
         #expect(store.state.path.count == 1)
 
         // A rapid second activation must not push a duplicate adjacent detail.
         await store.send(.pushGalleryDetail(download))
         #expect(store.state.path.count == 1)
+        #expect(store.state.path.first?.detail?.loadingState == .failed(.networkingFailed))
     }
 
     @MainActor

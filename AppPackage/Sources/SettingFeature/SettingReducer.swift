@@ -7,6 +7,7 @@ import FileClient
 public import Foundation
 import HapticsClient
 import LibraryClient
+import MyTagsClient
 import ReadingSettingFeature
 public import Sharing
 
@@ -46,13 +47,14 @@ public struct SettingReducer: Sendable {
     }
 
     @ObservableState
-    public struct State: Equatable, Sendable {
+    public struct State: Equatable {
         // `setting` is stored directly in `@Shared(.setting)`. The parent only reads it for launch
         // reconciliation and its non-binding syncs (e.g. `syncAppIconTypeDone`); each Setting screen
         // reads and writes it through its own `@Shared`/`@SharedReader`, so there is no working copy and
         // no `.binding` cascade here. `user` is likewise shared. `tagTranslator` is derived,
         // re-downloadable data: it lives in memory only and is rebuilt at launch from the cached raw
-        // JSON; only its thin `tagTranslatorInfo` metadata persists (see `AppSharedKeys`).
+        // JSON; only its thin `tagTranslatorInfo` metadata persists (see `AppSharedKeys`). Not `Sendable`: its stack
+        // holds the gallery drill-down, whose states are not (P-3 of quick 261126-wzj).
         @Shared(.setting) public var setting: Setting
         @Shared(.tagTranslator) public var tagTranslator: TagTranslator
         @Shared(.tagTranslatorInfo) public var tagTranslatorInfo: TagTranslatorInfo
@@ -113,6 +115,8 @@ public struct SettingReducer: Sendable {
         case fetchEhProfileIndexDone(host: GalleryHost, result: Result<VerifyEhProfileResponse, AppError>)
         case fetchFavoriteCategories
         case fetchFavoriteCategoriesDone(Result<[Int: String], AppError>)
+        case fetchMyTags
+        case fetchMyTagsDone(Result<MyTagsResponse, AppError>)
         case igneousRefreshed
     }
 
@@ -121,6 +125,7 @@ public struct SettingReducer: Sendable {
     @Dependency(\.cookieClient) var cookieClient
     @Dependency(\.fileClient) var fileClient
     @Dependency(\.dfClient) var dfClient
+    @Dependency(\.myTagsClient) var myTagsClient
 
     public init() {}
 

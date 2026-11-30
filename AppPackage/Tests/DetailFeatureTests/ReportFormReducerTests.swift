@@ -6,13 +6,14 @@ import ComposableArchitecture
 import Foundation
 import Resources
 import Testing
+import TestingSupport
 
 // The Report form's logic (18.1, UI-SPEC C-13), without a view. Every call to the site is a stub: `ReportFormClient`'s
 // test value is unimplemented, so a test that reaches the site without saying what it answers fails.
 //
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are main-actor-isolated
 // (see 11-22-SUMMARY.md).
-@Suite
+@Suite(.isolatedAppStorage)
 struct ReportFormReducerTests {
 
     // MARK: Opening
@@ -21,7 +22,7 @@ struct ReportFormReducerTests {
     // holding the English prefill.
     @Test
     func theFormOpensWithTwoReasonsNonePickedAndThePrefill() throws {
-        let state = try #require(ReportFormFeature.State(comment: Self.galleryComment, galleryURL: Self.galleryURL))
+        let state = try #require(ReportFormReducer.State(comment: Self.galleryComment, galleryURL: Self.galleryURL))
 
         #expect(state.phase == .loading)
         #expect(state.reasons == [.child, .illegal])
@@ -42,7 +43,7 @@ struct ReportFormReducerTests {
     func aGalleryWithNoReportTargetHasNoForm() throws {
         let galleryURL = try #require(URL(string: "https://example.com/g/42/abc123/"))
 
-        #expect(ReportFormFeature.State(comment: Self.galleryComment, galleryURL: galleryURL) == nil)
+        #expect(ReportFormReducer.State(comment: Self.galleryComment, galleryURL: galleryURL) == nil)
     }
 
     // MARK: Loading (C-13 Loading, Unavailable; DD-01)
@@ -155,15 +156,15 @@ struct ReportFormReducerTests {
 
     @Test(arguments: [
         (nil, "me@example.com", "x", false),
-        (ReportFormFeature.Reason.child, "", "x", false),
-        (ReportFormFeature.Reason.child, "   ", "x", false),
-        (ReportFormFeature.Reason.child, "me@example.com", "", false),
-        (ReportFormFeature.Reason.child, "me@example.com", " \n", false),
-        (ReportFormFeature.Reason.child, "me@example.com", "x", true),
-        (ReportFormFeature.Reason.illegal, "a", "x", true)
+        (ReportFormReducer.Reason.child, "", "x", false),
+        (ReportFormReducer.Reason.child, "   ", "x", false),
+        (ReportFormReducer.Reason.child, "me@example.com", "", false),
+        (ReportFormReducer.Reason.child, "me@example.com", " \n", false),
+        (ReportFormReducer.Reason.child, "me@example.com", "x", true),
+        (ReportFormReducer.Reason.illegal, "a", "x", true)
     ])
     func sendNeedsAReasonAnEmailAndDetailsBeyondThePrefill(
-        reason: ReportFormFeature.Reason?, email: String, typed: String, canSend: Bool
+        reason: ReportFormReducer.Reason?, email: String, typed: String, canSend: Bool
     ) {
         var state = Self.readyState()
         state.reason = reason
@@ -243,14 +244,14 @@ struct ReportFormReducerTests {
 
     @Test(arguments: ["a@b.co", "first.last+tag@mail.example.org", "x@y.z"])
     func plausibleEmailsPass(email: String) {
-        #expect(ReportFormFeature.isPlausibleEmail(email))
+        #expect(ReportFormReducer.isPlausibleEmail(email))
     }
 
     // MARK: Sending (C-13 Sending, Sent, Failed)
 
     @MainActor
-    @Test(arguments: [ReportFormFeature.Reason.child, .illegal])
-    func aSentReportIsSent(reason: ReportFormFeature.Reason) async {
+    @Test(arguments: [ReportFormReducer.Reason.child, .illegal])
+    func aSentReportIsSent(reason: ReportFormReducer.Reason) async {
         let sent = LockIsolated<[SendCall]>([])
         var state = Self.filledState()
         state.reason = reason
@@ -423,8 +424,8 @@ struct ReportFormReducerTests {
     }
 
     @MainActor
-    @Test(arguments: [ReportFormFeature.Phase.loading, .ready, .unavailable, .sent])
-    func closeDismissesUnlessSending(phase: ReportFormFeature.Phase) async {
+    @Test(arguments: [ReportFormReducer.Phase.loading, .ready, .unavailable, .sent])
+    func closeDismissesUnlessSending(phase: ReportFormReducer.Phase) async {
         let dismissed = LockIsolated(0)
         var state = Self.filledState()
         state.phase = phase
@@ -464,7 +465,7 @@ struct ReportFormReducerTests {
 
     // MARK: Analytics (20-12)
 
-    // The report signal says how a report ended and nothing else (owner msg 2837): the comment's text and poster, the
+    // The report signal says how a report ended and nothing else (owner decision): the comment's text and poster, the
     // email, the details and the gallery's title and URL are probes here, and none may reach a signal.
     @MainActor
     @Test
@@ -657,10 +658,10 @@ extension ReportFormReducerTests {
     static let probes = [probeCommentText, probePosterName, probeDetails, probeEmail, probeToken]
 
     /// A form ready to send, whose comment, details, email and gallery URL are all probes.
-    static func probedState() throws -> ReportFormFeature.State {
+    static func probedState() throws -> ReportFormReducer.State {
         let galleryURL = try #require(URL(string: "https://e-hentai.org/g/7731/\(probeToken)/"))
-        var state = try #require(ReportFormFeature.State(
-            comment: ReportFormFeature.Comment(author: probePosterName, date: date, text: probeCommentText),
+        var state = try #require(ReportFormReducer.State(
+            comment: ReportFormReducer.Comment(author: probePosterName, date: date, text: probeCommentText),
             galleryURL: galleryURL
         ))
         state.phase = .ready
@@ -682,7 +683,7 @@ extension ReportFormReducerTests {
     static let childURL = URL(string: "https://e-hentai.org/g/42/abc123/?report=child")!
     static let otherURL = URL(string: "https://e-hentai.org/g/42/abc123/?report=other")!
     static let date = Date(timeIntervalSince1970: 1_793_883_840) // 2026-11-05 13:04:00 UTC
-    static let comment = ReportFormFeature.Comment(author: "Alice", date: date, text: "Buy now")
+    static let comment = ReportFormReducer.Comment(author: "Alice", date: date, text: "Buy now")
     static let prefill = "Reporting a comment by Alice (2026-11-05 13:04 UTC):\n\"Buy now\"\n\n"
     static let filledDetails = prefill + "Links to illegal content."
     static let galleryComment = GalleryComment(
@@ -692,7 +693,7 @@ extension ReportFormReducerTests {
         commentID: "1", commentDate: date
     )
 
-    static var failedAlert: AppAlertState<ReportFormFeature.Alert> {
+    static var failedAlert: AppAlertState<ReportFormReducer.Alert> {
         AppAlertState {
             TextState(localized: .reportFailedTitle)
         } actions: {
@@ -715,22 +716,22 @@ extension ReportFormReducerTests {
     }
 
     /// The form as it opens, still loading.
-    static func openState() -> ReportFormFeature.State {
-        guard let state = ReportFormFeature.State(comment: comment, galleryURL: galleryURL) else {
+    static func openState() -> ReportFormReducer.State {
+        guard let state = ReportFormReducer.State(comment: comment, galleryURL: galleryURL) else {
             preconditionFailure("the fixture gallery has a report target")
         }
         return state
     }
 
     /// The loaded form, untouched.
-    static func readyState() -> ReportFormFeature.State {
+    static func readyState() -> ReportFormReducer.State {
         var state = openState()
         state.phase = .ready
         return state
     }
 
     /// The loaded form with the child reason, `email` and text beyond the prefill: Send is enabled.
-    static func filledState(email: String = "me@example.com") -> ReportFormFeature.State {
+    static func filledState(email: String = "me@example.com") -> ReportFormReducer.State {
         var state = readyState()
         state.reason = .child
         state.email = email
@@ -740,13 +741,13 @@ extension ReportFormReducerTests {
 
     @MainActor
     func makeStore(
-        state: ReportFormFeature.State = openState(),
+        state: ReportFormReducer.State = openState(),
         client: ReportFormClient = ReportFormClient(),
         clock: any Clock<Duration> = TestClock(),
         dismissed: LockIsolated<Int> = LockIsolated(0),
         analyticsClient: AnalyticsClient = .noop
-    ) -> TestStoreOf<ReportFormFeature> {
-        TestStore(initialState: state, reducer: ReportFormFeature.init) {
+    ) -> TestStoreOf<ReportFormReducer> {
+        TestStore(initialState: state, reducer: ReportFormReducer.init) {
             $0.reportFormClient = client
             $0.continuousClock = clock
             $0.dismiss = DismissEffect { dismissed.withValue({ $0 += 1 }) }

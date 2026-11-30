@@ -121,10 +121,43 @@ public struct AppAlertTextFieldState: Equatable, Hashable, Sendable {
 
     public var placeholder: TextState
     public var keyboard: Keyboard
+    /// Holds every button but the cancel one while the field's text, trimmed of whitespace and newlines, is empty.
+    ///
+    /// For an alert whose action means nothing without a value, such as naming a new tag set (N-3 of quick
+    /// 261126-pfh). A native alert cannot check its own field, and any button closes it: a button the reducer would
+    /// only refuse would close the alert with nothing done and no word why. Off by default, so an alert that takes
+    /// any text keeps every button enabled; the page jump checks its number itself.
+    public var requiresText: Bool
+    /// The value the field edits, for an alert that changes one, such as a tag set's name (W-1 of quick 261126-wzf);
+    /// nil for an alert that asks for a value afresh.
+    ///
+    /// The host starts the field with it, unselected, for the user to edit (W-1). The alert holds every button but
+    /// Cancel while the trimmed text is still this value: such a button would change nothing, and the reducer would
+    /// only refuse it, closing the alert with no word why.
+    public var editedValue: String?
 
-    public init(placeholder: TextState, keyboard: Keyboard = .default) {
+    public init(
+        placeholder: TextState,
+        keyboard: Keyboard = .default,
+        requiresText: Bool = false,
+        editedValue: String? = nil
+    ) {
         self.placeholder = placeholder
         self.keyboard = keyboard
+        self.requiresText = requiresText
+        self.editedValue = editedValue
+    }
+
+    /// Whether a button of `role` can be tapped while the field holds `text`: Cancel always; any other button unless
+    /// the field `requiresText` and `text` holds nothing but whitespace and newlines, or `text`, trimmed of them, is
+    /// still the `editedValue`.
+    public func enablesButton(role: ButtonStateRole?, text: String) -> Bool {
+        guard role != .cancel else { return true }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if requiresText, trimmed.isEmpty {
+            return false
+        }
+        return trimmed != editedValue
     }
 }
 
@@ -184,11 +217,29 @@ extension AppAlertState where Action == Never {
             message: caption.map({ TextState($0) })
         )
     }
+
+    /// A success toast whose title names the change, for one the app made on its own, where the plain Success title
+    /// would not say what happened. The caption says why.
+    public static func success(title: LocalizedStringResource, caption: LocalizedStringResource) -> Self {
+        .init(
+            style: .toast(icon: .success, autoHide: true),
+            title: TextState(localized: title),
+            message: TextState(localized: caption)
+        )
+    }
     public static var savedToPhotoLibrary: Self {
         .success(caption: .savedToPhotoLibrary)
     }
     public static var copiedToClipboardSucceeded: Self {
         .success(caption: .copiedToClipboard)
+    }
+}
+
+extension AppAlertState {
+    /// A native alert for a request that failed, with no buttons of its own (the system adds OK): `title` names what
+    /// failed, `message` is the site's reason or the error's text.
+    public static func failure(title: LocalizedStringResource, message: String) -> Self {
+        Self(title: { TextState(localized: title) }, message: { TextState(message) })
     }
 }
 
@@ -215,6 +266,8 @@ extension View {
     /// binding it to `text` and auto-focusing it so the keyboard is up the moment the alert appears —
     /// native `.alert` no longer focuses its first field on its own. `text` lives in the host reducer's
     /// state, e.g. `.appAlert($store.scope(state: \.alert, action: \.alert), text: $store.pageIndex)`.
+    /// A field that ``AppAlertTextFieldState/requiresText`` holds every button but Cancel until `text` has some, and
+    /// one with an ``AppAlertTextFieldState/editedValue`` holds them while `text` is still that value.
     @MainActor
     public func appAlert<Action>(
         _ item: Binding<Store<AppAlertState<Action>, Action>?>,
@@ -230,6 +283,9 @@ private struct AppAlertViewModifier<Action>: ViewModifier {
     @FocusState private var isFieldFocused: Bool
 
     func body(content: Content) -> some View {
+        // Read here, in the modifier's own body, so the field's text is a dependency of this view: each keystroke
+        // renders the alert again, its buttons held or released by the field (`requiresText`).
+        let fieldText = text?.wrappedValue
         content.alert(
             item.map({ Text($0.title) }) ?? Text(verbatim: ""),
             isPresented: Binding($item),
@@ -261,6 +317,7 @@ private struct AppAlertViewModifier<Action>: ViewModifier {
                     } label: {
                         Text(button.label)
                     }
+                    .disabled(!Self.enables(button, field: store.textField, text: fieldText))
                 }
             },
             message: { store in
@@ -269,5 +326,16 @@ private struct AppAlertViewModifier<Action>: ViewModifier {
                 }
             }
         )
+    }
+
+    /// Whether `button` can be tapped while the bound field holds `text`; with no bound field none is shown, and
+    /// nothing is held.
+    private static func enables(
+        _ button: ButtonState<Action>,
+        field: AppAlertTextFieldState?,
+        text: String?
+    ) -> Bool {
+        guard let field, let text else { return true }
+        return field.enablesButton(role: button.role, text: text)
     }
 }

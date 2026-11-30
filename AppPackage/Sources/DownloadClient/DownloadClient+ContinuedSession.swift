@@ -13,13 +13,14 @@ private let logger = Logger(category: .init(describing: DownloadCoordinator.self
 /// retires the pages it finished into the session's ledger, and `pushContinuedSessionProgress`
 /// adds that ledger to both sides of the pushed pair, so the pair keeps describing the whole queue
 /// the session covers rather than whatever happens to remain schedulable (D-G2-01, extending
-/// D-10).
+/// D-10). The one gallery that leaves rather than retires is a user-deleted one (B-1, 261117-tyj):
+/// `withdrawDeletedGalleryFromSession` takes it out of the ledger, the observations and the floor.
 ///
 /// **D-G2C-01: the gallery count of every PUSHED value is that denominator's coverage** — the live
 /// schedulable galleries plus every departed gallery whose retirement contributed pages to the
-/// denominator. Both numbers therefore answer for the same set of galleries. A two-gallery run
-/// reads two galleries on every frame, including its last, because both galleries' pages are in the
-/// denominator on every frame.
+/// denominator; a user-deleted gallery is in neither half. Both numbers therefore answer for the
+/// same set of galleries. A two-gallery run reads two galleries on every frame, including its
+/// last, because both galleries' pages are in the denominator on every frame.
 ///
 /// **This value carries two different roles, and the type cannot tell them apart — read the
 /// producer (DEC-B).** `SchedulableSnapshot.sessionProgress` is an intermediate: its `galleryCount`
@@ -344,6 +345,9 @@ extension DownloadCoordinator {
     /// start submission the ledger was emptied two lines earlier, so this degenerates to the live
     /// count there by construction — the same value that writer pushed before.
     ///
+    /// A user-deleted gallery is in neither half: the deletion boundary removed its ledger entry
+    /// (`withdrawDeletedGalleryFromSession`), and it is no longer schedulable.
+    ///
     /// Note the asymmetry with `SchedulableSnapshot.sessionProgress.galleryCount`, which stays the
     /// live schedulable count: that value is the summed-from-one-read live half this sum reads, not
     /// the contract. Only PUSHED counts carry the coverage.
@@ -379,6 +383,9 @@ extension DownloadCoordinator {
     ///   until the next qualifying tap under D-07; deferred reconciliation never starts a session.
     /// - REACHABLE BY DESIGN: if the queue empties and refills during start, deferred
     ///   reconciliation re-reads the queue and keeps the surviving session covering the new work.
+    /// - REACHABLE BY DESIGN: a writer landing inside the client hop (a push's reconcile, a D-G7-01
+    ///   withdrawal, a run-exit freeze, a user deletion's withdrawal) acts on the already-seeded state,
+    ///   because the seed precedes the hop.
     ///
     /// Nothing here gates download work. The queue is already running by the time this is called,
     /// and a submission can silently never start, so the session is background insurance rather
@@ -400,6 +407,29 @@ extension DownloadCoordinator {
         observedIncompleteSessionGenerations = [:]
 
         let snapshot = await schedulableSnapshot()
+        // The seed belongs to this synchronous stretch, before the client start's main-actor hop, so every
+        // writer that can land inside that hop (a push's reconcile, a D-G7-01 withdrawal, a run-exit freeze,
+        // a user deletion's withdrawal) acts on seeded state exactly as at any later moment. Seeded after the
+        // hop, each such writer needed its own compensation: the keep-observed merge, the max-generation merge
+        // and the additive floor merge. A refused start tears everything down below, and a superseded start
+        // finds the seed already cleared by whatever superseded it (the teardown, or a successor's own
+        // synchronous reset), so a superseded start still leaves nothing behind. The merge and additive forms
+        // stay: they are exact when nothing interleaves, and they keep the seed correct if a suspension is ever
+        // introduced into the snapshot read above (see the note on this function's first guard).
+        lastPushedCompletedPageCount = max(
+            snapshot.sessionProgress.progress.displayCompletedPageCount + lastPushedCompletedPageCount,
+            0
+        )
+        observedSchedulablePages.merge(
+            snapshot.finishedPages,
+            uniquingKeysWith: { observed, _ in observed }
+        )
+        // The greater generation wins, because a queue intent advancing inside this session is a real user
+        // action that the older snapshot stamp must not outrank (CR-02).
+        observedIncompleteSessionGenerations.merge(
+            snapshot.incompleteGalleryGenerations,
+            uniquingKeysWith: { observed, snapshotted in max(observed, snapshotted) }
+        )
         // Through the same shared helper the push uses, so no subtitle writer owns a private count
         // basis (D-G2C-01). `retiredSessionPages` was emptied a few lines above, so the coverage is
         // the live count here and this opening string is byte-identical to what it always was — the
@@ -435,49 +465,6 @@ extension DownloadCoordinator {
         publishContinuedSessionLiveness(true)
         logContinuedSessionEnvironment(moment: "start")
         startContinuedSessionHeartbeat(sessionID: sessionID)
-        // Merged rather than assigned, for the reason the two collections below give, reaching the
-        // scalar through a different writer. A D-G7-01 withdrawal landing inside the client start's
-        // main-actor hop is a real correction made by THIS session's own scheduled run, and it
-        // outranks the pre-hop snapshot, which still counted the pages that correction just blanked.
-        // The withdrawal is the scalar's ONLY writer inside that window — a start-window push
-        // returns at the nil-client guard before it reaches its floor update — so the value here is
-        // zero minus any hop-window corrections, and adding it folds them in instead of discarding
-        // them. The clamp at zero is what keeps a correction for work the snapshot never counted
-        // from over-withdrawing: it may only under-seed, which is the safe direction, because a
-        // floor seeded low re-latches at the very next push while a floor seeded high is the defect.
-        lastPushedCompletedPageCount = max(
-            snapshot.sessionProgress.progress.displayCompletedPageCount + lastPushedCompletedPageCount,
-            0
-        )
-        // Merged rather than assigned, because a push landing inside the client start's main-actor
-        // hop is a real observation by THIS session and outranks the pre-hop snapshot. That push's
-        // reconcile deliberately runs ahead of the nil-client guard, so it records membership and
-        // observations while there is still no card to paint; assigning the pre-hop snapshot over
-        // it discarded exactly that. On the canonical `retryPages` route the run is scheduled
-        // before this trailing ensure, so the run-start announcement (D-G5-01) can land precisely
-        // here.
-        //
-        // The seeding's position still carries the superseded-start rule, and merging cannot weaken
-        // it: "a superseded start seeds nothing" is enforced by the ownership guard above, which a
-        // superseded start never passes.
-        //
-        // Both collections were emptied by this session's own synchronous reset, so anything in
-        // them by now is this session's own identity-gated observation from inside the hop. A run
-        // in flight across the boundary needs neither: its credited count reaches every push
-        // through its basis, which no session boundary touches (G-15-26).
-        observedSchedulablePages.merge(
-            snapshot.finishedPages,
-            uniquingKeysWith: { observed, _ in observed }
-        )
-        // The GREATER generation wins, which is the same "an in-hop observation outranks the
-        // pre-hop snapshot" rule the merge above states, expressed over a value that orders. A
-        // queue intent advancing inside the client start's main-actor hop is a real user action
-        // this session must answer to, and taking the snapshot's older stamp would resurrect the
-        // predecessor observation the advance had just invalidated (CR-02).
-        observedIncompleteSessionGenerations.merge(
-            snapshot.incompleteGalleryGenerations,
-            uniquingKeysWith: { observed, snapshotted in max(observed, snapshotted) }
-        )
         continuedSessionTask = Task { [weak self] in
             for await event in clientSession.events {
                 await self?.handleContinuedSessionEvent(event, sessionID: sessionID)
@@ -709,23 +696,30 @@ extension DownloadCoordinator {
     /// **D-G2-01: a gallery leaving retires exactly the pages it had already finished — added to
     /// both the numerator and the denominator of every later push — and nothing more.** Its
     /// unfinished pages leave the denominator with it. One formula covers completion, pause,
-    /// delete, the queued-work-item cancel and the expiration pause-all alike, for three reasons:
+    /// the queued-work-item cancel and the expiration pause-all alike (and a record dropped at a
+    /// scan boundary), for three reasons:
     ///
     /// 1. The denominator must describe work this session has done plus work it still intends to
-    ///    do. Pages of a paused or deleted gallery will never be done in this session, so keeping
-    ///    them would pin the card permanently below 1.0 — the mirror image of the defect this
-    ///    ledger fixes.
+    ///    do. Pages of a paused gallery will never be done in this session, so keeping them would
+    ///    pin the card permanently below 1.0 — the mirror image of the defect this ledger fixes.
     /// 2. Dropping the finished pages as well would rewind the numerator, which is the stall
     ///    signal the scheduler reads.
     /// 3. Symmetric retirement is the only rule under which the numerator never rewinds *and* the
     ///    fraction reaches 1.0 exactly at queue drain. A completed gallery is that same rule with
-    ///    nothing left over — finished equals total — which is why no call site has to classify
-    ///    *why* a gallery left.
+    ///    nothing left over — finished equals total — which is why this reconcile never has to
+    ///    classify *why* a gallery left.
+    ///
+    /// **The one departure this formula never sees is a user deletion (B-1, 261117-tyj).** The
+    /// deletion boundary, which alone knows the reason, withdraws the gallery from the ledger, the
+    /// observations and the floor before any reconcile can retire it
+    /// (`withdrawDeletedGalleryFromSession`). The numerator therefore never rewinds across any
+    /// departure except that deletion's one owner-accepted step back.
     ///
     /// Membership is swept here rather than hooked into `settleCompletedDownload` because galleries
     /// leave through at least six paths, and instrumenting the one path a user happened to report
     /// would leave the other five. Sweeping at the single point that already reads the schedulable
-    /// set covers every departure by construction, and covers a rejoining gallery too.
+    /// set covers every departure but a user deletion by construction, and covers a rejoining
+    /// gallery too.
     ///
     /// One consequence looks like a leak and is not: a gallery that both joins and fully departs
     /// between two pushes is never observed, so it enters neither the live sum nor the ledger. That
@@ -746,9 +740,9 @@ extension DownloadCoordinator {
     /// session never downloaded into both sides of the fraction and reporting a finished session.
     ///
     /// This is still not a departure-reason branch. The formula takes no reason parameter, no call
-    /// site classifies why a gallery left, and completion, pause, delete, cancel and expiration are
-    /// treated identically; the branches below read only which evidence survives, never why the
-    /// gallery departed.
+    /// site here classifies why a gallery left, and completion, pause, the queued-work-item cancel
+    /// and expiration are treated identically (a user deletion never reaches it); the branches
+    /// below read only which evidence survives, never why the gallery departed.
     ///
     /// Departures are also detected on either side of a run's own exit, and both sides retire the
     /// same number by construction: `freezeSessionCreditForRetiringRun` publishes the run's final
@@ -795,8 +789,9 @@ extension DownloadCoordinator {
                     continue
                 }
                 guard let record = departedRecords[gid] else {
-                    // Deleted outright: no record survives it, so the last observation is all the
-                    // evidence there is of what this session finished for it.
+                    // A record that vanished without this session's deletion boundary (a user
+                    // deletion never reaches here): no record survives it, so the last observation
+                    // is all the evidence there is of what this session finished for it.
                     retiredSessionPages[gid] = observedSchedulablePages[gid] ?? 0
                     continue
                 }
@@ -851,12 +846,14 @@ extension DownloadCoordinator {
     /// two flushes — which the scheduler would read as a task losing ground, and it forcibly expires
     /// the tasks that look most stalled first. Masking a movement the coordinator itself made is the
     /// defect G-15-6 was and G-15-7 kept: the credit for every later page of real work is absorbed
-    /// until the summed numerator climbs back over the pre-movement total. It lives here rather than
+    /// until the summed numerator climbs back over the pre-movement total. The other deliberate
+    /// withdrawal is a user deletion's, which gives the deleted gallery's counted pages back at the
+    /// deletion boundary (`withdrawDeletedGalleryFromSession`, B-1). It lives here rather than
     /// in the client because the client is domain-agnostic: it cannot know which movements of these
     /// numbers are legal.
     ///
     /// The total clamp exists so the bar and the text can never describe different pairs. A reader
-    /// sees both at once, and a bar sitting at full beside text reading "0 / 4 pages" looks like a
+    /// sees both at once, and a bar sitting at full beside text reading "0 of 4 pages" looks like a
     /// defect however defensible each number is on its own.
     ///
     /// The live sums enter the arithmetic raw, and exactly one display clamp applies, at the end,
