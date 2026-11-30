@@ -6,14 +6,13 @@ its cause and never absorbed: the comparison is the matrix's own (`HostedWindowC
 perceptual precision 1, D-10), run in the app-hosted test `VariationComparisonTests`, and this tool adds no tolerance,
 retry or skipped scenario of its own.
 
-A side (`--a`, `--b`) is either an assembled set (`fingerprints.json` and `pictures/`, `snapshot_publish.py
-assemble`) or a local run's output directory (its `results.jsonl` `recorded` lines, pictures at their baseline
-paths, `run-snapshot-local.sh`). `--scenarios` limits either command to those scenario IDs. A side's unrecorded
-coordinates (a set's `unrecorded.json` from `assemble --unrecorded`, or a local run's `timeout` and `error` lines for
-keys it never recorded) are a class of their own: the run could not take the picture, which is itself variation to
-explain, so they are listed, never compared and never dropped.
+A side (`--a`, `--b`) is a local run's output directory: its `results.jsonl` `recorded` lines, with the pictures at
+their baseline paths (`run-snapshot-local.sh`). `--scenarios` limits a command to those scenario IDs. A side's
+unrecorded coordinates (the run's `timeout` and `error` lines for keys it never recorded) are a class of their own:
+the run could not take the picture, which is itself variation to explain, so they are listed, never compared and
+never dropped.
 
-- `pairs --a SET --b SET [--scenarios IDS] --out FILE` writes, as JSON Lines, the keys whose digests differ, each with
+- `pairs --a RUN --b RUN [--scenarios IDS] --out FILE` writes, as JSON Lines, the keys whose digests differ, each with
   both pictures' absolute paths (`key`, `a`, `b`), and beside `FILE` `unrecorded.json` (`{"a": [...], "b": [...]}`:
   each side's unrecorded keys). A key only one side holds that the other does not list as unrecorded is written to
   `missing.json` beside `FILE` (`{"a": [...], "b": [...]}`: the keys only that side holds) and makes the command exit
@@ -22,11 +21,11 @@ explain, so they are listed, never compared and never dropped.
   name (FeatureTests, after any running `xcodebuild`), which writes `DIR/outcomes.jsonl` (one line per pair, in order:
   `key`, `outcome`, `region`, `largestStep`, `differingBytes`) and `DIR/difference/<key>.png` per `beyond-tolerance`
   key. It exits 1 when the test fails or an outcome is missing.
-- `report --a SET --b SET --pairs FILE --outcomes FILE [--artifacts-a DIR --artifacts-b DIR] [--scenarios IDS] --out
-  FILE` writes JSON: `counts` (`identical-digest`, the four outcome classes and `unreadable`), `beyond` as
+- `report --a RUN --b RUN --pairs FILE --outcomes FILE [--scenarios IDS] --out FILE` writes JSON: `counts`
+  (`identical-digest`, the four outcome classes and `unreadable`), `beyond` as
   `{scenario: {"count", "keys", "families", "orientations", "themes", "locales", "sizes"}}` (the last five as value
-  counts) and `flaky` as `{"a": [keys], "b": [keys]}`: the keys whose line in that run's artifacts (the attempt
-  `snapshot_publish.choose` picked) carries `flaky: true` or more than one attempt, and `unrecorded` as `{"a":
+  counts) and `flaky` as `{"a": [keys], "b": [keys]}`: the keys whose `recorded` line in that run's own
+  `results.jsonl` carries `flaky: true` or more than one attempt, and `unrecorded` as `{"a":
   {scenario: {key: "status: reason"}}, "b": ...}`. It exits 1 when a pair has no outcome line.
 
 Outcome classes: `identical-pixels` (different files, the same pixels), `within-tolerance` (the comparison passes),
@@ -44,8 +43,8 @@ import sys
 import time
 from typing import NamedTuple
 
-import snapshot_fetch
-import snapshot_publish
+import snapshot_matrix
+import snapshot_results
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSES = ('identical-pixels', 'within-tolerance', 'beyond-tolerance', 'size-differs', 'unreadable')
@@ -66,35 +65,25 @@ def scenario_filter(scenarios):
 
 class Side(NamedTuple):
     """One run: `pictures` as `{key: (digest, picture path)}`, and `unrecorded` as `{key: "status: reason"}`, the
-    coordinates the run could not record (an assembled set's `unrecorded.json`, or a local run's `timeout` and
-    `error` lines for keys it never recorded)."""
+    coordinates the run could not record (its `timeout` and `error` lines for keys it never recorded)."""
     pictures: dict
     unrecorded: dict
 
 
 def read_side(directory, scenarios=None):
-    """The `Side` of an assembled set or a local run's output directory."""
-    fingerprints = directory / 'fingerprints.json'
-    if fingerprints.is_file():
-        digests = json.loads(fingerprints.read_text())['pictures']
-        pictures = directory / 'pictures'
-        listed = directory / 'unrecorded.json'
-        ended = json.loads(listed.read_text()) if listed.is_file() else {}
-    elif (directory / 'results.jsonl').is_file():
-        digests = {}
-        for key, found in snapshot_publish.recorded_lines(directory).items():
-            if len(found) != 1 or '' in found:
-                raise VariationError(f'{key}: {directory} recorded it with {len(found)} different digests')
-            digests[key] = next(iter(found))
-        pictures = directory
-        ended = snapshot_publish.unrecorded_lines(directory)
-    else:
-        raise VariationError(f'{directory}: neither an assembled set (fingerprints.json) nor a run (results.jsonl)')
+    """The `Side` of a local run's output directory: `results.jsonl` and the pictures at their baseline paths."""
+    try:
+        recorded = snapshot_results.recorded_lines(directory)
+        ended = snapshot_results.unrecorded_lines(directory)
+    except snapshot_results.ResultsError as error:
+        raise VariationError(str(error)) from error
+    digests = {}
+    for key, found in recorded.items():
+        if len(found) != 1 or '' in found:
+            raise VariationError(f'{key}: {directory} recorded it with {len(found)} different digests')
+        digests[key] = next(iter(found))
     wanted = lambda key: scenarios is None or key.split('__')[0] in scenarios
-    both = sorted(digests.keys() & ended.keys())
-    if both:
-        raise VariationError(*(f'{key}: {directory} both recorded it and lists it unrecorded' for key in both))
-    return Side({key: (digest, pictures / snapshot_fetch.key_path(key)) for key, digest in digests.items()
+    return Side({key: (digest, directory / snapshot_matrix.key_path(key)) for key, digest in digests.items()
                  if wanted(key)},
                 {key: f"{line['status']}: {line.get('reason') or ''}" for key, line in ended.items() if wanted(key)})
 
@@ -118,21 +107,19 @@ def read_lines(path):
     return [json.loads(text) for text in path.read_text().splitlines() if text.strip()]
 
 
-def flaky_keys(artifacts, keys):
-    """The keys whose chosen attempt's line is flaky or took more than one attempt."""
-    found = []
-    for key, (directory, _) in snapshot_publish.choose(artifacts).items():
-        if key not in keys:
-            continue
-        for line in read_lines(directory / 'results.jsonl'):
-            if line['key'] == key and line.get('status') == 'recorded' and (
-                    line.get('flaky') or (line.get('attempts') or 1) > 1):
-                found.append(key)
-                break
-    return sorted(found)
+def flaky_keys(directory, keys):
+    """The keys, of `keys`, whose `recorded` line in the run's `results.jsonl` is flaky or took more than one
+    attempt."""
+    try:
+        results = snapshot_results.lines(directory)
+    except snapshot_results.ResultsError as error:
+        raise VariationError(str(error)) from error
+    return sorted({line['key'] for line, _ in results
+                   if line['key'] in keys and line.get('status') == 'recorded'
+                   and (line.get('flaky') or (line.get('attempts') or 1) > 1)})
 
 
-def report(side_a, side_b, pair_lines, outcome_lines, artifacts_a=None, artifacts_b=None):
+def report(side_a, side_b, pair_lines, outcome_lines, directory_a, directory_b):
     """The report document; raises `VariationError` when a pair has no outcome line."""
     outcomes = {line['key']: line for line in outcome_lines}
     absent = [pair['key'] for pair in pair_lines if pair['key'] not in outcomes]
@@ -154,8 +141,7 @@ def report(side_a, side_b, pair_lines, outcome_lines, artifacts_a=None, artifact
         entry['keys'].append(pair['key'])
         for field, value in zip(FIELDS, (family, orientation, theme, locale, size)):
             entry[field][value] = entry[field].get(value, 0) + 1
-    flaky = {'a': flaky_keys(artifacts_a, common) if artifacts_a else [],
-             'b': flaky_keys(artifacts_b, common) if artifacts_b else []}
+    flaky = {'a': flaky_keys(directory_a, common), 'b': flaky_keys(directory_b, common)}
     unrecorded = {}
     for name, side in (('a', side_a), ('b', side_b)):
         grouped = {}
@@ -236,8 +222,6 @@ def main(argv=None):
     reporting.add_argument('--b', type=Path, required=True)
     reporting.add_argument('--pairs', type=Path, required=True)
     reporting.add_argument('--outcomes', type=Path, required=True)
-    reporting.add_argument('--artifacts-a', type=Path)
-    reporting.add_argument('--artifacts-b', type=Path)
     reporting.add_argument('--scenarios')
     reporting.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
@@ -257,10 +241,10 @@ def main(argv=None):
         else:
             scenarios = scenario_filter(args.scenarios)
             document = report(read_side(args.a, scenarios), read_side(args.b, scenarios), read_lines(args.pairs),
-                              read_lines(args.outcomes), args.artifacts_a, args.artifacts_b)
+                              read_lines(args.outcomes), args.a, args.b)
             args.out.write_text(json.dumps(document, indent=2, sort_keys=True) + '\n')
             print(json.dumps(document['counts'], sort_keys=True))
-    except (VariationError, snapshot_publish.PublishError) as error:
+    except VariationError as error:
         print('\n'.join(problem_lines(error)), file=sys.stderr)
         return 1
     return 0
