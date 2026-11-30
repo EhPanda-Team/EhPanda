@@ -1,24 +1,37 @@
-# Publish AltStore PAL: puts an accepted AltStore PAL build on the PAL source (Phase 20, DIST-18-02, DIST-18-03;
-# owner decision, 2026-11-21).
+# Publish AltStore PAL: puts an accepted AltStore PAL build on the PAL source (Phase 20, DIST-18-02, DIST-18-03; owner
+# decisions, 2026-11-21 and 2026-11-30).
 #
-# Started by hand on main only, after Apple has accepted the version the collaborator submitted. Its one input is the
-# ADP ID the collaborator shares, a bare UUID; by then AltStore has processed the package. actions-tool/pal_publish.py
-# fetches the ADP from AltStore, takes the version, build, bundle ID and Apple ID from its manifest.json, refuses
-# unless AltStore.json on main lists that version with the same build (D-26), attaches the ADP unchanged to that
-# version's existing GitHub release (D-19; it never creates one) and adds the version to AltStorePAL.json on main. It
-# can be dispatched again; `dry_run` (default true) stops it before any upload or commit.
+# Started by hand on main only, with the version (such as 3.1.0), once Apple's email says it has accepted that version
+# for notarization (owner decision, 2026-11-30). There is no ADP ID input. Two jobs:
 #
-# It holds no App Store Connect key and runs in no GitHub environment. It reads:
-#   DEPLOY_KEY                   secret: the repository's deploy key. Main's ruleset lets only deploy keys push, so
-#                                pal_publish.py pushes AltStorePAL.json through it, as deploy.yml's Deploy job pushes
-#                                its sources
-#   ALTSTORE_PAL_MARKETPLACE_ID  variable: the app's Apple ID in App Store Connect, the PAL source's marketplaceID
+# ProcessADP runs in the GitHub environment `app-marketplace`, whose required reviewer gives the owner's OK for each run
+# (D-07), because reading the ADP takes the owner's individual App Store Connect key, which only that environment holds.
+# actions-tool/asc.py finds the iOS version by its version string and reads the ID of the alternative distribution
+# package (ADP) Apple made when it accepted it. A version Apple has not accepted yet has no ADP, and the run stops
+# there, before anything is published. The key is on disk only for that read: written just before it and removed right
+# after it. The call record (D-21) holds each App Store Connect call with the key's ID and is uploaded as an artifact.
+# Then actions-tool/pal_publish.py asks AltStore to process the ADP (`POST /adps`, with no token), which is harmless
+# when AltStore has processed it already.
+#
+# Publish holds no App Store Connect key and runs in no GitHub environment. It takes the ADP ID and the version from
+# ProcessADP, fetches the ADP from AltStore, takes the version, build, bundle ID and Apple ID from its manifest.json,
+# refuses unless AltStore.json on main lists that version with the same build (D-26), attaches the ADP unchanged to that
+# version's existing GitHub release (D-19; it never creates one) and adds the version to AltStorePAL.json on main.
+#
+# It can be dispatched again. `dry_run` (default true) stops Publish before any upload or commit; ProcessADP runs in
+# full either way, since its AltStore request publishes nothing. It reads:
+#   APP_STORE_CONNECT_KEY_ID       app-marketplace secret, ProcessADP only: the ID of the owner's individual API key
+#   APP_STORE_CONNECT_PRIVATE_KEY  app-marketplace secret, ProcessADP only: the key's .p8 file, as text
+#   DEPLOY_KEY                     secret, Publish only: the repository's deploy key. Main's ruleset lets only deploy
+#                                  keys push, so pal_publish.py pushes AltStorePAL.json through it, as deploy.yml's
+#                                  Deploy job pushes its sources
+#   ALTSTORE_PAL_MARKETPLACE_ID    variable: the app's Apple ID in App Store Connect, the PAL source's marketplaceID
 name: Publish AltStore PAL
 on:
   workflow_dispatch:
     inputs:
-      adp_id:
-        description: 'The ADP ID the collaborator shares, a bare UUID such as 453ead28-2d2b-49d1-a398-5a06ca29186b'
+      version:
+        description: 'The version Apple accepted for notarization, such as 3.1.0'
         required: true
         type: string
       dry_run:
@@ -34,14 +47,117 @@ env:
   RELEASE_NOTES_DIR: './ReleaseNotes'
 
 jobs:
+  # Reads the version's ADP ID with the owner's individual key and asks AltStore to process the ADP (owner decision,
+  # 2026-11-30).
+  ProcessADP:
+    runs-on: xcode-27
+    environment: app-marketplace
+    # Two App Store Connect reads and one AltStore request.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      adp_id: ${{ steps.adp.outputs.adp_id }}
+      version: ${{ steps.version.outputs.version }}
+    env:
+      ASC_APP_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
+      ASC_TOOL_PATH: './actions-tool/asc.py'
+      SIGNING_SCRIPT_PATH: './actions-tool/marketplace-signing.sh'
+    steps:
+      # First, so that the key's removal below always finds its script. This job pushes nothing.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Refuse to run off main
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" != "branch" ]]; then
+            echo "::error::Publish AltStore PAL runs on the main branch only, not on a tag."
+            exit 1
+          fi
+          if [[ "$REF_NAME" != "main" ]]; then
+            echo "::error::Publish AltStore PAL runs on main only. Start it on main."
+            exit 1
+          fi
+      - name: Check the version and the app ID
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # The dispatch input reaches the shell only through env, and only a version passes: two or three numbers with
+          # dots, as asc.py takes it, checked before the key is written (owner decision, 2026-11-30).
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::The version must be a version such as 3.1.0, as App Store Connect shows it."; exit 1; }
+          [[ "$ASC_APP_ID" =~ ^[0-9]+$ ]] || { echo "::error::The ALTSTORE_PAL_MARKETPLACE_ID variable is not set to the app's Apple ID."; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Write the key for the ADP read
+        id: key
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          bash "$SIGNING_SCRIPT_PATH" api-key
+          # D-21: the job's App Store Connect calls are appended here and uploaded as an artifact. The record is not the
+          # key; it stays when the key is removed.
+          echo "ASC_CALL_RECORD=$RUNNER_TEMP/asc-calls.jsonl" >> "$GITHUB_ENV"
+      - name: Read the ADP ID
+        id: adp
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_KEY_PATH: ${{ steps.key.outputs.key_path }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Apple makes the package when it accepts the version for notarization; this only reads its ID. A version
+          # Apple has not accepted yet has none, and the run stops here, before anything is published (owner decision,
+          # 2026-11-30).
+          adp_id="$(python3 "$ASC_TOOL_PATH" adp-id --app "$ASC_APP_ID" --version "$VERSION")"
+          echo "adp_id=$adp_id" >> "$GITHUB_OUTPUT"
+      # Right after the read: the key is not on disk while the record is uploaded or AltStore is called.
+      - name: Remove the API key
+        if: always()
+        run: bash "$SIGNING_SCRIPT_PATH" teardown
+      - name: Upload the call record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: asc-call-record-${{ steps.version.outputs.version }}-publish
+          path: ${{ runner.temp }}/asc-calls.jsonl
+          if-no-files-found: ignore
+      - name: Check the ADP ID
+        env:
+          ADP_ID: ${{ steps.adp.outputs.adp_id }}
+        run: |
+          # A bare UUID, as App Store Connect and AltStore show it, checked before it reaches AltStore or the Publish
+          # job (owner decisions, 2026-11-21 and 2026-11-30).
+          if [[ ! "$ADP_ID" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$ ]]; then
+            echo "::error::App Store Connect gave an ADP ID that is not a bare UUID, so nothing was sent to AltStore or published."
+            exit 1
+          fi
+      - name: Ask AltStore to process the ADP
+        env:
+          ADP_ID: ${{ steps.adp.outputs.adp_id }}
+        run: |
+          # Harmless when AltStore has processed the ADP already (marketplace notifications on; Research §5). The
+          # request carries the ADP ID only, with no token.
+          python3 "$PAL_PUBLISH_TOOL_PATH" process --adp-id "$ADP_ID"
+
+  # Holds no App Store Connect key and runs in no GitHub environment: it takes only the version and the ADP ID that
+  # ProcessADP checked (owner decision, 2026-11-30).
   Publish:
+    needs: ProcessADP
     runs-on: xcode-27
     timeout-minutes: 60
     # contents: the release's assets. The push to main goes through the deploy key.
     permissions:
       contents: write
     env:
-      ADP_ID: ${{ inputs.adp_id }}
+      ADP_ID: ${{ needs.ProcessADP.outputs.adp_id }}
+      VERSION: ${{ needs.ProcessADP.outputs.version }}
       MARKETPLACE_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
     steps:
       - name: Refuse to run off main
@@ -57,13 +173,6 @@ jobs:
             echo "::error::Publish AltStore PAL runs on main only. Start it on main."
             exit 1
           fi
-      - name: Check the ADP ID
-        run: |
-          # A bare UUID, as AltStore shows it, checked before any request (owner decision, 2026-11-21).
-          if [[ ! "$ADP_ID" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$ ]]; then
-            echo "::error::The ADP ID must be a bare UUID such as 453ead28-2d2b-49d1-a398-5a06ca29186b, as AltStore shows it, not a URL."
-            exit 1
-          fi
       - name: Checkout
         uses: actions/checkout@v7
         # Main's ruleset lets only deploy keys past and refuses the job's token, so the checkout carries the
@@ -77,7 +186,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Fetch the ADP
         run: |
-          # AltStore has processed the ADP by the time its ID is shared; the short wait only covers a slow answer.
+          # ProcessADP has asked AltStore to process the ADP. AltStore took about three minutes for the 3.0.0 ADP
+          # (20-08); the wait allows ten.
           python3 "$PAL_PUBLISH_TOOL_PATH" fetch --adp-id "$ADP_ID" --out "$RUNNER_TEMP/adp" --interval 30 --timeout 600
       - name: Publish to AltStore PAL
         env:
@@ -106,12 +216,12 @@ jobs:
             "${dry_run[@]}"
           {
             if [[ "$DRY_RUN" != "false" ]]; then
-              echo "### AltStore PAL: dry run"
+              echo "### AltStore PAL $VERSION: dry run"
               echo ""
-              echo "ADP \`$ADP_ID\`: nothing was uploaded or committed. Run Publish AltStore PAL again with dry_run off to publish."
+              echo "ADP \`$ADP_ID\`: nothing was uploaded or committed. Run Publish AltStore PAL again with version $VERSION and dry_run off to publish."
             else
-              echo "### AltStore PAL published"
+              echo "### AltStore PAL $VERSION published"
               echo ""
-              echo "ADP \`$ADP_ID\` is on its version's GitHub release, and AltStorePAL.json on main lists it."
+              echo "ADP \`$ADP_ID\` is on version $VERSION's GitHub release, and AltStorePAL.json on main lists it."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

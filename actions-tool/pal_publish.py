@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Publishes a notarized AltStore PAL build: the ADP, unchanged, as assets of the version's GitHub release, and the
 version in `AltStorePAL.json` on `main` (Phase 20 plan 20-05; DIST-18-02, DIST-18-03; D-19, D-26; Research §4, §5).
-`.github/workflows/publish-pal.yml` runs it with the ADP ID the collaborator shares once Apple has accepted the
-version (owner decision, 2026-11-21).
+`.github/workflows/publish-pal.yml` runs it once Apple has accepted the version: its `ProcessADP` job asks AltStore to
+process the ADP whose ID it read from App Store Connect, and its `Publish` job fetches and publishes it (owner
+decisions, 2026-11-30).
 
 Usage:
+  pal_publish.py process --adp-id <id>
+      asks AltStore to process the ADP (`POST /adps` with `{"adpID": <id>}` and no token). Harmless when AltStore has
+      processed it already (marketplace notifications on).
   pal_publish.py fetch --adp-id <id> --out <dir> [--interval <s>] [--timeout <s>]
   pal_publish.py fetch --from <zip or directory> --out <dir>
       waits until AltStore's `GET /adps/<id>` has a `downloadURL`, downloads the ADP and unpacks it; or takes an
@@ -117,28 +121,37 @@ def origin(url):
     return parts.scheme, parts.hostname, parts.port
 
 
-def request_json(url):
-    request = urllib.request.Request(url, method="GET",
+def request_json(method, url, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data=data, method=method,
                                      headers={"Accept": "application/json", "User-Agent": "EhPanda-pal-publish"})
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             text = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")[:500]
-        raise PublishError(f"AltStore answered GET {urllib.parse.urlsplit(url).path} with HTTP {error.code}: "
+        raise PublishError(f"AltStore answered {method} {urllib.parse.urlsplit(url).path} with HTTP {error.code}: "
                            f"{detail}") from None
     except urllib.error.URLError as error:
-        raise PublishError(f"AltStore could not be reached (GET {url}): {error.reason}") from None
+        raise PublishError(f"AltStore could not be reached ({method} {url}): {error.reason}") from None
     try:
         return json.loads(text) if text.strip() else {}
     except json.JSONDecodeError:
-        raise PublishError(f"AltStore's reply to GET {urllib.parse.urlsplit(url).path} is not JSON.") from None
+        raise PublishError(f"AltStore's reply to {method} {urllib.parse.urlsplit(url).path} is not JSON.") from None
+
+
+def process(args):
+    reply = request_json("POST", f"{api_url()}/adps", {"adpID": args.adp_id})
+    status = reply.get("status") if isinstance(reply, dict) else None
+    say(f"AltStore is processing ADP {args.adp_id}" + (f" (status: {status})." if status else "."))
 
 
 def wait_for_download_url(adp_id, interval, timeout):
     deadline = time.monotonic() + timeout
     while True:
-        reply = request_json(f"{api_url()}/adps/{urllib.parse.quote(adp_id, safe='')}")
+        reply = request_json("GET", f"{api_url()}/adps/{urllib.parse.quote(adp_id, safe='')}")
         if not isinstance(reply, dict):
             raise PublishError(f"AltStore's status for ADP {adp_id} is not an object.")
         url = reply.get("downloadURL")
@@ -580,6 +593,9 @@ def parse(argv):
     parser = argparse.ArgumentParser(description="Publishes a notarized ADP to AltStore PAL.")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    command = commands.add_parser("process")
+    command.add_argument("--adp-id", required=True)
+
     command = commands.add_parser("fetch")
     origin_group = command.add_mutually_exclusive_group(required=True)
     origin_group.add_argument("--adp-id")
@@ -608,7 +624,7 @@ def main(argv):
         print(f"::error::{args.adp_id!r} is not an ADP ID.", file=sys.stderr)
         return 1
     try:
-        {"fetch": fetch, "publish": publish}[args.command](args)
+        {"process": process, "fetch": fetch, "publish": publish}[args.command](args)
     except PublishError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1

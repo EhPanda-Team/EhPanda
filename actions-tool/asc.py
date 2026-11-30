@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""A small App Store Connect API client for the AltStore PAL build (the `AltStorePAL` job of `marketplace-upload.yml`).
+"""A small App Store Connect API client for the AltStore PAL build (the `AltStorePAL` job of `marketplace-upload.yml`)
+and its publication (the `ProcessADP` job of `publish-pal.yml`).
 
-It makes the calls that job needs and nothing else (Phase 20 D-07, D-21; App Store Connect OpenAPI 4.6). Before the
-archive it checks that the build number is still unused. After the export it uploads the `.ipa` through the Build
-Upload API and waits until App Store Connect has taken it (owner decisions, 2026-11-26). When the run submits (the
-release path; owner decisions, 2026-11-26), it then waits until App Store Connect has processed the build, creates or
-reuses the version with review type Notarization, fills What's New for each of its localizations from that language's
-section of the release notes, attaches the build and submits it for notarization. The standard library and `openssl`
-are all it uses, so a release job holding signing secrets installs nothing.
+It makes the calls those jobs need and nothing else (Phase 20 D-07, D-21; App Store Connect OpenAPI 4.6). Before the
+archive it checks that the build number is still unused. After the export it uploads the `.ipa` through the Build Upload
+API and waits until App Store Connect has taken it (owner decisions, 2026-11-26). When the run submits (the release
+path; owner decisions, 2026-11-26), it then waits until App Store Connect has processed the build, creates or reuses the
+version with review type Notarization, fills What's New for each of its localizations from that language's section of
+the release notes, attaches the build and submits it for notarization. Once Apple has accepted a version for
+notarization, `publish-pal.yml` reads the ID of the alternative distribution package (ADP) Apple made for it (owner
+decisions, 2026-11-30). The standard library and `openssl` are all it uses, so a release job holding signing secrets
+installs nothing.
 
 Usage:
   asc.py check-build --app <id> --version <x.y.z> --build <n>
@@ -30,6 +33,9 @@ Usage:
       adds the version to the app's open review submission (creating one if needed), submits it and prints the
       submission's ID; refuses an open submission that holds any item besides this version, since submitting sends
       every item to review
+  asc.py adp-id --app <id> --version <x.y.z>
+      prints the ID of the alternative distribution package (ADP) of iOS version <x.y.z>, a bare UUID; fails, naming
+      the version, while Apple has not accepted it yet (no ADP)
 
 The `--app` ID is the app's Apple ID in App Store Connect, the same number as the PAL source's `marketplaceID`.
 
@@ -52,10 +58,10 @@ The submit PATCH is not sent blindly again either: after a lost connection `subm
 submitted one as done, and sends the call once more only if the submission is still open.
 A certificate that does not verify (a bad chain, a TLS-intercepting proxy) is never sent again: it fails at once.
 
-The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular
-it can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the
-collaborator (D-07). An upload's parts go only to the URLs App Store Connect returned for that upload in the same run,
-and only over https.
+The client refuses every endpoint outside `ALLOWED`, which holds exactly the calls these commands make. In particular it
+can never create an app, bundle ID, certificate, profile, user or key: those are account actions for the collaborator
+(D-07). It reads a version's ADP and can never create one: Apple makes it when it accepts the version. An upload's parts
+go only to the URLs App Store Connect returned for that upload in the same run, and only over https.
 """
 
 import argparse
@@ -114,6 +120,7 @@ ALLOWED = [
     ("GET", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+/items$"),
     ("POST", r"^/v1/reviewSubmissionItems$"),
     ("PATCH", r"^/v1/reviewSubmissions/[A-Za-z0-9-]+$"),
+    ("GET", r"^/v1/appStoreVersions/[A-Za-z0-9-]+/alternativeDistributionPackage$"),
 ]
 
 # Version states in which a version can still take a build and be submitted.
@@ -130,6 +137,9 @@ WHATS_NEW_LIMIT = 4000
 # What the Build Upload API is told about the .ipa, as Xcode's own upload of 3.1.0 (164) told it.
 IPA_ASSET_TYPE = "ASSET"
 IPA_UTI = "com.apple.ipa"
+# An ADP ID as App Store Connect and AltStore give it: a bare UUID. adp-id prints nothing else, so nothing else can
+# reach the workflow's outputs or AltStore.
+ADP_ID_PATTERN = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
 
 
 class AscError(Exception):
@@ -778,9 +788,40 @@ def submit(client, args):
     print(submission_id)
 
 
+def not_accepted(version):
+    """The error for a version without an ADP: Apple has not accepted it yet (owner decision, 2026-11-30)."""
+    return AscError(f"Apple has not accepted version {version} yet (no ADP); dispatch again after the acceptance "
+                    f"email.")
+
+
+def adp_id(client, args):
+    """Owner decision 2 (2026-11-30): prints the ID of the alternative distribution package (ADP) that Apple made for
+    iOS version `--version` when it accepted it for notarization. A version Apple has not accepted yet has no ADP; an
+    answer of `data: null` stops the run with `not_accepted`, before anything is published. Only a bare UUID is ever
+    printed."""
+    versions = [item for item in find_versions(client, args.app, args.version)
+                if attributes_of(item).get("versionString") == args.version]
+    if not versions:
+        raise AscError(f"App Store Connect lists no iOS version {args.version} for app {args.app}. Check the version "
+                       f"and dispatch again.")
+    version_id = versions[0].get("id")
+    if not isinstance(version_id, str) or not version_id:
+        raise AscError(f"App Store Connect lists iOS version {args.version} without an ID.")
+    package = client.request("GET", f"/v1/appStoreVersions/{version_id}/alternativeDistributionPackage")
+    if isinstance(package, dict) and "data" in package and package["data"] is None:
+        raise not_accepted(args.version)
+    data = package.get("data") if isinstance(package, dict) else None
+    package_id = data.get("id") if isinstance(data, dict) else None
+    if not isinstance(package_id, str) or ADP_ID_PATTERN.fullmatch(package_id) is None:
+        raise AscError(f"App Store Connect's answer for the ADP of version {args.version} has no ID that is a bare "
+                       f"UUID, so nothing was printed.")
+    print(f"Version {args.version} has ADP {package_id}.", file=sys.stderr)
+    print(package_id)
+
+
 def parse(argv):
-    parser = argparse.ArgumentParser(description="App Store Connect calls for the AltStore PAL upload and its "
-                                                 "notarization submission.")
+    parser = argparse.ArgumentParser(description="App Store Connect calls for the AltStore PAL upload, its "
+                                                 "notarization submission and its ADP.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     def number(text):
@@ -822,12 +863,15 @@ def parse(argv):
     command = commands.add_parser("submit")
     command.add_argument("--app", required=True, type=number)
     command.add_argument("--version-id", required=True, type=identifier)
+    command = commands.add_parser("adp-id")
+    command.add_argument("--app", required=True, type=number)
+    command.add_argument("--version", required=True, type=version)
     return parser.parse_args(argv)
 
 
 COMMANDS = {"check-build": check_build, "upload": upload, "wait-build": wait_build,
             "ensure-version": ensure_version, "whats-new": whats_new, "attach-build": attach_build,
-            "submit": submit}
+            "submit": submit, "adp-id": adp_id}
 
 
 def main(argv=None):
