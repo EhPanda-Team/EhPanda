@@ -239,7 +239,10 @@ class CanonicalGraphTests(unittest.TestCase):
             item for item in objects.values()
             if item.get("isa") == "XCSwiftPackageProductDependency" and item.get("package") == app_package_id
         ]
-        self.assertEqual({item.get("productName") for item in local_products}, {"AppFeature", "VisualSnapshotSupport"})
+        self.assertEqual(
+            {item.get("productName") for item in local_products},
+            {"AppFeature", "CatalogTextSupport", "VisualSnapshotSupport"},
+        )
         self.assertFalse(any(
             item.get("isa") == "XCSwiftPackageProductDependency"
             and item.get("productName") in {"Appshot", "AppshotProtocol", "AppshotXCTest"}
