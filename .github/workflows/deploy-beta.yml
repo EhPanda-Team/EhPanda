@@ -23,6 +23,7 @@ env:
   UPLOAD_DSYMS_SCRIPT_PATH: './actions-tool/upload-dsyms.sh'
   RELEASE_NOTES_DIR: './ReleaseNotes'
   CHECK_BUILD_NUMBER_SCRIPT_PATH: './actions-tool/check-build-number.sh'
+  RELEASE_TAG_SCRIPT_PATH: './actions-tool/release-tag.sh'
   PACKAGE_CHANNEL_SCRIPT_PATH: './actions-tool/package-channel.sh'
   # The beta flavor: its own bundle ID, Home Screen name and URL scheme (see Config/Beta.xcconfig). The
   # packaged app is stamped with the `beta` channel (actions-tool/package-channel.sh).
@@ -105,6 +106,23 @@ jobs:
           # Every app and extension target carries the same build number; test targets carry 1.
           build_version="$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+' | sort -n | tail -1)"
           bash "$CHECK_BUILD_NUMBER_SCRIPT_PATH" "$build_version" "$published_path"/*.json
+      # Before anything is built: this beta's own tag, x.y.z-beta.<n>, from the tags already on the remote. The plain
+      # x.y.z tag is the regular release's, so a beta never takes it.
+      - name: Choose the beta tag
+        id: beta-tag
+        run: |
+          set -euo pipefail
+          # The version, read from the project as the build gets it: every app and extension target carries the same
+          # MARKETING_VERSION; test targets carry 1.0. The beta flavor does not override it (Config/Beta.xcconfig).
+          versions="$(grep -Eo 'MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+          [[ "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The project's targets do not share one MARKETING_VERSION: '$(tr '\n' ' ' <<< "$versions")'."; exit 1; }
+          version="$versions"
+          tag="$(bash "$RELEASE_TAG_SCRIPT_PATH" beta "$version" "$GITHUB_SHA")"
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+          echo "This beta is released as $tag."
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -206,11 +224,14 @@ jobs:
           RELEASE_SIZE: ${{ steps.retrieve-data.outputs.size }}
           RELEASE_VERSION: ${{ steps.retrieve-data.outputs.version }}
           RELEASE_DATE: ${{ steps.retrieve-data.outputs.version_date }}
+          BETA_TAG_VERSION: ${{ steps.beta-tag.outputs.version }}
         run: |
           [[ ! -z "$RELEASE_TITLE" ]] || exit 1
           [[ ! -z "$RELEASE_SIZE" ]] || exit 1
           [[ ! -z "$RELEASE_VERSION" ]] || exit 1
           [[ ! -z "$RELEASE_DATE" ]] || exit 1
+          # The tag was chosen from the project's version before the build; the build must carry the same one.
+          [[ "$RELEASE_VERSION" == "$BETA_TAG_VERSION" ]] || { echo "::error::The build is version '$RELEASE_VERSION' but the beta tag was chosen for '$BETA_TAG_VERSION'."; exit 1; }
       # The GitHub release lists the description's items as bullets, as a regular release's body does; AltStore
       # gets them as plain paragraphs (Update AltStoreBeta.json below).
       - name: Write the release body
@@ -235,10 +256,16 @@ jobs:
          token: ${{ secrets.GITHUB_TOKEN }}
          name: ${{ inputs.releaseTitle }}
          body_path: ${{ env.BETA_RELEASE_BODY_PATH }}
-         tag_name: ${{ steps.retrieve-data.outputs.version }}
-         # Tag the commit this run built. Without it GitHub tags the default branch (main), which is not
-         # what a beta dispatched on a feature branch was built from.
+         tag_name: ${{ steps.beta-tag.outputs.tag }}
+         # Each beta has its own tag x.y.z-beta.<n>, created once on the commit this run built and never moved
+         # (D-27). Without target_commitish GitHub tags the default branch (main), which is not what a beta
+         # dispatched on a feature branch was built from.
          target_commitish: ${{ github.sha }}
+      # Before the source names this release's file: the tag is on the commit this run built.
+      - name: Check the beta tag
+        env:
+          BETA_TAG: ${{ steps.beta-tag.outputs.tag }}
+        run: bash "$RELEASE_TAG_SCRIPT_PATH" verify "$BETA_TAG" "$GITHUB_SHA"
       - name: Update AltStoreBeta.json on the dispatched branch
         env:
           BETA_BRANCH: ${{ github.ref_name }}
