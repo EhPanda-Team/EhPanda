@@ -23,13 +23,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 RUBY = shutil.which("ruby")
 
-# Tag and release operations no workflow may run (D-03): the only tag a release makes is the one
-# `softprops/action-gh-release` creates from `tag_name`. The one exception: deploy.yml's commit step moves that tag
-# onto the source update commit afterwards, with exactly these two commands (added in 61148435f). The owner did not
-# ask for this way of doing it, and whether it stays is an open owner discussion (2026-11-30); until then the
-# exception names the commands exactly, so no other tag operation can pass beside them.
-TAG_MOVE = (("deploy.yml", "Commit update AltStore.json and SideStore.json"),
-            ('git tag -f "$RELEASE_VERSION" HEAD', 'git push -f origin "refs/tags/$RELEASE_VERSION"'))
+# Tag and release operations no workflow may run (D-03, D-27): the only tags are the ones `softprops/action-gh-release`
+# creates from `tag_name`, on the commit the run built (`target_commitish: ${{ github.sha }}`), and no step creates,
+# moves, deletes or force-pushes a tag. There is no exception.
 FORBIDDEN = [
     r"\bgit\s+tag\b",
     r"\bgit\s+push\b[^\n]*--tags\b",
@@ -160,31 +156,63 @@ class DeployWorkflowTests(unittest.TestCase):
         self.assertIn("git push origin HEAD", [line.strip() for line in
                                                self.run_text("Commit update AltStore.json and SideStore.json").splitlines()])
 
-    def test_the_release_tag_is_moved_onto_the_source_update_commit(self):
-        # Owner request: the tag softprops/action-gh-release creates on main's HEAD ends up on the commit that
-        # updates the store sources, which is the commit users' clones and the release page point at.
-        step = step_named(self.release, "Commit update AltStore.json and SideStore.json")
-        self.assertEqual(step["env"]["RELEASE_VERSION"], "${{ steps.retrieve-data.outputs.version }}")
-        lines = [line.strip() for line in self.run_text("Commit update AltStore.json and SideStore.json").splitlines()]
-        self.assertEqual(lines[0], "set -euo pipefail")
-        push, tag, push_tag = (lines.index(line) for line in (
-            "git push origin HEAD", 'git tag -f "$RELEASE_VERSION" HEAD',
-            'git push -f origin "refs/tags/$RELEASE_VERSION"'))
-        self.assertLess(lines.index('git commit -m "Update AltStore.json and SideStore.json"'), push)
-        self.assertLess(push, tag)
-        self.assertLess(tag, push_tag)
-        run = "\n".join(lines)
-        remote = run.index('git ls-remote origin "refs/tags/$RELEASE_VERSION"')
-        self.assertGreater(remote, run.index('git push -f origin "refs/tags/$RELEASE_VERSION"'))
-        self.assertIn('git rev-parse HEAD', run[remote:])
-        verification = run[remote:]
-        self.assertIn("::error::", verification)
-        self.assertIn("exit 1", verification)
+    # D-27: the release's tag is created once, on the commit this run built (the IPA's commit, which the AltStore PAL
+    # build shares), and never moved; the source update commit made afterwards is not tagged.
+    def test_the_release_is_tagged_once_on_the_built_commit(self):
+        self.assertEqual(self.env["RELEASE_TAG_SCRIPT_PATH"], "./actions-tool/release-tag.sh")
+        names = [step.get("name") for step in self.release["steps"]]
+        for earlier, later in (("Check release notes", "Check the release tag"),
+                               ("Check the release tag", "Xcode archive"),
+                               ("Release to GitHub", "Check the release tag on the built commit"),
+                               ("Check the release tag on the built commit", "Update AltStore.json and SideStore.json")):
+            with self.subTest(earlier=earlier, later=later):
+                self.assertLess(names.index(earlier), names.index(later))
+        self.assertEqual(step_named(self.release, "Check release notes")["run"],
+                         'python3 "$RELEASE_NOTES_TOOL_PATH" check')
 
-    def test_the_release_step_comment_says_the_tag_is_moved_afterwards(self):
+        check = step_named(self.release, "Check the release tag")
+        self.assertEqual(check["id"], "release-tag")
+        run = code(check["run"])
+        self.assertIn("set -euo pipefail", run)
+        self.assertIn("MARKETING_VERSION = [0-9]+\\.[0-9]+\\.[0-9]+;", run)
+        self.assertIn("EhPanda.xcodeproj/project.pbxproj", run)
+        self.assertIn("::error::", run)
+        self.assertIn('bash "$RELEASE_TAG_SCRIPT_PATH" release "$version" "$GITHUB_SHA"', run)
+        self.assertIn('echo "version=$version"', run)
+        self.assertIn('"$GITHUB_OUTPUT"', run)
+
+        validate = step_named(self.release, "Validate data")
+        self.assertEqual(validate["env"]["RELEASE_TAG_VERSION"], "${{ steps.release-tag.outputs.version }}")
+        self.assertRegex(validate["run"], r'\[\[ "\$RELEASE_VERSION" == "\$RELEASE_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
+
+        release = step_named(self.release, "Release to GitHub")
+        self.assertEqual(release["with"]["tag_name"], "${{ steps.retrieve-data.outputs.version }}")
+        self.assertEqual(release["with"]["target_commitish"], "${{ github.sha }}")
+        self.assertIs(release["with"]["prerelease"], False)
+        self.assertEqual(release["with"]["make_latest"], "true")
+
+        verify = step_named(self.release, "Check the release tag on the built commit")
+        self.assertEqual(verify["env"], {"RELEASE_VERSION": "${{ steps.retrieve-data.outputs.version }}"})
+        self.assertIn('bash "$RELEASE_TAG_SCRIPT_PATH" verify "$RELEASE_VERSION" "$GITHUB_SHA"', code(verify["run"]))
+
+        commit = step_named(self.release, "Commit update AltStore.json and SideStore.json")
+        self.assertNotIn("env", commit)
+        self.assertEqual([line.strip() for line in code(commit["run"]).splitlines()],
+                         ["set -euo pipefail", 'git add "$ALTSTORE_JSON_PATH" "$SIDESTORE_JSON_PATH"',
+                          'git commit -m "Update AltStore.json and SideStore.json"', "git push origin HEAD"])
         text = (WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
-        self.assertNotIn("The tag is created on main's HEAD.", text)
-        self.assertRegex(text, r"moved onto the source update commit")
+        for gone in ("git tag", "git push -f", "--force", "refs/tags", "ls-remote"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, code(commit["run"]))
+        self.assertRegex(prose(text), r"tagged once on the commit this run built and never moved")
+        self.assertRegex(prose(text), r"names the commit it was built from, and the source update commit is not tagged")
+
+    def test_no_comment_says_the_tag_is_moved(self):
+        text = (WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
+        for phrase in ("moved onto the source update commit", "belongs on the source update commit",
+                       "The tag is created on main's HEAD."):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, prose(text))
 
     def test_discord_is_posted_with_wait_and_the_message_id_is_logged(self):
         # So a later post can edit the message. The URL gets `wait=true` whether or not the secret has a query.
@@ -306,6 +334,7 @@ class DeployWorkflowTests(unittest.TestCase):
         self.assertTrue(release["uses"].startswith("softprops/action-gh-release@"))
         self.assertEqual(release["id"], "release")
         self.assertEqual(release["with"]["tag_name"], "${{ steps.retrieve-data.outputs.version }}")
+        self.assertEqual(release["with"]["target_commitish"], "${{ github.sha }}")
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -1593,8 +1622,6 @@ class TagOperationTests(unittest.TestCase):
         for path in paths:
             for index, step in enumerate(steps(load(path))):
                 run = code(step.get("run", ""))
-                if (path.name, step.get("name")) == TAG_MOVE[0]:
-                    run = "\n".join(line for line in run.splitlines() if line.strip() not in TAG_MOVE[1])
                 for pattern in FORBIDDEN:
                     with self.subTest(workflow=path.name, step=step.get("name", index), pattern=pattern):
                         self.assertIsNone(re.search(pattern, run))
