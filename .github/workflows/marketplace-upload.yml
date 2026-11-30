@@ -9,9 +9,11 @@ name: AltStore PAL upload
 # Two ways in. deploy.yml calls it after each release with `submit` on (owner decision, 2026-11-26), so the PAL build
 # carries the release's commit, version and build number (D-26). It can also be started by hand, from any branch, to
 # upload a marketplace build without a release, a resubmission or a check of the signing and upload path; there
-# `submit` is off unless the dispatch turns it on. GitHub offers a hand dispatch only for workflows on the default
-# branch, so that needs this file on main. Either way it publishes nothing: no GitHub release, no source on main, no
-# announcement.
+# `submit` is off unless the dispatch turns it on. A hand dispatch with `build` set to the number of a build already
+# uploaded for the project's version, and `submit` on, builds and uploads nothing: it waits for App Store Connect to
+# list that build as valid and submits it, so a submission that failed after a good upload costs no new build number
+# (owner decision, 2026-11-30). GitHub offers a hand dispatch only for workflows on the default branch, so that needs
+# this file on main. Either way it publishes nothing: no GitHub release, no source on main, no announcement.
 #
 # Its own archive with Config/Marketplace.xcconfig, signed by Xcode through the generated signing xcconfig. The job
 # runs in the GitHub environment `app-marketplace`, whose required reviewer gives the owner's OK for each run (D-07).
@@ -58,6 +60,11 @@ on:
         required: false
         type: boolean
         default: false
+      build:
+        description: "Reuse this build number of the project's version, already uploaded to App Store Connect: build and upload nothing, and submit it (needs submit)"
+        required: false
+        type: string
+        default: ''
 env:
   SCHEME_NAME: 'EhPanda'
   CHECK_BUILD_NUMBER_SCRIPT_PATH: './actions-tool/check-build-number.sh'
@@ -97,6 +104,22 @@ jobs:
           persist-credentials: false
       # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
       # (see git history of this commit).
+      - name: Check the reuse request
+        if: ${{ inputs.build != '' }}
+        env:
+          BUILD_INPUT: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          set -euo pipefail
+          # A hand dispatch with `build` reuses a build already uploaded (owner decision, 2026-11-30): nothing is built
+          # or uploaded, so the run has to submit it, or it would do nothing at all.
+          [[ "$SUBMIT" == "true" ]] || { echo "::error::Reusing build $BUILD_INPUT needs submit on: with it off, the run would do nothing."; exit 1; }
+          [[ "$BUILD_INPUT" =~ ^[0-9]+$ ]] || { echo "::error::The build input '$BUILD_INPUT' is not a build number (digits only)."; exit 1; }
+          {
+            echo "### AltStore PAL: build $BUILD_INPUT reused"
+            echo ""
+            echo "This run reused build $BUILD_INPUT, already uploaded to App Store Connect, and uploaded nothing."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Read the version
         id: version
         run: |
@@ -132,8 +155,15 @@ jobs:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_KEY_PATH: ${{ steps.check-key.outputs.key_path }}
           VERSION: ${{ steps.version.outputs.version }}
+          BUILD_INPUT: ${{ inputs.build }}
         run: |
           set -euo pipefail
+          # A reused build is already in App Store Connect, so its number is neither checked nor read from the project;
+          # the wait for the build checks that App Store Connect has it for this version (owner decision, 2026-11-30).
+          if [[ -n "$BUILD_INPUT" ]]; then
+            echo "build=$BUILD_INPUT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # The PAL source as published on main. The Classic sources are not compared: the PAL build carries the
           # Classic release's build number (D-26).
           published_path="$RUNNER_TEMP/published"
@@ -153,6 +183,7 @@ jobs:
         if: always()
         run: bash "$SIGNING_SCRIPT_PATH" teardown
       - name: Install iOS 27 Platform
+        if: ${{ inputs.build == '' }}
         uses: nick-fields/retry@v4
         with:
           retry_on: error
@@ -160,8 +191,10 @@ jobs:
           timeout_minutes: 999
           command: xcodebuild -downloadPlatform iOS
       - name: Show Xcode version
+        if: ${{ inputs.build == '' }}
         run: xcodebuild -version
       - name: Set up signing
+        if: ${{ inputs.build == '' }}
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           DISTRIBUTION_CERTIFICATE: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
@@ -170,6 +203,7 @@ jobs:
           PROVISIONING_PROFILE_SHARE_EXTENSION: ${{ secrets.PROVISIONING_PROFILE_SHARE_EXTENSION }}
         run: bash "$SIGNING_SCRIPT_PATH" setup
       - name: Xcode archive
+        if: ${{ inputs.build == '' }}
         env:
           TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
           TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
@@ -192,6 +226,7 @@ jobs:
             TELEMETRYDECK_SALT="$TELEMETRYDECK_SALT" \
             SENTRY_DSN="$SENTRY_DSN"
       - name: Verify analytics credentials
+        if: ${{ inputs.build == '' }}
         run: |
           app_info_plist="$PAL_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Info.plist"
           app_id="$(plutil -extract TelemetryDeckAppID raw -o - "$app_info_plist")"
@@ -199,11 +234,13 @@ jobs:
           [[ ! -z "$app_id" ]] || exit 1
           [[ ! -z "$salt" ]] || exit 1
       - name: Verify crash reporting DSN
+        if: ${{ inputs.build == '' }}
         run: |
           app_info_plist="$PAL_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Info.plist"
           dsn="$(plutil -extract SentryDSN raw -o - "$app_info_plist" 2>/dev/null || true)"
           [[ "$dsn" == https://* ]] || { echo "::error::The archive carries no crash reporting DSN. Set the repository secret SENTRY_DSN."; exit 1; }
       - name: Verify marketplace build
+        if: ${{ inputs.build == '' }}
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ steps.build-number.outputs.build }}
@@ -248,6 +285,7 @@ jobs:
           done
           bash "$CHECK_BUILD_NUMBER_SCRIPT_PATH" "$build_version" "$RUNNER_TEMP/published"/*.json
       - name: Upload dSYMs
+        if: ${{ inputs.build == '' }}
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORGANIZATION: ${{ vars.SENTRY_ORGANIZATION }}
@@ -255,11 +293,13 @@ jobs:
           SENTRY_URL: ${{ vars.SENTRY_URL }}
         run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$PAL_ARCHIVE_PATH"
       - name: Keep the dSYMs
+        if: ${{ inputs.build == '' }}
         uses: actions/upload-artifact@v7
         with:
           name: EhPanda-AltStorePAL-dSYMs
           path: ${{ env.PAL_ARCHIVE_PATH }}/dSYMs
       - name: Export .ipa file
+        if: ${{ inputs.build == '' }}
         run: |
           set -euo pipefail
           # destination export (owner decisions, 2026-11-26): xcodebuild signs the .ipa with the profiles named in the
@@ -273,7 +313,7 @@ jobs:
       # The signing material goes as soon as the .ipa is signed (owner decisions, 2026-11-26): the upload, the wait and
       # the submission need only the API key, which is written again here and removed by the last step.
       - name: Tear down signing
-        if: always()
+        if: ${{ always() && inputs.build == '' }}
         run: bash "$SIGNING_SCRIPT_PATH" teardown
       - name: Write the key for the upload
         id: upload-key
@@ -282,6 +322,7 @@ jobs:
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: bash "$SIGNING_SCRIPT_PATH" api-key
       - name: Upload to App Store Connect
+        if: ${{ inputs.build == '' }}
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_KEY_PATH: ${{ steps.upload-key.outputs.key_path }}
