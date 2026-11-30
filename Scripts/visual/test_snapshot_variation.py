@@ -1,4 +1,5 @@
 """The run-to-run comparison's pairs, report and compare commands (19-27) on synthetic run directories."""
+import base64
 import hashlib
 import io
 import json
@@ -13,12 +14,21 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import snapshot_matrix  # noqa: E402
+import snapshot_report  # noqa: E402
 import snapshot_variation  # noqa: E402
 
 LIST = 'front-page-list__en__large__portrait__iphone__light'
 DARK = 'front-page-list__en__large__portrait__iphone__dark'
 GRID = 'front-page-grid__de__xSmall__landscape__ipad__dark'
 ALERT = 'app-wide-app-alert__ja__accessibility5__portrait__iphone__light'
+
+
+PNG = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==')
+HEADER = {'base': '1111111', 'head': '2222222', 'dirty': False, 'testTargetFiles': [], 'workers': 1,
+          'simulators': {'phone': 'EhPanda iPhone Air (phase19)'}, 'xcode': 'Xcode 27.0 (27A1)',
+          'slice': [{'device': 'phone', 'config': 'en-large', 'orientation': 'portrait'}],
+          'passes': ['base', 'head1', 'head2']}
 
 
 def digest(data):
@@ -69,7 +79,8 @@ class PairsTests(VariationCase):
         dark = next(line for line in lines if line['key'] == DARK)
         self.assertEqual(Path(dark['a']), (a / snapshot_matrix.key_path(DARK)).resolve())
         self.assertEqual(Path(dark['b']), (b / snapshot_matrix.key_path(DARK)).resolve())
-        self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [], 'b': []})
+        self.assertEqual(json.loads((self.root / 'out/one-sided.json').read_text()), {'added': [], 'removed': []})
+        self.assertFalse((self.root / 'out/missing.json').exists())
 
     def test_paths_are_absolute_when_the_sides_are_named_relatively(self):
         self.make_run(self.root / 'a', {DARK: b'2'})
@@ -83,14 +94,28 @@ class PairsTests(VariationCase):
         self.assertEqual(Path(line['a']), (self.root / 'a' / snapshot_matrix.key_path(DARK)).resolve())
         self.assertEqual(Path(line['b']), (self.root / 'b' / snapshot_matrix.key_path(DARK)).resolve())
 
-    def test_keys_on_one_side_only_are_listed_and_fail(self):
+    def test_keys_on_one_side_only_are_added_and_removed_and_never_fail(self):
         a = self.make_run(self.root / 'a', {LIST: b'1', DARK: b'2'})
         b = self.make_run(self.root / 'b', {LIST: b'1', GRID: b'3'})
         status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(json.loads((self.root / 'out/one-sided.json').read_text()),
+                         {'added': [GRID], 'removed': [DARK]})
+
+    def test_a_side_may_be_several_directories_and_a_key_in_two_of_them_fails(self):
+        a = self.make_run(self.root / 'a', {LIST: b'1'})
+        b1 = self.make_run(self.root / 'b1', {LIST: b'x'})
+        b2 = self.make_run(self.root / 'b2', {GRID: b'3'})
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b1, b2, '--out', self.root / 'out/pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        keys = [json.loads(text)['key'] for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
+        self.assertEqual(keys, [LIST])
+        self.assertEqual(json.loads((self.root / 'out/one-sided.json').read_text()),
+                         {'added': [GRID], 'removed': []})
+        twice = self.make_run(self.root / 'b3', {LIST: b'y'})
+        status, _, err = self.run_main('pairs', '--a', a, '--b', b1, twice, '--out', self.root / 'out/pairs.jsonl')
         self.assertEqual(status, 1)
-        self.assertIn(f'{DARK}: only in a', err)
-        self.assertIn(f'{GRID}: only in b', err)
-        self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [DARK], 'b': [GRID]})
+        self.assertIn(f'{LIST}: in both {b1} and {twice}', err)
 
     def test_keys_a_side_could_not_record_are_their_own_class(self):
         a = self.make_run(self.root / 'a', {LIST: b'1'})
@@ -101,19 +126,19 @@ class PairsTests(VariationCase):
         self.assertEqual(status, 0, err)
         keys = [json.loads(text)['key'] for text in (self.root / 'out/pairs.jsonl').read_text().splitlines()]
         self.assertEqual(keys, [LIST])
-        self.assertEqual(json.loads((self.root / 'out/missing.json').read_text()), {'a': [], 'b': []})
+        self.assertEqual(json.loads((self.root / 'out/one-sided.json').read_text()), {'added': [], 'removed': []})
         self.assertEqual(json.loads((self.root / 'out/unrecorded.json').read_text()),
                          {'a': sorted([DARK, GRID]), 'b': [GRID]})
         self.assertIn('2 unrecorded in a, 1 in b', out)
 
-    def test_a_key_missing_without_an_unrecorded_line_still_fails(self):
+    def test_a_key_the_other_side_lists_as_unrecorded_is_not_one_sided(self):
         a = self.make_run(self.root / 'a', {LIST: b'1'})
         self.unrecord(a, GRID)
         b = self.make_run(self.root / 'b', {LIST: b'1', DARK: b'2', GRID: b'3'})
         status, _, err = self.run_main('pairs', '--a', a, '--b', b, '--out', self.root / 'out/pairs.jsonl')
-        self.assertEqual(status, 1)
-        self.assertIn(f'{DARK}: only in b', err)
-        self.assertNotIn(GRID, err)
+        self.assertEqual(status, 0, err)
+        self.assertEqual(json.loads((self.root / 'out/one-sided.json').read_text()),
+                         {'added': [DARK], 'removed': []})
 
     def test_a_timed_out_or_failed_line_for_a_key_never_recorded_is_unrecorded(self):
         a = self.make_run(self.root / 'a', {LIST: b'1', DARK: b'2', GRID: b'3'})
@@ -247,6 +272,80 @@ class ReportTests(VariationCase):
                                        '--outcomes', outcomes, '--out', self.root / 'report.json')
         self.assertEqual(status, 1)
         self.assertIn(f'{DARK}: no outcome line', err)
+
+
+class AdvisoryCase(VariationCase):
+    """Three run directories (base, head 1, head 2) and the `pairs` and outcome files of the two comparisons."""
+
+    def setUp(self):
+        super().setUp()
+        self.header = self.root / 'header.json'
+        self.header.write_text(json.dumps(HEADER))
+
+    def make_pass(self, name, pictures, extra=None):
+        return self.make_run(self.root / name, pictures, extra)
+
+    def compared(self, name, a, b, outcomes):
+        """Runs `pairs` on `a` against `b`, then writes the outcome file a comparison would: `outcomes` is
+        `{key: fields}`, one line per pair in order, and a difference picture per `beyond-tolerance` key."""
+        out = self.root / name
+        status, _, err = self.run_main('pairs', '--a', *a, '--b', *b, '--out', out / 'pairs.jsonl')
+        self.assertEqual(status, 0, err)
+        keys = [json.loads(text)['key'] for text in (out / 'pairs.jsonl').read_text().splitlines()]
+        self.assertEqual(keys, sorted(outcomes), 'the fixture outcomes name exactly the differing pairs')
+        (out / 'difference').mkdir()
+        lines = []
+        for key in keys:
+            lines.append(json.dumps({'key': key, **outcomes[key]}))
+            if outcomes[key]['outcome'] == 'beyond-tolerance':
+                (out / 'difference' / f'{key}.png').write_bytes(PNG)
+        (out / 'outcomes.jsonl').write_text('\n'.join(lines) + ('\n' if lines else ''))
+        return out / 'pairs.jsonl', out / 'outcomes.jsonl'
+
+    def advisory(self, base, head1, head2, change, noise, out=None, header=None):
+        out = out or self.root / 'advisory.json'
+        status, stdout, err = self.run_main(
+            'advisory', '--base', *base, '--head1', *head1, '--head2', *head2,
+            '--change-pairs', change[0], '--change-outcomes', change[1],
+            '--noise-pairs', noise[0], '--noise-outcomes', noise[1], '--header', header or self.header, '--out', out)
+        return status, stdout, err, out
+
+
+class AdvisoryTracerTests(AdvisoryCase):
+    def test_one_changed_key_and_one_added_key_reach_the_document_and_the_report(self):
+        base = self.make_pass('base', {LIST: b'1', DARK: b'same'})
+        head1 = self.make_pass('head1', {LIST: b'x', DARK: b'same', GRID: b'g'})
+        head2 = self.make_pass('head2', {LIST: b'x', DARK: b'same', GRID: b'g'})
+        change = self.compared('change', [base], [head1], {LIST: {
+            'outcome': 'beyond-tolerance', 'region': 'pixels:1,2,3x4', 'largestStep': 200, 'differingBytes': 12}})
+        self.assertEqual(json.loads((self.root / 'change/one-sided.json').read_text()),
+                         {'added': [GRID], 'removed': []})
+        noise = self.compared('noise', [head1], [head2], {})
+        status, _, err, out = self.advisory([base], [head1], [head2], change, noise)
+        self.assertEqual(status, 0, err)
+        document = json.loads(out.read_text())
+        [row] = document['changed']
+        self.assertEqual((row['key'], row['class'], row['differingBytes'], row['region'], row['largestStep']),
+                         (LIST, 'beyond-tolerance', 12, 'pixels:1,2,3x4', 200))
+        self.assertEqual(Path(row['base']), (base / snapshot_matrix.key_path(LIST)).resolve())
+        self.assertEqual(Path(row['head']), (head1 / snapshot_matrix.key_path(LIST)).resolve())
+        self.assertEqual(Path(row['difference']), (self.root / 'change/difference' / f'{LIST}.png').resolve())
+        picture = str((head1 / snapshot_matrix.key_path(GRID)).resolve())
+        self.assertEqual(document['added'], [{'key': GRID, 'picture': picture}])
+        self.assertEqual(document['removed'], [])
+        self.assertEqual(document['header'], HEADER)
+        self.assertEqual(document['counts']['identical-digest'], 1)
+        self.assertEqual(document['counts']['beyond-tolerance'], 1)
+        self.assertEqual(document['counts']['added'], 1)
+        report = self.root / 'report'
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(snapshot_report.main(['--advisory', str(out), '--out', str(report)]), 0)
+        page = (report / 'index.html').read_text()
+        self.assertIn(LIST, page)
+        pictures = sorted(str(path.relative_to(report)) for path in (report / 'img').rglob('*.png'))
+        path = snapshot_matrix.key_path(LIST)
+        self.assertEqual(pictures, sorted([f'img/base/{path}', f'img/head/{path}', f'img/difference/{path}',
+                                           f'img/added/{snapshot_matrix.key_path(GRID)}']))
 
 
 UDID = '33333333-3333-3333-3333-333333333333'

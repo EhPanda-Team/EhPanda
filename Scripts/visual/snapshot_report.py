@@ -222,14 +222,69 @@ def render(document, baseline, out, packet=False, flags=None):
     return shown
 
 
+def copy_picture(source, kind, key, out):
+    """Copies a picture into `<out>/img/<kind>/<baseline path of the key>`; returns its path relative to the report,
+    or `None` when there is no picture."""
+    if not source or not Path(source).is_file():
+        return None
+    relative = f'img/{kind}/{relative_path(key)}'
+    target = (out / relative).resolve()
+    if (out / 'img').resolve() not in target.parents:
+        raise ValueError(f'{key}: the picture would land outside the report')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    return relative
+
+
+def advisory_row(key, label, figures):
+    axes = parse_key(key)
+    data = ' '.join(f'data-{axis}="{html.escape(axes[axis])}"' for axis, _, _ in AXES)
+    return (f'<div class="row" data-key="{html.escape(key)}" {data}><div><code>{html.escape(key)}</code> '
+            f'<span class="status">{html.escape(label)}</span></div><div class="pictures">'
+            + ''.join(figure(caption, source) for caption, source in figures) + '</div></div>')
+
+
+def render_advisory(document, out):
+    """Writes `<out>/index.html` and the pictures it shows from an advisory document."""
+    header = document['header']
+    counts = ', '.join(f'{count} {name}' for name, count in document['counts'].items())
+    sections = ['<h2>Changed pictures</h2>']
+    for row in document['changed']:
+        key = row['key']
+        label = f"{row['class']}, {row['differingBytes']} differing bytes"
+        sections.append(advisory_row(key, label, [
+            ('Base', copy_picture(row['base'], 'base', key, out)),
+            ('Head', copy_picture(row['head'], 'head', key, out)),
+            ('Difference', copy_picture(row['difference'], 'difference', key, out))]))
+    for title, kind in (('Added', 'added'), ('Removed', 'removed')):
+        sections.append(f'<h2>{title}</h2>')
+        for row in document[kind]:
+            picture = copy_picture(row['picture'], kind, row['key'], out)
+            sections.append(advisory_row(row['key'], kind, [(title, picture)]))
+    page = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<title>Snapshot advisory report</title>'
+            f'<style>{STYLE}</style></head><body><h1>Snapshot advisory report</h1>'
+            f'<p>{html.escape(str(header.get("base")))} against {html.escape(str(header.get("head")))}. '
+            f'{html.escape(counts)}.</p>{filters_html()}{"".join(sections)}<script>{SCRIPT}</script></body></html>\n')
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'index.html').write_text(page)
+    return [row['key'] for row in document['changed']]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--aggregate', type=Path, required=True, help="snapshot_aggregate.py's aggregate.json")
+    parser.add_argument('--aggregate', type=Path, help="snapshot_aggregate.py's aggregate.json")
+    parser.add_argument('--advisory', type=Path, help="snapshot_variation.py's advisory document")
     parser.add_argument('--pictures', type=Path, help='the baseline slice root the shards compared against')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--packet', action='store_true', help="the owner's short packet: one picture per scenario")
     parser.add_argument('--flags', type=Path, help='the pre-check flags, {key: note}')
     args = parser.parse_args(argv)
+    if args.advisory:
+        shown = render_advisory(json.loads(args.advisory.read_text()), args.out)
+        print(f'{args.out / "index.html"}: {len(shown)} changed pictures')
+        return 0
     document = json.loads(args.aggregate.read_text())
     flags = json.loads(args.flags.read_text()) if args.flags else {}
     shown = render(document, args.pictures, args.out, args.packet, flags)
