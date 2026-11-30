@@ -3,16 +3,16 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T13:06:00Z
+updated: 2026-11-30T14:00:00Z
 ---
 
 ## Current Test
 
-number: 5
-name: At the next Deploy Beta run, watch the beta tag steps (`Choose the beta tag`, `Check the beta tag`)
+number: 6
+name: At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
 expected: |
-  The beta is released under `x.y.z-beta.<n>`, tagged on the commit the run built; no step moves a tag.
-awaiting: next Deploy Beta run
+  The job finds the iOS version, reads its ADP ID and has AltStore process it; a version Apple has not accepted yet stops before `Publish`.
+awaiting: Apple accepting 3.1.0 for notarization
 
 ## Tests
 
@@ -38,7 +38,8 @@ reported: "4 pass, Claude design finished the screenshots." CAP-17-05 is closed 
 
 ### 5. At the next Deploy Beta run and the next Deploy run, watch the tag steps (`release-tag.sh`: `Choose the beta tag` and `Check the beta tag`; `Check the release tag` and `Check the release tag on the built commit`)
 expected: The beta is released under `x.y.z-beta.<n>` and the release under `x.y.z`, each tag on the commit the run built (`github.sha`); no step moves a tag; the runner's `git ls-remote` over the checkout's credentials reads the tags as the offline tests assume. The 3.1.0 release finds `refs/tags/3.1.0` free.
-result: [pending]
+result: pass
+reported: The owner asked for a beta deploy of 3.1.0 to verify the beta half. Deploy Beta run 46425680891 (3.1.0 build 171) passed every step; `Choose the beta tag` chose `3.1.0-beta.1` and `Check the beta tag` passed, the release and `refs/tags/3.1.0-beta.1` were created on the built commit `800bf432d`, and `refs/tags/3.1.0` stayed on `74675e229`. At the owner's request the verification beta release and its tag were deleted afterwards.
 note: Release half observed in the 3.1.0 Deploy run (46385995556): `Check the release tag` and `Check the release tag on the built commit` succeeded, and `refs/tags/3.1.0` points at the built commit `74675e229`. The beta half waits for the next Deploy Beta run (no beta has run since 20-15).
 
 ### 6. At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
@@ -48,9 +49,9 @@ result: [pending]
 ## Summary
 
 total: 6
-passed: 4
+passed: 5
 issues: 0
-pending: 2
+pending: 1
 skipped: 0
 blocked: 0
 
