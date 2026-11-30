@@ -339,6 +339,65 @@ class BetaWorkflowTests(unittest.TestCase):
                 self.assertNotIn(gone, text)
         self.assertIn("EhPanda/main/AltStoreBeta.json", text)
 
+    # D-27: a beta is released under its own tag x.y.z-beta.<n>, on the commit this run built, and never under the
+    # plain version, which is the regular release's tag.
+    def test_the_beta_tag_is_chosen_before_the_build_from_the_projects_one_version(self):
+        beta = load(WORKFLOWS / "deploy-beta.yml")
+        self.assertEqual(beta["env"]["RELEASE_TAG_SCRIPT_PATH"], "./actions-tool/release-tag.sh")
+        self.assertLess(step_index(beta, "Check build number"), step_index(beta, "Choose the beta tag"))
+        self.assertLess(step_index(beta, "Choose the beta tag"), step_index(beta, "Xcode archive"))
+        step = step_named(beta, "Choose the beta tag")
+        self.assertEqual(step["id"], "beta-tag")
+        run = code(step["run"])
+        self.assertIn("set -euo pipefail", run)
+        self.assertIn("MARKETING_VERSION = [0-9]+\\.[0-9]+\\.[0-9]+;", run)
+        self.assertIn("EhPanda.xcodeproj/project.pbxproj", run)
+        self.assertIn("::error::", run)
+        self.assertIn('bash "$RELEASE_TAG_SCRIPT_PATH" beta "$version" "$GITHUB_SHA"', run)
+        self.assertIn('echo "version=$version"', run)
+        self.assertIn('echo "tag=$tag"', run)
+        self.assertIn('"$GITHUB_OUTPUT"', run)
+
+    def test_the_tag_version_must_be_the_built_version(self):
+        beta = load(WORKFLOWS / "deploy-beta.yml")
+        validate = step_named(beta, "Validate data")
+        self.assertEqual(validate["env"]["BETA_TAG_VERSION"], "${{ steps.beta-tag.outputs.version }}")
+        self.assertEqual(validate["env"]["RELEASE_VERSION"], "${{ steps.retrieve-data.outputs.version }}")
+        run = validate["run"]
+        self.assertRegex(run, r'\[\[ "\$RELEASE_VERSION" == "\$BETA_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
+
+    def test_a_beta_is_released_under_its_own_tag_on_the_built_commit(self):
+        beta = load(WORKFLOWS / "deploy-beta.yml")
+        release = step_named(beta, "Release to GitHub")
+        self.assertEqual(release["with"]["tag_name"], "${{ steps.beta-tag.outputs.tag }}")
+        self.assertIs(release["with"]["prerelease"], True)
+        self.assertEqual(release["with"]["target_commitish"], "${{ github.sha }}")
+        text = (WORKFLOWS / "deploy-beta.yml").read_text(encoding="utf-8")
+        self.assertNotIn("tag_name: ${{ steps.retrieve-data.outputs.version }}", text)
+        self.assertRegex(prose(text), r"Each beta has its own tag x\.y\.z-beta\.<n>, created once on the commit this run "
+                                      r"built and never moved")
+
+    def test_the_beta_tag_is_checked_after_the_release_and_before_the_source_is_written(self):
+        beta = load(WORKFLOWS / "deploy-beta.yml")
+        self.assertLess(step_index(beta, "Release to GitHub"), step_index(beta, "Check the beta tag"))
+        self.assertLess(step_index(beta, "Check the beta tag"),
+                        step_index(beta, "Update AltStoreBeta.json on the dispatched branch"))
+        step = step_named(beta, "Check the beta tag")
+        self.assertEqual(step["env"], {"BETA_TAG": "${{ steps.beta-tag.outputs.tag }}"})
+        self.assertIn('bash "$RELEASE_TAG_SCRIPT_PATH" verify "$BETA_TAG" "$GITHUB_SHA"', code(step["run"]))
+
+    def test_the_tag_suffix_never_reaches_altstore(self):
+        beta = load(WORKFLOWS / "deploy-beta.yml")
+        step = step_named(beta, "Update AltStoreBeta.json on the dispatched branch")
+        run = code(step["run"])
+        self.assertIn('version="$(plutil -extract CFBundleShortVersionString raw -o - "$app_info_plist")"', run)
+        self.assertIn('--arg version "$version"', run)
+        self.assertIn('--arg marketingVersion "$version"', run)
+        self.assertIn('select(.name == "EhPanda-Beta.ipa") | .browser_download_url', run)
+        self.assertEqual(step["env"]["RELEASE_ASSETS"], "${{ steps.release.outputs.assets }}")
+        self.assertNotIn("-beta.", run)
+        self.assertNotIn("beta-tag", run)
+
     def test_a_beta_dispatched_on_main_fails_before_it_builds_anything(self):
         beta = load(WORKFLOWS / "deploy-beta.yml")
         guard = step_named(beta, "Refuse to run on main")
