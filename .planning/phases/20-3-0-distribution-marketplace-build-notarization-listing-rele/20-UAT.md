@@ -3,7 +3,7 @@ status: testing
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T05:58:32Z
+updated: 2026-11-30T06:27:26Z
 ---
 
 ## Current Test
@@ -48,7 +48,7 @@ blocked: 0
 ## Gaps
 
 - truth: "A release tag is created once, on the commit the release was built from, and is never moved or force-pushed"
-  status: failed
+  status: resolved
   reason: "User reported: Is it necessary if I need to overwrite the tag to a new commit when the tag already exists? Owner decision: betas get their own tags (for example 3.0.0-beta.1)."
   severity: major
   test: 3
@@ -65,3 +65,4 @@ blocked: 0
     - "Tag the release once on the built commit; drop the tag move and the force push"
     - "Update the workflow tests and any reader of the beta tag (AltStoreBeta.json, release notes, announce posts)"
   debug_session: ""
+  resolved_by: "20-15"
