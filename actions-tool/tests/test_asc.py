@@ -217,10 +217,10 @@ def build(build_id, number, state):
     return {"type": "builds", "id": build_id, "attributes": {"version": number, "processingState": state}}
 
 
-def version(version_id, string, state, review_type="NOTARIZATION"):
+def version(version_id, string, state, review_type="NOTARIZATION", release_type="AFTER_APPROVAL"):
     return {"type": "appStoreVersions", "id": version_id,
             "attributes": {"platform": "IOS", "versionString": string, "appVersionState": state,
-                           "reviewType": review_type, "releaseType": "MANUAL"}}
+                           "reviewType": review_type, "releaseType": release_type}}
 
 
 def localization(localization_id, locale):
@@ -1398,7 +1398,7 @@ class CommandTests(unittest.TestCase):
 
     VERSIONS_PATH = f"/v1/apps/{APP_ID}/appStoreVersions"
 
-    def test_ensure_version_creates_a_notarization_version_with_manual_release(self):
+    def test_ensure_version_creates_a_notarization_version_released_after_approval(self):
         self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [(200, {"data": []})]
         self.fake.routes[("POST", "/v1/appStoreVersions")] = [
             (201, {"data": version("v-1", "3.0.0", "PREPARE_FOR_SUBMISSION")})]
@@ -1411,7 +1411,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.calls("POST")[0]["body"], {"data": {
             "type": "appStoreVersions",
             "attributes": {"platform": "IOS", "versionString": "3.0.0", "reviewType": "NOTARIZATION",
-                           "releaseType": "MANUAL"},
+                           "releaseType": "AFTER_APPROVAL"},
             "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}},
         }})
 
@@ -1564,6 +1564,82 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([r["method"] for r in self.calls()], ["GET"])
 
+    def test_ensure_version_switches_a_manual_release_version_to_release_after_approval(self):
+        for release_type in ("MANUAL", "SCHEDULED", None):
+            with self.subTest(release_type=release_type):
+                self.reset_calls()
+                self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION",
+                                                      release_type=release_type)]})
+                self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+                    (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")})]
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), "v-7")
+                self.assertEqual(self.calls("POST"), [])
+                self.assertEqual(len(self.calls("PATCH")), 1)
+                self.assertEqual(self.calls("PATCH")[0]["body"], {"data": {
+                    "type": "appStoreVersions", "id": "v-7", "attributes": {"releaseType": "AFTER_APPROVAL"}}})
+                self.assertIn("switched it to AFTER_APPROVAL", result.stderr)
+                self.assertIn(f"release type {release_type or 'none'}", result.stderr)
+
+    def test_ensure_version_switches_both_attributes_in_one_patch(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE",
+                                              release_type="MANUAL")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
+        self.assertEqual(len(self.calls("PATCH")), 1)
+        self.assertEqual(self.calls("PATCH")[0]["body"], {"data": {
+            "type": "appStoreVersions", "id": "v-7",
+            "attributes": {"reviewType": "NOTARIZATION", "releaseType": "AFTER_APPROVAL"}}})
+        self.assertIn("review type APP_STORE and release type MANUAL", result.stderr)
+        self.assertIn("switched them to NOTARIZATION and AFTER_APPROVAL", result.stderr)
+
+    def test_a_refused_release_type_switch_fails_with_apples_message(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", release_type="MANUAL")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR", "title": "Conflict",
+                               "detail": "releaseType cannot be changed."}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("release type MANUAL", result.stderr)
+        self.assertIn("switching it to AFTER_APPROVAL was refused", result.stderr)
+        self.assertIn("releaseType cannot be changed.", result.stderr)
+        self.assertNotIn("review type", result.stderr)
+
+    def test_a_version_that_stays_on_a_manual_release_after_the_switch_is_refused(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", release_type="MANUAL")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", release_type="MANUAL")})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("release type MANUAL after it was switched to AFTER_APPROVAL", result.stderr)
+
+    def test_a_version_that_keeps_one_of_two_attributes_after_the_switch_is_refused(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE",
+                                              release_type="MANUAL")]})
+        self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
+            (200, {"data": version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", release_type="MANUAL")})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("release type MANUAL after it was switched to NOTARIZATION and AFTER_APPROVAL", result.stderr)
+        self.assertNotIn("review type NOTARIZATION after", result.stderr)
+
+    def test_a_version_that_is_already_right_is_not_patched(self):
+        self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="NOTARIZATION",
+                                              release_type="AFTER_APPROVAL")]})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "v-7")
+        self.assertEqual(self.calls("PATCH"), [])
+        self.assertEqual(self.calls("POST"), [])
+        self.assertNotIn("switched", result.stderr)
+
     def test_a_refused_review_type_switch_fails_with_apples_message(self):
         self.versions_route({"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type="APP_STORE")]})
         self.fake.routes[("PATCH", "/v1/appStoreVersions/v-7")] = [
@@ -1573,7 +1649,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
         self.assertIn("APP_STORE", result.stderr)
-        self.assertIn("switching it was refused", result.stderr)
+        self.assertIn("switching it to NOTARIZATION was refused", result.stderr)
         self.assertIn("reviewType cannot be changed.", result.stderr)
 
     def test_a_version_that_stays_on_another_review_type_after_the_switch_is_refused(self):

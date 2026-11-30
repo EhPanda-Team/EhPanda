@@ -22,12 +22,14 @@ Usage:
   asc.py wait-build --app <id> --version <x.y.z> --build <n> [--timeout <s>] [--interval <s>]
       waits until the uploaded build is VALID and prints its ID; fails on INVALID, FAILED or timeout
   asc.py ensure-version --app <id> --version <x.y.z>
-      prints the ID of the editable iOS version <x.y.z>, creating it with review type NOTARIZATION and manual
-      release if there is none. A version that exists is reused, never an error: it is looked up by its version
-      string and, failing that, among all the app's iOS versions; a create that App Store Connect refuses with 409
-      (the version is there after all) reads the versions again and reuses the one it finds. An existing editable
-      version with another review type is switched to NOTARIZATION (PATCH) and reused; a version that is no longer
-      editable (in review, accepted, released) is refused, since it cannot take a build
+      prints the ID of the editable iOS version <x.y.z>, creating it with review type NOTARIZATION and release
+      type AFTER_APPROVAL if there is none (Apple refuses a manual release setting for a notarization version).
+      A version that exists is reused, never an error: it is looked up by its version string and, failing that,
+      among all the app's iOS versions; a create that App Store Connect refuses with 409 (the version is there
+      after all) reads the versions again and reuses the one it finds. An existing editable version with another
+      review type or release type is switched to NOTARIZATION and AFTER_APPROVAL (one PATCH with only what
+      differs; none if it is right) and reused; a version that is no longer editable (in review, accepted,
+      released) is refused, since it cannot take a build
   asc.py whats-new --version-id <id> --notes <file>
       writes each of the version's localizations' What's New from that language's section of the notes file
       (ReleaseNotes/<version>.md); refuses, before writing anything, a localization whose language has no section
@@ -700,44 +702,64 @@ def locate_version(client, app, version):
     return None
 
 
+# What a version submitted for notarization must carry. A notarization version is released after approval: Apple
+# refuses a manual release setting for it (RELEASE_TYPE_NOT_ALLOWED), since the Version Release setting is not part of
+# a notarization submit. Each entry is (attribute, how a message names it, the value it must have).
+NOTARIZATION_VERSION_SETTINGS = (("reviewType", "review type", "NOTARIZATION"),
+                                 ("releaseType", "release type", "AFTER_APPROVAL"))
+
+
 def reuse_version(client, args, item):
-    """Prints the ID of a version that already exists, if it can take a build: one in an editable state. One with
-    another review type is switched to NOTARIZATION first. A version that is no longer editable is refused."""
+    """Prints the ID of a version that already exists, if it can take a build: one in an editable state. A notarization
+    version has review type NOTARIZATION and is released after approval (release type AFTER_APPROVAL); Apple refuses a
+    manual release setting for it. One with another review type or release type is switched to those first, in one
+    update that carries only what differs; one that is already right is not updated. A version that is no longer
+    editable is refused."""
     attributes = attributes_of(item)
     state = attributes.get("appVersionState") or attributes.get("appStoreState")
     if state not in EDITABLE_VERSION_STATES:
         raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
                        f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
     version_id = item.get("id")
-    review_type = attributes.get("reviewType")
-    if review_type != "NOTARIZATION":
-        body = {"data": {"type": "appStoreVersions", "id": version_id, "attributes": {"reviewType": "NOTARIZATION"}}}
+    changes = [(name, label, attributes.get(name), wanted) for name, label, wanted in NOTARIZATION_VERSION_SETTINGS
+               if attributes.get(name) != wanted]
+    if changes:
+        had = " and ".join(f"{label} {current or 'none'}" for _, label, current, _ in changes)
+        wanted_text = " and ".join(wanted for *_, wanted in changes)
+        body = {"data": {"type": "appStoreVersions", "id": version_id,
+                         "attributes": {name: wanted for name, _, _, wanted in changes}}}
         try:
-            # Sets a fixed value, so a lost connection may be answered by sending it again.
+            # Sets fixed values, so a lost connection may be answered by sending them again.
             updated = client.request("PATCH", f"/v1/appStoreVersions/{version_id}", body=body, repeatable=True)
         except AscError as error:
-            raise AscError(f"Version {args.version} exists with review type {review_type}, not NOTARIZATION, and "
-                           f"switching it was refused: {error}. Change it in App Store Connect, or remove it, before "
-                           f"submitting.", status=error.status) from None
-        now = attributes_of((updated or {}).get("data")).get("reviewType")
-        if now not in (None, "NOTARIZATION"):
-            raise AscError(f"Version {args.version} has review type {now} after it was switched to NOTARIZATION. "
-                           f"Change it in App Store Connect before submitting.")
-        print(f"Version {args.version} had review type {review_type}; switched it to NOTARIZATION.", file=sys.stderr)
+            raise AscError(f"Version {args.version} exists with {had}, and switching it to {wanted_text} was "
+                           f"refused: {error}. Change it in App Store Connect, or remove it, before submitting.",
+                           status=error.status) from None
+        returned = attributes_of((updated or {}).get("data"))
+        still = [(label, returned.get(name)) for name, label, _, wanted in changes
+                 if returned.get(name) not in (None, wanted)]
+        if still:
+            now = " and ".join(f"{label} {value}" for label, value in still)
+            raise AscError(f"Version {args.version} has {now} after it was switched to {wanted_text}. Change it in "
+                           f"App Store Connect before submitting.")
+        pronoun = "it" if len(changes) == 1 else "them"
+        print(f"Version {args.version} had {had}; switched {pronoun} to {wanted_text}.", file=sys.stderr)
     print(f"Reusing version {args.version} ({state}).", file=sys.stderr)
     print(version_id)
 
 
 def ensure_version(client, args):
-    """Owner decision (2026-11-30): a version that is already on App Store Connect is reused, never a failure. It is
-    looked up by its string, then among all the app's iOS versions; a create that is refused with 409 reads the
-    versions again, since the version may have appeared meanwhile or have been missed, and reuses the one it finds."""
+    """Prints the ID of the version `--version`, creating it for notarization if the app has none. A notarization
+    version is released after approval (release type AFTER_APPROVAL); Apple refuses a manual release setting for it.
+    A version that is already on App Store Connect is reused, never a failure (`reuse_version`). It is looked up by its
+    string, then among all the app's iOS versions; a create that is refused with 409 reads the versions again, since
+    the version may have appeared meanwhile or have been missed, and reuses the one it finds."""
     item = locate_version(client, args.app, args.version)
     if item is None:
         body = {"data": {
             "type": "appStoreVersions",
             "attributes": {"platform": "IOS", "versionString": args.version, "reviewType": "NOTARIZATION",
-                           "releaseType": "MANUAL"},
+                           "releaseType": "AFTER_APPROVAL"},
             "relationships": {"app": {"data": {"type": "apps", "id": args.app}}},
         }}
         try:
