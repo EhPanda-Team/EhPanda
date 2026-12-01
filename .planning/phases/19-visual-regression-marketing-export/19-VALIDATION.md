@@ -83,6 +83,64 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 Filled per task when the plans from 19-32 on are written; each task's `<automated>` command must come from, or be
 traced to, a V-row above.
 
+### Phase gate results (19-46 Task 1, local, one `xcodebuild` at a time)
+
+Run on the local machine (Xcode 27.2, iOS 27.2) with the two phase simulators, one `xcodebuild` at a time, each after
+a quiet host (no other `xcodebuild` for 2 minutes). Logs and result bundles are kept under
+`.capture/agent-work/phase19-46` (ignored by git). The gate went red three times before it was green; every red run is
+listed, and no failed test was rerun to get a pass except where a ruling allowed one clean rerun of the whole plan.
+
+| Step | V-row | Result |
+|------|-------|--------|
+| Script tests: `Scripts/lint` 24, `Scripts/live-check` 27, `Scripts/ui-tests` 22, `Scripts/catalog` 43, `actions-tool/tests` 269, `Scripts/visual` 473 (472 before the scanner commit) | V-2 to V-4, V-12, V-14, V-15, V-19, V-22 | all six directories OK, 0 failures |
+| V-1 extended search (`git grep` outside `.planning` and `.capture`, lines carrying `v1-absence-guard` dropped) | V-1 | prints nothing |
+| Workflows with a `pull_request` trigger | prohibition | only `release-notes.yml` (reads release notes only) |
+| FeatureTests `$PHONE`, run before the fixes | V-5 to V-8 | `** TEST SUCCEEDED **`; 2152 passed, 0 failed, 145 skipped, 9 expected failures, 2306 total |
+| UITests `$PHONE`, first run | V-9 | `** TEST FAILED **`, exit 65; 127 passed, 3 failed, 21 skipped, 151 total. Failed: `AccessibilityAuditUITests.testQuickSearchSheetAudit()` and `testSearchRootAndQuickSearchRemainUsableAtAX5()` (stale `textViews` query, deterministic, deviation 1) and `ReportFormUITests.testTypingAndAnInvalidEmail()` (focus timeout at host load 100 to 460) |
+| Diagnostic, not a gate step: `ReportFormUITests.testTypingAndAnInvalidEmail()` alone, `$PHONE` | | passed, 1 of 1, in under 2 minutes at a quiet host: a timing failure under load |
+| UITests `$PHONE`, one clean rerun after the test fix (ruling) | V-9 | `** TEST SUCCEEDED **`; 130 passed, 0 failed, 21 skipped, 151 total, 0 Repetition nodes |
+| UITests-iPad `$PAD` (Large), run 1 | V-9 | `** TEST SUCCEEDED **`; 19 passed, 0 failed, 0 skipped, 19 total, 0 Repetition nodes; the 10 `NativeVisualPolicyUITests` all passed |
+| Lint (`lint_check.py`), first run | V-24 | exit 1, 20 findings (15 SwiftLint errors in `Scripts/visual/picture-probe.swift`, 5 compiler warnings), deviations 2 to 6 |
+| Lint after the five fixes | V-24 | exit 0: 0 violations, 0 warnings in any target (all seven test plans built) |
+| FeatureTests `$PHONE` after the fixes | V-5 | `** TEST SUCCEEDED **`; 2152 passed, 0 failed, 145 skipped, 9 expected failures, 2306 total (same counts) |
+| `HostedViewTests/RowConfirmationAnchorTests` `$PAD` | row-delete anchoring | `** TEST SUCCEEDED **`; 2 passed, 0 failed |
+| `AccessibilityAuditUITests` `$PHONE` | V-9 | `** TEST SUCCEEDED **`; 29 passed, 0 failed, 1 skipped, 30 total |
+| UITests-iPad `$PAD`, run 2 (after the fixes, host load 820 to 860) | V-9 | `** TEST FAILED **`, exit 65; 18 passed, 1 failed, 0 skipped, 19 total. Failed: `LandscapePaneUITests.testWideSlideshowRevealsNeighborsAndPreservesSelectionAcrossRotation()`, a wait timeout in `centeredSlideshowCard` (85 s) that passed in run 1 and in the diagnostic |
+| Diagnostic, not a gate step: that test alone, `$PAD`, load 12 | | passed, 1 of 1, in 103 s |
+| UITests-iPad `$PAD`, run 3, the deciding run (quiet host, load 10) | V-9 | `** TEST SUCCEEDED **`; 19 passed, 0 failed, 0 skipped, 19 total, 0 Repetition nodes; the 10 `NativeVisualPolicyUITests` all passed |
+| Release simulator build and Debug control build | V-23 | both `** BUILD SUCCEEDED **`; the Release build has 2 pre-existing warnings (note 5) |
+| `verify-release.py`, first run | V-23 | FAIL, 3 findings: the inert shell's `prepareIfNeeded(cookieClient:)` name (19-30) was not in the allow-list (deviation 7) |
+| `test_release.py` and `verify-release.py` after the scanner commit, same built app, no rebuild | V-23 | `test_release.py` 22 tests OK; scan `PASS: 0 finding(s)`: 0 findings, `UITestAutomation` recorded as `inert-shell`, the Release app stayed alive under the probe, the Debug control ended |
+| Inventory, factories, compare mode, preview review (V-20 to V-22) | V-20 to V-22 | unchanged and re-verified: `ScenarioInventoryTests` and `HostedWindowCaptureTests` ran inside FeatureTests, `test_preview.py` inside the `Scripts/visual` run |
+| Live check (V-19): `gh run list --workflow live-check.yml --limit 3` | V-19 | **held, not green**: the latest scheduled run on `main` (46576096907, 2026-12-01) failed in its test step ("no results were written"), the nine runs before it passed; logs are discarded by design; this branch touches neither the app nor the live-check tests; no workflow was dispatched; the next scheduled run decides |
+| Advisory run (19-43), linked | V-13 | `19-43-ADVISORY-RUN.md`: `settings-pages` with a controlled one-point change; only the shifted scenario's keys differ |
+| Acceptance rehearsal (19-44), linked | V-15 | `19-44-ACCEPTANCE-REHEARSAL.md`: Japanese at Large and AX5, iPhone and iPad, every scenario |
+
+Notes:
+
+1. Rule-1 deviations outside this plan's `files_modified`, each found by this gate (commits, in order): (1) `84506995b`,
+   `AccessibilityAuditUITests` queried `app.textViews` for the Search Terms editor that 19-21 turned from a
+   `TextEditor` into a vertical-axis `TextField`; it now queries a text field. (2) `3f3c0b24a`, `picture-probe.swift`
+   lint errors from `f88a5079d` (a subscript-free `bands()` and a `Box` that encodes as the same four numbers; the old
+   and new `bands()` agree on 8828 cases). (3) `580c85e55`, the deprecated labeled `scope(state:action:)` of the
+   per-row delete dialogs of Quick Search and Folder Manager (19-24), now a writable key path to a `PresentationState`
+   scoped with `scope(_:action:)`; the row anchoring is unchanged. (4) `fdd78a80b`, the same deprecation in
+   `ToastPlacementTests` (19-22). (5) `9fe057573`, `UIWindowScene.coordinateSpace` replaced by
+   `effectiveGeometry.coordinateSpace` in `HostedView` (19-22). (6) `f065ec30e`, `scrollViews(in:)` in
+   `TextViewNeedTests` marked `@MainActor` (19-26). (7) `503317129`, the Release scanner's inert-shell allowance now
+   names `prepareIfNeeded(cookieClient:)` (19-30) instead of the old no-argument member; the old name, `prepare(environment:)`
+   and any other `UITestAutomation` member are still findings (new negative tests).
+2. Context only: the last nightly `UI tests` run on `main` (46476562976, 2026-11-30) failed (`ipad` exit 65, `iphone`
+   cancelled), and the hosted `Lint` workflow has been red on this branch since 2026-11-27 (for example run
+   46324340588); the lint fixes above are what should turn it green.
+3. No ruleset requires a status check (an owner setting, 19-RESEARCH.md F2.1); the gate on `main` stays until the next
+   release merge carries its removal (open question 4); the nightly starts from `main` after that merge.
+4. V-11 (the hosted proof of the nightly's iPad leg) is Task 2 and needs the owner's go-ahead for the push; it is not
+   claimed here.
+5. Follow-up, not fixed here: the Release build prints two `public import of 'Foundation' was not used in public
+   declarations or inlinable code` warnings for `AppPackage/Sources/SearchFeature/RecentlyViewedFrameLog.swift:1`. The
+   file is unchanged since 2026-11-12 and predates this phase; the lint gate (test builds) does not report it.
+
 ---
 
 # History: validation before the 2026-11-30 amendment
