@@ -82,6 +82,10 @@ The migration coverage is recorded in
 `.planning/quick/260921-f5u-migrate-to-ios-27-and-ipados-27-with-mod/SCROLL-EDGE-INVENTORY.md`.
 When adding a page, include its native scroll host and any separate presentation root in this policy.
 
+## Visual review of UI changes
+
+The verification of every phase or quick task that changes UI includes one advisory report run (`Scripts/visual/snapshot_advisory.py`) over the screen groups it touched, and the verification record links the report. The run is on request and never automatic on pull requests; it never blocks and stores nothing. The procedure is in `Scripts/visual/README.md` under "Advisory report".
+
 ## Project structure
 
 EhPanda is being modularized to match the App-shell + local-package layout:
