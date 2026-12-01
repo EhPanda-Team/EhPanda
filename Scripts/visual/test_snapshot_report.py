@@ -236,7 +236,7 @@ class SafetyTests(ReportCase):
 
     def test_no_name_of_a_removed_tool_remains_in_the_report_source(self):
         source = (Path(__file__).resolve().parent / 'snapshot_report.py').read_text().lower()
-        for name in ('aggregate', 'shard', 'snapshot_publish', 'fingerprints', 'packet', 'candidate'):
+        for name in ('aggregate', 'shard', 'snapshot_publish', 'fingerprints', 'packet', 'candidate'):  # v1-absence-guard
             self.assertNotIn(name, source)
 
 
