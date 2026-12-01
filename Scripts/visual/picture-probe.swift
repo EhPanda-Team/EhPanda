@@ -52,10 +52,27 @@ struct GrayRectangle: Encodable {
     let color: String
 }
 
+/// A box in normalized coordinates. It encodes as the four numbers `[originX, originY, width, height]`, the form
+/// the report reads.
+struct Box: Encodable {
+    let originX: Double
+    let originY: Double
+    let width: Double
+    let height: Double
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        try container.encode(originX)
+        try container.encode(originY)
+        try container.encode(width)
+        try container.encode(height)
+    }
+}
+
 struct Line: Encodable {
     let text: String
     let confidence: Float
-    let box: [Double]
+    let box: Box
 }
 
 struct Probe: Encodable {
@@ -240,7 +257,7 @@ func text(in image: CGImage, languages: [String]) async throws -> [Line] {
         guard let candidate = observation.topCandidates(1).first else { return nil }
         let box = observation.boundingBox.cgRect
         return Line(text: candidate.string, confidence: candidate.confidence,
-                    box: [box.origin.x, box.origin.y, box.width, box.height])
+                    box: Box(originX: box.origin.x, originY: box.origin.y, width: box.width, height: box.height))
     }
 }
 
@@ -264,14 +281,19 @@ func bands(height: Int, bandHeight: Int, overlap: Int) -> [Band] {
         start += bandHeight - gap
     }
     starts.append(height - bandHeight)
-    let ends = starts.map { $0 + bandHeight }
-    return starts.indices.map { index in
-        Band(
-            top: starts[index], bottom: ends[index],
-            ownedTop: index == 0 ? 0 : (starts[index] + ends[index - 1]) / 2,
-            ownedBottom: index == starts.count - 1 ? height : (starts[index + 1] + ends[index]) / 2
+    let ends = starts.map({ $0 + bandHeight })
+    // Each band with the end of the one above it and the start of the one below it, if there is one.
+    let previousEnds: [Int?] = [nil] + ends.dropLast().map({ Optional($0) })
+    let nextStarts: [Int?] = starts.dropFirst().map({ Optional($0) }) + [nil]
+    return zip(zip(starts, ends), zip(previousEnds, nextStarts)).map({ band, neighbours in
+        let (start, end) = band
+        let (previousEnd, nextStart) = neighbours
+        return Band(
+            top: start, bottom: end,
+            ownedTop: previousEnd.map({ (start + $0) / 2 }) ?? 0,
+            ownedBottom: nextStart.map({ ($0 + end) / 2 }) ?? height
         )
-    }
+    })
 }
 
 /// The text of a picture read in bands (see `bands`), each line once, with its box in the whole picture's normalized
@@ -288,18 +310,18 @@ func text(in image: CGImage, languages: [String], bandHeight: Int) async throws 
         else { throw ProbeError.noContext }
         for line in try await text(in: part, languages: languages) {
             let below = Double(image.height - band.bottom)
-            let middleFromTop = whole - (below + (line.box[1] + line.box[3] / 2) * rows)
+            let middleFromTop = whole - (below + (line.box.originY + line.box.height / 2) * rows)
             guard middleFromTop >= Double(band.ownedTop) - cutSlack,
                   middleFromTop < Double(band.ownedBottom) + cutSlack
             else { continue }
-            let kept = lines.indices.contains { index in
-                lines[index].text == line.text && abs(middles[index] - middleFromTop) <= 2 * cutSlack
-            }
+            let kept = zip(lines, middles).contains(where: { seen, middle in
+                seen.text == line.text && abs(middle - middleFromTop) <= 2 * cutSlack
+            })
             guard !kept else { continue }
             middles.append(middleFromTop)
             lines.append(Line(text: line.text, confidence: line.confidence,
-                              box: [line.box[0], (below + line.box[1] * rows) / whole, line.box[2],
-                                    line.box[3] * rows / whole]))
+                              box: Box(originX: line.box.originX, originY: (below + line.box.originY * rows) / whole,
+                                       width: line.box.width, height: line.box.height * rows / whole)))
         }
     }
     return lines
