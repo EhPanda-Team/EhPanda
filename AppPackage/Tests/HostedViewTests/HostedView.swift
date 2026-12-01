@@ -71,7 +71,7 @@ enum HostedView {
     /// The size of the host app's foreground scene, which is the size a screen has on the device: a window of this
     /// size has the device's safe area.
     static func sceneSize() throws -> CGSize {
-        try foregroundScene().coordinateSpace.bounds.size
+        try foregroundScene().effectiveGeometry.coordinateSpace.bounds.size
     }
 
     /// The host app's foreground scene. The app may still be launching when the first test starts, so the main run
