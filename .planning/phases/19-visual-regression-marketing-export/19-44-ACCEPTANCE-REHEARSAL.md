@@ -76,3 +76,15 @@ pictures with their flag notes, filterable by language, text size, device, orien
 
 ## Owner review
 
+The owner was asked, with the report's path and the counts above, three questions: whether he would let Japanese ship
+if it were the new language, which pictures need a fix, and whether the review procedure itself needs a change. He
+answered on 2026-12-01, verbatim:
+
+> 「they look good to me.」
+
+This is one answer covering all three questions. It is recorded as given: no per-question answers are written here,
+and the answer names no picture, so there are no follow-up fix items from this review.
+
+Cleanup: after the answer, `rehearsal`, `t1`, `t1-check` and `t1-report` under `.capture/agent-work/phase19-44` were
+deleted, so no picture of the run is kept, and the helper scripts and probe scratch directories of the pass were
+removed with them. Nothing was pushed, attached or committed from the run.
