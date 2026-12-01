@@ -40,15 +40,21 @@ public struct FolderManagerReducer: Sendable {
 
         public init() {}
 
-        /// The delete confirmation, for the folder it was asked for, and `nil` for every other folder.
+        /// The delete confirmation, for the folder it was asked for, and an empty one for every other folder.
         ///
-        /// One `@Presents` dialog exposed per row through a key path, so each row scopes a binding of its own
-        /// (`$store.scope(state: \.[deleteConfirmationFor: folder], action: \.confirmationDialog)`) without a closure
-        /// `Binding`, and the popover on the iPad is anchored on the row whose Delete was tapped, not on the list (the
-        /// owner's C7 item, 19-13). `DownloadRowFeature` keeps a dialog per row in a reducer of its own because its
-        /// rows carry other per-row state; these rows carry none, so the target name is all it takes.
-        subscript(deleteConfirmationFor folder: String) -> ConfirmationDialogState<Dialog>? {
-            pendingDeletion == folder ? confirmationDialog : nil
+        /// One `@Presents` dialog exposed per row through a writable key path to a `PresentationState`, so each row
+        /// scopes a binding of its own (`$store.scope(\.[deleteConfirmationFor: folder], action:
+        /// \.confirmationDialog)`) without a closure `Binding`, and the popover on the iPad is anchored on the row
+        /// whose Delete was tapped, not on the list (the owner's C7 item, 19-13). `DownloadRowFeature` keeps a dialog
+        /// per row in a reducer of its own because its rows carry other per-row state; these rows carry none, so the
+        /// target name is all it takes. Writing it changes the dialog only for the folder it was asked for.
+        subscript(deleteConfirmationFor folder: String) -> PresentationState<ConfirmationDialogState<Dialog>> {
+            get { pendingDeletion == folder ? $confirmationDialog : PresentationState(wrappedValue: nil) }
+            set {
+                if pendingDeletion == folder {
+                    $confirmationDialog = newValue
+                }
+            }
         }
 
         var normalizedEditingFolderName: String? {

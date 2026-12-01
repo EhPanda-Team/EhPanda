@@ -51,7 +51,7 @@ public struct FolderManagerView: View {
                         }
                         // On the row whose Delete was tapped, so the iPad's popover points at that row (C7).
                         .confirmationDialog(
-                            $store.scope(state: \.[deleteConfirmationFor: folder], action: \.confirmationDialog)
+                            $store.scope(\.[deleteConfirmationFor: folder], action: \.confirmationDialog)
                         )
                 }
             }
