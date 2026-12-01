@@ -4,16 +4,16 @@ milestone: v3.0.0
 current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
-stopped_at: Completed 19-44-PLAN.md
-last_updated: "2026-12-01T07:48:31.515Z"
+stopped_at: Completed 19-45-PLAN.md
+last_updated: "2026-12-01T07:58:32.362Z"
 last_activity: 2026-12-01
-last_activity_desc: "19-44 done: the acceptance pass tools (pre-check --run, flagged-only report) and the Japanese rehearsal, 1,044 of 1,048 pictures recorded, 92 flagged, owner answered \"they look good to me.\"; run directories deleted"
-state_head: 8e33dca9d309eefc07508385e02cd599b8b4ec7c
+last_activity_desc: "19-45 done: the D-36 rule is in AGENTS.md and Scripts/visual/README.md is rewritten for the amended phase (PR checks, nightly policy tests, advisory report, acceptance pass), without the gate and without hard wraps; the extended V-1 search is clean outside absence guards"
+state_head: 91d7e9dd670062840de818e05379e1ba552ee8d7
 progress:
   total_phases: 21
   completed_phases: 19
   total_plans: 361
-  completed_plans: 355
+  completed_plans: 356
 milestone_name: Dependency Reduction & Modernization
 source_head: b5eca09d1
 ---
@@ -1274,7 +1274,7 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 Phase: 19 (Visual Regression & Daily Live-Parsing Check), READY TO EXECUTE (reopened for the 2026-11-30 amendment)
 Plan: 43 active plans; 19-01 to 19-31 executed except the superseded 19-12, 19-13, 19-28 and 19-29; next 19-32 (new plans 19-32 to 19-47, waves 23 to 32)
 Status: Ready to execute (`/gsd-execute-phase 19`); Phase 20 stays where 20-14 left it
-Last activity: 2026-12-01 - 19-44 done: the acceptance pass tools (pre-check --run, flagged-only report) and the Japanese rehearsal, 1,044 of 1,048 pictures recorded, 92 flagged, owner answered "they look good to me."; run directories deleted
+Last activity: 2026-12-01 - 19-45 done: the D-36 rule is in AGENTS.md and Scripts/visual/README.md is rewritten for the amended phase (PR checks, nightly policy tests, advisory report, acceptance pass), without the gate and without hard wraps; the extended V-1 search is clean outside absence guards
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -1686,6 +1686,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `c2619c7a3` (tested source `
 | Phase 19 P42 | 100min | 3 tasks | 6 files |
 | Phase 19 P43 | 200min | 3 tasks | 4 files |
 | Phase 19 P44 | 15h40min (incl. owner wait) | 3 tasks | 6 files |
+| Phase 19 P45 | 40min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2400,8 +2401,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-01T07:48:18.201Z
-Stopped at: Completed 19-44-PLAN.md
+Last session: 2026-12-01T07:58:25.637Z
+Stopped at: Completed 19-45-PLAN.md
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
