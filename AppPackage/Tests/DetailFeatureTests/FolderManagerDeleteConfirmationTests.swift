@@ -19,9 +19,9 @@ struct FolderManagerDeleteConfirmationTests {
         await store.send(.deleteButtonTapped("A"))
 
         #expect(store.state.pendingDeletion == "A")
-        #expect(store.state[deleteConfirmationFor: "A"] != nil)
-        #expect(store.state[deleteConfirmationFor: "A"] == store.state.confirmationDialog)
-        #expect(store.state[deleteConfirmationFor: "B"] == nil)
+        #expect(store.state[deleteConfirmationFor: "A"].wrappedValue != nil)
+        #expect(store.state[deleteConfirmationFor: "A"].wrappedValue == store.state.confirmationDialog)
+        #expect(store.state[deleteConfirmationFor: "B"].wrappedValue == nil)
     }
 
     @MainActor
@@ -32,8 +32,8 @@ struct FolderManagerDeleteConfirmationTests {
         await store.send(.deleteButtonTapped("A"))
         await store.send(.deleteButtonTapped("B"))
 
-        #expect(store.state[deleteConfirmationFor: "A"] == nil)
-        #expect(store.state[deleteConfirmationFor: "B"] != nil)
+        #expect(store.state[deleteConfirmationFor: "A"].wrappedValue == nil)
+        #expect(store.state[deleteConfirmationFor: "B"].wrappedValue != nil)
     }
 
     @MainActor
@@ -50,7 +50,7 @@ struct FolderManagerDeleteConfirmationTests {
         #expect(deleted.value == ["A"])
         #expect(store.state.pendingDeletion == nil)
         #expect(store.state.confirmationDialog == nil)
-        #expect(store.state[deleteConfirmationFor: "A"] == nil)
+        #expect(store.state[deleteConfirmationFor: "A"].wrappedValue == nil)
     }
 
     @MainActor
@@ -64,7 +64,7 @@ struct FolderManagerDeleteConfirmationTests {
 
         #expect(store.state.pendingDeletion == nil)
         #expect(store.state.confirmationDialog == nil)
-        #expect(store.state[deleteConfirmationFor: "A"] == nil)
+        #expect(store.state[deleteConfirmationFor: "A"].wrappedValue == nil)
         #expect(deleted.value.isEmpty)
     }
 

@@ -25,9 +25,9 @@ struct SavedSearchDeleteConfirmationTests {
             await store.send(.deleteSavedSearchButtonTapped(Self.first))
 
             #expect(store.state.pendingDeletion == Self.first.id)
-            #expect(store.state[deleteConfirmationFor: Self.first.id] != nil)
-            #expect(store.state[deleteConfirmationFor: Self.first.id] == store.state.confirmationDialog)
-            #expect(store.state[deleteConfirmationFor: Self.second.id] == nil)
+            #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue != nil)
+            #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue == store.state.confirmationDialog)
+            #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
         }
     }
 
@@ -63,7 +63,7 @@ struct SavedSearchDeleteConfirmationTests {
 
             #expect(store.state.pendingDeletion == nil)
             #expect(store.state.confirmationDialog == nil)
-            #expect(store.state[deleteConfirmationFor: Self.second.id] == nil)
+            #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
             #expect(store.state.savedSearches == [Self.first, Self.second])
         }
     }
