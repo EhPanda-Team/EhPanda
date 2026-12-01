@@ -315,6 +315,43 @@ python3 Scripts/visual/snapshot_aggregate.py --results RESULTS --retry RETRY --o
 python3 Scripts/visual/snapshot_report.py --aggregate OUT/aggregate.json --pictures BASELINE_SLICE --out OUT/report
 ```
 
+# Advisory report
+
+`snapshot_advisory.py` answers one question for a change to the UI: which pictures does it alter. It exports the base commit and the head commit (`HEAD`) with `git archive`, captures the same slice of both trees on the same two simulators, compares the pictures key by key and writes an offline report. It never blocks anything, stores no picture between runs (no baseline, no approval, no fingerprint) and has no pull request trigger and no workflow: it runs on request, on the local Mac. Commit the change first: the head is the commit, and the report header records whether the working tree was dirty.
+
+```sh
+python3 Scripts/visual/snapshot_advisory.py --groups settings-pages --phone 'EhPanda iPhone Air' --pad 'EhPanda iPad Pro 11-inch (M5)' --out .capture/advisory/settings-pages
+```
+
+**What it compares.** The passes run in a fixed order: a warm-up capture of the head tree (the first selected scenario, once per device, discarded), then base, head and head again. The second head pass measures the noise floor: a key that differs between the two head passes, or whose line was flaky or needed a second attempt, is listed as noisy and never as changed. The comparison is the matrix's own (precision 0.9999, perceptual precision 1) and the tool adds no threshold, retry or skipped scenario of its own. Pairs with equal digests are never compared.
+
+**The default slice.** For each selected scenario: iPhone and iPad at `en-large`, portrait, light, and one stress coordinate that stacks the risky settings, the iPhone at `de-accessibility5`, portrait, dark. A change that can reach any screen takes every scenario at this default (`--all`, 393 coordinates per side today); a change to one area takes the screen groups it touched.
+
+- `--groups G[,G]` selects the scenarios of those groups of `scenarios.json` (`settings-pages`, `reader`, `front-page` and so on); an unknown group is refused with the list of known ones.
+- `--scenarios IDS` selects scenarios by ID, and `--all` selects every scenario. Exactly one of the three is required.
+- `--base REV` names the base commit; the default is the merge base of `HEAD` and `origin/develop`.
+- `--add family:config:orientation:theme` adds a coordinate when the change needs one, for example `iphone:ja-accessibility5:landscape:dark` for a rotation fix or the first right-to-left language for a mirroring fix. It can be repeated; an entry given twice is captured once, and an iPad landscape entry cannot be combined with `--workers`.
+- `--with-picks` adds the iPhone portrait dark `accessibility5` coordinates of the locales that the catalog text measurement picks: the locale most often the widest, the tallest and the right-to-left one. A pick that has no configuration in `SnapshotMatrix.xctestplan` is listed in the header as skipped and not captured.
+- `--shift SCENARIO` offsets that scenario's root by one point on the head passes only. It is a controlled change that proves the report shows what it should: the scenario's keys must appear as changed, and nothing else.
+- `--phone NAME` and `--pad NAME` name the two simulators, found by exact name. Both are required.
+- `--workers N` runs the captures of every pass on N parallel-testing clones. Without it the capture is serial, one class at a time on one simulator, which is the owner's recorded approval of 2026-11-30 for these captures only; every other test stays parallel.
+- `--out DIR` must lie inside this repository's `.capture/` directory, which git ignores.
+
+**The output.** Under `--out`: `trees/` (the exported trees, one tree when base and head are one commit), `passes/<warmup|base|head1|head2>/<entry>/` (each capture's `results.jsonl` and pictures), `compare/change` and `compare/noise`, `advisory.json`, `run.log` and `report/index.html`. The pictures are synthetic fixtures, but the directory stays local: attach or push nothing from it.
+
+**Reading the report.** The header names both commits, the dirty flag, the simulators, Xcode, the slice, the passes, the worker count and the noise-floor count. Only changed pictures are shown, each as base, head and difference, the largest change first. The other classes are listed with their reasons and no picture.
+
+- Changed: the picture differs beyond the tolerance (`beyond-tolerance`), has another size (`size-differs`) or cannot be read (`unreadable`). Check each one against the change you made.
+- Noisy: the key is unstable on this run, so a difference there says nothing; explain it at its cause before trusting it.
+- Added and removed: a scenario or key that only the head (added) or only the base (removed) has.
+- Unrecorded: a capture that ended as a timeout or an error, such as a page that outgrew its committed height (`page-height: needs <n> pt, committed <m> pt`). The key has no picture to compare, so it is listed, never dropped, and never fails the run.
+- Not applicable: a coordinate the inventory marks as not applicable, with its reason.
+- Test-target warning: a banner names the test-target files that differ between the two commits. The pictures may then differ for a reason that is not the app's, so read the changes with that in mind.
+
+The exit status is 0 whenever a report is written, 1 when none can be produced (a pass without results, a failed comparison) and 2 for a usage error or an empty selection.
+
+**The rule for UI changes.** The verification of every phase or quick task that changes UI includes one advisory report run over the screen groups it touched, and the verification record links the report. The run is on request and never automatic on pull requests, and it never blocks and stores nothing.
+
 # Candidates and approval
 
 1. **Candidate run.** Pictures are recorded only by an explicit candidate run of the gate on the hosted runner (the
