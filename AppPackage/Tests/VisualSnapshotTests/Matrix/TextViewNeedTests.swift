@@ -70,6 +70,7 @@ final class TextViewNeedTests: XCTestCase {
         )
     }
 
+    @MainActor
     private static func scrollViews(in view: UIView) -> [UIScrollView] {
         view.subviews.flatMap({ subview in
             ((subview as? UIScrollView).map({ [$0] }) ?? []) + scrollViews(in: subview)
