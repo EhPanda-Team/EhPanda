@@ -289,7 +289,7 @@ class CaptureSettingTests(StubbedRunnerCase):
                  root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/SnapshotMatrixCase.swift',
                  root / 'AppPackage/Sources/VisualSnapshotSupport/SnapshotResultWriter.swift',
                  root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/StepBudget.swift']
-        deleted = re.compile(r'KEEP_CAPTURED|keepCaptured|snapshot[-_]gate|snapshot_shard|snapshot_aggregate|run-shard',
+        deleted = re.compile(r'KEEP_CAPTURED|keepCaptured|snapshot[-_]gate|snapshot_shard|snapshot_aggregate|run-shard',  # v1-absence-guard
                              re.IGNORECASE)
         for path in files:
             with self.subTest(path=path.name):
