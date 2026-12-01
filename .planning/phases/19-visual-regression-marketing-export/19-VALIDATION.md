@@ -3,7 +3,10 @@ phase: "19"
 slug: "visual-regression-marketing-export"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 status: draft
-nyquist_compliant: false
+# 2026-12-02 (plan 19-46 Task 3): nyquist_compliant is true because every row of the amended Per-Task Verification Map
+# names a V-row and an automated command; it does not say every row is green (V-11 is red, V-19 is held, 19-47 is
+# pending). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
+nyquist_compliant: true
 wave_0_complete: false
 created: "2026-11-07"
 previously_validated: "2026-11-11"
@@ -42,7 +45,7 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | V-1 | D-30 | No file, import or doc line still needs the gate | repo grep + unit | `git grep -n -i -E 'fingerprints.json\|snapshot-gate\|require-snapshot-gate\|snapshot_publish\|snapshot_fetch\|ehpanda-snapshot' -- . ':!.planning' ':!.capture' \| grep -v 'v1-absence-guard'` prints nothing (a line that carries the `v1-absence-guard` marker asserts a name's absence in a test and is dropped, ruling 2026-12-01); then all five Python directories pass | grep under 1 s; Python about 4 min now, about 2 min after | F1 extraction commits |
 | V-2 | D-30 | Release workflows stay gate-free; action pins hold | unit | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'` | 45 s (293 tests now) | `test_workflows.py` edited, `GateOffTests` removed, allow-list test removed or re-homed |
 | V-3 | D-30 (generic guards) | pinned Xcode on every macOS job; SDK declares used APIs; measuring mode never selected in CI | unit | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'` and `-s actions-tool/tests` | as above | the five tests re-homed (F1.4) |
-| V-4 | D-31 | Every catalog key has six locales, `translated`, format-arg parity, plural coherence, non-translated copy rule, with the two documented exceptions | unit | `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'` (fixture cases and one over the real catalogs) | under 2 s | `Scripts/catalog/check_catalogs.py` and its test (Wave 0) |
+| V-4 | D-31 | Every catalog key has six locales, `translated`, format-arg parity, plural coherence, non-translated copy rule, with no exception table (`point_value` fixed at its root; `contact.privacy_policy` meets the presence rule), 19-33 | unit | `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'` (fixture cases and one over the real catalogs) | under 2 s | `Scripts/catalog/check_catalogs.py` and its test (Wave 0) |
 | V-5 | D-31 | Reducer and feature tests still pass | unit | `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan FeatureTests -destination 'platform=iOS Simulator,id=$PHONE'` | about 26 min test time `[CITED: 19-VALIDATION.md "FeatureTests ~26 min per device"]` | the new targets listed in `FeatureTests.xctestplan` |
 | V-6 | D-31, D-32 | Hosted pins pass in the picked locales; none hard-codes six | hosted unit | `... -testPlan FeatureTests -only-testing:HostedViewTests` on `$PHONE` | the 144-case pin was 158 s before (`[CITED D-31]`); with 3 to 4 picked locales about a third | `CatalogTextSupport` linked into the `HostedViewTests` Xcode target |
 | V-7 | D-32 | Catalog text check: manifest complete, every locale measurable, picks deterministic, `rtl` empty today, ranking Large equals AX5 | unit (Swift Testing) | `... -testPlan FeatureTests -only-testing:CatalogTextTests` | about 5 s (A1) plus build | `Sources/CatalogTextSupport`, `Tests/CatalogTextTests`, `.swiftlint.yml` for both, `Package.swift` target and test target, `FeatureTests.xctestplan` entry |
@@ -51,7 +54,7 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | V-10 | D-33 (workflow) | `ui-tests.yml` unchanged in shape: schedule, both legs, no parallel cap, one infra retry | unit | `python3 -m unittest actions-tool.tests.test_workflows` equivalent: `-s actions-tool/tests` | 45 s | none |
 | V-11 | D-33 (proof) | The workflow starts and the iPad leg ends green from a branch | hosted | push to `ci/ui-tests` (owner go-ahead) then `gh run list --workflow ui-tests.yml` | about 1 to 2 h | owner's go-ahead; nightly itself begins only from `main` |
 | V-12 | D-34 | Pairing, noise floor, one-sided keys, unrecorded keys, test-target warning, size ordering | unit | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_variation.py'` and `test_snapshot_report.py` | under 10 s | edited tools with fixtures (no simulator) |
-| V-13 | D-34, D-35 | A real advisory run over one screen group: base 3 passes plus warm-up, report produced; controlled one-point change (`--shift <scenario>` on head) appears as exactly that scenario's keys | local integration | `Scripts/visual/<advisory driver> --groups front-page --out DIR` then open `DIR/report/index.html` | estimated 30 to 60 min for one group `[ASSUMED]`; full default slice 65 to 170 min `[ASSUMED, A6]` | OQ-7 answered; `run-snapshot-local.sh` options; builds of both trees; `$PHONE` and `$PAD` |
+| V-13 | D-34, D-35 | A real advisory run over one screen group: base 3 passes plus warm-up, report produced; controlled one-point change (`--shift <scenario>` on head) appears as exactly that scenario's keys | local integration | `Scripts/visual/snapshot_advisory.py --groups front-page --out DIR` then open `DIR/report/index.html` (the phase's run used `--groups settings-pages` (19-43, this phase's D-36 run)) | estimated 30 to 60 min for one group `[ASSUMED]`; full default slice 65 to 170 min `[ASSUMED, A6]` | OQ-7 answered; `run-snapshot-local.sh` options; builds of both trees; `$PHONE` and `$PAD` |
 | V-14 | D-34 (no gating) | The report never fails a run and never compares against stored pictures | unit | a test that feeds an `added` key and a `beyond-tolerance` key and asserts exit 0 | under 1 s | as V-12 |
 | V-15 | D-37 | Precheck runs on a run directory and a flagged-only report lists only flagged pictures | unit + local | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_precheck.py'`; then one language, one device, Large and AX5, `snapshot_precheck.py --run DIR` | seconds; capture 524 pictures about 30 to 50 min `[ASSUMED]` | `--run` option; a language configuration (an existing language such as `ja` can serve as the rehearsal) |
 | V-16 | D-38, D-39 | Record edits are consistent | grep | `git grep -n -E 'baseline approval\|full-matrix\|approved reference set' -- .planning/ROADMAP.md .planning/REQUIREMENTS.md .planning/phases/20-*/20-CONTEXT.md` shows only intended history lines | under 1 s | edits done |
@@ -70,18 +73,67 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 - **Phase gate:** the five Python directories, `FeatureTests` on `$PHONE`, `UITests` on `$PHONE`, `UITests-iPad` on `$PAD`, lint at 0, the Release scan at 0 findings, one advisory run, one acceptance rehearsal, before `/gsd-verify-work`.
 
 ### Wave 0 Gaps
-- [ ] `Scripts/catalog/check_catalogs.py` and `test_check_catalogs.py` (V-4)
-- [ ] `AppPackage/Sources/CatalogTextSupport/` and `AppPackage/Tests/CatalogTextTests/` with `.swiftlint.yml`, `Package.swift` entries, the `FeatureTests.xctestplan` entry, the `HostedViewTests` product link (V-6 to V-8)
-- [ ] The extraction of `key_path`, `path_key`, `recorded_lines`, `unrecorded_lines`, the class scanner (V-1)
-- [ ] Re-homed generic tests (V-3)
-- [ ] `run-snapshot-local.sh --root --scenarios --themes --shift`, the Swift theme filter, and tests of the shell script's argument handling (`test_run_snapshot_local.py`) (V-12, V-13)
-- [ ] `snapshot_precheck.py --run`, flagged-only report (V-15)
+- [x] `Scripts/catalog/check_catalogs.py` and `test_check_catalogs.py` (V-4)
+- [x] `AppPackage/Sources/CatalogTextSupport/` and `AppPackage/Tests/CatalogTextTests/` with `.swiftlint.yml`, `Package.swift` entries, the `FeatureTests.xctestplan` entry, the `HostedViewTests` product link (V-6 to V-8)
+- [x] The extraction of `key_path`, `path_key`, `recorded_lines`, `unrecorded_lines`, the class scanner (V-1)
+- [x] Re-homed generic tests (V-3)
+- [x] `run-snapshot-local.sh --root --scenarios --themes --shift`, the Swift theme filter, and tests of the shell script's argument handling (`test_run_snapshot_local.py`) (V-12, V-13)
+- [x] `snapshot_precheck.py --run`, flagged-only report (V-15)
 - [ ] Measurements: the 144-case pin runtime, a local full-page seconds per picture, text-measurement calibration (V-6, V-8, A6)
+  Open (checked 2026-12-02, plan 19-46): the text-measurement calibration is done (19-37 `5eb45e85b`, 30 cases within 1 pt), but no record holds the 144-case pin runtime or a full-page seconds per picture, so this box stays unchecked.
 
 ### Per-Task Verification Map
 
-Filled per task when the plans from 19-32 on are written; each task's `<automated>` command must come from, or be
-traced to, a V-row above.
+| Task ID | Plan | Wave | Requirement | Threat Ref | V-row | Automated Command | Status |
+|---------|------|------|-------------|------------|-------|-------------------|--------|
+| 19-32-01 | 32 | 23 | VIS-18-01, CAP-17-03 | T-19-68 | V-1, V-12 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_matrix.py'` and the V-1 search | green (`2ec197658`) |
+| 19-32-02 | 32 | 23 | VIS-18-01, CAP-17-03 | T-19-68 | V-12 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_results.py'` and `test_snapshot_variation.py` | green (`da8390298`) |
+| 19-32-03 | 32 | 23 | VIS-18-01, CAP-17-03 | T-19-68 | V-3, V-20 | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'`; the class scanner and the pinned-SDK test greps; `python3 Scripts/visual/snapshot_matrix.py --totals` | green (`f90a8956b`) |
+| 19-33-01 | 33 | 23 | VIS-18-01 | T-19-69 | V-4 | `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'` and `python3 Scripts/catalog/check_catalogs.py` | green (`572a91394`) |
+| 19-33-02 | 33 | 23 | VIS-18-01 | T-19-69 | V-4 | the `point_value` check over the six locales, then the same catalog checks | green (`467396beb`, after `4ad1f5046`) |
+| 19-33-03 | 33 | 23 | VIS-18-01 | T-19-69 | V-4 | `python3 -m unittest discover -s Scripts/catalog -p 'test_*.py'`; `check_catalogs.py` ends `0 problems in 24 catalogs, 1075 keys` | green (`44d08052a`) |
+| 19-34-01 | 34 | 23 | VIS-18-01, CAP-17-02 | T-19-70, T-19-71 | V-7 | `xcodebuild test -testPlan FeatureTests -only-testing:CatalogTextTests` on `$PHONE` | green (`dee512182`) |
+| 19-34-02 | 34 | 23 | VIS-18-01, CAP-17-02 | T-19-70, T-19-71 | V-7, V-8 | `xcodebuild test -testPlan FeatureTests -only-testing:CatalogTextTests` on `$PHONE` | green (`34ce58f61`) |
+| 19-34-03 | 34 | 23 | VIS-18-01, CAP-17-02 | T-19-70, T-19-71 | V-7 | `xcodebuild test -testPlan FeatureTests -only-testing:CatalogTextTests` on `$PHONE`, picks export | green (`b809a61bd`) |
+| 19-35-01 | 35 | 23 | VIS-18-01, CAP-17-06 | T-19-72 | V-9 | `python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'`; `xcodebuild test -testPlan UITests-iPad -only-testing:EhPandaUITests/NativeVisualPolicyUITests` on `$PAD` | green (`01640658e`; 10 of 10 on the iPad) |
+| 19-35-02 | 35 | 23 | VIS-18-01, CAP-17-06 | T-19-72 | V-10 | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'`; comment-only diff of `ui-tests.yml` | green (`5bc8bb158`) |
+| 19-36-01 | 36 | 23 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-73 | V-16 | V-16 grep over `ROADMAP.md`, then the phase block checks | green (`a0574c104`) |
+| 19-36-02 | 36 | 23 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-73 | V-16 | V-16 grep over `REQUIREMENTS.md`, footer and amendment notes | green (`209fb5fbf`) |
+| 19-36-03 | 36 | 23 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-73 | V-16 | V-16 `git grep` over the three records | green (`c06aa785a`) |
+| 19-37-01 | 37 | 24 | VIS-18-01 | T-19-74 | V-6, V-23 | `python3 -m unittest discover -s Scripts/visual -p 'test_release.py'`; `xcodebuild test -testPlan FeatureTests -only-testing:HostedViewTests` on `$PHONE` | green (`305a5a763`) |
+| 19-37-02 | 37 | 24 | VIS-18-01 | T-19-74 | V-6 | `xcodebuild test -testPlan FeatureTests -only-testing:HostedViewTests` on `$PHONE` | green (`071a9f8ab`) |
+| 19-37-03 | 37 | 24 | VIS-18-01 | T-19-74 | V-8 | `xcodebuild test -testPlan FeatureTests` calibration cases on `$PHONE` | green (`5eb45e85b`) |
+| 19-38-01 | 38 | 24 | CAP-17-02, CAP-17-03 | T-19-75, T-19-76 | V-12 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_variation.py'` and `test_snapshot_report.py` | green (`d0afcd7cb`) |
+| 19-38-02 | 38 | 24 | CAP-17-02, CAP-17-03 | T-19-75, T-19-76 | V-12, V-14 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_variation.py'` | green (`a7cd15d2c`) |
+| 19-38-03 | 38 | 24 | CAP-17-02, CAP-17-03 | T-19-75, T-19-76 | V-12 | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'`; the V-1 search | green (`126cd9f59`) |
+| 19-39-01 | 39 | 24 | VIS-18-01 | T-19-77, T-19-78 | V-1, V-2, V-3 | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'` and the Scripts/visual suite; the gate files are absent | green (`f90e0d136`) |
+| 19-39-02 | 39 | 24 | VIS-18-01 | T-19-77, T-19-78 | V-2 | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'`; the V-1 search | green (`13671cca6`) |
+| 19-40-01 | 40 | 25 | VIS-18-01, CAP-17-03 | T-19-79 | V-1 | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'`; the deleted files are absent | green (`263ddeef9`) |
+| 19-40-02 | 40 | 25 | VIS-18-01, CAP-17-03 | T-19-79 | V-1, V-2 | `python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'`; the Scripts/visual suite | green (`6ade76045`) |
+| 19-41-01 | 41 | 26 | VIS-18-01 | T-19-80 | V-1 | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'`; the deleted files are absent | green (`4a06a4532`) |
+| 19-41-02 | 41 | 26 | VIS-18-01 | T-19-80 | V-1 | all six script directories; the deleted files are absent | green (`6b5a478e4`) |
+| 19-42-01 | 42 | 27 | CAP-17-02, CAP-17-03 | T-19-81 | V-13 | `python3 -m unittest discover -s Scripts/visual -p 'test_run_snapshot_local.py'`; one scenario in one theme through `run-snapshot-local.sh` | green (`021e6ed29`) |
+| 19-42-02 | 42 | 27 | CAP-17-02, CAP-17-03 | T-19-81 | V-13 | the `19-CONTEXT.md` grep for the resolved OQ-7 line | green (owner decision `serial`, `9c14ca050`) |
+| 19-42-03 | 42 | 27 | CAP-17-02, CAP-17-03 | T-19-81 | V-13, V-1 | `python3 -m unittest discover -s Scripts/visual -p 'test_run_snapshot_local.py'` and the V-1 search | green (`a25eb8579`) |
+| 19-43-01 | 43 | 28 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-82, T-19-83 | V-13 | `Scripts/visual/snapshot_advisory.py --scenarios settings-pages-about --base HEAD ...`; the report exists | green (`b00c6d4b2`) |
+| 19-43-02 | 43 | 28 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-82, T-19-83 | V-13, V-14 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_advisory.py'` and the whole suite | green (`a28730aca`) |
+| 19-43-03 | 43 | 28 | VIS-18-01, CAP-17-02, CAP-17-03 | T-19-82, T-19-83 | V-13 | `Scripts/visual/snapshot_advisory.py --groups settings-pages --shift settings-pages-about`; `advisory.json` keys checked | green (`656e4eb4b`) |
+| 19-44-01 | 44 | 29 | CAP-17-02, CAP-17-03 | T-19-84, T-19-85 | V-15 | `python3 -m unittest discover -s Scripts/visual -p 'test_snapshot_precheck.py'` and `test_snapshot_report.py` | green (`e7c413d03`; probe fix `f88a5079d`) |
+| 19-44-02 | 44 | 29 | CAP-17-02, CAP-17-03 | T-19-84, T-19-85 | V-15 | recorded lines per run directory, the report exists, the record's sections | green (`32f76c1cb`) |
+| 19-44-03 | 44 | 29 | CAP-17-02, CAP-17-03 | T-19-84, T-19-85 | V-15 | the record's "Owner review" quotes the owner; the run directories are absent | green (`4b4543d3a`) |
+| 19-45-01 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-18 | `grep -c '^## Visual review of UI changes$' AGENTS.md`; `grep -n -i 'screen groups' Scripts/visual/README.md` | green (`4c6713043`) |
+| 19-45-02 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-1, V-18 | the extended V-1 search with the `v1-absence-guard` filter; README section checks | green (`254b323f7`) |
+| 19-45-03 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-18 | the README wrap count and the acceptance section checks | green (`d4ac1dd55`) |
+| 19-46-01 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-5 to V-9, V-19 to V-24 | the six script directories; `xcodebuild test` of `FeatureTests`, `UITests`, `UITests-iPad`; `lint_check.py`; Release build and `verify-release.py` | green except V-19, which is held (see the gate results); `503317129` |
+| 19-46-02 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-11 | `gh run view <id> --json jobs` and `git ls-remote origin ci/ui-tests` | red: the iPad leg failed on the branch (run 46686541388); V-11 stays open; the branch is deleted |
+| 19-46-03 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-16, D-30 | `grep` over `19-SECURITY.md`, `20-11-GATE.md` and this map | green (the Task 3 commit) |
+| 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | pending |
+| 19-47-02 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | pending |
+| 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | pending |
+
+One row per task of 19-32 to 19-47 (44 tasks; the plan's own count of 46 is a miscount: 19-35, 19-39, 19-40 and 19-41
+have two tasks each). The command is the one the plan names, shortened; status comes from the plan's summary (19-47's
+rows stay `pending` until it runs).
 
 ### Phase gate results (19-46 Task 1, local, one `xcodebuild` at a time)
 
@@ -111,6 +163,7 @@ listed, and no failed test was rerun to get a pass except where a ruling allowed
 | Release simulator build and Debug control build | V-23 | both `** BUILD SUCCEEDED **`; the Release build has 2 pre-existing warnings (note 5) |
 | `verify-release.py`, first run | V-23 | FAIL, 3 findings: the inert shell's `prepareIfNeeded(cookieClient:)` name (19-30) was not in the allow-list (deviation 7) |
 | `test_release.py` and `verify-release.py` after the scanner commit, same built app, no rebuild | V-23 | `test_release.py` 22 tests OK; scan `PASS: 0 finding(s)`: 0 findings, `UITestAutomation` recorded as `inert-shell`, the Release app stayed alive under the probe, the Debug control ended |
+| Hosted proof of the nightly's iPad leg from `ci/ui-tests` (19-46 Task 2) | V-11 | **red, V-11 stays open.** The owner answered "Push and run it" (2026-12-02); one push of HEAD `eb4ad29f0`. Run 46686541388: `build` success, `ipad` failure (10 passed, 9 failed), `iphone` cancelled at 1h19m. The same push started `Test` (46686540699) and `Lint` (46686541697), both failed (note 6). The branch was deleted afterwards: `git ls-remote origin ci/ui-tests` prints nothing |
 | Inventory, factories, compare mode, preview review (V-20 to V-22) | V-20 to V-22 | unchanged and re-verified: `ScenarioInventoryTests` and `HostedWindowCaptureTests` ran inside FeatureTests, `test_preview.py` inside the `Scripts/visual` run |
 | Live check (V-19): `gh run list --workflow live-check.yml --limit 3` | V-19 | **held, not green**: the latest scheduled run on `main` (46576096907, 2026-12-01) failed in its test step ("no results were written"), the nine runs before it passed; logs are discarded by design; this branch touches neither the app nor the live-check tests; no workflow was dispatched; the next scheduled run decides |
 | Advisory run (19-43), linked | V-13 | `19-43-ADVISORY-RUN.md`: `settings-pages` with a controlled one-point change; only the shifted scenario's keys differ |
@@ -135,11 +188,30 @@ Notes:
    46324340588); the lint fixes above are what should turn it green.
 3. No ruleset requires a status check (an owner setting, 19-RESEARCH.md F2.1); the gate on `main` stays until the next
    release merge carries its removal (open question 4); the nightly starts from `main` after that merge.
-4. V-11 (the hosted proof of the nightly's iPad leg) is Task 2 and needs the owner's go-ahead for the push; it is not
-   claimed here.
+4. V-11 (the hosted proof of the nightly's iPad leg) is open: the iPad leg ran from the branch and failed (see the row above
+   and note 6). It is not claimed; the owner's decision on what follows is recorded in the 19-46 summary.
 5. Follow-up, not fixed here: the Release build prints two `public import of 'Foundation' was not used in public
    declarations or inlinable code` warnings for `AppPackage/Sources/SearchFeature/RecentlyViewedFrameLog.swift:1`. The
    file is unchanged since 2026-11-12 and predates this phase; the lint gate (test builds) does not report it.
+
+6. Diagnosis of the three hosted runs (read-only, `.capture/agent-work/phase19-46/ci/diagnosis.md`), none caused by the Task 1
+   changes:
+   - `UI tests` iPad, 9 failures: seven are the same tests, with the same UI-query and wait timeouts, that fail on
+     `main`'s nightly of 2026-11-30 and on the 2026-11-16 run (`LandscapePaneUITests` x4, `ReadingOrientationUITests` x2,
+     `ReportFormUITests` pad); the two policy tests that failed are `testReaderToolbarKeepsPriorityAtEveryWidth` ("did not
+     present reading_view") and `testSettingMarksAndTitleSurviveSizesAndTurns` ("Failed to activate application, state
+     Running Background"); 8 of the 10 policy tests passed. The iPhone leg ended "The operation was canceled" at 1h19m with no
+     timeout reached, as on the 2026-11-30 nightly. Locally all 19 iPad tests passed three times on iOS 27.2.
+   - `Test` (FeatureTests, hosted iPhone): the hang group (one hosted test on Clone 2 exceeds 600 s and the clone is killed
+     with its other tests: `RowConfirmationAnchorTests` now, `ArchiveFileSizeTests`, `BrowsingStepTests` and
+     `HeaderSectionActionSpacingTests` on earlier runs of this branch), `RevealStepTests` x3 (failed on 2026-11-28, passed on
+     2026-11-29), and `NewDawnLayoutTests.theRewardLineEndsAboveTheBottomSafeArea` (no text element in the accessibility
+     tree). `develop`'s `Test` is green only because it lacks the Phase 19 hosted suites.
+   - `Lint`: three `TallPictureProbeTests` fail with `KeyError: 'lines'` because the probe's Vision request fails in the
+     runner VM (tests added in 19-44, never run hosted before); that step failed before `lint_check.py` ran, so the hosted
+     verdict on the lint fixes is unknown (locally 0 violations, 0 warnings).
+   Open for the owner: whether the probe tests get a skip or assertion fix in this plan plus one more hosted push, and
+   whether hosted stability becomes its own plan.
 
 ---
 
