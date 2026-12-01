@@ -149,6 +149,6 @@ private struct ToastScreen: View {
 
     var body: some View {
         Color.clear
-            .toast($store.scope(state: \.toast, action: \.toast))
+            .toast($store.scope(\.$toast, action: \.toast))
     }
 }
