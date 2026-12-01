@@ -232,7 +232,7 @@ class ScannerTests(unittest.TestCase):
     def test_inert_ui_test_shell_is_recorded_but_any_other_member_fails(self):
         shell = ''.join(
             f'0x1000001{index:02x}\t0x00000010\t[  1] {symbol}\n' for index, symbol in enumerate((
-                '_$s10AppFeature16UITestAutomationO15prepareIfNeededyyFZ',
+                '_$s10AppFeature16UITestAutomationO15prepareIfNeeded12cookieClienty06CookieI0AFV_tFZ',
                 '_$s10AppFeature16UITestAutomationO24shouldDetectClipboardURLSbvgZ',
                 '_$s10AppFeature16UITestAutomationO24shouldDetectClipboardURLSbvpZMV',
                 '_$s10AppFeature16UITestAutomationOMn',
@@ -256,6 +256,25 @@ class ScannerTests(unittest.TestCase):
         self.assertFalse(report['passed'])
         self.assertIn(member, [finding.get('symbol') for finding in report['findings']])
         self.assertIn({'kind': 'content', 'path': 'EhPanda', 'token': 'UITestAutomation'}, report['findings'])
+
+    def test_other_ui_test_members_are_never_accepted_as_the_shell(self):
+        shell = '_$s10AppFeature16UITestAutomationO24shouldDetectClipboardURLSbvgZ'
+        stale_no_argument = '_$s10AppFeature16UITestAutomationO15prepareIfNeededyyFZ'
+        other_members = (
+            stale_no_argument,
+            '_$s10AppFeature16UITestAutomationO7prepare11environmentAA0C13ConfigurationVSgSDyS2SG_tFZ',
+            '_$s10AppFeature16UITestAutomationO12somethingElseyyFZ',
+        )
+        (self.fixture.app / 'EhPanda').write_bytes(b'\xcf\xfa\xed\xfe UITestAutomation AppFeature')
+        for member in other_members:
+            with self.subTest(member=member):
+                lines = ''.join(f'0x1000002{index:02x}\t0x00000010\t[  1] {symbol}\n'
+                                for index, symbol in enumerate((shell, member)))
+                self.fixture.link_map.write_text(CLEAN_LINK_MAP.replace(
+                    '# Dead Stripped Symbols:', lines + '# Dead Stripped Symbols:'))
+                report = self.scanner.verify(self.fixture.args())
+                self.assertFalse(report['passed'])
+                self.assertIn(member, [finding.get('symbol') for finding in report['findings']])
 
     def test_ui_test_name_without_link_evidence_of_the_shell_fails(self):
         (self.fixture.app / 'EhPanda').write_bytes(b'\xcf\xfa\xed\xfe UITestAutomation')
