@@ -36,12 +36,14 @@ FORBIDDEN_CONTENT = (
 )
 
 # `UITestAutomation` stays in Release as an inert shell: `shouldDetectClipboardURL` compiles to
-# `false` and `prepareIfNeeded` to nothing outside DEBUG, because Release call sites read them.
+# `false` and `prepareIfNeeded(cookieClient:)` to nothing outside DEBUG, because Release call sites read them.
 # Its name is accepted only while every live symbol that carries it is the shell's own type
 # metadata or those two members; any other member, such as `prepare(environment:)`, is a leak.
+# The pattern must track the shell's signature: `prepareIfNeeded` gained its `cookieClient` parameter in 19-30, and
+# a changed signature changes the mangled name, so the allowance names exactly the member that exists.
 INERT_SHELL_TOKEN = 'UITestAutomation'
 INERT_SHELL_SYMBOL = re.compile(
-    r'^(_?\$s10AppFeature16UITestAutomationO(|MF|Ma|Mf|Mn|N|15prepareIfNeededyyFZ'
+    r'^(_?\$s10AppFeature16UITestAutomationO(|MF|Ma|Mf|Mn|N|15prepareIfNeeded12cookieClienty06CookieI0AFV_tFZ'
     r'|24shouldDetectClipboardURLSbvgZ|24shouldDetectClipboardURLSbvpZMV)'
     r'|l_\$s10AppFeature16UITestAutomationOHn|_symbolic _+ 10AppFeature16UITestAutomationO'
     r'|l_\.str\.16\.UITestAutomation)$'
