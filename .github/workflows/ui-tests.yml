@@ -86,7 +86,7 @@ jobs:
     name: ${{ matrix.family }}
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 330
+    timeout-minutes: 340
     permissions:
       contents: read
     strategy:
@@ -144,8 +144,8 @@ jobs:
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
       # A run the simulator lost before its tests (Scripts/visual/snapshot_infra.py: a runner that never launched,
       # a clone that did not boot) is made once more on fresh clones; a run whose tests failed is not, and no test
-      # is run a second time. The step's limit and the simulator's leave the job a quarter of an hour, so a long run
-      # is stopped by the step's limit, and the report and the upload still have the time to run.
+      # is run a second time. The steps' limits leave the job a quarter of an hour, so a long run is stopped by
+      # this step's limit, and the report and the upload still have the time to run.
       - name: Run the UI tests
         id: tests
         timeout-minutes: 255
@@ -153,6 +153,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ui"
           # The job's log gets a timed line for each suite a clone starts and each test it ends, so a run that is
           # stopped still shows how far it got and what each clone was running; the file keeps all of xcodebuild's.
+          # Into a pipe xcodebuild writes its output in 4 KB blocks: an iPad job logged its 19 test lines in its last
+          # second and an iPhone job none in 76 minutes. `NSUnbufferedIO` makes it write each line as it comes.
           progress() {
             while IFS= read -r line; do
               case "$line" in
@@ -162,13 +164,20 @@ jobs:
           }
           # And the runner's state every minute: runs were cancelled with no reason given, after 30 minutes and after
           # 153, with the machine slow to clean up after. `sleep` holds none of the step's output open once killed.
+          # The load average counts a booted simulator's idle daemons as runnable (one idle clone: 86 of them, at 10%
+          # of a core in all), so it read 600 to 1000 while the processor was partly idle; the idle share is the
+          # measure. Each line also says how long its readings took: one took 12 minutes on a stalled runner.
           health() {
+            local started
             while :; do
+              started=$SECONDS
               echo "$(date -u +%H:%M:%S) runner: load $(sysctl -n vm.loadavg | awk '{print $2, $3, $4}')," \
+                "cpu idle $(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {print idle}')," \
                 "memory free $(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}')," \
                 "swap used $(sysctl -n vm.swapusage | awk '{print $6}')," \
                 "disk free $(df -h "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')," \
-                "largest $(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}')" |
+                "largest $(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}')" \
+                "read in $((SECONDS - started)) s" |
                 tee -a "$RUNNER_TEMP/ui/runner.log"
               sleep 60 </dev/null >/dev/null 2>&1
             done
@@ -177,7 +186,9 @@ jobs:
           health=$!
           attempt() { # <number>
             local status log="$RUNNER_TEMP/ui/xcodebuild-$1.log"
-            xcodebuild test-without-building \
+            # Before the run, so a cancelled run's bundle is reported too ("Stop a cancelled run").
+            echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult" >> "$GITHUB_OUTPUT"
+            NSUnbufferedIO=YES xcodebuild test-without-building \
               -xctestrun "$XCTESTRUN" \
               -destination "platform=iOS Simulator,id=$UDID" \
               -collect-test-diagnostics never \
@@ -188,7 +199,6 @@ jobs:
             status=${PIPESTATUS[0]}
             grep -E "Test [Cc]ase .* failed|Executed [0-9]+ test|TEST EXECUTE (SUCCEEDED|FAILED)" "$log" |
               sort -u || true
-            echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult" >> "$GITHUB_OUTPUT"
             return "$status"
           }
           status=0
@@ -205,6 +215,15 @@ jobs:
           fi
           kill "$health" || true
           exit "$status"
+      # A cancel ends the step's shell and nothing else: xcodebuild once went on testing for 12 minutes after it,
+      # and the upload copied a result bundle not yet closed, which nothing could read. An interrupt makes
+      # xcodebuild stop the tests and close the bundle within seconds, and the report then reads it.
+      - name: Stop a cancelled run
+        if: always()
+        timeout-minutes: 10
+        run: |
+          pkill -INT -x xcodebuild || exit 0
+          while pgrep -x xcodebuild >/dev/null; do sleep 5; done
       # Also after a failed run: what failed is the report's first list. Its own failures are the ones xcodebuild
       # does not report, an unaccounted skip and a name that matches no test. `pipefail` keeps the report's status
       # the step's, which the copy into the summary would otherwise replace.

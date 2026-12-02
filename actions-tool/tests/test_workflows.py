@@ -1055,10 +1055,15 @@ class UITestsWorkflowTests(unittest.TestCase):
         # A cancelled run's log held nothing after the step's start; the file is still written in full.
         run = code(step_named(self.document, "Run the UI tests")["run"])
         self.assertIn('2>&1 | tee "$log" | progress', run)
+        # Into a pipe xcodebuild writes in 4 KB blocks: a run logged no test line until its end.
+        self.assertIn("NSUnbufferedIO=YES xcodebuild test-without-building", run)
         self.assertIn("status=${PIPESTATUS[0]}", run)
         self.assertIn(""""Test suite '"*" started on "*|"Test case '"*)""", run)
         self.assertIn("memory_pressure -Q", run)
         self.assertIn("sysctl -n vm.swapusage", run)
+        # The load average counts the simulators' idle daemons; the processor's idle share is read on its own.
+        self.assertIn("top -l 2 -n 0 -s 1", run)
+        self.assertIn('"read in $((SECONDS - started)) s"', run)
         self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
         self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
 
@@ -1081,6 +1086,20 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertEqual(upload["if"], "always()")
         for path in ("xcodebuild-*.log", "runner.log", "tests.json", "attempt-*.xcresult"):
             self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
+
+    def test_a_cancelled_run_closes_its_result_bundle_for_the_report(self):
+        # A cancel ended the step's shell only; xcodebuild went on and the uploaded bundle could not be read.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        self.assertEqual(names.index("Stop a cancelled run"), names.index("Run the UI tests") + 1)
+        self.assertEqual(names.index("Report"), names.index("Stop a cancelled run") + 1)
+        stop = step_named(self.document, "Stop a cancelled run")
+        self.assertEqual(stop["if"], "always()")
+        self.assertIn("pkill -INT -x xcodebuild || exit 0", code(stop["run"]))
+        self.assertIn("while pgrep -x xcodebuild >/dev/null; do sleep 5; done", code(stop["run"]))
+        # The report's condition reads the bundle's path, so it is written before xcodebuild starts.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertLess(run.index('echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult"'),
+                        run.index("xcodebuild test-without-building"))
 
     def test_it_reads_the_repository_and_nothing_else(self):
         self.assertEqual(self.document["permissions"], {})
