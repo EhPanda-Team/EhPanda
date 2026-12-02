@@ -13,6 +13,7 @@ import UIKit
 /// "MiB", read letter by letter. The torrent cell and Gallery Info speak the formatted count and the unit's word
 /// (``SiteFileSize/spoken(locale:)``), and the card's size now does too.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct ArchiveFileSizeTests {
     @Test
     func anArchiveSizeIsSpokenWithItsFormattedCountAndTheUnitsWord() throws {

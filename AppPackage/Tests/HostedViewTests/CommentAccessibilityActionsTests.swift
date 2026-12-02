@@ -8,6 +8,7 @@ import Testing
 /// comment cell builds. The menu's item table and the other moderation surfaces are covered without a window in
 /// `BlockedCommentPresentationTests`.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct CommentAccessibilityActionsTests {
     /// VoiceOver, Voice Control and Switch Control reach the menu through the element's named actions, after the link
     /// actions, with the visible menu strings (C-4); XCUITest cannot read custom actions, so they are read here.

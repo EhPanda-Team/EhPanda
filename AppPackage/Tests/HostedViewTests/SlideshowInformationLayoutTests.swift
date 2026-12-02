@@ -17,6 +17,7 @@ import UIKit
 /// and read each label's accessibility frame. A label is whole when it is exactly one line tall, which is the height
 /// of any other caption-sized text in the same environment.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct SlideshowInformationLayoutTests {
     private static let phoneCardWidth: CGFloat = 378
     private static let padCardWidth: CGFloat = 751

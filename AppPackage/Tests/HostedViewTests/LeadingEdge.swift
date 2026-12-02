@@ -49,6 +49,7 @@ enum LeadingEdge {
 }
 
 @MainActor
+@Suite(.accessibilityRuntime)
 struct LeadingEdgeTests {
     private static let container = CGRect(x: 10, y: 0, width: 400, height: 100)
 

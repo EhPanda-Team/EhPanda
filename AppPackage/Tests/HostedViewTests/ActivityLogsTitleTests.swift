@@ -14,6 +14,7 @@ import UIKit
 /// the large navigation title along with the empty list (the owner's C2 item, 19-13: the empty page in portrait shows
 /// no title). The cover is for content that is hidden as a whole while it loads, so the page now keys it to loading.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct ActivityLogsTitleTests {
     private static let pageTitle = "App Activity Logs"
     private static let portrait = CGSize(width: 390, height: 844)

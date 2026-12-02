@@ -22,6 +22,7 @@ import UIKit
 /// line each and start on the cell's leading edge, that the cover keeps its size, and that no ink reaches the next
 /// column.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct FrontPageCellPageCountTests {
     /// A size class with a Dynamic Type size, one argument of the test.
     struct TextEnvironment: Sendable {

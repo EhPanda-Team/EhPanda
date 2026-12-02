@@ -11,6 +11,7 @@ import Testing
 /// reports less than the glass circle covers makes that button overlap its neighbour while the other
 /// gaps stay at the designed 6pt.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct HeaderSectionActionSpacingTests {
     private static let designedGap: CGFloat = 6
 
