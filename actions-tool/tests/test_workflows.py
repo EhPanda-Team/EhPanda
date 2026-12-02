@@ -1042,6 +1042,46 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertNotIn("|| true", run)
         self.assertNotIn("continue-on-error", self.text)
 
+    def test_the_app_logs_nothing_into_xcodebuild(self):
+        # The app's main thread waited on xcodebuild to read its standard error in every query the hosted runner's
+        # tests made: XCTest logs each element it reads, and xcodebuild copies the app's log to that terminal.
+        create = code(step_named(self.document, "Create the simulator")["run"])
+        self.assertIn('app="TestConfigurations.$c.TestTargets.$t.UITargetAppEnvironmentVariables"', create)
+        self.assertIn('plutil -replace "$app.OS_ACTIVITY_DT_MODE" -string NO "$xctestrun"', create)
+        self.assertLess(create.index('[ -n "$xctestrun" ]'), create.index("OS_ACTIVITY_DT_MODE"))
+        self.assertLess(create.index("OS_ACTIVITY_DT_MODE"), create.index('echo "XCTESTRUN=$xctestrun"'))
+
+    def test_the_job_log_follows_each_test_and_the_runner(self):
+        # A cancelled run's log held nothing after the step's start; the file is still written in full.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn('2>&1 | tee "$log" | progress', run)
+        self.assertIn("status=${PIPESTATUS[0]}", run)
+        self.assertIn(""""Test suite '"*" started on "*|"Test case '"*)""", run)
+        self.assertIn("memory_pressure -Q", run)
+        self.assertIn("sysctl -n vm.swapusage", run)
+        self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
+        self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
+
+    def test_a_test_that_hangs_ends_and_the_run_goes_on(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn("-test-timeouts-enabled YES", run)
+        maximum = int(re.search(r"-maximum-test-execution-time-allowance (\d+)", run).group(1))
+        self.assertLessEqual(int(re.search(r"-default-test-execution-time-allowance (\d+)", run).group(1)), maximum)
+        # The maximum caps what a test asks for, so it is at least the most any test asks for.
+        for path in sorted((ROOT / "EhPandaUITests").rglob("*.swift")):
+            for asked in re.findall(r"executionTimeAllowance = (\d+)", path.read_text(encoding="utf-8")):
+                with self.subTest(path=path.name):
+                    self.assertLessEqual(int(asked), maximum)
+        # And every step's own limit leaves the job time to upload what the run left.
+        job = self.document["jobs"]["run"]
+        self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
+
+    def test_a_stopped_run_keeps_its_logs(self):
+        upload = step_named(self.document, "Upload the logs and results")
+        self.assertEqual(upload["if"], "always()")
+        for path in ("xcodebuild-*.log", "runner.log", "tests.json", "attempt-*.xcresult"):
+            self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
+
     def test_it_reads_the_repository_and_nothing_else(self):
         self.assertEqual(self.document["permissions"], {})
         for name, job in self.document["jobs"].items():
