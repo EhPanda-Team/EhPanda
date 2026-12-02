@@ -189,9 +189,9 @@
   },
   "kind": "rendering-pin",
   "runtime": {
-    "buildVersion": "24A434",
-    "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
-    "version": "27.0"
+    "buildVersion": "24B8117",
+    "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "version": "27.2"
   },
   "schemaVersion": 1,
   "settings": {
@@ -203,8 +203,8 @@
     "timeZone": "GMT"
   },
   "toolchain": {
-    "sdkVersion": "27.1",
-    "swift": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.0.0",
-    "xcode": "Xcode 27.1\nBuild version 27A9275"
+    "sdkVersion": "27.2",
+    "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+    "xcode": "Xcode 27.2\nBuild version 27B52"
   }
 }

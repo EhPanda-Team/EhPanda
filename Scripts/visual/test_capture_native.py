@@ -20,6 +20,8 @@ import fixtures
 
 ROOT = environment.ROOT
 PIN = ROOT / 'Scripts/visual/regression-environment.json'
+# The runtime build the pin names: the fake simulators report it, so a pin move does not break the fixtures.
+RUNTIME_BUILD = json.loads(PIN.read_text())['runtime']['buildVersion']
 COORDINATE = {'screen': 'home', 'set': 'nonexplicit', 'locale': 'en', 'theme': 'dark', 'family': 'iphone'}
 MANIFEST = {'fixtureVersion': 'marketing-0123456789abcdef', 'aggregateDigest': 'a' * 64, 'selectionID': 'selection-1'}
 
@@ -448,7 +450,7 @@ XCTESTRUN = {'TestConfigurations': [{'TestTargets': [
     {'BlueprintName': 'EhPandaUITests', 'IsUITestBundle': True, 'EnvironmentVariables': {'TERM': 'dumb'}}]}]}
 SUMMARY = {'totalTestCount': 1, 'passedTests': 1, 'failedTests': 0, 'skippedTests': 0, 'expectedFailures': 0,
            'runtimeWarnings': [], 'devicesAndConfigurations': [
-               {'device': {'deviceId': 'fresh-phone', 'modelName': 'iPhone Air', 'osBuildNumber': '24A434'}}]}
+               {'device': {'deviceId': 'fresh-phone', 'modelName': 'iPhone Air', 'osBuildNumber': RUNTIME_BUILD}}]}
 KEY = 'nonexplicit__home__iphone__en__dark'
 
 
@@ -673,7 +675,7 @@ class DispatchTests(unittest.TestCase):
     def test_a_launch_on_another_runtime_fails(self):
         self.pin['runtime']['buildVersion'] = '24A999'
         simulator = FakeSimulator([png(4, 3)])
-        with self.assertRaisesRegex(self.runner.CaptureFailure, 'ran on iPhone Air 24A434'):
+        with self.assertRaisesRegex(self.runner.CaptureFailure, f'ran on iPhone Air {RUNTIME_BUILD}'):
             self.dispatch(simulator, capture_test())
         self.assert_restored(simulator)
 

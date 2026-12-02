@@ -104,7 +104,7 @@ wait_for_other_xcodebuild() {
 
 destination() {
     if [ "$MODE" = hosted ]; then
-        printf 'platform=iOS Simulator,name=%s,OS=27.0' "$SIMULATOR"
+        printf 'platform=iOS Simulator,name=%s,OS=27.2' "$SIMULATOR"
         return
     fi
     local udid

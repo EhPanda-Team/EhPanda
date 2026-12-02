@@ -12,6 +12,10 @@ permissions:
   actions: read
 env:
   SCHEME_NAME: 'EhPanda'
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with locally and the one Scripts/visual/regression-environment.json pins (`toolchain`),
+  # so a hosted run and a local run use the same compiler, SDK and simulator runtime (iOS 27.2).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   Probe:
     runs-on: xcode-27
@@ -54,7 +58,7 @@ jobs:
             -skipPackagePluginValidation \
             -scheme "$SCHEME_NAME" \
             -testPlan LiveCheck \
-            -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0' \
+            -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.2' \
             -onlyUsePackageVersionsFromResolvedFile >"$RUNNER_TEMP/probe-xcodebuild.log" 2>&1 || status=$?
           grep -E 'Executed [0-9]+ test|\*\* (TEST|BUILD) (SUCCEEDED|FAILED)|: error:' \
             "$RUNNER_TEMP/probe-xcodebuild.log" | grep -v 'https\?://' | sort -u || true

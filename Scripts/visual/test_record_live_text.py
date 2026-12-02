@@ -17,6 +17,7 @@ from test_fixtures import FixtureTestCase, live_text_record
 
 ROOT = environment.ROOT
 PIN = ROOT / 'Scripts/visual/regression-environment.json'
+RUNTIME_BUILD = json.loads(PIN.read_text())['runtime']['buildVersion']
 KEY = 'nonexplicit__reading-live-text__iphone__en__light'
 XCTESTRUN = {'TestConfigurations': [{'TestTargets': [
     {'BlueprintName': 'EhPandaUITests', 'IsUITestBundle': True, 'EnvironmentVariables': {'TERM': 'dumb'}}]}]}
@@ -54,7 +55,7 @@ class RecordingTestCase(FixtureTestCase):
         self.recorder = load_recorder()
         self.target, _ = self.acquire()
         self.manifest = fixtures.validate_fixtures(self.target)
-        self.record = live_text_record(self.manifest, recordedOn={'model': 'iPhone Air', 'runtimeBuild': '24A434'})
+        self.record = live_text_record(self.manifest, recordedOn={'model': 'iPhone Air', 'runtimeBuild': RUNTIME_BUILD})
         self.scene = self.selection['scenes']['nonexplicit']['liveText']
 
 

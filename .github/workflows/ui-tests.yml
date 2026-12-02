@@ -37,9 +37,9 @@ concurrency:
   cancel-in-progress: true
 env:
   SCHEME_NAME: 'EhPanda'
-  # The Xcode pinned in Scripts/visual/regression-environment.json (`toolchain`): the helper below makes the simulator
-  # that pin names.
-  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+  # The Xcode pinned in Scripts/visual/regression-environment.json (`toolchain`): Xcode 27.2 (27B52), selected
+  # explicitly because the image's default is 27.1. The helper below makes the simulator the pin names (iOS 27.2).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   build:
     runs-on: xcode-27
