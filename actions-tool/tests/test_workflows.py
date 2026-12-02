@@ -922,22 +922,31 @@ class ScriptTestsTests(unittest.TestCase):
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
 class PinnedToolchainTests(unittest.TestCase):
-    """Every workflow that builds or tests selects the pinned Xcode and names the pinned simulator runtime.
+    """Every workflow that runs on the macOS runner selects the pinned Xcode for its whole run.
 
     The image's default Xcode is older than the pinned one, so a workflow that selects nothing silently builds with
-    another compiler than the one the project is developed with. The release workflows are outside this rule: which
-    Xcode builds a release is the owner's decision, not a side effect of moving the test toolchain.
+    another compiler than the one the project is developed with. The set is read from the files: a new workflow on
+    that runner is covered the day it is added.
     """
 
-    PINNED = ("dependencies.yml", "lint.yml", "live-check.yml", "runner-probe.yml", "test.yml", "ui-tests.yml")
+    RUNNER = "xcode-27"
+
+    def macos_workflows(self):
+        found = {}
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            document = load(path)
+            if any(job["runs-on"] == self.RUNNER for job in document["jobs"].values()):
+                found[path.name] = document
+        return found
 
     def test_each_one_selects_the_pinned_xcode_for_its_whole_run(self):
         toolchain = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["toolchain"]
         version = re.fullmatch(r"Xcode (\S+)\nBuild version \S+", toolchain["xcode"].strip()).group(1)
         expected = f"/Applications/Xcode_{version}.app/Contents/Developer"
-        for name in self.PINNED:
+        workflows = self.macos_workflows()
+        self.assertTrue({"deploy.yml", "deploy-beta.yml", "publish-pal.yml", "test.yml", "lint.yml"} <= set(workflows))
+        for name, document in workflows.items():
             with self.subTest(workflow=name):
-                document = load(WORKFLOWS / name)
                 self.assertEqual(document.get("env", {}).get("DEVELOPER_DIR"), expected)
                 for job_name, job in document["jobs"].items():
                     self.assertNotIn("DEVELOPER_DIR", job.get("env", {}), job_name)
