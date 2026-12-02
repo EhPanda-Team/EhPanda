@@ -13,6 +13,7 @@ import UIKit
 /// scrolled to the end. The scroll view now insets its content for the bottom safe area, while the backdrop still
 /// bleeds to every edge.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct NewDawnLayoutTests {
     /// A pixel of the sun's yellow: bright red, bright green, little blue. Both appearances' yellows are inside it.
     private static func isSunYellow(red: UInt8, green: UInt8, blue: UInt8) -> Bool {

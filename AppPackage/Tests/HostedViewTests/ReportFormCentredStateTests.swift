@@ -12,6 +12,7 @@ import UIKit
 /// one line instead of scrolling (the owner's C11 item, 19-13). The content now has the visible height as a floor:
 /// it fills a tall container, which keeps the message centred, and grows past a short one, which makes it scroll.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct ReportFormCentredStateTests {
     private static let iPhoneLandscape = CGSize(width: 912, height: 420)
     private static let iPhonePortrait = CGSize(width: 420, height: 912)

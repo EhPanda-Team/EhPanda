@@ -17,6 +17,7 @@ import UIKit
 /// every screen). The capsule now keeps the standard spacing above its host's bottom safe area, and the app root adds
 /// the height of the tab bar it sits over, measured from the selected tab's own safe area.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct ToastPlacementTests {
     /// The standard spacing is 16 pt; this is the most a toast may float above the safe area of a screen that has no
     /// tab bar at the bottom.

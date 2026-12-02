@@ -7,9 +7,11 @@ import XCTest
 /// The popover platter a presented dialog's step waits for, and the whole label a step can name (fixed after run
 /// 43451019962).
 final class RevealStepTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         UITestAutomation.prepareIfNeeded()
+        // The step finds its row by accessibility label, which a UIKit label reports only with the runtime loaded.
+        try await AccessibilityRuntime.load()
     }
 
     /// An action sheet presented as a popover from a button, as Account's Log Out presents its confirmation, from a

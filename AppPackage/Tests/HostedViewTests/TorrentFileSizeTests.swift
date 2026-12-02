@@ -16,6 +16,7 @@ import UIKit
 /// The cell's accessibility label is the formatted count and the spoken unit, so the test reads the label: the visible
 /// text is made from the same formatted count, which `SiteFileSizeTests` pins in `de_DE`.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct TorrentFileSizeTests {
     private static let page = CGSize(width: 390, height: 844)
 

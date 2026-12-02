@@ -10,6 +10,7 @@ import UIKit
 /// are the widths a `Text` really takes, so five keys the pins render are hosted in every shipped locale at Large and
 /// compared with the measurement within 1 pt. The CJK locales are the ones a font fallback could move.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct CatalogTextCalibrationTests {
     nonisolated static let keys = [
         "Resources/Localizable/pages",
