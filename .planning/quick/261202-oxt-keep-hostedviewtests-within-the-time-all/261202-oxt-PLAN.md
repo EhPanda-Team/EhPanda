@@ -17,19 +17,23 @@ runner the timeout had stopped ("No such process", "(ipc/mig) server died"). In 
 ## Diagnosis (recorded before planning)
 
 - Every HostedViewTests suite is `@MainActor`, and Swift Testing starts the target's suites and cases together, so
-  they take turns on one main actor. A case's time, which its allowance bounds, includes the time it waits for that
-  actor. Once the target's main-actor work runs past the allowance, the case still waiting is stopped, whatever it
-  does itself.
+  they take turns on one main actor; since `814d21e96` each case also goes to that actor first, in the
+  `.accessibilityRuntime` trait. A function's time, which the allowance bounds, can last until the target's work on
+  that actor is done: traced locally, the calibration's 30 cases ran between 11 s and 29 s into the target, and the
+  function was reported at 208 s, as were 30 of the target's 43 functions. Once the target's main-actor work runs
+  past the allowance, a function not yet reported is stopped, whatever it does itself.
 - Hosting does not hang: traced locally, `HostedView.withRoot` never nested, and each window took 0.25 to 1.2 s.
-- `814d21e96` (load the accessibility runtime before reading elements) turned `FrontPageCellPageCountTests` from
-  cases that ended at once on an empty tree (69 of 96 failed `cells.count → 0` in run 46792261048) into 96 cases
-  that each host three windows (the measures, the wall for its cells, the same wall again for its picture) and test
-  every pixel of each row they read: 288 windows, about 105 s of window time and 182 s of main-actor time locally.
+- `FrontPageCellPageCountTests` has 96 cases, each hosting three windows (the measures, the wall for its cells, the
+  same wall again for its picture). In run 46792261048, before `814d21e96` (load the accessibility runtime before
+  reading elements), 69 of them found no cells (`cells.count → 0`) and ended before checking each cell, and the
+  function still ran to 388 s, while the 42 other functions of the target had ended by 61 s. Since `814d21e96` every
+  case finds its cells and checks each one, testing every pixel of each row it reads: locally 288 windows, about
+  105 s of window time and 182 s of main-actor time.
 - HostedViewTests alone, locally, at `9e6517086`, on an iOS 27.2 simulator:
-  - the default allowance: passed in 350 s, most cases reported about 244 s;
+  - the default allowance: passed, 342 s of testing, 17 of the 43 functions reported at 244 s;
   - a 60-second allowance: the case stopped was the `LeadingEdgeTests` case that hosts nothing;
-  - a 180-second allowance: failed in 257 s, stopping `HeaderSectionDownloadLabelTests` at 180.000 s;
-  - `CatalogTextCalibrationTests` alone: its 30 cases passed in 77 s, with about 0.3 s of window time each.
+  - a 180-second allowance: failed after 244 s of testing, stopping `HeaderSectionDownloadLabelTests` at 180.000 s;
+  - `CatalogTextCalibrationTests` alone: its 30 cases passed in 77 s of testing, about 0.3 s of window time each.
 - So the calibration test was stopped for the time of the whole target, and the hosted runner, much slower than a
   local Mac at hosting windows, took the target past 600 s.
 

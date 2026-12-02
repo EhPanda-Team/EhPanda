@@ -5,10 +5,10 @@ current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
 stopped_at: Completed 19-45-PLAN.md
-last_updated: "2026-12-02T08:44:28.329Z"
+last_updated: "2026-12-02T09:18:04.472Z"
 last_activity: 2026-12-02
-last_activity_desc: "Completed quick task 261202-nu4: Stop the UI tests app logging into xcodebuild and keep a stopped run's evidence"
-state_head: 315d0336cb494e6d2e87b5490e60b782f1e21799
+last_activity_desc: "Completed quick task 261202-oxt: Keep HostedViewTests within the time allowance by hosting fewer windows on the shared main actor"
+state_head: 5e197978ea5fa4aca2fa2eb4c374e2e3c18eedfd
 progress:
   total_phases: 21
   completed_phases: 19
@@ -1274,7 +1274,7 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 Phase: 19 (Visual Regression & Daily Live-Parsing Check), READY TO EXECUTE (reopened for the 2026-11-30 amendment)
 Plan: 43 active plans; 19-01 to 19-31 executed except the superseded 19-12, 19-13, 19-28 and 19-29; next 19-32 (new plans 19-32 to 19-47, waves 23 to 32)
 Status: Ready to execute (`/gsd-execute-phase 19`); Phase 20 stays where 20-14 left it
-Last activity: 2026-12-02 - Completed quick task 261202-nu4: Stop the UI tests app logging into xcodebuild and keep a stopped run's evidence
+Last activity: 2026-12-02 - Completed quick task 261202-oxt: Keep HostedViewTests within the time allowance by hosting fewer windows on the shared main actor
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -2354,6 +2354,7 @@ None yet.
 | 261121-m6q | Inject gallery list and detail fetches through GalleryClient so tests state each outcome; remove the 261121-ifi errorSurfaced filters | 2026-11-21 | 41b6a791d | [261121-m6q-inject-gallery-list-and-detail-fetches-s](./quick/261121-m6q-inject-gallery-list-and-detail-fetches-s/) |
 | 261202-kus | Load the accessibility runtime in hosted view tests and narrow the custom-height compare | 2026-12-02 | 814d21e96 | [261202-kus-fix-hostedviewtests-and-revealsteptests-](./quick/261202-kus-fix-hostedviewtests-and-revealsteptests-/) |
 | 261202-nu4 | Stop the UI tests app logging into xcodebuild and keep a stopped run's evidence | 2026-12-02 | 315d0336c | [261202-nu4-stop-the-ui-tests-app-logging-into-xcode](./quick/261202-nu4-stop-the-ui-tests-app-logging-into-xcode/) |
+| 261202-oxt | Keep HostedViewTests within the time allowance by hosting fewer windows on the shared main actor | 2026-12-02 | 5e197978e | [261202-oxt-keep-hostedviewtests-within-the-time-all](./quick/261202-oxt-keep-hostedviewtests-within-the-time-all/) |
 
 ### Roadmap Evolution
 
