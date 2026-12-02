@@ -298,6 +298,26 @@ class TallPictureProbeTests(unittest.TestCase):
         subprocess.run(['swiftc', '-O', '-o', str(cls.root / 'renderer'), str(source)], check=True,
                        capture_output=True)
         cls.probe = snapshot_precheck.build(snapshot_precheck.HERE / 'picture-probe.swift', cls.root)
+        cls.require_text_recognition()
+
+    @classmethod
+    def require_text_recognition(cls):
+        """Skips the class on a machine whose Vision request cannot run, found by trying it, not by where it runs.
+
+        The probe answers a request it cannot serve with `{"path": ..., "error": ...}` and exit 0. A virtual machine
+        without the hardware text recognition needs, such as a hosted runner, does that for any picture, so none of
+        these tests could say anything about the probe's bands there. Reading one plain line of text decides.
+        """
+        path = cls.root / 'capability.png'
+        subprocess.run([str(cls.root / 'renderer'), str(path), str(cls.WIDTH), '200', '100|Alpha Bravo'], check=True)
+        request = {'path': str(path), 'languages': ['en-US']}
+        done = subprocess.run([str(cls.probe)], input=json.dumps(request) + '\n', capture_output=True, text=True)
+        try:
+            answer = json.loads(done.stdout)
+        except ValueError:
+            answer = {'error': f'no answer, exit {done.returncode}: {done.stderr[-200:]}'}
+        if 'lines' not in answer:
+            raise unittest.SkipTest(f'this machine cannot recognize text: {answer.get("error", answer)}')
 
     def picture(self, name, height, texts):
         path = self.root / f'{name}.png'
@@ -309,6 +329,7 @@ class TallPictureProbeTests(unittest.TestCase):
         request = {'path': str(path), 'languages': ['en-US'], **({'bandHeight': band} if band else {})}
         done = subprocess.run([str(self.probe)], input=json.dumps(request) + '\n', capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr[-300:])
+        self.assertNotIn('"error"', done.stdout, done.stdout[-300:])
         return done.stdout
 
     def lines(self, path, band=None):
