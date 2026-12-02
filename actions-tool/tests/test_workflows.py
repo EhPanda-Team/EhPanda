@@ -1019,11 +1019,29 @@ class UITestsWorkflowTests(unittest.TestCase):
                 selected = job.get("env", {}).get("DEVELOPER_DIR", self.document.get("env", {}).get("DEVELOPER_DIR"))
                 self.assertEqual(selected, expected)
 
-    def test_nothing_caps_parallel_testing(self):
-        # Tests run in parallel unless the owner approved a serial run for the invocation concerned (AGENTS.md).
-        for flag in ("-parallel-testing-enabled", "-parallel-testing-worker-count",
-                     "-maximum-parallel-testing-workers", "-disable-concurrent-destination-testing"):
+    def test_the_tests_run_one_at_a_time_as_the_owner_approved(self):
+        # Tests run in parallel unless the owner approved a serial run for the invocation concerned (AGENTS.md). The
+        # owner approved one simulator at a time for this workflow: two clones left the hosted runner no idle time.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertEqual(self.text.count("-parallel-testing-enabled"), 1)
+        self.assertEqual(run.count("-parallel-testing-enabled NO \\"), 1)
+        self.assertLess(run.index("-parallel-testing-enabled NO"), run.index("-resultBundlePath"))
+        # The reason and the approval are written where a reader of the workflow starts.
+        source = self.path.read_text(encoding="utf-8")
+        header = source[:source.index("\non:")]
+        self.assertIn("The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`)", header)
+        self.assertIn("The owner approved this for this workflow's runs (AGENTS.md, \"Test parallelism\")", header)
+        self.assertNotIn("parallel testing stays", source)
+        # Only that switch: no worker cap, and the plans keep parallel testing on.
+        for flag in ("-parallel-testing-worker-count", "-maximum-parallel-testing-workers",
+                     "-disable-concurrent-destination-testing"):
             self.assertNotIn(flag, self.text)
+        for plan in ("UITests.xctestplan", "UITests-iPad.xctestplan"):
+            for target in json.loads((ROOT / plan).read_text(encoding="utf-8"))["testTargets"]:
+                with self.subTest(plan=plan):
+                    self.assertIs(target["parallelizable"], True)
+        # One simulator makes no clones to wait for before a second attempt.
+        self.assertNotIn("clear-clones", self.text)
 
     def test_a_lost_run_is_made_once_more_and_a_failed_one_is_not(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
@@ -1058,7 +1076,8 @@ class UITestsWorkflowTests(unittest.TestCase):
         # Into a pipe xcodebuild writes in 4 KB blocks: a run logged no test line until its end.
         self.assertIn("NSUnbufferedIO=YES xcodebuild test-without-building", run)
         self.assertIn("status=${PIPESTATUS[0]}", run)
-        self.assertIn(""""Test suite '"*" started on "*|"Test case '"*)""", run)
+        # One test at a time, xcodebuild prints XCTest's own lines: "Test Suite 'X' started at", "Test Case 'X' passed".
+        self.assertIn(""""Test Suite '"*" started at "*|"Test Case '"*" seconds)."*)""", run)
         self.assertIn("memory_pressure -Q", run)
         self.assertIn("sysctl -n vm.swapusage", run)
         # The load average counts the simulators' idle daemons; the processor's idle share is read on its own.
@@ -1080,6 +1099,8 @@ class UITestsWorkflowTests(unittest.TestCase):
         # And every step's own limit leaves the job time to upload what the run left.
         job = self.document["jobs"]["run"]
         self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
+        # A hosted job runs 6 hours at most; a longer limit would not hold.
+        self.assertLessEqual(job["timeout-minutes"], 360)
 
     def test_a_stopped_run_keeps_its_logs(self):
         upload = step_named(self.document, "Upload the logs and results")

@@ -19,8 +19,10 @@ name: UI tests
 # Scripts/ui-tests/local-only.json names with a reason (the Duo's cases), and the iPad's run must have run every
 # test its plan selects. So a test cannot stop running, by a gate or by a rename, without a failed job.
 #
-# XCTest's parallel testing stays as the plans set it: on. Running one test at a time needs the owner's approval
-# for the invocation concerned (AGENTS.md), and none was asked for here.
+# The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`), in this workflow only; the
+# plans keep parallel testing on. The owner approved this for this workflow's runs (AGENTS.md, "Test parallelism"):
+# with two clones the hosted runner, a 3-core, 7 GB virtual Mac, read 0% idle at every reading, its tests took 3 to
+# 4 times as long as locally and failed on time, and it froze for up to 18 minutes before its job was cancelled.
 #
 # The simulators are the pinned devices of Scripts/visual/regression-environment.json, made by
 # Scripts/visual/hosted-simulator.sh for the limits it puts on a hosted simulator's setup. That setup turns Reduce
@@ -86,7 +88,7 @@ jobs:
     name: ${{ matrix.family }}
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 340
+    timeout-minutes: 360
     permissions:
       contents: read
     strategy:
@@ -143,30 +145,33 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
       # A run the simulator lost before its tests (Scripts/visual/snapshot_infra.py: a runner that never launched,
-      # a clone that did not boot) is made once more on fresh clones; a run whose tests failed is not, and no test
-      # is run a second time. The steps' limits leave the job a quarter of an hour, so a long run is stopped by
-      # this step's limit, and the report and the upload still have the time to run.
+      # a lost connection to it) is made once more, on the simulator booted and set up again; a run whose tests
+      # failed is not, and no test is run a second time. One at a time, the iPhone's tests should take two to three
+      # hours: their times add up to about 280 minutes with two clones on the runner, which halving the load
+      # should about halve, and to 81 minutes locally; the iPad's, 88 minutes with two clones. The step gets 275
+      # minutes and the job GitHub's most, 360: the steps' limits leave it a quarter of an hour, so a long run is
+      # stopped by this step's limit, and the report and the upload still run.
       - name: Run the UI tests
         id: tests
-        timeout-minutes: 255
+        timeout-minutes: 275
         run: |
           mkdir -p "$RUNNER_TEMP/ui"
-          # The job's log gets a timed line for each suite a clone starts and each test it ends, so a run that is
-          # stopped still shows how far it got and what each clone was running; the file keeps all of xcodebuild's.
+          # The job's log gets a timed line for each suite that starts and each test that ends, so a run that is
+          # stopped still shows how far it got and what it was running; the file keeps all of xcodebuild's.
           # Into a pipe xcodebuild writes its output in 4 KB blocks: an iPad job logged its 19 test lines in its last
           # second and an iPhone job none in 76 minutes. `NSUnbufferedIO` makes it write each line as it comes.
           progress() {
             while IFS= read -r line; do
               case "$line" in
-                "Test suite '"*" started on "*|"Test case '"*) echo "$(date -u +%H:%M:%S) $line" ;;
+                "Test Suite '"*" started at "*|"Test Case '"*" seconds)."*) echo "$(date -u +%H:%M:%S) $line" ;;
               esac
             done
           }
           # And the runner's state every minute: runs were cancelled with no reason given, after 30 minutes and after
           # 153, with the machine slow to clean up after. `sleep` holds none of the step's output open once killed.
-          # The load average counts a booted simulator's idle daemons as runnable (one idle clone: 86 of them, at 10%
-          # of a core in all), so it read 600 to 1000 while the processor was partly idle; the idle share is the
-          # measure. Each line also says how long its readings took: one took 12 minutes on a stalled runner.
+          # The load average counts a booted simulator's idle daemons as runnable (one idle simulator: 86 of them, at
+          # 10% of a core in all), so it reads in the hundreds whatever the processor does; the idle share is the
+          # measure. Each line also says how long its readings took: one took 18 minutes on a stalled runner.
           health() {
             local started
             while :; do
@@ -191,6 +196,7 @@ jobs:
             NSUnbufferedIO=YES xcodebuild test-without-building \
               -xctestrun "$XCTESTRUN" \
               -destination "platform=iOS Simulator,id=$UDID" \
+              -parallel-testing-enabled NO \
               -collect-test-diagnostics never \
               -test-timeouts-enabled YES \
               -default-test-execution-time-allowance 600 \
@@ -208,7 +214,6 @@ jobs:
           then
             echo "::warning::UI tests (${{ matrix.family }}): attempt 1 lost to the simulator ($reason); once more"
             echo "retried=true" >> "$GITHUB_OUTPUT"
-            Scripts/visual/hosted-simulator.sh clear-clones 'EhPanda UI tests' || true
             Scripts/visual/hosted-simulator.sh settings "$UDID" || true
             status=0
             attempt 2 || status=$?
