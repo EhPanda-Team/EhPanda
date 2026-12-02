@@ -112,11 +112,14 @@ struct FrontPageCellPageCountTests {
             let first = max(0, Int((region.minX * scale).rounded(.down)))
             let last = min(width, Int((region.maxX * scale).rounded(.up)))
             guard first < last else { return nil }
-            let dark = (first..<last).filter { column in
+            // The first dark pixel from each end: the row between them is not read.
+            let isDark = { (column: Int) -> Bool in
                 let index = (row * width + column) * 4
                 return (Int(pixels[index]) + Int(pixels[index + 1]) + Int(pixels[index + 2])) / 3 < threshold
             }
-            guard let leading = dark.first, let trailing = dark.last else { return nil }
+            guard let leading = (first..<last).first(where: isDark),
+                  let trailing = (leading..<last).last(where: isDark)
+            else { return nil }
             return (CGFloat(leading) / scale)...(CGFloat(trailing + 1) / scale)
         }
     }
@@ -141,9 +144,7 @@ struct FrontPageCellPageCountTests {
     func everyCellKeepsItsFieldsWholeAndOnItsLeadingEdge(identifier: String, environment: TextEnvironment) throws {
         let scenario = Scenario(identifier: identifier, sizeClass: environment.sizeClass, size: environment.size)
         let measures = try Self.measures(scenario)
-        let wall = Self.wall(scenario)
-        let cells = try Self.cells(of: wall)
-        let ink = try Self.ink(of: wall)
+        let (cells, ink) = try Self.cellsAndInk(of: Self.wall(scenario))
         try #require(cells.count == 2 * Self.counts.count, "\(scenario.name): found \(cells.map(\.galleryID)).")
         for (column, count) in Self.counts.enumerated() {
             for hasLanguage in [false, true] {
@@ -278,28 +279,14 @@ struct FrontPageCellPageCountTests {
         }
     }
 
-    private static func cells(of wall: AnyView) throws -> [Cell] {
-        try AccessibilityElements.read(of: wall, size: window) { elements in
-            var seen = Set<String>()
-            var cells = [Cell]()
-            for element in elements {
-                guard let identifier = AccessibilityElements.identifier(of: element),
-                      identifier.hasPrefix(titlePrefix)
-                else { continue }
-                let galleryID = identifier.replacingOccurrences(of: titlePrefix, with: "")
-                guard seen.insert(galleryID).inserted else { continue }
-                cells.append(Cell(galleryID: galleryID, frame: element.accessibilityFrame))
-            }
-            return cells
-        }
-    }
-
-    private static func ink(of wall: AnyView) throws -> Ink {
-        let picture = try HostedView.withRoot(of: wall, size: window) { root in
-            UIGraphicsImageRenderer(bounds: root.bounds).image { _ in
+    /// The cells of `wall` and its picture, both from one hosted window.
+    private static func cellsAndInk(of wall: AnyView) throws -> (cells: [Cell], ink: Ink) {
+        let (cells, picture) = try AccessibilityElements.read(of: wall, size: window, withRoot: { elements, root in
+            let picture = UIGraphicsImageRenderer(bounds: root.bounds).image { _ in
                 root.drawHierarchy(in: root.bounds, afterScreenUpdates: true)
             }
-        }
+            return (cells(in: elements), picture)
+        })
         let image = try #require(picture.cgImage)
         var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let context = try #require(CGContext(
@@ -307,7 +294,22 @@ struct FrontPageCellPageCountTests {
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return Ink(pixels: data, width: image.width, height: image.height, scale: CGFloat(image.width) / window.width)
+        let scale = CGFloat(image.width) / window.width
+        return (cells, Ink(pixels: data, width: image.width, height: image.height, scale: scale))
+    }
+
+    private static func cells(in elements: [NSObject]) -> [Cell] {
+        var seen = Set<String>()
+        var cells = [Cell]()
+        for element in elements {
+            guard let identifier = AccessibilityElements.identifier(of: element),
+                  identifier.hasPrefix(titlePrefix)
+            else { continue }
+            let galleryID = identifier.replacingOccurrences(of: titlePrefix, with: "")
+            guard seen.insert(galleryID).inserted else { continue }
+            cells.append(Cell(galleryID: galleryID, frame: element.accessibilityFrame))
+        }
+        return cells
     }
 
     // MARK: Measures
