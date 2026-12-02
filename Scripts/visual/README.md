@@ -295,9 +295,9 @@ Visual runs use two simulators of their own on the pinned runtime, named so that
 
 ```sh
 xcrun simctl create "EhPanda Visual iPhone Air" \
-  com.apple.CoreSimulator.SimDeviceType.iPhone-Air com.apple.CoreSimulator.SimRuntime.iOS-27-0
+  com.apple.CoreSimulator.SimDeviceType.iPhone-Air com.apple.CoreSimulator.SimRuntime.iOS-27-2
 xcrun simctl create "EhPanda Visual iPad Pro 11-inch (M5)" \
-  com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-0
+  com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-2
 ```
 
 The pin also depends on device settings that a new or erased simulator does not have. Validation detects each one; set them on the visual simulators instead of editing the pin:

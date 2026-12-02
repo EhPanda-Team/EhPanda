@@ -419,12 +419,14 @@ class ReleasesDoNotTestTests(unittest.TestCase):
                 self.assertEqual(load(WORKFLOWS / name)["jobs"][job_name]["permissions"], permissions)
 
     def test_the_test_workflow_runs_the_feature_tests_on_every_branch_push(self):
-        # `xcodebuild clean test -testPlan FeatureTests` on iPhone Air, iOS 27.0, on every push to a branch.
+        # `xcodebuild clean test -testPlan FeatureTests` on iPhone Air, on the pinned simulator runtime, on every push
+        # to a branch.
         document = load(WORKFLOWS / "test.yml")
         run = " ".join(code(step_named(document, "Run tests")["run"]).split())
         self.assertIn("xcodebuild clean test", run)
         self.assertIn("-testPlan FeatureTests", run)
-        self.assertIn("-destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'", run)
+        runtime = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["runtime"]["version"]
+        self.assertIn(f"-destination 'platform=iOS Simulator,name=iPhone Air,OS={runtime}'", run)
         # No paths filter. A tag push has no run: moving a release's tag is a push too, and must not start the suite.
         self.assertEqual(document.get("on", document.get("true")),
                          {"push": {"branches": ["**"]}, "workflow_dispatch": None})
@@ -919,6 +921,42 @@ class ScriptTestsTests(unittest.TestCase):
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
+class PinnedToolchainTests(unittest.TestCase):
+    """Every workflow that builds or tests selects the pinned Xcode and names the pinned simulator runtime.
+
+    The image's default Xcode is older than the pinned one, so a workflow that selects nothing silently builds with
+    another compiler than the one the project is developed with. The release workflows are outside this rule: which
+    Xcode builds a release is the owner's decision, not a side effect of moving the test toolchain.
+    """
+
+    PINNED = ("dependencies.yml", "lint.yml", "live-check.yml", "runner-probe.yml", "test.yml", "ui-tests.yml")
+
+    def test_each_one_selects_the_pinned_xcode_for_its_whole_run(self):
+        toolchain = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["toolchain"]
+        version = re.fullmatch(r"Xcode (\S+)\nBuild version \S+", toolchain["xcode"].strip()).group(1)
+        expected = f"/Applications/Xcode_{version}.app/Contents/Developer"
+        for name in self.PINNED:
+            with self.subTest(workflow=name):
+                document = load(WORKFLOWS / name)
+                self.assertEqual(document.get("env", {}).get("DEVELOPER_DIR"), expected)
+                for job_name, job in document["jobs"].items():
+                    self.assertNotIn("DEVELOPER_DIR", job.get("env", {}), job_name)
+
+    def test_the_pin_and_the_appshot_pin_agree(self):
+        pin = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())
+        appshot = json.loads((ROOT / "Scripts/visual/appshot-pin.json").read_text())
+        self.assertEqual(appshot["toolchain"], pin["toolchain"])
+        self.assertEqual(appshot["runtime"], pin["runtime"])
+        self.assertIn(f"\"runtime\": \"{pin['runtime']['identifier']}\"", (ROOT / "appshot.json5").read_text())
+
+    def test_a_destination_that_names_a_runtime_names_the_pinned_one(self):
+        runtime = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["runtime"]["version"]
+        for path in [*sorted(WORKFLOWS.glob("*.y*ml")), ROOT / "Scripts/live-check/run-live-check.sh"]:
+            for found in re.findall(r"platform=iOS Simulator[^'\"\s]*,OS=(\d+\.\d+)", path.read_text(encoding="utf-8")):
+                with self.subTest(path=path.name):
+                    self.assertEqual(found, runtime)
+
+
 class UITestsWorkflowTests(unittest.TestCase):
     """ui-tests.yml: the UI tests every night and by hand, on the iPhone and the iPad, reporting and blocking
     nothing."""
