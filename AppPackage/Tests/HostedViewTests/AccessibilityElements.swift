@@ -68,9 +68,17 @@ enum AccessibilityElements {
     static func read<Result>(
         of view: some View, size: CGSize, _ body: ([NSObject]) throws -> Result
     ) throws -> Result {
+        try read(of: view, size: size, withRoot: { elements, _ in try body(elements) })
+    }
+
+    /// ``read(of:size:_:)`` that also hands `body` the hosted root view, so a test that both reads the elements and
+    /// draws the view hosts it once instead of twice.
+    static func read<Result>(
+        of view: some View, size: CGSize, withRoot body: ([NSObject], UIView) throws -> Result
+    ) throws -> Result {
         guard runtimeIsLoaded else { throw Failure.runtimeNotLoaded(timeout: .zero) }
         return try HostedView.withRoot(of: view, size: size) { root in
-            try body(elements(under: root, depth: 0))
+            try body(elements(under: root, depth: 0), root)
         }
     }
 
