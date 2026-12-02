@@ -5,10 +5,10 @@ current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
 stopped_at: Completed 19-45-PLAN.md
-last_updated: "2026-12-01T07:58:32.362Z"
-last_activity: 2026-12-01
-last_activity_desc: "19-45 done: the D-36 rule is in AGENTS.md and Scripts/visual/README.md is rewritten for the amended phase (PR checks, nightly policy tests, advisory report, acceptance pass), without the gate and without hard wraps; the extended V-1 search is clean outside absence guards"
-state_head: d4ac1dd55088532d71a80f73e8703f9a439563b5
+last_updated: "2026-12-02T06:17:54.607Z"
+last_activity: 2026-12-02
+last_activity_desc: "Completed quick task 261202-kus: Load the accessibility runtime in hosted view tests and narrow the custom-height compare"
+state_head: 814d21e968c203d44c1f7f7298a0aaa4d20037c1
 progress:
   total_phases: 21
   completed_phases: 19
@@ -1274,7 +1274,7 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 Phase: 19 (Visual Regression & Daily Live-Parsing Check), READY TO EXECUTE (reopened for the 2026-11-30 amendment)
 Plan: 43 active plans; 19-01 to 19-31 executed except the superseded 19-12, 19-13, 19-28 and 19-29; next 19-32 (new plans 19-32 to 19-47, waves 23 to 32)
 Status: Ready to execute (`/gsd-execute-phase 19`); Phase 20 stays where 20-14 left it
-Last activity: 2026-12-01 - 19-45 done: the D-36 rule is in AGENTS.md and Scripts/visual/README.md is rewritten for the amended phase (PR checks, nightly policy tests, advisory report, acceptance pass), without the gate and without hard wraps; the extended V-1 search is clean outside absence guards
+Last activity: 2026-12-02 - Completed quick task 261202-kus: Load the accessibility runtime in hosted view tests and narrow the custom-height compare
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -2352,6 +2352,7 @@ None yet.
 | 261121-ifi | Make error signals reach TelemetryDeck: send errorSurfaced on state change with a closed screen value, for toasts and inline errors | 2026-11-21 | 21ce6f6d2 | [261121-ifi-make-error-signals-reach-telemetrydeck](./quick/261121-ifi-make-error-signals-reach-telemetrydeck/) |
 | 261121-neo | Design v1.1.0 on develop: 16 pt around the History grid notice, one ring size and glyph scale for the detail header, the queued download on the ring (dashed track, saved pages, Pause) | 2026-11-21 | fecefa1a6 | [261121-neo-design-v1-1-0-on-develop-history-grid-no](./quick/261121-neo-design-v1-1-0-on-develop-history-grid-no/) |
 | 261121-m6q | Inject gallery list and detail fetches through GalleryClient so tests state each outcome; remove the 261121-ifi errorSurfaced filters | 2026-11-21 | 41b6a791d | [261121-m6q-inject-gallery-list-and-detail-fetches-s](./quick/261121-m6q-inject-gallery-list-and-detail-fetches-s/) |
+| 261202-kus | Load the accessibility runtime in hosted view tests and narrow the custom-height compare | 2026-12-02 | 814d21e96 | [261202-kus-fix-hostedviewtests-and-revealsteptests-](./quick/261202-kus-fix-hostedviewtests-and-revealsteptests-/) |
 
 ### Roadmap Evolution
 
