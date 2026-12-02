@@ -127,23 +127,65 @@ jobs:
           udid=$(Scripts/visual/hosted-simulator.sh create 'EhPanda UI tests' "$device" "$runtime" "$FAMILY")
           xctestrun=$(find "$RUNNER_TEMP/Products" -maxdepth 1 -name "${SCHEME_NAME}_${PLAN}_*.xctestrun" -print -quit)
           [ -n "$xctestrun" ] || { echo "::error::The products hold no test run file for the $PLAN plan."; exit 1; }
+          # xcodebuild copies everything the app logs to the app's standard error, a terminal it reads, and XCTest
+          # logs lines for each element of each query it answers inside the app: up to 49 MB for one launch of the
+          # app, 680 MB in a 44-minute local run of the iPhone plan. In the hosted iPad runs the app's main thread
+          # waited on that write inside XCTest's queries, which took half a minute each. `NO` turns the copy off (a
+          # launch then writes under 1 KB); the logs stay in the simulator's log.
+          configurations=$(plutil -extract TestConfigurations raw "$xctestrun")
+          for ((c = 0; c < configurations; c++)); do
+            targets=$(plutil -extract "TestConfigurations.$c.TestTargets" raw "$xctestrun")
+            for ((t = 0; t < targets; t++)); do
+              app="TestConfigurations.$c.TestTargets.$t.UITargetAppEnvironmentVariables"
+              plutil -replace "$app.OS_ACTIVITY_DT_MODE" -string NO "$xctestrun"
+            done
+          done
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
       # A run the simulator lost before its tests (Scripts/visual/snapshot_infra.py: a runner that never launched,
       # a clone that did not boot) is made once more on fresh clones; a run whose tests failed is not, and no test
-      # is run a second time.
+      # is run a second time. The step's limit and the simulator's leave the job a quarter of an hour, so a long run
+      # is stopped by the step's limit, and the report and the upload still have the time to run.
       - name: Run the UI tests
         id: tests
-        timeout-minutes: 270
+        timeout-minutes: 255
         run: |
           mkdir -p "$RUNNER_TEMP/ui"
+          # The job's log gets a timed line for each suite a clone starts and each test it ends, so a run that is
+          # stopped still shows how far it got and what each clone was running; the file keeps all of xcodebuild's.
+          progress() {
+            while IFS= read -r line; do
+              case "$line" in
+                "Test suite '"*" started on "*|"Test case '"*) echo "$(date -u +%H:%M:%S) $line" ;;
+              esac
+            done
+          }
+          # And the runner's state every minute: runs were cancelled with no reason given, after 30 minutes and after
+          # 153, with the machine slow to clean up after. `sleep` holds none of the step's output open once killed.
+          health() {
+            while :; do
+              echo "$(date -u +%H:%M:%S) runner: load $(sysctl -n vm.loadavg | awk '{print $2, $3, $4}')," \
+                "memory free $(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}')," \
+                "swap used $(sysctl -n vm.swapusage | awk '{print $6}')," \
+                "disk free $(df -h "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')," \
+                "largest $(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}')" |
+                tee -a "$RUNNER_TEMP/ui/runner.log"
+              sleep 60 </dev/null >/dev/null 2>&1
+            done
+          }
+          health &
+          health=$!
           attempt() { # <number>
-            local status=0 log="$RUNNER_TEMP/ui/xcodebuild-$1.log"
+            local status log="$RUNNER_TEMP/ui/xcodebuild-$1.log"
             xcodebuild test-without-building \
               -xctestrun "$XCTESTRUN" \
               -destination "platform=iOS Simulator,id=$UDID" \
               -collect-test-diagnostics never \
-              -resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult" >"$log" 2>&1 || status=$?
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 600 \
+              -maximum-test-execution-time-allowance 1200 \
+              -resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult" 2>&1 | tee "$log" | progress
+            status=${PIPESTATUS[0]}
             grep -E "Test [Cc]ase .* failed|Executed [0-9]+ test|TEST EXECUTE (SUCCEEDED|FAILED)" "$log" |
               sort -u || true
             echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult" >> "$GITHUB_OUTPUT"
@@ -161,6 +203,7 @@ jobs:
             status=0
             attempt 2 || status=$?
           fi
+          kill "$health" || true
           exit "$status"
       # Also after a failed run: what failed is the report's first list. Its own failures are the ones xcodebuild
       # does not report, an unaccounted skip and a name that matches no test. `pipefail` keeps the report's status
@@ -174,13 +217,15 @@ jobs:
           xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"
           python3 Scripts/ui-tests/report.py --title 'UI tests (${{ matrix.family }})' ${{ matrix.accounting }} \
             "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Whatever ended the run, a cancelled or timed out one too: its log is the only account of where it stopped.
       - name: Upload the logs and results
-        if: failure() || steps.tests.outputs.retried == 'true'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ui-tests-${{ matrix.family }}
           path: |
             ${{ runner.temp }}/ui/xcodebuild-*.log
+            ${{ runner.temp }}/ui/runner.log
             ${{ runner.temp }}/ui/tests.json
             ${{ runner.temp }}/ui/attempt-*.xcresult
           if-no-files-found: ignore
