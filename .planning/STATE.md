@@ -5,10 +5,10 @@ current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
 stopped_at: 19-46 summarized with open items (V-11 red, V-19 held)
-last_updated: "2026-12-04T15:09:30.359Z"
+last_updated: "2026-12-04T17:53:20.465Z"
 last_activity: 2026-12-04
 last_activity_desc: "Completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, pending the owner's approval"
-state_head: 4d3e1f87d55059d1b25245ebf024f1edda25bb34
+state_head: fe55fb80ec2d20df75cde11d45b893b76c402e22
 progress:
   total_phases: 21
   completed_phases: 19
@@ -2359,6 +2359,7 @@ None yet.
 | 261202-qa1 | Stream the UI tests progress, read the runner's processor, and close a cancelled run's result bundle | 2026-12-02 | 3a7dc4b2d | [261202-qa1-stream-the-ui-tests-progress-and-close-a-](./quick/261202-qa1-stream-the-ui-tests-progress-and-close-a-/) |
 | 261202-sr1 | Run the UI tests workflow on one simulator at a time, as the owner approved | 2026-12-02 | e386869f1 | [261202-sr1-run-the-ui-tests-workflow-on-one-simulat](./quick/261202-sr1-run-the-ui-tests-workflow-on-one-simulat/) |
 | 261204-qfp | Run the Test workflow on one simulator at a time, pending the owner's approval | 2026-12-04 | 4fcc6d27d | [261204-qfp-run-the-test-workflow-on-one-simulator-a](./quick/261204-qfp-run-the-test-workflow-on-one-simulator-a/) |
+| 261205-30d | Stabilize hosted UI tests: S2 launch-automation wait, S3 mdutil, S4 lighter health monitor | 2026-12-05 | fe55fb80e | [261205-30d-stabilize-hosted-ui-tests-s2-launch-auto](./quick/261205-30d-stabilize-hosted-ui-tests-s2-launch-auto/) |
 
 ### Roadmap Evolution
 
