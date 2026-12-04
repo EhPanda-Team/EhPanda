@@ -107,7 +107,7 @@ to `20-REVIEW.iter10.md`; its fix report moved to `20-REVIEW-FIX.iter10.md`.
 | IN-01 | info | fixed (9e0dd988b) | `resource_id` accepts any non-empty string, so an ID with a newline reaches `$GITHUB_OUTPUT` (`actions-tool/asc.py:464`) |
 | IN-02 | info | fixed (9e0dd988b) | a listed resource's `attributes`, and an upload's error and warning entries, are read unchecked in `whats_new`, `submit` and `describe_upload_issues` |
 
-## Iteration 12 (`20-REVIEW.iter12.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 12 (`20-REVIEW.iter12.md`, fixes in `20-REVIEW-FIX.iter12.md`)
 
 It reviews the iteration 11 fix (`9e0dd988b`): both findings are closed and the probes that showed them now give a
 message, with no regression found. Iteration 11 moved to `20-REVIEW.iter11.md`; its fix report moved to
@@ -117,12 +117,12 @@ message, with no regression found. Iteration 11 moved to `20-REVIEW.iter11.md`; 
 |---|---|---|---|
 | IN-01 | info | fixed (eeda9524a) | `send_submission`'s re-read (`actions-tool/asc.py:924`) and `upload`'s poll (`:684`) still assume `data` is an object |
 
-## Iteration 13 (`20-REVIEW.md`)
+## Iteration 13 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the iteration 12 fix (`eeda9524a`): the finding is closed, the list-data probes now give a message, and every
-caller of the stricter `attributes_of` still behaves. Iteration 12 moved to `20-REVIEW.iter12.md`; its fix report stays
-in `20-REVIEW-FIX.md`.
+caller of the stricter `attributes_of` still behaves. Iteration 12 moved to `20-REVIEW.iter12.md`; its fix report moved
+to `20-REVIEW-FIX.iter12.md`.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| IN-01 | info | open | `upload` (`actions-tool/asc.py:665`), `item_version_id` (`:890`) and the `links` reads (`:372`, `:973`) still assume objects |
+| IN-01 | info | fixed (bb3fbcf2b) | `upload` (`actions-tool/asc.py:665`), `item_version_id` (`:890`) and the `links` reads (`:372`, `:973`) still assume objects |
