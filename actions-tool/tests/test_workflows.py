@@ -1140,6 +1140,19 @@ class UITestsWorkflowTests(unittest.TestCase):
         # The load average counts the simulators' idle daemons; the processor's idle share is read on its own.
         self.assertIn("top -l 2 -n 0 -s 1", run)
         self.assertIn('"read in $((SECONDS - started)) s"', run)
+        # Memory: the compressor's size and its work since the previous line, and SimRenderServer's footprint.
+        self.assertIn("vm_stat | awk '/page size of/ {page = $8} /occupied by compressor/ {occupied = $5}", run)
+        self.assertIn("/^Compressions:/ {compressions = $2} /^Decompressions:/ {decompressions = $2}", run)
+        self.assertIn('"compressor ${occupied}M, compressed +$((now_compressed - compressed)),"', run)
+        self.assertIn('"decompressed +$((now_decompressed - decompressed)),"', run)
+        self.assertIn("compressed=$now_compressed decompressed=$now_decompressed", run)
+        self.assertIn('"SimRenderServer $(footprint -p SimRenderServer 2>/dev/null', run)
+        # The baseline is read once before the loop, so the first line counts from the step's start.
+        health = run[run.index("health() {"):run.index("health &")]
+        self.assertLess(health.index('read -r occupied compressed decompressed <<<"$(compressor)"'),
+                        health.index("while :; do"))
+        self.assertLess(health.index('"swap used'), health.index('"compressor ${occupied}M'))
+        self.assertLess(health.index('"SimRenderServer $('), health.index('"disk free'))
         self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
         self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
 

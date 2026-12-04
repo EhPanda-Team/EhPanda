@@ -172,18 +172,36 @@ jobs:
           # The load average counts a booted simulator's idle daemons as runnable (one idle simulator: 86 of them, at
           # 10% of a core in all), so it reads in the hundreds whatever the processor does; the idle share is the
           # measure. Each line also says how long its readings took: one took 18 minutes on a stalled runner.
+          # Both failures of run 46906890149 fell at their job's lowest free memory, with the kernel's compressor busy
+          # and SimRenderServer at 1.3 GB, so each line also gives the compressor's size, the pages it compressed and
+          # decompressed since the previous line, and SimRenderServer's footprint (its own memory and the graphics
+          # memory it holds, which its resident size leaves out).
+          compressor() {
+            vm_stat | awk '/page size of/ {page = $8} /occupied by compressor/ {occupied = $5}
+              /^Compressions:/ {compressions = $2} /^Decompressions:/ {decompressions = $2}
+              END {printf "%d %d %d\n", occupied * page / 1048576, compressions, decompressions}'
+          }
           health() {
-            local started
+            local started occupied compressed decompressed now_compressed now_decompressed
+            read -r occupied compressed decompressed <<<"$(compressor)"
             while :; do
               started=$SECONDS
+              read -r occupied now_compressed now_decompressed <<<"$(compressor)"
               echo "$(date -u +%H:%M:%S) runner: load $(sysctl -n vm.loadavg | awk '{print $2, $3, $4}')," \
                 "cpu idle $(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {print idle}')," \
                 "memory free $(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}')," \
                 "swap used $(sysctl -n vm.swapusage | awk '{print $6}')," \
+                "compressor ${occupied}M, compressed +$((now_compressed - compressed))," \
+                "decompressed +$((now_decompressed - decompressed))," \
+                "SimRenderServer $(footprint -p SimRenderServer 2>/dev/null | awk '/^SimRenderServer \[/ {
+                  for (i = 1; i < NF; i++)
+                    if ($i == "Footprint:") mb += $(i + 1) * ($(i + 2) == "GB" ? 1024 : $(i + 2) == "KB" ? 1 / 1024 : 1)
+                } END {printf "%dM", mb}')," \
                 "disk free $(df -h "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')," \
                 "largest $(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}')" \
                 "read in $((SECONDS - started)) s" |
                 tee -a "$RUNNER_TEMP/ui/runner.log"
+              compressed=$now_compressed decompressed=$now_decompressed
               sleep 60 </dev/null >/dev/null 2>&1
             done
           }
