@@ -366,10 +366,10 @@ class Client:
         """Every entry of a list, reading the page after the one just read as long as it gives a `links.next`."""
         items, pages = [], 0
         while True:
-            payload = self.request("GET", path, query) or {}
+            payload = self.request("GET", path, query)
             pages += 1
-            items.extend(payload.get("data") or [])
-            link = (payload.get("links") or {}).get("next")
+            items.extend(entries_of(payload))
+            link = link_next(payload)
             if not link:
                 return items
             if pages >= max_pages:
@@ -459,6 +459,40 @@ def describe_error(error):
         return text
     detail = "associated errors: " + "; ".join(entries)
     return f"{text} ({detail})" if text else detail
+
+
+# Everything App Store Connect answers is read through these, never with a bare `or` default after `.get(...)`, which
+# passes a truthy value of another type on: a list or a string where an object is expected ends in a traceback instead
+# of a message.
+
+def object_of(value):
+    """`value` if it is an object, else an empty one."""
+    return value if isinstance(value, dict) else {}
+
+
+def list_of(value):
+    """`value` if it is a list, else an empty one."""
+    return value if isinstance(value, list) else []
+
+
+def data_of(answer):
+    """The `data` of an answer for one resource; empty unless it is an object, so a reader of it never meets a list."""
+    return object_of(object_of(answer).get("data"))
+
+
+def attributes_of(item):
+    """A listed resource's attributes; empty for an entry of an unexpected shape, which is then not a usable match."""
+    return object_of(object_of(item).get("attributes"))
+
+
+def entries_of(answer):
+    """The `data` of an answer for a list of resources; empty unless it is a list."""
+    return list_of(object_of(answer).get("data"))
+
+
+def link_next(answer):
+    """The `links.next` of an answer, or None."""
+    return object_of(object_of(answer).get("links")).get("next")
 
 
 def resource_id(item, problem):
@@ -554,12 +588,13 @@ def upload_parts(operations, size, local):
         offset, length = item.get("offset"), item.get("length")
         if type(offset) is not int or offset < 0 or type(length) is not int or length <= 0:
             raise AscError(f"Upload operation {number} has no usable byte range. Nothing was uploaded.")
-        public = check_part_url(item.get("url"), local)
+        url = item.get("url")
+        public = check_part_url(url, local)
         listed = item.get("requestHeaders")
         if listed is not None and not isinstance(listed, list):
             raise AscError(f"Upload operation {number} lists its headers in an unknown form. Nothing was uploaded.")
         headers = []
-        for header in listed or []:
+        for header in list_of(listed):
             name = header.get("name") if isinstance(header, dict) else None
             value = header.get("value") if isinstance(header, dict) else None
             if (not isinstance(name, str) or not HEADER_NAME.fullmatch(name) or not isinstance(value, str)
@@ -570,7 +605,7 @@ def upload_parts(operations, size, local):
                 raise AscError(f"Upload operation {number} gives a Content-Length other than its length. "
                                f"Nothing was uploaded.")
             headers.append((name, value))
-        checked.append((offset, length, item["url"], public, tuple(headers)))
+        checked.append((offset, length, url, public, tuple(headers)))
     checked.sort(key=lambda entry: entry[0])
     end = 0
     for offset, length, _, _, _ in checked:
@@ -586,8 +621,7 @@ def upload_parts(operations, size, local):
 
 def issue_entries(details, kind):
     """The entries of an upload's `errors`, `warnings` or `infos` that are objects; anything else is skipped."""
-    entries = (details or {}).get(kind)
-    return [entry for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
+    return [entry for entry in list_of(object_of(details).get(kind)) if isinstance(entry, dict)]
 
 
 def describe_upload_issues(details):
@@ -606,19 +640,7 @@ def find_builds(client, app, version, build=None):
     query = {"filter[app]": app, "filter[preReleaseVersion.version]": version, "limit": "200"}
     if build is not None:
         query["filter[version]"] = build
-    return (client.request("GET", "/v1/builds", query) or {}).get("data") or []
-
-
-def attributes_of(item):
-    """A listed resource's attributes; empty for an entry of an unexpected shape, which is then not a usable match."""
-    attributes = item.get("attributes") if isinstance(item, dict) else None
-    return attributes if isinstance(attributes, dict) else {}
-
-
-def data_of(answer):
-    """The `data` of an answer for one resource; empty unless it is an object, so a reader of it never meets a list."""
-    data = answer.get("data") if isinstance(answer, dict) else None
-    return data if isinstance(data, dict) else {}
+    return entries_of(client.request("GET", "/v1/builds", query))
 
 
 def check_build(client, args):
@@ -662,7 +684,7 @@ def upload(client, args, sleep=time.sleep):
                                f"was uploaded.")
     file_id = resource_id(created, f"App Store Connect created the file of {what}, but its answer gives it no ID. "
                                    f"Nothing was uploaded.")
-    parts = upload_parts((created.get("attributes") or {}).get("uploadOperations"), size, client.local)
+    parts = upload_parts(attributes_of(created).get("uploadOperations"), size, client.local)
     whole, digests = hashlib.md5(usedforsecurity=False), []
     with open(args.ipa, "rb") as handle:
         for part in parts:
@@ -687,9 +709,8 @@ def upload(client, args, sleep=time.sleep):
     tolerate = Tolerance(client.log)
     while True:
         # The file is already uploaded and marked, which cannot be done again: a few lost polls do not end the run.
-        payload = tolerate(lambda: client.request("GET", f"/v1/buildUploads/{upload_id}")) or {}
-        state = attributes_of(data_of(payload)).get("state")
-        state = state if isinstance(state, dict) else {}
+        payload = tolerate(lambda: client.request("GET", f"/v1/buildUploads/{upload_id}"))
+        state = object_of(attributes_of(data_of(payload)).get("state"))
         last = state.get("state") or last
         if last == "COMPLETE":
             for kind in ("warnings", "infos"):
@@ -730,7 +751,7 @@ def wait_build(client, args, sleep=time.sleep):
 
 def find_versions(client, app, version):
     query = {"filter[platform]": "IOS", "filter[versionString]": version, "limit": "10"}
-    return (client.request("GET", f"/v1/apps/{app}/appStoreVersions", query) or {}).get("data") or []
+    return entries_of(client.request("GET", f"/v1/apps/{app}/appStoreVersions", query))
 
 
 def list_versions(client, app):
@@ -781,7 +802,7 @@ def reuse_version(client, args, item):
             raise AscError(f"Version {args.version} exists with {had}, and switching it to {wanted_text} was "
                            f"refused: {error}. Change it in App Store Connect, or remove it, before submitting.",
                            status=error.status) from None
-        returned = attributes_of((updated or {}).get("data"))
+        returned = attributes_of(data_of(updated))
         still = [(label, returned.get(name)) for name, label, _, wanted in changes
                  if returned.get(name) not in (None, wanted)]
         if still:
@@ -842,7 +863,7 @@ def whats_new(client, args):
     except release_notes.NotesError as error:
         raise AscError(str(error)) from None
     path = f"/v1/appStoreVersions/{args.version_id}/appStoreVersionLocalizations"
-    localizations = (client.request("GET", path, {"limit": "200"}) or {}).get("data") or []
+    localizations = entries_of(client.request("GET", path, {"limit": "200"}))
     if not localizations:
         raise AscError(f"Version {args.version_id} has no localizations in App Store Connect, so What's New has "
                        f"nowhere to go.")
@@ -885,10 +906,8 @@ def attach_build(client, args):
 def item_version_id(item):
     """The ID of the App Store version a review submission item holds, or None for an item of another kind (a custom
     product page, say), whose `appStoreVersion` relationship is null."""
-    if not isinstance(item, dict):
-        return None
-    version = ((item.get("relationships") or {}).get("appStoreVersion") or {}).get("data") or {}
-    return version.get("id") if isinstance(version, dict) else None
+    relationship = object_of(object_of(object_of(item).get("relationships")).get("appStoreVersion"))
+    return object_of(relationship.get("data")).get("id")
 
 
 def foreign_items(items, version_id, more):
@@ -901,7 +920,7 @@ def foreign_items(items, version_id, more):
         held = item_version_id(item)
         if held == version_id:
             continue
-        item_id = (item.get("id") if isinstance(item, dict) else None) or "(no ID)"
+        item_id = object_of(item).get("id") or "(no ID)"
         if held:
             other.append(f"{item_id} for version {held}")
         else:
@@ -949,14 +968,14 @@ def send_submission(client, submission_id):
 def submit(client, args):
     query = {"filter[app]": args.app, "filter[platform]": "IOS",
              "filter[state]": ",".join([OPEN_SUBMISSION_STATE] + BUSY_SUBMISSION_STATES), "limit": "10"}
-    submissions = (client.request("GET", "/v1/reviewSubmissions", query) or {}).get("data") or []
+    submissions = entries_of(client.request("GET", "/v1/reviewSubmissions", query))
     for item in submissions:
         # One whose state is unknown could be a busy one, so it is not skipped.
         if not isinstance(attributes_of(item).get("state"), str):
             raise AscError("App Store Connect lists a review submission without a state. Nothing was submitted.")
     busy = [item for item in submissions if attributes_of(item).get("state") in BUSY_SUBMISSION_STATES]
     if busy:
-        state = attributes_of(busy[0])["state"]
+        state = attributes_of(busy[0]).get("state")
         busy_id = resource_id(busy[0], f"App Store Connect lists a review submission that is {state} without an ID. "
                                        f"Resolve it in App Store Connect before submitting again.")
         raise AscError(f"Review submission {busy_id} is {state}; resolve it in App Store Connect before submitting "
@@ -967,10 +986,10 @@ def submit(client, args):
         submission_id = resource_id(open_submissions[0], "App Store Connect lists an open review submission without "
                                                          "an ID. Nothing was submitted.")
         listing = client.request("GET", f"/v1/reviewSubmissions/{submission_id}/items",
-                                 {"include": "appStoreVersion", "limit": "50"}) or {}
-        items = listing.get("data") or []
+                                 {"include": "appStoreVersion", "limit": "50"})
+        items = entries_of(listing)
         # Submitting sends every item of the submission to review, so one that is not this version must not be in it.
-        problems = foreign_items(items, args.version_id, bool((listing.get("links") or {}).get("next")))
+        problems = foreign_items(items, args.version_id, bool(link_next(listing)))
         if problems:
             raise AscError(f"Review submission {submission_id} already holds {' and '.join(problems)}, and "
                            f"submitting it would send them to review too. Resolve it in App Store Connect before "
@@ -1019,10 +1038,9 @@ def adp_id(client, args):
         if error.status == 404:
             raise not_accepted(args.version) from None
         raise
-    if isinstance(package, dict) and "data" in package and package["data"] is None:
+    if isinstance(package, dict) and "data" in package and package.get("data") is None:
         raise not_accepted(args.version)
-    data = package.get("data") if isinstance(package, dict) else None
-    package_id = data.get("id") if isinstance(data, dict) else None
+    package_id = data_of(package).get("id")
     if not isinstance(package_id, str) or ADP_ID_PATTERN.fullmatch(package_id) is None:
         raise AscError(f"App Store Connect's answer for the ADP of version {args.version} has no ID that is a bare "
                        f"UUID, so nothing was printed.")
