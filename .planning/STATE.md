@@ -5,10 +5,10 @@ current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
 stopped_at: Completed 19-45-PLAN.md
-last_updated: "2026-12-02T14:47:42.000Z"
-last_activity: 2026-12-02
-last_activity_desc: "Completed quick task 261202-sr1: Run the UI tests workflow on one simulator at a time, as the owner approved"
-state_head: 6ab133f2883a728ee03fbdf369fdb8fad350cf2a
+last_updated: "2026-12-04T10:21:25.693Z"
+last_activity: 2026-12-04
+last_activity_desc: "Completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, pending the owner's approval"
+state_head: 797d7006340715ae07153db83a71ae7a72e68b92
 progress:
   total_phases: 21
   completed_phases: 19
@@ -1274,7 +1274,7 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 Phase: 19 (Visual Regression & Daily Live-Parsing Check), READY TO EXECUTE (reopened for the 2026-11-30 amendment)
 Plan: 43 active plans; 19-01 to 19-31 executed except the superseded 19-12, 19-13, 19-28 and 19-29; next 19-32 (new plans 19-32 to 19-47, waves 23 to 32)
 Status: Ready to execute (`/gsd-execute-phase 19`); Phase 20 stays where 20-14 left it
-Last activity: 2026-12-02 - Completed quick task 261202-sr1: Run the UI tests workflow on one simulator at a time, as the owner approved
+Last activity: 2026-12-04 - Completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, pending the owner's approval
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -2357,6 +2357,7 @@ None yet.
 | 261202-oxt | Keep HostedViewTests within the time allowance by hosting fewer windows on the shared main actor | 2026-12-02 | 5e197978e | [261202-oxt-keep-hostedviewtests-within-the-time-all](./quick/261202-oxt-keep-hostedviewtests-within-the-time-all/) |
 | 261202-qa1 | Stream the UI tests progress, read the runner's processor, and close a cancelled run's result bundle | 2026-12-02 | f6bee471a | [261202-qa1-stream-the-ui-tests-progress-and-close-a-](./quick/261202-qa1-stream-the-ui-tests-progress-and-close-a-/) |
 | 261202-sr1 | Run the UI tests workflow on one simulator at a time, as the owner approved | 2026-12-02 | 6ab133f28 | [261202-sr1-run-the-ui-tests-workflow-on-one-simulat](./quick/261202-sr1-run-the-ui-tests-workflow-on-one-simulat/) |
+| 261204-qfp | Run the Test workflow on one simulator at a time, pending the owner's approval | 2026-12-04 | 797d70063 | [261204-qfp-run-the-test-workflow-on-one-simulator-a](./quick/261204-qfp-run-the-test-workflow-on-one-simulator-a/) |
 
 ### Roadmap Evolution
 
