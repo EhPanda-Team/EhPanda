@@ -28,13 +28,17 @@ Usage:
       write; the source it would write is left in <work>/AltStorePAL.json.
 
 An ADP is `manifest.json`, `signature` and one `.ipa` per variant, in any folders (the real 3.0.0 ADP has them in
-`variant/`; 20-08). AltStore asks that no file be changed, "DO NOT modify the manifest.json in any way", so every
+`variant/`; 20-08), and for an update one `.ipa` per delta as well: the manifest's `deltas` list each one's
+`assetPath` (the real 3.1.0 ADP has them in `delta/`), and a device with an earlier version installs one instead of
+a variant (Apple, "Ingesting an alternative distribution package"). Deltas are part of the ADP and are published
+with it. AltStore asks that no file be changed, "DO NOT modify the manifest.json in any way", so every
 file is only ever copied as bytes and its hash is compared at download, at staging and after upload. `assetURLs`
 maps each file name without its extension to its asset's URL, which is how AltStore takes an ADP hosted on GitHub
 Releases.
 
-Apple encrypts the variants, so nothing is read from them. The version, build, bundle ID, minimum iOS version and
-the app's Apple ID come from `manifest.json`. The Apple ID must be `--marketplace-id`, and the bundle ID must be the
+Apple encrypts the variants and deltas, so nothing is read from them. The version, build, bundle ID, minimum iOS
+version and the app's Apple ID come from `manifest.json`, which must list exactly the ADP's variants and deltas.
+The source's `size` is a variant's. The Apple ID must be `--marketplace-id`, and the bundle ID must be the
 PAL source's (`altstore-add-version.jq` refuses another). The source's permissions come from the project (owner
 decision, 20-08): the keys of each `--entitlements` file (a bundle's CODE_SIGN_ENTITLEMENTS) and the usage descriptions of each
 `--info-plist` file (a bundle's INFOPLIST_FILE). The entitlements Apple's signing adds, such as `get-task-allow`
@@ -213,8 +217,8 @@ def check_files(relative_paths):
             raise PublishError(f"The ADP has two files named {name}: {names[name]} and {relative}.")
         names[name] = relative
         if adp_role(name) is None:
-            raise PublishError(f"The ADP has an unexpected file {relative}: only manifest.json, signature and .ipa "
-                               f"variants are published.")
+            raise PublishError(f"The ADP has an unexpected file {relative}: only manifest.json, signature and the "
+                               f".ipa variants and deltas are published.")
     for required in ("manifest.json", "signature"):
         if required not in names:
             raise PublishError(f"The ADP has no {required}.")
@@ -299,9 +303,28 @@ def fetch(args):
 
 # The manifest --------------------------------------------------------------------------------------------------
 
+def manifest_packages(manifest, key):
+    """The `assetPath` of each entry in the manifest's `variants` or `deltas` list. A missing list is empty: an
+    app's first version has no deltas."""
+    entries = manifest.get(key)
+    if entries is None:
+        return []
+    if not isinstance(entries, list):
+        raise PublishError(f"The ADP's manifest.json has a {key} that is not a list.")
+    paths = []
+    for entry in entries:
+        path = entry.get("assetPath") if isinstance(entry, dict) else None
+        if not isinstance(path, str) or not path.endswith(".ipa"):
+            raise PublishError(f"The ADP's manifest.json has an entry in {key} without an .ipa assetPath.")
+        paths.append(path)
+    return paths
+
+
 def manifest_facts(adp_dir, files, marketplace_id):
     """The version's facts from Apple's manifest.json, the only readable record of the build: the variants are
-    encrypted. The manifest must list exactly the variants the ADP has, and be the app the marketplace ID names."""
+    encrypted. The manifest must list exactly the packages the ADP has, its variants and, for an update, its deltas
+    (Apple, "Ingesting an alternative distribution package"), and be the app the marketplace ID names. The facts
+    carry the manifest's variants under "variants"."""
     try:
         manifest = json.loads((adp_dir / "adp" / "manifest.json").read_bytes())
     except (OSError, ValueError) as error:
@@ -316,11 +339,23 @@ def manifest_facts(adp_dir, files, marketplace_id):
             raise PublishError(f"The ADP's manifest.json has no {key}.")
     if facts["appleItemId"] != marketplace_id:
         raise PublishError(f"The ADP is the app {facts['appleItemId']}, not the marketplace ID {marketplace_id}.")
-    listed = {variant.get("assetPath") for variant in manifest.get("variants") or [] if isinstance(variant, dict)}
+    variants = manifest_packages(manifest, "variants")
+    deltas = manifest_packages(manifest, "deltas")
+    if not variants:
+        raise PublishError("The ADP's manifest.json lists no variant.")
+    listed = variants + deltas
+    twice = sorted({path for path in listed if listed.count(path) > 1})
+    if twice:
+        raise PublishError(f"The ADP's manifest.json lists {twice} more than once.")
     present = {relative for relative in files if relative.endswith(".ipa")}
-    if listed != present:
-        raise PublishError(f"The ADP's variants differ from its manifest's: it has {sorted(present)}, the manifest "
-                           f"lists {sorted(str(path) for path in listed)}.")
+    unlisted = sorted(present - set(listed))
+    missing = sorted(set(listed) - present)
+    if unlisted or missing:
+        problems = ([f"the manifest does not list {unlisted}"] if unlisted else []) + (
+            [f"the ADP lacks {missing}"] if missing else [])
+        raise PublishError(f"The ADP's packages differ from its manifest's: {' and '.join(problems)}. The manifest "
+                           f"lists the variants {sorted(variants)} and the deltas {sorted(deltas)}.")
+    facts["variants"] = sorted(variants)
     return facts
 
 
@@ -512,8 +547,8 @@ def publish(args):
         (work / part).mkdir()
 
     files = verified_adp(adp_dir)
-    variants = sorted(relative for relative in files if relative.endswith(".ipa"))
     facts = manifest_facts(adp_dir, files, args.marketplace_id)
+    variants = facts["variants"]
     version = facts["shortVersionString"]
     if not VERSION.fullmatch(version):
         raise PublishError(f"The ADP's manifest.json gives the version {version!r}, not one like 3.0.0.")
