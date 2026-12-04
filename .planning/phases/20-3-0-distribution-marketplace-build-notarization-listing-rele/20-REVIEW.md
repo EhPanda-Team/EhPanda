@@ -1,8 +1,8 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-reviewed: 2026-12-04T14:00:00Z
+reviewed: 2026-12-04T14:23:15Z
 depth: standard
-iteration: 9
+iteration: 10
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -10,44 +10,66 @@ files_reviewed_list:
 findings:
   critical: 0
   warning: 0
-  info: 0
-  total: 0
+  info: 1
+  total: 1
   necessity: 0
-status: clean
+status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 9)
+# Phase 20: Code Review Report (iteration 10)
 
 **Reviewed:** 2026-12-04
 **Depth:** standard
 **Files Reviewed:** 2
-**Status:** clean
+**Status:** issues_found
 
 ## Summary
 
-Iteration 8 (`20-REVIEW.iter8.md`) found one Info issue, IN-01, fixed in `346d7e199` (`20-REVIEW-FIX.md`). This
-iteration reviews that fix: `git diff e7970c3e4..HEAD` over non-planning files, which is `actions-tool/asc.py` and
-`actions-tool/tests/test_asc.py` only.
+This iteration reviews `18315af66`, which checks the ID of a version that `ensure-version` creates: `git diff c03732ac0..HEAD`
+over non-planning files, which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 9 moved to
+`20-REVIEW.iter9.md`.
 
 The reviewer is the verifying agent itself, working inline. I changed no source file.
 
 What I checked, and found correct:
 
-- **`reuse_version` (`asc.py:723-727`).** The ID check comes after the editable-state check, which writes nothing, and
-  before the PATCH and the print, so a version without a usable ID makes no call and prints nothing. It refuses a
-  missing ID, an empty one and one that is not a string, with the same message as `adp_id` (`asc.py:951`). Both callers
-  get it: the lookup path and the path after a refused create (409). That path's `AscError` carries no status, which is
-  right: the 409 has already been handled. An ID that is a string with other characters still fails closed, at the
-  allow-list for a PATCH or at `identifier` in the next step.
-- **Tests.** `test_ensure_version_refuses_a_listed_version_without_an_id` covers the three ID shapes for a version that
-  is already right and one that needs a switch. It checks the exit code, the message, an empty stdout, and that only
-  the one GET was sent. `test_a_refused_create_that_finds_a_version_without_an_id_fails_clearly` pins the call
-  sequence GET, GET, POST, GET with no PATCH. Against the code before the fix the two tests fail in 7 cases; after it
-  they pass.
-- **Runs.** `actions-tool`: 512 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known
+- **`version_id_of` (`asc.py:712`).** It refuses an item that is not a dict and an `id` that is missing, empty or not a
+  string, with the caller's message, and returns the ID otherwise. `reuse_version` and `adp_id` now call it with the
+  message they had before, so their behavior and the tests that pin it are unchanged.
+- **The create path (`asc.py:786-797`).** An answer that is not a dict (including the `None` of an empty 201 body) and
+  a `data` that is missing, null or not an object fail with "holds no version". An ID that is missing, empty, null or
+  not a string fails with "gives the version no ID". Both checks come before the stderr line and the print, so nothing
+  reaches stdout. The `AscError` goes through `main`'s handler, so there is no traceback. The message tells the
+  operator to check the version in App Store Connect and dispatch again. That is right: the version exists after a 201,
+  and the next run finds it through `locate_version` and reuses it.
+- **Tests.** `test_a_created_version_without_an_id_fails_clearly` covers eight answers: no body, `{}`, `data: null`,
+  `data` as a list, and a missing, empty, null and numeric ID. Each checks the exit code, the message, that there is no
+  traceback, no "Created version" line and an empty stdout, and that the calls stop at GET, GET, POST. Against the code
+  before the fix all eight fail; after it they pass.
+- **Runs.** `actions-tool`: 513 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known
   and unrelated).
 
-No finding.
+## Info
+
+### IN-01: The other IDs taken from App Store Connect's answers are still used unchecked
+
+**File:** `actions-tool/asc.py:613`, `:620`, `:674`, `:824`, `:920`, `:934`
+**Issue:** The fix closes the gap for a version's ID. Six other places take an `id` from an answer with `["id"]` and
+use it as it is:
+
+- the build upload (`upload_id`, `:613`) and its file (`file_id`, `:620`);
+- the build `wait-build` prints (`:674`);
+- each localization `whats-new` writes (`:824`);
+- the open review submission `submit` reuses (`:920`) and the one it creates (`:934`).
+
+A missing key ends in a `KeyError` traceback rather than a message. A null ID goes on as the text `None`, which the
+allow-list's ID pattern accepts: the next call is sent to `.../None`, or, in `wait-build`, `None` is printed as the
+build ID for the next step. A probe with a fake client confirmed that last case: `wait_build` printed `None` for a VALID
+build listed with `"id": null`. Each case fails closed later, since no App Store Connect ID has that form, but with a
+misleading error one step on. This is the class of iteration 8's IN-01 and of `18315af66`.
+**Fix:** Generalize the helper to any resource (`resource_id(item, problem)`), have `version_id_of`'s callers use it,
+and take every ID above through it with a message naming the resource. Read `["data"]` of a created resource the same
+way the version's create path now does. Add a test per call site for a missing and a null ID.
 
 ---
 
