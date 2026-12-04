@@ -1,4 +1,14 @@
 name: Test
+# The FeatureTests plan on the iPhone Air simulator, on every push to a branch and by hand.
+#
+# The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`), in this workflow's run only; the
+# plan keeps parallel testing on. With two clones the hosted runner, a 3-core, 7 GB virtual Mac, lost a clone: in run
+# 46906890459 xcodebuild could not connect to clone 2's lockdown service and the three tests it had left failed at
+# 0.000 seconds, and in run 46829626732 clone 2 could not launch the test runner again. The UI tests workflow went
+# from 22 failures and a cancelled job to one failure per device when it ran its tests one at a time.
+# A serial run needs the owner's approval for this workflow (AGENTS.md, "Test parallelism"); the line below records it.
+# Approval: pending
+#
 # Pushes to branches only, never a tag: moving a release's tag is a push too, and must not start the suite again.
 on:
   push:
@@ -14,6 +24,7 @@ jobs:
   Test:
     runs-on: xcode-27
     if: ${{ !contains(github.event.head_commit.message, '[skip test]') }}
+    timeout-minutes: 210
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -26,7 +37,13 @@ jobs:
           command: xcodebuild -downloadPlatform iOS
       - name: Show Xcode version
         run: xcodebuild -version
+      # One at a time the tests should take 25 to 30 minutes on the runner, 45 to 50 with the build: 733 seconds
+      # locally, and with two clones each test took 2.25 times its local time there, which one simulator should
+      # lower (it about halved the UI tests' times). At the parallel run's own ratio, 3154 seconds of testing against
+      # 447 locally, it would test for about 90 minutes, 110 with the build. The step gets 180 and the job 210: the
+      # steps' limits leave the job a quarter of an hour.
       - name: Run tests
+        timeout-minutes: 180
         run: xcodebuild clean test
           -skipMacroValidation
           -skipPackagePluginValidation
@@ -34,9 +51,11 @@ jobs:
           -testPlan FeatureTests
           -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.2'
           -onlyUsePackageVersionsFromResolvedFile
+          -parallel-testing-enabled NO
           -resultBundlePath '${{ runner.temp }}/FeatureTests.xcresult'
       - name: Upload test results
         if: always()
+        timeout-minutes: 15
         uses: actions/upload-artifact@v7
         with:
           name: feature-test-results
