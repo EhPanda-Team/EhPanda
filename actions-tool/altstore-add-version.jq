@@ -19,7 +19,7 @@
 #                               that shows English only (SideStore).
 #
 # AltStore PAL only (Research §4); a call that passes none of these writes what it always did:
-#   --argjson assetURLs         {"manifest": url, "signature": url, "<variant>": url}: each ADP file
+#   --argjson assetURLs         {"manifest": url, "signature": url, "<variant or delta>": url}: each ADP file
 #                               name without its extension, to its GitHub release asset. Every value is
 #                               an https URL and "manifest" must equal $downloadURL. The entry then
 #                               carries assetURLs and no sha256.
