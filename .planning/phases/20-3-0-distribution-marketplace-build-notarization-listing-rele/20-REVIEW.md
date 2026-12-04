@@ -1,8 +1,8 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-reviewed: 2026-12-04T15:45:00Z
+reviewed: 2026-12-04T16:00:00Z
 depth: standard
-iteration: 15
+iteration: 16
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -16,7 +16,7 @@ findings:
 status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 15)
+# Phase 20: Code Review Report (iteration 16)
 
 **Reviewed:** 2026-12-04
 **Depth:** standard
@@ -25,46 +25,51 @@ status: issues_found
 
 ## Summary
 
-This iteration reviews `8a9eafd38`, the fix of iteration 14's two findings: `git diff fbac4572b..HEAD` over non-planning
-files, which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 14 moved to
-`20-REVIEW.iter14.md`.
+This iteration reviews `f58d3958e`, the fix of iteration 15's IN-01: `git diff caa89eb23..HEAD` over non-planning files,
+which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 15 moved to `20-REVIEW.iter15.md`.
 
 The reviewer is the verifying agent itself, working inline. I changed no source file.
 
-Iteration 14's findings, against the fix:
+Iteration 15's finding, against the fix:
 
-- **IN-01 (a version state of another type), fixed.** `reuse_version` (`asc.py:798`) takes the first of `appVersionState`
-  and `appStoreState` that is a non-empty string, else `None`, so the set test can no longer meet an unhashable value.
-  Re-probed with a list and an object: both give "Version 3.1.0 is None … cannot take a new build". The old fallback from
-  an empty `appVersionState` to `appStoreState` is kept. The other membership tests on answer values (`submit`,
-  `send_submission`, `wait_build`) already take a string or compare with a tuple or list.
-- **IN-02 (a string that is not a URL), fixed.** `link_target` (`:356`) and `check_part_url` (`:570`) catch the
-  `ValueError` of `urlsplit` and raise the existing refusals; `link_target` also guards the query read. The upload message
-  does not repeat the URL, whose query holds the signature, and the test checks that no `secret-sig` reaches stderr.
-  Re-probed: `https://[bad/x` is refused in both, and a well-formed `links.next` still yields its path and query.
-- **Regressions: none.** A well-formed next link, upload URL and version state behave as before; the three new tests pass
-  and are specific (the link test asserts that no POST is made and that exactly two GETs happened).
-- **Runs.** `actions-tool`: 539 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
+- **IN-01 (an upload URL or header that cannot be encoded), fixed.** `check_part_url` refuses a URL that is not ASCII or
+  holds a space or a control character, and `upload_parts` refuses a header value that is not Latin-1, both with the
+  existing "Nothing was uploaded" wording and without repeating the URL. `send_part` turns a `UnicodeError` into an
+  `AscError` and does not resend it. `link_target` now also runs `urlencode` on the parsed query, so a lone surrogate
+  (which a JSON string can carry) is refused there instead of failing in `request`. I re-probed with a real sender: a
+  non-ASCII path, a space, a non-Latin-1 header value and a 70-character host label each give a message with no traceback
+  (the last through the new defence); a Latin-1 header value, a signed-looking URL with `%2F`, `?` and `&`, and a next link
+  with a non-ASCII or `%ff` query still work.
+- **Regressions on well-formed answers: none.** A presigned storage URL (ASCII, percent-escapes, no spaces) and the usual
+  headers pass the new checks. The `except UnicodeError` follows the `OSError`/`HTTPException` clause and is not a subclass
+  of either, so a lost connection or a certificate failure is handled as before; the connection is still closed.
+- **Other string paths from an answer.** A lone surrogate can reach the program only through a JSON string. Every value
+  printed to stdout or sent in a request is already held to a form that excludes it (IDs by `[A-Za-z0-9-]`, the ADP ID by
+  its UUID pattern, paths by the allow-list, upload URLs by ASCII, headers by Latin-1, the query by the `urlencode` check);
+  everything else is written to stderr, which replaces what it cannot encode.
+- **Runs.** `actions-tool`: 543 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
   unrelated).
-- **Note on the sweeps.** The commit adds no class sweep for unhashable values or URL parsing beyond the three targeted
-  tests and one extra URL case; the only sweep test in the file is iteration 13's. I did not find a defect in that; I
-  checked the class by hand instead: the only `urlsplit` calls are the three above, `send_part` (on an already validated
-  URL) and `Client.__init__` (the operator's own `ASC_BASE_URL`, not an answer).
 
 ## Info
 
-### IN-01: `send_part` raises `UnicodeEncodeError` for a URL or header the validation accepts
+### IN-01: Operator-supplied environment still ends in a traceback in three places
 
-**File:** `actions-tool/asc.py:392-410` (`send_part`), `:569` and `:575-620` (`check_part_url`, `upload_parts`)
-**Issue:** `upload_parts` accepts any string URL with an https (or loopback http) scheme and a host, and any header
-value without CR, LF or NUL. `send_part` then hands them to `http.client`, which encodes the request line as ASCII and
-a header value as Latin-1. A probe confirmed `UnicodeEncodeError` (not an `OSError` or `HTTPException`, so not caught by
-`send_part`'s `except`) for a URL with a non-ASCII path (`.../ü`) and for a header value of `日本`; both end in a
-traceback. Apple's signed URLs are ASCII, so this is a malformed-answer case only; but the failure comes mid-upload, after
-earlier parts may already have been sent, which the up-front checks of `upload_parts` exist to prevent ("Nothing was
-uploaded").
-**Fix:** In `upload_parts`, refuse a URL that is not ASCII and a header name or value that is not Latin-1 encodable, with
-the existing "Nothing was uploaded" wording (or catch `UnicodeError` in `send_part` as a failed part); add one test each.
+**File:** `actions-tool/asc.py:268` (`Client.__init__`), `:279` (`Client.note`), `:245` (`make_token`)
+**Issue:** The answers of App Store Connect are now read defensively, and the values the operator or the runner supplies
+are not. Three probes (run as the tool itself, with a valid key) confirmed a traceback instead of an `::error::` line:
+
+- `ASC_BASE_URL=https://[bad`: `urlsplit` raises `ValueError: Invalid IPv6 URL` in `Client.__init__`, before `main`'s
+  `except AscError`.
+- `ASC_CALL_RECORD` naming a path whose folder does not exist (or is not writable): the first call's `note` raises
+  `FileNotFoundError` from `open`. The record is the D-21 evidence, so a failure to write it should end the run with a
+  message, as it does now only by accident of the traceback.
+- `openssl` absent from `PATH`: `subprocess.run` raises `FileNotFoundError` in `make_token`.
+
+The workflows never set `ASC_BASE_URL`, write the record under `$RUNNER_TEMP`, and run on a runner that has `openssl`, so
+none is reachable in a release run; it is a tool run by hand or by a future change. A missing key file, a key that
+`openssl` rejects, an unreadable notes file and a non-file `--ipa` are already refused with a message.
+**Fix:** Catch `ValueError` from the base URL's `urlsplit` and `OSError` from the record's `open` and from
+`subprocess.run`, and raise `AscError` with a message that names the variable (not its value); add one test each.
 
 ---
 
