@@ -432,6 +432,63 @@ class ReleasesDoNotTestTests(unittest.TestCase):
                          {"push": {"branches": ["**"]}, "workflow_dispatch": None})
 
 
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class TestWorkflowSerialRunTests(unittest.TestCase):
+    """test.yml runs the FeatureTests plan on one simulator, with no clones: with two the hosted runner lost a clone and
+    the tests it had left failed at 0.000 seconds. Tests run in parallel unless the owner approved a serial run for the
+    invocation concerned (AGENTS.md, "Test parallelism"), so the header carries one approval line, `pending` until the
+    owner approves."""
+
+    # The approval line, as prepared and once filled in.
+    APPROVAL = re.compile(r"# Approval: (pending|the owner approved this on \d{4}-\d{2}-\d{2})")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.path = WORKFLOWS / "test.yml"
+        cls.source = cls.path.read_text(encoding="utf-8")
+        cls.text = code(cls.source)
+        cls.document = load(cls.path)
+
+    def test_the_tests_run_one_at_a_time_on_the_one_simulator(self):
+        run = " ".join(code(step_named(self.document, "Run tests")["run"]).split())
+        self.assertEqual(self.text.count("-parallel-testing-enabled"), 1)
+        self.assertEqual(run.count("-parallel-testing-enabled NO "), 1)
+        self.assertLess(run.index("-parallel-testing-enabled NO"), run.index("-resultBundlePath"))
+        # Only that switch: no worker cap, and the plan keeps parallel testing on for every target.
+        for flag in ("-parallel-testing-worker-count", "-maximum-parallel-testing-workers",
+                     "-disable-concurrent-destination-testing"):
+            self.assertNotIn(flag, self.text)
+        plan = json.loads((ROOT / "AppPackage/Tests/FeatureTests.xctestplan").read_text(encoding="utf-8"))
+        for target in plan["testTargets"]:
+            with self.subTest(target=target["target"]["name"]):
+                self.assertIs(target["parallelizable"], True)
+
+    def test_the_header_gives_the_reason_and_one_approval_line(self):
+        header = self.source[:self.source.index("\non:")]
+        self.assertIn("The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`)", header)
+        self.assertIn("(AGENTS.md, \"Test parallelism\")", header)
+        approvals = [line for line in self.source.splitlines() if "Approval:" in line]
+        self.assertEqual(len(approvals), 1)
+        self.assertIn(approvals[0] + "\n", header)
+        self.assertRegex(approvals[0], rf"^{self.APPROVAL.pattern}$")
+
+    def test_the_approval_line_takes_only_its_two_forms(self):
+        for line in ("# Approval: pending", "# Approval: the owner approved this on 2026-12-05"):
+            self.assertRegex(line, rf"^{self.APPROVAL.pattern}$")
+        for line in ("# Approval: yes", "# Approval: pending.", "# Approval: the owner approved this"):
+            self.assertNotRegex(line, rf"^{self.APPROVAL.pattern}$")
+
+    def test_a_long_run_is_stopped_with_time_left_for_the_upload(self):
+        job = self.document["jobs"]["Test"]
+        self.assertEqual(step_named(job, "Run tests")["timeout-minutes"], 180)
+        upload = step_named(job, "Upload test results")
+        self.assertEqual(upload["if"], "always()")
+        self.assertIn("timeout-minutes", upload)
+        self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
+        # A hosted job runs 6 hours at most; a longer limit would not hold.
+        self.assertLessEqual(job["timeout-minutes"], 360)
+
+
 PAL_SECRETS = ["APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_ISSUER_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "DISTRIBUTION_CERTIFICATE", "DISTRIBUTION_CERTIFICATE_PASSWORD", "PROVISIONING_PROFILE_APP",
                "PROVISIONING_PROFILE_SHARE_EXTENSION", "APPLE_TEAM_ID"]
 PAL_VARIABLES = ["ALTSTORE_PAL_MARKETPLACE_ID", "APP_STORE_CONNECT_KEY_ROLE"]
