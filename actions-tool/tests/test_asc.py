@@ -1533,6 +1533,36 @@ class CommandTests(unittest.TestCase):
         self.assertIn("IN_REVIEW", result.stderr)
         self.assertIn("cannot take a new build", result.stderr)
 
+    def test_ensure_version_refuses_a_listed_version_without_an_id(self):
+        # Before any update and with nothing printed: a missing ID must not go on as the text "None".
+        for review_type in ("NOTARIZATION", "APP_STORE"):
+            for listed_id in (None, "", 7):
+                with self.subTest(review_type=review_type, listed_id=listed_id):
+                    self.reset_calls()
+                    listed = version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", review_type=review_type)
+                    if listed_id is None:
+                        del listed["id"]
+                    else:
+                        listed["id"] = listed_id
+                    self.versions_route({"data": [listed]})
+                    result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("lists iOS version 3.1.0 without an ID", result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual([r["method"] for r in self.calls()], ["GET"])
+
+    def test_a_refused_create_that_finds_a_version_without_an_id_fails_clearly(self):
+        listed = version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION", release_type="MANUAL")
+        del listed["id"]
+        self.versions_route({"data": []}, {"data": []}, {"data": [listed]})
+        self.fake.routes[("POST", "/v1/appStoreVersions")] = [
+            (409, {"errors": [{"status": "409", "code": "ENTITY_ERROR", "title": "Conflict"}]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("lists iOS version 3.1.0 without an ID", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST", "GET"])
+
     def test_a_refusal_other_than_409_is_not_answered_by_reading_again(self):
         self.versions_route({"data": []})
         self.fake.routes[("POST", "/v1/appStoreVersions")] = [
