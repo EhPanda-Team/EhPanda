@@ -721,6 +721,10 @@ def reuse_version(client, args, item):
         raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
                        f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
     version_id = item.get("id")
+    # Checked before any update or print: a missing ID would otherwise go on as the text "None", which the allow-list's
+    # ID pattern accepts.
+    if not isinstance(version_id, str) or not version_id:
+        raise AscError(f"App Store Connect lists iOS version {args.version} without an ID.")
     changes = [(name, label, attributes.get(name), wanted) for name, label, wanted in NOTARIZATION_VERSION_SETTINGS
                if attributes.get(name) != wanted]
     if changes:
