@@ -96,7 +96,7 @@ It reviews `3f1ac0d1b`, which checks the ID of a version that `ensure-version` c
 |---|---|---|---|
 | IN-01 | info | fixed (8f882cc01) | six other places in `actions-tool/asc.py` took an `id` from an App Store Connect answer unchecked |
 
-## Iteration 11 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 11 (`20-REVIEW.iter11.md`, fixes in `20-REVIEW-FIX.md`)
 
 A full review of everything the phase changed (86 files), not only the delta, because the earlier iterations ran on a
 different model than the project's settings. It also checks `3f1ac0d1b` and `8f882cc01`, which hold. Iteration 10 moved
@@ -106,3 +106,13 @@ to `20-REVIEW.iter10.md`; its fix report moved to `20-REVIEW-FIX.iter10.md`.
 |---|---|---|---|
 | IN-01 | info | fixed (40d95bc4c) | `resource_id` accepts any non-empty string, so an ID with a newline reaches `$GITHUB_OUTPUT` (`actions-tool/asc.py:464`) |
 | IN-02 | info | fixed (40d95bc4c) | a listed resource's `attributes`, and an upload's error and warning entries, are read unchecked in `whats_new`, `submit` and `describe_upload_issues` |
+
+## Iteration 12 (`20-REVIEW.md`)
+
+It reviews the iteration 11 fix (`40d95bc4c`): both findings are closed and the probes that showed them now give a
+message, with no regression found. Iteration 11 moved to `20-REVIEW.iter11.md`; its fix report stays in
+`20-REVIEW-FIX.md`.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | open | `send_submission`'s re-read (`actions-tool/asc.py:924`) and `upload`'s poll (`:684`) still assume `data` is an object |
