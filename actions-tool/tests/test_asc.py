@@ -472,6 +472,7 @@ class UploadUrlTests(unittest.TestCase):
                            ("https:///p?X-Signature=secret-sig", False),
                            ("//storage.example.com/p?X-Signature=secret-sig", False),
                            ("https://storage.example.com:99999/p?X-Signature=secret-sig", False),
+                           ("https://[bad/x?X-Signature=secret-sig", False),
                            (None, False)):
             with self.subTest(url=url, local=local):
                 with self.assertRaises(asc.AscError) as raised:
@@ -2300,6 +2301,41 @@ class CommandTests(unittest.TestCase):
             with self.subTest(pattern=name):
                 code = [line for line in source.splitlines() if not line.lstrip().startswith("#")]
                 self.assertEqual([line for line in code if re.search(pattern, line)], [])
+
+    # A value of an unexpected type, and a string that is not a URL (review iteration 14)
+
+    def test_a_version_whose_state_is_a_list_or_an_object_is_refused_with_a_message(self):
+        for name, junk in (("list", ["x"]), ("object", {"a": 1}), ("number", 7), ("null", None), ("true", True)):
+            with self.subTest(case=name):
+                self.reset_calls()
+                listed = version("v-7", "3.0.0", "PREPARE_FOR_SUBMISSION")
+                listed["attributes"]["appVersionState"] = junk
+                listed["attributes"].pop("appStoreState", None)
+                self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [(200, {"data": [listed]})]
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.0.0")
+                self.assert_refused_cleanly(result, "Version 3.0.0 is None in App Store Connect and cannot take a "
+                                                    "new build")
+                self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
+
+    def test_a_next_page_link_that_is_not_a_url_is_not_followed(self):
+        for link in ("https://[bad/x", "https://[::1/x?c=1", "http://[/"):
+            with self.subTest(link=link):
+                self.reset_calls()
+                self.versions_route({"data": []}, {"data": [], "links": {"next": link}})
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                self.assert_refused_cleanly(result, "next-page link goes to somewhere else")
+                self.assertIn("was not followed", result.stderr)
+                self.assertEqual(self.calls("POST"), [])
+                self.assertEqual(len(self.calls("GET")), 2)
+
+    def test_an_upload_operation_whose_url_is_not_a_url_uploads_nothing(self):
+        bad = operation(self.storage, 1, 0, len(self.CONTENT))
+        bad["url"] = "https://[bad/x?X-Signature=secret-sig-1"
+        self.upload_routes(self.CONTENT, 1024, ops=[bad])
+        result = self.run_upload("--interval", "0")
+        self.assert_refused_cleanly(result, "An upload operation's URL is not a valid URL. Nothing was uploaded.")
+        self.assertNotIn("secret-sig", result.stderr)
+        self.assertEqual(self.storage.requests, [])
 
     # adp-id
 
