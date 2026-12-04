@@ -117,7 +117,7 @@ message, with no regression found. Iteration 11 moved to `20-REVIEW.iter11.md`; 
 |---|---|---|---|
 | IN-01 | info | fixed (4c0b6b697) | `send_submission`'s re-read (`actions-tool/asc.py:924`) and `upload`'s poll (`:684`) still assume `data` is an object |
 
-## Iteration 13 (`20-REVIEW.iter13.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 13 (`20-REVIEW.iter13.md`, fixes in `20-REVIEW-FIX.iter13.md`)
 
 It reviews the iteration 12 fix (`4c0b6b697`): the finding is closed, the list-data probes now give a message, and every
 caller of the stricter `attributes_of` still behaves. Iteration 12 moved to `20-REVIEW.iter12.md`; its fix report moved
@@ -127,13 +127,13 @@ to `20-REVIEW-FIX.iter12.md`.
 |---|---|---|---|
 | IN-01 | info | fixed (33d4b36e1) | `upload` (`actions-tool/asc.py:665`), `item_version_id` (`:890`) and the `links` reads (`:372`, `:973`) still assume objects |
 
-## Iteration 14 (`20-REVIEW.md`)
+## Iteration 14 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the iteration 13 sweep (`33d4b36e1`): the finding is closed, no well-formed answer behaves differently, and the
 probes give a message. Two forms the sweep test cannot see remain. Iteration 13 moved to `20-REVIEW.iter13.md`; its fix
-report stays in `20-REVIEW-FIX.md`.
+report moved to `20-REVIEW-FIX.iter13.md`.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| IN-01 | info | open | a version state that is a list or an object is unhashable in `reuse_version` (`actions-tool/asc.py:786`) |
-| IN-02 | info | open | `urlsplit` of a malformed `links.next` or upload URL raises `ValueError` (`:356`, `:561`) |
+| IN-01 | info | fixed (c07bb941c) | a version state that is a list or an object is unhashable in `reuse_version` (`actions-tool/asc.py:786`) |
+| IN-02 | info | fixed (c07bb941c) | `urlsplit` of a malformed `links.next` or upload URL raises `ValueError` (`:356`, `:561`) |
