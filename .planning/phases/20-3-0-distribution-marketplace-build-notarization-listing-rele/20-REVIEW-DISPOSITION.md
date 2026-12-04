@@ -127,7 +127,7 @@ to `20-REVIEW-FIX.iter12.md`.
 |---|---|---|---|
 | IN-01 | info | fixed (33d4b36e1) | `upload` (`actions-tool/asc.py:665`), `item_version_id` (`:890`) and the `links` reads (`:372`, `:973`) still assume objects |
 
-## Iteration 14 (`20-REVIEW.iter14.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 14 (`20-REVIEW.iter14.md`, fixes in `20-REVIEW-FIX.iter14.md`)
 
 It reviews the iteration 13 sweep (`33d4b36e1`): the finding is closed, no well-formed answer behaves differently, and the
 probes give a message. Two forms the sweep test cannot see remain. Iteration 13 moved to `20-REVIEW.iter13.md`; its fix
@@ -138,11 +138,11 @@ report moved to `20-REVIEW-FIX.iter13.md`.
 | IN-01 | info | fixed (c07bb941c) | a version state that is a list or an object is unhashable in `reuse_version` (`actions-tool/asc.py:786`) |
 | IN-02 | info | fixed (c07bb941c) | `urlsplit` of a malformed `links.next` or upload URL raises `ValueError` (`:356`, `:561`) |
 
-## Iteration 15 (`20-REVIEW.md`)
+## Iteration 15 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the iteration 14 fix (`c07bb941c`): both findings are closed and no well-formed answer behaves differently.
-Iteration 14 moved to `20-REVIEW.iter14.md`; its fix report stays in `20-REVIEW-FIX.md`.
+Iteration 14 moved to `20-REVIEW.iter14.md`; its fix report moved to `20-REVIEW-FIX.iter14.md`.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| IN-01 | info | open | `send_part` raises `UnicodeEncodeError` for a non-ASCII upload URL or a non-Latin-1 header that `upload_parts` accepts (`actions-tool/asc.py:387`) |
+| IN-01 | info | fixed (4d77dd151) | `send_part` raises `UnicodeEncodeError` for a non-ASCII upload URL or a non-Latin-1 header that `upload_parts` accepts (`actions-tool/asc.py:387`) |

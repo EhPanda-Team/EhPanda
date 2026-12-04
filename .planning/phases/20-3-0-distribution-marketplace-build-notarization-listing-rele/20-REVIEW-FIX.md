@@ -1,10 +1,10 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-fixed_at: 2026-12-04T15:20:00Z
+fixed_at: 2026-12-04T15:30:00Z
 review_path: .planning/phases/20-3-0-distribution-marketplace-build-notarization-listing-rele/20-REVIEW.md
-iteration: 14
-findings_in_scope: 2
-fixed: 2
+iteration: 15
+findings_in_scope: 1
+fixed: 1
 skipped: 0
 status: all_fixed
 ---
@@ -12,47 +12,50 @@ status: all_fixed
 # Phase 20: Code Review Fix Report
 
 **Fixed at:** 2026-12-04
-**Source review:** `20-REVIEW.md` (iteration 14)
-**Iteration:** 14
+**Source review:** `20-REVIEW.md` (iteration 15)
+**Iteration:** 15
 
 **Summary:**
-- Findings in scope: 2 (IN-01, IN-02, both Info)
-- Fixed: 2
+- Findings in scope: 1 (IN-01, Info)
+- Fixed: 1
 - Skipped: 0
 
-Python only. `cd actions-tool && python3 -m unittest discover -s tests`: 539 tests, 3 failures, all in
+Python only. `cd actions-tool && python3 -m unittest discover -s tests`: 543 tests, 3 failures, all in
 `CertificateFailureTests` (the local SSL environment, known and unrelated). With `asc.py` put back to the code before the
-fix, the three new tests and the added URL case of the existing one fail (9 cases: `TypeError: unhashable type` for a
-list and an object state, a wrong message for a number and `true`, `ValueError: Invalid IPv6 URL` at both URL sites);
-with the fix they pass.
+fix, the new cases fail: 8 plan cases and 2 command cases that were accepted, the defence test and the surrogate-link test
+(`UnicodeEncodeError` from `http.client` for a non-ASCII path and for a header value of 日本). A header name that is not a
+token was already refused; its case is kept as a pin.
 
 ## Fixed Issues
 
-### IN-01: A version's state that is a list or an object ends in a `TypeError`
+### IN-01: `send_part` raises `UnicodeEncodeError` for a URL or header the validation accepts
 
 **Files modified:** `actions-tool/asc.py`, `actions-tool/tests/test_asc.py`
-**Commit:** c07bb941c
-**Applied fix:** `reuse_version` takes `appVersionState`, else `appStoreState`, only when it is a non-empty string, as
-`submit` and `send_submission` do; any other value is no state, and the version is refused with "cannot take a new
-build" before any write. A number or `true` used to print as the state ("is 7"); it now reads as no state. The test runs
-a list, an object, a number, `null` and `true`.
+**Commit:** 4d77dd151
+**Applied fix:**
+- `check_part_url` (called by `upload_parts` for every part before the first byte is sent) refuses a URL that is not
+  pure ASCII, or that holds a space or a control character, which `http.client` refuses in a request line. The message
+  is the existing "An upload operation's URL is not a valid URL. Nothing was uploaded." and does not repeat the URL.
+- `upload_parts` refuses a header value that cannot be encoded as Latin-1 (what `http.client` sends), with the existing
+  "lists a header that cannot be sent. Nothing was uploaded." A header name must be an ASCII token, as before.
+  Latin-1 values such as `café` are still accepted.
+- `send_part` catches `UnicodeError` (an unencodable host, say) and raises "could not be sent: its URL or a header cannot
+  be encoded. The file was not marked uploaded.", without repeating the URL and without sending the part again.
 
-**Sweep of the class.** Every use of a value from an answer with `in`, a set, a dict key or a hash was checked:
-`EDITABLE_VERSION_STATES` (a set; now fed a string or `None`), `SUBMITTED_STATES` (the state is a string there),
-`BUSY_SUBMISSION_STATES` and `OPEN_SUBMISSION_STATE` (a list and a string; `submit` already refuses a state that is not a
-string before the test), `("INVALID", "FAILED")` and `(None, wanted)` (tuples compare by equality and never hash), the
-build numbers (filtered to strings before `sorted` and `isdigit`), and the locale (a string before
-`localized_value` and the `missing` list). No answer value is a dict key or a set member anywhere else.
+**The rest of the request path, for the same class.**
+- API calls: the method is fixed and the path is held to the allow-list's ASCII patterns; the body is
+  `json.dumps(...).encode()`, whose default escapes non-ASCII, so it is ASCII whatever the answer holds; the
+  Authorization header is the token. The one gap was `link_target`: a `links.next` query is read with `parse_qsl` and
+  encoded again by `urlencode`, which raises `UnicodeEncodeError` for a lone surrogate (a JSON string can carry one). It
+  is now encoded once inside the guard and refused with "next-page link has a query that cannot be read; it was not
+  followed."
+- Upload parts: `send_part` is the only other `http.client` call; `Host` is the validated URL's netloc and
+  `Content-Length` is a number.
+- Output: the usual `print` of answer text goes to stderr, which Python opens with `backslashreplace`, and stdout only
+  gets an ID that has passed the ID pattern or the UUID check. The call record is `json.dumps`, which escapes non-ASCII.
 
-### IN-02: A malformed URL string raises `ValueError` where a message is expected
-
-**Files modified:** `actions-tool/asc.py`, `actions-tool/tests/test_asc.py`
-**Commit:** c07bb941c
-**Applied fix:** `link_target` catches the `ValueError` of `urlsplit` and treats the link like a link to somewhere else
-("next-page link goes to somewhere else ... it was not followed"), and catches one from reading the query. `check_part_url`
-catches it and raises "An upload operation's URL is not a valid URL. Nothing was uploaded.", which does not repeat the
-URL, since its query holds the signature. Its existing check of the port is kept. These are the only places that parse a
-URL taken from an answer (`send_part` parses a URL `check_part_url` has already passed; the API base URL is configuration).
-Tests: `https://[bad/x` and two other malformed links in a listing (nothing created, two reads), the same string as an
-upload operation's URL (nothing sent to storage, no signature in the output), and the string added to the table of
-`check_part_url`.
+**Tests:** the plan table refuses a header value of 日本, a lone-surrogate value, a non-ASCII and a Japanese header
+name, a URL with a non-ASCII path, query, host or lone surrogate, and a URL with a space or a control character; a
+Latin-1 value is accepted; `upload` refuses a non-ASCII path (on the last part), a 日本 header value and a non-token
+header name with nothing sent to storage and no signature in the output; `send_part` called by hand with an unencodable
+path and header gives the message, sleeps never and sends nothing; the lone-surrogate link is not followed.
