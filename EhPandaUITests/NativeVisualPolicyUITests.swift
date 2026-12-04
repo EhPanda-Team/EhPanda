@@ -48,6 +48,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", size.category.rawValue]
             try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
             app.requireForeground()
+            requireLaunchAutomation("Cold \(size.name)", in: app)
             references[size.name] = requireProbe("Cold \(size.name)", in: app)
             app.terminate()
         }
@@ -59,6 +60,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
         app.launchArguments = []
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Initial live Large", in: app)
         let initial = try XCTUnwrap(references[LiveTextSize.Size.large.name])
         requireProbe("Initial live Large", in: app, matching: initial)
         for size in [LiveTextSize.Size.accessibility1, .accessibility3, .accessibility5, .large] {
@@ -81,11 +83,13 @@ final class NativeVisualPolicyUITests: XCTestCase {
         ]
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Cold AX5 before Settings quit", in: app)
         let ax5 = requireProbe("Cold AX5 before Settings quit", in: app)
         app.terminate()
         app.launchArguments = []
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Initial live Large before Settings quit", in: app)
         requireTitle("Settings", in: app)
         let large = requireProbe("Initial live Large before Settings quit", in: app)
         XCTAssertFalse(large.matches(ax5), "The native render must distinguish Large from AX5.")
@@ -171,6 +175,25 @@ final class NativeVisualPolicyUITests: XCTestCase {
                 activity.add(screenshot)
             }
         }
+    }
+
+    /// How long a launch gets to present the Settings sheet before a probe reads it, in seconds. A hosted runner
+    /// starved of CPU took a cold launch about 100 seconds to get there (run 47319439408, AX5), well past the
+    /// probe's own 60. The bound stays far below the 1200 second allowance and nothing is retried.
+    private nonisolated static let launchAutomationTimeout: TimeInterval = 150
+
+    /// Waits, once and for a bounded time, for the launch automation to present the Settings sheet that `tab: setting`
+    /// asks for, so that a launch that stalled before it fails here, naming that cause, and not as a geometry
+    /// failure in `requireProbe`. A launch that gets there in time changes nothing the probe measures.
+    private func requireLaunchAutomation(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let timeout = Self.launchAutomationTimeout
+        let presented = Polling.wait(timeout: timeout) { app.navigationBars["Settings"].exists }
+        XCTAssertTrue(
+            presented, "\(name): launch automation never reached the Settings sheet within \(Int(timeout)) s.",
+            file: file, line: line
+        )
     }
 
     /// Poll for one valid cold render or a matching live render, retaining the exact measured crop for evidence.
