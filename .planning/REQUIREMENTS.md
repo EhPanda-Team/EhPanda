@@ -172,7 +172,7 @@ Owner decisions 2026-11-02 and 2026-11-03. Every requirement here applies to eve
 - [ ] **DEV-18-01**: Run the two outstanding real-device checks on owner hardware.
   - The iPad Gallery Detail stall (deferred in Phase 16) on a Release build, and continued background downloads (Phase 15) on an iPhone.
   - *Phase 20 (split 2026-11-05).*
-- [ ] **ANALYTICS-02**: Revise analytics for Phase 18, as the last plan.
+- [x] **ANALYTICS-02**: Revise analytics for Phase 18, as the last plan.
   - Track which marketplace or install source the app came from, and update the signal vocabulary for every other Phase 18 change (age wall, consent, comment moderation, marketplace build), within the consent levels and ANALYTICS-01's type-closed, privacy-redacted rules.
   - *Placed 2026-11-05 (owner decision):* the last plan of Phase 20, because the install source needs the marketplace build, which first exists there. It covers the changes of Phases 18 to 20.
 
@@ -250,7 +250,7 @@ Deferred to a future milestone after 3.0 (owner decision; product lead decision)
 | DIST-18-02 | Phase 20 | Pending (PAL source screenshots done at 20-10, 2026-11-10; `marketplaceID`, the 3.0.0 version and the live source at https://ehpanda.app/AltStorePAL.json done at 20-08, 2026-11-21; the owner's approval of the PAL copy and the App Store Connect listing URLs are not recorded yet) |
 | DIST-18-03 | Phase 20 | Complete |
 | DEV-18-01 | Phase 20 | Pending |
-| ANALYTICS-02 | Phase 20 (last plan) | Pending |
+| ANALYTICS-02 | Phase 20 (last plan) | Complete |
 
 **Coverage:**
 

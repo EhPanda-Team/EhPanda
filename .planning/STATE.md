@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v3.0.0
 current_phase: 20
-current_phase_name: "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks"
-status: executing
-stopped_at: Completed 20-15-PLAN.md
-last_updated: "2026-11-30T06:26:58.921Z"
-last_activity: 2026-11-30
-last_activity_desc: "Quick task 261130-epk completed (`f7ee0c440`, `58cef0c70`, `e8da200f2`; owner decisions 2026-11-30): Publish AltStore PAL is dispatched with the version; its ProcessADP job reads the ADP ID from App Store Connect and asks AltStore to process it, and the keyless Publish job pushes as before; whether the owner's App Manager key may read the ADP shows in the first real run. Earlier, Quick task 261126-wzj completed (`5704e16d1`..`1f87113fc`, ten commits; owner decisions J-0 to J-9, 2026-11-26 to 2026-11-28): My Tags gains a tag context menu (Show Galleries, Edit, Select, Remove), select mode with Select All, Move to another tag set with counts and bulk Delete, with a progress view in Move's or Delete's place while the site answers; Gallery Detail tag menus lead with Show Galleries; the owner's device checks are pending. Earlier, Quick task 261126-dkv completed (`a760a6522`, `dc6cec729`, `89b65b267`; owner decisions 2026-11-26): the AltStore PAL CI signs its App Store Connect calls with the owner's individual key (sub user, no issuer ID) and uploads the exported IPA through the Build Upload API instead of xcodebuild; the app-marketplace environment holds the new key and the renewed certificate and profiles. Earlier, Quick task 261126-0b9 completed (`5fdc7e2d9`, `4aaf7a3d9`, `c8c6d5052`; owner decisions 2026-11-26): on the release path marketplace-upload.yml now waits for App Store Connect to process the PAL build, creates or reuses the Notarization version, fills What's New from the release notes, attaches the build and submits it; hand dispatch submits only when asked, and the develop push trigger is gone. Earlier, 20-08 completed: the first CI upload of a marketplace build with the app-marketplace secrets succeeded (run 45583656180, 3.1.0 (164)), so DIST-18-03 is complete; 20-06 stays open for the App Privacy check. Earlier, 20-07 completed: the six privacy pages and the support URL return 200, the PAL source redirects to AltStorePAL.json on main, and no Apple-approval wording was found; 20-06 and 20-08 stay open. Earlier, Phase 20 execution resumed: 20-06, 20-07 and 20-08 are open. Earlier, Quick task 261123-355 completed (needs review: the owner's iPad pointer pass and one unexplained Search capture): every interactive element has a pointer hover from the AppTools helpers, its own system effect, or none on purpose; the branch was cut from main and was rebased onto develop before it was merged. Earlier, Quick task 261123-bcj completed (`e8fce24fd`, `514a13b00`, `0d275771b`, `ff10b4406`; owner decisions D-1 to D-5, 2026-11-23): every Swift Testing suite that can reach app storage runs on its own plain-named UserDefaults suite (TestingSupport's .isolatedAppStorage), a SwiftLint rule and the lint gate enforce it, bounded test waits stop on cancellation, and two webtoon tests use TestClock; whether the change makes timeouts more likely is not established. Earlier, Quick task 261123-1dk completed (`cffaa74c4`, `0cd5287e6`, `b38e060a9`; owner decisions 2026-11-23): the Downloads list shows waiting galleries in the order they will run (the persisted queue; other groups unchanged), VoiceOver reads a waiting gallery's place, and the context menu and VoiceOver actions offer Download Now (interrupts the active gallery, which waits next and keeps its pages; an interrupted redownload or update continues as repair), Download Next, and a Reorder submenu with Move Up, Move Down and Download Last, in six locales. Part A found the list order was never specified to follow the queue. Earlier, Completed quick task 261123-3wz: Introduce Sentry crash reporting with privacy-preserving settings. Earlier, Port #462 (dyphire) merged into develop (`b8c25723d`, owner decision 2026-11-22): `port/462` rebased onto develop `bb9d7488d` with dyphire as co-author on every port commit, #462 closed as merged and both #462 branches deleted. Earlier, Quick task 261122-iew completed: the E-Hentai Settings page saves each option on its own. Earlier, Quick task 261122-fv8 completed on branch port/462: port #462 item (10), My Tags (the design session's Screens v1.1.0 design, approved by the owner 2026-11-22): the app keeps one cached copy of the site's `/mytags` (every tag set and tag), read at launch when signed in, after login, after each My Tags change and on host change; every tag in an enabled tag set gets an eye, eye.slash or tag symbol in its colour on Detail and in every list and grid cell, and the chip keeps its own colours; a tag's context menu adds Add to My Tags (the Add Tag sheet, prefilled) or Remove from My Tags; Settings > Account > My Tags is a native page with the tag set's Enabled and Default Color editable, Add Tag and Edit Tag sheets, swipe to remove and an Open in Browser fallback on errors. Earlier, Quick task 261122-317 completed on branch port/462: port #462 item (9), Always Read Webtoons Vertically (owner decisions 2026-11-22): one reading setting that also turns detection on; the reader samples three pages around the current one, waits for their known sizes and reads a gallery whose three pages are all at least 2.5 times as tall as wide vertically, for that gallery only, with a toast when it switches; the verdict is kept on the gallery history entry; the direction picker is locked with a footer saying why. Earlier, Quick task 261121-ovv completed on branch port/462 (rebased onto develop 102d1709c): list and grid favorite hearts are drawn in the secondary colour, the grid's on the page-count line; stars in lists and on Detail drop the user's rating colour, which stays in the open rating row; the rating button reads Edit Rating once the site has the user's rating (six locales); the Read ring's stroke is 2.5 pt (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-m6q completed: every gallery list and detail fetch a reducer starts now goes through the injected GalleryClient (14 closures, 22 call sites in 11 files; HomeClient and the download client keep theirs), so tests state each fetch outcome; the three errorSurfaced filters from 261121-ifi are gone and the signal partition is shared from TestingSupport. Earlier, quick task 261121-neo completed: the History grid notice has 16 pt above and below it; the detail header's download ring takes the Read ring's geometry (whole 48-pt button, 4 pt in, 2.5-pt stroke, centre glyph at .callout), its outline glyphs are drawn at 1.1x (download icons) and 1.15x (heart); a queued download shows the ring with a 12-dash track, the saved pages and pause.fill, cross-fading into the solid track in 0.3 s (at once under Reduce Motion, a documented D-29 exception), and VoiceOver reads Queued, n of m. Pause download (owner's Screens v1.1.0 design, 2026-11-21). Earlier, Quick task 261121-ifi completed: user-visible errors now reach TelemetryDeck; errorSurfaced is sent when state changes (the toast and each LoadingState via Reducer.signalsErrors), carries a closed Error.screen value (17 screens, owner decision), counts notFound as its own kind and reader page failures once per kind per session (owner decisions); the dead setToast action is gone. Earlier, quick task 261121-jps completed: Deploy now uploads the PAL build after the release (upload only; the collaborator creates the version and submits it), and Publish AltStore PAL takes only the ADP ID and pushes with the deploy key (owner decisions); deploy-pal.yml is gone. Earlier, 20-08 recorded (20-08-SUBMISSION.md): Apple accepted 3.0.0 (163) for Notarization, the ADP is fetched and its variants are encrypted, and the hand-made AltStorePAL.json is live on main (owner decision); develop re-signed for main's signature rule. Earlier, quick task 261117-tyj completed: the compact Library picker remembers its last choice across launches (the sidebar does not), and a user-deleted gallery, singly or by folder, leaves the continued-download card's pages and galleries count. Earlier, 20-14 closed: the Release isolation scan of the default and marketplace flavors (0 findings each) and the phase gate (all green; 20-VALIDATION.md rows updated, nyquist_compliant stays false). Earlier, 20-13 closed: the seven signed-off analytics signals, call sites and the README in six languages. Earlier, 20-11 closed: main (Phase 19 closed with deferred items, owner decision) merged into feature/gsd-phase-20 (OQ-F, owner decision); the release gate reads the merged PR head and compare runs only"
-state_head: bce90dcb607d19a0b1550267441112e856ea10fc
+status: completed
+stopped_at: Phase 20 complete — all phases complete
+last_updated: "2026-12-04T16:10:46.008Z"
+last_activity: 2026-12-05
+last_activity_desc: Phase 20 complete
+state_head: 6df195429ebc618ba7e746853d351d6cb6d6a27f
 progress:
   total_phases: 21
-  completed_phases: 19
+  completed_phases: 20
   total_plans: 336
   completed_plans: 334
+  percent: 95
 milestone_name: Dependency Reduction & Modernization
 source_head: b5eca09d1
 ---
@@ -1197,10 +1197,10 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 
 ## Current Position
 
-Phase: 20 (3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks) — READY TO EXECUTE
-Plan: 20-07 (wave 1); 20-06 and 20-08 open
-Status: Ready to execute
-Last activity: 2026-11-30 - Completed quick task 261130-epk: Publish AltStore PAL finds and processes the ADP from the version
+Phase: 20
+Plan: Not started
+Status: All phases complete
+Last activity: 2026-12-05 — Phase 20 complete
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -1271,7 +1271,7 @@ Round-1 state: closed and signed. 38 findings — 32 `re-verified`, 6 `accepted`
 
 D-01 amendment 2 authorizes agent-written fixes; the original owner-only implementation restriction is superseded. All five Dynamic Type lint rules (`no_dynamic_type_size_modifier`, `no_geometry_reader`, `no_fixed_system_font_size`, `accessibility_hardcoded_string`, `no_minimum_scale_factor`) are live at error severity with the tree at 0 for each. A11Y-01 is complete; A11Y-02 (round 2) is open; the phase is not complete. Do not push without the owner.
 
-Progress: [███████████████████░] 319/321 plans ([█████████░] 90%), excluding the 11 superseded Phase 17 plans. GSD
+Progress: [███████████████████░] 319/321 plans ([█████████░] 95%), excluding the 11 superseded Phase 17 plans. GSD
 counts 19 of 21 phases complete: Phase 6 is recorded as "Delivered (rescoped)"; Phase 19 is complete with deferred
 items and Phase 20 has not started.
 Phase 17 has 13/13 in-scope plans complete. Phase 18 has 12 of 12 plans complete (18-01 to 18-12). Phase 18.1 has
@@ -1285,7 +1285,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `c2619c7a3` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 269
+- Total plans completed: 284
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1308,6 +1308,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `c2619c7a3` (tested source `
 | 16 | 26 | - | - |
 | 17 | 13 | - | - |
 | 18 | 12 | - | - |
+| 20 | 15 | - | - |
 
 **Recent Trend:**
 
@@ -2338,7 +2339,7 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-11-30T06:26:52.429Z
-Stopped at: Completed 20-15-PLAN.md
+Stopped at: Phase 20 complete — all phases complete
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.

@@ -106,7 +106,7 @@
     {
       "number": "20",
       "name": "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
@@ -114,5 +114,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-11-30T06:17:41.149Z"
+  "updated_at": "2026-12-04T16:10:46.058Z"
 }

@@ -49,7 +49,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 18: In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework** - Two first-launch screens for everyone (age wall, then Minimal/Basic/Full analytics choice, SDK off until chosen), E-Hentai comment report, posting warning, collapsed blocking and a Blocked Users list, the reader page-tracking rework with G1/G2 UI tests, IN-02/IN-03 and `MKSellsDigitalGoods` (completed 2026-11-06)
 - [x] **Phase 18.1: Native report form (INSERTED)** - EhPanda's own report form for comments (owner decision): two illegal-content reasons, required email never stored, English prefill, pinned Send Report; the site's page stays as the fallback; no gallery reports (owner decision) (completed 2026-11-07)
 - [x] **Phase 19: Visual Regression & Daily Live-Parsing Check** - The screenshot check moved from Phase 17 (snapshot matrix, one owner-approved baseline, the full-matrix CI gate, preview review and the `Scripts/visual/README.md` rewrite), covering the Phase 18 and 18.1 screens, plus a daily CI check that runs the app's parsers on the live pages (owner decision); the 384 export and final gallery selection are dropped (owner decision) (completed 2026-11-11 with deferred items: the hosted gate pass, the candidate run and public snapshot repository, the owner-approved baseline and the hosted controlled regression, owner decision)
-- [ ] **Phase 20: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks** - AltStore PAL marketplace build (same features), notarization pipeline, PAL source and listing with decorated store screenshots, website privacy link, the GitHub repository page as the support URL, release mechanics, real-device checks, the repeated Release isolation scan and, last, the analytics revision with install source
+- [x] **Phase 20: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks** - AltStore PAL marketplace build (same features), notarization pipeline, PAL source and listing with decorated store screenshots, website privacy link, the GitHub repository page as the support URL, release mechanics, real-device checks, the repeated Release isolation scan and, last, the analytics revision with install source (completed 2026-12-05)
 
 ## Future milestones (after 3.0)
 
@@ -717,7 +717,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 18. In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework | 12/12 | Complete    | 2026-11-06 |
 | 18.1. Native report form (INSERTED) | 5/5 | Complete    | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | 15/17 | Complete with deferred items | 2026-11-11 |
-| 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 15/15 | In Progress |  |
+| 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 15/15 | Complete    | 2026-12-05 |
 
 ### Phase 12: Cloudflare Login Restoration
 
@@ -1572,7 +1572,7 @@ Cross-cutting constraints:
   8. As the last plan, analytics record every 3.0 flow under the consent levels, within ANALYTICS-01's rules: the install signal carries the distribution channel at every level, Minimal sends nothing else, and nothing is sent before a level is chosen. *(Wording revised at 20-12, OQ-E: there is no level called None since Phase 18.)*
   9. The final 3.0 Release build, including the analytics revision, passes the Release isolation scan with 0 findings.
 
-**Plans**: 15/15 plans executed in 8 waves (the waves follow the fixed order below, with two exceptions: 20-07, 20-09 and 20-12 start in wave 1 (CONTEXT D-23, product lead decision answering OQ-G), and 20-08, the PAL submission, comes last, after the Classic release (CONTEXT D-26, owner decision)).
+**Plans**: 15/15 plans complete in 8 waves (the waves follow the fixed order below, with two exceptions: 20-07, 20-09 and 20-12 start in wave 1 (CONTEXT D-23, product lead decision answering OQ-G), and 20-08, the PAL submission, comes last, after the Classic release (CONTEXT D-26, owner decision)).
 
 Ordered plan outline (CONTEXT D-14; product lead decision; old step numbers are the original Phase 18's):
 
