@@ -4,16 +4,16 @@ milestone: v3.0.0
 current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
 status: executing
-stopped_at: Completed 19-45-PLAN.md
-last_updated: "2026-12-04T10:21:25.693Z"
+stopped_at: 19-46 summarized with open items (V-11 red, V-19 held)
+last_updated: "2026-12-04T15:09:30.359Z"
 last_activity: 2026-12-04
 last_activity_desc: "Completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, pending the owner's approval"
-state_head: 797d7006340715ae07153db83a71ae7a72e68b92
+state_head: 593a45a424b3b66b27caf9b31ebc0bb5dbae4d54
 progress:
   total_phases: 21
   completed_phases: 19
   total_plans: 361
-  completed_plans: 356
+  completed_plans: 357
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
 ---
@@ -2310,6 +2310,7 @@ None yet.
 - [Phase 17] Nyquist gaps G1 and G2 stay open (`nyquist_compliant: false`): the WR-01 rebuild-during-turn and RTL page-sync checks used throwaway harnesses (17-WR01-MIDTURN.md). Committed UI tests are Phase 18 Step 4b; 17-VERIFICATION.md R5-1 suggests their scope.
 - [Phase 17] The fixture repository commits behind the current website set (`8ee4fc2`, `f71d108`) are local only and not pushed (R4-3). Pushing is the owner's decision.
 - [Phase 17] No Debug negative-control Release scan ran at `a9b6e1185`; the last one is at `3325b3fb7` (17-FINAL-VALIDATION.md section 9). Phase 20 repeats the Release scan on the final 3.0 build (was Phase 18 Step 7 before the 2026-11-05 split).
+- 19-46: V-11 (hosted proof of the nightly's iPad leg) is open: runs 46686541388 and 47319439408 from ci/ui-tests both ended red; V-19 live check held. Owner decision needed; see 19-46-SUMMARY.md
 
 ### Quick Tasks In Progress
 
@@ -2407,8 +2408,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-01T07:58:25.637Z
-Stopped at: Completed 19-45-PLAN.md
+Last session: 2026-12-04T15:09:27.308Z
+Stopped at: 19-46 summarized with open items (V-11 red, V-19 held)
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
