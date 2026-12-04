@@ -203,7 +203,8 @@ jobs:
           # that AltStore.json on main lists the same build (D-26). The release must exist already: the tool finds it
           # by the version's tag and never creates one (D-19). The permissions come from the project, never from the
           # encrypted variants (owner decision, 20-08): each bundle's CODE_SIGN_ENTITLEMENTS and INFOPLIST_FILE, held to
-          # project.pbxproj by test_workflows.py.
+          # project.pbxproj by test_workflows.py. The runner's /bin/bash is 3.2, where an empty array under `set -u` is
+          # unbound, so the dry-run flag expands only when it is set.
           python3 "$PAL_PUBLISH_TOOL_PATH" publish \
             --adp "$RUNNER_TEMP/adp" \
             --repo "$GITHUB_REPOSITORY" \
@@ -213,7 +214,7 @@ jobs:
             --info-plist App/Info.plist \
             --info-plist ShareExtension/Info.plist \
             --work "$RUNNER_TEMP/pal-publish" \
-            "${dry_run[@]}"
+            ${dry_run[@]+"${dry_run[@]}"}
           {
             if [[ "$DRY_RUN" != "false" ]]; then
               echo "### AltStore PAL $VERSION: dry run"
