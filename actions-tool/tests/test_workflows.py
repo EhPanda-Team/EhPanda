@@ -1146,13 +1146,21 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertIn('"compressor ${occupied}M, compressed +$((now_compressed - compressed)),"', run)
         self.assertIn('"decompressed +$((now_decompressed - decompressed)),"', run)
         self.assertIn("compressed=$now_compressed decompressed=$now_decompressed", run)
-        self.assertIn('"SimRenderServer $(footprint -p SimRenderServer 2>/dev/null', run)
+        # SimRenderServer's memory is one process's counter from `top`, not a walk of its address space.
+        self.assertIn('top -l 1 -pid "$pid" -stats pid,command,mem', run)
+        self.assertNotIn("footprint", run)
+        self.assertIn('"SimRenderServer ${render},"', run)
         # The baseline is read once before the loop, so the first line counts from the step's start.
         health = run[run.index("health() {"):run.index("health &")]
         self.assertLess(health.index('read -r occupied compressed decompressed <<<"$(compressor)"'),
                         health.index("while :; do"))
         self.assertLess(health.index('"swap used'), health.index('"compressor ${occupied}M'))
-        self.assertLess(health.index('"SimRenderServer $('), health.index('"disk free'))
+        self.assertLess(health.index('"SimRenderServer ${render}'), health.index('"disk free'))
+        # Each reading that starts a process is timed on its own, and the line carries the times.
+        for name in ("idle", "free", "render", "largest"):
+            with self.subTest(timed=name):
+                self.assertLess(health.index(f"{name}=$("), health.index(f"{name}_took=$((SECONDS - began))"))
+                self.assertIn(f"${{{name}_took}} s", health)
         self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
         self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
 
@@ -1175,8 +1183,43 @@ class UITestsWorkflowTests(unittest.TestCase):
     def test_a_stopped_run_keeps_its_logs(self):
         upload = step_named(self.document, "Upload the logs and results")
         self.assertEqual(upload["if"], "always()")
-        for path in ("xcodebuild-*.log", "runner.log", "tests.json", "attempt-*.xcresult"):
+        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "tests.json", "attempt-*.xcresult"):
             self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
+
+    def test_the_simulators_app_exit_reports_are_collected_for_the_upload(self):
+        # What the simulator logged of each app exit, SpringBoard's "pending exit", "Still waiting on exit context"
+        # and "Process exited" and the termination launchd reported, is read while the simulator is booted and
+        # uploaded with the other logs. It is diagnostics: a log that cannot be read is a warning.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        collect = step_named(self.document, "Collect the simulator's app-exit reports")
+        self.assertEqual(collect["if"], "always()")
+        self.assertLess(names.index("Report"), names.index("Collect the simulator's app-exit reports"))
+        self.assertLess(names.index("Collect the simulator's app-exit reports"),
+                        names.index("Upload the logs and results"))
+        run = code(collect["run"])
+        self.assertIn('xcrun simctl spawn "$UDID" log show', run)
+        for message in ("pending exit", "Process exited", "Still waiting on exit context",
+                        "termination reported by launchd"):
+            self.assertIn(message, run)
+        self.assertIn('>"$RUNNER_TEMP/ui/simulator-exits.log"', run)
+        self.assertIn("::warning::", run)
+        self.assertNotIn("exit 1", run)
+
+    def test_spotlight_is_off_before_the_products_are_unpacked(self):
+        # Indexing the products, the simulator's data and the result bundles took processor time from a runner that
+        # read 0% idle. Only a "not supported" refusal passes; any other failure of `mdutil` fails the step.
+        for name, unpacks in (("build", "Build for testing"), ("run", "Download the test products")):
+            with self.subTest(job=name):
+                steps_ = self.document["jobs"][name]["steps"]
+                names = [step.get("name") for step in steps_]
+                off = steps_[names.index("Turn Spotlight indexing off")]
+                self.assertLess(names.index("Turn Spotlight indexing off"), names.index(unpacks))
+                run = code(off["run"])
+                self.assertIn("sudo mdutil -a -i off", run)
+                self.assertIn("grep -qi 'not supported'", run)
+                self.assertIn("mdutil -a -s", run)
+                self.assertNotIn("|| true", run)
+                self.assertNotIn("continue-on-error", off)
 
     def test_a_cancelled_run_closes_its_result_bundle_for_the_report(self):
         # A cancel ended the step's shell only; xcodebuild went on and the uploaded bundle could not be read.
