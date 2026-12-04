@@ -80,6 +80,7 @@ import dataclasses
 import hashlib
 import http.client
 import json
+import math
 import os
 import re
 import ssl
@@ -107,6 +108,8 @@ PART_TIMEOUT = 300
 HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # A part is the same bytes to the same URL, so it is sent again as a read is.
 PART_ATTEMPTS = 3
+# The longest --timeout or --interval taken, a week: time.sleep fails for a larger one.
+MAX_SECONDS = 604800
 # How many polls in a row may fail in transit before the wait gives up. The state a poll waits for (an upload taken, a
 # build processed) is decided on Apple's side, and the upload it follows cannot be made again.
 POLL_FAILURES = 3
@@ -242,8 +245,12 @@ def make_token(key_id, key_path, now=None):
     claims = {"sub": "user", "iat": now, "exp": now + TOKEN_LIFETIME, "aud": "appstoreconnect-v1"}
     signing_input = (b64url(json.dumps(header, separators=(",", ":")).encode()) + "." +
                      b64url(json.dumps(claims, separators=(",", ":")).encode()))
-    result = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key_path], input=signing_input.encode(),
-                            capture_output=True)
+    try:
+        result = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key_path], input=signing_input.encode(),
+                                capture_output=True)
+    except OSError:
+        # Not found, or not allowed to run. The message names the tool, not the key's path.
+        raise AscError("openssl could not be run to sign the token; is it installed and on PATH?") from None
     if result.returncode != 0 or not result.stdout:
         # openssl's message names the file at most; it never prints the key.
         raise AscError("openssl could not sign the token with the key at ASC_KEY_PATH.")
@@ -265,7 +272,14 @@ class TokenSource:
 
 class Client:
     def __init__(self, base_url, token, key_id, record, log):
-        parsed = urllib.parse.urlsplit(base_url)
+        try:
+            parsed = urllib.parse.urlsplit(base_url)
+            parsed.port
+        except ValueError:
+            # The message names the variable, not its value.
+            raise AscError("ASC_BASE_URL is not a valid URL.") from None
+        if not base_url.isascii() or re.search(r"[\x00-\x20\x7f]", base_url) or not parsed.hostname:
+            raise AscError("ASC_BASE_URL is not a valid URL.")
         local = parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS
         if parsed.scheme != "https" and not local:
             raise AscError(f"The API base URL must use https (got {parsed.scheme}://{parsed.hostname}).")
@@ -273,19 +287,24 @@ class Client:
         self.local = local
         self.token, self.key_id, self.record, self.log = token, key_id, record, log
 
+    def write_record(self, entry):
+        """Appends one call to the record (ASC_CALL_RECORD), the evidence of what was sent. A record that cannot be
+        written ends the run, with a message that names the variable, not its path."""
+        if not self.record:
+            return
+        try:
+            with open(self.record, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(entry) + "\n")
+        except OSError:
+            raise AscError("ASC_CALL_RECORD cannot be written; check that its folder exists and is writable.") from None
+
     def note(self, method, path, status):
         self.log(f"ASC {method} {path} {status} key={self.key_id}")
-        if self.record:
-            with open(self.record, "a", encoding="utf-8") as handle:
-                handle.write(json.dumps({"method": method, "path": path, "status": status,
-                                         "keyID": self.key_id}) + "\n")
+        self.write_record({"method": method, "path": path, "status": status, "keyID": self.key_id})
 
     def note_part(self, part, status):
         self.log(f"UPLOAD PUT {part.public} {status} part={part.number}")
-        if self.record:
-            with open(self.record, "a", encoding="utf-8") as handle:
-                handle.write(json.dumps({"method": "PUT", "url": part.public, "status": status,
-                                         "part": part.number}) + "\n")
+        self.write_record({"method": "PUT", "url": part.public, "status": status, "part": part.number})
 
     def request(self, method, path, query=None, body=None, attempts=3, repeatable=False):
         """One API call. A read is sent again after a lost connection, a 429 or a server error, at most `attempts`
@@ -685,7 +704,7 @@ def check_build(client, args):
     if args.build in numbers:
         raise AscError(f"Build {args.build} of version {args.version} was already uploaded to App Store Connect; "
                        f"build numbers are single-use. Bump the build number and release again.")
-    listed = ", ".join(sorted(numbers, key=lambda n: int(n) if n.isdigit() else 0)) or "none"
+    listed = ", ".join(sorted(numbers, key=lambda n: int(n) if re.fullmatch(r"[0-9]{1,18}", n) else 0)) or "none"
     print(f"Build {args.build} of version {args.version} is new to App Store Connect (listed: {listed}).",
           file=sys.stderr)
 
@@ -697,6 +716,8 @@ def upload(client, args, sleep=time.sleep):
     COMPLETE or FAILED."""
     if not os.path.isfile(args.ipa) or os.path.getsize(args.ipa) <= 0:
         raise AscError(f"{args.ipa} is not a file with content.")
+    if not os.access(args.ipa, os.R_OK):
+        raise AscError(f"{args.ipa} cannot be read. Nothing was uploaded.")
     size = os.path.getsize(args.ipa)
     body = {"data": {"type": "buildUploads",
                      "attributes": {"cfBundleShortVersionString": args.version, "cfBundleVersion": args.build,
@@ -720,10 +741,21 @@ def upload(client, args, sleep=time.sleep):
                                    f"Nothing was uploaded.")
     parts = upload_parts(attributes_of(created).get("uploadOperations"), size, client.local)
     whole, digests = hashlib.md5(usedforsecurity=False), []
-    with open(args.ipa, "rb") as handle:
+    def unreadable(error):
+        return AscError(f"{args.ipa} could not be read ({error.strerror or type(error).__name__}); the file was not "
+                        f"marked uploaded.")
+
+    try:
+        handle = open(args.ipa, "rb")
+    except OSError as error:
+        raise unreadable(error) from None
+    with handle:
         for part in parts:
-            handle.seek(part.offset)
-            data = handle.read(part.length)
+            try:
+                handle.seek(part.offset)
+                data = handle.read(part.length)
+            except OSError as error:
+                raise unreadable(error) from None
             if len(data) < part.length:
                 raise AscError(f"{args.ipa} changed while it was uploaded; the file was not marked uploaded.")
             whole.update(data)
@@ -898,6 +930,9 @@ def whats_new(client, args):
         notes = release_notes.read(args.notes)
     except release_notes.NotesError as error:
         raise AscError(str(error)) from None
+    except OSError as error:
+        raise AscError(f"{args.notes} could not be read ({error.strerror or type(error).__name__}). Nothing was "
+                       f"written.") from None
     path = f"/v1/appStoreVersions/{args.version_id}/appStoreVersionLocalizations"
     localizations = entries_of(client.request("GET", path, {"limit": "200"}))
     if not localizations:
@@ -1099,6 +1134,16 @@ def parse(argv):
             raise argparse.ArgumentTypeError(f"{text!r} is not a version like 3.0.0")
         return text
 
+    def seconds(text):
+        try:
+            value = float(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{text!r} is not a number of seconds") from None
+        # time.sleep raises for a value that is negative, not a number or too large.
+        if not math.isfinite(value) or not 0 <= value <= MAX_SECONDS:
+            raise argparse.ArgumentTypeError(f"{text!r} is not between 0 and {MAX_SECONDS} seconds")
+        return value
+
     def identifier(text):
         if not re.fullmatch(r"[A-Za-z0-9-]+", text):
             raise argparse.ArgumentTypeError(f"{text!r} is not an App Store Connect ID")
@@ -1111,11 +1156,11 @@ def parse(argv):
         command.add_argument("--build", required=True, type=number)
         if name == "upload":
             command.add_argument("--ipa", required=True)
-            command.add_argument("--timeout", type=float, default=3600.0)
-            command.add_argument("--interval", type=float, default=15.0)
+            command.add_argument("--timeout", type=seconds, default=3600.0)
+            command.add_argument("--interval", type=seconds, default=15.0)
         if name == "wait-build":
-            command.add_argument("--timeout", type=float, default=3600.0)
-            command.add_argument("--interval", type=float, default=30.0)
+            command.add_argument("--timeout", type=seconds, default=3600.0)
+            command.add_argument("--interval", type=seconds, default=30.0)
     command = commands.add_parser("ensure-version")
     command.add_argument("--app", required=True, type=number)
     command.add_argument("--version", required=True, type=version)
@@ -1156,6 +1201,13 @@ def main(argv=None):
         COMMANDS[args.command](client, args)
     except AscError as error:
         print(f"::error::{error}", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeError) as error:
+        # The last resort for an input or a file that no check above foresaw, so that a run never ends in a traceback.
+        # It names the kind of failure and the system's reason, never a path or a value.
+        reason = getattr(error, "strerror", None) or type(error).__name__
+        print(f"::error::The command stopped on {type(error).__name__} ({reason}); check the files and "
+              f"environment it uses.", file=sys.stderr)
         return 1
     return 0
 

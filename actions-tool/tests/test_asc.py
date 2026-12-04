@@ -2587,5 +2587,121 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.fake.requests, [])
 
 
+@unittest.skipUnless(OPENSSL, "openssl is not installed")
+class OperatorInputTests(unittest.TestCase):
+    """What the operator or the runner supplies (review iteration 16): an environment variable, a command-line value,
+    a file the tool opens or writes, a program it runs. Each fails with an `::error::` line that names the input and
+    not its value, never with a traceback."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = pathlib.Path(self.tmp.name)
+        self.key = make_key(self.tmp.name)
+        self.fake = FakeASC()
+        self.addCleanup(self.fake.close)
+
+    def run_asc(self, *args, env=None, **overrides):
+        base = {key: value for key, value in os.environ.items()
+                if not key.startswith(("ASC_", "APP_STORE_CONNECT_"))}
+        base.update({"ASC_BASE_URL": self.fake.base_url, "APP_STORE_CONNECT_KEY_ID": KEY_ID,
+                     "ASC_KEY_PATH": str(self.key)})
+        base.update(env or {})
+        return subprocess.run([sys.executable, str(ASC), *args], capture_output=True, text=True, env=base,
+                              timeout=60)
+
+    CHECK = ("check-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159")
+
+    def assert_message(self, result, message, secret=None):
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("::error::", result.stderr)
+        self.assertIn(message, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(result.stdout, "")
+        if secret:
+            self.assertNotIn(secret, result.stderr)
+
+    def test_a_base_url_that_is_not_a_url_is_refused_by_name(self):
+        for value in ("https://[bad", "https://", "https://exa mple.com", "https://exämple.com", "https://h:99999"):
+            with self.subTest(value=value):
+                result = self.run_asc(*self.CHECK, env={"ASC_BASE_URL": value})
+                self.assert_message(result, "ASC_BASE_URL is not a valid URL.", secret=value)
+                self.assertEqual(self.fake.requests, [])
+
+    def test_a_call_record_that_cannot_be_written_ends_the_run_by_name(self):
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": []})]
+        folder = self.dir / "missing-folder"
+        for record in (folder / "calls.jsonl", self.dir):
+            with self.subTest(record=record.name):
+                result = self.run_asc(*self.CHECK, env={"ASC_CALL_RECORD": str(record)})
+                self.assert_message(result, "ASC_CALL_RECORD cannot be written", secret=str(record))
+
+    def test_a_missing_openssl_is_refused_by_name(self):
+        empty = self.dir / "empty-path"
+        empty.mkdir()
+        result = self.run_asc(*self.CHECK, env={"PATH": str(empty)})
+        self.assert_message(result, "openssl could not be run to sign the token", secret=str(self.key))
+        self.assertEqual(self.fake.requests, [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads every file")
+    def test_an_ipa_that_cannot_be_read_uploads_nothing(self):
+        ipa = self.dir / "EhPanda.ipa"
+        ipa.write_bytes(b"ipa" * 100)
+        ipa.chmod(0)
+        self.addCleanup(ipa.chmod, 0o600)
+        result = self.run_asc("upload", "--app", APP_ID, "--version", "3.0.0", "--build", "159", "--ipa", str(ipa))
+        self.assert_message(result, "cannot be read. Nothing was uploaded.")
+        self.assertEqual(self.fake.requests, [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads every file")
+    def test_a_notes_file_that_cannot_be_read_writes_nothing(self):
+        notes = self.dir / "9.9.9.md"
+        notes.write_bytes(NOTES.read_bytes())
+        notes.chmod(0)
+        self.addCleanup(notes.chmod, 0o600)
+        result = self.run_asc("whats-new", "--version-id", "v-1", "--notes", str(notes))
+        self.assert_message(result, "could not be read (Permission denied). Nothing was written.")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_a_timeout_or_interval_that_sleep_cannot_take_is_refused_by_the_parser(self):
+        for option in ("--timeout", "--interval"):
+            for value in ("inf", "nan", "-1", "1e30", "soon", "604801"):
+                with self.subTest(option=option, value=value):
+                    result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                                          option, value)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("seconds", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(self.fake.requests, [])
+
+    def test_a_timeout_and_an_interval_in_range_are_taken(self):
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [build("b-1", "159", "VALID")]})]
+        result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                              "--timeout", "604800", "--interval", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "b-1\n")
+
+    def test_main_ends_an_oserror_nothing_foresaw_with_a_message_and_no_path(self):
+        error = PermissionError(13, "Permission denied", "/private/place/secret.p8")
+        env = {"ASC_BASE_URL": self.fake.base_url, "APP_STORE_CONNECT_KEY_ID": KEY_ID, "ASC_KEY_PATH": str(self.key)}
+        for failure in (error, UnicodeEncodeError("ascii", "\u00fc", 0, 1, "ordinal not in range(128)")):
+            with self.subTest(error=type(failure).__name__):
+                stderr = io.StringIO()
+                with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(stderr), \
+                        mock.patch.dict(asc.COMMANDS, {"check-build": mock.Mock(side_effect=failure)}):
+                    code = asc.main(list(self.CHECK))
+                self.assertEqual(code, 1)
+                self.assertIn(f"::error::The command stopped on {type(failure).__name__}", stderr.getvalue())
+                self.assertNotIn("/private/place", stderr.getvalue())
+
+    def test_a_listed_build_number_in_other_digits_does_not_end_check_build(self):
+        listed = [build("b-1", number, "VALID") for number in ("\u00b2", "\u0663", "7" * 5000, "158")]
+        self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": listed})]
+        result = self.run_asc(*self.CHECK)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("is new to App Store Connect", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
