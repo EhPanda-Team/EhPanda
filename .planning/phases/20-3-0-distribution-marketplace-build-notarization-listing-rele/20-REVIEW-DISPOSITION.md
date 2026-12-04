@@ -6,7 +6,7 @@ updated: 2026-12-04
 
 # Phase 20 Code Review Disposition
 
-One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding of iterations 1 to 7 is fixed (owner decision 2026-11-29: fix every finding before verification).
+One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding is fixed (owner decision 2026-11-29: fix every finding before verification; for iteration 8, owner decision 2026-12-04).
 
 ## Iteration 1 (`20-REVIEW.iter1.md`, fixes in `20-REVIEW-FIX.iter1.md`)
 
@@ -57,7 +57,7 @@ The reviewer found the iteration-3 code correct; all three findings are about te
 | IN-02 | info | fixed (c3f753fce) | certificate "with a reason" case had no reason; an error's own text was dropped |
 | IN-03 | info | fixed (5be01acd6) | unknown-state regex not tied to the read that produced it |
 
-## Iteration 5 (`20-REVIEW.iter5.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 5 (`20-REVIEW.iter5.md`, fixes in `20-REVIEW-FIX.iter5.md`)
 
 The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from live handshakes (expired, wrong host, untrusted root).
 
@@ -74,11 +74,15 @@ Clean: no findings. The review of the phase is closed with every finding of ever
 Clean: no findings. It reviews the changes after iteration 6 (the ADP lookup, the consent crash-report sentence, the
 `Reducer` rename and plan 20-15). Iteration 6 moved to `20-REVIEW.iter6.md`.
 
-## Iteration 8 (`20-REVIEW.md`)
+## Iteration 8 (`20-REVIEW.iter8.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the changes after iteration 7: the fixes made during UAT and the 3.1.0 release. Iteration 7 moved to
-`20-REVIEW.iter7.md`. The finding is recorded and not fixed: the run that found it stopped there for a decision.
+`20-REVIEW.iter7.md`. The run that found IN-01 stopped there for a decision; the owner chose to fix it (2026-12-04).
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| IN-01 | info | open | `reuse_version` prints `None` for a listed version without an ID (`asc.py:723`) |
+| IN-01 | info | fixed (e72b2c8a6) | `reuse_version` prints `None` for a listed version without an ID (`asc.py:723`) |
+
+## Iteration 9 (`20-REVIEW.md`)
+
+Clean: no findings. It reviews the IN-01 fix of iteration 8 (`e72b2c8a6`). Iteration 8 moved to `20-REVIEW.iter8.md`.
