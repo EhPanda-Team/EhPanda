@@ -51,6 +51,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      # Spotlight indexes what a job writes, the products, the simulator's data and the result bundles among it, on
+      # a runner whose 3 processors read 0% idle: indexing is work the tests wait behind and nothing here uses it.
+      # It is turned off before anything is unpacked. Only a volume that `mdutil` says it cannot index is let
+      # pass, with a line saying so; any other failure of it fails the step.
+      - name: Turn Spotlight indexing off
+        timeout-minutes: 5
+        run: |
+          if output=$(sudo mdutil -a -i off 2>&1); then
+            echo "$output"
+          else
+            status=$?
+            echo "$output"
+            if ! grep -qi 'not supported' <<<"$output"; then
+              echo "::error::mdutil -a -i off failed ($status) with something other than \"not supported\"."
+              exit 1
+            fi
+            echo "::notice::mdutil -a -i off exited $status: indexing unsupported on a volume, nothing to turn off."
+          fi
+          echo "Spotlight indexing now:"
+          mdutil -a -s
       # The names both plans carry against the sources, before an hour of building and running.
       - name: Test the report
         run: python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'
@@ -104,6 +124,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      # Spotlight indexes what a job writes, the products, the simulator's data and the result bundles among it, on
+      # a runner whose 3 processors read 0% idle: indexing is work the tests wait behind and nothing here uses it.
+      # It is turned off before anything is unpacked. Only a volume that `mdutil` says it cannot index is let
+      # pass, with a line saying so; any other failure of it fails the step.
+      - name: Turn Spotlight indexing off
+        timeout-minutes: 5
+        run: |
+          if output=$(sudo mdutil -a -i off 2>&1); then
+            echo "$output"
+          else
+            status=$?
+            echo "$output"
+            if ! grep -qi 'not supported' <<<"$output"; then
+              echo "::error::mdutil -a -i off failed ($status) with something other than \"not supported\"."
+              exit 1
+            fi
+            echo "::notice::mdutil -a -i off exited $status: indexing unsupported on a volume, nothing to turn off."
+          fi
+          echo "Spotlight indexing now:"
+          mdutil -a -s
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -174,31 +214,53 @@ jobs:
           # measure. Each line also says how long its readings took: one took 18 minutes on a stalled runner.
           # Both failures of run 46906890149 fell at their job's lowest free memory, with the kernel's compressor busy
           # and SimRenderServer at 1.3 GB, so each line also gives the compressor's size, the pages it compressed and
-          # decompressed since the previous line, and SimRenderServer's footprint (its own memory and the graphics
-          # memory it holds, which its resident size leaves out).
+          # decompressed since the previous line, and SimRenderServer's memory. `top` reads that from one process's
+          # counter for its pid alone (`-l 1 -pid -stats pid,command,mem`); `footprint -p` walked its address space,
+          # which may have been a load of its own on a stalled runner. A line also times each reading that starts
+          # a process (`cpu`, `memory_pressure`, `top` for SimRenderServer, `ps`), so a slow line names its slow
+          # command.
           compressor() {
             vm_stat | awk '/page size of/ {page = $8} /occupied by compressor/ {occupied = $5}
               /^Compressions:/ {compressions = $2} /^Decompressions:/ {decompressions = $2}
               END {printf "%d %d %d\n", occupied * page / 1048576, compressions, decompressions}'
           }
+          sim_render_server() {
+            local pid
+            pid=$(pgrep -x SimRenderServer | head -n 1)
+            [ -n "$pid" ] || { echo none; return; }
+            top -l 1 -pid "$pid" -stats pid,command,mem 2>/dev/null | awk -v pid="$pid" '$1 == pid {print $NF}'
+          }
           health() {
-            local started occupied compressed decompressed now_compressed now_decompressed
+            # Whole seconds: `$SECONDS` is the finest clock every shell here has.
+            local started began occupied compressed decompressed now_compressed now_decompressed
+            local idle idle_took free free_took render render_took largest largest_took
             read -r occupied compressed decompressed <<<"$(compressor)"
             while :; do
               started=$SECONDS
               read -r occupied now_compressed now_decompressed <<<"$(compressor)"
+              began=$SECONDS
+              idle=$(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {print idle}') || true
+              idle_took=$((SECONDS - began))
+              began=$SECONDS
+              free=$(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}') || true
+              free_took=$((SECONDS - began))
+              began=$SECONDS
+              render=$(sim_render_server) || true
+              render_took=$((SECONDS - began))
+              began=$SECONDS
+              largest=$(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}') || true
+              largest_took=$((SECONDS - began))
               echo "$(date -u +%H:%M:%S) runner: load $(sysctl -n vm.loadavg | awk '{print $2, $3, $4}')," \
-                "cpu idle $(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {print idle}')," \
-                "memory free $(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}')," \
+                "cpu idle ${idle}," \
+                "memory free ${free}," \
                 "swap used $(sysctl -n vm.swapusage | awk '{print $6}')," \
                 "compressor ${occupied}M, compressed +$((now_compressed - compressed))," \
                 "decompressed +$((now_decompressed - decompressed))," \
-                "SimRenderServer $(footprint -p SimRenderServer 2>/dev/null | awk '/^SimRenderServer \[/ {
-                  for (i = 1; i < NF; i++)
-                    if ($i == "Footprint:") mb += $(i + 1) * ($(i + 2) == "GB" ? 1024 : $(i + 2) == "KB" ? 1 / 1024 : 1)
-                } END {printf "%dM", mb}')," \
+                "SimRenderServer ${render}," \
                 "disk free $(df -h "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')," \
-                "largest $(ps -Amo rss=,ucomm= | awk 'NR <= 3 {printf "%s %dM ", $2, $1 / 1024}')" \
+                "largest ${largest}" \
+                "(took: cpu ${idle_took} s, memory_pressure ${free_took} s," \
+                "top ${render_took} s, ps ${largest_took} s)," \
                 "read in $((SECONDS - started)) s" |
                 tee -a "$RUNNER_TEMP/ui/runner.log"
               compressed=$now_compressed decompressed=$now_decompressed
@@ -259,6 +321,32 @@ jobs:
           xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"
           python3 Scripts/ui-tests/report.py --title 'UI tests (${{ matrix.family }})' ${{ matrix.accounting }} \
             "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      # How long the simulator took to report each app exit. SpringBoard flags the app "pending exit", says "Still
+      # waiting on exit context after N seconds" every ten seconds, then "Process exited"; `runningboardd` logs the
+      # termination launchd reported, and the gap between that and "pending exit" is XCTest's "Failed to terminate"
+      # wait. The simulator is still booted here, and its log holds this job's alone. Diagnostics only: a log that
+      # cannot be read is a warning, never a failed job.
+      - name: Collect the simulator's app-exit reports
+        if: always()
+        timeout-minutes: 5
+        run: |
+          [ -n "${UDID:-}" ] || exit 0
+          mkdir -p "$RUNNER_TEMP/ui"
+          predicate='(process == "SpringBoard" AND category == "Process" AND (eventMessage CONTAINS "pending exit"'
+          predicate+=' OR eventMessage CONTAINS "Process exited"'
+          predicate+=' OR eventMessage CONTAINS "Still waiting on exit context"))'
+          predicate+=' OR (process == "runningboardd" AND eventMessage CONTAINS "termination reported by launchd")'
+          began=$SECONDS
+          if xcrun simctl spawn "$UDID" log show --style compact --last 6h --predicate "$predicate" \
+            >"$RUNNER_TEMP/ui/simulator-exits.log" 2>&1
+          then
+            echo "$(wc -l <"$RUNNER_TEMP/ui/simulator-exits.log") lines in $((SECONDS - began)) s;" \
+              "$(grep -c 'Still waiting on exit context' "$RUNNER_TEMP/ui/simulator-exits.log" || true) of them" \
+              "'Still waiting on exit context'."
+          else
+            echo "::warning::UI tests (${{ matrix.family }}): the simulator's app-exit reports could not be read" \
+              "(see simulator-exits.log)."
+          fi
       # Whatever ended the run, a cancelled or timed out one too: its log is the only account of where it stopped.
       - name: Upload the logs and results
         if: always()
@@ -268,6 +356,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ui/xcodebuild-*.log
             ${{ runner.temp }}/ui/runner.log
+            ${{ runner.temp }}/ui/simulator-exits.log
             ${{ runner.temp }}/ui/tests.json
             ${{ runner.temp }}/ui/attempt-*.xcresult
           if-no-files-found: ignore
