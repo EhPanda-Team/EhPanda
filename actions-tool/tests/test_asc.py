@@ -2079,6 +2079,117 @@ class CommandTests(unittest.TestCase):
                 self.assert_refused_cleanly(result, f"created a review submission, but its answer {message}")
                 self.assertEqual([r["method"] for r in self.calls()], ["GET", "POST"])
 
+    # The form of an ID, and the shape around it (review iteration 11, IN-01 and IN-02)
+
+    def test_a_build_id_that_could_forge_a_workflow_output_is_not_printed(self):
+        for name, value in (("newline", "b-1\nforged=1"), ("equals sign", "b=1"), ("space", "b 1"),
+                            ("carriage return", "b-1\r"), ("slash", "b/1"), ("dot", "b.1")):
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [build(value, "159", "VALID")]})]
+                result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                                      "--interval", "0", "--timeout", "30")
+                self.assert_refused_cleanly(result, "lists build 159 of version 3.0.0 without an ID")
+
+    def test_a_build_id_with_letters_digits_and_hyphens_is_printed(self):
+        for value in ("b-1", "A1b2-C3", "6f9619ff-8b86-d011-b42d-00c04fc964ff", "123456"):
+            with self.subTest(value=value):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/builds")] = [(200, {"data": [build(value, "159", "VALID")]})]
+                result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                                      "--interval", "0", "--timeout", "30")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, value + "\n")
+
+    def test_a_version_id_that_could_forge_a_workflow_output_is_refused(self):
+        self.fake.routes[("GET", f"/v1/apps/{APP_ID}/appStoreVersions")] = [
+            (200, {"data": [self.with_id(version("v-1", "3.0.0", "PREPARE_FOR_SUBMISSION"), "v-1\nforged=1")]})]
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.0.0")
+        self.assert_refused_cleanly(result, "lists iOS version 3.0.0 without an ID")
+        self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
+
+    def test_a_localization_listed_without_attributes_writes_nothing(self):
+        for name, entry in (("no attributes", {"type": "appStoreVersionLocalizations", "id": "l-2"}),
+                            ("null attributes", {"type": "appStoreVersionLocalizations", "id": "l-2",
+                                                 "attributes": None}),
+                            ("no locale", {"type": "appStoreVersionLocalizations", "id": "l-2", "attributes": {}}),
+                            ("not an object", "l-2")):
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.localization_routes(("l-1", "en-US"))
+                self.fake.routes[("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations")] = [
+                    (200, {"data": [localization("l-1", "en-US"), entry]})]
+                result = self.run_asc("whats-new", "--version-id", "v-1", "--notes", str(NOTES))
+                self.assert_refused_cleanly(result, "lists a localization of version v-1 without a locale. "
+                                                    "Nothing was written.")
+                self.assertEqual(self.calls("PATCH"), [])
+
+    def test_a_submission_listed_without_attributes_submits_nothing(self):
+        for name, entry in (("no attributes", {"type": "reviewSubmissions", "id": "s-9"}),
+                            ("null attributes", {"type": "reviewSubmissions", "id": "s-9", "attributes": None}),
+                            ("no state", {"type": "reviewSubmissions", "id": "s-9", "attributes": {}}),
+                            ("not an object", "s-9")):
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/reviewSubmissions")] = [(200, {"data": [entry]})]
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assert_refused_cleanly(result, "lists a review submission without a state. "
+                                                    "Nothing was submitted.")
+                self.assertEqual([r["method"] for r in self.calls()], ["GET"])
+
+    def test_a_busy_submission_listed_without_an_id_is_refused_clearly(self):
+        for name, value in self.MISSING_IDS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/reviewSubmissions")] = [
+                    (200, {"data": [self.with_id(self.submission("s-9", "IN_REVIEW"), value)]})]
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assert_refused_cleanly(result, "lists a review submission that is IN_REVIEW without an ID")
+                self.assertEqual([r["method"] for r in self.calls()], ["GET"])
+
+    NOT_OBJECTS = (("string", "oops"), ("null", None), ("number", 7), ("list", ["x"]))
+
+    def test_a_failed_upload_with_entries_that_are_not_objects_still_says_why(self):
+        for name, junk in self.NOT_OBJECTS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [(200, upload_state(
+                    "FAILED", errors=[junk, {"code": "ASSET_DESCRIPTION_MISSING", "description": "Missing."}],
+                    warnings=[junk]))]
+                result = self.run_upload("--interval", "0")
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("ASSET_DESCRIPTION_MISSING: Missing.", result.stderr)
+
+    def test_a_failed_upload_whose_issue_lists_are_not_lists_does_not_crash(self):
+        for name, junk in self.NOT_OBJECTS + (("object", {"code": "X"}),):
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                payload = upload_state("FAILED")
+                payload["data"]["attributes"]["state"].update(errors=junk, warnings=junk)
+                self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [(200, payload)]
+                result = self.run_upload("--interval", "0")
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("FAILED", result.stderr)
+
+    def test_a_complete_upload_with_warnings_that_are_not_objects_is_still_complete(self):
+        for name, junk in self.NOT_OBJECTS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                payload = upload_state("COMPLETE", warnings=[junk, {"code": "W1", "description": "Careful."}])
+                payload["data"]["attributes"]["state"]["infos"] = [junk]
+                self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [(200, payload)]
+                result = self.run_upload("--interval", "0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("Apple: W1: Careful.", result.stderr)
+                self.assertEqual(result.stdout.strip(), "u-1")
+
     # adp-id
 
     ADP_PATH = "/v1/appStoreVersions/v-7/alternativeDistributionPackage"

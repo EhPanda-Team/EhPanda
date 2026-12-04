@@ -465,9 +465,12 @@ def resource_id(item, problem):
     """The `id` of a resource as App Store Connect gives it, listed or just created: a version, a build, a build upload
     and its file, a localization, a review submission. It must be a non-empty string, and it is checked before any
     later call or print: a missing ID would otherwise end in a traceback, and a null one would go on as the text
-    "None", which the allow-list's ID pattern accepts. `problem` is the message a resource without one fails with."""
+    "None", which the allow-list's ID pattern accepts. It must also have the form of an ID, letters, digits and
+    hyphens (the allow-list's pattern for a path segment): an ID is printed for the workflow to write to its outputs,
+    where a line break or an `=` would forge another output. `problem` is the message a resource without one fails
+    with."""
     value = item.get("id") if isinstance(item, dict) else None
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9-]+", value):
         raise AscError(problem)
     return value
 
@@ -581,10 +584,16 @@ def upload_parts(operations, size, local):
             for number, (offset, length, url, public, headers) in enumerate(checked, start=1)]
 
 
+def issue_entries(details, kind):
+    """The entries of an upload's `errors`, `warnings` or `infos` that are objects; anything else is skipped."""
+    entries = (details or {}).get(kind)
+    return [entry for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
+
+
 def describe_upload_issues(details):
     kinds = []
     for kind in ("errors", "warnings"):
-        entries = (details or {}).get(kind) or []
+        entries = issue_entries(details, kind)
         if entries:
             kinds.append(f"{kind}: " + "; ".join(f"{entry.get('code')}: {entry.get('description')}"
                                                  for entry in entries))
@@ -676,7 +685,7 @@ def upload(client, args, sleep=time.sleep):
         last = state.get("state") or last
         if last == "COMPLETE":
             for kind in ("warnings", "infos"):
-                for entry in state.get(kind) or []:
+                for entry in issue_entries(state, kind):
                     print(f"Apple: {entry.get('code')}: {entry.get('description')}", file=sys.stderr)
             print(f"Build upload {upload_id} is COMPLETE.", file=sys.stderr)
             print(upload_id)
@@ -831,7 +840,10 @@ def whats_new(client, args):
                        f"nowhere to go.")
     missing, writes = [], []
     for item in localizations:
-        locale = item["attributes"]["locale"]
+        locale = attributes_of(item).get("locale")
+        if not isinstance(locale, str) or not locale:
+            raise AscError(f"App Store Connect lists a localization of version {args.version_id} without a locale. "
+                           f"Nothing was written.")
         text = altstore_languages.localized_value(notes, [locale])
         if text is None:
             missing.append(locale)
@@ -930,11 +942,18 @@ def submit(client, args):
     query = {"filter[app]": args.app, "filter[platform]": "IOS",
              "filter[state]": ",".join([OPEN_SUBMISSION_STATE] + BUSY_SUBMISSION_STATES), "limit": "10"}
     submissions = (client.request("GET", "/v1/reviewSubmissions", query) or {}).get("data") or []
-    busy = [item for item in submissions if item["attributes"].get("state") in BUSY_SUBMISSION_STATES]
+    for item in submissions:
+        # One whose state is unknown could be a busy one, so it is not skipped.
+        if not isinstance(attributes_of(item).get("state"), str):
+            raise AscError("App Store Connect lists a review submission without a state. Nothing was submitted.")
+    busy = [item for item in submissions if attributes_of(item).get("state") in BUSY_SUBMISSION_STATES]
     if busy:
-        raise AscError(f"Review submission {busy[0]['id']} is {busy[0]['attributes']['state']}; "
-                       f"resolve it in App Store Connect before submitting again.")
-    open_submissions = [item for item in submissions if item["attributes"].get("state") == OPEN_SUBMISSION_STATE]
+        state = attributes_of(busy[0])["state"]
+        busy_id = resource_id(busy[0], f"App Store Connect lists a review submission that is {state} without an ID. "
+                                       f"Resolve it in App Store Connect before submitting again.")
+        raise AscError(f"Review submission {busy_id} is {state}; resolve it in App Store Connect before submitting "
+                       f"again.")
+    open_submissions = [item for item in submissions if attributes_of(item).get("state") == OPEN_SUBMISSION_STATE]
     holds_version = False
     if open_submissions:
         submission_id = resource_id(open_submissions[0], "App Store Connect lists an open review submission without "
