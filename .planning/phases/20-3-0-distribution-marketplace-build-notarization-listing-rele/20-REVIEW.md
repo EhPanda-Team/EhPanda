@@ -1,8 +1,8 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-reviewed: 2026-12-04T15:30:00Z
+reviewed: 2026-12-04T15:45:00Z
 depth: standard
-iteration: 14
+iteration: 15
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -10,13 +10,13 @@ files_reviewed_list:
 findings:
   critical: 0
   warning: 0
-  info: 2
-  total: 2
+  info: 1
+  total: 1
   necessity: 0
 status: issues_found
 ---
 
-# Phase 20: Code Review Report (iteration 14)
+# Phase 20: Code Review Report (iteration 15)
 
 **Reviewed:** 2026-12-04
 **Depth:** standard
@@ -25,58 +25,46 @@ status: issues_found
 
 ## Summary
 
-This iteration reviews `33d4b36e1`, the whole-file sweep that fixes iteration 13's IN-01: `git diff 4355bf50f..HEAD` over
-non-planning files, which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 13 moved to
-`20-REVIEW.iter13.md`.
+This iteration reviews `c07bb941c`, the fix of iteration 14's two findings: `git diff 10f99d5d7..HEAD` over non-planning
+files, which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 14 moved to
+`20-REVIEW.iter14.md`.
 
 The reviewer is the verifying agent itself, working inline. I changed no source file.
 
-Iteration 13's finding, against the sweep:
+Iteration 14's findings, against the fix:
 
-- **IN-01 (four reads that assumed objects), fixed.** `upload` reads the file's operations through
-  `attributes_of(created)` (`asc.py:687`), `item_version_id` through `object_of` (`:909`), and `list_all` and `submit`
-  through `entries_of` and `link_next` (`:370-372`, `:988-990`). I re-probed the cases (a list or string `attributes`,
-  `relationships` and `appStoreVersion`, and `links`): each is now a message or "no next page", with no traceback.
-- **Completeness of the sweep.** I read every `.get(`, index and method call on answer data in the file (grep of `.get(`,
-  `][`, `.items()`, string methods, `in (…)`/`in {…}`, `int(`, `len(`). Every read of `data`, `attributes`,
-  `relationships`, `links`, `errors`/`warnings`/`infos`, `uploadOperations` and `requestHeaders` goes through a helper or
-  an `isinstance` check; the bare-default forms the sweep test greps for are gone, and `.get(k, default)` is not used
-  anywhere. Two forms the grep cannot see remain, below.
-- **Regressions on well-formed answers: none.** Pagination (`list_all` stops on a missing `links.next`, follows a same-host
-  link, and is still capped by `MAX_PAGES`; a truthy non-string `next` is refused by `link_target` with a message), the
-  upload (`upload_parts` keeps the same checks and now reads `url` once, so the validated URL is the one that is kept),
-  the poll (a lost poll still gives `None`, now read as `{}`), `submit` (state check, busy, open, items, foreign-items,
-  create and submit in the same order) and `adp_id` give the same results as before. The sweep test's patterns match no
-  line of the file and are specific enough not to forbid the helpers themselves.
-- **Runs.** `actions-tool`: 536 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
+- **IN-01 (a version state of another type), fixed.** `reuse_version` (`asc.py:798`) takes the first of `appVersionState`
+  and `appStoreState` that is a non-empty string, else `None`, so the set test can no longer meet an unhashable value.
+  Re-probed with a list and an object: both give "Version 3.1.0 is None … cannot take a new build". The old fallback from
+  an empty `appVersionState` to `appStoreState` is kept. The other membership tests on answer values (`submit`,
+  `send_submission`, `wait_build`) already take a string or compare with a tuple or list.
+- **IN-02 (a string that is not a URL), fixed.** `link_target` (`:356`) and `check_part_url` (`:570`) catch the
+  `ValueError` of `urlsplit` and raise the existing refusals; `link_target` also guards the query read. The upload message
+  does not repeat the URL, whose query holds the signature, and the test checks that no `secret-sig` reaches stderr.
+  Re-probed: `https://[bad/x` is refused in both, and a well-formed `links.next` still yields its path and query.
+- **Regressions: none.** A well-formed next link, upload URL and version state behave as before; the three new tests pass
+  and are specific (the link test asserts that no POST is made and that exactly two GETs happened).
+- **Runs.** `actions-tool`: 539 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
   unrelated).
+- **Note on the sweeps.** The commit adds no class sweep for unhashable values or URL parsing beyond the three targeted
+  tests and one extra URL case; the only sweep test in the file is iteration 13's. I did not find a defect in that; I
+  checked the class by hand instead: the only `urlsplit` calls are the three above, `send_part` (on an already validated
+  URL) and `Client.__init__` (the operator's own `ASC_BASE_URL`, not an answer).
 
 ## Info
 
-### IN-01: A version's state that is a list or an object ends in a `TypeError`
+### IN-01: `send_part` raises `UnicodeEncodeError` for a URL or header the validation accepts
 
-**File:** `actions-tool/asc.py:786`, `:788`
-**Issue:** `reuse_version` takes `state = attributes.get("appVersionState") or attributes.get("appStoreState")` and then
-tests `state not in EDITABLE_VERSION_STATES`, a set. The sweep returns the value as it is, so a state that is a list or
-an object is unhashable and the test raises `TypeError: unhashable type`. A probe confirmed it for `["x"]` and `{"a": 1}`;
-a number or `null` gives the intended "cannot take a new build" message. It is a malformed answer only, reached from
-`ensure-version`, before any write; the cost is a traceback in place of a message. A sweep that greps for bare defaults
-cannot find it, because the read is already guarded and the type of the value is what is wrong. (`submit` and
-`send_submission` already require a string state; `wait_build` compares with a tuple, which does not hash.)
-**Fix:** Accept the state only as a string (`state if isinstance(state, str) else None`), as `submit` does, and add a test
-with a list and an object state.
-
-### IN-02: A malformed URL string raises `ValueError` where a message is expected
-
-**File:** `actions-tool/asc.py:354-358` (`link_target`), `:561` (`check_part_url`, through `upload_parts`)
-**Issue:** `link_target` calls `urllib.parse.urlsplit(link)` on a `links.next` string and `check_part_url` calls it on an
-upload operation's `url`. `urlsplit` raises `ValueError` for a string such as `https://[bad/x` ("Invalid IPv6 URL"). Neither
-call is guarded: `check_part_url` already wraps `parsed.port` for the same family of error, but not the split itself. A
-probe confirmed both give a `ValueError` traceback. For the upload the refusal comes before any byte is sent, so nothing
-is uploaded either way; for a listing it comes while reading. It is a malformed answer only; the cost is a traceback in
-place of a message.
-**Fix:** Wrap each `urlsplit` in `try/except ValueError` and raise the existing refusal (`next-page link goes to …` /
-`upload operation's URL … bad`), with one test per site.
+**File:** `actions-tool/asc.py:392-410` (`send_part`), `:569` and `:575-620` (`check_part_url`, `upload_parts`)
+**Issue:** `upload_parts` accepts any string URL with an https (or loopback http) scheme and a host, and any header
+value without CR, LF or NUL. `send_part` then hands them to `http.client`, which encodes the request line as ASCII and
+a header value as Latin-1. A probe confirmed `UnicodeEncodeError` (not an `OSError` or `HTTPException`, so not caught by
+`send_part`'s `except`) for a URL with a non-ASCII path (`.../ü`) and for a header value of `日本`; both end in a
+traceback. Apple's signed URLs are ASCII, so this is a malformed-answer case only; but the failure comes mid-upload, after
+earlier parts may already have been sent, which the up-front checks of `upload_parts` exist to prevent ("Nothing was
+uploaded").
+**Fix:** In `upload_parts`, refuse a URL that is not ASCII and a header name or value that is not Latin-1 encodable, with
+the existing "Nothing was uploaded" wording (or catch `UnicodeError` in `send_part` as a failed part); add one test each.
 
 ---
 
