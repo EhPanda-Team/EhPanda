@@ -1563,6 +1563,34 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST", "GET"])
 
+    def test_a_created_version_without_an_id_fails_clearly(self):
+        # The ID of a version just created is checked as a listed version's is: nothing on stdout, no traceback and no
+        # call after the create.
+        created = version("v-1", "3.1.0", "PREPARE_FOR_SUBMISSION")
+        without_id = {key: value for key, value in created.items() if key != "id"}
+        cases = [
+            ("no body", None, "holds no version"),
+            ("no data", {}, "holds no version"),
+            ("data null", {"data": None}, "holds no version"),
+            ("data not an object", {"data": [created]}, "holds no version"),
+            ("missing id", {"data": without_id}, "gives the version no ID"),
+            ("empty id", {"data": {**created, "id": ""}}, "gives the version no ID"),
+            ("null id", {"data": {**created, "id": None}}, "gives the version no ID"),
+            ("numeric id", {"data": {**created, "id": 7}}, "gives the version no ID"),
+        ]
+        for name, answer, message in cases:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.versions_route({"data": []})
+                self.fake.routes[("POST", "/v1/appStoreVersions")] = [(201, answer)]
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"App Store Connect created iOS version 3.1.0, but its answer {message}", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertNotIn("Created version", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "POST"])
+
     def test_a_refusal_other_than_409_is_not_answered_by_reading_again(self):
         self.versions_route({"data": []})
         self.fake.routes[("POST", "/v1/appStoreVersions")] = [

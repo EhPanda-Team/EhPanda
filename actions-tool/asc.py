@@ -709,6 +709,16 @@ NOTARIZATION_VERSION_SETTINGS = (("reviewType", "review type", "NOTARIZATION"),
                                  ("releaseType", "release type", "AFTER_APPROVAL"))
 
 
+def version_id_of(item, problem):
+    """The `id` of a version as App Store Connect gives it, listed or just created. It must be a non-empty string, and
+    it is checked before any update, later call or print: a missing ID would otherwise go on as the text "None", which
+    the allow-list's ID pattern accepts. `problem` is the message a version without one fails with."""
+    version_id = item.get("id") if isinstance(item, dict) else None
+    if not isinstance(version_id, str) or not version_id:
+        raise AscError(problem)
+    return version_id
+
+
 def reuse_version(client, args, item):
     """Prints the ID of a version that already exists, if it can take a build: one in an editable state. A notarization
     version has review type NOTARIZATION and is released after approval (release type AFTER_APPROVAL); Apple refuses a
@@ -720,11 +730,7 @@ def reuse_version(client, args, item):
     if state not in EDITABLE_VERSION_STATES:
         raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
                        f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
-    version_id = item.get("id")
-    # Checked before any update or print: a missing ID would otherwise go on as the text "None", which the allow-list's
-    # ID pattern accepts.
-    if not isinstance(version_id, str) or not version_id:
-        raise AscError(f"App Store Connect lists iOS version {args.version} without an ID.")
+    version_id = version_id_of(item, f"App Store Connect lists iOS version {args.version} without an ID.")
     changes = [(name, label, attributes.get(name), wanted) for name, label, wanted in NOTARIZATION_VERSION_SETTINGS
                if attributes.get(name) != wanted]
     if changes:
@@ -778,8 +784,16 @@ def ensure_version(client, args):
             print(f"Creating version {args.version} was refused with 409, and it is listed: reusing it.",
                   file=sys.stderr)
         else:
+            # The new version's ID comes from the answer, which is checked as a listed version's is (`version_id_of`).
+            data = created.get("data") if isinstance(created, dict) else None
+            if not isinstance(data, dict):
+                raise AscError(f"App Store Connect created iOS version {args.version}, but its answer holds no "
+                               f"version. Check the version in App Store Connect and dispatch again.")
+            version_id = version_id_of(data, f"App Store Connect created iOS version {args.version}, but its answer "
+                                             f"gives the version no ID. Check the version in App Store Connect and "
+                                             f"dispatch again.")
             print(f"Created version {args.version} for notarization.", file=sys.stderr)
-            print(created["data"]["id"])
+            print(version_id)
             return
     reuse_version(client, args, item)
 
@@ -946,9 +960,7 @@ def adp_id(client, args):
     if not versions:
         raise AscError(f"App Store Connect lists no iOS version {args.version} for app {args.app}. Check the version "
                        f"and dispatch again.")
-    version_id = versions[0].get("id")
-    if not isinstance(version_id, str) or not version_id:
-        raise AscError(f"App Store Connect lists iOS version {args.version} without an ID.")
+    version_id = version_id_of(versions[0], f"App Store Connect lists iOS version {args.version} without an ID.")
     try:
         package = client.request("GET", f"/v1/appStoreVersions/{version_id}/alternativeDistributionPackage")
     except AscError as error:
