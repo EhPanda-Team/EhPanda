@@ -353,14 +353,22 @@ class Client:
     def link_target(self, link):
         """The path and query of a `links.next` URL, for `request`. It must be on the API's own scheme and host: a link
         to anywhere else is refused, since the next call would carry the API token there."""
-        parsed = urllib.parse.urlsplit(link) if isinstance(link, str) else None
+        try:
+            parsed = urllib.parse.urlsplit(link) if isinstance(link, str) else None
+        except ValueError:
+            # A string that is not a URL, such as "https://[bad/x": refused like a link to somewhere else.
+            parsed = None
         base = urllib.parse.urlsplit(self.base_url)
         if (parsed is None or (parsed.scheme, parsed.netloc.lower()) != (base.scheme, base.netloc.lower())
                 or not parsed.path.startswith(base.path + "/")):
             where = f"{parsed.scheme}://{parsed.netloc}" if parsed is not None and parsed.netloc else "somewhere else"
             raise AscError(f"App Store Connect's next-page link goes to {where}, not to the API at {base.scheme}://"
                            f"{base.netloc}; it was not followed.")
-        return parsed.path[len(base.path):], urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        try:
+            return parsed.path[len(base.path):], urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        except ValueError:
+            raise AscError("App Store Connect's next-page link has a query that cannot be read; it was not "
+                           "followed.") from None
 
     def list_all(self, path, query=None, max_pages=MAX_PAGES):
         """Every entry of a list, reading the page after the one just read as long as it gives a `links.next`."""
@@ -558,7 +566,11 @@ def check_part_url(url, local):
     https; http is allowed only on a loopback host, and only while the API itself is a local fake (`local`)."""
     if not isinstance(url, str):
         raise AscError("An upload operation has no URL. Nothing was uploaded.")
-    parsed = urllib.parse.urlsplit(url)
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        # The message does not repeat the URL: its query holds the signature.
+        raise AscError("An upload operation's URL is not a valid URL. Nothing was uploaded.") from None
     if parsed.username or parsed.password:
         raise AscError("An upload operation's URL carries a user name or password. Nothing was uploaded.")
     if not parsed.hostname:
@@ -783,7 +795,9 @@ def reuse_version(client, args, item):
     update that carries only what differs; one that is already right is not updated. A version that is no longer
     editable is refused."""
     attributes = attributes_of(item)
-    state = attributes.get("appVersionState") or attributes.get("appStoreState")
+    # A state is a string; one of another type (a list or an object is not even hashable) is no state.
+    state = next((value for value in (attributes.get("appVersionState"), attributes.get("appStoreState"))
+                  if isinstance(value, str) and value), None)
     if state not in EDITABLE_VERSION_STATES:
         raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
                        f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
