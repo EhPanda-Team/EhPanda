@@ -365,8 +365,11 @@ class Client:
             raise AscError(f"App Store Connect's next-page link goes to {where}, not to the API at {base.scheme}://"
                            f"{base.netloc}; it was not followed.")
         try:
-            return parsed.path[len(base.path):], urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
-        except ValueError:
+            query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+            # The call encodes it again (`urlencode`), which fails for a lone surrogate that a JSON string can carry.
+            urllib.parse.urlencode(query)
+            return parsed.path[len(base.path):], query
+        except (ValueError, UnicodeError):
             raise AscError("App Store Connect's next-page link has a query that cannot be read; it was not "
                            "followed.") from None
 
@@ -418,6 +421,12 @@ class Client:
                     self.note_part(part, 0)
                     raise certificate_failure(f"PUT {part.public}", certificate) from None
                 lost, status = error, 0
+            except UnicodeError:
+                # `upload_parts` refuses what cannot be encoded before any part is sent; this is the defence for what
+                # it did not foresee (a host that cannot be encoded, say). Sending it again would fail the same way.
+                self.note_part(part, 0)
+                raise AscError(f"PUT {part.public} could not be sent: its URL or a header cannot be encoded. The "
+                               f"file was not marked uploaded.") from None
             finally:
                 connection.close()
             self.note_part(part, status)
@@ -566,6 +575,10 @@ def check_part_url(url, local):
     https; http is allowed only on a loopback host, and only while the API itself is a local fake (`local`)."""
     if not isinstance(url, str):
         raise AscError("An upload operation has no URL. Nothing was uploaded.")
+    # A request line is ASCII with no space or control character: http.client refuses anything else, and it would do so
+    # mid-upload, after earlier parts were sent. The message does not repeat the URL: its query holds the signature.
+    if not url.isascii() or re.search(r"[\x00-\x20\x7f]", url):
+        raise AscError("An upload operation's URL is not a valid URL. Nothing was uploaded.")
     try:
         parsed = urllib.parse.urlsplit(url)
     except ValueError:
@@ -583,6 +596,15 @@ def check_part_url(url, local):
         raise AscError(f"An upload operation's URL must use https, not {parsed.scheme or 'no scheme'} on "
                        f"{parsed.hostname}. Nothing was uploaded.")
     return f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+
+
+def latin1(value):
+    """True if `value` can be sent as a header value, which http.client encodes as Latin-1."""
+    try:
+        value.encode("latin-1")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def upload_parts(operations, size, local):
@@ -610,7 +632,7 @@ def upload_parts(operations, size, local):
             name = header.get("name") if isinstance(header, dict) else None
             value = header.get("value") if isinstance(header, dict) else None
             if (not isinstance(name, str) or not HEADER_NAME.fullmatch(name) or not isinstance(value, str)
-                    or any(character in value for character in "\r\n\0")):
+                    or not latin1(value) or any(character in value for character in "\r\n\0")):
                 raise AscError(f"Upload operation {number} lists a header that cannot be sent. "
                                f"Nothing was uploaded.")
             if name.lower() == "content-length" and value != str(length):

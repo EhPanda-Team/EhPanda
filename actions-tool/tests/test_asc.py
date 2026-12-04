@@ -513,6 +513,10 @@ class UploadPlanTests(unittest.TestCase):
         parts = asc.upload_parts(self.plan(requestHeaders=None), self.SIZE, False)
         self.assertEqual(parts[1].headers, ())
 
+    def test_a_header_value_in_latin_1_is_allowed(self):
+        parts = asc.upload_parts(self.plan(requestHeaders=[{"name": "X-A", "value": "caf\u00e9"}]), self.SIZE, False)
+        self.assertEqual(parts[1].headers, (("X-A", "caf\u00e9"),))
+
     def test_a_malformed_plan_is_refused_before_any_byte(self):
         cases = {
             "none": None,
@@ -529,6 +533,16 @@ class UploadPlanTests(unittest.TestCase):
             "header value with a line break": self.plan(
                 requestHeaders=[{"name": "X-A", "value": "a\r\nAuthorization: Bearer t"}]),
             "header value with NUL": self.plan(requestHeaders=[{"name": "X-A", "value": "a\0"}]),
+            "header value that is not Latin-1": self.plan(requestHeaders=[{"name": "X-A", "value": "日本"}]),
+            "header value with a lone surrogate": self.plan(requestHeaders=[{"name": "X-A", "value": "\ud800"}]),
+            "header name that is not ASCII": self.plan(requestHeaders=[{"name": "X-Ü", "value": "x"}]),
+            "header name in Japanese": self.plan(requestHeaders=[{"name": "日本", "value": "x"}]),
+            "url with a non-ASCII path": self.plan(url="https://storage.example.com/upload/ü?X-Signature=secret-sig"),
+            "url with a non-ASCII query": self.plan(url="https://storage.example.com/p?X-Signature=secret-sig-日本"),
+            "url with a non-ASCII host": self.plan(url="https://störage.example.com/p?X-Signature=secret-sig"),
+            "url with a lone surrogate": self.plan(url="https://storage.example.com/p?X-Signature=secret-sig\ud800"),
+            "url with a space": self.plan(url="https://storage.example.com/a b?X-Signature=secret-sig"),
+            "url with a control character": self.plan(url="https://storage.example.com/a\x01?X-Signature=secret-sig"),
             "content length other than the length": self.plan(
                 requestHeaders=[{"name": "content-length", "value": "1"}]),
             "starts at 1": self.plan(((1, 1023), (1024, 1024), (2048, 515))),
@@ -600,6 +614,22 @@ class PartRetryTests(unittest.TestCase):
         self.assertEqual(len(self.storage.requests), 1)
         self.assertEqual(self.statuses(), [403])
         slept.assert_not_called()
+
+    def test_a_part_that_cannot_be_encoded_fails_with_a_message_and_is_not_sent_again(self):
+        # `upload_parts` refuses these first; this is the defence behind it, with the part built by hand.
+        for label, url, headers in (("path", "http://127.0.0.1:1/\u00fc?X-Signature=secret-sig-1", ()),
+                                    ("header", "http://127.0.0.1:1/p?X-Signature=secret-sig-1",
+                                     (("X-A", "日本"),))):
+            with self.subTest(case=label):
+                part = asc.Part(number=1, offset=0, length=9, url=url, public="http://127.0.0.1:1/p", headers=headers)
+                with mock.patch.object(asc.time, "sleep") as slept, self.assertRaises(asc.AscError) as raised:
+                    self.client.send_part(part, self.DATA)
+                message = str(raised.exception)
+                self.assertIn("cannot be encoded", message)
+                self.assertIn("file was not marked uploaded", message)
+                self.assertNotIn("secret-sig", message)
+                slept.assert_not_called()
+                self.assertEqual(self.storage.requests, [])
 
     def test_a_lost_connection_is_tried_again_then_fails(self):
         with socket.socket() as listener:
@@ -2327,6 +2357,36 @@ class CommandTests(unittest.TestCase):
                 self.assertIn("was not followed", result.stderr)
                 self.assertEqual(self.calls("POST"), [])
                 self.assertEqual(len(self.calls("GET")), 2)
+
+    def test_an_upload_operation_that_cannot_be_encoded_uploads_nothing(self):
+        # Review iteration 15: refused before the first part, not mid-upload after earlier parts were sent.
+        content = self.CONTENT
+        for name, change, message in (
+                ("a non-ASCII path", lambda op: op.update(url=op["url"].replace("/upload/", "/upload/\u00fc")),
+                 "URL is not a valid URL"),
+                ("a header value in Japanese", lambda op: op.update(
+                    requestHeaders=[{"name": "X-A", "value": "日本"}]), "lists a header that cannot be sent"),
+                ("a header name that is not a token", lambda op: op.update(
+                    requestHeaders=[{"name": "X Bad", "value": "x"}]), "lists a header that cannot be sent")):
+            with self.subTest(case=name):
+                self.reset_calls()
+                good = [operation(self.storage, number, offset, min(1024, len(content) - offset))
+                        for number, offset in enumerate(range(0, len(content), 1024), start=1)]
+                change(good[-1])
+                self.upload_routes(content, 1024, ops=good)
+                result = self.run_upload("--interval", "0")
+                self.assert_refused_cleanly(result, message)
+                self.assertIn("Nothing was uploaded.", result.stderr)
+                self.assertNotIn("secret-sig", result.stderr)
+                self.assertEqual(self.storage.requests, [])
+
+    def test_a_next_page_link_with_a_lone_surrogate_in_its_query_is_not_followed(self):
+        self.reset_calls()
+        link = f"{self.fake.base_url}{self.VERSIONS_PATH}?cursor=\ud800"
+        self.versions_route({"data": []}, {"data": [], "links": {"next": link}})
+        result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+        self.assert_refused_cleanly(result, "next-page link has a query that cannot be read; it was not followed")
+        self.assertEqual(self.calls("POST"), [])
 
     def test_an_upload_operation_whose_url_is_not_a_url_uploads_nothing(self):
         bad = operation(self.storage, 1, 0, len(self.CONTENT))
