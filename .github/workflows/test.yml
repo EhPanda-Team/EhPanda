@@ -7,7 +7,7 @@ name: Test
 # 0.000 seconds, and in run 46829626732 clone 2 could not launch the test runner again. The UI tests workflow went
 # from 22 failures and a cancelled job to one failure per device when it ran its tests one at a time.
 # A serial run needs the owner's approval for this workflow (AGENTS.md, "Test parallelism"); the line below records it.
-# Approval: pending
+# Approval: the owner approved this on 2026-12-04
 #
 # Pushes to branches only, never a tag: moving a release's tag is a push too, and must not start the suite again.
 on:
