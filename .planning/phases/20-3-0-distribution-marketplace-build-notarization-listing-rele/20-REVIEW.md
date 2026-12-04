@@ -1,8 +1,8 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-reviewed: 2026-12-04T16:00:00Z
+reviewed: 2026-12-04T16:20:00Z
 depth: standard
-iteration: 16
+iteration: 17
 files_reviewed: 2
 files_reviewed_list:
   - actions-tool/asc.py
@@ -10,66 +10,67 @@ files_reviewed_list:
 findings:
   critical: 0
   warning: 0
-  info: 1
-  total: 1
+  info: 0
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
-# Phase 20: Code Review Report (iteration 16)
+# Phase 20: Code Review Report (iteration 17)
 
 **Reviewed:** 2026-12-04
 **Depth:** standard
 **Files Reviewed:** 2
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-This iteration reviews `f58d3958e`, the fix of iteration 15's IN-01: `git diff caa89eb23..HEAD` over non-planning files,
-which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 15 moved to `20-REVIEW.iter15.md`.
+This iteration reviews `13a0c8d37`, the fix of iteration 16's IN-01: `git diff 5d20b0132..HEAD` over non-planning files,
+which is `actions-tool/asc.py` and `actions-tool/tests/test_asc.py` only. Iteration 16 moved to `20-REVIEW.iter16.md`.
 
 The reviewer is the verifying agent itself, working inline. I changed no source file.
 
-Iteration 15's finding, against the fix:
+Iteration 16's finding, against the fix. I ran the tool itself, with a valid key, for each input:
 
-- **IN-01 (an upload URL or header that cannot be encoded), fixed.** `check_part_url` refuses a URL that is not ASCII or
-  holds a space or a control character, and `upload_parts` refuses a header value that is not Latin-1, both with the
-  existing "Nothing was uploaded" wording and without repeating the URL. `send_part` turns a `UnicodeError` into an
-  `AscError` and does not resend it. `link_target` now also runs `urlencode` on the parsed query, so a lone surrogate
-  (which a JSON string can carry) is refused there instead of failing in `request`. I re-probed with a real sender: a
-  non-ASCII path, a space, a non-Latin-1 header value and a 70-character host label each give a message with no traceback
-  (the last through the new defence); a Latin-1 header value, a signed-looking URL with `%2F`, `?` and `&`, and a next link
-  with a non-ASCII or `%ff` query still work.
-- **Regressions on well-formed answers: none.** A presigned storage URL (ASCII, percent-escapes, no spaces) and the usual
-  headers pass the new checks. The `except UnicodeError` follows the `OSError`/`HTTPException` clause and is not a subclass
-  of either, so a lost connection or a certificate failure is handled as before; the connection is still closed.
-- **Other string paths from an answer.** A lone surrogate can reach the program only through a JSON string. Every value
-  printed to stdout or sent in a request is already held to a form that excludes it (IDs by `[A-Za-z0-9-]`, the ADP ID by
-  its UUID pattern, paths by the allow-list, upload URLs by ASCII, headers by Latin-1, the query by the `urlencode` check);
-  everything else is written to stderr, which replaces what it cannot encode.
-- **Runs.** `actions-tool`: 543 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
+- **`ASC_BASE_URL`.** `https://[bad` and `https://` are refused with "ASC_BASE_URL is not a valid URL." (the variable's name,
+  not its value); `ftp://x` keeps its existing https message; the loopback `http://127.0.0.1:<port>` the tests use passes.
+- **`ASC_CALL_RECORD`.** A folder that does not exist ends the run with "ASC_CALL_RECORD cannot be written", through the one
+  `write_record` that both `note` and `note_part` now use. The error is an `AscError`, so it is not retried and not
+  tolerated by a poll.
+- **`openssl`.** Absent from `PATH`: "openssl could not be run to sign the token". A key openssl rejects and a missing key
+  file keep their messages.
+- **`--ipa` and `--notes`.** An unreadable `.ipa` is refused before the first call (`os.access`) and again, by name, if the
+  open or a read fails later; an unreadable notes file ends `whats-new` before any write. A notes file that is not UTF-8 and
+  one without a title were already refused by `release_notes`.
+- **`--timeout` and `--interval`.** `seconds` refuses non-numbers, `nan`, `inf`, negatives and more than a week, at the
+  parser. Every value the workflows pass (`--timeout 3600` for `upload`, `--timeout 5400` for `wait-build`, the defaults
+  of 15 and 30 s) and `0` are taken; I ran `wait-build --timeout 5400 --interval 30`.
+- **Build numbers.** `check-build` sorts only ASCII-digit numbers of at most 18 digits by value and the rest as 0, so a
+  listed number in other digits no longer fails the sort. The comparison with `--build` is unchanged.
+
+Regressions:
+
+- **The last-resort catch in `main`.** It sits after `except AscError` and covers only `OSError` and `UnicodeError`, so it
+  can mask nothing the tool raises on purpose, and `KeyboardInterrupt` and a programming error such as a `KeyError`,
+  `TypeError` or `AttributeError` still propagate. Every transport failure is already turned into an `AscError` or
+  `AscTransientError` inside `request` and `send_part`, so the catch sees only what nothing foresaw. Its message carries
+  the exception's class and the system's reason, never a path or a value. The suite reaches `main` directly in only two
+  places (one of them the new test); the other tests run the tool as a process and see no change for a well-formed run.
+- **`write_record` failing mid-run.** A record that cannot be written ends the run, including after an upload has been
+  marked. That is intended (the record is the D-21 evidence) and the message names the variable.
+- **`Client.__init__`.** The added `parsed.port`, ASCII and control-character checks and the host requirement reject only
+  what no real or test base URL has; a base URL with a path still works.
+
+Remaining crash paths: I looked for any read of an App Store Connect answer or an operator input that can still end in a
+traceback (the helpers of iteration 13, the type and URL checks of 14 to 16, the environment checks above, the parser) and
+found none that a run can reach.
+
+- **Runs.** `actions-tool`: 552 tests, 3 failures, all in `CertificateFailureTests` (the local SSL environment, known and
   unrelated).
 
 ## Info
 
-### IN-01: Operator-supplied environment still ends in a traceback in three places
-
-**File:** `actions-tool/asc.py:268` (`Client.__init__`), `:279` (`Client.note`), `:245` (`make_token`)
-**Issue:** The answers of App Store Connect are now read defensively, and the values the operator or the runner supplies
-are not. Three probes (run as the tool itself, with a valid key) confirmed a traceback instead of an `::error::` line:
-
-- `ASC_BASE_URL=https://[bad`: `urlsplit` raises `ValueError: Invalid IPv6 URL` in `Client.__init__`, before `main`'s
-  `except AscError`.
-- `ASC_CALL_RECORD` naming a path whose folder does not exist (or is not writable): the first call's `note` raises
-  `FileNotFoundError` from `open`. The record is the D-21 evidence, so a failure to write it should end the run with a
-  message, as it does now only by accident of the traceback.
-- `openssl` absent from `PATH`: `subprocess.run` raises `FileNotFoundError` in `make_token`.
-
-The workflows never set `ASC_BASE_URL`, write the record under `$RUNNER_TEMP`, and run on a runner that has `openssl`, so
-none is reachable in a release run; it is a tool run by hand or by a future change. A missing key file, a key that
-`openssl` rejects, an unreadable notes file and a non-file `--ipa` are already refused with a message.
-**Fix:** Catch `ValueError` from the base URL's `urlsplit` and `OSError` from the record's `open` and from
-`subprocess.run`, and raise `AscError` with a message that names the variable (not its value); add one test each.
+None.
 
 ---
 

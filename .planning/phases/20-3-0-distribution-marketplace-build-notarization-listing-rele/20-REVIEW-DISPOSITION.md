@@ -147,7 +147,7 @@ Iteration 14 moved to `20-REVIEW.iter14.md`; its fix report moved to `20-REVIEW-
 |---|---|---|---|
 | IN-01 | info | fixed (f58d3958e) | `send_part` raises `UnicodeEncodeError` for a non-ASCII upload URL or a non-Latin-1 header that `upload_parts` accepts (`actions-tool/asc.py:387`) |
 
-## Iteration 16 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 16 (`20-REVIEW.iter16.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the iteration 15 fix (`f58d3958e`): the finding is closed and no well-formed answer behaves differently.
 Iteration 15 moved to `20-REVIEW.iter15.md`; its fix report moved to `20-REVIEW-FIX.iter15.md`.
@@ -155,3 +155,9 @@ Iteration 15 moved to `20-REVIEW.iter15.md`; its fix report moved to `20-REVIEW-
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
 | IN-01 | info | fixed (13a0c8d37) | a malformed `ASC_BASE_URL`, an unwritable `ASC_CALL_RECORD` and a missing `openssl` end in a traceback (`actions-tool/asc.py:268`, `:279`, `:245`); not reachable in a release run |
+
+## Iteration 17 (`20-REVIEW.md`)
+
+Clean: no findings. It reviews the iteration 16 fix (`13a0c8d37`): each operator-input case now ends with a message that
+names the input, the last-resort catch in `main` covers only `OSError` and `UnicodeError`, and the duration bounds accept
+every value the workflows pass. Iteration 16 moved to `20-REVIEW.iter16.md`; its fix report stays in `20-REVIEW-FIX.md`.
