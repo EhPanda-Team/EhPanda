@@ -74,7 +74,7 @@ Clean: no findings. The review of the phase is closed with every finding of ever
 Clean: no findings. It reviews the changes after iteration 6 (the ADP lookup, the consent crash-report sentence, the
 `Reducer` rename and plan 20-15). Iteration 6 moved to `20-REVIEW.iter6.md`.
 
-## Iteration 8 (`20-REVIEW.iter8.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 8 (`20-REVIEW.iter8.md`, fixes in `20-REVIEW-FIX.iter8.md`)
 
 It reviews the changes after iteration 7: the fixes made during UAT and the 3.1.0 release. Iteration 7 moved to
 `20-REVIEW.iter7.md`. The run that found IN-01 stopped there for a decision; the owner chose to fix it (2026-12-04).
@@ -83,6 +83,15 @@ It reviews the changes after iteration 7: the fixes made during UAT and the 3.1.
 |---|---|---|---|
 | IN-01 | info | fixed (e72b2c8a6) | `reuse_version` prints `None` for a listed version without an ID (`asc.py:723`) |
 
-## Iteration 9 (`20-REVIEW.md`)
+## Iteration 9 (`20-REVIEW.iter9.md`)
 
 Clean: no findings. It reviews the IN-01 fix of iteration 8 (`e72b2c8a6`). Iteration 8 moved to `20-REVIEW.iter8.md`.
+
+## Iteration 10 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
+
+It reviews `3f1ac0d1b`, which checks the ID of a version that `ensure-version` creates. Iteration 9 moved to
+`20-REVIEW.iter9.md`; iteration 8's fix report moved to `20-REVIEW-FIX.iter8.md`.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | fixed (8f882cc01) | six other places in `actions-tool/asc.py` took an `id` from an App Store Connect answer unchecked |
