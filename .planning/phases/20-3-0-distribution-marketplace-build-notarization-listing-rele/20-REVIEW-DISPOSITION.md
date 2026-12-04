@@ -1,12 +1,12 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 review: 20-REVIEW.md (latest iteration); earlier iterations in 20-REVIEW.iterN.md
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # Phase 20 Code Review Disposition
 
-One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding is fixed (owner decision 2026-11-29: fix every finding before verification).
+One row per finding of each review iteration. Every finding is blocking under the project's review bar (owner rule: only work with no open finding is accepted), so none is waived here. Every finding of iterations 1 to 7 is fixed (owner decision 2026-11-29: fix every finding before verification).
 
 ## Iteration 1 (`20-REVIEW.iter1.md`, fixes in `20-REVIEW-FIX.iter1.md`)
 
@@ -69,7 +69,16 @@ The reviewer confirmed the iteration-4 fixes against real OpenSSL errors from li
 
 Clean: no findings. The review of the phase is closed with every finding of every iteration fixed.
 
-## Iteration 7 (`20-REVIEW.md`)
+## Iteration 7 (`20-REVIEW.iter7.md`)
 
 Clean: no findings. It reviews the changes after iteration 6 (the ADP lookup, the consent crash-report sentence, the
 `Reducer` rename and plan 20-15). Iteration 6 moved to `20-REVIEW.iter6.md`.
+
+## Iteration 8 (`20-REVIEW.md`)
+
+It reviews the changes after iteration 7: the fixes made during UAT and the 3.1.0 release. Iteration 7 moved to
+`20-REVIEW.iter7.md`. The finding is recorded and not fixed: the run that found it stopped there for a decision.
+
+| ID | Severity | Disposition | Note |
+|---|---|---|---|
+| IN-01 | info | open | `reuse_version` prints `None` for a listed version without an ID (`asc.py:723`) |
