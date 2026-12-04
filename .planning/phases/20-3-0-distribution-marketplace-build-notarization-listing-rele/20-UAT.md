@@ -1,18 +1,14 @@
 ---
-status: testing
+status: complete
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
 source: [20-VERIFICATION.md]
 started: 2026-11-30T00:39:29Z
-updated: 2026-11-30T14:00:00Z
+updated: 2026-12-04T13:13:35.526Z
 ---
 
 ## Current Test
 
-number: 6
-name: At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
-expected: |
-  The job finds the iOS version, reads its ADP ID and has AltStore process it; a version Apple has not accepted yet stops before `Publish`.
-awaiting: Apple accepting 3.1.0 for notarization
+[testing complete]
 
 ## Tests
 
@@ -44,7 +40,9 @@ note: Release half observed in the 3.1.0 Deploy run (46385995556): `Check the re
 
 ### 6. At the first Publish AltStore PAL dispatch with a version (after Apple accepts it), watch the `ProcessADP` job
 expected: The job (environment `app-marketplace`, one OK) finds the iOS version, reads its ADP ID and has AltStore process it; a version Apple has not accepted yet stops there with "has not accepted version ... yet" and the `Publish` job never starts; the call record `asc-call-record-<version>-publish` lists the calls. App Store Connect's answer for a version with no ADP is undocumented (the code treats a 404 and `data: null` alike), so the first real answer settles it.
-result: [pending]
+result: pass
+reported: "Check 6: PAL publish step, Pass." For 3.1.0 (build 170), after Apple accepted it: dry run 47310832190 passed `ProcessADP` and stopped in `Publish` on the ADP's delta packages, fixed by PR 480 (the manifest check lists variants and deltas); the first real run 47324401640 stopped before any upload on an empty option list under the runner's bash 3.2, fixed by PR 481. Real run 47327534847 passed every step: `ProcessADP` found the iOS version, read its ADP ID and AltStore accepted it for processing; `Publish` uploaded the four device packages, the manifest and its signature to the 3.1.0 release and pushed `AltStorePAL.json` to main (`e8c08208a`); the live source lists 3.1.0 (170) above 3.0.0 and its download link works.
+note: Not exercised: the stop for a version Apple has not accepted yet, and the answer for a version with no ADP (3.1.0 was already accepted); the offline tests cover the stop. The workflow's `Update AltStorePAL.json` commit is made by the bot and is unsigned, as `deploy.yml` and `deploy-beta.yml` source commits are.
 
 ## Summary
 
