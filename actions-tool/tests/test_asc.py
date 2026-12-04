@@ -1983,6 +1983,102 @@ class CommandTests(unittest.TestCase):
                 self.assertIn(state, result.stderr)
                 self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
 
+    # IDs taken from App Store Connect's answers (review iteration 10, IN-01)
+
+    MISSING_IDS = (("missing", ...), ("null", None), ("empty", ""), ("numeric", 7))
+
+    def with_id(self, resource, value):
+        resource = dict(resource)
+        if value is ...:
+            del resource["id"]
+        else:
+            resource["id"] = value
+        return resource
+
+    def assert_refused_cleanly(self, result, message):
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(message, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(result.stdout, "")
+        for request in self.fake.requests:
+            self.assertNotIn("None", request["path"])
+
+    def test_a_build_upload_created_without_an_id_uploads_nothing(self):
+        upload = {"type": "buildUploads", "id": "u-1"}
+        cases = [("no data", {}, "holds no upload")] + [
+            (name, {"data": self.with_id(upload, value)}, "gives it no ID") for name, value in self.MISSING_IDS]
+        for name, answer, message in cases:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                self.fake.routes[("POST", "/v1/buildUploads")] = [(201, answer)]
+                result = self.run_upload("--interval", "0")
+                self.assert_refused_cleanly(result, f"the build upload of 3.0.0 (159), but its answer {message}")
+                self.assertEqual([r["method"] for r in self.calls()], ["POST"])
+                self.assertEqual(self.storage.requests, [])
+
+    def test_a_build_upload_file_created_without_an_id_uploads_nothing(self):
+        ops = [operation(self.storage, 1, 0, len(self.CONTENT))]
+        upload_file = {"type": "buildUploadFiles", "id": "f-1", "attributes": {"uploadOperations": ops}}
+        cases = [("no data", {"data": None}, "holds no file")] + [
+            (name, {"data": self.with_id(upload_file, value)}, "gives it no ID") for name, value in self.MISSING_IDS]
+        for name, answer, message in cases:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024, ops)
+                self.fake.routes[("POST", "/v1/buildUploadFiles")] = [(201, answer)]
+                result = self.run_upload("--interval", "0")
+                self.assert_refused_cleanly(result, f"the file of the build upload of 3.0.0 (159), but its answer "
+                                                    f"{message}")
+                self.assertEqual([r["method"] for r in self.calls()], ["POST", "POST"])
+                self.assertEqual(self.storage.requests, [])
+
+    def test_a_valid_build_listed_without_an_id_is_not_printed(self):
+        for name, value in self.MISSING_IDS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/builds")] = [
+                    (200, {"data": [self.with_id(build("b-1", "159", "VALID"), value)]})]
+                result = self.run_asc("wait-build", "--app", APP_ID, "--version", "3.0.0", "--build", "159",
+                                      "--interval", "0", "--timeout", "30")
+                self.assert_refused_cleanly(result, "lists build 159 of version 3.0.0 without an ID")
+
+    def test_a_localization_listed_without_an_id_writes_nothing(self):
+        for name, value in self.MISSING_IDS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.localization_routes(("l-1", "en-US"))
+                self.fake.routes[("GET", "/v1/appStoreVersions/v-1/appStoreVersionLocalizations")] = [
+                    (200, {"data": [localization("l-1", "en-US"),
+                                    self.with_id(localization("l-2", "zh-Hant"), value)]})]
+                result = self.run_asc("whats-new", "--version-id", "v-1", "--notes", str(NOTES))
+                self.assert_refused_cleanly(result, "lists the zh-Hant localization of version v-1 without an ID. "
+                                                    "Nothing was written.")
+                self.assertEqual(self.calls("PATCH"), [])
+
+    def test_an_open_submission_listed_without_an_id_submits_nothing(self):
+        for name, value in self.MISSING_IDS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/reviewSubmissions")] = [
+                    (200, {"data": [self.with_id(self.submission("s-9", "READY_FOR_REVIEW"), value)]})]
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assert_refused_cleanly(result, "lists an open review submission without an ID")
+                self.assertEqual([r["method"] for r in self.calls()], ["GET"])
+
+    def test_a_submission_created_without_an_id_submits_nothing(self):
+        cases = [("no data", {}, "holds no submission")] + [
+            (name, {"data": self.with_id(self.submission("s-1", "READY_FOR_REVIEW"), value)}, "gives it no ID")
+            for name, value in self.MISSING_IDS]
+        for name, answer, message in cases:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.fake.routes[("GET", "/v1/reviewSubmissions")] = [(200, {"data": []})]
+                self.fake.routes[("POST", "/v1/reviewSubmissions")] = [(201, answer)]
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assert_refused_cleanly(result, f"created a review submission, but its answer {message}")
+                self.assertEqual([r["method"] for r in self.calls()], ["GET", "POST"])
+
     # adp-id
 
     ADP_PATH = "/v1/appStoreVersions/v-7/alternativeDistributionPackage"

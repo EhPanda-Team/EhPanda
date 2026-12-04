@@ -461,6 +461,26 @@ def describe_error(error):
     return f"{text} ({detail})" if text else detail
 
 
+def resource_id(item, problem):
+    """The `id` of a resource as App Store Connect gives it, listed or just created: a version, a build, a build upload
+    and its file, a localization, a review submission. It must be a non-empty string, and it is checked before any
+    later call or print: a missing ID would otherwise end in a traceback, and a null one would go on as the text
+    "None", which the allow-list's ID pattern accepts. `problem` is the message a resource without one fails with."""
+    value = item.get("id") if isinstance(item, dict) else None
+    if not isinstance(value, str) or not value:
+        raise AscError(problem)
+    return value
+
+
+def created_resource(answer, problem):
+    """The `data` of the answer to a create: the resource App Store Connect made, which must be a JSON object.
+    `problem` is the message an answer without one fails with."""
+    data = answer.get("data") if isinstance(answer, dict) else None
+    if not isinstance(data, dict):
+        raise AscError(problem)
+    return data
+
+
 class Tolerance:
     """Lets a poll survive a few failed attempts in a row. A call that fails in transit (`AscTransientError`) is
     logged and answers None; the one after `limit` failures in a row is raised. Any other error is raised at once, and
@@ -610,14 +630,22 @@ def upload(client, args, sleep=time.sleep):
                      "attributes": {"cfBundleShortVersionString": args.version, "cfBundleVersion": args.build,
                                     "platform": "IOS"},
                      "relationships": {"app": {"data": {"type": "apps", "id": args.app}}}}}
-    upload_id = client.request("POST", "/v1/buildUploads", body=body)["data"]["id"]
+    what = f"the build upload of {args.version} ({args.build})"
+    created = created_resource(client.request("POST", "/v1/buildUploads", body=body),
+                               f"App Store Connect created {what}, but its answer holds no upload. Nothing was "
+                               f"uploaded.")
+    upload_id = resource_id(created, f"App Store Connect created {what}, but its answer gives it no ID. Nothing was "
+                                     f"uploaded.")
     print(f"Created build upload {upload_id} for {args.version} ({args.build}).", file=sys.stderr)
     body = {"data": {"type": "buildUploadFiles",
                      "attributes": {"assetType": IPA_ASSET_TYPE, "fileName": os.path.basename(args.ipa),
                                     "fileSize": size, "uti": IPA_UTI},
                      "relationships": {"buildUpload": {"data": {"type": "buildUploads", "id": upload_id}}}}}
-    created = client.request("POST", "/v1/buildUploadFiles", body=body)["data"]
-    file_id = created["id"]
+    created = created_resource(client.request("POST", "/v1/buildUploadFiles", body=body),
+                               f"App Store Connect created the file of {what}, but its answer holds no file. Nothing "
+                               f"was uploaded.")
+    file_id = resource_id(created, f"App Store Connect created the file of {what}, but its answer gives it no ID. "
+                                   f"Nothing was uploaded.")
     parts = upload_parts((created.get("attributes") or {}).get("uploadOperations"), size, client.local)
     whole, digests = hashlib.md5(usedforsecurity=False), []
     with open(args.ipa, "rb") as handle:
@@ -671,7 +699,8 @@ def wait_build(client, args, sleep=time.sleep):
             item = builds[0]
             state = attributes_of(item).get("processingState")
             if state == "VALID":
-                print(item["id"])
+                print(resource_id(item, f"App Store Connect lists build {args.build} of version {args.version} "
+                                        f"without an ID."))
                 return
             if state in ("INVALID", "FAILED"):
                 raise AscError(f"Build {args.build} of version {args.version} is {state} in App Store Connect.")
@@ -709,16 +738,6 @@ NOTARIZATION_VERSION_SETTINGS = (("reviewType", "review type", "NOTARIZATION"),
                                  ("releaseType", "release type", "AFTER_APPROVAL"))
 
 
-def version_id_of(item, problem):
-    """The `id` of a version as App Store Connect gives it, listed or just created. It must be a non-empty string, and
-    it is checked before any update, later call or print: a missing ID would otherwise go on as the text "None", which
-    the allow-list's ID pattern accepts. `problem` is the message a version without one fails with."""
-    version_id = item.get("id") if isinstance(item, dict) else None
-    if not isinstance(version_id, str) or not version_id:
-        raise AscError(problem)
-    return version_id
-
-
 def reuse_version(client, args, item):
     """Prints the ID of a version that already exists, if it can take a build: one in an editable state. A notarization
     version has review type NOTARIZATION and is released after approval (release type AFTER_APPROVAL); Apple refuses a
@@ -730,7 +749,7 @@ def reuse_version(client, args, item):
     if state not in EDITABLE_VERSION_STATES:
         raise AscError(f"Version {args.version} is {state} in App Store Connect and cannot take a new build. Its "
                        f"build cannot be changed now; use a new version number, or wait for or withdraw its review.")
-    version_id = version_id_of(item, f"App Store Connect lists iOS version {args.version} without an ID.")
+    version_id = resource_id(item, f"App Store Connect lists iOS version {args.version} without an ID.")
     changes = [(name, label, attributes.get(name), wanted) for name, label, wanted in NOTARIZATION_VERSION_SETTINGS
                if attributes.get(name) != wanted]
     if changes:
@@ -784,12 +803,11 @@ def ensure_version(client, args):
             print(f"Creating version {args.version} was refused with 409, and it is listed: reusing it.",
                   file=sys.stderr)
         else:
-            # The new version's ID comes from the answer, which is checked as a listed version's is (`version_id_of`).
-            data = created.get("data") if isinstance(created, dict) else None
-            if not isinstance(data, dict):
-                raise AscError(f"App Store Connect created iOS version {args.version}, but its answer holds no "
-                               f"version. Check the version in App Store Connect and dispatch again.")
-            version_id = version_id_of(data, f"App Store Connect created iOS version {args.version}, but its answer "
+            # The new version's ID comes from the answer, which is checked as a listed version's is (`resource_id`).
+            data = created_resource(created, f"App Store Connect created iOS version {args.version}, but its answer "
+                                             f"holds no version. Check the version in App Store Connect and dispatch "
+                                             f"again.")
+            version_id = resource_id(data, f"App Store Connect created iOS version {args.version}, but its answer "
                                              f"gives the version no ID. Check the version in App Store Connect and "
                                              f"dispatch again.")
             print(f"Created version {args.version} for notarization.", file=sys.stderr)
@@ -821,7 +839,9 @@ def whats_new(client, args):
         if len(text) > WHATS_NEW_LIMIT:
             raise AscError(f"The {locale} section of {args.notes} has {len(text)} characters; What's New takes at "
                            f"most {WHATS_NEW_LIMIT}. Nothing was written.")
-        writes.append((item["id"], locale, text))
+        localization_id = resource_id(item, f"App Store Connect lists the {locale} localization of version "
+                                            f"{args.version_id} without an ID. Nothing was written.")
+        writes.append((localization_id, locale, text))
     if missing:
         raise AscError(f"{args.notes} has no section for {', '.join(missing)}, and What's New has no fallback to "
                        f"another language. Add the section, or remove that localization in App Store Connect. "
@@ -917,7 +937,8 @@ def submit(client, args):
     open_submissions = [item for item in submissions if item["attributes"].get("state") == OPEN_SUBMISSION_STATE]
     holds_version = False
     if open_submissions:
-        submission_id = open_submissions[0]["id"]
+        submission_id = resource_id(open_submissions[0], "App Store Connect lists an open review submission without "
+                                                         "an ID. Nothing was submitted.")
         listing = client.request("GET", f"/v1/reviewSubmissions/{submission_id}/items",
                                  {"include": "appStoreVersion", "limit": "50"}) or {}
         items = listing.get("data") or []
@@ -931,7 +952,11 @@ def submit(client, args):
     else:
         body = {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                          "relationships": {"app": {"data": {"type": "apps", "id": args.app}}}}}
-        submission_id = client.request("POST", "/v1/reviewSubmissions", body=body)["data"]["id"]
+        created = created_resource(client.request("POST", "/v1/reviewSubmissions", body=body),
+                                   "App Store Connect created a review submission, but its answer holds no "
+                                   "submission. Nothing was submitted.")
+        submission_id = resource_id(created, "App Store Connect created a review submission, but its answer gives it "
+                                             "no ID. Nothing was submitted.")
     if not holds_version:
         body = {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
@@ -960,7 +985,7 @@ def adp_id(client, args):
     if not versions:
         raise AscError(f"App Store Connect lists no iOS version {args.version} for app {args.app}. Check the version "
                        f"and dispatch again.")
-    version_id = version_id_of(versions[0], f"App Store Connect lists iOS version {args.version} without an ID.")
+    version_id = resource_id(versions[0], f"App Store Connect lists iOS version {args.version} without an ID.")
     try:
         package = client.request("GET", f"/v1/appStoreVersions/{version_id}/alternativeDistributionPackage")
     except AscError as error:
