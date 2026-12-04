@@ -1,8 +1,8 @@
 ---
 phase: 20-3-0-distribution-marketplace-build-notarization-listing-rele
-fixed_at: 2026-12-04T15:30:00Z
+fixed_at: 2026-12-04T15:45:00Z
 review_path: .planning/phases/20-3-0-distribution-marketplace-build-notarization-listing-rele/20-REVIEW.md
-iteration: 15
+iteration: 16
 findings_in_scope: 1
 fixed: 1
 skipped: 0
@@ -12,50 +12,56 @@ status: all_fixed
 # Phase 20: Code Review Fix Report
 
 **Fixed at:** 2026-12-04
-**Source review:** `20-REVIEW.md` (iteration 15)
-**Iteration:** 15
+**Source review:** `20-REVIEW.md` (iteration 16)
+**Iteration:** 16
 
 **Summary:**
 - Findings in scope: 1 (IN-01, Info)
 - Fixed: 1
 - Skipped: 0
 
-Python only. `cd actions-tool && python3 -m unittest discover -s tests`: 543 tests, 3 failures, all in
+Python only. `cd actions-tool && python3 -m unittest discover -s tests`: 552 tests, 3 failures, all in
 `CertificateFailureTests` (the local SSL environment, known and unrelated). With `asc.py` put back to the code before the
-fix, the new cases fail: 8 plan cases and 2 command cases that were accepted, the defence test and the surrogate-link test
-(`UnicodeEncodeError` from `http.client` for a non-ASCII path and for a header value of 日本). A header name that is not a
-token was already refused; its case is kept as a pin.
+fix, the nine new tests fail in 23 cases plus 2 errors (tracebacks or the wrong message for each input below); with the
+fix they pass.
 
 ## Fixed Issues
 
-### IN-01: `send_part` raises `UnicodeEncodeError` for a URL or header the validation accepts
+### IN-01: Operator-supplied environment still ends in a traceback in three places
 
 **Files modified:** `actions-tool/asc.py`, `actions-tool/tests/test_asc.py`
-**Commit:** 4d77dd151
-**Applied fix:**
-- `check_part_url` (called by `upload_parts` for every part before the first byte is sent) refuses a URL that is not
-  pure ASCII, or that holds a space or a control character, which `http.client` refuses in a request line. The message
-  is the existing "An upload operation's URL is not a valid URL. Nothing was uploaded." and does not repeat the URL.
-- `upload_parts` refuses a header value that cannot be encoded as Latin-1 (what `http.client` sends), with the existing
-  "lists a header that cannot be sent. Nothing was uploaded." A header name must be an ASCII token, as before.
-  Latin-1 values such as `café` are still accepted.
-- `send_part` catches `UnicodeError` (an unencodable host, say) and raises "could not be sent: its URL or a header cannot
-  be encoded. The file was not marked uploaded.", without repeating the URL and without sending the part again.
+**Commit:** 2a3dcdfab
+**Applied fix:** The three sites of the review, each with a message that names the variable or the tool and never its
+value or path:
+- `Client.__init__`: a `ASC_BASE_URL` that `urlsplit` rejects, has a bad port, is not ASCII, holds a space or control
+  character, or has no host: "ASC_BASE_URL is not a valid URL." (A non-ASCII or spaced URL used to fail later, in
+  `urllib`, with an encode error or a retried "lost connection".)
+- `Client.note` and `note_part`: through one `write_record`, an `OSError` of the call record (missing folder, a
+  directory, no permission) ends the run with "ASC_CALL_RECORD cannot be written; check that its folder exists and is
+  writable."
+- `make_token`: an `OSError` from `subprocess.run` gives "openssl could not be run to sign the token; is it installed
+  and on PATH?"
 
-**The rest of the request path, for the same class.**
-- API calls: the method is fixed and the path is held to the allow-list's ASCII patterns; the body is
-  `json.dumps(...).encode()`, whose default escapes non-ASCII, so it is ASCII whatever the answer holds; the
-  Authorization header is the token. The one gap was `link_target`: a `links.next` query is read with `parse_qsl` and
-  encoded again by `urlencode`, which raises `UnicodeEncodeError` for a lone surrogate (a JSON string can carry one). It
-  is now encoded once inside the guard and refused with "next-page link has a query that cannot be read; it was not
-  followed."
-- Upload parts: `send_part` is the only other `http.client` call; `Host` is the validated URL's netloc and
-  `Content-Length` is a number.
-- Output: the usual `print` of answer text goes to stderr, which Python opens with `backslashreplace`, and stdout only
-  gets an ID that has passed the ID pattern or the UUID check. The call record is `json.dumps`, which escapes non-ASCII.
+**Sweep of every operator input** (each env var, argument, file opened or written, program run):
+- `APP_STORE_CONNECT_KEY_ID`: only put in the token's JSON, the log and the record, all escaped; nothing to close.
+- `ASC_KEY_PATH`: a missing file was refused already; a key `openssl` rejects was too; the missing program is above.
+- `ASC_BASE_URL`, `ASC_CALL_RECORD`: above. A malformed proxy variable makes `urlopen` raise `URLError`, which is handled.
+- `--ipa`: `upload` now also refuses a file that cannot be read before the first call ("cannot be read. Nothing was
+  uploaded."), and an `OSError` from opening or reading it during the upload (a race) is a message, separate from the
+  sending of a part.
+- `--notes`: an unreadable notes file raised `PermissionError` out of `release_notes.read`; now "could not be read (…).
+  Nothing was written." A file that is not UTF-8 or malformed was refused already.
+- `--timeout`, `--interval`: `float` accepted `inf`, `nan`, a negative number and `1e30`, which make `time.sleep` raise
+  `OverflowError` or `ValueError` mid-run. A parser type now takes only a finite number from 0 to a week.
+- `--app`, `--version`, `--build`, `--version-id`, `--build-id`: held by the parser's patterns (ASCII digits and IDs).
+- Subprocess: `openssl` is the only program run.
+- The same class from an answer, found on the way: a listed build number in other digits (`²`, Arabic-Indic digits)
+  passed `str.isdigit` and made `int` raise in `check-build`'s sort; it now needs ASCII digits, at most 18.
+- Last resort: `main` also catches `OSError` and `UnicodeError` and ends with "The command stopped on <Type> (<system
+  reason>); check the files and environment it uses." The message carries no path or value; it is only for what no check
+  above foresaw.
 
-**Tests:** the plan table refuses a header value of 日本, a lone-surrogate value, a non-ASCII and a Japanese header
-name, a URL with a non-ASCII path, query, host or lone surrogate, and a URL with a space or a control character; a
-Latin-1 value is accepted; `upload` refuses a non-ASCII path (on the last part), a 日本 header value and a non-token
-header name with nothing sent to storage and no signature in the output; `send_part` called by hand with an unencodable
-path and header gives the message, sleeps never and sends nothing; the lone-surrogate link is not followed.
+**Tests** (`OperatorInputTests`, each run as the tool itself, so a traceback would show): five bad base URLs; a record
+in a missing folder and a record that is a directory; `PATH` without `openssl`; an unreadable `.ipa` (nothing sent) and
+notes file; six bad values for each of `--timeout` and `--interval`, and the range's upper end accepted; `main` with an
+`OSError` that carries a path and with a `UnicodeEncodeError` (no path in the message); a build number in other digits.

@@ -138,7 +138,7 @@ report moved to `20-REVIEW-FIX.iter13.md`.
 | IN-01 | info | fixed (c07bb941c) | a version state that is a list or an object is unhashable in `reuse_version` (`actions-tool/asc.py:786`) |
 | IN-02 | info | fixed (c07bb941c) | `urlsplit` of a malformed `links.next` or upload URL raises `ValueError` (`:356`, `:561`) |
 
-## Iteration 15 (`20-REVIEW.iter15.md`, fixes in `20-REVIEW-FIX.md`)
+## Iteration 15 (`20-REVIEW.iter15.md`, fixes in `20-REVIEW-FIX.iter15.md`)
 
 It reviews the iteration 14 fix (`c07bb941c`): both findings are closed and no well-formed answer behaves differently.
 Iteration 14 moved to `20-REVIEW.iter14.md`; its fix report moved to `20-REVIEW-FIX.iter14.md`.
@@ -147,11 +147,11 @@ Iteration 14 moved to `20-REVIEW.iter14.md`; its fix report moved to `20-REVIEW-
 |---|---|---|---|
 | IN-01 | info | fixed (4d77dd151) | `send_part` raises `UnicodeEncodeError` for a non-ASCII upload URL or a non-Latin-1 header that `upload_parts` accepts (`actions-tool/asc.py:387`) |
 
-## Iteration 16 (`20-REVIEW.md`)
+## Iteration 16 (`20-REVIEW.md`, fixes in `20-REVIEW-FIX.md`)
 
 It reviews the iteration 15 fix (`4d77dd151`): the finding is closed and no well-formed answer behaves differently.
-Iteration 15 moved to `20-REVIEW.iter15.md`; its fix report stays in `20-REVIEW-FIX.md`.
+Iteration 15 moved to `20-REVIEW.iter15.md`; its fix report moved to `20-REVIEW-FIX.iter15.md`.
 
 | ID | Severity | Disposition | Note |
 |---|---|---|---|
-| IN-01 | info | open | a malformed `ASC_BASE_URL`, an unwritable `ASC_CALL_RECORD` and a missing `openssl` end in a traceback (`actions-tool/asc.py:268`, `:279`, `:245`); not reachable in a release run |
+| IN-01 | info | fixed (2a3dcdfab) | a malformed `ASC_BASE_URL`, an unwritable `ASC_CALL_RECORD` and a missing `openssl` end in a traceback (`actions-tool/asc.py:268`, `:279`, `:245`); not reachable in a release run |
