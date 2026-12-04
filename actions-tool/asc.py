@@ -611,7 +611,14 @@ def find_builds(client, app, version, build=None):
 
 def attributes_of(item):
     """A listed resource's attributes; empty for an entry of an unexpected shape, which is then not a usable match."""
-    return (item.get("attributes") or {}) if isinstance(item, dict) else {}
+    attributes = item.get("attributes") if isinstance(item, dict) else None
+    return attributes if isinstance(attributes, dict) else {}
+
+
+def data_of(answer):
+    """The `data` of an answer for one resource; empty unless it is an object, so a reader of it never meets a list."""
+    data = answer.get("data") if isinstance(answer, dict) else None
+    return data if isinstance(data, dict) else {}
 
 
 def check_build(client, args):
@@ -681,7 +688,8 @@ def upload(client, args, sleep=time.sleep):
     while True:
         # The file is already uploaded and marked, which cannot be done again: a few lost polls do not end the run.
         payload = tolerate(lambda: client.request("GET", f"/v1/buildUploads/{upload_id}")) or {}
-        state = ((payload.get("data") or {}).get("attributes") or {}).get("state") or {}
+        state = attributes_of(data_of(payload)).get("state")
+        state = state if isinstance(state, dict) else {}
         last = state.get("state") or last
         if last == "COMPLETE":
             for kind in ("warnings", "infos"):
@@ -921,8 +929,8 @@ def send_submission(client, submission_id):
     except AscTransientError as error:
         lost = error
     client.log(f"The submit call failed ({lost}); reading submission {submission_id} to see whether it went through.")
-    attributes = ((client.request("GET", path) or {}).get("data") or {}).get("attributes")
-    state = attributes.get("state") if isinstance(attributes, dict) else None
+    state = attributes_of(data_of(client.request("GET", path))).get("state")
+    state = state if isinstance(state, str) else None
     if state in SUBMITTED_STATES:
         client.log(f"Submission {submission_id} is {state}: the call went through.")
         return

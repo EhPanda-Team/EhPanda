@@ -921,6 +921,22 @@ class TransportTests(unittest.TestCase):
                          r"PATCH /v1/reviewSubmissions/s-1 failed: .+\), so it is not known whether submission s-1 "
                          r"was submitted; check it in App Store Connect\.$")
 
+    def test_a_submit_whose_reread_is_not_an_object_says_the_outcome_is_not_known(self):
+        shapes = (("data is a list", {"data": [{"attributes": {"state": "READY_FOR_REVIEW"}}]}),
+                  ("data is a string", {"data": "s-1"}),
+                  ("attributes is a list", {"data": {"id": "s-1", "attributes": ["READY_FOR_REVIEW"]}}),
+                  ("the state is an object", {"data": {"id": "s-1", "attributes": {"state": {"a": 1}}}}))
+        for name, answer in shapes:
+            with self.subTest(case=name):
+                server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
+                                     (200, json.dumps(answer).encode()))
+                with mock.patch.object(asc.time, "sleep"), contextlib.redirect_stderr(io.StringIO()), \
+                        self.assertRaises(asc.AscError) as raised:
+                    asc.submit(self.client, self.SUBMIT_ARGS)
+                self.assertEqual(server.calls[-2:], [self.PATCH, self.READ])
+                self.assertRegex(str(raised.exception), r"^The submit call failed \(.+\), and submission s-1 is "
+                                 r".+, so it is not known whether it was submitted; check it in App Store Connect\.$")
+
     def test_a_second_submit_refused_with_an_answer_surfaces_as_it_is(self):
         server = self.served((200, b'{"data": []}'), self.CREATED, (201, b"{}"), "drop",
                              self.submission_read("READY_FOR_REVIEW"),
@@ -2175,6 +2191,23 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertIn("FAILED", result.stderr)
+
+    def test_an_upload_poll_whose_answer_is_not_an_object_keeps_polling(self):
+        shapes = (("data is a list", {"data": [{"attributes": {"state": {"state": "COMPLETE"}}}]}),
+                  ("data is a string", {"data": "u-1"}),
+                  ("attributes is a list", {"data": {"id": "u-1", "attributes": ["COMPLETE"]}}),
+                  ("state is a list", {"data": {"id": "u-1", "attributes": {"state": ["COMPLETE"]}}}),
+                  ("state is a string", {"data": {"id": "u-1", "attributes": {"state": "COMPLETE"}}}))
+        for name, junk in shapes:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [(200, junk), (200, upload_state("COMPLETE"))]
+                result = self.run_upload("--interval", "0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.stdout.strip(), "u-1")
+                self.assertEqual(len(self.calls("GET")), 2)
 
     def test_a_complete_upload_with_warnings_that_are_not_objects_is_still_complete(self):
         for name, junk in self.NOT_OBJECTS:
