@@ -9,8 +9,9 @@ Nothing here reaches AltStore, App Store Connect or GitHub:
 
 The ADP is synthetic (`fixtures/adp/`) and has the layout of the real 3.0.0 ADP (20-08): `manifest.json`, with
 Apple's field names and fixed bytes, `signature`, and `variant/<publicId>.ipa`, whose bytes are opaque because Apple
-encrypts the variants. The entitlements and privacy keys come from the project's files, so the publish tests write
-a small project of their own.
+encrypts the variants. `fixtures/adp-delta/` is the manifest of an update's ADP, which, like the real 3.1.0 one, also
+lists a `deltas` entry whose `delta/<publicId>.ipa` it carries. The entitlements and privacy keys come from the
+project's files, so the publish tests write a small project of their own.
 """
 
 import hashlib
@@ -34,6 +35,7 @@ ROOT = TOOLS.parent
 TOOL = TOOLS / "pal_publish.py"
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
 ADP_FIXTURE = FIXTURES / "adp"
+DELTA_ADP_FIXTURE = FIXTURES / "adp-delta"
 FAKE_GH = FIXTURES / "fake-gh" / "gh"
 NOTES = FIXTURES / "release-notes" / "9.9.9.md"
 sys.path.insert(0, str(TOOLS))
@@ -48,8 +50,12 @@ VARIANT = "fb855afc-8ce8-39b7-877e-63444105c95c"
 MARKETPLACE_ID = "6448401697"
 PREFIX = "EhPanda-AltStorePAL-"
 VARIANT_PATH = f"variant/{VARIANT}.ipa"
+DELTA = "5d0e1f2a-0000-4000-8000-00000000de17"
+DELTA_PATH = f"delta/{DELTA}.ipa"
 # Like Apple's encrypted variants, these bytes are no zip and nothing can be read from them.
 OPAQUE_VARIANT = b"".join(hashlib.sha256(bytes([index])).digest() for index in range(128))
+# A delta is smaller than the variant it updates to, so a source `size` taken from it would show.
+OPAQUE_DELTA = OPAQUE_VARIANT[:1024][::-1]
 JQ = shutil.which("jq")
 GIT = shutil.which("git")
 
@@ -65,6 +71,16 @@ def build_adp(directory):
     shutil.copyfile(ADP_FIXTURE / "manifest.json", adp / "manifest.json")
     shutil.copyfile(ADP_FIXTURE / "signature", adp / "signature")
     (adp / VARIANT_PATH).write_bytes(OPAQUE_VARIANT)
+    return adp
+
+
+def build_delta_adp(directory):
+    """The synthetic ADP of an update: the fixture's variant and signature, the update's manifest.json and
+    delta/<publicId>.ipa."""
+    adp = build_adp(directory)
+    shutil.copyfile(DELTA_ADP_FIXTURE / "manifest.json", adp / "manifest.json")
+    (adp / "delta").mkdir()
+    (adp / DELTA_PATH).write_bytes(OPAQUE_DELTA)
     return adp
 
 
@@ -245,6 +261,17 @@ class FetchTests(ToolTestCase):
         self.assertIn(ADP_ID, self.output)
         self.assertIn("processing", self.output)
         self.assertIn("timed out", self.output)
+
+    def test_an_updates_adp_keeps_its_deltas_unchanged(self):
+        adp = build_delta_adp(self.tmp / "update-source")
+        self.altstore.zip_path = zip_adp(adp, self.tmp / "update.zip")
+        self.altstore.statuses = [{"status": "completed", "downloadURL": "ZIP"}]
+        out = self.tmp / "update-fetched"
+        result = self.run_tool("fetch", "--adp-id", ADP_ID, "--out", str(out), "--interval", "0")
+        self.assertEqual(result.returncode, 0, self.output)
+        names = ("manifest.json", "signature", VARIANT_PATH, DELTA_PATH)
+        self.assertEqual(json.loads((out / "adp-files.json").read_text()),
+                         {name: sha256(adp / name) for name in names})
 
     def test_a_zip_and_a_directory_give_the_same_files(self):
         from_zip = self.tmp / "from-zip"
@@ -463,6 +490,62 @@ class PublishTests(ToolTestCase):
         fetched = self.tmp / "extra-fetched"
         self.assertEqual(self.run_tool("fetch", "--from", str(adp), "--out", str(fetched)).returncode, 0, self.output)
         self.assert_refused_before_upload(self.publish(adp=fetched), "0b1c2d3e-0000-4000-8000-000000000000")
+
+    def fetched_adp(self, adp):
+        fetched = self.tmp / f"{adp.name}-fetched"
+        self.assertEqual(self.run_tool("fetch", "--from", str(adp), "--out", str(fetched)).returncode, 0, self.output)
+        return fetched
+
+    def test_an_updates_adp_publishes_its_deltas_with_its_variants(self):
+        # An update's ADP also carries the deltas its manifest lists (the real 3.1.0 one): a device with an earlier
+        # version installs one, so each is published unchanged with the rest of the ADP (D-19).
+        fetched = self.fetched_adp(build_delta_adp(self.tmp / "update"))
+        result = self.publish(adp=fetched)
+        self.assertEqual(result.returncode, 0, self.output)
+        uploads = [call for call in self.gh_calls() if call[:2] == ["release", "upload"]]
+        self.assertEqual(sorted(pathlib.Path(arg).name for arg in uploads[0][3:] if arg.startswith("/")),
+                         sorted([f"{PREFIX}manifest.json", f"{PREFIX}signature", f"{PREFIX}{VARIANT}.ipa",
+                                 f"{PREFIX}{DELTA}.ipa"]))
+        stored = self.gh_state / "assets" / VERSION
+        self.assertEqual(sha256(stored / f"{PREFIX}{DELTA}.ipa"), sha256(fetched / "adp" / DELTA_PATH))
+        self.assertEqual(sha256(stored / f"{PREFIX}manifest.json"), sha256(DELTA_ADP_FIXTURE / "manifest.json"))
+
+        entry = self.main_source()["apps"][0]["versions"][0]
+        base = f"https://github.com/{REPO}/releases/download/{VERSION}/"
+        self.assertEqual(entry["assetURLs"], {"manifest": base + f"{PREFIX}manifest.json",
+                                              "signature": base + f"{PREFIX}signature",
+                                              VARIANT: base + f"{PREFIX}{VARIANT}.ipa",
+                                              DELTA: base + f"{PREFIX}{DELTA}.ipa"})
+        # The size is the variant's, which a new install downloads, never the smaller delta's.
+        self.assertEqual(entry["size"], len(OPAQUE_VARIANT))
+
+    def test_a_delta_the_manifest_does_not_list_is_refused(self):
+        stray = "delta/0b1c2d3e-0000-4000-8000-0000000000de.ipa"
+        for name, build in (("first-version", build_adp), ("update", build_delta_adp)):
+            with self.subTest(adp=name):
+                adp = build(self.tmp / f"stray-delta-{name}")
+                (adp / "delta").mkdir(exist_ok=True)
+                (adp / stray).write_bytes(OPAQUE_DELTA[::-1])
+                self.assert_refused_before_upload(self.publish(adp=self.fetched_adp(adp)), stray,
+                                                  "does not list")
+
+    def test_a_delta_the_manifest_lists_but_the_adp_lacks_is_refused(self):
+        adp = build_delta_adp(self.tmp / "missing-delta")
+        (adp / DELTA_PATH).unlink()
+        self.assert_refused_before_upload(self.publish(adp=self.fetched_adp(adp)), DELTA_PATH, "lacks")
+
+    def test_a_manifest_whose_variants_or_deltas_are_malformed_is_refused(self):
+        manifest = json.loads((DELTA_ADP_FIXTURE / "manifest.json").read_text())
+        cases = {"no-variants": ({"variants": []}, "no variant"),
+                 "deltas-not-a-list": ({"deltas": {"assetPath": DELTA_PATH}}, "not a list"),
+                 "delta-without-path": ({"deltas": [{"publicId": DELTA}]}, "assetPath"),
+                 "delta-listed-as-variant": ({"variants": manifest["variants"] + manifest["deltas"]},
+                                             "more than once")}
+        for name, (changes, needle) in cases.items():
+            with self.subTest(case=name):
+                adp = build_delta_adp(self.tmp / name)
+                (adp / "manifest.json").write_text(json.dumps({**manifest, **changes}))
+                self.assert_refused_before_upload(self.publish(adp=self.fetched_adp(adp)), needle)
 
     def test_the_repositorys_files_give_the_published_permissions(self):
         # The files publish-pal.yml passes (test_workflows holds them to the project) give AltStorePAL.json's list.
