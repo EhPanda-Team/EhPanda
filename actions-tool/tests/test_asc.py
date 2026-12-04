@@ -2223,6 +2223,84 @@ class CommandTests(unittest.TestCase):
                 self.assertIn("Apple: W1: Careful.", result.stderr)
                 self.assertEqual(result.stdout.strip(), "u-1")
 
+    # Objects and lists in an answer (review iteration 13, IN-01)
+
+    NOT_OBJECTS_OR_LISTS = (("list", ["x"]), ("string", "oops"), ("number", 7), ("true", True))
+
+    def test_the_file_of_an_upload_with_attributes_that_are_not_an_object_uploads_nothing(self):
+        for name, junk in self.NOT_OBJECTS_OR_LISTS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.upload_routes(self.CONTENT, 1024)
+                self.fake.routes[("POST", "/v1/buildUploadFiles")] = [
+                    (201, {"data": {"type": "buildUploadFiles", "id": "f-1", "attributes": junk}})]
+                result = self.run_upload("--interval", "0")
+                self.assert_refused_cleanly(result, "App Store Connect gave no upload operations for the file. "
+                                                    "Nothing was uploaded.")
+                self.assertEqual(self.storage.requests, [])
+
+    def test_an_item_whose_relationships_are_not_objects_is_refused_as_unreadable(self):
+        shapes = (("relationships is a list", ["x"]),
+                  ("relationships is a string", "x"),
+                  ("appStoreVersion is a list", {"appStoreVersion": ["x"]}),
+                  ("appStoreVersion is a string", {"appStoreVersion": "v-1"}),
+                  ("its data is a list", {"appStoreVersion": {"data": ["v-1"]}}),
+                  ("its data is a string", {"appStoreVersion": {"data": "v-1"}}))
+        for name, relationships in shapes:
+            with self.subTest(case=name):
+                self.reset_calls()
+                item = {"type": "reviewSubmissionItems", "id": "i-1", "relationships": relationships}
+                self.open_submission_with([item])
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assert_refused_cleanly(result, "already holds items whose version could not be read (i-1)")
+                self.assertEqual([r for r in self.calls() if r["method"] != "GET"], [])
+
+    def test_an_item_list_whose_links_are_not_an_object_has_no_next_page(self):
+        for name, junk in self.NOT_OBJECTS_OR_LISTS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.open_submission_with([self.submission_item("i-1", "v-1")], links=junk)
+                self.fake.routes[("PATCH", "/v1/reviewSubmissions/s-9")] = [
+                    (200, {"data": self.submission("s-9", "WAITING_FOR_REVIEW")})]
+                result = self.run_asc("submit", "--app", APP_ID, "--version-id", "v-1")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual([r["method"] for r in self.calls()], ["GET", "GET", "PATCH"])
+
+    def test_a_version_list_whose_links_are_not_an_object_has_no_next_page(self):
+        for name, junk in self.NOT_OBJECTS_OR_LISTS:
+            with self.subTest(case=name):
+                self.reset_calls()
+                self.versions_route({"data": []},
+                                    {"data": [version("v-7", "3.1.0", "PREPARE_FOR_SUBMISSION")], "links": junk})
+                result = self.run_asc("ensure-version", "--app", APP_ID, "--version", "3.1.0")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.stdout.strip(), "v-7")
+
+    def test_a_list_of_data_that_is_not_a_list_is_an_empty_list(self):
+        for name, junk in self.NOT_OBJECTS_OR_LISTS[1:] + (("object", {"id": "x"}), ("null", None)):
+            with self.subTest(case=name):
+                self.assertEqual(asc.entries_of({"data": junk}), [])
+        self.assertEqual(asc.entries_of({"data": [1]}), [1])
+        self.assertEqual(asc.entries_of(None), [])
+        self.assertEqual(asc.entries_of(["data"]), [])
+
+    def test_asc_reads_no_answer_with_a_bare_default_or_a_chained_get(self):
+        # The sweep of review iteration 13: every read of an answer goes through object_of, list_of, data_of,
+        # attributes_of, entries_of or link_next, which return an object or a list whatever the answer holds. A bare
+        # `or {}` / `or []` after a `.get(...)` passes a list or a string on, and `.get(...).get(...)` meets it.
+        source = pathlib.Path(asc.__file__).read_text(encoding="utf-8")
+        patterns = {"an `or` default to an object or a list": r"\bor\s*(\{\}|\[\]|\(\))",
+                    "a chained get": r"\.get\([^()]*\)\.get\(",
+                    "a get on an index": r"\]\.get\(",
+                    "an index on a call": r"\)\[\"",
+                    "an index of a name by a key": r"[a-z_]\[\"[A-Za-z]+\"\]"}
+        for name, pattern in patterns.items():
+            with self.subTest(pattern=name):
+                code = [line for line in source.splitlines() if not line.lstrip().startswith("#")]
+                self.assertEqual([line for line in code if re.search(pattern, line)], [])
+
     # adp-id
 
     ADP_PATH = "/v1/appStoreVersions/v-7/alternativeDistributionPackage"
