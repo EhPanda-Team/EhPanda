@@ -9,7 +9,8 @@ usage: lifecycle_rerun.py [--class <name>] [--log <xcodebuild log>] [--selection
 
 `tests.json` is `xcrun xcresulttool get test-results tests --path <result bundle>` of the run's first attempt, and
 the log is that attempt's xcodebuild log. The `-only-testing:` identifier of each test that may be rerun is
-printed, one to a line, and the reason for a run that may not be goes to standard error.
+printed, one to a line (`Target/Class/test` for the lifecycle class, `Target/Class/test()` for runner-start), and
+the reason for a run that may not be goes to standard error.
 
 `--check-rerun` reads the same document of the rerun's own result bundle and the `--selection-out` file of the
 first attempt: it prints a step-summary section naming each selected test and its first failure message, and exits 0
@@ -90,10 +91,15 @@ class FailureClass:
     what: str            # what failed, for the sentence that reports a run of too many as infra
     messages: tuple      # each matched whole against one failure message
     after_restart: tuple = ()  # matched whole too, but only when the run's log shows the runner restarted
+    # Whether `-only-testing:` drops the `()` of the identifier. The UI tests are XCTest only and the lifecycle rerun
+    # has always dropped it. The FeatureTests plan also holds Swift Testing tests, which `xcodebuild` selects only
+    # with their `()` (a name without it ran nothing); XCTest takes either, so the runner-start class keeps it.
+    strip_call: bool = True
 
 
 LIFECYCLE = FailureClass('lifecycle', 'lifecycle operations', MESSAGES, (SIGNAL_TERM,))
-RUNNER_START = FailureClass('runner-start', 'a test runner that never started', RUNNER_START_MESSAGES)
+RUNNER_START = FailureClass('runner-start', 'a test runner that never started', RUNNER_START_MESSAGES,
+                            strip_call=False)
 CLASSES = {each.name: each for each in (LIFECYCLE, RUNNER_START)}
 
 PASSING = ('Passed', 'Skipped', 'Expected Failure')
@@ -104,11 +110,13 @@ class Failure:
     identifier: str  # `Class/test()`, as in the result bundle
     target: str      # the test bundle's name, `EhPandaUITests`
     messages: list
+    strip_call: bool = True  # the class's choice of the `()` of `-only-testing:`, see `FailureClass.strip_call`
 
     @property
     def only_testing(self):
-        """`-only-testing:` takes the target, the class and the method without its parentheses."""
-        return f'-only-testing:{self.target}/{self.identifier.removesuffix("()")}'
+        """`-only-testing:` takes the target, the class and the method, with its `()` or without."""
+        name = self.identifier.removesuffix('()') if self.strip_call else self.identifier
+        return f'-only-testing:{self.target}/{name}'
 
 
 @dataclasses.dataclass
@@ -118,7 +126,7 @@ class Decision:
     reason: str = ''
 
 
-def failures(document):
+def failures(document, strip_call=True):
     """The `Failure` of every test case of a `test-results tests` document that did not pass."""
     found = []
 
@@ -131,7 +139,7 @@ def failures(document):
             target = node.get('name', target)
         if node.get('nodeType') == 'Test Case':
             if node.get('result') not in PASSING:
-                found.append(Failure(node['nodeIdentifier'], target, messages(node)))
+                found.append(Failure(node['nodeIdentifier'], target, messages(node), strip_call))
             return
         for child in node.get('children', []):
             walk(child, target)
@@ -150,7 +158,7 @@ def in_class(message, restarted, kind=LIFECYCLE):
 
 def decide(document, log_text='', limit=LIMIT, kind=LIFECYCLE):
     restarted = RESTARTED.search(log_text) is not None
-    failed = failures(document)
+    failed = failures(document, kind.strip_call)
     if not failed:
         return Decision(NOT_ELIGIBLE, reason='no test case failed, so there is no test to rerun')
     outside = [test for test in failed

@@ -114,7 +114,7 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(decision.status, lifecycle_rerun.RERUN)
         self.assertEqual([each.only_testing for each in decision.tests], [
             '-only-testing:VisualSnapshotTests/RenderedContentInspectionTests/'
-            'testVisionCensusFindsEveryMarkerOnceAndNoticesOmissionAndDuplication'])
+            'testVisionCensusFindsEveryMarkerOnceAndNoticesOmissionAndDuplication()'])
 
     def test_one_to_three_failures_are_rerun(self):
         for count in (1, 2, 3):
@@ -167,6 +167,16 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(lifecycle_rerun.decide(document(failed('A/testOne()', HUNG)), '', 3).status,
                          lifecycle_rerun.NOT_ELIGIBLE)
 
+    def test_the_call_parentheses_stay_for_runner_start_and_go_for_lifecycle(self):
+        # Verified with xcodebuild: `test-without-building -only-testing:Target/Suite/test()` runs an XCTest and a
+        # Swift Testing test, the same name without `()` runs only the XCTest.
+        tests = (failed('A/testOne()', HUNG),)
+        self.assertEqual([each.only_testing for each in decide(*tests).tests],
+                         ['-only-testing:VisualSnapshotTests/A/testOne()'])
+        lifecycle = lifecycle_rerun.decide(document(failed('A/testOne()', 'Failed to launch app.ehpanda')), '', 3)
+        self.assertEqual([each.only_testing for each in lifecycle.tests],
+                         ['-only-testing:VisualSnapshotTests/A/testOne'])
+
     def test_a_swift_testing_test_with_arguments_keeps_them_in_its_identifier(self):
         decision = decide(failed('Suite/theMappingIsStable(error:kind:)', HUNG))
         self.assertEqual([each.only_testing for each in decision.tests],
@@ -178,7 +188,7 @@ class DecisionTests(unittest.TestCase):
             document(failed('B/testTwo()', EXITED), bundle='SecondTests')['testNodes'][0]]}
         decision = lifecycle_rerun.decide(two, '', 3, KIND)
         self.assertEqual([each.only_testing for each in decision.tests],
-                         ['-only-testing:FirstTests/A/testOne', '-only-testing:SecondTests/B/testTwo'])
+                         ['-only-testing:FirstTests/A/testOne()', '-only-testing:SecondTests/B/testTwo()'])
 
 
 class CommandTests(unittest.TestCase):
@@ -197,7 +207,7 @@ class CommandTests(unittest.TestCase):
 
     def test_it_prints_the_identifiers_to_rerun_and_writes_the_selection(self):
         status, out, err, written = self.run_helper(document(case('A/testOk()'), failed('A/testOne()', HUNG)))
-        self.assertEqual((status, out), (0, '-only-testing:VisualSnapshotTests/A/testOne\n'), err)
+        self.assertEqual((status, out), (0, '-only-testing:VisualSnapshotTests/A/testOne()\n'), err)
         self.assertEqual(written, {'tests': [{'id': 'A/testOne()', 'target': 'VisualSnapshotTests', 'message': HUNG}]})
 
     def test_a_failed_test_outside_the_class_exits_10_and_prints_nothing_to_run(self):
