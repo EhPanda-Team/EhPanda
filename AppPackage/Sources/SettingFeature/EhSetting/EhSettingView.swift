@@ -54,7 +54,7 @@ struct EhSettingView: View {
             }
         }
         .sheet(item: $store.browserURL.sending(\.browserChanged), id: \.absoluteString) { url in
-            EhSettingBrowserSheet(url: url.wrappedValue)
+            SiteSessionPageSheet(url: url.wrappedValue)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigationTitle(.hostSettings(galleryHost.rawValue))

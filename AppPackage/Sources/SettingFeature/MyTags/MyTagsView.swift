@@ -39,10 +39,7 @@ struct MyTagsView: View {
                     .privacyMask()
             }
             .sheet(item: $store.browserURL.sending(\.browserChanged), id: \.absoluteString) { url in
-                WebView(url: url.wrappedValue)
-                    .ignoresSafeArea(edges: .bottom)
-                    .scrollEdgeEffectStyle(.soft, for: .top)
-                    .privacyMask()
+                SiteSessionPageSheet(url: url.wrappedValue)
             }
             .navigationTitle(title)
             .toolbarTitleDisplayMode(store.isSelecting ? .inline : .automatic)
