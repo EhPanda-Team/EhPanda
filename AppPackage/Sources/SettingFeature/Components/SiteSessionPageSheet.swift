@@ -4,13 +4,13 @@ import CookieClient
 import Foundation
 import SwiftUI
 
-/// The site's own settings page, opened from the error view when this page cannot read it.
+/// One of the site's own pages, opened from a page that cannot read it itself (E-Hentai Settings, My Tags).
 ///
-/// The settings page belongs to one account, so it opens in `SessionWebView`, seeded with the app's cookies for the
-/// page's host only: it is signed in exactly when the app is. My Tags' `WebView` is on WebKit's own persistent store,
-/// which never holds the app's session, so it would show this page signed out. The sheet looks the same as My Tags':
-/// the page alone, dismissed by swiping it down, with no bar or title.
-struct EhSettingBrowserSheet: View {
+/// These pages belong to one account, so the page opens in `SessionWebView`, seeded with the app's cookies for the
+/// page's host only: it is signed in exactly when the app is. `WebView` is on WebKit's own persistent store, which
+/// never holds the app's session and which logout never clears, so it must not be used for such a page. The sheet
+/// shows the page alone, dismissed by swiping it down, with no bar or title.
+struct SiteSessionPageSheet: View {
     @Dependency(\.cookieClient) private var cookieClient
 
     let url: URL
