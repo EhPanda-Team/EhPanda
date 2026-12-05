@@ -661,6 +661,128 @@ class ReleasesDoNotTestTests(unittest.TestCase):
                          {"push": {"branches": ["**"]}, "workflow_dispatch": None})
 
 
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class FeatureTestRerunTests(unittest.TestCase):
+    """test.yml's one rerun of a test whose runner never started (Scripts/ui-tests/lifecycle_rerun.py, class
+    runner-start): only that class of failure, once, on the first attempt's build products, with its own bundle."""
+
+    HELPER = "Scripts/ui-tests/lifecycle_rerun.py"
+    MESSAGES = ("The test runner hung before establishing connection.",
+                "The test runner exited with code <n> before establishing connection.",
+                "Failed to establish communication with the test runner")
+
+    def setUp(self):
+        self.text = (WORKFLOWS / "test.yml").read_text(encoding="utf-8")
+        self.document = load(WORKFLOWS / "test.yml")
+        self.run = step_named(self.document, "Run tests")["run"]
+        self.body = code(self.run)
+
+    def test_the_header_states_the_policy(self):
+        header = prose(self.text.split("\non:", 1)[0])
+        for phrase in ("one rerun of a test that failed because its test runner never started",
+                       "which the owner approved for this workflow",
+                       "no `-retry-tests-on-failure` and no `-test-iterations`",
+                       "only when EVERY failure message it has is one of these, each matched whole",
+                       "the `runner-start` class of Scripts/ui-tests/lifecycle_rerun.py",
+                       "no more than 3 do (more than 3 is an environment that broke, reported as infra, and the job "
+                       "fails)",
+                       "`test-without-building`", "its own result bundle", "is a `::warning::` and a section of the "
+                       "job summary", "fails the job. Both result bundles are uploaded",
+                       "lost communication with the server is not covered"):
+            self.assertIn(phrase, header)
+        for message in self.MESSAGES:
+            self.assertIn(f"`{message}`", header)
+
+    def test_the_header_lists_the_messages_the_helper_matches(self):
+        sys.path.insert(0, str(ROOT / "Scripts" / "ui-tests"))
+        try:
+            import lifecycle_rerun
+        finally:
+            sys.path.remove(str(ROOT / "Scripts" / "ui-tests"))
+        patterns = lifecycle_rerun.RUNNER_START.messages
+        self.assertEqual(len(patterns), len(self.MESSAGES))
+        for message in self.MESSAGES:
+            with self.subTest(message=message):
+                self.assertTrue(any(pattern.fullmatch(message.replace("<n>", "1")) for pattern in patterns))
+
+    def test_no_blanket_retry_or_serial_run_is_passed(self):
+        for flag in ("-retry-tests-on-failure", "-test-iterations", "-run-tests-until-failure",
+                     "-parallel-testing-enabled", "-parallel-testing-worker-count", "-maximum-concurrent-test"):
+            with self.subTest(flag=flag):
+                self.assertNotIn(flag, self.body)
+
+    def test_the_rerun_rules_are_tested_before_the_build(self):
+        step = step_named(self.document, "Test the rerun rules")
+        self.assertEqual(step["run"], "python3 -m unittest discover -s Scripts/ui-tests -p 'test_*rerun.py'")
+        self.assertLess(step_index(self.document, "Test the rerun rules"), step_index(self.document, "Run tests"))
+        self.assertTrue(list((ROOT / "Scripts" / "ui-tests").glob("test_*rerun.py")))
+
+    def test_the_first_attempt_builds_into_the_derived_data_the_rerun_tests_without_building(self):
+        self.assertEqual(len(re.findall(r"\bxcodebuild\s", self.body)), 2)
+        self.assertEqual(len(re.findall(r"\bxcodebuild clean test\b", self.body)), 1)
+        self.assertEqual(len(re.findall(r"\bxcodebuild test-without-building\b", self.body)), 1)
+        common = re.search(r"common=\((.*?)\n\s*\)", self.body, re.S).group(1)
+        self.assertIn("-testPlan FeatureTests", " ".join(common.split()))
+        self.assertIn("-destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'", " ".join(common.split()))
+        self.assertIn('-derivedDataPath "$derived"', common)
+        for command in ("xcodebuild clean test", "xcodebuild test-without-building"):
+            line = next(each for each in self.body.splitlines() if command in each)
+            self.assertIn('"${common[@]}"', line)
+        self.assertIn('xcodebuild test-without-building "${common[@]}" "${only[@]}" -resultBundlePath "$rerun"',
+                      " ".join(self.body.split()))
+        self.assertIn('xcodebuild clean test "${common[@]}" -resultBundlePath "$first"', " ".join(self.body.split()))
+        self.assertIn('first="$RUNNER_TEMP/FeatureTests.xcresult"', self.body)
+        self.assertIn('rerun="$RUNNER_TEMP/FeatureTests-rerun.xcresult"', self.body)
+
+    def test_the_rerun_is_made_only_after_a_failure_and_only_for_the_helpers_selection(self):
+        body = " ".join(self.body.split())
+        self.assertIn('if [ "$status" != 0 ]; then', body)
+        self.assertLess(body.index('if [ "$status" != 0 ]; then'), body.index("xcodebuild test-without-building"))
+        # Both helper calls name the one class; the rerun's tests are what the helper printed, nothing else.
+        calls = re.findall(r"python3 " + re.escape(self.HELPER) + r" ([^|]*)", body)
+        self.assertEqual(len(calls), 2)
+        for call in calls:
+            self.assertTrue(call.startswith("--class runner-start "), call)
+        self.assertIn("--selection-out", calls[0])
+        self.assertIn('--check-rerun "$selection"', calls[1])
+        self.assertIn('done <<<"$selected"', body)
+        self.assertNotIn("-only-testing:", body)
+
+    def test_a_pass_needs_the_rerun_to_exit_zero_and_every_selected_test_to_have_passed(self):
+        body = " ".join(self.body.split())
+        self.assertIn('if [ "$rerun_status" = 0 ] && [ "$checked" = 0 ]; then', body)
+        passing = body.split('if [ "$rerun_status" = 0 ] && [ "$checked" = 0 ]; then', 1)[1].split("else", 1)[0]
+        self.assertIn("::warning::Passed on its one runner-start rerun", passing)
+        self.assertIn("status=0", passing)
+        failing = body.split('if [ "$rerun_status" = 0 ] && [ "$checked" = 0 ]; then', 1)[1].split("else", 1)[1]
+        self.assertIn("::error::", failing.split("fi", 1)[0])
+        self.assertNotIn("status=0", failing.split("elif", 1)[0])
+        self.assertIn("tee -a \"$GITHUB_STEP_SUMMARY\"", body)
+        self.assertEqual(step_named(self.document, "Run tests").get("shell"), "bash")
+
+    def test_no_rerun_is_made_for_infra_or_when_nothing_is_selected(self):
+        body = " ".join(self.body.split())
+        self.assertIn('elif [ "$decision" = 11 ]; then', body)
+        infra = body.split('elif [ "$decision" = 11 ]; then', 1)[1]
+        self.assertIn("::error::More than 3 tests failed because their test runner never started", infra)
+        self.assertNotIn("xcodebuild", infra)
+        self.assertTrue(body.rstrip().endswith('exit "$status"'))
+        self.assertEqual(len(re.findall(r"\bsleep\b|\bwhile true\b", body)), 0)
+
+    def test_both_result_bundles_are_uploaded_under_their_own_artifacts(self):
+        first = step_named(self.document, "Upload test results")
+        self.assertEqual(first["with"], {"name": "feature-test-results",
+                                         "path": "${{ runner.temp }}/FeatureTests.xcresult",
+                                         "if-no-files-found": "ignore"})
+        second = step_named(self.document, "Upload rerun test results")
+        self.assertEqual(second["with"]["name"], "feature-test-rerun-results")
+        self.assertIn("${{ runner.temp }}/FeatureTests-rerun.xcresult", second["with"]["path"].split("\n"))
+        self.assertEqual(second["with"]["if-no-files-found"], "ignore")
+        for step in (first, second):
+            self.assertEqual(step["if"], "always()")
+            self.assertTrue(step["uses"].startswith("actions/upload-artifact@"))
+
+
 PAL_SECRETS = ["APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "DISTRIBUTION_CERTIFICATE",
                "DISTRIBUTION_CERTIFICATE_PASSWORD", "PROVISIONING_PROFILE_APP", "PROVISIONING_PROFILE_SHARE_EXTENSION",
                "APPLE_TEAM_ID"]
@@ -1977,7 +2099,8 @@ class NoTestRetryTests(unittest.TestCase):
     """No workflow runs a test a second time. A test that passes on its retry is a flaky test, and the retry hides
     it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot check's policy
     job twice, and three of that job's four passing runs passed by it. The plans' side of this is
-    Scripts/ui-tests/test_report.py."""
+    Scripts/ui-tests/test_report.py. The one owner-approved exception is test.yml's rerun of a test whose runner never
+    started, which passes none of these flags (FeatureTestRerunTests)."""
 
     FLAGS = ("-retry-tests-on-failure", "-test-iterations", "-run-tests-until-failure", "-test-repetition")
 
