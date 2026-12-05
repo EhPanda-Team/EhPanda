@@ -11,8 +11,27 @@ name: UI tests
 # A schedule and a dispatch read the default branch's copy of this file. A push to `ci/ui-tests` starts the pushed
 # copy, to try a change to the workflow before it is merged.
 #
-# Every test runs once. The plans carry no retry and this workflow passes none, so a test that fails once is a failed
-# job: a test that passes on a second run is a flaky test, and running it again would hide that.
+# A test runs once, with one exception, which the owner approved for this workflow (stabilization note S1, card answer
+# "Allow one rerun"). The plans carry no retry and this workflow passes none: no `-retry-tests-on-failure` and no
+# `-test-iterations`, which rerun every kind of failure and cannot be filtered. A test that fails once is a failed job,
+# because a test that passes on a second run is a flaky test and running it again would hide that, except for one
+# class of failure that is not the test's: XCTest's own app-lifecycle operations, which wait on the simulator, under
+# CPU starvation on a 3-core runner (4 of the 5 failures of two serial runs). After the first attempt fails, and
+# the simulator-loss retry below does not apply, a failed test is run once more, alone, only when EVERY failure
+# message it has is one of these, each matched whole (Scripts/ui-tests/lifecycle_rerun.py):
+#   - `Failed to terminate <bundle id>:<pid>`
+#   - `Application '<bundle id>' does not have a process ID`
+#   - `Failed to activate application '<bundle id> ...' (current state: Running Background)`
+#   - XCTest's launch failures, `Failed to launch ...` and `Timed out while launching ...`
+#   - `Test crashed with signal term.`, only when the same xcodebuild log holds `Restarting after unexpected exit,
+#     crash, or test timeout`, that is, when the simulator or the test runner was lost.
+# Never rerun: an assertion or probe failure, an element-wait or query timeout, `exceeded execution time allowance`,
+# an app crash, or any message not listed. The limits: the rerun is the job's only extra attempt (the simulator-loss
+# retry and this one exclude each other); it is made only when every failed test qualifies and no more than 3 do
+# (more than 3 is an environment that broke, reported as infra, and the job fails); it starts after the first attempt
+# has ended, on the simulator set up again. A test that passes its rerun is a `::warning::` and a section of the
+# summary naming it, its first failure message and "passed on its one lifecycle rerun"; a test that fails its
+# rerun fails the job. Both result bundles are reported, so a rerun test cannot drop out of the account.
 #
 # Each job's summary (Scripts/ui-tests/report.py) lists what failed and what was skipped. A skip must
 # be accounted for by name, or the job fails: the iPhone's run may skip what the iPad plan selects and what
@@ -71,8 +90,9 @@ jobs:
           fi
           echo "Spotlight indexing now:"
           mdutil -a -s
-      # The names both plans carry against the sources, before an hour of building and running.
-      - name: Test the report
+      # The names both plans carry against the sources, and the report's and the rerun's rules, before an hour of
+      # building and running.
+      - name: Test the report and the lifecycle rerun
         run: python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
@@ -185,8 +205,10 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
       # A run the simulator lost before its tests (Scripts/visual/snapshot_infra.py: a runner that never launched,
-      # a lost connection to it) is made once more, on the simulator booted and set up again; a run whose tests
-      # failed is not, and no test is run a second time. One at a time, the iPhone's tests should take two to three
+      # a lost connection to it) is made once more, on the simulator booted and set up again. A run whose tests
+      # failed is made once more only for the tests of the lifecycle class in the header (Scripts/ui-tests/
+      # lifecycle_rerun.py), and only when the simulator-loss retry did not apply: one extra attempt in all, the
+      # `elif` below. One at a time, the iPhone's tests should take two to three
       # hours: their times add up to about 280 minutes with two clones on the runner, which halving the load
       # should about halve, and to 81 minutes locally; the iPad's, 88 minutes with two clones. The step gets 275
       # minutes and the job GitHub's most, 360: the steps' limits leave it a quarter of an hour, so a long run is
@@ -269,7 +291,7 @@ jobs:
           }
           health &
           health=$!
-          attempt() { # <number>
+          attempt() { # <number or name> [extra xcodebuild arguments, `-only-testing:` for the lifecycle rerun]
             local status log="$RUNNER_TEMP/ui/xcodebuild-$1.log"
             # Before the run, so a cancelled run's bundle is reported too ("Stop a cancelled run").
             echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult" >> "$GITHUB_OUTPUT"
@@ -281,6 +303,7 @@ jobs:
               -test-timeouts-enabled YES \
               -default-test-execution-time-allowance 600 \
               -maximum-test-execution-time-allowance 1200 \
+              "${@:2}" \
               -resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult" 2>&1 | tee "$log" | progress
             status=${PIPESTATUS[0]}
             grep -E "Test [Cc]ase .* failed|Executed [0-9]+ test|TEST EXECUTE (SUCCEEDED|FAILED)" "$log" |
@@ -297,6 +320,39 @@ jobs:
             Scripts/visual/hosted-simulator.sh settings "$UDID" || true
             status=0
             attempt 2 || status=$?
+          elif [ "$status" != 0 ]; then
+            # The lifecycle rerun: only here, so the two never both run. Exit 0 of the helper: rerun what it printed
+            # (1 to 3 tests); 10: a failed test is outside the class or none failed; 11: more than 3 qualify (infra);
+            # anything else: the result could not be read.
+            selected=
+            lifecycle=0
+            if xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/ui/attempt-1.xcresult" \
+              >"$RUNNER_TEMP/ui/attempt-1-tests.json"
+            then
+              selected=$(python3 Scripts/ui-tests/lifecycle_rerun.py --log "$RUNNER_TEMP/ui/xcodebuild-1.log" \
+                --selection-out "$RUNNER_TEMP/ui/lifecycle-rerun.json" "$RUNNER_TEMP/ui/attempt-1-tests.json") ||
+                lifecycle=$?
+            else
+              lifecycle=12
+              echo "::warning::UI tests (${{ matrix.family }}): the result bundle of attempt 1 could not be read;" \
+                "no lifecycle rerun"
+            fi
+            if [ "$lifecycle" = 0 ]; then
+              only=()
+              while IFS= read -r argument; do only+=("$argument"); done <<<"$selected"
+              echo "::warning::UI tests (${{ matrix.family }}): attempt 1 failed only on app-lifecycle operations;" \
+                "its ${#only[@]} failed test(s) get one rerun: ${only[*]}"
+              echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"
+              echo "rerun=true" >> "$GITHUB_OUTPUT"
+              Scripts/visual/hosted-simulator.sh settings "$UDID" || true
+              status=0
+              attempt rerun "${only[@]}" || status=$?
+            elif [ "$lifecycle" = 11 ]; then
+              echo "::error::UI tests (${{ matrix.family }}): more than 3 tests failed on app-lifecycle operations;" \
+                "the runner or simulator was broken (infra), so none is rerun"
+              echo "**Infra:** more than 3 tests failed on app-lifecycle operations in the first attempt, so the" \
+                "runner or simulator was broken and no test was rerun." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
           kill "$health" || true
           exit "$status"
@@ -316,11 +372,29 @@ jobs:
         if: always() && steps.tests.outputs.result != ''
         env:
           RESULT: ${{ steps.tests.outputs.result }}
+          FIRST: ${{ steps.tests.outputs.first }}
         run: |
           set -euo pipefail
-          xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"
+          # After a lifecycle rerun `result` is the rerun's bundle and `first` the first attempt's: the account is the
+          # first attempt's, the rerun's bundle says which of its failed tests then passed. A rerun bundle that cannot
+          # be read (a cancel) leaves those tests failed.
+          rerun=()
+          if [ -n "$FIRST" ]; then
+            xcrun xcresulttool get test-results tests --path "$FIRST" > "$RUNNER_TEMP/ui/tests.json"
+            xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests-rerun.json" ||
+              { echo "::warning::The result bundle of the lifecycle rerun could not be read."
+                echo '{"testNodes": []}' > "$RUNNER_TEMP/ui/tests-rerun.json"; }
+            rerun=(--rerun "$RUNNER_TEMP/ui/tests-rerun.json" --rerun-selection "$RUNNER_TEMP/ui/lifecycle-rerun.json"
+              --annotations "$RUNNER_TEMP/ui/annotations.txt")
+          else
+            xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"
+          fi
+          status=0
           python3 Scripts/ui-tests/report.py --title 'UI tests (${{ matrix.family }})' ${{ matrix.accounting }} \
-            "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY"
+            ${rerun[@]+"${rerun[@]}"} "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          # The warnings are workflow commands: they go to the log, not into the summary.
+          if [ -s "$RUNNER_TEMP/ui/annotations.txt" ]; then cat "$RUNNER_TEMP/ui/annotations.txt"; fi
+          exit "$status"
       # How long the simulator took to report each app exit. SpringBoard flags the app "pending exit", says "Still
       # waiting on exit context after N seconds" every ten seconds, then "Process exited"; `runningboardd` logs the
       # termination launchd reported, and the gap between that and "pending exit" is XCTest's "Failed to terminate"
@@ -358,6 +432,9 @@ jobs:
             ${{ runner.temp }}/ui/runner.log
             ${{ runner.temp }}/ui/simulator-exits.log
             ${{ runner.temp }}/ui/tests.json
+            ${{ runner.temp }}/ui/tests-rerun.json
+            ${{ runner.temp }}/ui/attempt-1-tests.json
+            ${{ runner.temp }}/ui/lifecycle-rerun.json
             ${{ runner.temp }}/ui/attempt-*.xcresult
           if-no-files-found: ignore
           retention-days: 7
