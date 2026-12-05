@@ -30,9 +30,15 @@ final class ReadingOrientationUITests: XCTestCase {
         requireViewport(in: app, landscape: false)
         configureAutomation(in: app, enabled: true)
         try requirePages(in: app, dual: false)
-        ReaderPageProbe(app: app).dragSlider(toNormalizedPosition: 0.4)
-        let resumedPage = try indicatedPage(in: app)
-        XCTAssertGreaterThan(resumedPage, 10)
+        let reader = ReaderPageProbe(app: app)
+        reader.dragSlider(toNormalizedPosition: 0.4)
+        try reader.requirePage("After dragging the slider", where: { $0 > 10 })
+        // The page to keep is read in a new reader session. The slider goes on reporting values after the drag has
+        // returned, and each one turns the reader (DD-01). On a loaded runner they came for 2.7 s after the drag
+        // (2026-12-06), so a page read in the dragging session can still change, even one the indicator and the
+        // screen agree on. Reading again ends the slider's session and resumes on the saved page, which nothing turns.
+        readAgain(in: app)
+        let resumedPage = try reader.requirePage("On reading again after the drag", where: { $0 > 10 })
 
         try setOrientation(landscape: true)
         requireViewport(in: app, landscape: true)
