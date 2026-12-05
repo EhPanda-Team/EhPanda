@@ -1100,12 +1100,118 @@ class UITestsWorkflowTests(unittest.TestCase):
         # One simulator makes no clones to wait for before a second attempt.
         self.assertNotIn("clear-clones", self.text)
 
-    def test_a_lost_run_is_made_once_more_and_a_failed_one_is_not(self):
+    def test_a_lost_run_is_made_once_more(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
         self.assertEqual(run.count("attempt 1 || status=$?"), 1)
         self.assertEqual(run.count("attempt 2 || status=$?"), 1)
         self.assertIn('snapshot_infra.py --status "$status" "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
         self.assertLess(run.index("snapshot_infra.py --status"), run.index("attempt 2 || status=$?"))
+
+    def test_a_failed_run_gets_one_lifecycle_rerun_and_never_after_a_lost_one(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        # The three attempts, in the one place each: the first, the simulator-loss retry, the lifecycle rerun.
+        self.assertEqual(re.findall(r"^\s*attempt (\S+)", run, re.MULTILINE), ["1", "2", "rerun"])
+        self.assertEqual(run.count('attempt rerun "${only[@]}" || status=$?'), 1)
+        # An `elif` of the loss retry's `if`: the two paths cannot both run, so one extra attempt in all.
+        loss = run.index('if [ "$status" != 0 ] &&')
+        lost = run.index("attempt 2 || status=$?")
+        elif_ = run.index('elif [ "$status" != 0 ]; then')
+        rerun = run.index('attempt rerun "${only[@]}" || status=$?')
+        self.assertLess(loss, lost)
+        self.assertLess(lost, elif_)
+        self.assertLess(elif_, rerun)
+        self.assertEqual(run.count("elif "), 2)
+        self.assertEqual(run[lost:elif_].count("attempt "), 1)
+        # The helper reads the first attempt's bundle and log, and picks the tests; nothing else is rerun.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/ui/attempt-1.xcresult"', run)
+        self.assertIn('python3 Scripts/ui-tests/lifecycle_rerun.py --log "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
+        self.assertIn('--selection-out "$RUNNER_TEMP/ui/lifecycle-rerun.json"', run)
+        self.assertLess(elif_, run.index("lifecycle_rerun.py"))
+        self.assertLess(run.index("lifecycle_rerun.py"), run.index('if [ "$lifecycle" = 0 ]; then'))
+        # The simulator is set up again before the rerun, and the first attempt's bundle is named for the report.
+        setup = run.index('Scripts/visual/hosted-simulator.sh settings "$UDID"', elif_)
+        self.assertLess(run.index('if [ "$lifecycle" = 0 ]; then'), setup)
+        self.assertLess(setup, rerun)
+        self.assertIn('echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"', run)
+        # More than 3 qualifying tests is infra: said, and the job fails with the first attempt's status.
+        self.assertIn('elif [ "$lifecycle" = 11 ]; then', run)
+        self.assertIn("(infra)", run[run.index('"$lifecycle" = 11'):])
+        self.assertLess(run.index('"$lifecycle" = 11'), run.index('kill "$health"'))
+        self.assertIn('exit "$status"', run)
+
+    def test_the_rerun_is_one_attempt_of_the_listed_tests_with_its_own_bundle(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        # The extra arguments (`-only-testing:` for each selected test) go to the one xcodebuild invocation, which
+        # keeps every option of the first: serial, the same allowances, a bundle of its own name.
+        self.assertEqual(run.count("xcodebuild test-without-building"), 1)
+        self.assertEqual(run.count('"${@:2}"'), 1)
+        invocation = run[run.index("xcodebuild test-without-building"):run.index("| tee")]
+        self.assertLess(invocation.index("-maximum-test-execution-time-allowance"), invocation.index('"${@:2}"'))
+        self.assertLess(invocation.index('"${@:2}"'), invocation.index("-resultBundlePath"))
+        self.assertIn('-resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult"', invocation)
+        self.assertIn('log="$RUNNER_TEMP/ui/xcodebuild-$1.log"', run)
+        # No repetition flag, and one rerun: the selection is made once, from attempt 1 alone.
+        self.assertEqual(run.count("lifecycle_rerun.py"), 1)
+        self.assertNotIn("attempt rerun rerun", run)
+
+    def test_a_rerun_that_passes_is_a_warning_and_a_summary_section_and_both_bundles_are_reported(self):
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        report = step_named(self.document, "Report")
+        self.assertEqual(names.index("Report"), names.index("Stop a cancelled run") + 1)
+        self.assertEqual(report["env"]["RESULT"], "${{ steps.tests.outputs.result }}")
+        self.assertEqual(report["env"]["FIRST"], "${{ steps.tests.outputs.first }}")
+        run = code(report["run"])
+        # With a rerun: the first attempt is the account and the rerun's bundle and the selection follow it.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$FIRST" > "$RUNNER_TEMP/ui/tests.json"', run)
+        self.assertIn('--path "$RESULT" > "$RUNNER_TEMP/ui/tests-rerun.json"', run)
+        self.assertIn('--rerun "$RUNNER_TEMP/ui/tests-rerun.json"', run)
+        self.assertIn('--rerun-selection "$RUNNER_TEMP/ui/lifecycle-rerun.json"', run)
+        self.assertIn('--annotations "$RUNNER_TEMP/ui/annotations.txt"', run)
+        # Without one, the one bundle as before.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"', run)
+        # The summary gets the report; the `::warning::` lines go to the log; the job takes the report's status.
+        self.assertIn('| tee -a "$GITHUB_STEP_SUMMARY" || status=$?', run)
+        self.assertLess(run.index('| tee -a "$GITHUB_STEP_SUMMARY"'),
+                        run.index('cat "$RUNNER_TEMP/ui/annotations.txt"'))
+        self.assertLess(run.index('cat "$RUNNER_TEMP/ui/annotations.txt"'), run.index('exit "$status"'))
+        self.assertIn("set -euo pipefail", run)
+        # An empty array is unset to bash 3.2 under `-u`.
+        self.assertIn('${rerun[@]+"${rerun[@]}"}', run)
+
+    def test_the_header_states_the_rerun_policy_and_the_exact_class(self):
+        source = self.path.read_text(encoding="utf-8")
+        header = source[:source.index("\non:")]
+        self.assertNotIn("Every test runs once", header)
+        self.assertIn("A test runs once, with one exception, which the owner approved for this workflow", header)
+        self.assertIn('card answer\n# "Allow one rerun"', header)
+        for message in ("`Failed to terminate <bundle id>:<pid>`",
+                        "`Application '<bundle id>' does not have a process ID`",
+                        "`Failed to activate application '<bundle id> ...' (current state: Running Background)`",
+                        "`Failed to launch ...` and `Timed out while launching ...`",
+                        "`Test crashed with signal term.`",
+                        "`Restarting after unexpected exit,\n#     crash, or test timeout`"):
+            with self.subTest(message=message):
+                self.assertIn(message, header)
+        for never in ("an assertion or probe failure", "an element-wait or query timeout",
+                      "`exceeded execution time allowance`", "an app crash"):
+            with self.subTest(never=never):
+                self.assertIn(never, header)
+        self.assertIn("no more than 3", header)
+        self.assertIn("passed on its one lifecycle rerun", header)
+        self.assertIn("Both result bundles are reported", header)
+        self.assertIn("Scripts/ui-tests/lifecycle_rerun.py", header)
+        self.assertTrue((ROOT / "Scripts/ui-tests/lifecycle_rerun.py").is_file())
+        # Still no xcodebuild repetition: the rerun is the helper's selection, not `-retry-tests-on-failure`.
+        for flag in NoTestRetryTests.FLAGS:
+            self.assertNotIn(flag, self.text)
+
+    def test_the_helpers_tests_run_with_the_reports(self):
+        names = [step.get("name") for step in self.document["jobs"]["build"]["steps"]]
+        step = step_named(self.document, "Test the report and the lifecycle rerun")
+        self.assertLess(names.index("Test the report and the lifecycle rerun"), names.index("Build for testing"))
+        self.assertIn("unittest discover -s Scripts/ui-tests -p 'test_*.py'", step["run"])
+        for path in ("lifecycle_rerun.py", "test_lifecycle_rerun.py"):
+            self.assertTrue((ROOT / "Scripts/ui-tests" / path).is_file(), path)
 
     def test_the_report_is_made_after_a_failed_run_too_and_can_fail_the_job(self):
         report = step_named(self.document, "Report")
@@ -1163,6 +1269,7 @@ class UITestsWorkflowTests(unittest.TestCase):
                 self.assertIn(f"${{{name}_took}} s", health)
         self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
         self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
+        self.assertLess(run.index('attempt rerun "${only[@]}" || status=$?'), run.index('kill "$health"'))
 
     def test_a_test_that_hangs_ends_and_the_run_goes_on(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
@@ -1183,7 +1290,8 @@ class UITestsWorkflowTests(unittest.TestCase):
     def test_a_stopped_run_keeps_its_logs(self):
         upload = step_named(self.document, "Upload the logs and results")
         self.assertEqual(upload["if"], "always()")
-        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "tests.json", "attempt-*.xcresult"):
+        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "tests.json", "tests-rerun.json",
+                     "attempt-1-tests.json", "lifecycle-rerun.json", "attempt-*.xcresult"):
             self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
 
     def test_the_simulators_app_exit_reports_are_collected_for_the_upload(self):
@@ -1291,10 +1399,12 @@ class DependencyChangesTests(unittest.TestCase):
 
 
 class NoTestRetryTests(unittest.TestCase):
-    """No workflow runs a test a second time. A test that passes on its retry is a flaky test, and the retry hides
-    it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot check's policy
-    job twice, and three of that job's four passing runs passed by it. The plans' side of this is
-    Scripts/ui-tests/test_report.py."""
+    """No workflow asks xcodebuild to run a test a second time. A test that passes on its retry is a flaky test, and
+    the retry hides it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot
+    check's policy job twice, and three of that job's four passing runs passed by it. The one rerun there is, the
+    ui-tests.yml lifecycle rerun the owner approved, is a second invocation of only the tests whose every failure
+    was an app-lifecycle operation (Scripts/ui-tests/lifecycle_rerun.py); it uses none of these flags. The plans'
+    side of this is Scripts/ui-tests/test_report.py."""
 
     FLAGS = ("-retry-tests-on-failure", "-test-iterations", "-run-tests-until-failure", "-test-repetition")
 

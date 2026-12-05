@@ -21,7 +21,7 @@ CI workflows:
 |---|---|---|
 | `test.yml` | `FeatureTests` without command-line exclusions | push, dispatch |
 | `lint.yml` | the tests of every script directory (found, not listed), including the catalog check, and the cookie-logging audit; then a clean build of every test plan's targets and SwiftLint over every module: a compiler warning or error, or a lint violation of any severity, fails it, except a warning located inside a third-party package (`Scripts/lint/lint_check.py`) | push, dispatch (as `test.yml`) |
-| `ui-tests.yml` | the UI tests: `UITests` on the iPhone and `UITests-iPad` on the iPad, which include the native visual policy tests. It reports and blocks nothing; its summary lists retried tests and fails on a skip nobody accounted for (`Scripts/ui-tests/report.py`) | nightly, dispatch, push to `ci/ui-tests` |
+| `ui-tests.yml` | the UI tests: `UITests` on the iPhone and `UITests-iPad` on the iPad, which include the native visual policy tests. It reports and blocks nothing; a test runs once, except that a failure of XCTest's own app-lifecycle operations alone gets one rerun (`Scripts/ui-tests/lifecycle_rerun.py`); its summary lists the tests that passed it and fails on a skip nobody accounted for (`Scripts/ui-tests/report.py`) | nightly, dispatch, push to `ci/ui-tests` |
 | `live-check.yml` | the daily live check | daily, dispatch, push to `ci/live-check` |
 
 Phase 17's manually dispatched capture workflow and its per-coordinate regression flow are gone: the snapshot matrix and the advisory report replaced them. No workflow captures or compares pictures.
