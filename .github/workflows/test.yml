@@ -1,4 +1,28 @@
 name: Test
+# The FeatureTests plan on the iPhone Air simulator, on every push to a branch and by hand.
+#
+# A test runs once, with one exception, which the owner approved for this workflow: one rerun of a test that failed
+# because its test runner never started. The plan carries no retry and this workflow passes none: no
+# `-retry-tests-on-failure` and no `-test-iterations`, which rerun every kind of failure and cannot be filtered. A test
+# that fails once is a failed job, because a test that passes on a second run is a flaky test and running it again
+# would hide that, except for the one class of failure that is not the test's: the runner process that hosts the
+# tests never connected to xcodebuild, so no test code had run (run 47469603202: "The test runner hung before
+# establishing connection." on one test, every other test passed). After the first attempt fails, a failed test is run
+# once more, alone, only when EVERY failure message it has is one of these, each matched whole (the `runner-start`
+# class of Scripts/ui-tests/lifecycle_rerun.py, which is the classifier of the UI tests workflow's rerun too):
+#   - `The test runner hung before establishing connection.`
+#   - `The test runner exited with code <n> before establishing connection.`
+#   - `Failed to establish communication with the test runner`
+# Never rerun: an assertion or probe failure, a crash (a runner that crashed before connecting carries a crash report
+# and may be the code under test), a test bundle that does not load, a connection lost later, an
+# execution time allowance, or any message not listed. The limits: the rerun is the job's only extra attempt; it is
+# made only when every failed test qualifies and no more than 3 do (more than 3 is an environment that broke,
+# reported as infra, and the job fails); it runs on the first attempt's build products (`test-without-building`) with
+# its own result bundle, in parallel like the first attempt. A test that passes its rerun is a `::warning::` and a
+# section of the job summary naming it, its first failure message and "passed on its one runner-start rerun"; a test
+# that fails its rerun, or that the rerun does not report, fails the job. Both result bundles are uploaded. A run
+# where the hosted runner lost communication with the server is not covered: the machine is gone, and no rerun can help.
+#
 # Pushes to branches only, never a tag: moving a release's tag is a push too, and must not start the suite again.
 on:
   push:
@@ -22,19 +46,89 @@ jobs:
           command: xcodebuild -downloadPlatform iOS
       - name: Show Xcode version
         run: xcodebuild -version
+      # The rerun's selection and its checks before an hour of building and running.
+      - name: Test the rerun rules
+        run: python3 -m unittest discover -s Scripts/ui-tests -p 'test_*rerun.py'
+      # The first attempt builds into a derived data path of its own, so the rerun can test without building. Exit
+      # codes of Scripts/ui-tests/lifecycle_rerun.py: 0 rerun what it printed (1 to 3 tests); 10 a failed test is
+      # outside the class or none failed; 11 more than 3 qualify (infra); 12 the result could not be read.
       - name: Run tests
-        run: xcodebuild clean test
-          -skipMacroValidation
-          -skipPackagePluginValidation
-          -scheme ${{ env.SCHEME_NAME }}
-          -testPlan FeatureTests
-          -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'
-          -onlyUsePackageVersionsFromResolvedFile
-          -resultBundlePath '${{ runner.temp }}/FeatureTests.xcresult'
+        id: tests
+        shell: bash
+        run: |
+          derived="$RUNNER_TEMP/DerivedData"
+          first="$RUNNER_TEMP/FeatureTests.xcresult"
+          rerun="$RUNNER_TEMP/FeatureTests-rerun.xcresult"
+          selection="$RUNNER_TEMP/feature-tests-rerun-selection.json"
+          common=(
+            -skipMacroValidation
+            -skipPackagePluginValidation
+            -scheme "$SCHEME_NAME"
+            -testPlan FeatureTests
+            -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'
+            -onlyUsePackageVersionsFromResolvedFile
+            -derivedDataPath "$derived"
+          )
+          status=0
+          xcodebuild clean test "${common[@]}" -resultBundlePath "$first" || status=$?
+          if [ "$status" != 0 ]; then
+            selected=
+            decision=0
+            if xcrun xcresulttool get test-results tests --path "$first" >"$RUNNER_TEMP/feature-tests-first.json"
+            then
+              selected=$(python3 Scripts/ui-tests/lifecycle_rerun.py --class runner-start \
+                --selection-out "$selection" "$RUNNER_TEMP/feature-tests-first.json") || decision=$?
+            else
+              decision=12
+              echo "::warning::The result bundle of the first attempt could not be read; no rerun"
+            fi
+            if [ "$decision" = 0 ]; then
+              only=()
+              while IFS= read -r argument; do only+=("$argument"); done <<<"$selected"
+              echo "::warning::The first attempt failed only because a test runner never started; its ${#only[@]}" \
+                "failed test(s) get one rerun: ${only[*]}"
+              rerun_status=0
+              xcodebuild test-without-building "${common[@]}" "${only[@]}" -resultBundlePath "$rerun" ||
+                rerun_status=$?
+              checked=0
+              if xcrun xcresulttool get test-results tests --path "$rerun" >"$RUNNER_TEMP/feature-tests-rerun.json"
+              then
+                python3 Scripts/ui-tests/lifecycle_rerun.py --class runner-start --title 'Feature tests' \
+                  --check-rerun "$selection" "$RUNNER_TEMP/feature-tests-rerun.json" |
+                  tee -a "$GITHUB_STEP_SUMMARY" || checked=$?
+              else
+                checked=12
+                echo "::warning::The result bundle of the rerun could not be read"
+              fi
+              if [ "$rerun_status" = 0 ] && [ "$checked" = 0 ]; then
+                echo "::warning::Passed on its one runner-start rerun, after a test runner that never started:" \
+                  "${only[*]}"
+                status=0
+              else
+                echo "::error::A test failed its one runner-start rerun, or the rerun did not report it: ${only[*]}"
+                if [ "$rerun_status" != 0 ]; then status=$rerun_status; fi
+              fi
+            elif [ "$decision" = 11 ]; then
+              echo "::error::More than 3 tests failed because their test runner never started; the runner was" \
+                "broken (infra), so none is rerun"
+              echo "**Infra:** more than 3 tests failed because their test runner never started, so the runner" \
+                "was broken and no test was rerun." >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          exit "$status"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: feature-test-results
           path: ${{ runner.temp }}/FeatureTests.xcresult
+          if-no-files-found: ignore
+      - name: Upload rerun test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: feature-test-rerun-results
+          path: |
+            ${{ runner.temp }}/FeatureTests-rerun.xcresult
+            ${{ runner.temp }}/feature-tests-rerun-selection.json
           if-no-files-found: ignore
