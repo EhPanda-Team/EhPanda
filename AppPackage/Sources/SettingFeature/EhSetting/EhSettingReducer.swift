@@ -6,7 +6,7 @@ import AppTools
 public import ComposableArchitecture
 import CookieClient
 import EhSettingClient
-import Foundation
+public import Foundation
 import Resources
 public import Sharing
 
@@ -28,6 +28,8 @@ public struct EhSettingReducer: Sendable {
         public var ehSetting: EhSetting?
         public var ehProfile: EhProfile?
         public var loadingState: LoadingState = .idle
+        /// The site's own settings page while its browser sheet is open, the fallback when this page cannot read it.
+        public var browserURL: URL?
         /// The options whose save or profile action the site has not answered, each one's control disabled until
         /// then.
         public var updatingOptions: Set<Option> = []
@@ -60,6 +62,8 @@ public struct EhSettingReducer: Sendable {
 
         case fetchEhSetting
         case fetchEhSettingDone(Result<EhSetting, AppError>)
+        case openInBrowserTapped
+        case browserChanged(URL?)
         case performAction(action: EhProfileAction?, name: String?, set: Int)
         case updateDone(option: Option, revision: Int, result: Result<EhSetting, AppError>)
         case refetchDone(option: Option, revision: Int, result: Result<EhSetting, AppError>)
@@ -144,6 +148,17 @@ public struct EhSettingReducer: Sendable {
                     state.loadingState = .failed(error)
                 }
                 return .none
+
+            case .openInBrowserTapped:
+                state.browserURL = Defaults.URL.uConfig(host: state.setting.galleryHost)
+                return .none
+
+            // The sheet binds through `browserChanged`, so closing it arrives here as nil. Closing the site's page
+            // reads the settings again: they may have been changed or fixed there.
+            case .browserChanged(let url):
+                guard url == nil, state.browserURL != nil else { return .none }
+                state.browserURL = nil
+                return .send(.fetchEhSetting)
 
             case .performAction(let action, let name, let set):
                 guard !state.updatingOptions.contains(.profile) else { return .none }
