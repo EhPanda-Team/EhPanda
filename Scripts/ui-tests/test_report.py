@@ -17,9 +17,10 @@ LOCAL_ONLY = ROOT / 'Scripts/ui-tests/local-only.json'
 SOURCES = ROOT / 'EhPandaUITests'
 
 
-def case(identifier, result='Passed', repetitions=()):
+def case(identifier, result='Passed', repetitions=(), messages=()):
     children = [{'nodeType': 'Repetition', 'name': f'Repetition {index + 1}', 'result': each}
                 for index, each in enumerate(repetitions)]
+    children += [{'nodeType': 'Failure Message', 'name': message} for message in messages]
     return {'nodeType': 'Test Case', 'name': identifier.split('/')[1], 'nodeIdentifier': identifier,
             'result': result, 'children': children}
 
