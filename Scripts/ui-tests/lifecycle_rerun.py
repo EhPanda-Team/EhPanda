@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
-"""Picks the failed tests of a hosted UI test run that may be run once more: those XCTest's app-lifecycle
-operations failed, or the simulator going away, and nothing else (ui-tests.yml).
+"""Picks the failed tests of a hosted test run that may be run once more, by the class of failure they had and
+nothing else: one classifier for the workflows that rerun a class of failure. `--class lifecycle` (the default) is
+XCTest's app-lifecycle operations failing, or the simulator going away (ui-tests.yml); `--class runner-start` is a
+test runner that never started (test.yml).
 
-usage: lifecycle_rerun.py [--log <xcodebuild log>] [--selection-out <json>] [--limit <n>] <tests.json>
+usage: lifecycle_rerun.py [--class <name>] [--log <xcodebuild log>] [--selection-out <json>] [--limit <n>] <tests.json>
+       lifecycle_rerun.py [--class <name>] [--title <text>] --check-rerun <selection.json> <rerun tests.json>
 
 `tests.json` is `xcrun xcresulttool get test-results tests --path <result bundle>` of the run's first attempt, and
 the log is that attempt's xcodebuild log. The `-only-testing:` identifier of each test that may be rerun is
 printed, one to a line, and the reason for a run that may not be goes to standard error.
 
-A failed test qualifies when EVERY failure message it has is in the class below, each matched whole (anchored):
+`--check-rerun` reads the same document of the rerun's own result bundle and the `--selection-out` file of the
+first attempt: it prints a step-summary section naming each selected test and its first failure message, and exits 0
+only when every selected test is a passed test case of the rerun. A test that is missing from the rerun (a stale
+`-only-testing:` name that matched nothing) did not pass its rerun.
+
+The lifecycle class. A failed test qualifies when EVERY failure message it has is in the class below, each matched
+whole (anchored):
 
 - `Failed to terminate <bundle id>:<pid>`
 - `Application '<bundle id>' does not have a process ID`
@@ -22,11 +31,23 @@ launch starting), not on anything a test asserts. An assertion or probe failure,
 `exceeded execution time allowance`, an app crash and every message not listed above is never in the class, so a
 test that fails in any of those ways is not rerun and neither is any other test of the run.
 
+The runner-start class. The same rule, with these messages, XCTHarness's own strings for a test runner process that
+never connected to xcodebuild, so no test code had run:
+
+- `The test runner hung before establishing connection.`
+- `The test runner exited with code <n> before establishing connection.`
+- `Failed to establish communication with the test runner`
+
+A runner that crashed (`The test runner crashed before establishing connection: ...`, which carries a crash report),
+failed to load the test bundle, lost its connection later, or timed out preparing to run tests is not in the class: a
+crash or a bundle that does not load can be the code under test, and the rerun is for what the code cannot cause.
+
 Exit status:
   0   rerun the tests printed (1 to `--limit`, 3 unless set).
   10  no rerun: some failed test is outside the class, or no test case failed (the failure is not a test's).
   11  no rerun: more tests qualify than `--limit`. The environment was broken, and the job reports it as infra.
   12  no rerun: the result could not be read (a bad command line exits 2).
+`--check-rerun` exits 0 when every selected test passed its rerun, 1 when one did not, 12 when it cannot read.
 """
 
 import argparse
@@ -51,6 +72,29 @@ MESSAGES = (
 )
 SIGNAL_TERM = re.compile(r'Test crashed with signal term\.')
 RESTARTED = re.compile(r'^Restarting after unexpected exit, crash, or test timeout', re.MULTILINE)
+
+# The test runner never started. XCTHarness (SharedFrameworks/XCTHarness.framework) holds these strings, `%ld` being
+# the runner's exit code; a run that hit the first prints `<test>() encountered an error (The test runner hung before
+# establishing connection.)` in xcodebuild's "Testing failed:" section, and the result bundle's Failure Message is
+# the text alone, as `Test crashed with signal term.` is.
+RUNNER_START_MESSAGES = (
+    re.compile(r'The test runner hung before establishing connection\.?'),
+    re.compile(r'The test runner exited with code -?\d+ before establishing connection\.?'),
+    re.compile(r'Failed to establish communication with the test runner\.?'),
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class FailureClass:
+    name: str
+    what: str            # what failed, for the sentence that reports a run of too many as infra
+    messages: tuple      # each matched whole against one failure message
+    after_restart: tuple = ()  # matched whole too, but only when the run's log shows the runner restarted
+
+
+LIFECYCLE = FailureClass('lifecycle', 'lifecycle operations', MESSAGES, (SIGNAL_TERM,))
+RUNNER_START = FailureClass('runner-start', 'a test runner that never started', RUNNER_START_MESSAGES)
+CLASSES = {each.name: each for each in (LIFECYCLE, RUNNER_START)}
 
 PASSING = ('Passed', 'Skipped', 'Expected Failure')
 
@@ -97,25 +141,26 @@ def failures(document):
     return found
 
 
-def in_class(message, restarted):
-    """Whether one failure message is a lifecycle failure; `restarted`: the run's log shows the runner restarted."""
-    if SIGNAL_TERM.fullmatch(message):
+def in_class(message, restarted, kind=LIFECYCLE):
+    """Whether one failure message is in `kind`'s class; `restarted`: the run's log shows the runner restarted."""
+    if any(pattern.fullmatch(message) for pattern in kind.after_restart):
         return restarted
-    return any(pattern.fullmatch(message) for pattern in MESSAGES)
+    return any(pattern.fullmatch(message) for pattern in kind.messages)
 
 
-def decide(document, log_text='', limit=LIMIT):
+def decide(document, log_text='', limit=LIMIT, kind=LIFECYCLE):
     restarted = RESTARTED.search(log_text) is not None
     failed = failures(document)
     if not failed:
         return Decision(NOT_ELIGIBLE, reason='no test case failed, so there is no test to rerun')
     outside = [test for test in failed
-               if not test.messages or not all(in_class(message, restarted) for message in test.messages)]
+               if not test.messages or not all(in_class(message, restarted, kind) for message in test.messages)]
     if outside:
         names = ', '.join(test.identifier for test in outside)
-        return Decision(NOT_ELIGIBLE, reason=f'{len(outside)} failed test(s) are outside the lifecycle class: {names}')
+        return Decision(NOT_ELIGIBLE,
+                        reason=f'{len(outside)} failed test(s) are outside the {kind.name} class: {names}')
     if len(failed) > limit:
-        return Decision(TOO_MANY, reason=f'{len(failed)} tests failed on lifecycle operations, more than {limit}: the '
+        return Decision(TOO_MANY, reason=f'{len(failed)} tests failed on {kind.what}, more than {limit}: the '
                                          'environment was broken, not a test (infra)')
     return Decision(RERUN, tests=failed)
 
@@ -126,17 +171,68 @@ def selection(decision):
                       for test in decision.tests]}
 
 
+def outcomes(document):
+    """`{(target, identifier): result}` of every test case of a `test-results tests` document."""
+    found = {}
+
+    def walk(node, target):
+        if node.get('nodeType', '').endswith('test bundle'):
+            target = node.get('name', target)
+        if node.get('nodeType') == 'Test Case':
+            found[(target, node['nodeIdentifier'])] = node.get('result')
+            return
+        for child in node.get('children', []):
+            walk(child, target)
+
+    for node in document.get('testNodes', []):
+        walk(node, None)
+    return found
+
+
+def check_rerun(chosen, document, kind=LIFECYCLE, title='Tests'):
+    """`(ok, markdown)`: whether every test of the first attempt's `selection` is a passed case of the rerun's
+    `document`, and the step-summary section that names them. A test the rerun does not report did not pass."""
+    ran = outcomes(document)
+    passed, failed = [], []
+    for each in chosen['tests']:
+        result = ran.get((each['target'], each['id']))
+        (passed if result == 'Passed' else failed).append((each, result))
+    lines = [f'### {title}: rerun', '']
+    if passed:
+        lines += [f'**Passed on its one {kind.name} rerun** ({kind.what} in the first attempt):', '']
+        lines += [f'- `{each["id"]}`: first failure "{each["message"]}"' for each, _ in passed]
+        lines.append('')
+    if failed:
+        lines += [f'**Failed its one {kind.name} rerun**:', '']
+        lines += [f'- `{each["id"]}`: first failure "{each["message"]}", '
+                  + ('not run in the rerun' if result is None else f'rerun result {result}')
+                  for each, result in failed]
+        lines.append('')
+    return not failed, '\n'.join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--class', dest='kind', choices=sorted(CLASSES), default=LIFECYCLE.name,
+                        help='the class of failure to rerun (default: lifecycle)')
     parser.add_argument('--log', type=Path, help="the first attempt's xcodebuild log")
     parser.add_argument('--selection-out', type=Path, help='write the selected tests and their messages here')
     parser.add_argument('--limit', type=int, default=LIMIT)
+    parser.add_argument('--check-rerun', type=Path, metavar='SELECTION',
+                        help="the selection file of the first attempt; `tests` is then the rerun's own document")
+    parser.add_argument('--title', default='Tests', help="the summary section's title, for --check-rerun")
     parser.add_argument('tests', type=Path)
     args = parser.parse_args(argv)
+    kind = CLASSES[args.kind]
     try:
         document = json.loads(args.tests.read_text(encoding='utf-8'))
+        if args.check_rerun:
+            chosen = json.loads(args.check_rerun.read_text(encoding='utf-8'))
+            ok, text = check_rerun(chosen, document, kind, args.title)
+            print(text)
+            return RERUN if ok else 1
         log_text = args.log.read_text(encoding='utf-8', errors='replace') if args.log and args.log.is_file() else ''
-        decision = decide(document, log_text, args.limit)
+        decision = decide(document, log_text, args.limit, kind)
     except (OSError, ValueError, KeyError) as error:
         print(f'lifecycle_rerun: cannot read the run: {error}', file=sys.stderr)
         return UNREADABLE
