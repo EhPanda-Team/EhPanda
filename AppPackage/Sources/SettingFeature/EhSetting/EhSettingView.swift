@@ -43,10 +43,18 @@ struct EhSettingView: View {
                 }
         }
         .overlay {
-            ErrorView(error: store.loadingState.failed ?? .unknown, action: { store.send(.fetchEhSetting) })
-                .animation(.default) {
-                    $0.visible(store.loadingState.is(\.failed))
-                }
+            ErrorView(
+                error: store.loadingState.failed ?? .unknown,
+                secondaryTitle: .RLocalizable.openInBrowser,
+                secondaryAction: { store.send(.openInBrowserTapped) },
+                action: { store.send(.fetchEhSetting) }
+            )
+            .animation(.default) {
+                $0.visible(store.loadingState.is(\.failed))
+            }
+        }
+        .sheet(item: $store.browserURL.sending(\.browserChanged), id: \.absoluteString) { url in
+            EhSettingBrowserSheet(url: url.wrappedValue)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigationTitle(.hostSettings(galleryHost.rawValue))

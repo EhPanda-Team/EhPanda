@@ -2,7 +2,9 @@ import AnalyticsClient
 import AppModels
 import ComposableArchitecture
 import EhSettingClient
+import Foundation
 @testable import SettingFeature
+import Sharing
 import Testing
 import TestingSupport
 
@@ -93,6 +95,70 @@ struct EhSettingReducerTests {
             $0.ehSetting = other
         }
         await store.finish()
+    }
+
+    // MARK: Open in Browser
+
+    @MainActor
+    @Test
+    func openInBrowserOpensTheSitesSettingsPageForTheCurrentHost() async {
+        @Shared(.setting) var setting
+        $setting.withLock({ $0.galleryHost = .exhentai })
+        let store = TestStore(initialState: EhSettingReducer.State(), reducer: EhSettingReducer.init) {
+            $0.analyticsClient = .noop
+        }
+
+        await store.send(.openInBrowserTapped) {
+            $0.browserURL = URL(string: "https://exhentai.org/uconfig.php")
+        }
+    }
+
+    @MainActor
+    @Test
+    func closingTheSitesPageReadsTheSettingsAgain() async {
+        @Shared(.setting) var setting
+        $setting.withLock({ $0.galleryHost = .ehentai })
+        var state = EhSettingReducer.State()
+        state.loadingState = .failed(.networkingFailed)
+        let store = TestStore(initialState: state, reducer: EhSettingReducer.init) {
+            $0.analyticsClient = .noop
+            $0.ehSettingClient.fetchSettings = { (_: GalleryHost) async throws(AppError) -> EhSetting in
+                Self.site()
+            }
+        }
+
+        await store.send(.openInBrowserTapped) {
+            $0.browserURL = URL(string: "https://e-hentai.org/uconfig.php")
+        }
+        await store.send(.browserChanged(nil)) {
+            $0.browserURL = nil
+        }
+        await store.receive(\.fetchEhSetting) {
+            $0.loadingState = .loading
+        }
+        await store.receive(\.fetchEhSettingDone) {
+            $0.loadingState = .idle
+            $0.ehSetting = Self.site()
+            $0.ehProfile = EhProfile(value: 1, name: "EhPanda", isSelected: true)
+            $0.editingProfileName = "EhPanda"
+        }
+        await store.finish()
+    }
+
+    @MainActor
+    @Test
+    func aBrowserChangeThatIsNotAClosingChangesNothing() async {
+        let store = TestStore(initialState: EhSettingReducer.State(), reducer: EhSettingReducer.init) {
+            $0.analyticsClient = .noop
+        }
+        let url = GalleryHost.ehentai.url.appending(path: "uconfig.php")
+
+        // Closing a sheet that is not open, and a sheet binding writing a URL back, read nothing.
+        await store.send(.browserChanged(nil))
+        await store.send(.openInBrowserTapped) {
+            $0.browserURL = url
+        }
+        await store.send(.browserChanged(url))
     }
 
     // MARK: Option.changes
