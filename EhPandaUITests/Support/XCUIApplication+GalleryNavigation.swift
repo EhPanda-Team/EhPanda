@@ -35,8 +35,13 @@ extension XCUIApplication {
         }
         // Each sample is several snapshots of the hierarchy, 1 to 9 seconds apiece on a hosted runner: a 15-second wait
         // took one sample of a Library title that stood ready (run 4, iPhone AX5).
-        XCTAssertTrue(Polling.wait(ready), "Library's native title and selected source did not become ready.",
-                      file: file, line: line)
+        // The message is built only when the wait gives up, so a passing wait costs nothing more.
+        XCTAssertTrue(
+            Polling.wait(ready),
+            "Library's native title and selected source did not become ready. "
+                + screenState(source: source, sidebar: sidebar),
+            file: file, line: line
+        )
         let navigation = readyNavigation ?? navigationBars[sidebar.exists ? source : "Library"]
         XCTAssertTrue(navigation.exists, file: file, line: line)
         if !usesSidebar {
@@ -45,6 +50,24 @@ extension XCUIApplication {
         }
         XCTAssertTrue(navigation.staticTexts[source].isHittable, file: file, line: line)
         return navigation
+    }
+
+    /// What was on screen when a wait for the Library's title gave up: the selected tab, and which of the sidebar,
+    /// the `Library` navigation bar and the source's navigation bar existed. A launch that never left its first tab
+    /// then reads differently from one that reached Library and lost its title.
+    private func screenState(source: String, sidebar: XCUIElement) -> String {
+        let tabBar = tabBars.firstMatch
+        let selectedTab: String
+        if tabBar.exists {
+            let selected = tabBar.buttons.allElementsBoundByIndex.first(where: { $0.isSelected })
+            selectedTab = selected.map({ "\"\($0.label)\"" }) ?? "none selected"
+        } else {
+            selectedTab = "no tab bar"
+        }
+        return "Selected tab: \(selectedTab); "
+            + "library-categories exists: \(sidebar.exists); "
+            + "\"Library\" navigation bar exists: \(navigationBars["Library"].exists); "
+            + "\"\(source)\" navigation bar exists: \(navigationBars[source].exists)."
     }
 
     func returnFromGalleryDetail(file: StaticString = #filePath, line: UInt = #line) {
