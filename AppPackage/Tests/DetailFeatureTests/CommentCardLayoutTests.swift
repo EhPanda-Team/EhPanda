@@ -43,12 +43,12 @@ final class CommentCardLayoutTests: XCTestCase {
     }
 
     private func renderedSize(_ view: some View, size: DynamicTypeSize) throws -> CGSize {
-        let renderer = ImageRenderer(content: view
-            .environment(\.dynamicTypeSize, size)
-            .environment(\.locale, Locale(identifier: "en_US"))
+        let image = try drawnImage(
+            view
+                .environment(\.dynamicTypeSize, size)
+                .environment(\.locale, Locale(identifier: "en_US")),
+            scale: 1
         )
-        renderer.scale = 1
-        let image = try XCTUnwrap(renderer.cgImage, "\(size)")
         return CGSize(width: image.width, height: image.height)
     }
 
@@ -60,14 +60,13 @@ final class CommentCardLayoutTests: XCTestCase {
         )
         for size in [DynamicTypeSize.large, .accessibility1, .accessibility3, .accessibility5] {
             for scheme in [ColorScheme.light, .dark] {
-                let renderer = ImageRenderer(content:
+                let image = try drawnImage(
                     DetailView.CommentCell(comment: comment, backgroundColor: Color(uiColor: .systemGray5))
                         .environment(\.dynamicTypeSize, size)
                         .environment(\.colorScheme, scheme)
-                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.locale, Locale(identifier: "en_US")),
+                    scale: 2
                 )
-                renderer.scale = 2
-                let image = try XCTUnwrap(renderer.cgImage)
                 let attachment = XCTAttachment(image: UIImage(cgImage: image))
                 attachment.name = "Comment card \(name) \(size) \(scheme)"
                 attachment.lifetime = .keepAlways
@@ -91,6 +90,30 @@ final class CommentCardLayoutTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Draws `view` with Core Graphics into a bitmap this method owns, at `scale`, and returns it.
+    ///
+    /// `ImageRenderer.cgImage` is not used: it renders on the GPU and waits for it only so long. A process's first
+    /// path fill first builds its GPU pipeline, and when that took 3.2 s on a busy runner, `cgImage` gave up and
+    /// returned a blank image without an error. `render(rasterizationScale:)` draws before it returns, on this thread.
+    private func drawnImage(_ view: some View, scale: CGFloat) throws -> CGImage {
+        let renderer = ImageRenderer(content: view)
+        var image: CGImage?
+        renderer.render(rasterizationScale: scale) { size, draw in
+            let width = Int((size.width * scale).rounded(.up))
+            let height = Int((size.height * scale).rounded(.up))
+            guard width > 0, height > 0, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(
+                      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                      space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  )
+            else { return }
+            context.scaleBy(x: scale, y: scale)
+            draw(context)
+            image = context.makeImage()
+        }
+        return try XCTUnwrap(image, "The view did not render.")
     }
 
     private func alpha(_ image: CGImage, point: CGPoint) throws -> UInt8 {
