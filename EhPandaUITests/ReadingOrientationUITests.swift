@@ -114,8 +114,7 @@ final class ReadingOrientationUITests: XCTestCase {
 
     private func openReader() throws -> XCUIApplication {
         let app = XCUIApplication()
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        app.requireElement("reading_view")
+        try app.openReaderCold()
         ReaderPageProbe(app: app).showPanel()
         return app
     }

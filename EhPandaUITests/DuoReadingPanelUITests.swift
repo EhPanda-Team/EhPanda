@@ -11,8 +11,7 @@ final class DuoReadingPanelUITests: XCTestCase {
         try DuoPose.set(.half)
         try DuoPose.set(.portrait)
         let app = XCUIApplication()
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        app.requireElement("reading_view")
+        try app.openReaderCold()
         ReaderPageProbe(app: app).showPanel()
         requirePanel(in: app, landscape: true, onRight: true)
 
@@ -38,8 +37,7 @@ final class DuoReadingPanelUITests: XCTestCase {
         try DuoPose.set(.portrait)
         let app = XCUIApplication()
         app.launchArguments += ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        app.requireElement("reading_view")
+        try app.openReaderCold()
         requirePanel(in: app, landscape: true, onRight: true)
         app.buttons["reading_move_controls"].tapWhenHittable("Move controls left in RTL")
         let panel = app.requireElement("reading_lower_panel")

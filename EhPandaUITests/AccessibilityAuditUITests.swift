@@ -728,11 +728,9 @@ private extension AccessibilityAuditUITests {
 
     @discardableResult
     func openReader(in app: XCUIApplication) throws -> XCUIElement {
-        let pageURL = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
-        try app.openCold(pageURL)
+        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
         app.requireForeground()
-        app.requireElement("detail_view", matching: .scrollView)
-        return app.requireElement("reading_view")
+        return app.requireReaderRoute()
     }
 
     func showReadingControlPanel(in app: XCUIApplication) throws {

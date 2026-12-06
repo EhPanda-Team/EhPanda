@@ -43,10 +43,8 @@ final class ReaderSliderPreviewUITests: XCTestCase {
 
     private func openReaderWithPanel() throws -> XCUIApplication {
         let app = XCUIApplication()
-        let pageURL = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
-        try app.openCold(pageURL)
+        try app.openReaderCold()
         app.requireForeground()
-        _ = app.requireElement("reading_view")
         let reader = ReaderPageProbe(app: app)
         reader.showPanel()
         // The direction persists between launches and the slider runs the way the pages do. A reader that another

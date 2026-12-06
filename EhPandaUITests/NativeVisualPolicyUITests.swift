@@ -290,8 +290,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
             Self.resetOrientation()
         }
         Self.resetOrientation()
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        let reader = app.requireElement("reading_view")
+        let reader = try app.openReaderCold()
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
             turn(app, to: orientation)
             let width = "\(Int(app.windows.firstMatch.frame.width)) points"

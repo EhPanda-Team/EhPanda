@@ -102,10 +102,8 @@ final class ReaderRebuildUITests: XCTestCase {
     /// direction the last launch left, so the caller sets one next.
     private func openReader(extraEnvironment: [String: String] = [:]) throws -> ReaderPageProbe {
         let app = XCUIApplication()
-        let pageURL = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
-        try app.openCold(pageURL, extraEnvironment: extraEnvironment)
+        try app.openReaderCold(extraEnvironment: extraEnvironment)
         app.requireForeground()
-        app.requireElement("reading_view")
         let reader = ReaderPageProbe(app: app)
         reader.showPanel()
         return reader
