@@ -1290,7 +1290,7 @@ class UITestsWorkflowTests(unittest.TestCase):
     def test_a_stopped_run_keeps_its_logs(self):
         upload = step_named(self.document, "Upload the logs and results")
         self.assertEqual(upload["if"], "always()")
-        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "tests.json", "tests-rerun.json",
+        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "app-route-timing.log", "tests.json", "tests-rerun.json",
                      "attempt-1-tests.json", "lifecycle-rerun.json", "attempt-*.xcresult"):
             self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
 
@@ -1312,6 +1312,25 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertIn('>"$RUNNER_TEMP/ui/simulator-exits.log"', run)
         self.assertIn("::warning::", run)
         self.assertNotIn("exit 1", run)
+
+    def test_the_apps_route_timing_is_collected_for_the_upload(self):
+        # The app logs one line per stage of a gallery link's route; the simulator's log is the only place they keep
+        # their times. Read while the simulator is booted, uploaded with the other logs; diagnostics, so a log that
+        # cannot be read is a warning.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        collect = step_named(self.document, "Collect the app's route timing")
+        self.assertEqual(collect["if"], "always()")
+        self.assertLess(names.index("Report"), names.index("Collect the app's route timing"))
+        self.assertLess(names.index("Collect the app's route timing"), names.index("Upload the logs and results"))
+        run = code(collect["run"])
+        self.assertIn('xcrun simctl spawn "$UDID" log show', run)
+        self.assertIn('subsystem == "app.ehpanda.AppFeature" AND category == "ColdRouteTiming"', run)
+        self.assertIn('>"$RUNNER_TEMP/ui/app-route-timing.log"', run)
+        self.assertIn("::warning::", run)
+        self.assertNotIn("exit 1", run)
+        # The subsystem and the category are the ones the app logs under.
+        source = (ROOT / "AppPackage/Sources/AppFeature/DataFlow/ColdRouteTiming.swift").read_text(encoding="utf-8")
+        self.assertIn('Logger(category: "ColdRouteTiming")', source)
 
     def test_spotlight_is_off_before_the_products_are_unpacked(self):
         # Indexing the products, the simulator's data and the result bundles took processor time from a runner that

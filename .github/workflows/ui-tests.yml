@@ -421,6 +421,27 @@ jobs:
             echo "::warning::UI tests (${{ matrix.family }}): the simulator's app-exit reports could not be read" \
               "(see simulator-exits.log)."
           fi
+      # How long each stage of a gallery link's route took. The app logs one line per stage (`ColdRouteTiming`: the
+      # first frame, the link received, the reverse fetch, Detail presented, the Detail fetch, the reader, Home's
+      # fetch), and the simulator's log keeps them with their times, which the app's standard error does not carry
+      # (`OS_ACTIVITY_DT_MODE` is off). The lines hold no link or title. Diagnostics only: a log that cannot be read
+      # is a warning, never a failed job.
+      - name: Collect the app's route timing
+        if: always()
+        timeout-minutes: 2
+        run: |
+          [ -n "${UDID:-}" ] || exit 0
+          mkdir -p "$RUNNER_TEMP/ui"
+          predicate='subsystem == "app.ehpanda.AppFeature" AND category == "ColdRouteTiming"'
+          began=$SECONDS
+          if xcrun simctl spawn "$UDID" log show --style compact --last 6h --predicate "$predicate" \
+            >"$RUNNER_TEMP/ui/app-route-timing.log" 2>&1
+          then
+            echo "$(wc -l <"$RUNNER_TEMP/ui/app-route-timing.log") lines in $((SECONDS - began)) s."
+          else
+            echo "::warning::UI tests (${{ matrix.family }}): the app's route timing could not be read" \
+              "(see app-route-timing.log)."
+          fi
       # Whatever ended the run, a cancelled or timed out one too: its log is the only account of where it stopped.
       - name: Upload the logs and results
         if: always()
@@ -431,6 +452,7 @@ jobs:
             ${{ runner.temp }}/ui/xcodebuild-*.log
             ${{ runner.temp }}/ui/runner.log
             ${{ runner.temp }}/ui/simulator-exits.log
+            ${{ runner.temp }}/ui/app-route-timing.log
             ${{ runner.temp }}/ui/tests.json
             ${{ runner.temp }}/ui/tests-rerun.json
             ${{ runner.temp }}/ui/attempt-1-tests.json
