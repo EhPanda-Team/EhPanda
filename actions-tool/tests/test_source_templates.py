@@ -20,6 +20,7 @@ import altstore_languages as languages  # noqa: E402
 SIDESTORE = json.loads((TOOLS / "sidestore.template.json").read_text(encoding="utf-8"))
 BETA = json.loads((TOOLS / "altstore-beta.template.json").read_text(encoding="utf-8"))
 PAL = json.loads((TOOLS / "altstore-pal.template.json").read_text(encoding="utf-8"))
+PUBLISHED_PAL = json.loads((TOOLS.parent / "AltStorePAL.json").read_text(encoding="utf-8"))
 ALTSTORE = json.loads((TOOLS.parent / "AltStore.json").read_text(encoding="utf-8"))
 ALTSTORE_BETA = json.loads((TOOLS.parent / "AltStoreBeta.json").read_text(encoding="utf-8"))
 ICON_URL = f"{languages.ASSETS_URL}app-marketplace/icon.png"
@@ -59,6 +60,10 @@ NOT_FOR_A_SOURCE = {
 }
 # Owner decision: no external links in a source's or its app's description, in any language.
 A_LINK = re.compile(r"https?://|www\.|[\w-]+\.(?:com|org|net|io|app|dev|me)\b|\b[\w-]+\.[a-z]{2,}/", re.IGNORECASE)
+# One exception: this address is allowed in one paragraph of the AltStore PAL listing, the rating help line
+# (PAL_RATING_HELP), and nowhere else. Every other description has no link: other sources, other paragraphs, other
+# addresses (see links_in_descriptions).
+RATING_HELP_ADDRESS = "https://ehpanda.app/download/#rating-error"
 DESCRIPTION_KEYS = {"description", "localizedDescriptions", "localizedDescription"}
 SOURCE_TEXT_KEYS = {"name", "subtitle", "description", "localizedSubtitles", "localizedDescriptions",
                     "localizedDescription", "tintColor", "website"}
@@ -78,6 +83,75 @@ def source_texts(source):
     for app in source["apps"]:
         for key in SOURCE_TEXT_KEYS & set(app):
             yield from walk(f"{app['bundleIdentifier']}.{key}", app[key])
+
+
+def is_a_description(where):
+    return where.split(".")[-1] in DESCRIPTION_KEYS or where.split(".")[-2:-1] == ["localizedDescriptions"]
+
+
+def rating_help_allowed_at(source, where):
+    """The rating help line that `where` of `source` may carry with its link, or None where no link is allowed.
+    Only the description of the PAL app in the AltStore PAL source (the template and the published file), and in each
+    language only its own line: the plain localizedDescription is the English one."""
+    if source["identifier"] != PAL["identifier"]:
+        return None
+    prefix = f"{source['apps'][0]['bundleIdentifier']}."
+    if where == f"{prefix}localizedDescription":
+        return PAL_RATING_HELP["en"]
+    if where.startswith(f"{prefix}localizedDescriptions."):
+        return PAL_RATING_HELP.get(where[len(f"{prefix}localizedDescriptions."):])
+    return None
+
+
+def links_in_descriptions(source):
+    """[(where, links)] for the descriptions of `source` that have a link. No description has one, with one
+    exception: the address RATING_HELP_ADDRESS may be in the rating help line of the AltStore PAL listing. The
+    exception takes out one whole paragraph, and only a paragraph that is that language's PAL_RATING_HELP to the
+    letter, in that language's description of the PAL source. A second copy, another address, the line reworded or
+    joined to another paragraph, or the line anywhere else keeps its link in the text that is looked at."""
+    found = []
+    for where, text in source_texts(source):
+        if not is_a_description(where):
+            continue
+        paragraphs = text.split("\n\n")
+        allowed = rating_help_allowed_at(source, where)
+        if allowed in paragraphs:
+            paragraphs.remove(allowed)
+        links = A_LINK.findall("\n\n".join(paragraphs))
+        if links:
+            found.append((where, links))
+    return found
+
+
+def in_the_descriptions(source, change, languages=None):
+    """A copy of `source` with `change(text, language)` applied to its app's description in each of `languages`
+    (all of them if None); the plain localizedDescription is the English one."""
+    mutated = copy.deepcopy(source)
+    app = mutated["apps"][0]
+    if languages is None or "en" in languages:
+        app["localizedDescription"] = change(app["localizedDescription"], "en")
+    for code in app["localizedDescriptions"]:
+        if languages is None or code in languages:
+            app["localizedDescriptions"][code] = change(app["localizedDescriptions"][code], code)
+    return mutated
+
+
+def replaced(text, old, new):
+    assert old in text, f"{old!r} is not in {text!r}"
+    return text.replace(old, new)
+
+
+def one_character_apart(a, b):
+    """a is b with one character changed, added or dropped."""
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    short, long = sorted([a, b], key=len)
+    return len(long) == len(short) + 1 and any(long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def paragraph_after_the_first(text, paragraph):
+    first, rest = text.split("\n\n", 1)
+    return f"{first}\n\n{paragraph}\n\n{rest}"
 
 
 class SourceTemplateTests(unittest.TestCase):
@@ -113,17 +187,137 @@ class SourceTemplateTests(unittest.TestCase):
             with self.subTest(source=source["identifier"]):
                 self.assertEqual(source["description"], about["en"])
                 self.assertEqual(source["localizedDescriptions"], about)
+        # The PAL listing's has one paragraph more, in every language: test_the_pal_description_is_the_classic_one...
+        for source in [ALTSTORE, SIDESTORE, BETA]:
+            with self.subTest(source=source["identifier"]):
                 self.assertEqual(source["apps"][0]["localizedDescription"], description["en"])
                 self.assertEqual(source["apps"][0]["localizedDescriptions"], description)
 
     def test_no_description_has_a_link(self):
         # Owner decision: no external links in AltStore's description fields.
-        for source in [ALTSTORE, SIDESTORE, BETA, PAL]:
-            for where, text in source_texts(source):
-                if where.split(".")[-1] not in DESCRIPTION_KEYS and where.split(".")[-2:-1] != ["localizedDescriptions"]:
-                    continue
-                with self.subTest(source=source["identifier"], where=where):
-                    self.assertEqual(A_LINK.findall(text), [], text)
+        # One exception: the address RATING_HELP_ADDRESS in the rating help line of the AltStore PAL listing, in this
+        # one paragraph and nowhere else. The tests below the next one show that the exception is that narrow.
+        for source in [ALTSTORE, SIDESTORE, BETA, PAL, PUBLISHED_PAL]:
+            with self.subTest(source=source["identifier"], published=source is PUBLISHED_PAL):
+                self.assertEqual(links_in_descriptions(source), [])
+
+    def test_the_one_link_exception_is_the_rating_help_line_with_exactly_its_address(self):
+        # The exception allows RATING_HELP_ADDRESS in the AltStore PAL listing's rating help line, so each language's
+        # line has that address once and no other link, and the exception sees all of them.
+        for code, line in PAL_RATING_HELP.items():
+            with self.subTest(language=code):
+                self.assertEqual(line.count(RATING_HELP_ADDRESS), 1)
+                self.assertEqual(A_LINK.findall(line.replace(RATING_HELP_ADDRESS, "")), [])
+                self.assertTrue(A_LINK.search(line))
+        for source in [PAL, PUBLISHED_PAL]:
+            with self.subTest(published=source is PUBLISHED_PAL):
+                texts = dict(source_texts(source))
+                bundle = source["apps"][0]["bundleIdentifier"]
+                self.assertEqual({where for where in texts if rating_help_allowed_at(source, where)},
+                                 {f"{bundle}.localizedDescription"} |
+                                 {f"{bundle}.localizedDescriptions.{code}" for code in PAL_RATING_HELP})
+                for where in texts:
+                    allowed = rating_help_allowed_at(source, where)
+                    if allowed:
+                        self.assertIn(allowed, texts[where].split("\n\n"))
+                self.assertEqual({where for where, text in texts.items() if RATING_HELP_ADDRESS in text},
+                                 {where for where in texts if rating_help_allowed_at(source, where)})
+
+    # The next four tests are mutation tests of the exception to test_no_description_has_a_link (the address in this
+    # one paragraph of the AltStore PAL listing only; every other description has no link). Each takes a copy of a
+    # source with one change that the exception must not let through.
+    def test_another_address_in_the_pal_rating_help_line_is_reported(self):
+        for source in [PAL, PUBLISHED_PAL]:
+            self.assertEqual(links_in_descriptions(source), [])
+        for new in ["https://example.com/download/#rating-error", "https://ehpanda.app/", "https://example.com",
+                    "www.example.com", "ehpanda.app/download/#rating-error", "https://github.com/EhPanda-Team/EhPanda",
+                    RATING_HELP_ADDRESS + " https://example.com", "https://example.com " + RATING_HELP_ADDRESS]:
+            for source in [PAL, PUBLISHED_PAL]:
+                with self.subTest(address=new, published=source is PUBLISHED_PAL):
+                    mutated = in_the_descriptions(source, lambda text, code: replaced(text, RATING_HELP_ADDRESS, new))
+                    self.assertNotEqual(links_in_descriptions(mutated), [])
+                    for code in PAL_RATING_HELP:
+                        mutated = in_the_descriptions(source, lambda text, _: replaced(text, RATING_HELP_ADDRESS, new), [code])
+                        self.assertNotEqual(links_in_descriptions(mutated), [], code)
+
+    def test_the_pal_rating_help_line_with_its_address_changed_by_one_character_is_reported(self):
+        for new in ["https://ehpanda.app/download/#rating-errors", "https://ehpanda.app/download/#rating-erro",
+                    "https://ehpanda.app/download/#rating-erroR", "https://ehpanda.app/download/#Rating-error",
+                    "https://ehpanda.app/download/rating-error", "https://ehpanda.app/downloads/#rating-error",
+                    "https://ehpanda.app/download#rating-error", "https://ehpanda.app/download/#rating-error/",
+                    "https://ehpanda.app/download/#rating-error.", "https://ehpanda.app/download/#rating-error ",
+                    "http://ehpanda.app/download/#rating-error", "https://ehpanda.app/download/ #rating-error",
+                    "https://ehpanda.ap/download/#rating-error", "https://ehpanda.pp/download/#rating-error",
+                    "https://ehpandaa.app/download/#rating-error", "https://ehpanda.app/Download/#rating-error"]:
+            self.assertTrue(one_character_apart(new, RATING_HELP_ADDRESS), new)
+            for source in [PAL, PUBLISHED_PAL]:
+                with self.subTest(address=new, published=source is PUBLISHED_PAL):
+                    mutated = in_the_descriptions(source, lambda text, code: replaced(text, RATING_HELP_ADDRESS, new))
+                    self.assertNotEqual(links_in_descriptions(mutated), [])
+                    for code in PAL_RATING_HELP:
+                        mutated = in_the_descriptions(source, lambda text, _: replaced(text, RATING_HELP_ADDRESS, new), [code])
+                        self.assertNotEqual(links_in_descriptions(mutated), [], code)
+        # The paragraph itself changed (a word added, a character dropped, joined to a neighbour): it is not the whole
+        # paragraph any more, so its link is reported.
+        for name, change in {
+            "a word added": lambda text, code: replaced(text, PAL_RATING_HELP[code], PAL_RATING_HELP[code] + " Thanks."),
+            "a character dropped": lambda text, code: replaced(text, PAL_RATING_HELP[code], PAL_RATING_HELP[code][:-1]),
+            "joined to the disclaimer": lambda text, code: replaced(text, PAL_RATING_HELP[code] + "\n\n", PAL_RATING_HELP[code] + " "),
+            "joined to the paragraph before": lambda text, code: replaced(text, "\n\n" + PAL_RATING_HELP[code], " " + PAL_RATING_HELP[code]),
+        }.items():
+            with self.subTest(name):
+                self.assertNotEqual(links_in_descriptions(in_the_descriptions(PAL, change)), [])
+                for code in PAL_RATING_HELP:
+                    self.assertNotEqual(links_in_descriptions(in_the_descriptions(PAL, change, [code])), [], code)
+
+    def test_a_second_link_in_the_pal_description_is_reported(self):
+        address, help_line = RATING_HELP_ADDRESS, PAL_RATING_HELP
+        for name, change in {
+            "another address in the first paragraph": lambda text, code: text.replace("\n\n", " See https://example.com.\n\n", 1),
+            "a bare domain in the first paragraph": lambda text, code: text.replace("\n\n", " See example.com.\n\n", 1),
+            "the same address in the first paragraph": lambda text, code: text.replace("\n\n", " " + address + "\n\n", 1),
+            "the same address in the disclaimer": lambda text, code: text + " " + address,
+            "another address in a paragraph after the help line": lambda text, code: replaced(
+                text, help_line[code], help_line[code] + "\n\nhttps://example.com"),
+            "the same address in a paragraph of its own": lambda text, code: paragraph_after_the_first(text, "See " + address),
+            "the help line twice": lambda text, code: replaced(text, help_line[code], help_line[code] + "\n\n" + help_line[code]),
+            "the English help line as well as the language's own": lambda text, code: paragraph_after_the_first(text, help_line["en"]),
+        }.items():
+            for source in [PAL, PUBLISHED_PAL]:
+                with self.subTest(name, published=source is PUBLISHED_PAL):
+                    self.assertNotEqual(links_in_descriptions(in_the_descriptions(source, change)), [])
+                    for code in PAL_RATING_HELP:
+                        self.assertNotEqual(links_in_descriptions(in_the_descriptions(source, change, [code])), [], code)
+        # Each language's line is the exception in its own language only: another language's line is a link.
+        for code, other in [("en", "de"), ("de", "en"), ("ko", "ja"), ("zh-Hans", "zh-Hant"), ("ja", "ko")]:
+            with self.subTest(language=code, other=other):
+                mutated = in_the_descriptions(PAL, lambda text, _: replaced(text, help_line[code], help_line[other]), [code])
+                self.assertNotEqual(links_in_descriptions(mutated), [])
+        # Nor is the About of the AltStore PAL source, the source-level description or its name or subtitle.
+        about = copy.deepcopy(PAL)
+        about["localizedDescriptions"]["en"] += "\n\n" + help_line["en"]
+        self.assertNotEqual(links_in_descriptions(about), [])
+        about = copy.deepcopy(PAL)
+        about["description"] += "\n\n" + help_line["en"]
+        self.assertNotEqual(links_in_descriptions(about), [])
+
+    def test_the_pal_rating_help_line_in_any_other_source_is_reported(self):
+        for other in [ALTSTORE, SIDESTORE, BETA]:
+            self.assertEqual(links_in_descriptions(other), [])
+            for name, change in {
+                "before the disclaimer": lambda text, code: "\n\n".join(
+                    text.split("\n\n")[:-1] + [PAL_RATING_HELP[code], text.split("\n\n")[-1]]),
+                "after the disclaimer": lambda text, code: text + "\n\n" + PAL_RATING_HELP[code],
+                "first": lambda text, code: PAL_RATING_HELP[code] + "\n\n" + text,
+            }.items():
+                with self.subTest(source=other["identifier"], placed=name):
+                    self.assertNotEqual(links_in_descriptions(in_the_descriptions(other, change)), [])
+                    for code in PAL_RATING_HELP:
+                        self.assertNotEqual(links_in_descriptions(in_the_descriptions(other, change, [code])), [], code)
+        # The exception goes with the PAL source's identity: the same file under another identity is not the PAL listing.
+        for identifier in [ALTSTORE["identifier"], SIDESTORE["identifier"], BETA["identifier"], ""]:
+            with self.subTest(identifier=identifier):
+                self.assertNotEqual(links_in_descriptions({**PAL, "identifier": identifier}), [])
 
     def test_the_link_needle_finds_the_line_the_about_draft_had(self):
         for text in ["Questions or problems? Visit github.com/EhPanda-Team/EhPanda.",
@@ -317,8 +511,40 @@ class SourceTemplateTests(unittest.TestCase):
 # signed build. The screenshots are shared: 20-10 closed with the owner's seven.
 PAL_SOURCE_OWN = {"identifier", "featuredApps"}
 PAL_APP_OWN = {"bundleIdentifier", "marketplaceID", "appPermissions", "versions"}
+# The description is shared too, except for one paragraph: see PAL_RATING_HELP and description_problem.
+PAL_APP_DESCRIPTION = {"localizedDescription", "localizedDescriptions"}
+# The one paragraph the PAL listing has on top of the Classic description: what to do when the install is refused
+# because of the device's age-rating restriction. The error only exists on AltStore PAL, so only the PAL source
+# carries it. The delivered text, byte for byte. It is the one description with a link: see RATING_HELP_ADDRESS.
+PAL_RATING_HELP = {
+    "en": "If EhPanda won't install and shows \"rating that exceeds this device's restrictions\", see https://ehpanda.app/download/#rating-error for steps to fix it.",
+    "de": "Scheitert die Installation mit der Meldung „rating that exceeds this device's restrictions“? Wie du das behebst, steht hier: https://ehpanda.app/download/#rating-error",
+    "ja": "インストール時に「rating that exceeds this device's restrictions」という年齢制限のエラーが表示される場合は、https://ehpanda.app/download/#rating-error で解決手順を確認できます。",
+    "ko": "설치 중 연령 등급 제한 오류(‘rating that exceeds this device's restrictions’)가 표시되면 다음 페이지에서 해결 방법을 확인할 수 있습니다: https://ehpanda.app/download/#rating-error",
+    "zh-Hans": "如果安装时提示年龄分级限制（“rating that exceeds this device's restrictions”），请前往 https://ehpanda.app/download/#rating-error 查看解决步骤。",
+    "zh-Hant": "如果安裝時出現分級限制錯誤「rating that exceeds this device's restrictions」，請前往 https://ehpanda.app/download/#rating-error 查看解決步驟。",
+}
 FILTER = TOOLS / "altstore-add-version.jq"
 PAL_ASSETS = json.loads((TOOLS / "tests" / "fixtures" / "pal-release-assets.json").read_text(encoding="utf-8"))
+
+
+def description_problem(pal_text, classic_text, help_line):
+    """What is wrong with a PAL description, or None. It is the Classic one plus `help_line` as one standalone
+    paragraph, directly before the last paragraph (the E-Hentai disclaimer), and nothing else differs."""
+    paragraphs = classic_text.split("\n\n")
+    expected = "\n\n".join(paragraphs[:-1] + [help_line, paragraphs[-1]])
+    if pal_text == expected:
+        return None
+    found = pal_text.split("\n\n")
+    if help_line not in found:
+        return f"the rating help line is missing (or is not a paragraph of its own): {help_line!r}"
+    if found.count(help_line) > 1:
+        return "the rating help line is there more than once"
+    if found.index(help_line) != len(found) - 2:
+        return (f"the rating help line is paragraph {found.index(help_line) + 1} of {len(found)}, not the one "
+                f"directly before the last paragraph, {paragraphs[-1]!r}")
+    without = "\n\n".join(paragraph for paragraph in found if paragraph != help_line)
+    return f"the rest of the description is not the Classic one: {without!r} != {classic_text!r}"
 
 
 def pal_release(source, marketplace_id="6740000001", version="3.0.0", build="159"):
@@ -373,8 +599,50 @@ class PALTemplateTests(unittest.TestCase):
         # D-16: the website's copy, https://ehpanda.app and #557F72, as AltStore.json has them.
         self.assertEqual({k: v for k, v in PAL.items() if k not in PAL_SOURCE_OWN | {"apps"}},
                          {k: v for k, v in ALTSTORE.items() if k not in PAL_SOURCE_OWN | {"apps"}})
-        self.assertEqual({k: v for k, v in PAL["apps"][0].items() if k not in PAL_APP_OWN},
-                         {k: v for k, v in ALTSTORE["apps"][0].items() if k not in PAL_APP_OWN})
+        self.assertEqual({k: v for k, v in PAL["apps"][0].items() if k not in PAL_APP_OWN | PAL_APP_DESCRIPTION},
+                         {k: v for k, v in ALTSTORE["apps"][0].items() if k not in PAL_APP_OWN | PAL_APP_DESCRIPTION})
+
+    def test_the_pal_description_is_the_classic_one_plus_the_rating_help_line(self):
+        # Only AltStore PAL refuses an install for the device's age-rating restriction, so only its listing says what
+        # to do. In every language the help line is one paragraph of its own, directly before the E-Hentai disclaimer.
+        pal, classic = PAL["apps"][0], ALTSTORE["apps"][0]
+        self.assertEqual(list(pal["localizedDescriptions"]), list(classic["localizedDescriptions"]))
+        self.assertEqual(list(PAL_RATING_HELP), list(classic["localizedDescriptions"]))
+        self.assertEqual(pal["localizedDescription"], pal["localizedDescriptions"]["en"])
+        for code, help_line in PAL_RATING_HELP.items():
+            with self.subTest(language=code):
+                self.assertIsNone(description_problem(
+                    pal["localizedDescriptions"][code], classic["localizedDescriptions"][code], help_line))
+        with self.subTest(language="the plain localizedDescription"):
+            self.assertIsNone(description_problem(
+                pal["localizedDescription"], classic["localizedDescription"], PAL_RATING_HELP["en"]))
+
+    def test_a_pal_description_that_is_not_the_classic_one_plus_the_help_line_is_reported(self):
+        classic = ALTSTORE["apps"][0]["localizedDescriptions"]["en"]
+        help_line = PAL_RATING_HELP["en"]
+        paragraphs = classic.split("\n\n")
+        good = "\n\n".join(paragraphs[:-1] + [help_line, paragraphs[-1]])
+        self.assertIsNone(description_problem(good, classic, help_line))
+        missing = "the rating help line is missing"
+        rest = "the rest of the description is not the Classic one"
+        cases = [
+            ("no help line", missing, classic),
+            ("help line joined to the disclaimer", missing, "\n\n".join(paragraphs[:-1] + [help_line + " " + paragraphs[-1]])),
+            ("help line in the disclaimer's paragraph", missing, good.replace("\n\n" + help_line, " " + help_line)),
+            ("help line reworded", missing, good.replace(help_line, help_line + "!")),
+            ("help line second", "is paragraph 2 of 6", "\n\n".join(paragraphs[:1] + [help_line] + paragraphs[1:])),
+            ("help line first", "is paragraph 1 of 6", "\n\n".join([help_line] + paragraphs)),
+            ("help line after the disclaimer", "is paragraph 6 of 6", "\n\n".join(paragraphs + [help_line])),
+            ("help line twice", "more than once", "\n\n".join(paragraphs[:-1] + [help_line, help_line, paragraphs[-1]])),
+            ("a word of the rest changed", rest, good.replace("free, open-source", "free")),
+            ("a paragraph added before the help line", rest, "One more paragraph.\n\n" + good),
+            ("a paragraph added after the help line", "is paragraph 5 of 7",
+             good.replace(paragraphs[-1], "One more paragraph.\n\n" + paragraphs[-1])),
+            ("a paragraph of the rest dropped", rest, good.replace(paragraphs[1] + "\n\n", "")),
+        ]
+        for name, message, text in cases:
+            with self.subTest(name):
+                self.assertIn(message, description_problem(text, classic, help_line) or "")
 
     def test_the_pal_template_keeps_the_sidestore_field_order(self):
         self.assertEqual([k for k in PAL if k != "apps"], [k for k in SIDESTORE if k != "apps"])
