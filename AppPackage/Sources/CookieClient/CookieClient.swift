@@ -20,6 +20,11 @@ public struct CookieClient: Sendable {
     private let initializeCookie: @Sendable (HTTPCookie, String) -> HTTPCookie
     private let storeCookie: @Sendable (HTTPCookie) -> Void
     private let setCookieValue: @Sendable (URL, String, String, String, TimeInterval, Bool) -> Void
+    /// Where `prepareForLaunch()` runs its maintenance: it hands the work over and returns once the work is done.
+    /// The live jar's synchronous mutations can wait on CFNetwork persistence, so the live client runs it on a
+    /// utility queue. The no-op, preview and testing jars never wait, so they run it in place, and a test store's
+    /// launch effect then depends on no queue the test does not control.
+    private let runLaunchMaintenance: @Sendable (@escaping @Sendable () -> Void) async -> Void
 }
 
 extension CookieClient {
@@ -124,6 +129,16 @@ extension CookieClient {
                 if let cookie = HTTPCookie(properties: mutableProperties) {
                     cookieStorage.setCookie(cookie)
                 }
+            },
+            runLaunchMaintenance: { work in
+                // Foundation's synchronous cookie mutations can wait on CFNetwork persistence.
+                // Keep this maintenance off both the main actor and Swift's cooperative executor.
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.global(qos: .utility).async {
+                        work()
+                        continuation.resume()
+                    }
+                }
             }
         )
     }
@@ -132,16 +147,11 @@ extension CookieClient {
 // MARK: Foundation
 extension CookieClient {
     public func prepareForLaunch() async {
-        // Foundation's synchronous cookie mutations can wait on CFNetwork persistence.
-        // Keep this maintenance off both the main actor and Swift's cooperative executor.
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                removeYay()
-                syncExCookies()
-                ignoreOffensive()
-                fulfillAnotherHostField()
-                continuation.resume()
-            }
+        await runLaunchMaintenance { [self] in
+            removeYay()
+            syncExCookies()
+            ignoreOffensive()
+            fulfillAnotherHostField()
         }
     }
 
@@ -392,7 +402,8 @@ extension CookieClient {
         checkExistence: { _, _ in false },
         initializeCookie: { _, _ in .init() },
         storeCookie: { _ in },
-        setCookieValue: { _, _, _, _, _, _ in }
+        setCookieValue: { _, _, _, _, _, _ in },
+        runLaunchMaintenance: { work in work() }
     )
 
     /// A signed-in stand-in for previews: every cookie reads back non-empty, so `didLogin` is `true`
@@ -406,7 +417,8 @@ extension CookieClient {
         checkExistence: { _, _ in true },
         initializeCookie: { _, _ in .init() },
         storeCookie: { _ in },
-        setCookieValue: { _, _, _, _, _, _ in }
+        setCookieValue: { _, _, _, _, _, _ in },
+        runLaunchMaintenance: { work in work() }
     )
 
     public static func placeholder<Result>() -> Result { fatalError() }
@@ -422,7 +434,9 @@ extension CookieClient {
         checkExistence: IssueReporting.unimplemented(placeholder: placeholder()),
         initializeCookie: IssueReporting.unimplemented(placeholder: placeholder()),
         storeCookie: IssueReporting.unimplemented(placeholder: placeholder()),
-        setCookieValue: IssueReporting.unimplemented(placeholder: placeholder())
+        setCookieValue: IssueReporting.unimplemented(placeholder: placeholder()),
+        // In place: the maintenance reports each unimplemented endpoint it reaches, as it did before.
+        runLaunchMaintenance: { work in work() }
     )
 }
 
@@ -638,7 +652,8 @@ extension CookieClient {
                     expiresTime: expiresTime,
                     sessionOnly: sessionOnly
                 )
-            }
+            },
+            runLaunchMaintenance: { work in work() }
         )
     }
 }
@@ -666,7 +681,8 @@ extension CookieClient {
             storeCookie: { cookie in current().storeCookie(cookie) },
             setCookieValue: { url, key, value, path, expiresTime, sessionOnly in
                 current().setCookieValue(url, key, value, path, expiresTime, sessionOnly)
-            }
+            },
+            runLaunchMaintenance: { work in await current().runLaunchMaintenance(work) }
         )
     }
 }

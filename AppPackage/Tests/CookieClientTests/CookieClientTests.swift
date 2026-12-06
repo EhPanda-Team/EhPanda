@@ -29,6 +29,27 @@ struct CookieClientTests {
         }
     }
 
+    // A test store's launch effect awaits this maintenance before it sends its next action, and waits one second for
+    // that action. The test jars run it in place, on the caller's thread: a utility queue's turn on a loaded runner
+    // came after that second (`FirstLaunchGateTests`).
+    @MainActor
+    @Test
+    func testJarsPrepareTheLaunchInPlace() async {
+        for jar in [CookieClient.noop, .testing()] {
+            let callsOnMain = Mutex<[Bool]>([])
+            let client = CookieClient.forwarding(to: {
+                callsOnMain.withLock({ $0.append(Thread.isMainThread) })
+                return jar
+            })
+
+            await client.prepareForLaunch()
+
+            let calls = callsOnMain.withLock({ $0 })
+            #expect(!calls.isEmpty)
+            #expect(calls.allSatisfy({ $0 }))
+        }
+    }
+
     @Test
     func recognizesEhentaiCredentialsWithoutExhentaiCredentials() {
         let client = CookieClient.testing()
