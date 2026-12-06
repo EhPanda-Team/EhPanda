@@ -214,17 +214,38 @@ private extension AnalyticsEmissionTests {
 
     // Drive one full session — present, visit `pages`, advance the clock by `elapsed`, dismiss — and
     // return the recorded signals. Shared so the scrub and boundary cases compare like with like.
+    //
+    // A plain `Store`, not a `TestStore`: every `TestStore.send` and skip awaits `Task.megaYield`, a run of
+    // detached background-priority tasks, so a test that sends many actions waits on hundreds of them in sequence
+    // and stalls on a machine that does not schedule background threads. A `Store` reduces each `.send` effect
+    // synchronously on the main actor, so every settled page is in state before `.onPerformDismiss`, and
+    // finishing that send's task waits for the session signal on the test's own priority. The page-flush
+    // sleeps on the never-advanced `TestClock` are cancelled through their send tasks before returning.
     @MainActor
     static func recordedSession(pages: [Int], elapsed: TimeInterval) async -> [AnalyticsSignal] {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let now = LockIsolated(origin)
-        let store = AnalyticsEmissionTests().makeReadingStore(recorded: recorded, now: now)
+        let inMemoryStorage = InMemoryStorage()
+        let store = withDependencies {
+            $0.defaultInMemoryStorage = inMemoryStorage
+        } operation: {
+            Store(
+                initialState: ReadingReducer.State(gallery: gallery),
+                reducer: ReadingReducer.init,
+                withDependencies: { setReaderDependencies(&$0, recorded: recorded, now: now, storage: inMemoryStorage) }
+            )
+        }
 
-        await store.send(.onPresented)
-        for page in pages { await read(page, in: store) }
+        var effects = [store.send(.onPresented)]
+        for page in pages {
+            store.send(.turn(toPage: page))
+            effects.append(store.send(.pagerSettled(shown: page, generation: 0)))
+        }
         now.setValue(origin.addingTimeInterval(elapsed))
-        await store.send(.onPerformDismiss)
-        await store.skipInFlightEffects(strict: false)
+        await store.send(.onPerformDismiss).finish()
+
+        for effect in effects { effect.cancel() }
+        for effect in effects { await effect.finish() }
 
         return recorded.value
     }
@@ -247,18 +268,29 @@ private extension AnalyticsEmissionTests {
                 initialState: ReadingReducer.State(gallery: Self.gallery),
                 reducer: ReadingReducer.init,
                 withDependencies: {
-                    $0.analyticsClient = .recording(into: recorded)
-                    $0.appLaunchAutomationClient = .none
-                    $0.continuousClock = TestClock()
-                    $0.cookieClient = .noop
-                    $0.date = DateGenerator({ now.value })
-                    $0.defaultInMemoryStorage = inMemoryStorage
-                    $0.downloadClient = .noop
-                    $0.hapticsClient = .noop
+                    Self.setReaderDependencies(&$0, recorded: recorded, now: now, storage: inMemoryStorage)
                 }
             )
             store.exhaustivity = .off(showSkippedAssertions: false)
             return store
         }
+    }
+
+    /// The reader's dependencies in every store of this suite: the recording analytics client, the date read from
+    /// `now`, a `TestClock` that is never advanced, and inert clients.
+    static func setReaderDependencies(
+        _ dependencies: inout DependencyValues,
+        recorded: LockIsolated<[AnalyticsSignal]>,
+        now: LockIsolated<Date>,
+        storage: InMemoryStorage
+    ) {
+        dependencies.analyticsClient = .recording(into: recorded)
+        dependencies.appLaunchAutomationClient = .none
+        dependencies.continuousClock = TestClock()
+        dependencies.cookieClient = .noop
+        dependencies.date = DateGenerator({ now.value })
+        dependencies.defaultInMemoryStorage = storage
+        dependencies.downloadClient = .noop
+        dependencies.hapticsClient = .noop
     }
 }
