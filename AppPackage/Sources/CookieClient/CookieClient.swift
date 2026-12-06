@@ -7,6 +7,20 @@ public import Foundation
 import Synchronization
 #endif
 
+/// What the live client needs from a cookie store: the four members of `HTTPCookieStorage` it reads and writes.
+///
+/// `HTTPCookieStorage` conforms, and is what the app uses. The protocol is the seam for a test to hand the live
+/// client a store that records where its mutations run. A store other than `HTTPCookieStorage` never posts
+/// `NSHTTPCookieManagerCookiesChanged`, so the live client's `cookiesDidChange` stream yields nothing for it.
+public protocol CookieStore: AnyObject, Sendable {
+    var cookies: [HTTPCookie]? { get }
+    func cookies(for URL: URL) -> [HTTPCookie]?
+    func setCookie(_ cookie: HTTPCookie)
+    func deleteCookie(_ cookie: HTTPCookie)
+}
+
+extension HTTPCookieStorage: CookieStore {}
+
 public struct CookieClient: Sendable {
     public let clearAll: @Sendable () -> Void
     /// One element per cookie-jar mutation notification; consumers re-read the jar on each.
@@ -22,15 +36,16 @@ public struct CookieClient: Sendable {
     private let setCookieValue: @Sendable (URL, String, String, String, TimeInterval, Bool) -> Void
     /// Where `prepareForLaunch()` runs its maintenance: it hands the work over and returns once the work is done.
     /// The live jar's synchronous mutations can wait on CFNetwork persistence, so the live client runs it on a
-    /// utility queue. The no-op, preview and testing jars never wait, so they run it in place, and a test store's
-    /// launch effect then depends on no queue the test does not control.
+    /// user-initiated queue, the class of the launch that waits for it. The no-op, preview and testing jars never
+    /// wait, so they run it in place, and a test store's launch effect then depends on no queue the test does not
+    /// control.
     private let runLaunchMaintenance: @Sendable (@escaping @Sendable () -> Void) async -> Void
 }
 
 extension CookieClient {
-    public static let live: Self = live(cookieStorage: .shared)
+    public static let live: Self = live(cookieStorage: HTTPCookieStorage.shared)
 
-    public static func live(cookieStorage: HTTPCookieStorage) -> Self {
+    public static func live(cookieStorage: some CookieStore) -> Self {
         .init(
             clearAll: {
                 if let historyCookies = cookieStorage.cookies {
@@ -133,8 +148,12 @@ extension CookieClient {
             runLaunchMaintenance: { work in
                 // Foundation's synchronous cookie mutations can wait on CFNetwork persistence.
                 // Keep this maintenance off both the main actor and Swift's cooperative executor.
+                // The settings load, and with it the first screen and any launch route, waits for this work, and
+                // a continuation lends the waiting task's priority to no queue. On a saturated CPU a lower class
+                // than the waiter's can be held off the CPU for a minute, and the launch stays on its first, empty
+                // screen.
                 await withCheckedContinuation { continuation in
-                    DispatchQueue.global(qos: .utility).async {
+                    DispatchQueue.global(qos: .userInitiated).async {
                         work()
                         continuation.resume()
                     }

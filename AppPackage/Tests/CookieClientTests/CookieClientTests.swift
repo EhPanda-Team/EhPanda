@@ -50,6 +50,32 @@ struct CookieClientTests {
         }
     }
 
+    // The first screen waits for this maintenance, and a continuation lends the waiting task's priority to no queue.
+    // Run at a lower class than the launch's, it was held off a saturated CPU for a minute and the launch stayed on
+    // an empty screen. Every mutation the live jar makes must therefore run at the user-initiated class.
+    @Test
+    func liveJarRunsTheLaunchMaintenanceAtTheLaunchPriority() async throws {
+        let jar = RecordingJar()
+        let client = CookieClient.live(cookieStorage: jar)
+        let siblingURL = try #require(GalleryHost.exhentai.cookieURLs.last)
+        for url in [GalleryHost.exhentai.url, siblingURL] {
+            client.setOrEditCookie(for: url, key: "yay", value: "stale")
+        }
+        jar.forgetMutations()
+
+        await client.prepareForLaunch()
+
+        let mutations = jar.mutations()
+        #expect(mutations.contains(where: { $0.kind == .delete }))
+        #expect(mutations.contains(where: { $0.kind == .set }))
+        for mutation in mutations {
+            #expect(
+                mutation.qosClass == QOS_CLASS_USER_INITIATED,
+                "\(mutation.kind) of \(mutation.name) ran at QoS class \(mutation.qosClass.rawValue)"
+            )
+        }
+    }
+
     @Test
     func recognizesEhentaiCredentialsWithoutExhentaiCredentials() {
         let client = CookieClient.testing()
@@ -476,4 +502,69 @@ private func makeResponse(url: URL, setCookie: String) throws -> HTTPURLResponse
         httpVersion: "HTTP/1.1",
         headerFields: ["Set-Cookie": setCookie]
     ))
+}
+
+private enum MutationKind: Sendable {
+    case set, delete
+}
+
+private struct RecordedMutation: Sendable {
+    let kind: MutationKind
+    let name: String
+    let qosClass: qos_class_t
+}
+
+/// An in-memory cookie store that records the quality-of-service class each mutation runs at.
+///
+/// Domains match by host or parent domain, which is all the launch maintenance needs.
+private final class RecordingJar: CookieStore {
+    private struct State {
+        var cookies = [HTTPCookie]()
+        var mutations = [RecordedMutation]()
+    }
+
+    private let state = Mutex(State())
+
+    var cookies: [HTTPCookie]? {
+        state.withLock({ $0.cookies })
+    }
+
+    func cookies(for url: URL) -> [HTTPCookie]? {
+        guard let host = url.host(percentEncoded: false) else { return [] }
+        return state.withLock({ state in
+            state.cookies.filter({ cookie in
+                let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+                return host == domain || host.hasSuffix("." + domain)
+            })
+        })
+    }
+
+    func setCookie(_ cookie: HTTPCookie) {
+        let qosClass = qos_class_self()
+        state.withLock({ state in
+            state.cookies.removeAll(where: { Self.isSame($0, cookie) })
+            state.cookies.append(cookie)
+            state.mutations.append(.init(kind: .set, name: cookie.name, qosClass: qosClass))
+        })
+    }
+
+    func deleteCookie(_ cookie: HTTPCookie) {
+        let qosClass = qos_class_self()
+        state.withLock({ state in
+            state.cookies.removeAll(where: { Self.isSame($0, cookie) })
+            state.mutations.append(.init(kind: .delete, name: cookie.name, qosClass: qosClass))
+        })
+    }
+
+    func mutations() -> [RecordedMutation] {
+        state.withLock({ $0.mutations })
+    }
+
+    func forgetMutations() {
+        state.withLock({ $0.mutations.removeAll() })
+    }
+
+    private static func isSame(_ lhs: HTTPCookie, _ rhs: HTTPCookie) -> Bool {
+        lhs.name == rhs.name && lhs.domain == rhs.domain && lhs.path == rhs.path
+    }
 }
