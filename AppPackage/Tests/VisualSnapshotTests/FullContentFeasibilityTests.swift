@@ -239,6 +239,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                 let fixtureDirectory = output.appending(path: "fixtures", directoryHint: .isDirectory)
                 let artwork = FixtureArtwork(
                     traits: scene.traitCollection, displayScale: scene.screen.scale,
+                    viewport: scene.effectiveGeometry.coordinateSpace.bounds.size,
                     readerPagePixelWidth: readerPagePixelWidth
                 )
                 try artwork.export(to: fixtureDirectory)
@@ -393,6 +394,7 @@ private extension FullContentFeasibilityTests {
         try Self.requireContentSize(category, scene: scene, directory: directory)
         let artwork = FixtureArtwork(
             traits: scene.traitCollection, displayScale: scene.screen.scale,
+            viewport: scene.effectiveGeometry.coordinateSpace.bounds.size,
             readerPagePixelWidth: readerPagePixelWidth
         )
         try artwork.export(to: fixtures)
@@ -529,17 +531,17 @@ private extension FullContentFeasibilityTests {
             var state = HomeReducer.State()
             // Native carousel peeks need distinct neighbors, outside the census because they are partial
             // and device-dependent. Keep VH1 centered and count each of the six expected markers exactly once.
-            state.popularGalleries = [try XCTUnwrap(galleries.first)] + neighbors
+            state.popularGalleries = Array(HomeScreen.slideshow(galleries)) + neighbors
             XCTAssertGreaterThanOrEqual(state.popularGalleries.count, 3)
             XCTAssertTrue(Set(neighbors.map(\.gid)).isDisjoint(with: Set(expectations(galleries).map(\.marker))))
             state.cardPageIndex = 0
             state.currentCardID = try XCTUnwrap(galleries.first).gid
-            state.frontPageGalleries = Array(galleries.dropFirst().prefix(2))
+            state.frontPageGalleries = Array(HomeScreen.frontPage(galleries))
             state.toplistsGalleries = Dictionary(
                 uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
             )
             let toplist = try XCTUnwrap(ToplistsType.allCases.first)
-            state.toplistsGalleries[toplist.categoryIndex] = Array(galleries.dropFirst(3))
+            state.toplistsGalleries[toplist.categoryIndex] = Array(HomeScreen.toplist(galleries))
             return FeasibilityScreen(
                 view: AnyView(HomeView(store: Store(initialState: state, reducer: HomeReducer.init))),
                 expectedItems: expectations(galleries),

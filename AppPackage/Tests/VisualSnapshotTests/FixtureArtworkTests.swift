@@ -129,6 +129,72 @@ final class FixtureArtworkTests: XCTestCase {
         expectNoDifference(result.comparedPixels, 3644)
     }
 
+    /// Each Home cover is exported at the size of the style Home draws its section with, not at the size its
+    /// position in the fixture list would give it.
+    @MainActor
+    func testHomeCoversAreExportedAtTheStyleOfTheirSection() {
+        let homeGalleries = PublicVisualFixtures.homeGalleries
+        let phone = CGSize(width: 420, height: 912)
+        let tablet = CGSize(width: 834, height: 1194)
+        struct Layout {
+            let sizeClass: UIUserInterfaceSizeClass
+            let viewport: CGSize
+            let styles: [GalleryCoverStyle]
+            let frontPageCap: CGFloat?
+        }
+        let layouts = [
+            Layout(sizeClass: .compact, viewport: phone, styles: [.homeCompact, .homeCompact, .homeRanking],
+                   frontPageCap: 165),
+            Layout(sizeClass: .regular, viewport: CGSize(width: 600, height: 500),
+                   styles: [.homeCompact, .homeFrontPage, .homeRanking], frontPageCap: 165),
+            Layout(sizeClass: .regular, viewport: tablet, styles: [.homeSlideshow, .homeFrontPage, .homeRanking],
+                   frontPageCap: nil)
+        ]
+        for displayScale: CGFloat in [2, 3] {
+            for layout in layouts {
+                let (sizeClass, viewport, styles, frontPageCap) =
+                    (layout.sizeClass, layout.viewport, layout.styles, layout.frontPageCap)
+                let traits = UITraitCollection {
+                    $0.preferredContentSizeCategory = .large
+                    $0.horizontalSizeClass = sizeClass
+                }
+                let artwork = FixtureArtwork(
+                    traits: traits, displayScale: displayScale, viewport: viewport, readerPagePixelWidth: 1
+                )
+                func pixels(_ style: GalleryCoverStyle, _ maximumHeight: CGFloat? = nil) -> CGSize {
+                    let size = FixtureArtwork.coverPointSize(
+                        style, traits: traits, displayScale: displayScale, maximumHeight: maximumHeight
+                    )
+                    return CGSize(width: size.width * displayScale, height: size.height * displayScale)
+                }
+                struct Section {
+                    let name: String
+                    let galleries: [PublicGalleryFixture]
+                    let expected: CGSize
+                }
+                let sections = [
+                    Section(name: "slideshow", galleries: Array(HomeScreen.slideshow(homeGalleries)),
+                            expected: pixels(styles[0])),
+                    Section(name: "neighbors", galleries: PublicVisualFixtures.homeCarouselNeighbors,
+                            expected: pixels(styles[0])),
+                    Section(name: "front page", galleries: Array(HomeScreen.frontPage(homeGalleries)),
+                            expected: pixels(styles[1], frontPageCap)),
+                    Section(name: "toplist", galleries: Array(HomeScreen.toplist(homeGalleries)),
+                            expected: pixels(styles[2]))
+                ]
+                for section in sections {
+                    XCTAssertFalse(section.galleries.isEmpty, section.name)
+                    for gallery in section.galleries {
+                        expectNoDifference(
+                            artwork.pixelSizes[gallery.coverPath], section.expected,
+                            "\(section.name) at \(displayScale)x, \(sizeClass.rawValue)"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     @MainActor
     func testCoverSizesUseIntegralPixelsAcrossAllCategoriesAndNativeScales() {
         let styles: [GalleryCoverStyle] = [.compact, .standard, .hero]

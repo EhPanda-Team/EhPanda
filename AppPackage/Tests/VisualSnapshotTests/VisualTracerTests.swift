@@ -271,15 +271,15 @@ private extension VisualTracerTests {
     @MainActor
     static func homeRoot(galleries: [Gallery]) throws -> some View {
         var state = HomeReducer.State()
-        state.popularGalleries = Array(galleries.prefix(1))
+        state.popularGalleries = Array(HomeScreen.slideshow(galleries))
         state.cardPageIndex = 0
         state.currentCardID = try XCTUnwrap(galleries.first).gid
-        state.frontPageGalleries = Array(galleries.dropFirst().prefix(2))
+        state.frontPageGalleries = Array(HomeScreen.frontPage(galleries))
         state.toplistsGalleries = Dictionary(
             uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
         )
         let toplist = try XCTUnwrap(ToplistsType.allCases.first)
-        state.toplistsGalleries[toplist.categoryIndex] = Array(galleries.dropFirst(3))
+        state.toplistsGalleries[toplist.categoryIndex] = Array(HomeScreen.toplist(galleries))
         let rootView = HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
             .environment(\.colorScheme, .light)
             .environment(\.locale, Locale(identifier: "en_US"))

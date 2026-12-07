@@ -5,26 +5,31 @@ import UIKit
 @testable import VisualSnapshotSupport
 import XCTest
 
-/// Coordinate inputs use the same headline ramp and cover roles as the production views. Home's center and
-/// neighbors use hero, Front Page uses standard, and Toplists uses compact. Downloads uses standard throughout.
-/// Reader controls are hidden in these fixtures, so its preview images are not displayed.
+/// Coordinate inputs use the same headline ramp and cover styles as the production views. Home's slideshow, front
+/// page and ranking covers each take the style Home draws that section with (``homeStyles``); Downloads uses standard
+/// throughout. Reader controls are hidden in these fixtures, so its preview images are not displayed.
 @MainActor
 struct FixtureArtwork {
     let pixelSizes: [String: CGSize]
     let contentSizeCategory: UIContentSizeCategory
     let displayScale: CGFloat
 
-    init(traits: UITraitCollection, displayScale: CGFloat, readerPagePixelWidth: Int) {
+    init(traits: UITraitCollection, displayScale: CGFloat, viewport: CGSize, readerPagePixelWidth: Int) {
         self.contentSizeCategory = traits.preferredContentSizeCategory
         self.displayScale = displayScale
         var sizes: [String: CGSize] = [:]
-        for (index, gallery) in PublicVisualFixtures.homeGalleries.enumerated() {
-            let style: GalleryCoverStyle = index == 0 ? .hero : (index < 3 ? .standard : .compact)
-            sizes[gallery.coverPath] = Self.coverPixelSize(style, traits: traits, displayScale: displayScale)
+        let home = Self.homeStyles(traits: traits, viewport: viewport, displayScale: displayScale)
+        func record(_ galleries: some Sequence<PublicGalleryFixture>, _ cover: HomeCover) {
+            for gallery in galleries {
+                sizes[gallery.coverPath] = Self.coverPixelSize(
+                    cover.style, traits: traits, displayScale: displayScale, maximumHeight: cover.maximumHeight
+                )
+            }
         }
-        for gallery in PublicVisualFixtures.homeCarouselNeighbors {
-            sizes[gallery.coverPath] = Self.coverPixelSize(.hero, traits: traits, displayScale: displayScale)
-        }
+        record(HomeScreen.slideshow(PublicVisualFixtures.homeGalleries), home.slideshow)
+        record(HomeScreen.frontPage(PublicVisualFixtures.homeGalleries), home.frontPage)
+        record(HomeScreen.toplist(PublicVisualFixtures.homeGalleries), home.ranking)
+        record(PublicVisualFixtures.homeCarouselNeighbors, home.slideshow)
         for gallery in PublicVisualFixtures.downloadGalleries {
             sizes[gallery.coverPath] = Self.coverPixelSize(.standard, traits: traits, displayScale: displayScale)
         }
@@ -36,19 +41,49 @@ struct FixtureArtwork {
         pixelSizes = sizes
     }
 
+    /// A cover's style, and the height its section caps it at.
+    struct HomeCover {
+        let style: GalleryCoverStyle
+        var maximumHeight: CGFloat?
+    }
+
+    /// The covers of Home's three sections.
+    struct HomeCovers {
+        let slideshow: HomeCover
+        let frontPage: HomeCover
+        let ranking: HomeCover
+    }
+
+    /// The style Home draws each section's covers with, as `HomeSectionsView` and the cells it fills choose them:
+    /// the slideshow shows its compact cover below the large viewport and its slideshow cover at it; the front page
+    /// its compact cover in a compact width, and in a regular width its front page cover, capped to the compact
+    /// cover's height below the large viewport; the ranking its ranking cover.
+    static func homeStyles(traits: UITraitCollection, viewport: CGSize, displayScale: CGFloat) -> HomeCovers {
+        let regular = traits.horizontalSizeClass == .regular
+        let isLarge = GalleryViewport(size: viewport, isRegularWidth: regular).isLarge
+        let compactHeight = coverPointSize(.homeCompact, traits: traits, displayScale: displayScale).height
+        return HomeCovers(
+            slideshow: HomeCover(style: isLarge ? .homeSlideshow : .homeCompact),
+            frontPage: HomeCover(
+                style: regular ? .homeFrontPage : .homeCompact, maximumHeight: isLarge ? nil : compactHeight
+            ),
+            ranking: HomeCover(style: .homeRanking)
+        )
+    }
+
     static func coverPointSize(
-        _ style: GalleryCoverStyle, traits: UITraitCollection, displayScale: CGFloat
+        _ style: GalleryCoverStyle, traits: UITraitCollection, displayScale: CGFloat, maximumHeight: CGFloat? = nil
     ) -> CGSize {
         style.size(
             scale: UIFontMetrics(forTextStyle: .headline).scaledValue(for: 1, compatibleWith: traits),
-            displayScale: displayScale
+            displayScale: displayScale, maximumHeight: maximumHeight
         )
     }
 
     private static func coverPixelSize(
-        _ style: GalleryCoverStyle, traits: UITraitCollection, displayScale: CGFloat
+        _ style: GalleryCoverStyle, traits: UITraitCollection, displayScale: CGFloat, maximumHeight: CGFloat? = nil
     ) -> CGSize {
-        let size = coverPointSize(style, traits: traits, displayScale: displayScale)
+        let size = coverPointSize(style, traits: traits, displayScale: displayScale, maximumHeight: maximumHeight)
         return CGSize(width: size.width * displayScale, height: size.height * displayScale)
     }
 

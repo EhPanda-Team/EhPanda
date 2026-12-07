@@ -108,7 +108,7 @@ final class VisualMatrixTests: XCTestCase {
                            asset["sha256"] as? String)
         }
         let artwork = FixtureArtwork(
-            traits: scene.traitCollection, displayScale: scene.screen.scale,
+            traits: scene.traitCollection, displayScale: scene.screen.scale, viewport: bounds.size,
             readerPagePixelWidth: Int(bounds.width * scene.screen.scale)
         )
         let coordinateFixtures = directory.appending(path: "fixtures", directoryHint: .isDirectory)
@@ -135,15 +135,15 @@ final class VisualMatrixTests: XCTestCase {
             XCTAssertEqual(neighbors.map(\.gid), PublicVisualFixtures.homeCarouselNeighbors.map(\.gid))
             var state = HomeReducer.State()
             // Distinct native carousel peeks remain outside the exact-once census, as in the carousel fixture contract.
-            state.popularGalleries = [try XCTUnwrap(expected.first)] + neighbors
+            state.popularGalleries = Array(HomeScreen.slideshow(expected)) + neighbors
             state.cardPageIndex = 0
             state.currentCardID = try XCTUnwrap(expected.first).gid
-            state.frontPageGalleries = Array(expected.dropFirst().prefix(2))
+            state.frontPageGalleries = Array(HomeScreen.frontPage(expected))
             state.toplistsGalleries = Dictionary(
                 uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
             )
             let toplist = try XCTUnwrap(ToplistsType.allCases.first)
-            state.toplistsGalleries[toplist.categoryIndex] = Array(expected.dropFirst(3))
+            state.toplistsGalleries[toplist.categoryIndex] = Array(HomeScreen.toplist(expected))
             let locale = Locale(identifier: configuration.localeIdentifier)
             let root = HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
                 .environment(\.locale, locale)
