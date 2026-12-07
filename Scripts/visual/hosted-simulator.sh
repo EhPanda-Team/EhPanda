@@ -115,13 +115,18 @@ create_once() {
     # iPad picture on geometry in run 42442366372. The setting takes effect after a reboot.
     if [ "$family" = ipad ]; then
         spawn "$udid" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool NO || return 1
-        limit "$SHUTDOWN_LIMIT" xcrun simctl shutdown "$udid" || return 1
-        limit "$BOOT_LIMIT" xcrun simctl boot "$udid" || return 1
-        booted "$udid" || return 1
     fi
-    # Before any clone is made, so every clone inherits them (19-01-MEASURE.md), and after the last boot, which can
-    # reset Reduce Motion (Scripts/visual/README.md).
+    # Before any clone is made, so every clone inherits them (19-01-MEASURE.md).
     capture_settings "$udid" || return 1
+    # The accessibility runtime reads its switch when the device boots. Written into a device that stays up, it left
+    # the first UI test on the new device without an accessibility server: "Failed to get list of active
+    # applications ... kAXError value -25218" 0.5 s into the test, while the same test passed on the next run, and on
+    # a new device that was never given the switch. One reboot after the writes, then the switches read back:
+    # a boot can reset Reduce Motion (Scripts/visual/README.md), and a device that lost one is not given out.
+    limit "$SHUTDOWN_LIMIT" xcrun simctl shutdown "$udid" || return 1
+    limit "$BOOT_LIMIT" xcrun simctl boot "$udid" || return 1
+    booted "$udid" || return 1
+    check_settings "$udid" || return 1
     echo "$udid"
 }
 
@@ -136,6 +141,14 @@ capture_settings() {
     local udid=$1 key
     for key in ReduceMotionEnabled ApplicationAccessibilityEnabled; do
         spawn "$udid" defaults write com.apple.Accessibility "$key" -bool true || return 1
+        [ "$(spawn "$udid" defaults read com.apple.Accessibility "$key")" = 1 ] || return 1
+    done
+}
+
+# check_settings <udid>: both switches still on after a boot.
+check_settings() {
+    local udid=$1 key
+    for key in ReduceMotionEnabled ApplicationAccessibilityEnabled; do
         [ "$(spawn "$udid" defaults read com.apple.Accessibility "$key")" = 1 ] || return 1
     done
 }
