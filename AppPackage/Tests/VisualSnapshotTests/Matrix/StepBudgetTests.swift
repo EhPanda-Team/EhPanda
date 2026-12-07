@@ -60,7 +60,7 @@ final class StepBudgetTests: XCTestCase {
     func testTheDialogStepLooksForItsWholeAllowanceAfterTheMainThreadStops() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(Color.clear, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let stop = Task { @MainActor in
             try await Task.sleep(for: .milliseconds(300))
             usleep(12_000_000)

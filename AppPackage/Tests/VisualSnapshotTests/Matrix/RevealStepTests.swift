@@ -6,6 +6,10 @@ import XCTest
 
 /// The popover platter a presented dialog's step waits for, and the whole label a step can name (fixed after run
 /// 43451019962).
+///
+/// Each hosted page is put away in a teardown block, not in `defer`: putting a page away frees UIKit's gesture
+/// recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
 final class RevealStepTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
@@ -21,7 +25,7 @@ final class RevealStepTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let page = ButtonPage()
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         XCTAssertFalse(RevealStep.popoverPlatterReady(in: window))
         XCTAssertEqual(RevealStep.platterState(in: window), .notPresented)
         page.presentSheet()
@@ -46,7 +50,7 @@ final class RevealStepTests: XCTestCase {
     func testTheStepFailsWithoutADialog() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(ButtonPage(), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         do {
             try await RevealStep.awaitDialogPlatter()(window)
             XCTFail("The step passed with no dialog presented")
@@ -87,7 +91,7 @@ final class RevealStepTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let page = TallListPage()
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let sheet = TallListController()
         page.present(sheet)
         _ = await HostedWindowCapture.settle(window)
@@ -111,7 +115,7 @@ final class RevealStepTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let page = SearchPage()
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         page.activate()
         _ = await HostedWindowCapture.settle(window)
         let list = try XCTUnwrap(page.box.page?.list)
@@ -132,7 +136,7 @@ final class RevealStepTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let page = SearchPage()
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         page.activate()
         _ = await HostedWindowCapture.settle(window)
         let sheet = TallListController()

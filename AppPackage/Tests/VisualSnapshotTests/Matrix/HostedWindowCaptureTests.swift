@@ -9,6 +9,8 @@ import VisualSnapshotSupport
 import XCTest
 
 /// The capture core on small synthetic views in the app-hosted test's real key window (19-01 Task 1).
+///
+/// Views are put away in teardown blocks: in `defer`, an error UIKit throws and catches would replace the case's.
 final class HostedWindowCaptureTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -19,7 +21,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testStaticViewSettlesAfterTheStableSpan() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(Self.sample(offset: 0), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let result = await HostedWindowCapture.settle(window)
         guard case .settled(let samples, let seconds) = result else {
             return XCTFail("A still view did not settle")
@@ -48,7 +50,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testAStillViewSettlesOnNoFewerThanTheMinimumReads() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(Self.sample(offset: 0), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         for reads in [2, 6, 9] {
             guard case .settled(let samples, _) = await HostedWindowCapture.settle(window, minimumReads: reads) else {
                 return XCTFail("A still view did not settle on \(reads) reads")
@@ -61,7 +63,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testChangingViewTimesOutAfterTheSampleCap() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(ChangingView(), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let result = await HostedWindowCapture.settle(window)
         XCTAssertEqual(result.samples, HostedWindowCapture.maximumSamples)
         guard case .timeout = result else {
@@ -79,12 +81,13 @@ final class HostedWindowCaptureTests: XCTestCase {
         let reads = BrowsingScenarios.firstLaunchMinimumReads
         for style in [UIUserInterfaceStyle.light, .dark] {
             let hosted = HostedWindowCapture.host(BrowsingScenarios.analyticsChoice(nil), in: window, style: style)
-            defer { hosted.dispose() }
+            addTeardownBlock { @MainActor in hosted.dispose() }
             guard case .settled = await HostedWindowCapture.settle(window, minimumReads: reads) else {
                 return XCTFail("The still first-launch page did not settle (style \(style.rawValue))")
             }
             let again = await HostedWindowCapture.settle(window, minimumReads: reads)
             XCTAssertEqual(again.samples, reads, "Reading the settled page changed it (style \(style.rawValue))")
+            hosted.dispose()
         }
     }
 
@@ -119,7 +122,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testAViewThatDriftsOneStepEachReadDoesNotSettle() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(DriftingView(), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         guard case .timeout = await HostedWindowCapture.settle(window) else {
             return XCTFail("A view that drifts one step a read settled")
         }
@@ -129,7 +132,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testCaptureIsTheWindowPointSizeAtScaleOne() throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(Self.sample(offset: 0), in: window, style: .dark)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let image = HostedWindowCapture.capture(window)
         XCTAssertEqual(image.scale, 1)
         let cgImage = try XCTUnwrap(image.cgImage)
@@ -142,10 +145,10 @@ final class HostedWindowCaptureTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let directory = try Self.temporaryDirectory()
         let reference = directory.appending(path: "reference.png")
-        try await Self.picture(of: Self.sample(offset: 0), in: window).write(to: reference)
-        let same = try await Self.image(of: Self.sample(offset: 0), in: window)
+        try await picture(of: Self.sample(offset: 0), in: window).write(to: reference)
+        let same = try await image(of: Self.sample(offset: 0), in: window)
         XCTAssertEqual(HostedWindowCapture.compare(same, reference: reference), .passed)
-        let shifted = try await Self.image(of: Self.sample(offset: 1), in: window)
+        let shifted = try await image(of: Self.sample(offset: 1), in: window)
         guard case .changed(let difference) = HostedWindowCapture.compare(shifted, reference: reference) else {
             return XCTFail("A 1-point shift passed")
         }
@@ -164,7 +167,7 @@ final class HostedWindowCaptureTests: XCTestCase {
         try FileManager.default.createDirectory(
             at: reference.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        try await Self.picture(of: Self.sample(offset: 0), in: window).write(to: reference)
+        try await picture(of: Self.sample(offset: 0), in: window).write(to: reference)
         let before = try Self.fingerprint(directory)
         for offset in [0, 1] {
             let outcome = await HostedWindowCapture.captureAndCompare(
@@ -186,7 +189,7 @@ final class HostedWindowCaptureTests: XCTestCase {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let directory = try Self.temporaryDirectory()
         let reference = directory.appending(path: "reference.png")
-        try await Self.picture(of: Self.sample(offset: 0), in: window).write(to: reference)
+        try await picture(of: Self.sample(offset: 0), in: window).write(to: reference)
         var calls = 0
         let outcome = await HostedWindowCapture.captureAndCompare(
             make: {
@@ -251,7 +254,7 @@ final class HostedWindowCaptureTests: XCTestCase {
     func testATimeoutWithNothingMovingNamesWhereThePixelsChanged() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let hosted = HostedWindowCapture.host(ChangingView(), in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         guard case .timeout = await HostedWindowCapture.settle(window) else {
             return XCTFail("A view that keeps changing settled")
         }
@@ -837,15 +840,17 @@ final class HostedWindowCaptureTests: XCTestCase {
     }
 
     @MainActor
-    private static func image(of view: some View, in window: UIWindow) async throws -> UIImage {
+    private func image(of view: some View, in window: UIWindow) async throws -> UIImage {
         let hosted = HostedWindowCapture.host(view, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         guard case .settled = await HostedWindowCapture.settle(window) else { throw CaptureTestError.unsettled }
-        return HostedWindowCapture.capture(window)
+        let image = HostedWindowCapture.capture(window)
+        hosted.dispose()
+        return image
     }
 
     @MainActor
-    private static func picture(of view: some View, in window: UIWindow) async throws -> Data {
+    private func picture(of view: some View, in window: UIWindow) async throws -> Data {
         HostedWindowCapture.pngData(try await image(of: view, in: window))
     }
 
