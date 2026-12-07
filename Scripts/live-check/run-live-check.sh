@@ -12,7 +12,10 @@
 #   (one xcodebuild at a time on a machine, .planning/codebase/TESTING.md), and otherwise skips the day with a note.
 #
 # The xcodebuild console log is discarded except its final status line: the URL loading system logs a failed
-# request with its URL, and the hosted run's log is public (D-22). `--dry-run` passes through to the reporter, which
+# request with its URL, and the hosted run's log is public (D-22). When the run does not finish (a failed build, a
+# runner that never started, a crash, the time allowance), the one line printed is a failure class and the pages
+# recorded so far (failure_class.py), read from the result bundle, which stays in the script's temporary folder and
+# is deleted with it; the same line is written to failure-class.txt in the output folder. `--dry-run` passes through to the reporter, which
 # then only lists issues; a dry run also leaves the state directory unchanged. `--results FILE` skips the build and
 # test and reports an existing results file. `--gh` names the gh to use (tests pass fake-gh/gh).
 set -euo pipefail
@@ -122,11 +125,25 @@ print(devices[0]["udid"] if devices else "")
     printf 'platform=iOS Simulator,id=%s' "$udid"
 }
 
+# What a run that did not finish came to (19-48): one line of the fixed vocabulary of failure_class.py, read from the
+# result bundle's summary and build results and the pages `results.json` recorded. Nothing else of the bundle, the
+# log or the file is printed or kept, and the bundle itself is never uploaded: it holds the failing requests' URLs.
+explain_failure() {
+    local bundle=$1 status=$2 summary="$WORK/bundle-summary.json" build="$WORK/bundle-build.json" line
+    rm -f "$summary" "$build"
+    xcrun xcresulttool get test-results summary --path "$bundle" >"$summary" 2>/dev/null || rm -f "$summary"
+    xcrun xcresulttool get build-results --path "$bundle" >"$build" 2>/dev/null || rm -f "$build"
+    line=$(python3 "$SCRIPT_DIR/failure_class.py" --summary "$summary" --build "$build" \
+        --results "$OUTPUT/results.json" 2>/dev/null) || line="class=unreadable recorded=0/12 stopped-in=none"
+    note "did not finish: $line (xcodebuild exit status $status)"
+    printf '%s\n' "$line" >"$OUTPUT/failure-class.txt"
+}
+
 run_check() {
-    local log="$WORK/xcodebuild.log" status=0 dest
+    local log="$WORK/xcodebuild.log" bundle="$WORK/LiveCheck.xcresult" status=0 dest
     dest=$(destination)
     note "running DailyLiveCheckTests ($MODE)"
-    rm -f "$OUTPUT/results.json"
+    rm -rf "$OUTPUT/results.json" "$OUTPUT/failure-class.txt" "$bundle"
     # The issues token is for the reporter only: the build (macros, plugins) and the tests do not get it.
     TEST_RUNNER_EHPANDA_LIVE_CHECK=1 \
     TEST_RUNNER_EHPANDA_LIVE_CHECK_MODE="$MODE" \
@@ -137,13 +154,16 @@ run_check() {
             -testPlan LiveCheck \
             -destination "$dest" \
             -only-testing:LiveCheckTests/DailyLiveCheckTests \
+            -resultBundlePath "$bundle" \
             -skipMacroValidation \
             -skipPackagePluginValidation \
             -onlyUsePackageVersionsFromResolvedFile >"$log" 2>&1 || status=$?
     grep -E '\*\* (TEST|BUILD) (SUCCEEDED|FAILED) \*\*' "$log" | tail -1 || true
     rm -f "$log"
-    if [ ! -f "$OUTPUT/results.json" ]; then
-        note "no results were written (xcodebuild exit status $status)"
+    # The test rewrites results.json after each page, so a file can exist from a run that stopped halfway; only a run
+    # that ended well and recorded every page goes on to the reporter. No retry: a run that did not finish fails.
+    if [ "$status" -ne 0 ] || ! python3 "$SCRIPT_DIR/failure_class.py" --complete --results "$OUTPUT/results.json"; then
+        explain_failure "$bundle" "$status"
         exit 1
     fi
     RESULTS="$OUTPUT/results.json"

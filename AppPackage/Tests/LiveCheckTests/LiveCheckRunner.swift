@@ -72,21 +72,29 @@ struct LiveCheckRunner {
     var protocolClasses: [AnyClass] = []
     var host: GalleryHost = .ehentai
 
-    func run(mode: LiveCheckMode, date: Date = .now) async -> LiveCheckResults {
+    /// Reads every page and returns the results. `record` is called with the pages read so far after each page, so a
+    /// caller that writes them leaves a record of how far the run got when the process dies or is stopped.
+    func run(
+        mode: LiveCheckMode, date: Date = .now, record: (LiveCheckResults) -> Void = { _ in }
+    ) async -> LiveCheckResults {
         var pages = [LiveCheckPageResult]()
+        func add(_ results: [LiveCheckPageResult]) {
+            pages += results
+            record(LiveCheckResults(date: date, mode: mode, pages: pages))
+        }
         let filter = Filter()
         for (page, url) in [
             (LiveCheckPage.frontPage, URLUtil.frontPageList(host: host, filter: filter)),
             (.search, URLUtil.searchList(host: host, keyword: LiveCheckPage.searchKeyword, filter: filter)),
             (.popular, URLUtil.popularList(host: host, filter: filter))
         ] {
-            pages.append(await list(page, url: url).result)
+            add([await list(page, url: url).result])
             await rest()
         }
         let toplists = await list(
             .toplists, url: URLUtil.toplistsList(host: host, catIndex: ToplistsType.yesterday.categoryIndex)
         )
-        pages.append(toplists.result)
+        add([toplists.result])
         await rest()
         let gallery = toplists.value?.first.flatMap { item in
             item.galleryURL.map({ GalleryLink(gid: item.gid, url: $0) })
@@ -94,28 +102,29 @@ struct LiveCheckRunner {
         let detail = await read(.gallery, needs: gallery, after: toplists.result) { session, gallery in
             await Self.galleryDetail(gid: gallery.gid, url: gallery.url, session: session)
         }
-        pages.append(detail.result)
+        add([detail.result])
         await rest()
         let galleryURL = detail.result.classification == .okay ? gallery?.url : nil
         let reader = await read(.reader, needs: galleryURL, after: detail.result) { session, url in
             await Self.firstImageURL(galleryURL: url, session: session)
         }
-        pages.append(reader.result)
+        add([reader.result])
         await rest()
         let image = await read(.readerImage, needs: reader.value, after: reader.result) { session, url in
             await Self.decodeImage(url: url, session: session)
         }
-        pages.append(image.result)
+        add([image.result])
         await rest()
-        pages.append(await read(.tagSuggestions) { session in await Self.tagDatabase(session: session) }.result)
+        let tags = await read(.tagSuggestions) { session in await Self.tagDatabase(session: session) }
+        add([tags.result])
         await rest()
         let reportURL = galleryURL.flatMap(Self.reportFormURL(galleryURL:))
         let report = await read(.reportForm, needs: reportURL, after: detail.result) { session, url in
             await Self.reportForm(url: url, session: session)
         }
-        pages.append(report.result)
-        pages += LiveCheckPage.allCases.filter(\.needsSignIn)
-            .map({ LiveCheckPageResult(page: $0, status: nil, classification: .skipped) })
+        add([report.result])
+        add(LiveCheckPage.allCases.filter(\.needsSignIn)
+            .map({ LiveCheckPageResult(page: $0, status: nil, classification: .skipped) }))
         return LiveCheckResults(date: date, mode: mode, pages: pages)
     }
 
