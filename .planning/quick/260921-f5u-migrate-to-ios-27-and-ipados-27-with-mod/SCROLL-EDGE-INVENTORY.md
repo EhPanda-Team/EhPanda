@@ -20,23 +20,23 @@ Apply `.scrollEdgeEffectStyle(.soft, for: .top)` directly to each app-owned page
 | Downloads | `DownloadsFeature/DownloadsView.swift` | Row List, regular grid ScrollView and empty/loading branches | DownloadsView.swift downloadsList inside GalleryNavigationContainer; direct host. |
 | Download inspector | `DownloadsFeature/DownloadsView+Subviews.swift` | DownloadInspectorView List and operation/error states | DownloadsView+Subviews.swift DownloadInspectorView List/Group root; direct host. |
 | Historical Downloads inspector presentation — retired D88 | `DownloadsFeature/DownloadInspectionView.swift` (removed by rollback) | D87 trial hosted Details navigation or Pages NavigationStack in a native inspector | Historical root carried explicit soft top-edge policy. D88 removes the trial and restores the existing Download inspector / Gallery sheet presentation roots below; this is not a current page. |
-| Gallery detail | `DetailFeature/DetailView.swift` | main ScrollView; push and iPad modal | DetailView.swift main content ScrollView; modifier is inside the caller-owned navigation/presentation root. |
-| Gallery sheet | `DetailFeature/GallerySheetView.swift` | shared modal NavigationStack, hosted by HomePaneSheet for fold-aware Home presentations and SwiftUI sheets for global routing | Explicit modifier on the presentation NavigationStack; Detail and pushed destinations retain their own page policies. |
-| Previews | `DetailFeature/Previews/PreviewsView.swift` | ScrollView | PreviewsView.swift page ScrollView; direct host. |
-| Comments | `DetailFeature/Comments/CommentsView.swift` | List inside ScrollViewReader | CommentsView.swift page List/ScrollViewReader root; direct host. |
-| Post/edit comment | `DetailFeature/Components/PostCommentView.swift` | TextEditor native scroll host in sheet | PostCommentView.swift TextEditor scroll host; direct host. |
-| Gallery information | `DetailFeature/GalleryInfos/GalleryInfosView.swift` | List | GalleryInfosView.swift page List root; direct host. |
-| Detail search | `DetailFeature/DetailSearch/DetailSearchView.swift` | GalleryList; both modes | GalleryList.swift shared detail-search row/grid root; inherits. |
-| Archives | `DetailFeature/Archives/ArchivesView.swift` | both ScrollView layouts: fitting card layout and AX scroll layout | ArchivesView.swift pinned and scrolling ScrollView layouts; both direct hosts. |
-| Torrents | `DetailFeature/Torrents/TorrentsView.swift` | List in sheet NavigationStack | TorrentsView.swift List and ActivityView presentation roots; direct hosts. |
-| Tag detail | `DetailFeature/Components/TagDetailView.swift` | vertical ScrollView; horizontal image strip inherits | TagDetailView.swift vertical ScrollView inside NavigationStack; direct host. |
-| Folder manager | `DetailFeature/FolderManager/FolderManagerView.swift` | List in sheet | FolderManagerView.swift sheet List root; direct host. |
+| Gallery detail | `GalleryFeature/GalleryView.swift` | main ScrollView; push and iPad modal | GalleryView.swift main content ScrollView; modifier is inside the caller-owned navigation/presentation root. |
+| Gallery sheet | `GalleryFeature/GallerySheetView.swift` | shared modal NavigationStack, hosted by HomePaneSheet for fold-aware Home presentations and SwiftUI sheets for global routing | Explicit modifier on the presentation NavigationStack; Detail and pushed destinations retain their own page policies. |
+| Previews | `GalleryFeature/Previews/PreviewsView.swift` | ScrollView | PreviewsView.swift page ScrollView; direct host. |
+| Comments | `GalleryFeature/Comments/CommentsView.swift` | List inside ScrollViewReader | CommentsView.swift page List/ScrollViewReader root; direct host. |
+| Post/edit comment | `GalleryFeature/Components/PostCommentView.swift` | TextEditor native scroll host in sheet | PostCommentView.swift TextEditor scroll host; direct host. |
+| Gallery information | `GalleryFeature/GalleryInfos/GalleryInfosView.swift` | List | GalleryInfosView.swift page List root; direct host. |
+| Gallery search | `GalleryFeature/GallerySearch/GallerySearchView.swift` | GalleryList; both modes | GalleryList.swift shared gallery-search row/grid root; inherits. |
+| Archives | `GalleryFeature/Archives/ArchivesView.swift` | both ScrollView layouts: fitting card layout and AX scroll layout | ArchivesView.swift pinned and scrolling ScrollView layouts; both direct hosts. |
+| Torrents | `GalleryFeature/Torrents/TorrentsView.swift` | List in sheet NavigationStack | TorrentsView.swift List and ActivityView presentation roots; direct hosts. |
+| Tag detail | `GalleryFeature/Components/TagDetailView.swift` | vertical ScrollView; horizontal image strip inherits | TagDetailView.swift vertical ScrollView inside NavigationStack; direct host. |
+| Folder manager | `GalleryFeature/FolderManager/FolderManagerView.swift` | List in sheet | FolderManagerView.swift sheet List root; direct host. |
 | Filters | `FiltersFeature/FiltersView.swift` | Form | FiltersView.swift Form root; direct host. |
 | Date seek | `DateSeekFeature/DateSeekPickerView.swift` | Form | DateSeekPickerView.swift Form root; direct host. |
 | Quick search | `QuickSearchFeature/QuickSearchView.swift` | list and scrolling suggestions branches | QuickSearchView.swift list page root; direct host. |
 | Quick-search word editor | `QuickSearchFeature/QuickSearchView.swift` | EditWordView Form destination | QuickSearchView.swift EditWordView Form destination; direct host. |
 | Save-search editor sheet (261123-1ep) | `QuickSearchFeature/NewSavedSearchView.swift` | Sheet from the Search and Detail search results pages; NavigationStack rooted at EditSavedSearchView's Form | QuickSearchView.swift EditSavedSearchView Form root carries the modifier inside the sheet's NavigationStack; direct host. |
-| List direct reader cover (D89, D146) | `DetailFeature/GalleryReading/View+GalleryReading.swift`, applied by every gallery list host (Front Page, Popular, Toplists, Watched, History, Search, Detail search, Favorites) | Native fullScreenCover hosting ReadingView | ReadingView page root explicitly carries the soft top-edge policy inside the presentation boundary. |
+| List direct reader cover (D89, D146) | `GalleryFeature/GalleryReading/View+GalleryReading.swift`, applied by every gallery list host (Front Page, Popular, Toplists, Watched, History, Search, Detail search, Favorites) | Native fullScreenCover hosting ReadingView | ReadingView page root explicitly carries the soft top-edge policy inside the presentation boundary. |
 | Reader horizontal | `ReadingFeature/ReadingView.swift` | horizontalPagingList ScrollView plus reader page root | ReadingView.swift page root and horizontalPagingList ScrollView; direct hosts. |
 | Reader vertical | `ReadingFeature/Support/AdvancedList.swift` | native vertical ScrollView; no app-owned UIScrollView bridge found | AdvancedList.swift vertical ScrollView; direct host. |
 | Reader settings sheet | `ReadingSettingFeature/ReadingSettingView.swift` | Form; shared with Settings navigation | ReadingSettingView.swift Form root; direct host. |
@@ -59,7 +59,7 @@ Apply `.scrollEdgeEffectStyle(.soft, for: .top)` directly to each app-owned page
 | Site settings | `SettingFeature/EhSetting/EhSettingView.swift` | Form with menu/inline/segmented pickers; no additional pushed picker pages | EhSettingView.swift Form; direct host. |
 | New Dawn | `AppComponents/NewDawnView.swift` | ScrollView with min-height and based-on-size bounce behavior | NewDawnView.swift single ScrollView content root; direct host. |
 | Error information | `AppComponents/ErrorInfoView.swift` | Form in sheet | ErrorInfoView.swift sheet NavigationStack Form root; direct host. |
-| System share sheet | `AppComponents/ActivityView.swift` | UIActivityViewController is system-owned; apply SwiftUI presentation-root modifier, no subview traversal | ReadingView/DetailView/TorrentsView ActivityView presentation roots; UIKit internals remain system-owned. |
+| System share sheet | `AppComponents/ActivityView.swift` | UIActivityViewController is system-owned; apply SwiftUI presentation-root modifier, no subview traversal | ReadingView/GalleryView/TorrentsView ActivityView presentation roots; UIKit internals remain system-owned. |
 
 ## Discovery closure
 
