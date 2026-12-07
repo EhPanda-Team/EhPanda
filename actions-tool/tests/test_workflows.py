@@ -2597,8 +2597,8 @@ class UITestsWorkflowTests(unittest.TestCase):
                 self.assertNotIn("Scripts/visual/hosted-simulator.sh settings \"$UDID\"", else_branch)
                 # Said as the infra it is, in the log and in the summary, like the broken environment of more than
                 # three lifecycle failures, and the lost simulator's logs are collected.
-                self.assertIn("::error::UI tests (${{ matrix.name }}): the simulator could not be set up again",
-                              else_branch + then_branch)
+                self.assertIn("::error::UI tests (${{ matrix.name }}): ", else_branch)
+                self.assertNotIn("::error::", then_branch)
                 self.assertIn("(infra)", else_branch)
                 self.assertIn("**Infra:**", else_branch)
                 self.assertIn('>> "$GITHUB_STEP_SUMMARY"', else_branch)
@@ -2610,6 +2610,9 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertEqual(run.count('echo "rerun=true"'), 1)
         self.assertEqual(run.count('echo "retried=true"'), 1)
         self.assertIn('echo "retried=true" >> "$GITHUB_OUTPUT"', branches[0])
+        # "once more" is said only once the setup has worked and the second attempt is about to run.
+        self.assertEqual(run.count("lost to the simulator ($reason); once more"), 1)
+        self.assertIn("lost to the simulator ($reason); once more", branches[0])
         # The job still ends with the status of the attempt that ran last, attempt 1's when none was made.
         self.assertIn('exit "$status"', run)
         # No retry of the setup: one call each (counted above), and no wait in the part of the step that runs it.
@@ -2630,6 +2633,7 @@ class UITestsWorkflowTests(unittest.TestCase):
         quiet = (ROOT / "Scripts/ui-tests/quiet-simulator.sh").read_text(encoding="utf-8")
         self.assertIn('launchctl disable "user/$SIMULATOR_UID/$label"', quiet)
         self.assertLess(quiet.index("launchctl disable"), quiet.index("launchctl bootout"))
+        self.assertIn("kept by the device across a boot", quiet)
         # `settings` reboots and reads the switches back; its failure is what the run step reports.
         hosted = (ROOT / "Scripts/visual/hosted-simulator.sh").read_text(encoding="utf-8")
         body = hosted[hosted.index("\nsettings() {"):hosted.index("\n# After a failed attempt")]

@@ -415,19 +415,19 @@ jobs:
           if [ "$status" != 0 ] &&
             reason=$(python3 Scripts/visual/snapshot_infra.py --status "$status" "$RUNNER_TEMP/ui/xcodebuild-1.log")
           then
-            echo "::warning::UI tests (${{ matrix.name }}): attempt 1 lost to the simulator ($reason); once more"
             echo "lost=true" >> "$GITHUB_OUTPUT"
             # `settings` boots the device again and reads both accessibility switches back. A device that lost one
             # gives the next test kAXError -25218 on its first query, a failure that is not the test's, so it is
             # not run on: infra, and the job fails with attempt 1's status.
             if Scripts/visual/hosted-simulator.sh settings "$UDID"; then
+              echo "::warning::UI tests (${{ matrix.name }}): attempt 1 lost to the simulator ($reason); once more"
               echo "retried=true" >> "$GITHUB_OUTPUT"
               status=0
               attempt 2 ${shard_arguments[@]+"${shard_arguments[@]}"} || status=$?
             else
-              echo "::error::UI tests (${{ matrix.name }}): the simulator could not be set up again after it was" \
-                "lost (a boot reset Reduce Motion or the accessibility runtime, or it did not boot), so the second" \
-                "attempt is not run (infra)"
+              echo "::error::UI tests (${{ matrix.name }}): attempt 1 lost to the simulator ($reason), and it could" \
+                "not be set up again (a boot reset Reduce Motion or the accessibility runtime, or it did not boot)," \
+                "so the second attempt is not run (infra)"
               echo "**Infra:** the simulator was lost in the first attempt and could not be set up again" \
                 "(Scripts/visual/hosted-simulator.sh settings failed), so the second attempt was not run." \
                 >> "$GITHUB_STEP_SUMMARY"

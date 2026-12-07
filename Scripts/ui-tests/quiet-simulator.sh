@@ -11,9 +11,11 @@
 # service that cannot be switched off is said on standard error and left on; the command fails only when the device
 # cannot be reached. Every simctl call has a limit of its own, so a hang is a failure and not a stuck job.
 #
-# Only ui-tests.yml calls it. The screenshot workflows keep the system as the pinned environment has it, and
-# `Scripts/visual/hosted-simulator.sh` is unchanged: this script runs after its `create`, which boots the device and
-# waits for the boot too, and so does not depend on what that script writes.
+# Only ui-tests.yml calls it. The screenshot workflows keep the system as the pinned environment has it. This script
+# runs after `Scripts/visual/hosted-simulator.sh create`, which boots the device and waits for the boot too, and so does
+# not depend on what that script writes. The disabled state is kept by the device across a boot (measured on iPhone and
+# iPad, iOS 27.2), so the workflow's reruns, which boot it again through `hosted-simulator.sh settings`, do not quiet
+# it a second time.
 set -euo pipefail
 
 BOOTSTATUS_LIMIT=${QUIET_SIMULATOR_BOOTSTATUS_LIMIT:-600}
