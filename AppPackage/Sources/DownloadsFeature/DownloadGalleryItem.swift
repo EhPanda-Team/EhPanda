@@ -51,8 +51,7 @@ private extension DownloadGalleryItem {
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.downloadGallery(gid: download.gid))
         .contextMenu {
-            detailButton
-            readButton
+            openSection
             managementMenu
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
@@ -249,20 +248,45 @@ private extension DownloadGalleryItem {
         }
     }
 
+    /// Whether the queue section has an item. The section is left out when it has none, so a finished
+    /// download shows no empty group and no doubled divider.
+    var hasQueueSection: Bool {
+        download.canTriggerUpdate || download.canTogglePause || !queueOperations.isEmpty
+    }
+
+    /// The list row's first context-menu section: where the download opens.
+    @ViewBuilder
+    var openSection: some View {
+        Section {
+            detailButton
+            readButton
+        }
+    }
+
+    /// The context menu both presentations share, in sections without headers: this download, the queue
+    /// (only when it has an item), and Delete on its own.
     @ViewBuilder
     var managementMenu: some View {
-        inspectButton
-        if canMove {
-            moveMenu
+        Section {
+            inspectButton
+            if canMove {
+                moveMenu
+            }
         }
-        if download.canTriggerUpdate {
-            updateButton
+        if hasQueueSection {
+            Section {
+                if download.canTriggerUpdate {
+                    updateButton
+                }
+                if download.canTogglePause {
+                    pauseButton
+                }
+                queueMenuItems
+            }
         }
-        if download.canTogglePause {
-            pauseButton
+        Section {
+            deleteButton(role: .destructive)
         }
-        queueMenuItems
-        deleteButton(role: .destructive)
     }
 }
 
