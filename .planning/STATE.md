@@ -2424,6 +2424,7 @@ None yet.
 | 261202-sr1 | Run the UI tests workflow on one simulator at a time, as the owner approved | 2026-12-02 | 6ab133f28 | [261202-sr1-run-the-ui-tests-workflow-on-one-simulat](./quick/261202-sr1-run-the-ui-tests-workflow-on-one-simulat/) |
 | 261204-qfp | Run the Test workflow on one simulator at a time, pending the owner's approval | 2026-12-04 | 797d70063 | [261204-qfp-run-the-test-workflow-on-one-simulator-a](./quick/261204-qfp-run-the-test-workflow-on-one-simulator-a/) |
 | 261205-30d | Stabilize hosted UI tests: S2 launch-automation wait, S3 mdutil, S4 lighter health monitor | 2026-12-05 | 56596f6b3 | [261205-30d-stabilize-hosted-ui-tests-s2-launch-auto](./quick/261205-30d-stabilize-hosted-ui-tests-s2-launch-auto/) |
+| 261207-mns | Group the Downloads context menu into sections | 2026-12-07 | 2be5642ef | [261207-mns-group-the-downloads-menu-into-sections](./quick/261207-mns-group-the-downloads-menu-into-sections/) |
 
 ### Roadmap Evolution
 
