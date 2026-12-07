@@ -53,22 +53,37 @@ gh: Not Found (HTTP 404)
 The command exited 1. `gh auth status` lists the scopes `gist`, `read:org`, `repo` and `workflow` for the session's
 account: no `delete_repo`.
 
-**The local checkout was already absent.** The folder is
+**The local checkout was already removed outside this plan**, between the 404 check and Task 3. The folder is
 `SNAP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../ehpanda-snapshot"`, resolved from the
 main checkout's common directory; it ends in `/ehpanda-snapshot` and is not this worktree or the main checkout. When
 the plan reached it, `ls` answered "No such file or directory", and no folder with that name sits beside the main
-checkout. So the plan removed nothing, listed no contents and kept no leftover file (untracked or ignored files of
-that folder, such as a local instructions file, could not be listed or copied). Who removed it, and what it held at
-the end, is not recorded. Its state when the owner was asked was clean and fully pushed (see "Confirmation").
+checkout. It was still present a moment earlier (2026-12-07 16:37, +08:00) and gone by 16:38. So the plan removed
+nothing, listed no contents and kept no leftover file (untracked or ignored files of that folder, such as a local
+instructions file, could not be listed or copied). What it held at the end is not recorded. Its state when the owner
+was asked was clean and fully pushed (see "Confirmation").
 
-Deviation: the plan's step 1 (`rm -rf "$SNAP"` after printing the path) did not run, because the folder was already
-gone; the end state the plan wants is met.
+Deviation: the plan's step 1 (`rm -rf "$SNAP"` after printing the path) did not run, because the folder had already
+been removed outside this plan; the end state the plan wants is met.
 
 **The V-1 extended search, run again** in a worktree of `0b9c964cb` (`git grep -n -i -E` over the plan 19-45 pattern,
 outside `.planning` and `.capture`, lines carrying `v1-absence-guard` dropped) printed 7 lines, all in
 `actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945): comments and absence assertions
-naming `snapshot-gate.yml` and `require-snapshot-gate`, without the marker. No line names `ehpanda-snapshot`. The
-search is therefore not empty; see the note in `19-VALIDATION.md`.
+naming `snapshot-gate.yml` and `require-snapshot-gate`, without the marker. No line names `ehpanda-snapshot`.
+
+Why 19-45 and 19-46 recorded V-1 clean: those lines did not exist on the phase branch. At `254b323f7` (19-45),
+`eb4ad29f0` and `503317129` (19-46) and at the branch tip `14088b122`, `actions-tool/tests/test_workflows.py` (1081 to
+1450 lines) has no `snapshot-gate` or `require-snapshot-gate` line and no `RELEASE_WORKFLOWS`. Develop's own copy
+(`6003033df`) still tested the gate as present (`GATE_SCRIPT`, the gate workflow's presence). The merge of the phase
+into develop (`4453f98ee`, 2026-12-07) resolved that file's collision by rewriting develop's release-workflow tests to
+say the gate is gone, and that resolution introduced the 7 lines. So V-1 was clean on the phase branch and became open
+only at the merge.
+
+**V-1 fixed** in `898c97943` (`actions-tool/tests/test_workflows.py` only): the comment and the docstring that merely
+named the removed files were reworded without the names, and the four lines that assert a name's absence (the
+`GATE_MENTIONS` constant, the `assertNotIn` and the two `assertFalse(...exists())`) carry the `# v1-absence-guard`
+marker, as `Scripts/visual/test_snapshot_report.py` does (ruling 2026-12-01 in `19-VALIDATION.md`). No assertion
+changed. The search, with the plan 19-45 pattern and with the V-1 row's pattern, prints nothing, and
+`python3 -m unittest discover -s actions-tool/tests -p 'test_*.py'` ran 567 tests, OK, none skipped.
 
 **The phase simulators are removed.** Resolved by exact name from `xcrun simctl list devices available`:
 

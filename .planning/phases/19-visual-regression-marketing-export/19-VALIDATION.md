@@ -5,7 +5,7 @@ slug: "visual-regression-marketing-export"
 status: draft
 # 2026-12-02 (plan 19-46 Task 3): nyquist_compliant is true because every row of the amended Per-Task Verification Map
 # names a V-row and an automated command; it does not say every row is green (V-11 is red, V-19 is held, 19-47 is
-# done, with V-1 open: see the note under the Per-Task Verification Map). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
+# done; V-1 was reopened by the develop merge and is clean again: see the note under the Per-Task Verification Map). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
 nyquist_compliant: true
 wave_0_complete: false
 created: "2026-11-07"
@@ -129,16 +129,18 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | 19-46-03 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-16, D-30 | `grep` over `19-SECURITY.md`, `20-11-GATE.md` and this map | green (the Task 3 commit) |
 | 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | green (`453751ffe`) |
 | 19-47-02 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | green (`ab4bd2c61`; 404 on 2026-12-07) |
-| 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | green for the 404, the two threat rows and the simulators (the Task 3 commit); V-1 not clean: see note below |
+| 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | green (the Task 3 commit for the 404, the two threat rows and the simulators; `898c97943` for V-1, see the note below) |
 
 One row per task of 19-32 to 19-47 (44 tasks; the plan's own count of 46 is a miscount: 19-35, 19-39, 19-40 and 19-41
 have two tasks each). The command is the one the plan names, shortened; status comes from the plan's summary.
 
-Note (19-47 Task 3): the V-1 extended search, run again on 2026-12-07 at `0b9c964cb`, prints 7 lines, all in
-`actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945). They name `snapshot-gate.yml`,
-`require-snapshot-gate` and related gate names in comments and absence assertions that carry no `v1-absence-guard`
-marker. None names `ehpanda-snapshot`, so nothing refers to the deleted repository. V-1 therefore stays open until
-those lines carry the marker or the search is amended; neither was done here (outside this plan's files).
+Note (19-47 Task 3): the V-1 extended search, run again on 2026-12-07 at `0b9c964cb` (develop after the phase merge),
+printed 7 lines, all in `actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945): comments
+and absence assertions naming the removed gate files without the `v1-absence-guard` marker; none named
+`ehpanda-snapshot`. They were not on the phase branch (19-45 and 19-46 recorded V-1 clean there, correctly): the merge
+`4453f98ee` introduced them when it resolved that file's collision with develop's release-workflow tests. Fixed in
+`898c97943`: the comment and docstring are reworded without the names and the four absence assertions carry the
+marker; no assertion changed. V-1 prints nothing again and `actions-tool` runs 567 tests, OK.
 
 ### Phase gate results (19-46 Task 1, local, one `xcodebuild` at a time)
 

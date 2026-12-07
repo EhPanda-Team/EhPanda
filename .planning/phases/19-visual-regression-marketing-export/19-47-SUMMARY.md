@@ -16,7 +16,7 @@ affects: []
 
 actuals:
   tasks: 3
-  commits: 4
+  commits: 6
 
 plan_head_before: 0b9c964cb
 
@@ -37,7 +37,7 @@ status: complete
 
 # Phase 19 Plan 47: Delete the snapshot repository Summary
 
-**`EhPanda-Team/ehpanda-snapshot` is deleted: the owner confirmed on the state shown to him, deleted it with his own sign-in, and `gh api` answers 404. Its local checkout was already gone when the plan reached it. The two phase simulators are deleted. T-19-89 and T-19-90 are closed. The V-1 extended search is not empty on this tree (7 unmarked lines in one test file, none naming the repository); recorded, not fixed.**
+**`EhPanda-Team/ehpanda-snapshot` is deleted: the owner confirmed on the state shown to him, deleted it with his own sign-in, and `gh api` answers 404. Its local checkout had already been removed outside this plan when Task 3 began. The two phase simulators are deleted. T-19-89 and T-19-90 are closed. The develop merge had reopened V-1 (7 unmarked lines in one test file, none naming the repository); it is clean again after `898c97943`.**
 
 ## What was done, by task
 
@@ -54,15 +54,15 @@ status: complete
 | Task 3: the two threat rows exist (`grep -c -E '^\| T-19-(89\|90) '` prints 2) | met |
 | Task 3: no `(phase19)` simulator remains; the other `EhPanda ` simulators are unchanged | met (0 left; 1 other before and after) |
 | Task 3: the local folder is gone | met, but it was already gone (see Deviations) |
-| V-1 prints nothing | **not met**: 7 lines, see Deviations |
+| V-1 prints nothing | met after `898c97943` (see Deviations) |
 
 ## Deviations from Plan
 
 - **The question was asked in English**, not in the plan's Chinese wording; same content and options. Recorded in `19-47-DELETION.md`.
-- **The local checkout was already absent** when Task 3 began, so step 1 (print `$SNAP`, `rm -rf`) did not run and nothing was listed or copied. The state shown to the owner was clean and fully pushed. Any untracked or ignored file it held (for example a local instructions file) was not preserved by this plan, and who removed the folder is not known. The path expression was resolved and checked to end in `/ehpanda-snapshot`; no folder of that name exists beside the main checkout.
-- **The V-1 extended search is not empty.** Run again at `0b9c964cb` with the pattern of plan 19-45, it prints 7 lines in `actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945), all comments and absence assertions about `snapshot-gate.yml` and `require-snapshot-gate` that carry no `v1-absence-guard` marker. None names `ehpanda-snapshot`. The lines come from plan 19-39 (`13671cca6`). 19-45's and 19-46's records called V-1 clean; whether the search differed then is not established. Not fixed: the file is outside this plan's list. Row 19-47-03 and the note under the map say so.
+- **The local checkout was already removed outside this plan**, between the 404 check and Task 3, so step 1 (print `$SNAP`, `rm -rf`) did not run and nothing was listed or copied. The state shown to the owner was clean and fully pushed. Any untracked or ignored file it held (for example a local instructions file) was not preserved by this plan. The path expression was resolved and checked to end in `/ehpanda-snapshot`; no folder of that name exists beside the main checkout.
+- **The V-1 extended search was not empty on develop** (`0b9c964cb`): 7 lines in `actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945), comments and absence assertions naming the removed gate files without the `v1-absence-guard` marker. None named `ehpanda-snapshot`. 19-45's and 19-46's records called V-1 clean correctly: the lines were not on the phase branch (that file had no gate line at `254b323f7`, `eb4ad29f0`, `503317129` or the tip `14088b122`); the merge `4453f98ee` introduced them when it resolved that file's collision. Fixed in `898c97943`, outside the plan's `files_modified` (test file only): the comment and docstring reworded without the names, the four absence assertions marked `# v1-absence-guard`, no assertion changed. V-1 prints nothing and `actions-tool` runs 567 tests, OK.
 - **The extended V-1 output as shown to the owner was not kept**, so the Confirmation section cannot quote it; it says so.
-- **Four commits**: one per task (Task 2 changed a tracked file, because the owner's report is recorded then) and a fourth for this summary and the roadmap and state updates.
+- **Commits beyond one per task**: Task 2 changed a tracked file (the owner's report is recorded then); one commit holds this summary and the roadmap and state updates; `898c97943` fixes V-1.
 - **`requirements-completed` is empty**: VIS-18-01 rests on 19-46's open V-11.
 
 ## Phase status
@@ -83,4 +83,4 @@ None new. T-19-89 holds: nothing was deleted before the confirmation, and the ow
 
 ## Self-Check: PASSED with the V-1 finding
 
-The three task commits are in the history, signed (`G`) with +08:00 dates; the 404, the threat rows and the simulator check pass; the V-1 search is open as stated above.
+The task commits and `898c97943` are in the history, signed (`G`) with +08:00 dates; the 404, the threat rows, the simulator check and the V-1 search pass.
