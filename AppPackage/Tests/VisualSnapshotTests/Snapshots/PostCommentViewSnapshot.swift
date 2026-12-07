@@ -18,7 +18,7 @@ enum PostCommentViewSnapshot: SnapshotProvider {
                         try await RevealStep.reveal(.label(String(localized: .accessibilityComment)))(window)
                         try await RevealStep.awaitDialogPlatter()(window)
                         try await BrowsingScenarios.waitForRest(window)
-                        BrowsingScenarios.stopCaretBlink(in: window)
+                        try await BrowsingScenarios.stopCaretBlink(in: window)
                         try await GalleryScenarios.holdStill(window)
                     }
                 )
