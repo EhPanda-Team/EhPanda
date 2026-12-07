@@ -186,6 +186,28 @@ class HostedSimulatorTests(unittest.TestCase):
                       calls)
         self.assertFalse([call for call in calls if call.startswith(('simctl create', 'killall'))])
 
+    def test_settings_writes_the_switches_before_a_reboot_and_reads_them_back_after_it(self):
+        # The accessibility runtime reads its switch at boot, so a rerun's first UI test needs the same reboot as a new
+        # device's (kAXError -25218).
+        result = self.run_script('settings', 'FAKE-UDID')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        writes = [index for index, call in enumerate(calls) if call.startswith('simctl spawn FAKE-UDID defaults write')]
+        reads = [index for index, call in enumerate(calls) if call.startswith('simctl spawn FAKE-UDID defaults read')]
+        shutdown = calls.index('simctl shutdown FAKE-UDID')
+        boot = calls.index('simctl boot FAKE-UDID', shutdown)
+        self.assertEqual(calls.count('simctl shutdown FAKE-UDID'), 1)
+        self.assertEqual(len(writes), 2)
+        self.assertLess(max(writes), shutdown)
+        self.assertLess(boot, calls.index('simctl bootstatus FAKE-UDID -b', boot))
+        self.assertEqual(len([index for index in reads if index > boot]), 2)
+
+    def test_settings_fails_when_a_boot_reset_a_switch(self):
+        (self.state / 'reset-on-boot').write_text('1')
+        result = self.run_script('settings', 'FAKE-UDID')
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn('killall', ' '.join(self.calls()))
+
     def test_settings_fails_when_a_switch_does_not_read_back_on(self):
         (self.state / 'not-booted').write_text('99')
         result = self.run_script('settings', 'FAKE-UDID')

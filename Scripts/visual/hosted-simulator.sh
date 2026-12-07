@@ -6,9 +6,10 @@
 #            fails or overruns a limit is deleted, the simulator service is restarted, and the whole setup is made
 #            again, up to three attempts while the setup is under 25 minutes.
 #        Scripts/visual/hosted-simulator.sh settings <udid>
-#            Boots the device if it is shut down and sets Reduce Motion and the app accessibility runtime again. A UI
-#            test run (the iPad turn) leaves the runtime off, and a parallel run shuts the device down to clone it
-#            (19-10-PROOF.md); the next capture needs both on.
+#            Boots the device if it is shut down, sets Reduce Motion and the app accessibility runtime again, boots it
+#            once more so the runtime reads its switch, and reads both back. A UI test run (the iPad turn) leaves the
+#            runtime off, and a parallel run shuts the device down to clone it (19-10-PROOF.md); the next capture
+#            needs both on.
 #        Scripts/visual/hosted-simulator.sh clear-clones <name>
 #            Waits until the parallel-testing clones of <name> ("Clone N of <name>") are shut down and deleted, so
 #            the next xcodebuild makes fresh clones instead of reaching one still shutting down. No testing device
@@ -52,7 +53,7 @@ ATTEMPT_DEADLINE=1500
 TESTING_SET=${HOSTED_SIMULATOR_TESTING_SET:-$HOME/Library/Developer/XCTestDevices}
 
 usage() {
-    sed -n '3,15p' "$0" >&2
+    sed -n '3,16p' "$0" >&2
     exit 2
 }
 
@@ -123,9 +124,7 @@ create_once() {
     # applications ... kAXError value -25218" 0.5 s into the test, while the same test passed on the next run, and on
     # a new device that was never given the switch. One reboot after the writes, then the switches read back:
     # a boot can reset Reduce Motion (Scripts/visual/README.md), and a device that lost one is not given out.
-    limit "$SHUTDOWN_LIMIT" xcrun simctl shutdown "$udid" || return 1
-    limit "$BOOT_LIMIT" xcrun simctl boot "$udid" || return 1
-    booted "$udid" || return 1
+    reboot "$udid" || return 1
     check_settings "$udid" || return 1
     echo "$udid"
 }
@@ -134,6 +133,13 @@ create_once() {
 booted() {
     limit "$BOOTSTATUS_LIMIT" xcrun simctl bootstatus "$1" -b >/dev/null || return 1
     sleep "$SETTLE_WAIT"
+}
+
+# reboot <udid>: shuts the device down, boots it again and lets it settle.
+reboot() {
+    limit "$SHUTDOWN_LIMIT" xcrun simctl shutdown "$1" || return 1
+    limit "$BOOT_LIMIT" xcrun simctl boot "$1" || return 1
+    booted "$1"
 }
 
 # capture_settings <udid>: both switches on, each read back.
@@ -157,7 +163,11 @@ settings() {
     [ $# -eq 1 ] || usage
     # `-b` boots the device first when a parallel run left it shut down.
     limit "$BOOTSTATUS_LIMIT" xcrun simctl bootstatus "$1" -b >/dev/null || return 1
-    capture_settings "$1"
+    capture_settings "$1" || return 1
+    # The accessibility runtime reads its switch when the device boots (see create_once): one reboot after the
+    # writes, then both switches read back.
+    reboot "$1" || return 1
+    check_settings "$1"
 }
 
 # After a failed attempt: its device is deleted and, on a hosted runner (CI set), the simulator service restarted
