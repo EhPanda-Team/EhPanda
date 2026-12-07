@@ -5,7 +5,7 @@ import unittest
 
 import snapshot_matrix
 
-# The same samples as HostedWindowCaptureTests.testCoordinateKeyAndBaselinePathMatchTheContract (Swift).
+# The same samples as SnapshotResultWriterTests.testCoordinateKeyAndBaselinePathMatchTheContract (Swift).
 SWIFT_SAMPLES = [
     (('home-populated', 'en', 'large', 'portrait', 'iphone', 'light'),
      'home-populated__en__large__portrait__iphone__light', 'iphone/en/large/home-populated/portrait-light.png'),
