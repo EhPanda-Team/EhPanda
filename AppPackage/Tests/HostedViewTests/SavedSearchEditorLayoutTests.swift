@@ -51,8 +51,9 @@ private struct SearchTermsEditorHost: View {
             title: "Edit Saved Search",
             savedSearch: .constant(savedSearch),
             focusedField: $focusedField,
-            submitAction: {},
-            confirmAction: {}
+            confirmAction: {},
+            tagTranslator: TagTranslator(),
+            setting: Setting()
         )
     }
 }
