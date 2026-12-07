@@ -581,9 +581,10 @@ private extension AccessibilityAuditUITests {
             app.textFields.firstMatch.waitForExistence(timeout: 5),
             "New Saved Search did not expose its name field."
         )
-        // A vertical-axis text field since 19-21 (the Search Terms field grows with its text), so a text field,
-        // not a text view.
-        let contentEditor = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Search Terms"))
+        // A vertical-axis text field (the Search Terms field grows with its text), so a text field, not a text view.
+        // It shows no placeholder, because its section header names it; VoiceOver gets its name from the field's
+        // accessibility label, which is what is queried.
+        let contentEditor = app.textFields.matching(NSPredicate(format: "label == %@", "Search Terms"))
         XCTAssertTrue(
             contentEditor.firstMatch.waitForExistence(timeout: 5),
             "New Saved Search did not expose its content editor."
