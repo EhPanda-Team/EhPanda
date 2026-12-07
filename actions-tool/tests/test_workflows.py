@@ -40,10 +40,10 @@ FORBIDDEN = [
 ]
 
 
-# The screenshot check (snapshot-gate.yml, require-snapshot-gate.sh) is gone and no release workflow calls it or reads
+# The screenshot check and its gate script are gone and no release workflow calls it or reads
 # its `aggregate` check: neither deploy.yml, nor marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml.
 RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
-GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",
+GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",  # v1-absence-guard
                  "Require the screenshot check")
 # The one job a release job waits for: deploy.yml's announcements and AltStore PAL job both run after the release
 # (owner decision, 2026-11-21) and neither waits for the other, so a failed post cannot strand the PAL upload. The PAL
@@ -1918,8 +1918,8 @@ class CrashReportingWorkflowTests(unittest.TestCase):
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
 class ReleaseJobGraphTests(unittest.TestCase):
-    """No release workflow calls or reads the screenshot check, which is gone (snapshot-gate.yml and
-    require-snapshot-gate.sh), and each release job waits for, or calls, only what the release design names."""
+    """No release workflow calls or reads the screenshot check, which is gone along with its gate script, and each
+    release job waits for, or calls, only what the release design names."""
 
     def test_no_release_workflow_calls_or_reads_the_gate(self):
         for workflow in RELEASE_WORKFLOWS:
@@ -1934,15 +1934,15 @@ class ReleaseJobGraphTests(unittest.TestCase):
                     self.assertEqual(job.get("uses"), RELEASE_USES.get((workflow, name)))
                     self.assertEqual(job.get("needs"), RELEASE_NEEDS.get((workflow, name)))
                     for step in job.get("steps", []):
-                        self.assertNotIn("require-snapshot-gate", step.get("run", ""))
+                        self.assertNotIn("require-snapshot-gate", step.get("run", ""))  # v1-absence-guard
 
     def test_the_upload_workflow_has_the_one_job(self):
         # marketplace-upload.yml runs no gate either: its one job is the AltStore PAL upload.
         self.assertEqual(list(load(WORKFLOWS / "marketplace-upload.yml")["jobs"]), ["AltStorePAL"])
 
     def test_the_gate_and_its_script_are_gone(self):
-        self.assertFalse((WORKFLOWS / "snapshot-gate.yml").exists())
-        self.assertFalse((ROOT / "actions-tool" / "require-snapshot-gate.sh").exists())
+        self.assertFalse((WORKFLOWS / "snapshot-gate.yml").exists())  # v1-absence-guard
+        self.assertFalse((ROOT / "actions-tool" / "require-snapshot-gate.sh").exists())  # v1-absence-guard
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
