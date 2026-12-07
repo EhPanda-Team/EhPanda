@@ -412,6 +412,8 @@ struct TagsSection: View {
     let voteTagAction: (String, Int) -> Void
     /// Add to My Tags: the tag's full `namespace:tag`.
     let addToMyTagsAction: (String) -> Void
+    /// Edit in My Tags: the tag's id in the tag set last chosen on My Tags.
+    let editInMyTagsAction: (Int) -> Void
     /// Remove from My Tags: the tag's id in the tag set last chosen on My Tags.
     let removeFromMyTagsAction: (Int) -> Void
     // Carries the tapped tag's namespace alongside the assembled search keyword so the reducer can
@@ -427,6 +429,7 @@ struct TagsSection: View {
                     tag: tag, showsImages: showsImages, myTags: myTags,
                     voteTagAction: voteTagAction,
                     addToMyTagsAction: addToMyTagsAction,
+                    editInMyTagsAction: editInMyTagsAction,
                     removeFromMyTagsAction: removeFromMyTagsAction,
                     navigateSearchAction: navigateSearchAction,
                     navigateTagDetailAction: navigateTagDetailAction,
@@ -449,6 +452,7 @@ extension TagsSection {
         let myTags: MyTags?
         let voteTagAction: (String, Int) -> Void
         let addToMyTagsAction: (String) -> Void
+        let editInMyTagsAction: (Int) -> Void
         let removeFromMyTagsAction: (Int) -> Void
         // Mirrors `TagsSection`: the row passes the namespace it already holds for its header text,
         // so no caller has to recover it from the assembled keyword.
@@ -551,13 +555,19 @@ extension TagsSection {
             }
         }
 
-        /// The tag's My Tags item, after the shipped items (design approved 2026-11-22): Remove from My Tags for a tag
-        /// the tag set last chosen on My Tags holds, which removes it at once; otherwise Add to My Tags, which opens
-        /// Add Tag with the tag filled in.
+        /// The tag's My Tags items, after the shipped items (design approved 2026-11-22): for a tag the tag set last
+        /// chosen on My Tags holds, Edit in My Tags, which opens Edit Tag, then Remove from My Tags, which removes it
+        /// at once and is last, as on the My Tags page's own menu; otherwise Add to My Tags, which opens Add Tag with
+        /// the tag filled in.
         @ContentBuilder
         private func myTagsItem(content: GalleryTag.Content, tagSet: MyTagSet) -> some View {
             let name = content.myTagsName
             if let myTag = tagSet.tags.first(where: { $0.name == name }) {
+                Button {
+                    editInMyTagsAction(myTag.id)
+                } label: {
+                    Label(.myTagsEditInMyTags, systemSymbol: .squareAndPencil)
+                }
                 Button(role: .destructive) {
                     removeFromMyTagsAction(myTag.id)
                 } label: {
@@ -620,6 +630,7 @@ extension TagsSection {
             myTags: nil,
             voteTagAction: { _, _ in },
             addToMyTagsAction: { _ in },
+            editInMyTagsAction: { _ in },
             removeFromMyTagsAction: { _ in },
             navigateSearchAction: { _, _ in },
             navigateTagDetailAction: { _ in },

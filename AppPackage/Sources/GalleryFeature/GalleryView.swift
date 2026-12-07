@@ -160,6 +160,7 @@ private extension GalleryView {
                         myTags: store.user.myTags,
                         voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
                         addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
+                        editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
                         removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
                         navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
                         navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },

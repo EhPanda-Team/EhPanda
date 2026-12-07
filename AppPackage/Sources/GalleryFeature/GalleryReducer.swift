@@ -246,6 +246,8 @@ public struct GalleryReducer: Sendable {
         case voteTag(tag: String, weight: Int)
         /// A tag's Add to My Tags: opens Add Tag with the tag filled in, for the tag set last chosen on My Tags.
         case addTagToMyTagsTapped(name: String)
+        /// A tag's Edit in My Tags: opens Edit Tag for the tag, in the tag set last chosen on My Tags.
+        case editTagInMyTagsTapped(tagID: Int)
         /// A tag's Remove from My Tags: removes the tag from the tag set last chosen on My Tags, at once.
         case removeTagFromMyTags(tagID: Int)
         case removeTagFromMyTagsDone(Result<MyTagsPage, AppError>)
