@@ -5,7 +5,7 @@ slug: "visual-regression-marketing-export"
 status: draft
 # 2026-12-02 (plan 19-46 Task 3): nyquist_compliant is true because every row of the amended Per-Task Verification Map
 # names a V-row and an automated command; it does not say every row is green (V-11 is red, V-19 is held, 19-47 is
-# pending). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
+# done; V-1 was reopened by the develop merge and is clean again: see the note under the Per-Task Verification Map). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
 nyquist_compliant: true
 wave_0_complete: false
 created: "2026-11-07"
@@ -127,13 +127,43 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | 19-46-01 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-5 to V-9, V-19 to V-24 | the six script directories; `xcodebuild test` of `FeatureTests`, `UITests`, `UITests-iPad`; `lint_check.py`; Release build and `verify-release.py` | green except V-19, which is held (see the gate results); `503317129` |
 | 19-46-02 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-11 | `gh run view <id> --json jobs` and `git ls-remote origin ci/ui-tests` | red twice: run 46686541388 (head `eb4ad29f0`, iPad leg 9 failed) and run 47319439408 (head `d17606b9f`, serial: iPad leg 18 passed and 1 failed, iPhone leg 2 failed under hosted load); V-11 stays open; `ci/ui-tests` still holds `d17606b9f` and is ready to delete |
 | 19-46-03 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-16, D-30 | `grep` over `19-SECURITY.md`, `20-11-GATE.md` and this map | green (the Task 3 commit) |
-| 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | pending |
-| 19-47-02 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | pending |
-| 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | pending |
+| 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | green (`453751ffe`) |
+| 19-47-02 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | green (`ab4bd2c61`; 404 on 2026-12-07) |
+| 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | green (the Task 3 commit for the 404, the two threat rows and the simulators; `898c97943` for V-1, see the note below) |
+| 19-48-01 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | `LiveCheckTests/LiveCheckOfflineTests` (`LiveCheck` plan) | green, 12 tests (`80748726e`) |
+| 19-48-02 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | `python3 -m unittest discover -s Scripts/live-check -p 'test_*.py'` | green, 52 tests (`80748726e`) |
+| 19-48-03 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | the next hosted run of Live check | **held**: needs a hosted run (see "Hosted stability" below) |
+| 19-49-01 | 49 | 33 | CAP-17-03 | T-19-88 | V-9, V-11 | `EhPandaUITests/DeepLinkSchemeUITests`, iPhone and iPad, services quieted | green, 8 of 8 on each (`b4337be47`) |
+| 19-49-02 | 49 | 33 | CAP-17-03 | T-19-88 | V-9 | `HostedViewTests/DetailOverlayAccessibilityTests`, iPhone and iPad | green, 4 of 4 on each; red 3 of 4 with the loading overlay forced visible (`c8603df05`) |
+| 19-50-01 | 50 | 34 | CAP-17-03 | T-19-88 | V-11 | `python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'`; `python3 -m unittest actions-tool.tests.test_workflows` | green, 115 and 164 tests (`bfda98e8f`) |
+| 19-50-02 | 50 | 34 | CAP-17-03 | T-19-88 | V-11 | the next hosted UI tests run from `ci/ui-tests` or by dispatch | **held**: needs a hosted run (see "Hosted stability" below) |
 
 One row per task of 19-32 to 19-47 (44 tasks; the plan's own count of 46 is a miscount: 19-35, 19-39, 19-40 and 19-41
-have two tasks each). The command is the one the plan names, shortened; status comes from the plan's summary (19-47's
-rows stay `pending` until it runs).
+have two tasks each). The command is the one the plan names, shortened; status comes from the plan's summary.
+
+Note (19-47 Task 3): the V-1 extended search, run again on 2026-12-07 at `0b9c964cb` (develop after the phase merge),
+printed 7 lines, all in `actions-tool/tests/test_workflows.py` (lines 43, 46, 1921, 1922, 1937, 1944, 1945): comments
+and absence assertions naming the removed gate files without the `v1-absence-guard` marker; none named
+`ehpanda-snapshot`. They were not on the phase branch (19-45 and 19-46 recorded V-1 clean there, correctly): the merge
+`4453f98ee` introduced them when it resolved that file's collision with develop's release-workflow tests. Fixed in
+`898c97943`: the comment and docstring are reworded without the names and the four absence assertions carry the
+marker; no assertion changed. V-1 prints nothing again and `actions-tool` runs 567 tests, OK.
+
+### Hosted stability (19-48 to 19-50, D-42, D-43)
+
+What is proven locally, and what only a hosted run can prove. Neither V-11 nor V-19 is claimed.
+
+| What | Row | Local result | Only a hosted run proves |
+|------|-----|--------------|--------------------------|
+| The live check says why it did not finish: `results.json` after each page, one failure class from the result bundle | V-19 | 52 script tests (the failing paths run against an `xcodebuild` and an `xcrun` of the tests' own, with URL-like and title-like text planted everywhere); the offline test pins ten records; nothing planted reaches the output, the artifact folder or `gh` | that `xcresulttool` answers the classifier's two commands on the hosted image and that a hosted failure prints a class |
+| `DeepLinkSchemeUITests` waits for Detail to finish loading as a stage | V-11 | red with the old body and green with the new one against a stub that answers the gallery page after 8 s (the hosted failure's message); the class passes 8 of 8 on the iPhone and on the iPad | that it passes under hosted load |
+| The hidden loading and error views are not reachable by VoiceOver | V-9 | `DetailOverlayAccessibilityTests`, 4 of 4 on both devices; no app change | nothing |
+| The iPhone leg in three shards, the busiest processes, the quieted simulator, the terminate latency, a lost simulator's logs | V-11 | the shard split (42 to 43 minutes of recorded test time each), report accounting per shard, the quiet script on both simulators (12.6% less CPU in the first five minutes), the latency parser on the recorded 47717628573 iPad log; 164 workflow tests | that the nightly's iPhone and iPad legs end green, that no simulator or runner is lost, and the step times |
+
+The hosted run that proves them: UI tests (`ui-tests.yml`) on the branch that carries 19-50, started with `workflow_dispatch`
+or a push to `ci/ui-tests` (a remote action, each needing approval first), then a second run on the next night; and Live
+check (`live-check.yml`) dispatched on the same branch. A scheduled run uses the default branch's copy, so the nightly
+begins to use these changes only after develop reaches `main`.
 
 ### Phase gate results (19-46 Task 1, local, one `xcodebuild` at a time)
 

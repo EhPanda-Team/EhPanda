@@ -29,13 +29,10 @@ final class LibraryPresentationUITests: XCTestCase {
         assertGrid(in: app)
         XCTAssertTrue(gallery.isHittable)
         gallery.tapWhenHittable("Open a Favorites gallery")
-        XCTAssertTrue(
-            app.descendants(matching: .any)[AccessibilityIdentifiers.detailView].waitForExistence(timeout: 15)
-        )
+        app.requireLoadedGalleryDetail()
         if usesTitleMenu {
             XCTAssertTrue(titleMenu.waitForNonExistence(timeout: 5), "Source menu belongs only to the Library root.")
         }
-        XCTAssertTrue(app.buttons[UITestConstants.primaryMarkerTitle].waitForExistence(timeout: 5))
         app.returnFromGalleryDetail()
         XCTAssertTrue(presentation.waitForExistence(timeout: 10))
         app.requireLibraryNavigationTitle("Favorites")

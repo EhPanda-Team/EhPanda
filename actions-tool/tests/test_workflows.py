@@ -40,10 +40,10 @@ FORBIDDEN = [
 ]
 
 
-# The screenshot check (snapshot-gate.yml, require-snapshot-gate.sh) is gone and no release workflow calls it or reads
+# The screenshot check and its gate script are gone and no release workflow calls it or reads
 # its `aggregate` check: neither deploy.yml, nor marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml.
 RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
-GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",
+GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",  # v1-absence-guard
                  "Require the screenshot check")
 # The one job a release job waits for: deploy.yml's announcements and AltStore PAL job both run after the release
 # (owner decision, 2026-11-21) and neither waits for the other, so a failed post cannot strand the PAL upload. The PAL
@@ -1918,8 +1918,8 @@ class CrashReportingWorkflowTests(unittest.TestCase):
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
 class ReleaseJobGraphTests(unittest.TestCase):
-    """No release workflow calls or reads the screenshot check, which is gone (snapshot-gate.yml and
-    require-snapshot-gate.sh), and each release job waits for, or calls, only what the release design names."""
+    """No release workflow calls or reads the screenshot check, which is gone along with its gate script, and each
+    release job waits for, or calls, only what the release design names."""
 
     def test_no_release_workflow_calls_or_reads_the_gate(self):
         for workflow in RELEASE_WORKFLOWS:
@@ -1934,15 +1934,15 @@ class ReleaseJobGraphTests(unittest.TestCase):
                     self.assertEqual(job.get("uses"), RELEASE_USES.get((workflow, name)))
                     self.assertEqual(job.get("needs"), RELEASE_NEEDS.get((workflow, name)))
                     for step in job.get("steps", []):
-                        self.assertNotIn("require-snapshot-gate", step.get("run", ""))
+                        self.assertNotIn("require-snapshot-gate", step.get("run", ""))  # v1-absence-guard
 
     def test_the_upload_workflow_has_the_one_job(self):
         # marketplace-upload.yml runs no gate either: its one job is the AltStore PAL upload.
         self.assertEqual(list(load(WORKFLOWS / "marketplace-upload.yml")["jobs"]), ["AltStorePAL"])
 
     def test_the_gate_and_its_script_are_gone(self):
-        self.assertFalse((WORKFLOWS / "snapshot-gate.yml").exists())
-        self.assertFalse((ROOT / "actions-tool" / "require-snapshot-gate.sh").exists())
+        self.assertFalse((WORKFLOWS / "snapshot-gate.yml").exists())  # v1-absence-guard
+        self.assertFalse((ROOT / "actions-tool" / "require-snapshot-gate.sh").exists())  # v1-absence-guard
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -2124,10 +2124,16 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertEqual(triggers["push"], {"branches": ["ci/ui-tests"]})
 
     def test_each_device_runs_its_own_plan_and_accounts_for_its_skips(self):
+        phone = "--elsewhere UITests-iPad.xctestplan --local-only Scripts/ui-tests/local-only.json"
         self.assertEqual(self.document["jobs"]["run"]["strategy"]["matrix"]["include"], [
-            {"family": "iphone", "plan": "UITests",
-             "accounting": "--elsewhere UITests-iPad.xctestplan --local-only Scripts/ui-tests/local-only.json"},
-            {"family": "ipad", "plan": "UITests-iPad", "accounting": "--expect UITests-iPad.xctestplan"},
+            {"name": "iphone 1 of 3", "family": "iphone", "shard": 1, "shards": 3, "plan": "UITests",
+             "accounting": phone},
+            {"name": "iphone 2 of 3", "family": "iphone", "shard": 2, "shards": 3, "plan": "UITests",
+             "accounting": phone},
+            {"name": "iphone 3 of 3", "family": "iphone", "shard": 3, "shards": 3, "plan": "UITests",
+             "accounting": phone},
+            {"name": "ipad", "family": "ipad", "shard": 1, "shards": 1, "plan": "UITests-iPad",
+             "accounting": "--expect UITests-iPad.xctestplan"},
         ])
         for word in self.document["jobs"]["run"]["strategy"]["matrix"]["include"][0]["accounting"].split():
             if not word.startswith("--"):
@@ -2185,10 +2191,10 @@ class UITestsWorkflowTests(unittest.TestCase):
 
     def test_a_lost_run_is_made_once_more(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
-        self.assertEqual(run.count("attempt 1 || status=$?"), 1)
-        self.assertEqual(run.count("attempt 2 || status=$?"), 1)
+        self.assertEqual(run.count('attempt 1 ${shard_arguments[@]+"${shard_arguments[@]}"} || status=$?'), 1)
+        self.assertEqual(run.count('attempt 2 ${shard_arguments[@]+"${shard_arguments[@]}"} || status=$?'), 1)
         self.assertIn('snapshot_infra.py --status "$status" "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
-        self.assertLess(run.index("snapshot_infra.py --status"), run.index("attempt 2 || status=$?"))
+        self.assertLess(run.index("snapshot_infra.py --status"), run.index("attempt 2 "))
 
     def test_a_failed_run_gets_one_lifecycle_rerun_and_never_after_a_lost_one(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
@@ -2197,14 +2203,14 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertEqual(run.count('attempt rerun "${only[@]}" || status=$?'), 1)
         # An `elif` of the loss retry's `if`: the two paths cannot both run, so one extra attempt in all.
         loss = run.index('if [ "$status" != 0 ] &&')
-        lost = run.index("attempt 2 || status=$?")
+        lost = run.index("attempt 2 ")
         elif_ = run.index('elif [ "$status" != 0 ]; then')
         rerun = run.index('attempt rerun "${only[@]}" || status=$?')
         self.assertLess(loss, lost)
         self.assertLess(lost, elif_)
         self.assertLess(elif_, rerun)
         self.assertEqual(run.count("elif "), 2)
-        self.assertEqual(run[lost:elif_].count("attempt "), 1)
+        self.assertEqual(run[lost:elif_].count("attempt 2 "), 1)
         # The helper reads the first attempt's bundle and log, and picks the tests; nothing else is rerun.
         self.assertIn('xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/ui/attempt-1.xcresult"', run)
         self.assertIn('python3 Scripts/ui-tests/lifecycle_rerun.py --log "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
@@ -2216,6 +2222,7 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertLess(run.index('if [ "$lifecycle" = 0 ]; then'), setup)
         self.assertLess(setup, rerun)
         self.assertIn('echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"', run)
+        self.assertEqual(run.count("--selection-out"), 1)
         # More than 3 qualifying tests is infra: said, and the job fails with the first attempt's status.
         self.assertIn('elif [ "$lifecycle" = 11 ]; then', run)
         self.assertIn("(infra)", run[run.index('"$lifecycle" = 11'):])
@@ -2326,8 +2333,10 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertIn(""""Test Suite '"*" started at "*|"Test Case '"*" seconds)."*)""", run)
         self.assertIn("memory_pressure -Q", run)
         self.assertIn("sysctl -n vm.swapusage", run)
-        # The load average counts the simulators' idle daemons; the processor's idle share is read on its own.
-        self.assertIn("top -l 2 -n 0 -s 1", run)
+        # The load average counts the simulators' idle daemons; the processor's idle share is read on its own, with
+        # the three busiest processes from the same `top` (19-50), which the memory-largest list could not name.
+        self.assertIn("top -l 2 -n 3 -o cpu -s 1 -stats command,cpu", run)
+        self.assertIn('"busiest ${busiest}"', run)
         self.assertIn('"read in $((SECONDS - started)) s"', run)
         # Memory: the compressor's size and its work since the previous line, and SimRenderServer's footprint.
         self.assertIn("vm_stat | awk '/page size of/ {page = $8} /occupied by compressor/ {occupied = $5}", run)
@@ -2346,12 +2355,13 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertLess(health.index('"swap used'), health.index('"compressor ${occupied}M'))
         self.assertLess(health.index('"SimRenderServer ${render}'), health.index('"disk free'))
         # Each reading that starts a process is timed on its own, and the line carries the times.
-        for name in ("idle", "free", "render", "largest"):
+        for name, reading in (("idle", "reading"), ("free", "free"), ("render", "render"), ("largest", "largest")):
             with self.subTest(timed=name):
-                self.assertLess(health.index(f"{name}=$("), health.index(f"{name}_took=$((SECONDS - began))"))
+                self.assertLess(health.index(f"{reading}=$("), health.index(f"{name}_took=$((SECONDS - began))"))
                 self.assertIn(f"${{{name}_took}} s", health)
-        self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
-        self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
+        self.assertLess(health.index("idle=${reading%%|*}"), health.index("busiest=${reading#*|}"))
+        self.assertLess(run.index("health &"), run.index("attempt 1 "))
+        self.assertLess(run.index("attempt 2 "), run.index('kill "$health"'))
         self.assertLess(run.index('attempt rerun "${only[@]}" || status=$?'), run.index('kill "$health"'))
 
     def test_a_test_that_hangs_ends_and_the_run_goes_on(self):
@@ -2373,8 +2383,11 @@ class UITestsWorkflowTests(unittest.TestCase):
     def test_a_stopped_run_keeps_its_logs(self):
         upload = step_named(self.document, "Upload the logs and results")
         self.assertEqual(upload["if"], "always()")
-        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "app-route-timing.log", "tests.json", "tests-rerun.json",
-                     "attempt-1-tests.json", "lifecycle-rerun.json", "attempt-*.xcresult"):
+        # Each shard's own artifact: the shards of one family do not overwrite each other.
+        self.assertEqual(upload["with"]["name"], "ui-tests-${{ matrix.family }}-${{ matrix.shard }}")
+        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "app-route-timing.log", "tests.json",
+                     "tests-rerun.json", "attempt-1-tests.json", "lifecycle-rerun.json", "attempt-*.xcresult",
+                     "terminate-latency.json", "shard-classes.txt", "lost/**"):
             self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
 
     def test_the_simulators_app_exit_reports_are_collected_for_the_upload(self):
@@ -2457,6 +2470,105 @@ class UITestsWorkflowTests(unittest.TestCase):
             if path.name != "ui-tests.yml":
                 with self.subTest(workflow=path.name):
                     self.assertNotIn("ui-tests.yml", code(path.read_text(encoding="utf-8")))
+
+
+    # 19-50: the runner's stability.
+
+    def test_the_iphone_leg_is_three_shards_each_set_up_alike_and_the_split_is_checked_first(self):
+        include = self.document["jobs"]["run"]["strategy"]["matrix"]["include"]
+        phone = [entry for entry in include if entry["family"] == "iphone"]
+        self.assertEqual([entry["shard"] for entry in phone], [1, 2, 3])
+        self.assertEqual({entry["shards"] for entry in phone}, {3})
+        self.assertEqual({entry["plan"] for entry in phone}, {"UITests"})
+        # One job definition for every leg: the same steps set each shard up.
+        self.assertEqual(len(self.document["jobs"]), 2)
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn('python3 Scripts/ui-tests/shards.py select --shards "$SHARDS" --shard "$SHARD"', run)
+        self.assertIn('python3 Scripts/ui-tests/shards.py classes --shards "$SHARDS" --shard "$SHARD"', run)
+        env = step_named(self.document, "Run the UI tests")["env"]
+        self.assertEqual(env, {"SHARD": "${{ matrix.shard }}", "SHARDS": "${{ matrix.shards }}"})
+        # The shard's classes reach the first attempt and the retry of a lost one, never the lifecycle rerun, which
+        # names single tests, and the report reads the same classes.
+        self.assertEqual(run.count("${shard_arguments[@]+"), 2)
+        self.assertNotIn("shard_arguments", run[run.index("attempt rerun"):])
+        report = code(step_named(self.document, "Report")["run"])
+        self.assertIn('shard=(--shard-classes "$RUNNER_TEMP/ui/shard-classes.txt")', report)
+        self.assertIn('${shard[@]+"${shard[@]}"}', report)
+        check = code(step_named(self.document, "Check the iPhone shards")["run"])
+        self.assertIn(f"shards.py check --shards {len(phone)}", check)
+        self.assertIn(f"shards.py table --shards {len(phone)}", check)
+        names = [step.get("name") for step in self.document["jobs"]["build"]["steps"]]
+        self.assertLess(names.index("Check the iPhone shards"), names.index("Build for testing"))
+        self.assertEqual(self.document["jobs"]["run"]["name"], "${{ matrix.name }}")
+
+    def test_the_shard_split_is_made_by_the_scripts_tests_and_run_by_the_build_job(self):
+        for path in ("shards.py", "test_shards.py", "class-durations.json", "terminate_latency.py",
+                     "test_terminate_latency.py", "quiet-services.json", "quiet-simulator.sh",
+                     "test_quiet_services.py"):
+            self.assertTrue((ROOT / "Scripts/ui-tests" / path).is_file(), path)
+
+    def test_the_simulator_is_waited_for_by_event_and_its_unused_services_are_off_before_the_first_test(self):
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        name = "Wait for the simulator's boot and quiet its services"
+        self.assertLess(names.index("Create the simulator"), names.index(name))
+        self.assertLess(names.index(name), names.index("Run the UI tests"))
+        run = code(step_named(self.document, name)["run"])
+        self.assertIn('Scripts/ui-tests/quiet-simulator.sh "$UDID" Scripts/ui-tests/quiet-services.json', run)
+        self.assertNotIn("sleep", run)
+        script = (ROOT / "Scripts/ui-tests/quiet-simulator.sh").read_text(encoding="utf-8")
+        self.assertIn('xcrun simctl bootstatus "$udid" -b', script)
+        self.assertNotIn("sleep \"", script.replace("(sleep \"$seconds\"", ""))
+        # Only this workflow switches services off: the screenshot workflows keep the pinned environment.
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            if path.name != "ui-tests.yml":
+                with self.subTest(workflow=path.name):
+                    self.assertNotIn("quiet-simulator.sh", path.read_text(encoding="utf-8"))
+        # No service is kept off by a means the simulator does not document: only `launchctl` through `simctl spawn`.
+        self.assertNotIn("defaults write com.apple.springboard", run)
+
+    def test_the_terminate_latency_and_the_reruns_are_in_the_summary_and_the_artifacts(self):
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        step = step_named(self.document, "Record the terminate latency")
+        self.assertEqual(step["if"], "always()")
+        self.assertLess(names.index("Report"), names.index("Record the terminate latency"))
+        self.assertLess(names.index("Record the terminate latency"), names.index("Upload the logs and results"))
+        run = code(step["run"])
+        self.assertIn("python3 Scripts/ui-tests/terminate_latency.py", run)
+        self.assertIn('--rerun-selection "$RUNNER_TEMP/ui/lifecycle-rerun.json"', run)
+        self.assertIn('--json "$RUNNER_TEMP/ui/terminate-latency.json"', run)
+        self.assertIn('"$RUNNER_TEMP"/ui/xcodebuild-*.log', run)
+        self.assertIn('tee -a "$GITHUB_STEP_SUMMARY"', run)
+        self.assertIn("::warning::", run)
+
+    def test_a_lost_simulator_leaves_its_logs_crash_reports_and_a_spindump(self):
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        step = step_named(self.document, "Collect the logs of a lost simulator")
+        self.assertIn("steps.tests.outputs.lost == 'true'", step["if"])
+        self.assertIn("always()", step["if"])
+        self.assertLess(names.index("Collect the logs of a lost simulator"), names.index("Upload the logs and results"))
+        run = code(step["run"])
+        for needed in ("Library/Logs/CoreSimulator/CoreSimulator.log", "Library/Logs/CoreSimulator/$UDID",
+                       "Library/Logs/DiagnosticReports", "*.ips", "*.spin", "sudo spindump -noTarget"):
+            self.assertIn(needed, run)
+        # The run step says when it lost the simulator or the runner, by what the log says.
+        tests = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn('echo "lost=true" >> "$GITHUB_OUTPUT"', tests)
+        for phrase in ("Restarting after unexpected exit, crash, or test timeout", "device is not booted",
+                       "Bad or unknown session"):
+            self.assertIn(phrase, tests)
+
+    def test_the_s1_lifecycle_rerun_is_unchanged(self):
+        # 19-50 adds diagnostics and splits the leg; the rerun is as the owner approved it.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertEqual(run.count("lifecycle_rerun.py"), 1)
+        self.assertEqual(run.count("attempt rerun"), 1)
+        for flag in NoTestRetryTests.FLAGS:
+            self.assertNotIn(flag, self.text)
+
+    def test_the_steps_limits_leave_the_job_time_to_upload(self):
+        job = self.document["jobs"]["run"]
+        self.assertEqual(step_named(self.document, "Run the UI tests")["timeout-minutes"], 180)
+        self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")

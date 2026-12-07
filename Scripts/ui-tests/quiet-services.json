@@ -1,0 +1,21 @@
+{
+  "about": "Simulator services the UI tests do not use, switched off by `Scripts/ui-tests/quiet-simulator.sh` (launchctl disable and bootout, run through simctl spawn). Each entry names the measurement that put it here: the runner logs of the hosted runs 47623312499, 47652070671, 47680830548 and 47717628573 list the three largest processes at each reading (runner.log), and the simulator's own report of every app and extension exit (simulator-exits.log). Of the 165 to 348 exits those logs report per leg, 67 to 132 are widget or poster extensions. Not listed, because no launchd job switches them off: the Spotlight and Calendar apps, which appear among the three largest processes in 54 and 43 readings and which the system starts for itself. Not listed either: anything the app, the share sheet, Safari, Settings, the keyboard or the accessibility services use. Effect, measured on two fresh iPhone Air simulators (iOS 27.2) booted together, one with the four services off right after `bootstatus -b`: five minutes after boot the simulator that kept them on had used 414 CPU seconds over 172 processes, the other 362 over 165 (12.6% less); the four services' own processes had used 32 CPU seconds (PosterBoard 16.1, chronod 8.3, healthappd 6.8, familycircled 0.6). The widget renderer, Spotlight, Calendar and Family apps still start without them.",
+  "services": [
+    {
+      "label": "com.apple.PosterBoard",
+      "why": "Draws the lock screen and wallpaper posters and starts the poster extensions (MercuryPoster, EmojiPoster). PosterBoard is the third largest process, 324 MB, in the first reading of the iPhone leg that lost its simulator, and MercuryPosterExt is among the largest in the iPad leg. No test uses the lock screen."
+    },
+    {
+      "label": "com.apple.chronod",
+      "why": "Renders the home screen's widgets and starts each widget's extension again and again (Health, News, Reminders, Safari, Shortcuts, Photos, Calendar). NewsToday2, WidgetRenderer_D, ShortcutsWidgetE and NewsTag are among the three largest processes in 30 readings, and the extensions account for most of the widget and poster exits counted above. The app has no widget."
+    },
+    {
+      "label": "com.apple.familycircled",
+      "why": "Starts the Family app, which is among the three largest processes at 311 to 339 MB in two of the first four readings of the iPhone leg that lost its simulator. The tests use no Family Sharing."
+    },
+    {
+      "label": "com.apple.healthappd",
+      "why": "The Health app's daemon, among the three largest processes in 9 readings (7 on the iPad leg, 2 on the iPhone leg). The tests use no HealthKit."
+    }
+  ]
+}

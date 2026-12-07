@@ -3,7 +3,11 @@ name: Live check
 # EhPanda reads, runs the app's parsers on them, and opens, updates or closes one `live-check` issue per broken page
 # (plus one "cannot reach the site" issue after three blocked runs in a row). The repository and its logs are
 # public: the run prints only page names, HTTP statuses and fixed expectation sentences, keeps the xcodebuild log
-# on the runner, and uploads only results.json, whose fields are fixed enums (D-22).
+# and the result bundle on the runner, and uploads only results.json, whose fields are fixed enums, and
+# failure-class.txt, one line of a fixed vocabulary (D-22). The test rewrites results.json after each page, so a run
+# that crashed or was stopped leaves the pages it finished, and a run that did not finish prints and uploads the class
+# of its failure (Scripts/live-check/failure_class.py: a failed build, a runner that never started, a crash, the time
+# allowance) instead of nothing. A run that did not finish fails; nothing is run again.
 #
 # Scheduled workflows run only from the default branch, and GitHub turns off a public repository's schedules after
 # 60 days without repository activity. A push to ci/live-check runs it once from a branch (owner go-ahead each time).
@@ -50,11 +54,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: Scripts/live-check/run-live-check.sh --mode hosted --output "$RUNNER_TEMP/live-check"
+      # Never the result bundle or the log: a failing request's URL is in both, and the repository is public (D-22).
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: live-check-results
-          path: ${{ runner.temp }}/live-check/results.json
+          path: |
+            ${{ runner.temp }}/live-check/results.json
+            ${{ runner.temp }}/live-check/failure-class.txt
           if-no-files-found: ignore
           retention-days: 30

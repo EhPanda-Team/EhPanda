@@ -107,14 +107,8 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) {
         app.requireForeground(file: file, line: line)
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
-        XCTAssertTrue(
-            app.buttons[UITestConstants.primaryMarkerTitle]
-                .waitForExistence(timeout: 5),
-            "The gallery marker title did not render from the hermetic fixture.",
-            file: file,
-            line: line
-        )
+        // Presented, loaded, then the title within the 5 s it always had: a stage each, so a failure names its stage.
+        app.requireLoadedGalleryDetail(file: file, line: line)
         XCTAssertFalse(
             app.descendants(matching: .scrollView)[AccessibilityIdentifiers.readingView]
                 .waitForExistence(timeout: 2),

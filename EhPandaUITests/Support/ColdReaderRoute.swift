@@ -62,10 +62,11 @@ extension XCUIApplication {
 
     /// What was on screen when a stage gave up: whether Detail exists and still shows its loading indicator (which
     /// carries Detail's identifier), whether the reader exists, and whether the launch got as far as its tabs (a tab
-    /// bar on the phone, the Home tab button on the pad).
+    /// bar on the phone, the Home tab button on the pad). The loading indicator is shown when it takes touches: a
+    /// query enumerates it after the load too, hidden, so its existence says nothing (`requireLoadedGalleryDetail`).
     private func coldRouteState(detail: XCUIElement, reader: XCUIElement) -> String {
-        let detailLoading = activityIndicators
-            .matching(identifier: AccessibilityIdentifiers.detailView).firstMatch.exists
+        let indicator = activityIndicators.matching(identifier: AccessibilityIdentifiers.detailView).firstMatch
+        let detailLoading = indicator.exists && indicator.isHittable
         let tabs = tabBars.firstMatch.exists || buttons["Home"].firstMatch.exists
         return "detail_view exists: \(detail.exists); Detail still shows its loading state: \(detailLoading); "
             + "reading_view exists: \(reader.exists); tabs exist: \(tabs)."

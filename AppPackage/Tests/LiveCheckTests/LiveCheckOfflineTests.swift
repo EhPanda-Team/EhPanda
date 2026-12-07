@@ -125,6 +125,20 @@ final class LiveCheckOfflineTests: XCTestCase {
         XCTAssertEqual(Set(methods), ["GET"])
     }
 
+    /// 19-48: a record after every page, each holding the pages so far in the order they are read, so a run that
+    /// stops leaves the pages it finished.
+    func testRunRecordsAfterEveryPageInOrder() async throws {
+        try SavedPageProtocol.serve(status: 200, fixture: "toplists")
+        var records = [[LiveCheckPage]]()
+        let results = await runner().run(mode: .local) { records.append($0.pages.map(\.page)) }
+        XCTAssertEqual(records.count, 10)
+        XCTAssertEqual(records.map(\.count), [1, 2, 3, 4, 5, 6, 7, 8, 9, LiveCheckPage.allCases.count])
+        for (shorter, longer) in zip(records, records.dropFirst()) {
+            XCTAssertEqual(Array(longer.prefix(shorter.count)), shorter)
+        }
+        XCTAssertEqual(records.last, results.pages.map(\.page))
+    }
+
     // MARK: Support
 
     private static let toplistsURL = URLUtil.toplistsList(host: .ehentai, catIndex: 15)
