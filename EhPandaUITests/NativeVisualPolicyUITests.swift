@@ -555,7 +555,8 @@ final class NativeVisualPolicyUITests: XCTestCase {
         let indicator = app.staticTexts.matching(identifier: AccessibilityIdentifiers.readingPageIndicator).firstMatch
         guard !indicator.waitForExistence(timeout: 2) else { return }
         app.requireElement(AccessibilityIdentifiers.readingPages)
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .tap()
         XCTAssertTrue(indicator.waitForExistence(timeout: 15), "The reader did not show its panel.")
     }
 
