@@ -2565,6 +2565,77 @@ class UITestsWorkflowTests(unittest.TestCase):
         for flag in NoTestRetryTests.FLAGS:
             self.assertNotIn(flag, self.text)
 
+    def test_a_simulator_that_cannot_be_set_up_again_is_infra_and_gets_no_second_run(self):
+        # `hosted-simulator.sh settings` boots the device again and fails when the boot reset a switch: the next
+        # test would start on a simulator that answers its first query with kAXError -25218, which is not the
+        # test's failure. Both callers act on that status; neither swallows it, retries it or runs on.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        settings = 'Scripts/visual/hosted-simulator.sh settings "$UDID"'
+        self.assertEqual(run.count(settings), 2)
+        self.assertEqual(run.count(settings + " || true"), 0)
+        self.assertNotIn("settings || ", run)
+        self.assertEqual(run.count("if " + settings + "; then"), 2)
+        # The status of attempt 1 is kept (so the job fails) unless the run is made: `status=0` and the run are in
+        # the branch that follows the successful setup, and the branch after `else` holds neither.
+        branches = []
+        at = 0
+        for call in ("attempt 2 ", "attempt rerun "):
+            opened = run.index("if " + settings + "; then", at)
+            started = run.index("\n", opened)
+            divider = run.index("else\n", started)
+            closed = run.index("fi\n", divider)
+            then_branch, else_branch = run[started:divider], run[divider:closed]
+            branches.append(then_branch)
+            at = closed
+            with self.subTest(run=call.strip()):
+                self.assertEqual(then_branch.count(call), 1)
+                self.assertIn("status=0\n", then_branch)
+                self.assertLess(then_branch.index("status=0"), then_branch.index(call))
+                self.assertNotIn("status=0", else_branch)
+                self.assertNotRegex(else_branch, r"(?m)^\s*attempt (2|rerun)\b")
+                self.assertNotIn("sleep", else_branch)
+                self.assertNotIn("Scripts/visual/hosted-simulator.sh settings \"$UDID\"", else_branch)
+                # Said as the infra it is, in the log and in the summary, like the broken environment of more than
+                # three lifecycle failures, and the lost simulator's logs are collected.
+                self.assertIn("::error::UI tests (${{ matrix.name }}): the simulator could not be set up again",
+                              else_branch + then_branch)
+                self.assertIn("(infra)", else_branch)
+                self.assertIn("**Infra:**", else_branch)
+                self.assertIn('>> "$GITHUB_STEP_SUMMARY"', else_branch)
+                self.assertIn('echo "lost=true" >> "$GITHUB_OUTPUT"', run[:closed])
+        # The account names the first attempt's bundle and the rerun only when the rerun is made.
+        rerun_branch = branches[1]
+        self.assertIn('echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"', rerun_branch)
+        self.assertIn('echo "rerun=true" >> "$GITHUB_OUTPUT"', rerun_branch)
+        self.assertEqual(run.count('echo "rerun=true"'), 1)
+        self.assertEqual(run.count('echo "retried=true"'), 1)
+        self.assertIn('echo "retried=true" >> "$GITHUB_OUTPUT"', branches[0])
+        # The job still ends with the status of the attempt that ran last, attempt 1's when none was made.
+        self.assertIn('exit "$status"', run)
+        # No retry of the setup: one call each (counted above), and no wait in the part of the step that runs it.
+        self.assertNotIn("sleep", run[run.index("attempt 1 ${shard"):run.index('kill "$health"')])
+
+    def test_the_services_quieted_before_the_tests_are_not_quieted_again_after_a_reboot(self):
+        # Measured on a local iPhone Air and a local iPad Pro (iOS 27.2): after `quiet-simulator.sh` and then
+        # `hosted-simulator.sh settings` (a shutdown and boot), `launchctl print-disabled user/501` still lists the
+        # four services as disabled and `launchctl list` does not list them, so the reboot ends nothing the quiet
+        # step did and neither rerun path calls it again. If that measurement changes, this test is the place to
+        # make the rerun paths call quiet-simulator.sh after `settings`.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertNotIn("quiet-simulator.sh", run)
+        source = self.path.read_text(encoding="utf-8")
+        header = source[:source.index("\non:")]
+        self.assertIn("stay off through that boot", header)
+        self.assertIn("no second attempt and no rerun", header)
+        quiet = (ROOT / "Scripts/ui-tests/quiet-simulator.sh").read_text(encoding="utf-8")
+        self.assertIn('launchctl disable "user/$SIMULATOR_UID/$label"', quiet)
+        self.assertLess(quiet.index("launchctl disable"), quiet.index("launchctl bootout"))
+        # `settings` reboots and reads the switches back; its failure is what the run step reports.
+        hosted = (ROOT / "Scripts/visual/hosted-simulator.sh").read_text(encoding="utf-8")
+        body = hosted[hosted.index("\nsettings() {"):hosted.index("\n# After a failed attempt")]
+        self.assertIn('reboot "$1" || return 1', body)
+        self.assertIn('check_settings "$1"', body)
+
     def test_the_steps_limits_leave_the_job_time_to_upload(self):
         job = self.document["jobs"]["run"]
         self.assertEqual(step_named(self.document, "Run the UI tests")["timeout-minutes"], 180)
