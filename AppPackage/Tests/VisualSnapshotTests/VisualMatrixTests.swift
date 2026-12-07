@@ -108,7 +108,7 @@ final class VisualMatrixTests: XCTestCase {
                            asset["sha256"] as? String)
         }
         let artwork = FixtureArtwork(
-            traits: scene.traitCollection, displayScale: scene.screen.scale,
+            traits: scene.traitCollection, displayScale: scene.screen.scale, viewport: bounds.size,
             readerPagePixelWidth: Int(bounds.width * scene.screen.scale)
         )
         let coordinateFixtures = directory.appending(path: "fixtures", directoryHint: .isDirectory)
@@ -135,15 +135,15 @@ final class VisualMatrixTests: XCTestCase {
             XCTAssertEqual(neighbors.map(\.gid), PublicVisualFixtures.homeCarouselNeighbors.map(\.gid))
             var state = HomeReducer.State()
             // Distinct native carousel peeks remain outside the exact-once census, as in the carousel fixture contract.
-            state.popularGalleries = [try XCTUnwrap(expected.first)] + neighbors
+            state.popularGalleries = Array(HomeScreen.slideshow(expected)) + neighbors
             state.cardPageIndex = 0
             state.currentCardID = try XCTUnwrap(expected.first).gid
-            state.frontPageGalleries = Array(expected.dropFirst().prefix(2))
+            state.frontPageGalleries = Array(HomeScreen.frontPage(expected))
             state.toplistsGalleries = Dictionary(
                 uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
             )
             let toplist = try XCTUnwrap(ToplistsType.allCases.first)
-            state.toplistsGalleries[toplist.categoryIndex] = Array(expected.dropFirst(3))
+            state.toplistsGalleries[toplist.categoryIndex] = Array(HomeScreen.toplist(expected))
             let locale = Locale(identifier: configuration.localeIdentifier)
             let root = HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
                 .environment(\.locale, locale)
@@ -169,11 +169,11 @@ final class VisualMatrixTests: XCTestCase {
                            configuration.geometry.horizontalSizeClass)
             XCTAssertEqual(host.viewport.traits.verticalSizeClass.rawValue,
                            configuration.geometry.verticalSizeClass)
-            var trailingResource: LocalizedStringResource = .more
-            trailingResource.locale = locale
             let evidence = try await host.capture(
-                expectedItems: expected.map({ .init(title: $0.title, marker: $0.gid, artworkAspectRatio: 8.0 / 11.0) }),
-                trailingMarker: String(localized: trailingResource), outputDirectory: directory, record: .all,
+                expectedItems: expected.map({
+                    .init(title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect)
+                }),
+                trailingMarker: HomeScreen.trailingHeading(locale: locale), outputDirectory: directory, record: .all,
                 trailingMarkerLanguage: Locale.Language(identifier: coordinate.locale)
             )
             try artwork.assertNotResampled(evidence, fixtures: coordinateFixtures, output: directory)
@@ -198,7 +198,7 @@ final class VisualMatrixTests: XCTestCase {
                 "sceneCategory": scene.traitCollection.preferredContentSizeCategory.rawValue,
                 "appearance": style.rawValue, "locale": Locale.current.identifier,
                 "fixtureMarkerLanguage": "en", "trailingMarkerLanguage": coordinate.locale,
-                "trailingMarker": String(localized: trailingResource)
+                "trailingMarker": HomeScreen.trailingHeading(locale: locale)
             ], options: [.prettyPrinted, .sortedKeys])
                 .write(to: directory.appending(path: "acceptance.json"), options: .atomic)
             host.dismiss()

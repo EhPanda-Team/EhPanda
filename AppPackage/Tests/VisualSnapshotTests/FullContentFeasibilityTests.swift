@@ -239,6 +239,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                 let fixtureDirectory = output.appending(path: "fixtures", directoryHint: .isDirectory)
                 let artwork = FixtureArtwork(
                     traits: scene.traitCollection, displayScale: scene.screen.scale,
+                    viewport: scene.effectiveGeometry.coordinateSpace.bounds.size,
                     readerPagePixelWidth: readerPagePixelWidth
                 )
                 try artwork.export(to: fixtureDirectory)
@@ -255,7 +256,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                 } operation: {
                     @Shared(.setting) var setting: Setting
                     $setting.withLock {
-                        $0 = Setting(readingDirection: .vertical, prefetchLimit: 0)
+                        $0 = Self.verticalReaderSetting
                     }
                     let input = try await Self.screen(coordinate.shape, fixtureDirectory: fixtureDirectory)
                     let root = input.view
@@ -393,6 +394,7 @@ private extension FullContentFeasibilityTests {
         try Self.requireContentSize(category, scene: scene, directory: directory)
         let artwork = FixtureArtwork(
             traits: scene.traitCollection, displayScale: scene.screen.scale,
+            viewport: scene.effectiveGeometry.coordinateSpace.bounds.size,
             readerPagePixelWidth: readerPagePixelWidth
         )
         try artwork.export(to: fixtures)
@@ -420,7 +422,7 @@ private extension FullContentFeasibilityTests {
             if usesMatrixImageSetup {
                 @Shared(.setting) var setting: Setting
                 $setting.withLock {
-                    $0 = Setting(readingDirection: .vertical, prefetchLimit: 0)
+                    $0 = Self.verticalReaderSetting
                 }
             }
             let input = try await Self.screen(shape, fixtureDirectory: fixtures)
@@ -466,6 +468,16 @@ private extension FullContentFeasibilityTests {
                 throw error
             }
         }
+    }
+
+    /// The settings these cases read the reader with: vertical, in both orientations. Automatic layout is the reader's
+    /// own preference for turning with the screen; an iPad in landscape would otherwise read two pages side by side
+    /// from right to left, which has no tall scroll view to capture.
+    static var verticalReaderSetting: Setting {
+        Setting(
+            readingDirection: .vertical, readingOrientation: ReadingOrientationPreferences(isEnabled: false),
+            prefetchLimit: 0
+        )
     }
 
     @MainActor
@@ -529,20 +541,21 @@ private extension FullContentFeasibilityTests {
             var state = HomeReducer.State()
             // Native carousel peeks need distinct neighbors, outside the census because they are partial
             // and device-dependent. Keep VH1 centered and count each of the six expected markers exactly once.
-            state.popularGalleries = [try XCTUnwrap(galleries.first)] + neighbors
+            state.popularGalleries = Array(HomeScreen.slideshow(galleries)) + neighbors
             XCTAssertGreaterThanOrEqual(state.popularGalleries.count, 3)
             XCTAssertTrue(Set(neighbors.map(\.gid)).isDisjoint(with: Set(expectations(galleries).map(\.marker))))
             state.cardPageIndex = 0
             state.currentCardID = try XCTUnwrap(galleries.first).gid
-            state.frontPageGalleries = Array(galleries.dropFirst().prefix(2))
+            state.frontPageGalleries = Array(HomeScreen.frontPage(galleries))
             state.toplistsGalleries = Dictionary(
                 uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
             )
             let toplist = try XCTUnwrap(ToplistsType.allCases.first)
-            state.toplistsGalleries[toplist.categoryIndex] = Array(galleries.dropFirst(3))
+            state.toplistsGalleries[toplist.categoryIndex] = Array(HomeScreen.toplist(galleries))
             return FeasibilityScreen(
                 view: AnyView(HomeView(store: Store(initialState: state, reducer: HomeReducer.init))),
-                expectedItems: expectations(galleries), trailingMarker: "Other"
+                expectedItems: expectations(galleries),
+                trailingMarker: HomeScreen.trailingHeading(locale: Locale(identifier: "en_US"))
             )
         case .comments:
             let comments = try PublicVisualFixtures.commentIDs.enumerated().map { index, identifier in
@@ -627,7 +640,9 @@ private extension FullContentFeasibilityTests {
     }
 
     static func expectations(_ galleries: [Gallery]) -> [CaptureItemExpectation] {
-        galleries.map({ .init(title: $0.title, marker: $0.gid, artworkAspectRatio: 8.0 / 11.0) })
+        galleries.map({
+            .init(title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect)
+        })
     }
 
     static func download(_ gallery: Gallery, folder: URL, pageURLs: [Int: URL] = [:]) -> DownloadedGallery {

@@ -172,6 +172,10 @@ public final class FullContentHost<Content: View> {
         previousKeyWindow?.makeKey()
     }
 
+    /// Captures the content at full height and puts the window back at its viewport size and the sampling back to
+    /// live once the capture has passed. A capture that throws leaves the window as it is, because putting it away
+    /// frees UIKit gesture recognizers, whose own thrown and caught error XCTest would report in place of the
+    /// capture's. The caller then calls ``dismiss()``, as every test here does in a teardown block.
     public func capture(
         expectedItems: [CaptureItemExpectation],
         trailingMarker: String,
@@ -199,12 +203,6 @@ public final class FullContentHost<Content: View> {
             .compactMap({ $0 as? UIScrollView })
             .filter({ $0 !== verticalScrollHost })
             .map({ $0.convert($0.bounds, to: controller.view) })
-        defer {
-            restoreViewportGeometry(frame: originalWindowFrame)
-            setSamplingFrozen(false)
-            verticalScrollHost.setContentOffset(originalOffset, animated: false)
-            controller.view.layoutIfNeeded()
-        }
         let settled = try await settledViewportRendering(
             directory: outputDirectory.appending(path: "native-viewport-settle", directoryHint: .isDirectory)
         )
