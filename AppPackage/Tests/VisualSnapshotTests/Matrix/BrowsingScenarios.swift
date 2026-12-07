@@ -251,15 +251,44 @@ enum BrowsingScenarios {
         restartRepeatingAnimations(in: layer)
     }
 
-    /// Stops the blink of every caret in `window`, so each is drawn solid, as in the blink's shown half.
+    /// Stops the blink of every caret in `window`, so each is drawn solid, as in the blink's shown half, once the
+    /// system has finished focusing the field that holds the focus: a caret is drawn and the keyboard has finished its
+    /// work for the latest focus (``KeyboardWatch/finishedFocusing``). With no text field or view focused in the
+    /// window no caret is drawn, and the blink is stopped at once. Returns the drawn carets.
     ///
     /// Stopping the layer clock does not hold a caret: UIKit's blink adds a new animation on a timer of its own at
     /// each turn, and under a stopped clock each new one shows its first frame, so a frozen caret still turned on and
     /// off between reads. Pictures held either half and changed from run to run (`comments-post-empty`,
     /// `comments-post-filled`, `search-typing-suggestions`; run 43451019962 against the run before it).
-    static func stopCaretBlink(in window: UIWindow) {
-        for cursor in views(in: window).compactMap({ $0 as? any UIView & UITextCursorView }) {
-            cursor.isBlinking = false
+    ///
+    /// Stopping it as soon as a cursor view is in the window is too early: the cursor view is added hidden and shown
+    /// a moment later, and the keyboard's update for the focused selection sets the caret blinking again when it
+    /// completes. That update waits on the keyboard's own process: with that process held, it completed 5.2 s after
+    /// the keyboard announced itself shown, and the keyboard steps waited only for that announcement. Hosted run
+    /// 47719804586 failed the caret case of `BrowsingStepTests` in the caret's box.
+    ///
+    /// A step that has not got there by ``focusDeadline`` fails with what was missing:
+    /// `caret-not-focused caret=<drawn|hidden|none> keyboard-done=<true|false>`.
+    @discardableResult
+    static func stopCaretBlink(in window: UIWindow) async throws -> [any UIView & UITextCursorView] {
+        var budget = StepBudget(focusDeadline)
+        while true {
+            budget.look()
+            let carets = views(in: window).compactMap({ $0 as? any UIView & UITextCursorView })
+            let drawn = carets.filter({ !$0.isHidden && $0.alpha > 0 && !$0.bounds.isEmpty })
+            let focused = GalleryScenarios.focusedEditor(in: window) != nil
+            let done = KeyboardWatch.finishedFocusing
+            if !focused || (!drawn.isEmpty && done) {
+                for caret in carets {
+                    caret.isBlinking = false
+                }
+                return drawn
+            }
+            guard !budget.isSpent else {
+                let caret = !drawn.isEmpty ? "drawn" : carets.isEmpty ? "none" : "hidden"
+                throw budget.failure("caret-not-focused caret=\(caret) keyboard-done=\(done)")
+            }
+            try await ContinuousClock().sleep(for: .milliseconds(100))
         }
     }
 

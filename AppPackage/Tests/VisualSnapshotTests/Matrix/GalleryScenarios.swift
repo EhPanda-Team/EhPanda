@@ -6,6 +6,7 @@ import ComposableArchitecture
 import Foundation
 import ReadingFeature
 import SwiftUI
+import Synchronization
 import UIKit
 import VisualSnapshotSupport
 import XCTest
@@ -225,7 +226,7 @@ enum GalleryScenarios {
                 held = 0
             }
         }
-        BrowsingScenarios.stopCaretBlink(in: window)
+        try await BrowsingScenarios.stopCaretBlink(in: window)
         try freeze(window)
     }
 
@@ -646,6 +647,9 @@ extension GalleryScenarios {
 /// stack of the resignation) to the main-thread log (``MainThreadWatch/note(_:)``): run 43621303643 failed keyboard
 /// steps as `field-unfocused` while they looked at their normal pace, and nothing said whether the field had never
 /// taken the focus or had lost it, nor to what.
+///
+/// And it follows the keyboard's work for the latest focus (``finishedFocusing``), which a caret's blink is stopped
+/// after (``BrowsingScenarios/stopCaretBlink(in:)``).
 @MainActor
 enum KeyboardWatch {
     /// The counts when a step began, for what happened since (``editing(since:in:)``).
@@ -655,6 +659,20 @@ enum KeyboardWatch {
         let ends: Int
     }
 
+    /// UIKit's name for its report that the keyboard has run every task it had queued, posted on the main thread.
+    ///
+    /// The name is private to UIKit, and no public notification or cursor property says the same: around the
+    /// completion of the keyboard's update for a focused selection UIKit posts only this report and another private
+    /// one, its public keyboard notifications came 5.2 s earlier with the keyboard's process held, and the caret's
+    /// `isBlinking` is set by other calls too. Should a later iOS stop posting it, a caret step does not go on
+    /// unchecked: it fails at ``BrowsingScenarios/focusDeadline`` with `keyboard-done=false`.
+    nonisolated static let tasksDoneName = Notification.Name("UIKeyboardTaskQueueIsEmptyNotification")
+
+    /// A count written on the thread that posts, as the report is posted.
+    private final class Count: Sendable {
+        let value = Mutex(0)
+    }
+
     private(set) static var frame: CGRect = .zero
     /// How many frames UIKit has announced since the watch started, so a step can tell a keyboard that announced
     /// nothing from one that announced itself hidden.
@@ -662,9 +680,26 @@ enum KeyboardWatch {
     private(set) static var begins = 0
     private(set) static var ends = 0
     private static var observers: [any NSObjectProtocol] = []
+    /// The keyboard's reports (``tasksDoneName``) since the watch started.
+    private nonisolated static let reports = Count()
+    /// The report count once the call that made the latest focus had returned: `nil` until then, and before any.
+    private static var reportsAtFocus: Int?
 
     static var mark: Mark {
         Mark(announcements: announcements, begins: begins, ends: ends)
+    }
+
+    /// Whether the keyboard has finished its work for the latest focus: it has reported its queue empty since the
+    /// call that focused the field returned.
+    ///
+    /// That call queues the keyboard's update for the focused selection before it returns, and the queue runs its
+    /// tasks in turn, so the first report after it comes once the update has completed; completing it sets the caret
+    /// blinking (`setCursorBlinks:` from `completeUpdateForChangedSelection:`). The update waits on the keyboard's own
+    /// process: with that process held, the queue reported nothing until it completed. The call also reports inside,
+    /// before the update is queued, and that report does not count.
+    static var finishedFocusing: Bool {
+        guard let reportsAtFocus else { return false }
+        return reports.value.withLock({ $0 }) > reportsAtFocus
     }
 
     static func start() {
@@ -679,10 +714,16 @@ enum KeyboardWatch {
                 announcements += 1
             }
         })
+        // Counted as posted, so a report made inside the call that focuses a field is counted before it returns.
+        observers.append(center.addObserver(forName: tasksDoneName, object: nil, queue: nil) { _ in
+            reports.value.withLock({ $0 += 1 })
+        })
         for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+            // Posted inside the call that focuses the field.
+            observers.append(center.addObserver(forName: name, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated {
                     begins += 1
+                    markFocus()
                 }
             })
         }
@@ -696,6 +737,19 @@ enum KeyboardWatch {
                     MainThreadWatch.note("editing ended: \(editor)\n    \(stack)")
                 }
             })
+        }
+    }
+
+    /// A field's focus, from inside the call that makes it: the keyboard's work for it is not finished until the
+    /// keyboard reports after that call has returned. The count is taken when the main queue next runs, after the
+    /// call has returned.
+    private static func markFocus() {
+        reportsAtFocus = nil
+        let focus = begins
+        DispatchQueue.main.async {
+            // A later focus takes its own count.
+            guard begins == focus else { return }
+            reportsAtFocus = reports.value.withLock({ $0 })
         }
     }
 

@@ -362,7 +362,7 @@ enum SettingsScenarios {
                         held = 0
                     }
                 }
-                BrowsingScenarios.stopCaretBlink(in: window)
+                try await BrowsingScenarios.stopCaretBlink(in: window)
                 view.layer.speed = 0
                 view.layer.timeOffset = 0
                 return

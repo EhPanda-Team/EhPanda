@@ -29,6 +29,13 @@ final class BrowsingStepTests: XCTestCase {
 
     /// A focused field's caret, once its blink is stopped and the page frozen as the caret steps freeze it, reads the
     /// same over two blink periods: a caret held by the stopped layer clock alone kept turning on and off.
+    ///
+    /// The blink is stopped as the caret steps stop it, once the system has finished focusing the field
+    /// (``BrowsingScenarios/stopCaretBlink(in:)``), and not as soon as a cursor view is in the window, as it was until
+    /// hosted run 47719804586 (iOS 27.0) failed the case: reads 2 to 6 differed from the first in the caret's 5 by 25
+    /// points, and the case ran for 108 s. The case ends by checking that the system did not set the blink going
+    /// again: with the keyboard's process held, a blink stopped before the keyboard's update for the focused
+    /// selection completed was turned back on.
     @MainActor
     func testAStoppedCaretReadsTheSameOverTwoBlinks() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
@@ -36,18 +43,15 @@ final class BrowsingStepTests: XCTestCase {
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
         defer { hosted.dispose() }
         let field = try await page.field()
+        // Running before the focus, as from the first matrix case on, so the step knows the focus.
+        KeyboardWatch.start()
         XCTAssertTrue(field.becomeFirstResponder())
         defer { field.resignFirstResponder() }
-        let clock = ContinuousClock()
-        var cursor: (any UITextCursorView)?
-        for _ in 0..<50 where cursor == nil {
-            try await clock.sleep(for: .milliseconds(100))
-            cursor = Self.views(in: window).compactMap({ $0 as? any UIView & UITextCursorView }).first
-        }
-        let caret = try XCTUnwrap(cursor, "The focused field drew no caret")
-        BrowsingScenarios.stopCaretBlink(in: window)
+        let carets = try await BrowsingScenarios.stopCaretBlink(in: window)
+        let caret = try XCTUnwrap(carets.first, "The focused field drew no caret")
         XCTAssertFalse(caret.isBlinking)
         try await BrowsingScenarios.freezeIndicators(window)
+        let clock = ContinuousClock()
         let first = try XCTUnwrap(HostedWindowCapture.comparedBytes(HostedWindowCapture.capture(window)))
         for read in 1...6 {
             try await clock.sleep(for: .milliseconds(400))
@@ -57,6 +61,7 @@ final class BrowsingStepTests: XCTestCase {
             let region = HostedWindowCapture.changedRegion(first, bytes, width: Int(window.bounds.width))
             XCTFail("Read \(read) differs from the first in \(region ?? "its size")")
         }
+        XCTAssertFalse(caret.isBlinking, "The system set the stopped caret blinking again")
     }
 
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
@@ -127,11 +132,6 @@ final class BrowsingStepTests: XCTestCase {
             name: UIResponder.keyboardDidChangeFrameNotification, object: nil,
             userInfo: [UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame)]
         )
-    }
-
-    @MainActor
-    private static func views(in view: UIView) -> [UIView] {
-        [view] + view.subviews.flatMap(views(in:))
     }
 }
 
