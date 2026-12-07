@@ -5,6 +5,9 @@ import UIKit
 @testable import VisualSnapshotSupport
 import XCTest
 
+/// Each window a case shows, and each view it adds to one, is put away in a teardown block, not in `defer`:
+/// putting a window away frees UIKit's gesture recognizers, whose own thrown and caught error XCTest would
+/// otherwise report in place of the case's (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
 final class RenderServerCaptureTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -255,7 +258,7 @@ final class RenderServerCaptureTests: XCTestCase {
         let scene = try BandedWindow.activeScene()
         let scale = scene.screen.scale
         let fixture = try await BandedWindow.make(in: scene, height: scene.screen.bounds.height * 2 + 17 / scale)
-        defer { fixture.tearDown() }
+        addTeardownBlock { @MainActor in fixture.tearDown() }
         let expected = Self.rowRaster(frame: fixture.root.view.bounds, bounds: fixture.root.view.bounds, scale: scale)
         let artwork = UIImageView(image: try expected.comparisonImage(scale: scale))
         artwork.frame = fixture.root.view.bounds
@@ -403,7 +406,7 @@ final class RenderServerCaptureTests: XCTestCase {
         let scale = scene.screen.scale
         let height = floor(BandedWindow.directDrawCeiling / scale) + 1
         let fixture = try await BandedWindow.make(in: scene, height: height)
-        defer { fixture.tearDown() }
+        addTeardownBlock { @MainActor in fixture.tearDown() }
         let root = fixture.root
         let format = fixture.format
         let width = fixture.window.bounds.width
@@ -461,7 +464,7 @@ final class RenderServerCaptureTests: XCTestCase {
         let pixelHeight = budget / pixelWidth
         var measurements = [try ProcessFootprint.sample(stage: "before-window")]
         let fixture = try await BandedWindow.make(in: scene, height: CGFloat(pixelHeight) / scale)
-        defer { fixture.tearDown() }
+        addTeardownBlock { @MainActor in fixture.tearDown() }
         measurements.append(try ProcessFootprint.sample(stage: "before-composite"))
         let start = ContinuousClock.now
         let result = try RenderServerCapture.image(
@@ -506,7 +509,7 @@ final class RenderServerCaptureTests: XCTestCase {
             x: 0, y: 0, width: fixture.root.view.bounds.width, height: CGFloat(pixelHeight + 1) / scale
         ))
         fixture.root.view.addSubview(refused)
-        defer { refused.removeFromSuperview() }
+        addTeardownBlock { @MainActor in refused.removeFromSuperview() }
         XCTAssertThrowsError(try RenderServerCapture.image(
             of: refused, viewportSize: scene.screen.bounds.size, format: fixture.format
         )) { error in
@@ -551,7 +554,7 @@ final class RenderServerCaptureTests: XCTestCase {
         let scale = scene.screen.scale
         let height = floor(BandedWindow.directDrawCeiling / scale) + 1
         let fixture = try await BandedWindow.make(in: scene, height: height)
-        defer { fixture.tearDown() }
+        addTeardownBlock { @MainActor in fixture.tearDown() }
         let result = try RenderServerCapture.image(
             of: fixture.window, viewportSize: scene.screen.bounds.size, format: fixture.format
         )
@@ -591,10 +594,10 @@ final class RenderServerCaptureTests: XCTestCase {
         let scene = try BandedWindow.activeScene()
         let wideWidth = RenderServerCapture.maximumSliceHeight(forScreenScale: scene.screen.scale) + 1
         let fixture = try await BandedWindow.make(in: scene, height: scene.screen.bounds.height)
-        defer { fixture.tearDown() }
+        addTeardownBlock { @MainActor in fixture.tearDown() }
         let wide = UIView(frame: CGRect(x: 0, y: 0, width: wideWidth, height: 100))
         fixture.root.view.addSubview(wide)
-        defer { wide.removeFromSuperview() }
+        addTeardownBlock { @MainActor in wide.removeFromSuperview() }
         XCTAssertThrowsError(try RenderServerCapture.image(
             of: wide, viewportSize: scene.screen.bounds.size, format: fixture.format
         )) { error in

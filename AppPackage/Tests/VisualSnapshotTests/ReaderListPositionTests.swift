@@ -18,6 +18,12 @@ import XCTest
 /// builds no page above the positioned one, so there the orders vary when that page and the pages below it load;
 /// the hosts that build a screen above, as an accessibility client makes the stack build it, also vary the order of
 /// loads above it.
+///
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// A case that shows one window after another also puts each away as its pass ends, so only a failure leaves a
+/// window to the teardown block.
 final class ReaderListPositionTests: XCTestCase {
     /// The list needs no app state, but it runs inside the host app, whose scene phase changes reach its download
     /// client at any time. Re-preparing the inert host clients for every test keeps such a change from resolving an
@@ -38,7 +44,7 @@ final class ReaderListPositionTests: XCTestCase {
             var settledTopPixels = [[Int]: CGFloat?]()
             for order in [[3, 4, 5], [4, 5, 3], [5, 3, 4], [2, 4, 3, 5]] {
                 let host = try ReaderListHost(resumePage: 4, spacing: spacing)
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 let step = "spacing \(spacing), order \(order)"
                 try await expectAtTop(page: 4, in: host, "\(step), resumed")
                 for page in order {
@@ -46,6 +52,7 @@ final class ReaderListPositionTests: XCTestCase {
                     settledTopPixels[order] = try await expectAtTop(page: 4, in: host, "\(step), \(page) loaded")
                         .map(host.pixel(of:))
                 }
+                host.dismiss()
             }
             expectSameTop(settledTopPixels, "spacing \(spacing)")
         }
@@ -56,7 +63,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testResumeKeepsItsPageAtTheTopWhenTheReaderGrows() async throws {
         let host = try ReaderListHost(resumePage: 4, heightScale: 1047 / 1210)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await expectAtTop(page: 4, in: host, "resumed")
         host.growToFullHeight()
         try await expectAtTop(page: 4, in: host, "grown")
@@ -76,7 +83,7 @@ final class ReaderListPositionTests: XCTestCase {
         let host = try ReaderListHost(
             resumePage: 4, heightScale: 1047 / 1210, presentation: .buildingScreenAboveLater
         )
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await expectAtTop(page: 4, in: host, "resumed")
         try await expectAtTopInEveryFrame(page: 4, in: host, "page 3 built above") {
             host.buildScreenAbove(height: 1)
@@ -110,7 +117,7 @@ final class ReaderListPositionTests: XCTestCase {
         var settledTopPixels = [[Int]: CGFloat?]()
         for order in [[2, 3], [3, 2]] {
             let host = try ReaderListHost(resumePage: 4, presentation: .buildingScreenAbove)
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             try await expectAtTop(page: 4, in: host, "order \(order), resumed")
             for page in order {
                 settledTopPixels[order] = try await expectAtTopInEveryFrame(
@@ -120,6 +127,7 @@ final class ReaderListPositionTests: XCTestCase {
                 }
                 .map(host.pixel(of:))
             }
+            host.dismiss()
         }
         expectSameTop(settledTopPixels, "pages above")
     }
@@ -132,7 +140,7 @@ final class ReaderListPositionTests: XCTestCase {
     func testResumeKeepsItsPageAtTheTopWhenPagesAboveAreBuiltLate() async throws {
         for order in [[2, 3], [3, 2]] {
             let host = try ReaderListHost(resumePage: 4, presentation: .buildingScreenAboveLater)
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             try await expectAtTop(page: 4, in: host, "order \(order), resumed")
             try await expectAtTopInEveryFrame(page: 4, in: host, "order \(order), screen above built") {
                 host.buildScreenAbove()
@@ -142,6 +150,7 @@ final class ReaderListPositionTests: XCTestCase {
                     host.loads.loaded.insert(page)
                 }
             }
+            host.dismiss()
         }
     }
 
@@ -152,7 +161,7 @@ final class ReaderListPositionTests: XCTestCase {
         for spacing: CGFloat in [0, 20] {
             for order in [[4, 5, 6], [6, 5, 4], [5, 4, 6]] {
                 let host = try ReaderListHost(resumePage: 4, spacing: spacing, presentation: .buildingScreenAbove)
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 let step = "spacing \(spacing), order \(order)"
                 try await expectAtTop(page: 4, in: host, "\(step), resumed")
                 for page in order {
@@ -160,6 +169,7 @@ final class ReaderListPositionTests: XCTestCase {
                         host.loads.loaded.insert(page)
                     }
                 }
+                host.dismiss()
             }
         }
     }
@@ -169,7 +179,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testResumeKeepsItsPageAtTheTopInThePresentedReader() async throws {
         let host = try ReaderListHost(resumePage: 4, presentation: .fullScreenCover)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await expectAtTop(page: 4, in: host, "resumed")
         for page in [3, 4, 5] {
             host.loads.loaded.insert(page)
@@ -186,7 +196,7 @@ final class ReaderListPositionTests: XCTestCase {
             let host = try ReaderListHost(
                 resumePage: jumps ? 4 : 150, pageCount: 200, presentation: .buildingScreenAbove
             )
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             let step = jumps ? "jumped" : "resumed"
             if jumps {
                 try await expectAtTop(page: 4, in: host, "resumed")
@@ -197,6 +207,7 @@ final class ReaderListPositionTests: XCTestCase {
                 host.loads.loaded.insert(page)
                 try await expectAtTop(page: 150, in: host, "\(step), \(page) loaded")
             }
+            host.dismiss()
         }
     }
 
@@ -209,7 +220,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testAPageAcrossTheTopKeepsItsHeightUntilItsTopIsOnScreen() async throws {
         let host = try ReaderListHost(resumePage: 4, presentation: .buildingScreenAbove)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await expectAtTop(page: 4, in: host, "resumed")
         let scrollView = try XCTUnwrap(HostedHierarchy.verticalScrollHost(in: host.window))
         scrollView.setContentOffset(CGPoint(x: 0, y: scrollView.contentOffset.y - 200), animated: true)
@@ -230,7 +241,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testJumpBackToAPageBuiltAboveTakesItsOwnHeightAtTheTop() async throws {
         let host = try ReaderListHost(resumePage: 4, presentation: .buildingScreenAbove)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await expectAtTop(page: 4, in: host, "resumed")
         host.loads.loaded.insert(3)
         try await expectAtTop(page: 4, in: host, "3 loaded")
@@ -256,7 +267,7 @@ final class ReaderListPositionTests: XCTestCase {
         let host = try ReaderListHost(
             resumePage: 1, loadedFrame: .height(pageHeight), presentation: .buildingScreenAbove
         )
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         host.loads.loaded = Set(1...host.pageCount).subtracting([2])
         try await expectAtTop(page: 1, in: host, "resumed")
         host.model.update(.new(index: 3))
@@ -285,7 +296,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testAPageThatLeavesUpwardsKeepsItsHeightWhileItsImageReloads() async throws {
         let host = try ReaderListHost(resumePage: 3, presentation: .buildingScreenAbove)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         host.loads.loaded.insert(3)
         try await expectAtTop(page: 3, in: host, "3 loaded")
         host.model.update(.new(index: 3))
@@ -309,7 +320,7 @@ final class ReaderListPositionTests: XCTestCase {
         for presentation in [ReaderListHost.Presentation.root, .buildingScreenAbove] {
             for widens in [true, false] {
                 let host = try ReaderListHost(resumePage: 4, presentation: presentation)
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 host.loads.loaded = Set(1...host.pageCount)
                 let step = "\(presentation), \(widens ? "widened" : "narrowed")"
                 try await expectAtTop(page: 4, in: host, "\(step), resumed")
@@ -324,6 +335,7 @@ final class ReaderListPositionTests: XCTestCase {
                         }
                     }
                 }
+                host.dismiss()
             }
         }
     }
@@ -337,7 +349,7 @@ final class ReaderListPositionTests: XCTestCase {
         for presentation in [ReaderListHost.Presentation.root, .buildingScreenAbove] {
             for widens in [true, false] {
                 let host = try ReaderListHost(resumePage: 4, presentation: presentation)
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 let step = "\(presentation), \(widens ? "widened" : "narrowed")"
                 try await expectAtTop(page: 4, in: host, "\(step), resumed")
                 for change in [widens, !widens] {
@@ -356,6 +368,7 @@ final class ReaderListPositionTests: XCTestCase {
                         "\(resize), page 4's size in pixels"
                     )
                 }
+                host.dismiss()
             }
         }
     }
@@ -368,7 +381,7 @@ final class ReaderListPositionTests: XCTestCase {
         for presentation in [ReaderListHost.Presentation.root, .buildingScreenAbove] {
             for widens in [true, false] {
                 let host = try ReaderListHost(resumePage: 4, presentation: presentation)
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 host.loads.loaded = Set(1...host.pageCount)
                 let step = "\(presentation), \(widens ? "widened" : "narrowed")"
                 try await expectAtTop(page: 4, in: host, "\(step), resumed")
@@ -384,6 +397,7 @@ final class ReaderListPositionTests: XCTestCase {
                 try await expectAtTopInEveryFrame(page: 7, in: host, "\(step), 6 reloaded") {
                     host.loads.loaded.insert(6)
                 }
+                host.dismiss()
             }
         }
     }
@@ -400,7 +414,7 @@ final class ReaderListPositionTests: XCTestCase {
     func testAPageKeptThroughAResizeTakesItsNewSizeOnceItsTopIsOnScreen() async throws {
         for widens in [true, false] {
             let host = try ReaderListHost(resumePage: 4, presentation: .buildingScreenAbove)
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             host.loads.loaded = Set(1...host.pageCount)
             let step = widens ? "widened" : "narrowed"
             try await expectAtTop(page: 4, in: host, "\(step), resumed")
@@ -419,6 +433,7 @@ final class ReaderListPositionTests: XCTestCase {
                 CGPoint(x: 0, y: scrollView.contentOffset.y + pageSixBottom - 300), animated: true
             )
             expectOwnSize(page: 6, in: try await host.settle(), of: host, "\(step), page 7's top on screen")
+            host.dismiss()
         }
     }
 
@@ -428,7 +443,7 @@ final class ReaderListPositionTests: XCTestCase {
     func testJumpPutsItsPageAtTheTopAndKeepsItsPageNumber() async throws {
         let spread = try XCTUnwrap(PagePixelSize(width: 2560, height: 1280))
         let host = try ReaderListHost(resumePage: 4, loadedFrame: .image(spread))
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         host.loads.loaded = Set(1...host.pageCount)
         try await expectAtTop(page: 4, in: host, "resumed")
         host.model.update(.new(index: 9))
@@ -442,7 +457,7 @@ final class ReaderListPositionTests: XCTestCase {
         var settledTopPixels = [[Int]: CGFloat?]()
         for order in [[9, 10, 11], [10, 11, 9], [11, 9, 10]] {
             let host = try ReaderListHost(resumePage: 4)
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             try await expectAtTop(page: 4, in: host, "order \(order), resumed")
             host.model.update(.new(index: 9))
             try await expectAtTop(page: 10, in: host, "order \(order), jumped")
@@ -451,6 +466,7 @@ final class ReaderListPositionTests: XCTestCase {
                 settledTopPixels[order] = try await expectAtTop(page: 10, in: host, "order \(order), \(page) loaded")
                     .map(host.pixel(of:))
             }
+            host.dismiss()
         }
         expectSameTop(settledTopPixels, "jump")
     }
@@ -460,7 +476,7 @@ final class ReaderListPositionTests: XCTestCase {
     @MainActor
     func testJumpToTheLastPageEndsTheListAtTheScreenBottom() async throws {
         let host = try ReaderListHost(resumePage: 4)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         host.loads.loaded = Set(1...host.pageCount)
         try await expectAtTop(page: 4, in: host, "resumed")
         host.model.update(.new(index: host.pageCount - 1))
@@ -770,6 +786,7 @@ private final class ReaderListHost {
     let window: UIWindow
     private let screenAbove: ScreenAbove
     private let previousKeyWindow: UIWindow?
+    private var isDismissed = false
 
     /// `loadedFrame` is the frame of every loaded page, a portrait page of 1280 by 1791 pixels by default.
     /// `heightScale` presents the window at that share of the screen's height; `growToFullHeight()` grows it.
@@ -873,7 +890,10 @@ private final class ReaderListHost {
         .value
     }
 
+    /// Puts the window away; a second call does nothing.
     func dismiss() {
+        guard !isDismissed else { return }
+        isDismissed = true
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil

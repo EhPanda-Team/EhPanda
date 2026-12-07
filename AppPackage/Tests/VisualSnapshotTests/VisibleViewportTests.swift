@@ -6,6 +6,9 @@ import SwiftUI
 import UIKit
 import XCTest
 
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
 final class VisibleViewportTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -15,7 +18,7 @@ final class VisibleViewportTests: XCTestCase {
     @MainActor
     func testUnfrozenMeasurementForwardsEverySizeChange() async throws {
         let host = try ViewportProbeHost()
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await host.settle()
         let initial = host.probe.size
         expectNoDifference(host.probe.forwardedSizes, [initial])
@@ -36,7 +39,7 @@ final class VisibleViewportTests: XCTestCase {
     @MainActor
     func testFrozenMeasurementDefersLatestSizeUntilThaw() async throws {
         let host = try ViewportProbeHost()
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await host.settle()
         let initial = host.probe.size
 
@@ -72,7 +75,7 @@ final class VisibleViewportTests: XCTestCase {
     @MainActor
     func testInitiallyFrozenMeasurementEmitsCurrentSizeOnThaw() async throws {
         let host = try ViewportProbeHost(initiallyFrozen: true)
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         try await host.settle()
         expectNoDifference(host.probe.forwardedSizes, [])
 

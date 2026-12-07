@@ -16,6 +16,12 @@ import XCTest
 
 /// Each invocation receives one explicit coordinate from the complete Python matrix.
 /// A fresh app process makes UIKit and SwiftUI share the selected language and system text size.
+///
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// The case also puts its window away itself once its steps pass, inside the dependencies it was shown with, so
+/// only a failure leaves the window to the teardown block.
 final class VisualMatrixTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -152,7 +158,7 @@ final class VisualMatrixTests: XCTestCase {
                 samplingKey: \.visibleViewportSampling, frozen: \.isFrozen,
                 contentSizeCategory: category, standardImageRange: true
             )
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             XCTAssertEqual([host.viewport.size.width, host.viewport.size.height], configuration.geometry.points)
             XCTAssertEqual(host.viewport.scale, configuration.geometry.scale)
             XCTAssertEqual(host.window.traitCollection.userInterfaceStyle, style)
@@ -195,6 +201,7 @@ final class VisualMatrixTests: XCTestCase {
                 "trailingMarker": String(localized: trailingResource)
             ], options: [.prettyPrinted, .sortedKeys])
                 .write(to: directory.appending(path: "acceptance.json"), options: .atomic)
+            host.dismiss()
         }
     }
 

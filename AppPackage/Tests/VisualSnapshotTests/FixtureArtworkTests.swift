@@ -7,6 +7,11 @@ import UIKit
 @testable import VisualSnapshotSupport
 import XCTest
 
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// A case that shows one window after another also puts each away as its pass ends, so only a failure leaves a
+/// window to the teardown block.
 final class FixtureArtworkTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -166,11 +171,12 @@ final class FixtureArtworkTests: XCTestCase {
                 measured = $0
             })
             window.makeKeyAndVisible()
-            defer {
+            let putAway: @MainActor @Sendable () -> Void = {
                 window.isHidden = true
                 window.rootViewController = nil
                 previousKeyWindow?.makeKey()
             }
+            addTeardownBlock { @MainActor in putAway() }
             let clock = ContinuousClock()
             let deadline = clock.now.advanced(by: .seconds(3))
             while measured == nil && clock.now < deadline {
@@ -182,6 +188,7 @@ final class FixtureArtworkTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(measured), styles.map({
                 FixtureArtwork.coverPointSize($0, traits: traits, displayScale: scene.screen.scale)
             }), category.rawValue)
+            putAway()
         }
     }
 

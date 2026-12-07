@@ -10,6 +10,12 @@ import XCTest
 
 /// A reader page until its image loads (`UnloadedPage`): the frame it takes, as the image container shows it, where it
 /// shows its number and progress, and the frame its image takes once it loads.
+///
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// A case that shows one window after another also puts each away as its pass ends, so only a failure leaves a
+/// window to the teardown block.
 final class UnloadedPageTests: XCTestCase {
     /// The tests need no app state, but they run inside the host app, whose scene phase changes reach its download
     /// client at any time; re-preparing the inert host clients keeps such a change from failing a test.
@@ -36,9 +42,10 @@ final class UnloadedPageTests: XCTestCase {
                         }
                     }
                 }
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 sizes[state] = try await host.settled(\.size)
                 expectStripFrame(sizes[state], of: pageSize, in: host, "\(state), \(String(describing: pageSize))")
+                host.dismiss()
             }
             XCTAssertEqual(Set(sizes.values).count, 1, "\(sizes)")
         }
@@ -62,7 +69,7 @@ final class UnloadedPageTests: XCTestCase {
                     }
                 }
             }
-            defer { unloaded.dismiss() }
+            addTeardownBlock { @MainActor in unloaded.dismiss() }
             let unloadedSize = try await unloaded.settled(\.size)
             let loaded = try PageFrameHost { recorder in
                 ScrollView {
@@ -72,7 +79,7 @@ final class UnloadedPageTests: XCTestCase {
                     }
                 }
             }
-            defer { loaded.dismiss() }
+            addTeardownBlock { @MainActor in loaded.dismiss() }
             let loadedFrame = try await loaded.settled(\.loadedFrame)
             let step = "known \(known.width) x \(known.height)"
             XCTAssertEqual(loadedFrame.decodedSize, decoded, "\(step), decoded size")
@@ -80,6 +87,8 @@ final class UnloadedPageTests: XCTestCase {
             if known == decoded {
                 XCTAssertEqual(loadedFrame.size, unloadedSize, "\(step), the frame before and after the load")
             }
+            loaded.dismiss()
+            unloaded.dismiss()
         }
     }
 
@@ -99,7 +108,7 @@ final class UnloadedPageTests: XCTestCase {
                 }
             }
         }
-        defer { kept.dismiss() }
+        addTeardownBlock { @MainActor in kept.dismiss() }
         expectStripFrame(try await kept.settled(\.size), in: kept, "under a kept height")
         let probed = try PageFrameHost { recorder in
             ScrollView {
@@ -110,7 +119,7 @@ final class UnloadedPageTests: XCTestCase {
                 }
             }
         }
-        defer { probed.dismiss() }
+        addTeardownBlock { @MainActor in probed.dismiss() }
         expectStripFrame(try await probed.settled(\.size), in: probed, "probed for its ideal height")
     }
 
@@ -128,13 +137,14 @@ final class UnloadedPageTests: XCTestCase {
                         .onGeometryChange(for: CGSize.self, of: \.size, action: { recorder.size = $0 })
                 }
             }
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             let size = try await host.settled(\.size)
             let cell = try XCTUnwrap(host.recorder.cell)
             XCTAssertEqual(
                 size, CGSize(width: cell.width / (isDualPage ? 2 : 1), height: cell.height),
                 isDualPage ? "dual-page" : "single page"
             )
+            host.dismiss()
         }
     }
 
@@ -156,7 +166,7 @@ final class UnloadedPageTests: XCTestCase {
                 }
             }
         }
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
         let short = try await host.settled(\.placement)
         let shortScreen = host.window.bounds.height
         XCTAssertLessThan(shortScreen, short.page.height, "the short window is shorter than the page")
@@ -179,7 +189,7 @@ final class UnloadedPageTests: XCTestCase {
                 }
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { recorder.page = $0 })
             }
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             let placement = try await host.settled(\.placement)
             expectContent(
                 of: placement, centeredAt: placement.page.height / 2, in: host,
@@ -189,6 +199,7 @@ final class UnloadedPageTests: XCTestCase {
                 placement.content.midX - placement.page.minX, placement.page.width / 2,
                 accuracy: halfPixel(in: host), isDualPage ? "dual-page, across" : "single page, across"
             )
+            host.dismiss()
         }
     }
 
@@ -317,6 +328,7 @@ private final class PageFrameHost {
     let window: UIWindow
     let recorder = FrameRecorder()
     private let previousKeyWindow: UIWindow?
+    private var isDismissed = false
 
     /// Shows `content` in a window as wide as the screen and `height` tall, the screen's height by default.
     init<Content: View>(height: CGFloat? = nil, @ContentBuilder content: (FrameRecorder) -> Content) throws {
@@ -355,7 +367,10 @@ private final class PageFrameHost {
         window.frame = window.windowScene?.screen.bounds ?? window.frame
     }
 
+    /// Puts the window away; a second call does nothing.
     func dismiss() {
+        guard !isDismissed else { return }
+        isDismissed = true
         window.isHidden = true
         window.rootViewController = nil
         previousKeyWindow?.makeKey()

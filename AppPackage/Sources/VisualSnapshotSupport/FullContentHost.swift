@@ -74,6 +74,7 @@ public final class FullContentHost<Content: View> {
     /// The full-screen window that owns the status bar while ``window`` is taller than the screen. See
     /// ``StatusBarCompanion``.
     private var statusBarCompanion: StatusBarCompanion?
+    private var isDismissed = false
 
     /// Requires the requested Dynamic Type category to come from the app's system setting.
     /// A window-only AX5 override over system Large lets the native toolbar re-resolve its glyph from 70×85 to
@@ -159,7 +160,11 @@ public final class FullContentHost<Content: View> {
         window.windowScene?.activationState == .foregroundActive && controller.view.window === window
     }
 
+    /// Puts the window away. A test can call it when a step passes and again in a teardown block; the second call
+    /// does nothing.
     public func dismiss() {
+        guard !isDismissed else { return }
+        isDismissed = true
         restoreViewportGeometry(frame: nativeWindowFrame)
         setSamplingFrozen(false)
         window.isHidden = true

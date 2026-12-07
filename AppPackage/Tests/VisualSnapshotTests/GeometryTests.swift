@@ -7,6 +7,9 @@ import UIKit
 import VisualSnapshotSupport
 import XCTest
 
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
 final class GeometryTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -59,7 +62,7 @@ final class GeometryTests: XCTestCase {
             sampling: sampling, samplingKey: \.visibleViewportSampling,
             frozen: \VisibleViewportSampling.isFrozen, contentSizeCategory: .large
         )
-        defer { host.dismiss() }
+        addTeardownBlock { @MainActor in host.dismiss() }
 
         // Require three equal samples over separate layout opportunities. An unstable safe area or an
         // orientation transition fails the finite probe instead of becoming a partially settled pin.

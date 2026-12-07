@@ -13,6 +13,11 @@ import UIKit
 import VisualSnapshotSupport
 import XCTest
 
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// A case also puts its window away itself once its steps pass, before the next window and inside the dependencies
+/// it was shown with, so only a failure leaves a window to the teardown block.
 final class VisualTracerTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -84,11 +89,12 @@ final class VisualTracerTests: XCTestCase {
                 )
                 let originalWindowFrame = host.window.frame
                 let originalAutoresizingMask = host.controller.view.autoresizingMask
-                defer {
+                let putAway: @MainActor @Sendable () -> Void = {
                     host.window.frame = originalWindowFrame
                     host.controller.view.autoresizingMask = originalAutoresizingMask
                     host.dismiss()
                 }
+                addTeardownBlock { @MainActor in putAway() }
                 XCTAssertTrue(host.isAttachedToActiveWindow)
                 let scrollHost = try XCTUnwrap(
                     Self.descendants(of: host.controller.view)
@@ -144,6 +150,7 @@ final class VisualTracerTests: XCTestCase {
                 ])
                 XCTAssertEqual(image.size, requestedSize)
                 XCTAssertEqual(image.scale, host.viewport.scale)
+                putAway()
             }
             try JSONSerialization.data(withJSONObject: diagnostics, options: [.prettyPrinted, .sortedKeys])
                 .write(to: outputDirectory.appending(path: "library.geometry.json"), options: .atomic)
@@ -202,7 +209,7 @@ final class VisualTracerTests: XCTestCase {
                     rootView: rootView, sampling: VisibleViewportSampling(),
                     samplingKey: \.visibleViewportSampling, frozen: \.isFrozen
                 )
-                defer { host.dismiss() }
+                addTeardownBlock { @MainActor in host.dismiss() }
                 let evidence = try await host.capture(
                     // Home's covers use the shared book proportion, no longer the preview's 8:11.
                     expectedItems: galleries.map({
@@ -216,6 +223,7 @@ final class VisualTracerTests: XCTestCase {
                     record: .all
                 )
                 XCTAssertTrue(host.isAttachedToActiveWindow)
+                host.dismiss()
                 return evidence
             }
         } catch {

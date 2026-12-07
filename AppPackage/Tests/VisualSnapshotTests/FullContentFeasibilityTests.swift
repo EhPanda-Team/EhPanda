@@ -18,6 +18,11 @@ import UIKit
 import VisualSnapshotSupport
 import XCTest
 
+/// Each window a case shows is put away in a teardown block, not in `defer`: putting a window away frees UIKit's
+/// gesture recognizers, whose own thrown and caught error XCTest would otherwise report in place of the case's
+/// (``BrowsingStepTests/testAStoppedCaretReadsTheSameOverTwoBlinks()``).
+/// A case also puts its window away itself once its steps pass, before the next window and inside the dependencies
+/// it was shown with, so only a failure leaves a window to the teardown block.
 final class FullContentFeasibilityTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -266,7 +271,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                         samplingKey: \.visibleViewportSampling, frozen: \.isFrozen,
                         contentSizeCategory: category, isViewportReady: input.viewportIsReady
                     )
-                    defer { host.dismiss() }
+                    addTeardownBlock { @MainActor in host.dismiss() }
                     XCTAssertEqual(host.viewport.traits.preferredContentSizeCategory, category)
                     XCTAssertEqual(host.viewport.size.width > host.viewport.size.height, coordinate.landscape)
                     let evidence = try await host.capture(
@@ -299,6 +304,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                     ]
                     try JSONSerialization.data(withJSONObject: details, options: [.prettyPrinted, .sortedKeys])
                         .write(to: output.appending(path: "acceptance.json"), options: .atomic)
+                    host.dismiss()
                 }
                 outcomes[index]["status"] = "captured"
             } catch {
@@ -433,7 +439,7 @@ private extension FullContentFeasibilityTests {
                 standardImageRange: true,
                 isViewportReady: input.viewportIsReady
             )
-            defer { host.dismiss() }
+            addTeardownBlock { @MainActor in host.dismiss() }
             XCTAssertEqual(host.viewport.traits.preferredContentSizeCategory, category, file: file, line: line)
             do {
                 let evidence = try await host.capture(
@@ -448,6 +454,7 @@ private extension FullContentFeasibilityTests {
                         evidence, fixtures: fixtures, output: directory, file: file, line: line
                     )
                 }
+                host.dismiss()
                 return evidence
             } catch {
                 try JSONSerialization.data(withJSONObject: [
