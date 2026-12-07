@@ -251,6 +251,11 @@ enum BrowsingScenarios {
         restartRepeatingAnimations(in: layer)
     }
 
+    /// How long a keyboard step may take before it fails the attempt with `interaction`, in time the main run loop
+    /// turned (``StepBudget``): the loaded hosted runner needed more than the 15 s an earlier step had (run
+    /// 42533872440).
+    static let focusDeadline: Duration = .seconds(40)
+
     /// Stops the blink of every caret in `window`, so each is drawn solid, as in the blink's shown half, once the
     /// system has finished focusing the field that holds the focus: a caret is drawn and the keyboard has finished its
     /// work for the latest focus (``KeyboardWatch/finishedFocusing``). With no text field or view focused in the
