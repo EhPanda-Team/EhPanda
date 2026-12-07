@@ -72,6 +72,11 @@ env:
   # What's New comes from the release's notes file, as the release's own notes do (owner decision, 2026-11-26).
   RELEASE_NOTES_TOOL_PATH: './actions-tool/release_notes.py'
   RELEASE_NOTES_DIR: './ReleaseNotes'
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with and the one Scripts/visual/regression-environment.json pins (`toolchain`); the
+  # release is built with the same compiler and SDK as every test run (owner decision, 2026-12-02). This job used to be
+  # part of deploy.yml and took the choice from its environment; a called workflow does not, so it sets it itself.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
   AltStorePAL:
@@ -102,8 +107,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
-      # (see git history of this commit).
       - name: Check the reuse request
         if: ${{ inputs.build != '' }}
         env:
