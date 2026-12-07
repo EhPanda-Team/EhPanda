@@ -26,7 +26,7 @@ permission (`CLAUDE.md`).
   `...Feature`; follow the module's local suffix, and prefer `Feature` for new reducers
   unless the user says otherwise.
 - Module directories under `AppPackage/Sources/` end in `Feature` (UI/logic) or `Client`
-  (dependency wrappers): `DetailFeature`, `SettingFeature`, `HapticsClient`, `FileClient`.
+  (dependency wrappers): `GalleryFeature`, `SettingFeature`, `HapticsClient`, `FileClient`.
 
 **Functions / Variables:**
 - Standard Swift lowerCamelCase functions, UpperCamelCase types.

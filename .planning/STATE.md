@@ -2426,6 +2426,7 @@ None yet.
 | 261205-30d | Stabilize hosted UI tests: S2 launch-automation wait, S3 mdutil, S4 lighter health monitor | 2026-12-05 | 56596f6b3 | [261205-30d-stabilize-hosted-ui-tests-s2-launch-auto](./quick/261205-30d-stabilize-hosted-ui-tests-s2-launch-auto/) |
 | 261207-mns | Group the Downloads context menu into sections | 2026-12-07 | 2be5642ef | [261207-mns-group-the-downloads-menu-into-sections](./quick/261207-mns-group-the-downloads-menu-into-sections/) |
 | 261207-xb5 | Draw the queued download ring's twelve dashes apart | 2026-12-07 | ea86d6b6f | [261207-xb5-draw-the-queued-download-ring-s-twelve-d](./quick/261207-xb5-draw-the-queued-download-ring-s-twelve-d/) |
+| 261207-xay | Rename the gallery page from Detail to Gallery across the code (GalleryFeature, GalleryView, GalleryReducer and the names around them) | 2026-12-07 | 69fcc8600 | [261207-xay-rename-the-gallery-page-from-detail-to-gallery](./quick/261207-xay-rename-the-gallery-page-from-detail-to-gallery/) |
 
 ### Roadmap Evolution
 

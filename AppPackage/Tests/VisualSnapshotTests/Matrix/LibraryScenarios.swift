@@ -2,12 +2,12 @@
 import AppModels
 import ComposableArchitecture
 import DateSeekFeature
-@testable import DetailFeature
 import DownloadClient
 import DownloadsFeature
 import FavoritesFeature
 @testable import FiltersFeature
 import Foundation
+@testable import GalleryFeature
 import QuickSearchFeature
 import Resources
 @testable import SearchFeature
@@ -482,9 +482,9 @@ enum LibraryScenarios {
 
     /// The detail reducer's state for the first synthetic gallery: seeded from its download record when the
     /// state has one, as the Downloads tab seeds it, and loaded unless the state is the load itself.
-    static func detailState(_ kind: DetailState) throws -> DetailReducer.State {
+    static func detailState(_ kind: DetailState) throws -> GalleryReducer.State {
         let gallery = try XCTUnwrap(TracerScenarios.homeGalleries().first)
-        var state: DetailReducer.State
+        var state: GalleryReducer.State
         switch kind {
         case .downloading, .deleteDownloadConfirmation, .retryConfirmation:
             let status: DownloadDisplayStatus = switch kind {
@@ -493,12 +493,12 @@ enum LibraryScenarios {
             default: .completed
             }
             let pages = kind == .downloading ? LibraryFixtures.detailDownloadPages : gallery.pageCount
-            state = DetailReducer.State(seededFrom: download(
+            state = GalleryReducer.State(seededFrom: download(
                 gallery, coverURL: gallery.coverURL, status: status,
                 completedPages: kind == .retryConfirmation ? pages / 2 : pages
             ))
         default:
-            state = DetailReducer.State(gallery: gallery)
+            state = GalleryReducer.State(gallery: gallery)
         }
         state.downloadFolders = LibraryFixtures.downloadFolders
         state.hasLoadedDownloadBadge = true
@@ -523,7 +523,7 @@ enum LibraryScenarios {
     /// without it open.
     static func detail(_ kind: DetailState) throws -> AnyView {
         let state = try detailState(kind)
-        let store = Store(initialState: state, reducer: DetailReducer.init)
+        let store = Store(initialState: state, reducer: GalleryReducer.init)
         switch kind {
         case .deleteDownloadConfirmation:
             RevealStep.tap { store.send(.deleteDownloadButtonTapped) }
@@ -533,7 +533,7 @@ enum LibraryScenarios {
             break
         }
         return AnyView(NavigationStack {
-            DetailView(store: store, gid: state.gid)
+            GalleryView(store: store, gid: state.gid)
         })
     }
 
@@ -541,7 +541,7 @@ enum LibraryScenarios {
     static func gallerySheet() throws -> AnyView {
         var app = AppReducer.State()
         app.tabBarState.tabBarItemType = .search
-        app.presentationState.gallery = GallerySheetReducer.State(detail: try detailState(.loaded))
+        app.presentationState.gallery = GallerySheetReducer.State(gallery: try detailState(.loaded))
         return AnyView(TabBarView(store: Store(initialState: app, reducer: AppReducer.init)))
     }
 

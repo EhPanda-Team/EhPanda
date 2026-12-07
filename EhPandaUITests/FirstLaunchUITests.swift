@@ -217,7 +217,7 @@ final class FirstLaunchUITests: XCTestCase {
         app.requireForeground()
         app.requireElement(AccessibilityIdentifiers.firstLaunchAgeWall)
         XCTAssertFalse(
-            app.descendants(matching: .any)[AccessibilityIdentifiers.detailView].exists,
+            app.descendants(matching: .any)[AccessibilityIdentifiers.galleryView].exists,
             "The link opened behind the gate."
         )
         XCTAssertEqual(loggedRequests(), [], "The link made a request before the age wall was confirmed.")
@@ -225,13 +225,13 @@ final class FirstLaunchUITests: XCTestCase {
         confirmAge(app)
         app.requireElement(AccessibilityIdentifiers.firstLaunchAnalyticsChoice)
         XCTAssertFalse(
-            app.descendants(matching: .any)[AccessibilityIdentifiers.detailView].exists,
+            app.descendants(matching: .any)[AccessibilityIdentifiers.galleryView].exists,
             "The link opened behind the choice."
         )
         app.buttons[AccessibilityIdentifiers.firstLaunchLevel("basic")].tapWhenHittable("Basic")
         app.buttons[AccessibilityIdentifiers.firstLaunchContinue].tapWhenHittable("Continue")
 
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle].waitForExistence(timeout: 15),
             "The queued link did not open its gallery after the first launch."

@@ -4,7 +4,7 @@ import Markdown
 /// Markdown parsing helper backed by Apple's `swift-markdown` (`Markdown`).
 ///
 /// This is the single seam that owns the parser dependency: feature modules
-/// (`TagTranslationFeature`, `DetailFeature`) consume these functions and never
+/// (`TagTranslationFeature`, `GalleryFeature`) consume these functions and never
 /// import `Markdown` or touch parser node types directly (D-08, D-09).
 ///
 /// Traversal is deliberately scoped to inline children that sit *directly* under a

@@ -25,7 +25,7 @@ xcodebuild test -scheme AppPackage-Package -destination 'platform=iOS Simulator,
 **Location:**
 - Separate test targets under `AppPackage/Tests/<Module>Tests/`, mirroring
   `AppPackage/Sources/<Module>`. 87 test files across 7 test targets.
-- Existing test targets: `SettingFeatureTests`, `FileClientTests`, `DetailFeatureTests`,
+- Existing test targets: `SettingFeatureTests`, `FileClientTests`, `GalleryFeatureTests`,
   `DownloadsFeatureTests`, `AppModelsTests`, `ParserFeatureTests`, `NetworkingFeatureTests`.
 
 **Naming:**
@@ -43,7 +43,7 @@ import Testing
 import Foundation
 import AppModels
 import HapticsClient
-@testable import DetailFeature
+@testable import GalleryFeature
 import ComposableArchitecture
 
 @Suite

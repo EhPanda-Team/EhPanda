@@ -277,23 +277,23 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     func testPreviewsAudit() throws {
         let app = XCUIApplication()
-        let detailView = try openGalleryDetail(in: app)
+        let galleryView = try openGalleryDetail(in: app)
         // The fixture gallery has more than twenty pages, so the Previews section offers Show All;
         // the query is scoped to the detail scroll view so Home's own Show All buttons never match.
-        try tapScrolling(detailView.buttons["Show All"].firstMatch, in: app)
+        try tapScrolling(galleryView.buttons["Show All"].firstMatch, in: app)
         requireNavigationTitle("Previews", in: app)
         try audit(app, surface: "Detail › Previews")
     }
 
     func testGalleryInfoAudit() throws {
         let app = XCUIApplication()
-        let detailView = try openGalleryDetail(in: app)
+        let galleryView = try openGalleryDetail(in: app)
         // The Gallery Info button is the last item of the horizontal stats strip: bring the strip
         // on screen first, then scroll the strip itself until the button can be tapped.
-        let infoButton = detailView.buttons["Gallery Info"].firstMatch
+        let infoButton = galleryView.buttons["Gallery Info"].firstMatch
         XCTAssertTrue(infoButton.waitForExistence(timeout: 15), "Detail did not render its stats strip.")
         try scrollUntilHittable(infoButton, in: app, of: app, direction: .upward)
-        try scrollUntilHittable(infoButton, in: detailView.scrollViews.firstMatch, of: app, direction: .leftward)
+        try scrollUntilHittable(infoButton, in: galleryView.scrollViews.firstMatch, of: app, direction: .leftward)
         XCTAssertTrue(infoButton.isHittable, "The Gallery Info button never became hittable.")
         infoButton.tap()
         requireNavigationTitle("Gallery Info", in: app)
@@ -387,7 +387,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     /// On the regular-width pad idiom the Setting tab and a tapped gallery present as modals rather
     /// than pushes; this mirrors `DeepLinkPadUITests`' skip so the iPhone run stays green.
-    func testPadSettingAndDetailModalsAudit() throws {
+    func testPadSettingAndGalleryModalsAudit() throws {
         // Read here rather than in `setUpWithError`: that override matches XCTest's nonisolated
         // declaration, so the class's `@MainActor` does not reach it (see `DeepLinkPadUITests`).
         guard UIDevice.current.userInterfaceIdiom == .pad else {
@@ -404,7 +404,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let firstGalleryRow = homeApp.buttons.matching(UITestConstants.galleryItemPredicate).firstMatch
         XCTAssertTrue(firstGalleryRow.waitForExistence(timeout: 15), "Front Page did not render a gallery row.")
         firstGalleryRow.tapGalleryOutsideCover("Front Page gallery")
-        homeApp.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        homeApp.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         try audit(homeApp, surface: "Gallery Detail (iPad modal)")
     }
 }
@@ -723,12 +723,12 @@ private extension AccessibilityAuditUITests {
         let galleryURL = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
         try app.openCold(galleryURL)
         app.requireForeground()
-        let detailView = app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        let galleryView = app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle].waitForExistence(timeout: 15),
             "The gallery marker title did not render from the hermetic fixture."
         )
-        return detailView
+        return galleryView
     }
 
     @discardableResult

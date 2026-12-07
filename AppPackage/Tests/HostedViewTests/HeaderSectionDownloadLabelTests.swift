@@ -1,8 +1,8 @@
 import AppModels
 import ComposableArchitecture
 import CookieClient
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 import SwiftUI
 import Testing
 

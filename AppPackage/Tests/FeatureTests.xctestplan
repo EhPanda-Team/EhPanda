@@ -47,8 +47,8 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
-        "identifier": "DetailFeatureTests",
-        "name": "DetailFeatureTests"
+        "identifier": "GalleryFeatureTests",
+        "name": "GalleryFeatureTests"
       },
       "parallelizable": true
     },

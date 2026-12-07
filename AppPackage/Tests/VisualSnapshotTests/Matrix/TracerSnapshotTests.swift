@@ -1,8 +1,8 @@
 @testable import AppFeature
 import AppModels
 import ComposableArchitecture
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 @testable import HomeFeature
 import Kingfisher
 import SwiftUI

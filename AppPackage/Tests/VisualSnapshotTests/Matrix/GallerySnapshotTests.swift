@@ -25,14 +25,14 @@ final class ReportFormSnapshotTests: SnapshotMatrixCase {
     @MainActor func testErrorAlert() async throws { try await capture(scenario: "report-form-error-alert") }
 }
 
-final class DetailPagesSnapshotTests: SnapshotMatrixCase {
+final class GalleryPagesSnapshotTests: SnapshotMatrixCase {
     @MainActor func testPreviews() async throws { try await capture(scenario: "detail-pages-previews") }
     @MainActor func testPreviewsLoading() async throws { try await capture(scenario: "detail-pages-previews-loading") }
     @MainActor func testGalleryInfo() async throws { try await capture(scenario: "detail-pages-gallery-info") }
-    @MainActor func testDetailSearchList() async throws {
+    @MainActor func testGallerySearchList() async throws {
         try await capture(scenario: "detail-pages-detail-search-list")
     }
-    @MainActor func testDetailSearchGrid() async throws {
+    @MainActor func testGallerySearchGrid() async throws {
         try await capture(scenario: "detail-pages-detail-search-grid")
     }
     @MainActor func testArchives() async throws { try await capture(scenario: "detail-pages-archives") }
@@ -41,7 +41,7 @@ final class DetailPagesSnapshotTests: SnapshotMatrixCase {
     }
 }
 
-final class DetailPagesMoreSnapshotTests: SnapshotMatrixCase {
+final class GalleryPagesMoreSnapshotTests: SnapshotMatrixCase {
     @MainActor func testTorrents() async throws { try await capture(scenario: "detail-pages-torrents") }
     @MainActor func testTorrentsEmpty() async throws { try await capture(scenario: "detail-pages-torrents-empty") }
     @MainActor func testTagDetail() async throws { try await capture(scenario: "detail-pages-tag-detail") }

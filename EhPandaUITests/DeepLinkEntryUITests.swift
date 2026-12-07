@@ -7,7 +7,7 @@ final class DeepLinkEntryUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testClipboardGalleryLinkColdLaunchLandsOnDetail() throws {
+    func testClipboardGalleryLinkColdLaunchLandsOnGallery() throws {
         let app = XCUIApplication()
         let galleryURL = try XCTUnwrap(UITestConstants.galleryURL(scheme: "https"))
 
@@ -41,7 +41,7 @@ final class DeepLinkEntryUITests: XCTestCase {
 
         linkedGallery.tap()
 
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertTrue(
             app.buttons[UITestConstants.alternateMarkerTitle]
                 .waitForExistence(timeout: 15),

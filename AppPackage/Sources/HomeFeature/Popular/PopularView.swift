@@ -2,8 +2,8 @@ import AppComponents
 import AppModels
 import AppTools
 import ComposableArchitecture
-import DetailFeature
 import FiltersFeature
+import GalleryFeature
 import GalleryListComponents
 import Resources
 import SwiftUI
@@ -24,7 +24,7 @@ struct PopularView: View {
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
             footerLoadingState: .idle,
             fetchAction: { store.send(.fetchGalleries) },
-            navigateAction: { store.send(.delegate(.pushDetail($0))) },
+            navigateAction: { store.send(.delegate(.pushGallery($0))) },
             readAction: { store.send(.reading(.open($0))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

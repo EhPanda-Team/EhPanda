@@ -1,6 +1,6 @@
 import AppModels
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 import SwiftUI
 import Testing
 
@@ -26,7 +26,7 @@ struct CommentAccessibilityActionsTests {
             in: CommentsView.CommentCell(gid: "3103480", comment: comment, moderation: actions, linkAction: { _ in })
         )
         let card = try Self.customActionNames(
-            in: DetailView.CommentCell(comment: comment, backgroundColor: .gray, moderation: revealed)
+            in: GalleryView.CommentCell(comment: comment, backgroundColor: .gray, moderation: revealed)
         )
         let own = try Self.customActionNames(
             in: CommentsView.CommentCell(gid: "3103480", comment: comment, linkAction: { _ in })

@@ -3,9 +3,9 @@ import AnalyticsClient
 import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
-@testable import DetailFeature
 import DownloadClient
 import Foundation
+@testable import GalleryFeature
 import HapticsClient
 import ReadingFeature
 import Testing

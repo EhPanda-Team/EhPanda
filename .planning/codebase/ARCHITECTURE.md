@@ -25,7 +25,7 @@
      ▼          ▼          ▼          ▼             ▼
 ┌─────────────────────────────────────────────────────────────┐
 │          Leaf feature reducers (@Presents / StackState)      │
-│  Detail · Reading · ReadingSetting · Filters · QuickSearch · │
+│  Gallery · Reading · ReadingSetting · Filters · QuickSearch · │
 │  DateSeek · TagTranslation · Networking · Parser             │
 └──────────────────────────────┬──────────────────────────────┘
                                │  @Dependency clients / pure AppTools parsing
@@ -134,7 +134,7 @@
 
 **Feature (`@Reducer`):**
 - Purpose: Self-contained screen domain (State + Action + body).
-- Examples: `AppPackage/Sources/DetailFeature/`, `AppPackage/Sources/SettingFeature/`.
+- Examples: `AppPackage/Sources/GalleryFeature/`, `AppPackage/Sources/SettingFeature/`.
 - Pattern: Project convention names reducers with a `Feature`/`Reducer` suffix (e.g. `SettingFeature`).
 
 **Client (`@DependencyClient`):**

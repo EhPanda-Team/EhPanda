@@ -4,10 +4,10 @@ import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 import FavoritesFeature
 import Foundation
+import GalleryFeature
 import HapticsClient
 import LogsClient
 import SearchFeature
@@ -51,7 +51,7 @@ struct GalleryDetailRoutingTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.presentationState.gallery?.detail.gallery == .preview)
+        #expect(store.state.presentationState.gallery?.gallery.gallery == .preview)
         #expect(store.state.favoritesState.path.isEmpty)
     }
 
@@ -81,7 +81,7 @@ struct GalleryDetailRoutingTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.presentationState.gallery?.detail.gallery == .preview)
+        #expect(store.state.presentationState.gallery?.gallery.gallery == .preview)
         #expect(store.state.searchRootState.path.isEmpty)
     }
 }

@@ -3,11 +3,11 @@ public import AppModels
 import AppTools
 public import ComposableArchitecture
 public import DateSeekFeature
-public import DetailFeature
 import DownloadClient
 public import FiltersFeature
 import Foundation
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 public import NetworkingFeature
 public import QuickSearchFeature
@@ -16,7 +16,7 @@ public import Sharing
 @Reducer
 public struct SearchReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
         case searchPerformed(String)
     }
 
@@ -114,7 +114,7 @@ public struct SearchReducer: Sendable {
                     .send(.fetchGalleries())
                 )
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

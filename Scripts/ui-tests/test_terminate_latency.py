@@ -22,7 +22,7 @@ Test Case '-[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge]' sta
 <unknown>:0: error: -[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge] : Failed to terminate app.ehpanda:28921: Failed to terminate app.ehpanda:0
     t =   151.23s Tear Down
 Test Case '-[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge]' failed (158.392 seconds).
-Test Case '-[EhPandaUITests.DeepLinkSmokeUITests testGalleryLinkColdLaunchLandsOnDetail]' started.
+Test Case '-[EhPandaUITests.DeepLinkSmokeUITests testGalleryLinkColdLaunchLandsOnGallery]' started.
     t =     0.00s Start Test at 2026-12-07 00:28:08.734
     t =     3.00s Terminate com.apple.Preferences:99
     t =     3.50s Wait for com.apple.springboard to idle
@@ -37,7 +37,7 @@ class ParseTests(unittest.TestCase):
             ('NativeVisualPolicyUITests/testColdEntryAtLarge', 'app.ehpanda', 1.85, False),
             ('NativeVisualPolicyUITests/testColdEntryAtLarge', 'app.ehpanda', 1.06, False),
             ('NativeVisualPolicyUITests/testColdEntryAtLarge', 'app.ehpanda', 71.76, True),
-            ('DeepLinkSmokeUITests/testGalleryLinkColdLaunchLandsOnDetail', 'com.apple.Preferences', 0.5, False),
+            ('DeepLinkSmokeUITests/testGalleryLinkColdLaunchLandsOnGallery', 'com.apple.Preferences', 0.5, False),
         ])
         self.assertEqual({each['log'] for each in found}, {'xcodebuild-1.log'})
 

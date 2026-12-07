@@ -98,7 +98,7 @@ final class GalleryLayoutUITests: XCTestCase {
         search.typeText("Library")
         app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1001")]
             .tapGalleryOutsideCover("Open a searched gallery")
-        let detail = app.descendants(matching: .any)[AccessibilityIdentifiers.detailView].firstMatch
+        let detail = app.descendants(matching: .any)[AccessibilityIdentifiers.galleryView].firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 10))
         app.returnFromGalleryDetail()
         XCTAssertTrue(search.waitForExistence(timeout: 10))

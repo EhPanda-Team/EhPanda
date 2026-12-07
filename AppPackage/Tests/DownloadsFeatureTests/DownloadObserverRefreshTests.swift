@@ -4,9 +4,9 @@ import AppModels
 import ClipboardClient
 import ComposableArchitecture
 import CookieClient
-@testable import DetailFeature
 import DownloadClient
 import Foundation
+@testable import GalleryFeature
 import HapticsClient
 import ImageClient
 @testable import ReadingFeature

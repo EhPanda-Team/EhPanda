@@ -3,9 +3,9 @@ import AppModels
 import ComposableArchitecture
 import CookieClient
 import CustomDump
-import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryFeature
 @testable import HomeFeature
 import Testing
 import TestingSupport
@@ -52,7 +52,7 @@ struct HomePresentationLifecycleTests {
         store.exhaustivity = .off
 
         await store.send(.pushGalleryDetail(.preview))
-        await store.receive(\.path[id: 0].gallery.detail.onPresented)
+        await store.receive(\.path[id: 0].gallery.gallery.onPresented)
         await store.skipReceivedActions(strict: false)
 
         #expect(store.state.path.count == 1)

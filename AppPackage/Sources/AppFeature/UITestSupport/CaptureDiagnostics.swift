@@ -5,10 +5,10 @@ import SettingFeature
 import AppModels
 import AppTools
 import ComposableArchitecture
-import DetailFeature
 import DownloadsFeature
 import FiltersFeature
 import Foundation
+import GalleryFeature
 import HomeFeature
 import Kingfisher
 import LibraryClient
@@ -316,7 +316,7 @@ extension CaptureSelection.DownloadStatus {
 /// A capture screen, as the app state holds it.
 private enum ShownScreen {
     case home(HomeReducer.State)
-    case detail(DetailReducer.State)
+    case detail(GalleryReducer.State)
     case comments(CommentsReducer.State)
     case reading(ReadingReducer.State)
     case filters(FiltersReducer.State)
@@ -367,11 +367,11 @@ private struct ShownScreens {
         let presentation = state.presentationState
         if let gallery = presentation.gallery {
             // The modal detail roots its own gallery stack.
-            let top = Self.screen(for: gallery.path.last ?? .detail(gallery.detail))
+            let top = Self.screen(for: gallery.path.last ?? .gallery(gallery.gallery))
             self.init(top: top, backdrop: top?.coversEverything == true ? nil : Self.tabRoot(of: state))
         } else if state.tabBarState.tabBarItemType == .home, let sheet = state.homeState.sheet {
             let gallery = sheet.gallery ?? sheet.root.gallery
-            let top = gallery.flatMap({ Self.screen(for: $0.path.last ?? .detail($0.detail)) })
+            let top = gallery.flatMap({ Self.screen(for: $0.path.last ?? .gallery($0.gallery)) })
             self.init(top: top, backdrop: top?.coversEverything == true ? nil : Self.tabRoot(of: state))
         } else if let destination = presentation.destination {
             // Of the app's sheets, only Setting hosts a capture screen.
@@ -434,12 +434,12 @@ private struct ShownScreens {
 
     private static func screen(for element: GalleryPath.State) -> ShownScreen? {
         switch element {
-        case .detail(let detail):
+        case .gallery(let detail):
             // The reader covers the detail that presents it.
             detail.destination?.reading.map(ShownScreen.reading) ?? .detail(detail)
         case .comments(let comments):
             .comments(comments)
-        case .previews, .detailSearch, .galleryInfo:
+        case .previews, .gallerySearch, .galleryInfo:
             nil
         }
     }
@@ -526,7 +526,7 @@ private struct ScreenInspector {
 
     /// Detail waits for its metadata and cover. The shared pending-image check waits for
     /// requested previews; offscreen thumbnails in the lazy row need not be loaded.
-    private func detailReport(_ detail: DetailReducer.State) -> ScreenReport {
+    private func detailReport(_ detail: GalleryReducer.State) -> ScreenReport {
         var report = ScreenReport(galleryIDs: [detail.gallery.gid])
         if Self.isFailure(detail.loadingState) {
             report.failures.append("The detail failed to load")

@@ -3,10 +3,10 @@ import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
-public import DetailFeature
 import DownloadClient
 import Foundation
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 import Resources
 public import Sharing
@@ -23,7 +23,7 @@ public struct HistoryReducer: Sendable {
     static let pageSize = 50
 
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
     }
 
     public enum Dialog: Equatable, Sendable {
@@ -102,7 +102,7 @@ public struct HistoryReducer: Sendable {
                     .send(.fetchGalleries)
                 )
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

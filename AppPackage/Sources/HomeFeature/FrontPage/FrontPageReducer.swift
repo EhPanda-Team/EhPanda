@@ -3,10 +3,10 @@ public import AppModels
 import AppTools
 public import ComposableArchitecture
 public import DateSeekFeature
-public import DetailFeature
 public import FiltersFeature
 import Foundation
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 public import NetworkingFeature
 public import Sharing
@@ -14,7 +14,7 @@ public import Sharing
 @Reducer
 public struct FrontPageReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
     }
 
     @Reducer
@@ -88,7 +88,7 @@ public struct FrontPageReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries)
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

@@ -6,10 +6,10 @@ import AppModels
 import ComposableArchitecture
 import CookieClient
 import CustomDump
-import DetailFeature
 import DownloadClient
 import FavoritesFeature
 import Foundation
+import GalleryFeature
 import HomeFeature
 import LogsClient
 import ReadingFeature
@@ -227,7 +227,7 @@ enum ListReaderHost: CaseIterable, Sendable {
     case homeList
     case homeSheetList
     case searchResults
-    case detailSearch
+    case gallerySearch
 
     func present(_ reader: ReadingReducer.State, in state: inout AppReducer.State) {
         var reading = GalleryReadingReducer.State()
@@ -247,10 +247,10 @@ enum ListReaderHost: CaseIterable, Sendable {
             var search = SearchReducer.State(keyword: "fixture")
             search.reading = reading
             state.searchRootState.path.append(.search(search))
-        case .detailSearch:
-            var detailSearch = DetailSearchReducer.State(keyword: "fixture")
-            detailSearch.reading = reading
-            state.homeState.path.append(.gallery(.detailSearch(detailSearch)))
+        case .gallerySearch:
+            var gallerySearch = GallerySearchReducer.State(keyword: "fixture")
+            gallerySearch.reading = reading
+            state.homeState.path.append(.gallery(.gallerySearch(gallerySearch)))
         }
     }
 }

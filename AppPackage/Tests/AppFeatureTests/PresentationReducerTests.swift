@@ -6,9 +6,9 @@ import AppTools
 @testable import ClipboardClient
 import ComposableArchitecture
 import CustomDump
-import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryFeature
 import HapticsClient
 import Testing
 import TestingSupport
@@ -84,17 +84,17 @@ struct PresentationReducerTests {
 
     @MainActor
     @Test
-    func fetchedReplacementWaitsForDetailDismissalCompletion() async throws {
+    func fetchedReplacementWaitsForGalleryDismissalCompletion() async throws {
         let currentGallery = gallery(id: "111")
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
         var initialState = PresentationReducer.State()
-        initialState.gallery = .init(detail: .init(gallery: currentGallery))
+        initialState.gallery = .init(gallery: .init(gallery: currentGallery))
         let fetchStore = presentationStore(initialState: initialState)
 
         await fetchStore.send(.handleDeepLink(url)) {
             $0.gallery = nil
-            $0.isAwaitingDetailDismissal = true
+            $0.isAwaitingGalleryDismissal = true
         }
         await fetchStore.receive(\.fetchGallery) {
             $0.toast = .loading()
@@ -109,8 +109,8 @@ struct PresentationReducerTests {
             $0.pendingGalleryLink = .init(url: url, gallery: fetchedGallery)
             $0.toast = nil
         }
-        await store.send(.detailDismissalCompleted) {
-            $0.isAwaitingDetailDismissal = false
+        await store.send(.galleryDismissalCompleted) {
+            $0.isAwaitingGalleryDismissal = false
             $0.pendingGalleryLink = nil
         }
 
@@ -119,7 +119,7 @@ struct PresentationReducerTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.gallery?.detail.gallery == fetchedGallery)
+        #expect(store.state.gallery?.gallery.gallery == fetchedGallery)
     }
 
     @MainActor
@@ -128,11 +128,11 @@ struct PresentationReducerTests {
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
         var initialState = PresentationReducer.State()
-        initialState.isAwaitingDetailDismissal = true
+        initialState.isAwaitingGalleryDismissal = true
         let store = presentationStore(initialState: initialState)
 
-        await store.send(.detailDismissalCompleted) {
-            $0.isAwaitingDetailDismissal = false
+        await store.send(.galleryDismissalCompleted) {
+            $0.isAwaitingGalleryDismissal = false
         }
         await store.send(.fetchGalleryDone(url: url, result: .success(fetchedGallery)))
 
@@ -141,7 +141,7 @@ struct PresentationReducerTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.gallery?.detail.gallery == fetchedGallery)
+        #expect(store.state.gallery?.gallery.gallery == fetchedGallery)
         #expect(store.state.pendingGalleryLink == nil)
     }
 
@@ -150,7 +150,7 @@ struct PresentationReducerTests {
     func userDismissalWithoutPendingLinkIsSilent() async {
         let store = presentationStore()
 
-        await store.send(.detailDismissalCompleted)
+        await store.send(.galleryDismissalCompleted)
         await store.finish()
     }
 
@@ -180,8 +180,8 @@ struct PresentationReducerTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.gallery?.detail.gallery == fetchedGallery)
-        #expect(store.state.isAwaitingDetailDismissal == false)
+        #expect(store.state.gallery?.gallery.gallery == fetchedGallery)
+        #expect(store.state.isAwaitingGalleryDismissal == false)
         #expect(store.state.pendingGalleryLink == nil)
     }
 
@@ -193,7 +193,7 @@ struct PresentationReducerTests {
         let firstURL = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
         let latestURL = try #require(URL(string: "https://e-hentai.org/g/333/fedcba3210/"))
         var initialState = PresentationReducer.State()
-        initialState.isAwaitingDetailDismissal = true
+        initialState.isAwaitingGalleryDismissal = true
         let store = presentationStore(initialState: initialState)
 
         await store.send(.fetchGalleryDone(url: firstURL, result: .success(firstGallery))) {
@@ -202,8 +202,8 @@ struct PresentationReducerTests {
         await store.send(.fetchGalleryDone(url: latestURL, result: .success(latestGallery))) {
             $0.pendingGalleryLink = .init(url: latestURL, gallery: latestGallery)
         }
-        await store.send(.detailDismissalCompleted) {
-            $0.isAwaitingDetailDismissal = false
+        await store.send(.galleryDismissalCompleted) {
+            $0.isAwaitingGalleryDismissal = false
             $0.pendingGalleryLink = nil
         }
 
@@ -212,7 +212,7 @@ struct PresentationReducerTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.gallery?.detail.gallery == latestGallery)
+        #expect(store.state.gallery?.gallery.gallery == latestGallery)
     }
 
     @Test(arguments: [

@@ -4,10 +4,10 @@ import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import DateSeekFeature
-public import DetailFeature
 import DownloadClient
 public import FiltersFeature
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 public import NetworkingFeature
 public import QuickSearchFeature
@@ -16,7 +16,7 @@ public import Sharing
 @Reducer
 public struct WatchedReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
     }
 
     @Reducer
@@ -118,7 +118,7 @@ public struct WatchedReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries())
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

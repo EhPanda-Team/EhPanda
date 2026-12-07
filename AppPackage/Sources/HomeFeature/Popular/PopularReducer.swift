@@ -2,16 +2,16 @@ import AnalyticsClient
 public import AppModels
 import AppTools
 public import ComposableArchitecture
-public import DetailFeature
 public import FiltersFeature
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 public import Sharing
 
 @Reducer
 public struct PopularReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
     }
 
     @Reducer
@@ -76,7 +76,7 @@ public struct PopularReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries)
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

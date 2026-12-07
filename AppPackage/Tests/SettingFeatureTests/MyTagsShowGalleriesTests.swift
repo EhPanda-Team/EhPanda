@@ -1,8 +1,8 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
-import DetailFeature
 import GalleryClient
+import GalleryFeature
 import MyTagsClient
 @testable import SettingFeature
 import Sharing
@@ -32,7 +32,7 @@ struct MyTagsShowGalleriesTests {
 
     @MainActor
     @Test
-    func settingsPushesDetailSearchForTheTagOnItsStack() async throws {
+    func settingsPushesGallerySearchForTheTagOnItsStack() async throws {
         var state = SettingReducer.State()
         state.path.append(.myTags(MyTagsReducer.State()))
         let myTagsID = try #require(state.path.ids.last)
@@ -47,8 +47,8 @@ struct MyTagsShowGalleriesTests {
 
         #expect(store.state.path.count == 2)
         let id = try #require(store.state.path.ids.last)
-        #expect(store.state.path[id: id]?.gallery?.detailSearch?.keyword == #"f:"sample glasses$""#)
-        await store.receive(\.path[id: id].gallery.detailSearch.onPresented)
+        #expect(store.state.path[id: id]?.gallery?.gallerySearch?.keyword == #"f:"sample glasses$""#)
+        await store.receive(\.path[id: id].gallery.gallerySearch.onPresented)
         await store.skipInFlightEffects(strict: false)
     }
 }

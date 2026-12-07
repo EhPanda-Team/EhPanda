@@ -13,7 +13,7 @@ import environment
 
 FEATURE_TARGETS = [
     'AppModelsTests', 'AppFeatureTests', 'FavoritesFeatureTests', 'DownloadsFeatureTests',
-    'HomeFeatureTests', 'SearchFeatureTests', 'DetailFeatureTests', 'SettingFeatureTests',
+    'HomeFeatureTests', 'SearchFeatureTests', 'GalleryFeatureTests', 'SettingFeatureTests',
     'GalleryListComponentsTests', 'AnalyticsClientTests',
 ]
 PHONE = '6CE1E40A-7090-484E-8C49-B7BCBDC5E684'

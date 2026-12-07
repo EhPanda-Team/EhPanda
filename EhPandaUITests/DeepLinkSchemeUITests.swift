@@ -21,7 +21,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         return XCUIApplication()
     }
 
-    func testGalleryLinkColdLaunchLandsOnDetail() throws {
+    func testGalleryLinkColdLaunchLandsOnGallery() throws {
         let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
 
@@ -30,7 +30,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         assertGalleryDestination(in: app)
     }
 
-    func testGalleryLinkWarmForegroundLandsOnDetail() throws {
+    func testGalleryLinkWarmForegroundLandsOnGallery() throws {
         let app = applicationInPortrait()
         let url = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
 
@@ -181,7 +181,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
             line: line
         )
         backButton.tap()
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView, file: file, line: line)
     }
 
     private func assertMalformedLinkDestination(
@@ -199,7 +199,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
             line: line
         )
         XCTAssertFalse(
-            app.descendants(matching: .scrollView)[AccessibilityIdentifiers.detailView]
+            app.descendants(matching: .scrollView)[AccessibilityIdentifiers.galleryView]
                 .waitForExistence(timeout: 2),
             "A malformed link unexpectedly opened a gallery detail screen.",
             file: file,

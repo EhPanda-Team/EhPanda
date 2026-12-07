@@ -1,5 +1,5 @@
 public import ComposableArchitecture
-public import DetailFeature
+public import GalleryFeature
 public import ReadingSettingFeature
 
 // The single flat navigation stack for the Setting tab, owned by `SettingReducer`. Every drill-down
@@ -83,12 +83,12 @@ extension SettingPath.State {
 }
 
 extension StackState where Element == SettingPath.State {
-    // Locate the pushed `.gallery(.detail)` element for `gid` so a comment action performed on a
+    // Locate the pushed `.gallery(.gallery)` element for `gid` so a comment action performed on a
     // deeper `.comments` screen can refresh the detail it belongs to.
     func galleryDetailID(forGID gid: String) -> StackElementID? {
         for id in ids {
             guard let element = self[id: id] else { continue }
-            if case .gallery(.detail(let state)) = element, state.gid == gid {
+            if case .gallery(.gallery(let state)) = element, state.gid == gid {
                 return id
             }
         }

@@ -3,9 +3,9 @@ public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
-public import DetailFeature
 import DownloadClient
 public import Foundation
+public import GalleryFeature
 import HapticsClient
 public import IdentifiedCollections
 public import ReadingFeature
@@ -192,7 +192,7 @@ public struct DownloadsReducer: Sendable {
             case .pushGalleryDetail(let download):
                 // Seed the detail with the locally downloaded gallery/badge so it renders offline.
                 // The download is carried through the action, so there is no re-lookup by gid.
-                let screen = GalleryPath.State.detail(.init(seededFrom: download))
+                let screen = GalleryPath.State.gallery(.init(seededFrom: download))
                 // Same derivation as the other four gallery-detail entry paths, taken from the
                 // download's gallery projection so all five produce an identical payload shape.
                 let sourceGallery = download.gallery
@@ -222,7 +222,7 @@ public struct DownloadsReducer: Sendable {
             case .folderManagerButtonTapped:
                 state.destination = .folderManager(.init())
                 // Presenting the sheet is what loads its folders, replacing the sheet view's former
-                // `onAppear` (the view is shared with DetailFeature, which does the same).
+                // `onAppear` (the view is shared with GalleryFeature, which does the same).
                 return .send(.destination(.presented(.folderManager(.fetchFolders))))
 
             // The row confirmed its own dialog; the deletion itself is a list-level effect.
@@ -472,7 +472,7 @@ public struct DownloadsReducer: Sendable {
                 guard case .success = result else { return .none }
                 return .run(operation: { _ in analyticsClient.send(.downloadStateChanged(.deleted)) })
 
-            case let .path(.element(id: _, action: .detail(.destination(.presented(.folderManager(action)))))):
+            case let .path(.element(id: _, action: .gallery(.destination(.presented(.folderManager(action)))))):
                 switch action {
                 case .createFolderDone, .renameFolderDone, .deleteFolderDone:
                     return .send(.fetchFolders)
@@ -482,14 +482,14 @@ public struct DownloadsReducer: Sendable {
 
             // A vote's answer goes to the detail's own copy of the comment, with no fetch of the whole detail.
             case let .path(.element(id: _, action: .comments(.delegate(.commentVoted(gid, commentID, score, vote))))):
-                guard let id = state.path.detailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .detail(
+                guard let id = state.path.galleryID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(
                     .applyCommentVote(commentID: commentID, score: score, vote: vote)
                 ))))
 
             case let .path(.element(id: _, action: .comments(.delegate(.performedCommentAction(gid))))):
-                guard let id = state.path.detailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .detail(.fetchGalleryDetail))))
+                guard let id = state.path.galleryID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.fetchGalleryDetail))))
 
             case let .path(.element(id: _, action: elementAction)):
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }

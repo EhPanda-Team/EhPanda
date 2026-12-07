@@ -3,9 +3,9 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import FileClient
 import Foundation
+import GalleryFeature
 import LibraryClient
 import MyTagsClient
 import NetworkingFeature
@@ -50,7 +50,7 @@ extension SettingReducer {
             // Show Galleries on My Tags pushes Detail Search for the tag on this stack, in the Settings sheet on iPad
             // (J-1 of quick 261126-wzj).
             case .path(.element(id: _, action: .myTags(.delegate(.showGalleries(let keyword))))):
-                return present(&state, .gallery(.detailSearch(.init(keyword: keyword))))
+                return present(&state, .gallery(.gallerySearch(.init(keyword: keyword))))
 
             case .path(.element(id: _, action: .general(.delegate(.pushAppActivityLogs)))):
                 return present(&state, .appActivityLogs(.init()))
@@ -72,13 +72,13 @@ extension SettingReducer {
                 id: _, action: .gallery(.comments(.delegate(.commentVoted(gid, commentID, score, vote))))
             )):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(
+                return .send(.path(.element(id: id, action: .gallery(.gallery(
                     .applyCommentVote(commentID: commentID, score: score, vote: vote)
                 )))))
 
             case let .path(.element(id: _, action: .gallery(.comments(.delegate(.performedCommentAction(gid)))))):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(.fetchGalleryDetail)))))
+                return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }

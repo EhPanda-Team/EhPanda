@@ -4,10 +4,10 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CustomDump
-import DetailFeature
 import DownloadsFeature
 import FiltersFeature
 import Foundation
+import GalleryFeature
 import HomeFeature
 import ParserFeature
 @testable import ReadingFeature
@@ -48,13 +48,13 @@ struct CaptureScreenDiagnosticsTests {
         let cover = try #require(fixture.files.first(where: { $0.kind == .cover })?.url)
         let preview = try #require(fixture.files.first(where: { $0.kind == .preview })?.url)
         let gallery = try await flowGallery(scene)
-        var detail = DetailReducer.State(gallery: gallery)
+        var detail = GalleryReducer.State(gallery: gallery)
         var state = AppReducer.State()
-        state.homeState.path.append(.gallery(.detail(detail)))
+        state.homeState.path.append(.gallery(.gallery(detail)))
 
         let loading = diagnostics(scene, state)
         detail = try loadedDetail(gallery, previewImage: preview)
-        state.homeState.path = StackState([.gallery(.detail(detail))])
+        state.homeState.path = StackState([.gallery(.gallery(detail))])
         let offscreenPreview = diagnostics(scene, state, answered: [cover], cached: [cover])
         let previewPending = diagnostics(scene, state, answered: [cover, preview], cached: [cover])
         let ready = diagnostics(scene, state, answered: [cover, preview], cached: [cover, preview])
@@ -84,7 +84,7 @@ struct CaptureScreenDiagnosticsTests {
         let cover = try #require(scene.replay.first(where: { $0.value.mimeType.hasPrefix("image/") })).key
         let gallery = try await flowGallery(scene)
         var state = AppReducer.State()
-        state.presentationState.gallery = .init(detail: try loadedDetail(gallery))
+        state.presentationState.gallery = .init(gallery: try loadedDetail(gallery))
 
         let homeLoading = diagnostics(scene, state, cached: [cover])
         state.homeState = try await loadedState(scene).homeState
@@ -146,16 +146,16 @@ struct CaptureScreenDiagnosticsTests {
         var state = AppReducer.State()
 
         detail.destination = .reading(reading)
-        state.homeState.path = StackState([.gallery(.detail(detail))])
+        state.homeState.path = StackState([.gallery(.gallery(detail))])
         let loading = diagnostics(scene, state)
         reading.webImageLoadSuccessIndices = [4]
         reading.showsPanel = true
         detail.destination = .reading(reading)
-        state.homeState.path = StackState([.gallery(.detail(detail))])
+        state.homeState.path = StackState([.gallery(.gallery(detail))])
         let shown = diagnostics(scene, state)
         reading.imageURLLoadingStates[4] = .failed(.notFound)
         detail.destination = .reading(reading)
-        state.presentationState.gallery = .init(detail: detail)
+        state.presentationState.gallery = .init(gallery: detail)
         let failedInASheet = diagnostics(scene, state)
 
         expectNoDifference(loading.screenID, .reading)
@@ -396,7 +396,7 @@ private func shownReader(_ scene: CaptureScene, page: Int) async throws -> AppRe
     var detail = try loadedDetail(gallery)
     detail.destination = .reading(reading)
     var state = AppReducer.State()
-    state.homeState.path = StackState([.gallery(.detail(detail))])
+    state.homeState.path = StackState([.gallery(.gallery(detail))])
     return state
 }
 
@@ -410,9 +410,9 @@ private func flowGallery(_ scene: CaptureScene) async throws -> Gallery {
 }
 
 /// A detail of `gallery` once its page has loaded; its previews show `previewImage` when given.
-private func loadedDetail(_ gallery: Gallery, previewImage: String? = nil) throws -> DetailReducer.State {
+private func loadedDetail(_ gallery: Gallery, previewImage: String? = nil) throws -> GalleryReducer.State {
     let page = try savedPage()
-    var detail = DetailReducer.State(gallery: gallery)
+    var detail = GalleryReducer.State(gallery: gallery)
     detail.galleryDetail = page.detail
     detail.galleryComments = page.state.comments
     detail.galleryPreviewURLs = [:]

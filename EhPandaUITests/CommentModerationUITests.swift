@@ -205,7 +205,7 @@ final class CommentModerationUITests: XCTestCase {
     // MARK: Detail strip
 
     func testAStripCardOffersReportAndBlockOnALongPress() throws {
-        let app = try openDetail(blockedUsers: [])
+        let app = try openGallery(blockedUsers: [])
         let card = try requireStripElement(Identifier.stripCard, in: app)
 
         card.press(forDuration: 1.2)
@@ -219,7 +219,7 @@ final class CommentModerationUITests: XCTestCase {
     }
 
     func testReportOnAStripCardOpensTheReportForm() throws {
-        let app = try openDetail(blockedUsers: [])
+        let app = try openGallery(blockedUsers: [])
         let card = try requireStripElement(Identifier.stripCard, in: app)
 
         card.press(forDuration: 1.2)
@@ -237,7 +237,7 @@ final class CommentModerationUITests: XCTestCase {
 
     func testABlockedAuthorsCardIsCollapsedAndShowAndUnblockWork() throws {
         // The block was stored under a name the poster has since changed; the member ID still matches.
-        let app = try openDetail(blockedUsers: [
+        let app = try openGallery(blockedUsers: [
             BlockedUser(memberID: Copy.stripAuthorMemberID, name: Copy.stripAuthorStaleName)
         ])
         let card = try requireStripElement(Identifier.blockedCard, in: app)
@@ -344,14 +344,14 @@ private extension CommentModerationUITests {
         return app
     }
 
-    func openDetail(blockedUsers: [BlockedUser]) throws -> XCUIApplication {
+    func openGallery(blockedUsers: [BlockedUser]) throws -> XCUIApplication {
         let app = XCUIApplication()
         let url = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
         try app.openCold(url, extraEnvironment: environment(
             blockedUsers: blockedUsers, signedIn: false, displayName: nil
         ))
         app.requireForeground()
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         return app
     }
 
@@ -371,7 +371,7 @@ private extension CommentModerationUITests {
     /// the window.
     func requireStripElement(_ identifier: String, in app: XCUIApplication) throws -> XCUIElement {
         let element = app.descendants(matching: .any)[identifier]
-        let detail = app.scrollViews[AccessibilityIdentifiers.detailView].firstMatch
+        let detail = app.scrollViews[AccessibilityIdentifiers.galleryView].firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 10), "The Detail screen is not shown.")
         let visible = detail.frame
         let window = app.windows.firstMatch
@@ -447,7 +447,7 @@ private extension CommentModerationUITests {
         let url = URL(filePath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appending(path: "AppPackage/Sources/DetailFeature/Resources/CommentFilterTerms.json")
+            .appending(path: "AppPackage/Sources/GalleryFeature/Resources/CommentFilterTerms.json")
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
         let groups = try XCTUnwrap((object as? [String: Any])?["groups"] as? [String: [String]])
         return try XCTUnwrap(groups["en"]?.first, "The bundled list has no English term.")

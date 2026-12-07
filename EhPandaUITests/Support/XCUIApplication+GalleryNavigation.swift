@@ -74,7 +74,7 @@ extension XCUIApplication {
     }
 
     func returnFromGalleryDetail(file: StaticString = #filePath, line: UInt = #line) {
-        let detail = descendants(matching: .any)[AccessibilityIdentifiers.detailView].firstMatch
+        let detail = descendants(matching: .any)[AccessibilityIdentifiers.galleryView].firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 10), file: file, line: line)
         let close = descendants(matching: .any)["Close"].firstMatch
         let back = descendants(matching: .any)["BackButton"].firstMatch

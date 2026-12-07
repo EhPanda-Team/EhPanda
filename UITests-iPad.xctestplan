@@ -23,7 +23,7 @@
         "name": "EhPandaUITests"
       },
       "selectedTests": [
-        "AccessibilityAuditUITests/testPadSettingAndDetailModalsAudit()",
+        "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
         "LandscapePaneUITests/testHomePreservesOriginalTitlesAndSectionLayout()",
         "LandscapePaneUITests/testPadHomeKeepsSinglePaneAcrossRotationAndTextSizes()",

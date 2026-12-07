@@ -2,11 +2,11 @@ import AnalyticsClient
 import AppModels
 import AppTools
 import ComposableArchitecture
-import DetailFeature
 import DownloadClient
 @testable import DownloadsFeature
 import Foundation
 import GalleryClient
+import GalleryFeature
 import Testing
 import TestingSupport
 
@@ -385,7 +385,7 @@ private extension AnalyticsEmissionTests {
     func makeDownloadsStore(recorded: LockIsolated<[AnalyticsSignal]>) -> TestStoreOf<DownloadsReducer> {
         let store = TestStore(initialState: DownloadsReducer.State(), reducer: DownloadsReducer.init) {
             $0.analyticsClient = .recording(into: recorded)
-            // The gallery-detail push seeds a DetailFeature screen, which reads the date dependency.
+            // The gallery-detail push seeds a GalleryFeature screen, which reads the date dependency.
             $0.date = .constant(Date(timeIntervalSince1970: 0))
             $0.downloadClient = .noop
         }

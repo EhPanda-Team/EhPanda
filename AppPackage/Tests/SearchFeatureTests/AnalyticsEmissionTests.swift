@@ -182,7 +182,7 @@ struct AnalyticsEmissionTests {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let fixture = Self.sentinelGallery()
         let expected = TagNamespaceCounts(tags: fixture.tags)
-        let store = makeSearchRootDetailStore(analyticsClient: .recording(into: recorded))
+        let store = makeSearchRootGalleryStore(analyticsClient: .recording(into: recorded))
         store.exhaustivity = .off(showSkippedAssertions: false)
 
         await store.send(.pushGalleryDetail(fixture))
@@ -202,7 +202,7 @@ struct AnalyticsEmissionTests {
     func pushedGalleryDetailSignalCarriesNoFixtureTitleOrTagText() async {
         let recorded = LockIsolated<[AnalyticsSignal]>([])
         let fixture = Self.sentinelGallery()
-        let store = makeSearchRootDetailStore(analyticsClient: .recording(into: recorded))
+        let store = makeSearchRootGalleryStore(analyticsClient: .recording(into: recorded))
         store.exhaustivity = .off(showSkippedAssertions: false)
 
         await store.send(.pushGalleryDetail(fixture))
@@ -345,13 +345,13 @@ private extension AnalyticsEmissionTests {
         GalleryTag.Content(rawNamespace: "female", text: text, isVotedUp: false, isVotedDown: false)
     }
 
-    // A separate store from `makeSearchRootStore`: pushing a gallery detail seeds a `DetailFeature`
+    // A separate store from `makeSearchRootStore`: pushing a gallery detail seeds a `GalleryFeature`
     // screen, which reads dependencies the panel-only cases never touch. Plan 14-15 hit the same
     // thing — a dependency newly read on a presentation path breaks the *caller's* suite, not the
     // owner's — so the push case gets its own fully-supplied store rather than widening the shared
     // one and coupling three passing cases to it.
     @MainActor
-    func makeSearchRootDetailStore(analyticsClient: AnalyticsClient) -> TestStoreOf<SearchRootReducer> {
+    func makeSearchRootGalleryStore(analyticsClient: AnalyticsClient) -> TestStoreOf<SearchRootReducer> {
         return TestStore(
             initialState: SearchRootReducer.State(),
             reducer: SearchRootReducer.init,

@@ -4,9 +4,9 @@ import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import DateSeekFeature
-public import DetailFeature
 import DownloadClient
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 import IdentifiedCollections
 public import NetworkingFeature
@@ -157,7 +157,7 @@ public struct FavoritesReducer: Sendable {
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.detail(.init(gallery: gallery))
+                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
                 return .merge(
                     GalleryNavigation.presentationEffect(
                         id: state.path.appendGuardingDuplicate(screen),
@@ -180,14 +180,14 @@ public struct FavoritesReducer: Sendable {
 
             // A vote's answer goes to the detail's own copy of the comment, with no fetch of the whole detail.
             case let .path(.element(id: _, action: .comments(.delegate(.commentVoted(gid, commentID, score, vote))))):
-                guard let id = state.path.detailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .detail(
+                guard let id = state.path.galleryID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(
                     .applyCommentVote(commentID: commentID, score: score, vote: vote)
                 ))))
 
             case let .path(.element(id: _, action: .comments(.delegate(.performedCommentAction(gid))))):
-                guard let id = state.path.detailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .detail(.fetchGalleryDetail))))
+                guard let id = state.path.galleryID(forGID: gid) else { return .none }
+                return .send(.path(.element(id: id, action: .gallery(.fetchGalleryDetail))))
 
             case let .path(.element(id: _, action: elementAction)):
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }

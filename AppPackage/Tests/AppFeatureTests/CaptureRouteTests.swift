@@ -5,9 +5,9 @@ import AppModels
 import ComposableArchitecture
 import CookieClient
 import CustomDump
-import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryFeature
 import HapticsClient
 import HomeFeature
 import LibraryClient
@@ -137,7 +137,7 @@ struct CaptureRouteTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.homeState.path.last?.gallery?.detail?.gallery == gallery)
+        #expect(store.state.homeState.path.last?.gallery?.gallery?.gallery == gallery)
         #expect(store.state.presentationState.gallery == nil)
     }
 
@@ -156,7 +156,7 @@ struct CaptureRouteTests {
         await store.skipReceivedActions(strict: false)
         await store.skipInFlightEffects(strict: false)
 
-        #expect(store.state.presentationState.gallery?.detail.gallery == gallery)
+        #expect(store.state.presentationState.gallery?.gallery.gallery == gallery)
         #expect(store.state.homeState.path.isEmpty)
     }
 

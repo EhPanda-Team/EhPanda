@@ -4,7 +4,7 @@ import AppModels
 import AppTools
 import ClipboardClient
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import HapticsClient
 import NetworkingFeature
 import Sharing
@@ -38,7 +38,7 @@ struct PresentationReducer {
         // The deep-link/clipboard gallery, presented modally as the root of its own gallery stack.
         @Presents var gallery: GallerySheetReducer.State?
         @Presents var destination: Destination.State?
-        var isAwaitingDetailDismissal = false
+        var isAwaitingGalleryDismissal = false
         var pendingGalleryLink: PendingGalleryLink?
 
         init() {}
@@ -55,7 +55,7 @@ struct PresentationReducer {
         case presentGalleryDetail(gallery: Gallery, downloaded: DownloadedGallery?)
 
         case detectClipboardURL
-        case detailDismissalCompleted
+        case galleryDismissalCompleted
         case handleDeepLink(URL)
         case handleGalleryLink(url: URL, gallery: Gallery)
 
@@ -115,9 +115,9 @@ struct PresentationReducer {
                 // path emits an identical `galleryDetailOpened` shape to the four push paths.
                 let sourceGallery = download?.gallery ?? gallery
                 if let download {
-                    state.gallery = .init(detail: .init(seededFrom: download))
+                    state.gallery = .init(gallery: .init(seededFrom: download))
                 } else {
-                    state.gallery = .init(detail: .init(gallery: gallery))
+                    state.gallery = .init(gallery: .init(gallery: gallery))
                 }
                 // Presenting the modal is what starts its load — the reducer-side replacement for
                 // the detail view's former `onAppear`.
@@ -146,9 +146,9 @@ struct PresentationReducer {
                 }
                 return .merge(effects)
 
-            case .detailDismissalCompleted:
-                guard state.isAwaitingDetailDismissal else { return .none }
-                state.isAwaitingDetailDismissal = false
+            case .galleryDismissalCompleted:
+                guard state.isAwaitingGalleryDismissal else { return .none }
+                state.isAwaitingGalleryDismissal = false
                 guard let pendingGalleryLink = state.pendingGalleryLink else { return .none }
                 state.pendingGalleryLink = nil
                 return .send(.handleGalleryLink(
@@ -166,10 +166,10 @@ struct PresentationReducer {
                     return .none
                 }
                 if state.gallery != nil {
-                    state.isAwaitingDetailDismissal = true
+                    state.isAwaitingGalleryDismissal = true
                     state.gallery = nil
                 }
-                if state.isAwaitingDetailDismissal {
+                if state.isAwaitingGalleryDismissal {
                     // A later deep link supersedes any fetched link still waiting for the same
                     // dismissal completion. Its in-flight fetch also replaces the previous one.
                     state.pendingGalleryLink = nil
@@ -186,7 +186,7 @@ struct PresentationReducer {
                         gid: gallery.id, token: gallery.token, progress: pageIndex
                     )))
                 }
-                state.gallery = .init(detail: .init(gallery: gallery, pendingDeepLink: deepLink))
+                state.gallery = .init(gallery: .init(gallery: gallery, pendingDeepLink: deepLink))
                 // The deep-link/clipboard entry constructs its detail here, so it carries the load
                 // send too — the same presentation seam as the tap path, no view `onAppear`.
                 effects.append(.send(.gallery(.presented(.onPresented))))
@@ -224,7 +224,7 @@ struct PresentationReducer {
                 switch result {
                 case .success(let gallery):
                     state.toast = nil
-                    if state.isAwaitingDetailDismissal {
+                    if state.isAwaitingGalleryDismissal {
                         state.pendingGalleryLink = .init(url: url, gallery: gallery)
                         return .none
                     }

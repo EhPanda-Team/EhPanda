@@ -2,9 +2,9 @@ import AnalyticsClient
 @testable import AppFeature
 import AppModels
 import ComposableArchitecture
-@testable import DetailFeature
 import DownloadClient
 import Foundation
+@testable import GalleryFeature
 import Testing
 import TestingSupport
 
