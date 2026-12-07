@@ -256,7 +256,7 @@ final class FullContentFeasibilityTests: XCTestCase {
                 } operation: {
                     @Shared(.setting) var setting: Setting
                     $setting.withLock {
-                        $0 = Setting(readingDirection: .vertical, prefetchLimit: 0)
+                        $0 = Self.verticalReaderSetting
                     }
                     let input = try await Self.screen(coordinate.shape, fixtureDirectory: fixtureDirectory)
                     let root = input.view
@@ -422,7 +422,7 @@ private extension FullContentFeasibilityTests {
             if usesMatrixImageSetup {
                 @Shared(.setting) var setting: Setting
                 $setting.withLock {
-                    $0 = Setting(readingDirection: .vertical, prefetchLimit: 0)
+                    $0 = Self.verticalReaderSetting
                 }
             }
             let input = try await Self.screen(shape, fixtureDirectory: fixtures)
@@ -468,6 +468,16 @@ private extension FullContentFeasibilityTests {
                 throw error
             }
         }
+    }
+
+    /// The settings these cases read the reader with: vertical, in both orientations. Automatic layout is the reader's
+    /// own preference for turning with the screen; an iPad in landscape would otherwise read two pages side by side
+    /// from right to left, which has no tall scroll view to capture.
+    static var verticalReaderSetting: Setting {
+        Setting(
+            readingDirection: .vertical, readingOrientation: ReadingOrientationPreferences(isEnabled: false),
+            prefetchLimit: 0
+        )
     }
 
     @MainActor
