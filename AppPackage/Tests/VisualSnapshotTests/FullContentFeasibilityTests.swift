@@ -627,7 +627,9 @@ private extension FullContentFeasibilityTests {
     }
 
     static func expectations(_ galleries: [Gallery]) -> [CaptureItemExpectation] {
-        galleries.map({ .init(title: $0.title, marker: $0.gid, artworkAspectRatio: 8.0 / 11.0) })
+        galleries.map({
+            .init(title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect)
+        })
     }
 
     static func download(_ gallery: Gallery, folder: URL, pageURLs: [Int: URL] = [:]) -> DownloadedGallery {

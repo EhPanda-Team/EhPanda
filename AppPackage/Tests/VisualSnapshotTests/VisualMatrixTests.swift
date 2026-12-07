@@ -172,7 +172,9 @@ final class VisualMatrixTests: XCTestCase {
             var trailingResource: LocalizedStringResource = .more
             trailingResource.locale = locale
             let evidence = try await host.capture(
-                expectedItems: expected.map({ .init(title: $0.title, marker: $0.gid, artworkAspectRatio: 8.0 / 11.0) }),
+                expectedItems: expected.map({
+                    .init(title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect)
+                }),
                 trailingMarker: String(localized: trailingResource), outputDirectory: directory, record: .all,
                 trailingMarkerLanguage: Locale.Language(identifier: coordinate.locale)
             )
