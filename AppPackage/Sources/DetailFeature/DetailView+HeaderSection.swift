@@ -540,7 +540,7 @@ extension HeaderSection {
 /// open at every size. A shape rather than a dashed `StrokeStyle`: a dash pattern is given in points, so it would
 /// need the ring's measured circumference to land twelve whole dashes, where the shape divides whatever circle it
 /// is given.
-private struct DownloadRingDashes: Shape {
+struct DownloadRingDashes: Shape {
     private static let dashCount = 12
     private static let dashShare = 0.6
 
@@ -548,20 +548,23 @@ private struct DownloadRingDashes: Shape {
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let radius = min(rect.width, rect.height) / 2
         let segment = 360 / Double(Self.dashCount)
-        var path = Path()
+        // Each dash must be a subpath of its own, so no line joins one dash to the next. The dashes are collected in
+        // a CoreGraphics path: there an arc added to an empty path opens with a move, and `addPath` keeps that move.
+        // SwiftUI's `Path.addPath` does not: an appended path that opens with an arc continues the current subpath,
+        // with a line from the previous dash's end, which would close every gap but the last.
+        let dashes = CGMutablePath()
         for index in 0..<Self.dashCount {
-            // Each dash is its own subpath, so no line joins one dash to the next; a positive delta runs clockwise
-            // in SwiftUI's y-down space.
-            var dash = Path()
+            // A positive delta runs clockwise in SwiftUI's y-down space.
+            let dash = CGMutablePath()
             dash.addRelativeArc(
                 center: center,
                 radius: radius,
-                startAngle: .degrees(-90 + segment * Double(index)),
-                delta: .degrees(segment * Self.dashShare)
+                startAngle: Angle.degrees(-90 + segment * Double(index)).radians,
+                delta: Angle.degrees(segment * Self.dashShare).radians
             )
-            path.addPath(dash)
+            dashes.addPath(dash)
         }
-        return path
+        return Path(dashes)
     }
 }
 
