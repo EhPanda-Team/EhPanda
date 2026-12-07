@@ -73,7 +73,7 @@ struct AboutReducerTests {
     @Test
     func translationExclusionsMatchTheFixedTranslationSection() {
         let fixedLogins = AboutView.translationContributors.compactMap({ link in
-            URL(string: link.urlString)?.lastPathComponent.lowercased()
+            link.destination?.lastPathComponent.lowercased()
         })
 
         #expect(fixedLogins.count == 4)
