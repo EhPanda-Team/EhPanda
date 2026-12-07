@@ -27,9 +27,8 @@ final class ReadingOrientationUITests: XCTestCase {
     func testAutomaticLayoutPreservesThePageOnRotationAndReentry() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad || isDuo)
         try setOrientation(landscape: false)
-        let app = try openReader()
+        let app = try openReader(matchesScreenOrientation: true)
         requireViewport(in: app, landscape: false)
-        configureAutomation(in: app, enabled: true)
         try requirePages(in: app, dual: false)
         let reader = ReaderPageProbe(app: app)
         reader.dragSlider(toNormalizedPosition: 0.4)
@@ -67,9 +66,8 @@ final class ReadingOrientationUITests: XCTestCase {
     func testDisablingAutomationKeepsManualDirectionAfterRotation() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad || isDuo)
         try setOrientation(landscape: false)
-        let app = try openReader()
+        let app = try openReader(matchesScreenOrientation: false)
         requireViewport(in: app, landscape: false)
-        configureAutomation(in: app, enabled: false)
         ReaderPageProbe(app: app).setDirection(.vertical)
         try setOrientation(landscape: true)
         requireViewport(in: app, landscape: true)
@@ -77,16 +75,16 @@ final class ReadingOrientationUITests: XCTestCase {
         assertDirection("Vertical", in: app)
         readAgain(in: app)
         try requirePages(in: app, dual: false)
-        configureAutomation(in: app, enabled: true)
+        // The one step whose subject is the switch: turning it on brings the two pages back.
+        ReaderPageProbe(app: app).setMatchesScreenOrientation(true)
         try requirePages(in: app, dual: true)
     }
 
     func testOrdinaryPhoneOffersTwoPagesWithoutAutomaticRotation() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone && !isDuo)
         try setOrientation(landscape: false)
-        let app = try openReader()
+        let app = try openReader(matchesScreenOrientation: true)
         requireViewport(in: app, landscape: false)
-        configureAutomation(in: app, enabled: true)
         ReaderPageProbe(app: app).setDirection(.vertical)
         try setOrientation(landscape: true)
         requireViewport(in: app, landscape: true)
@@ -113,9 +111,13 @@ final class ReadingOrientationUITests: XCTestCase {
         }
     }
 
-    private func openReader() throws -> XCUIApplication {
+    /// Opens the reader in a launch that starts with Match Screen Orientation as asked, so no test has to press the
+    /// switch to get there.
+    private func openReader(matchesScreenOrientation: Bool) throws -> XCUIApplication {
         let app = XCUIApplication()
-        try app.openReaderCold()
+        try app.openReaderCold(extraEnvironment: [
+            UITestConstants.matchScreenOrientationEnvironmentKey: matchesScreenOrientation ? "1" : "0"
+        ])
         ReaderPageProbe(app: app).showPanel()
         return app
     }
@@ -183,10 +185,6 @@ final class ReadingOrientationUITests: XCTestCase {
             )
         }
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
-    }
-
-    private func configureAutomation(in app: XCUIApplication, enabled: Bool) {
-        ReaderPageProbe(app: app).setMatchesScreenOrientation(enabled)
     }
 
     private func assertDirection(_ expected: String, in app: XCUIApplication) {

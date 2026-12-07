@@ -2428,6 +2428,7 @@ None yet.
 | 261207-xb5 | Draw the queued download ring's twelve dashes apart | 2026-12-07 | ea86d6b6f | [261207-xb5-draw-the-queued-download-ring-s-twelve-d](./quick/261207-xb5-draw-the-queued-download-ring-s-twelve-d/) |
 | 261207-xay | Rename the gallery page from Detail to Gallery across the code (GalleryFeature, GalleryView, GalleryReducer and the names around them) | 2026-12-07 | 69fcc8600 | [261207-xay-rename-the-gallery-page-from-detail-to-gallery](./quick/261207-xay-rename-the-gallery-page-from-detail-to-gallery/) |
 | 261207-xav | Edit in My Tags in the gallery tag menu for a tag already in My Tags | 2026-12-08 | 43e7529a7 | [261207-xav-edit-in-my-tags-from-the-gallery-tag-menu](./quick/261207-xav-edit-in-my-tags-from-the-gallery-tag-menu/) |
+| 261208-0bp | Seed Match Screen Orientation at launch for UI tests (EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION) instead of pressing the switch as a precondition | 2026-12-08 | 029652ffe | [261208-0bp-seed-match-screen-orientation-at-launch-](./quick/261208-0bp-seed-match-screen-orientation-at-launch-/) |
 
 ### Roadmap Evolution
 

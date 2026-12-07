@@ -114,30 +114,43 @@ public enum UITestAutomation {
     /// `EHPANDA_UITEST_BLOCKED_USERS` holds the comment block list as a JSON array of
     /// `{"memberID": …, "name": …}` objects; absent or malformed, the list is empty.
     /// `EHPANDA_UITEST_DISPLAY_NAME` names the signed-in user for the own-comment tests; absent, no name is stored.
+    /// `EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION` is `0` to start with Match Screen Orientation off and `1` to start
+    /// with it on; absent or anything else, it is on, the setting's default. A test seeds it instead of pressing the
+    /// switch, whose press a starved runner can lose.
     /// A stubbed launch also starts with no remembered Library picker choice, so a compact Library opens Favorites
     /// whatever an earlier launch chose (the launch automation's group is applied afterwards).
-    /// Both keys are read only here, inside `#if DEBUG` (P-9).
+    /// The keys are read only here, inside `#if DEBUG` (P-9).
     struct StoragePreset: Equatable, Sendable {
         static let blockedUsersEnvironmentKey = "EHPANDA_UITEST_BLOCKED_USERS"
         static let displayNameEnvironmentKey = "EHPANDA_UITEST_DISPLAY_NAME"
+        static let matchesScreenOrientationEnvironmentKey = "EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION"
 
         /// Built through `block(memberID:name:)`, so each member ID is held once and an empty one is dropped.
         let blockedCommentUsers: [BlockedCommentUser]
         let displayName: String?
+        /// Whether the reader turns with the screen; only this one field of the reading orientation is written.
+        let matchesScreenOrientation: Bool
 
-        init(blockedCommentUsers: [BlockedCommentUser], displayName: String?) {
+        init(
+            blockedCommentUsers: [BlockedCommentUser],
+            displayName: String?,
+            matchesScreenOrientation: Bool = true
+        ) {
             self.blockedCommentUsers = blockedCommentUsers.reduce(into: []) { list, user in
                 list.block(memberID: user.memberID, name: user.name)
             }
             self.displayName = displayName
+            self.matchesScreenOrientation = matchesScreenOrientation
         }
 
-        /// Replaces the stored block list and the user's display name in the current app storage, and clears the
-        /// remembered Library picker choice.
+        /// Replaces the stored block list, the user's display name and whether the reader matches the screen's
+        /// orientation in the current app storage, and clears the remembered Library picker choice.
         func apply() {
             @Shared(.blockedCommentUsers) var blockedUsers
             @Shared(.user) var user
             @Shared(.libraryPickerChoice) var pickerChoice
+            @Shared(.setting) var setting
+            $setting.withLock({ $0.readingOrientation.isEnabled = matchesScreenOrientation })
             $pickerChoice.withLock({ $0 = nil })
             $blockedUsers.withLock({ $0 = blockedCommentUsers })
             $user.withLock({ $0.displayName = displayName })
@@ -287,7 +300,10 @@ public enum UITestAutomation {
             blockedCommentUsers: blockedUsers(
                 trimmedValue(environment: environment, key: StoragePreset.blockedUsersEnvironmentKey)
             ),
-            displayName: trimmedValue(environment: environment, key: StoragePreset.displayNameEnvironmentKey)
+            displayName: trimmedValue(environment: environment, key: StoragePreset.displayNameEnvironmentKey),
+            matchesScreenOrientation: trimmedValue(
+                environment: environment, key: StoragePreset.matchesScreenOrientationEnvironmentKey
+            ) != "0"
         )
     }
 

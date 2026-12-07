@@ -149,8 +149,7 @@ final class ReaderPageSyncUITests: XCTestCase {
             device.orientation = .portrait
         }
 
-        let reader = try openReader()
-        reader.setMatchesScreenOrientation(false)
+        let reader = try openReader(matchesScreenOrientation: false)
         reader.setDirection(.vertical)
         reader.dragSlider(toNormalizedPosition: 0.3)
         let page = try reader.requirePage("After dragging the slider", where: { $0 > 5 })
@@ -169,19 +168,21 @@ final class ReaderPageSyncUITests: XCTestCase {
         XCTAssertEqual(firstLandscape, landscape, "Turned to landscape")
         XCTAssertEqual(portraitAgain, portrait, "Turned back to portrait")
         XCTAssertEqual(secondLandscape, landscape, "Turned to landscape again")
-        // Back in portrait, restores the default for the suites that follow on this simulator.
+        // Back in portrait for the suites that follow on this simulator; each launch seeds Match Screen Orientation.
         device.orientation = .portrait
-        reader.setMatchesScreenOrientation(true)
     }
 
     // MARK: Helpers
 
     /// Opens the fixture gallery's reader through its page link and shows its panel. The reader
-    /// is under whatever direction the last launch left, so the caller sets one next.
-    private func openReader() throws -> ReaderPageProbe {
+    /// is under whatever direction the last launch left, so the caller sets one next. The launch starts with Match
+    /// Screen Orientation as asked, on unless the test says otherwise, so no test presses the switch to get there.
+    private func openReader(matchesScreenOrientation: Bool = true) throws -> ReaderPageProbe {
         let app = XCUIApplication()
         let pageURL = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
-        try app.openCold(pageURL)
+        try app.openCold(pageURL, extraEnvironment: [
+            UITestConstants.matchScreenOrientationEnvironmentKey: matchesScreenOrientation ? "1" : "0"
+        ])
         app.requireForeground()
         app.requireElement(AccessibilityIdentifiers.readingView)
         let reader = ReaderPageProbe(app: app)

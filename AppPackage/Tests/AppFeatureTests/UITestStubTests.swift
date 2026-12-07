@@ -191,6 +191,47 @@ struct UITestStubTests {
         expectNoDifference(pickerChoice, nil)
     }
 
+    struct MatchScreenOrientationCase: Sendable {
+        let value: String?
+        let expected: Bool
+    }
+
+    @Test(arguments: [
+        MatchScreenOrientationCase(value: "0", expected: false),
+        MatchScreenOrientationCase(value: " 0 ", expected: false),
+        MatchScreenOrientationCase(value: "1", expected: true),
+        MatchScreenOrientationCase(value: nil, expected: true),
+        MatchScreenOrientationCase(value: "", expected: true),
+        MatchScreenOrientationCase(value: "off", expected: true)
+    ])
+    func theMatchScreenOrientationKeyStartsTheLaunchOffOnlyForZero(_ launch: MatchScreenOrientationCase) throws {
+        var environment = ["EHPANDA_UITEST_STUB_NETWORK": "1"]
+        environment["EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION"] = launch.value
+        let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
+        #expect(configuration.storagePreset?.matchesScreenOrientation == launch.expected)
+    }
+
+    @Test
+    func theStoragePresetWritesOnlyWhetherTheReaderMatchesTheScreenOrientation() {
+        @Shared(.setting) var setting
+        let stored = ReadingOrientationPreferences(
+            isEnabled: true, landscapeDirection: .leftToRight, portraitDirection: .rightToLeft
+        )
+        $setting.withLock({ $0.readingOrientation = stored })
+
+        let off = UITestAutomation.StoragePreset(
+            blockedCommentUsers: [], displayName: nil, matchesScreenOrientation: false
+        )
+        off.apply()
+        var expected = stored
+        expected.isEnabled = false
+        expectNoDifference(setting.readingOrientation, expected)
+
+        // An earlier launch's off is undone by a launch that does not ask for it.
+        UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil).apply()
+        expectNoDifference(setting.readingOrientation, stored)
+    }
+
     @Test
     func theRequestLogKeyNamesTheFile() throws {
         let configuration = try #require(
@@ -280,6 +321,7 @@ struct UITestStubTests {
             "EHPANDA_UITEST_REQUEST_LOG": "/tmp/requests.log",
             "EHPANDA_UITEST_BLOCKED_USERS": #"[{"memberID":"1","name":"A"}]"#,
             "EHPANDA_UITEST_DISPLAY_NAME": "X",
+            "EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION": "0",
             "EHPANDA_UITEST_DROP_INITIAL_IDLE": "1",
             "EHPANDA_UITEST_REPORT_SCENARIO": "failSend",
             "EHPANDA_UITEST_READER_PAGES": "1"
@@ -308,7 +350,8 @@ struct UITestStubTests {
             try UITestAutomation.resolve(
                 environment: [
                     "EHPANDA_VISUAL_TEST_HOST": "1",
-                    "EHPANDA_UITEST_BLOCKED_USERS": #"[{"memberID":"1","name":"A"}]"#
+                    "EHPANDA_UITEST_BLOCKED_USERS": #"[{"memberID":"1","name":"A"}]"#,
+                    "EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION": "0"
                 ],
                 now: .now,
                 isTesting: true
