@@ -40,10 +40,12 @@ env:
   GITHUB_IPA_PATH: '/tmp/action-builds/EhPanda-GitHub.ipa'
   ALTSTORE_IPA_PATH: '/tmp/action-builds/EhPanda-AltStore.ipa'
   SIDESTORE_IPA_PATH: '/tmp/action-builds/EhPanda-SideStore.ipa'
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with and the one Scripts/visual/regression-environment.json pins (`toolchain`); the
+  # release is built with the same compiler and SDK as every test run (owner decision, 2026-12-02).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
-  # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
-  # (see git history of this commit).
   Deploy:
     runs-on: xcode-27
     timeout-minutes: 120
@@ -80,8 +82,6 @@ jobs:
         # the repository's deploy key: the push of the AltStore and SideStore sources below then goes through.
         with:
           ssh-key: ${{ secrets.DEPLOY_KEY }}
-      # Snapshot gate off since 3.0 (owner decision); restore by re-adding the snapshot-gate job and the require step
-      # (see git history of this commit).
       - name: Modify git config
         run: |
           git config user.name "github-actions[bot]"

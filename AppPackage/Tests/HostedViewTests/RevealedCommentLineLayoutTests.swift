@@ -7,6 +7,7 @@ import UIKit
 /// pill both keep whole words. Shared with the label and the pill of the collapsed row (C-6), so the row's one-word
 /// Show pill gives the height a pill has on one line.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct RevealedCommentLineLayoutTests {
     /// The width a comment row's content gets on a 375pt-wide phone: the comments sheet's card and the row's padding
     /// take 113pt (307pt of the 420pt-wide iPhone Air, measured in the Phase 18 UI review).
@@ -54,6 +55,7 @@ struct RevealedCommentLineLayoutTests {
 
 /// The Detail strip's collapsed card (UI-SPEC C-8): Show and Unblock keep whole words, side by side where they fit.
 @MainActor
+@Suite(.accessibilityRuntime)
 struct BlockedCommentCardLayoutTests {
     @Test
     func atAX5ThePillsKeepWholeWords() throws {

@@ -155,7 +155,10 @@ final class VisualTracerTests: XCTestCase {
                 x: 0, y: 0, width: normalCG.width, height: normalCG.height
             )))
             let cropped = UIImage(cgImage: croppedCG, scale: normal.scale, orientation: .up)
-            let imageStrategy: Snapshotting<UIImage, UIImage> = .image
+            // Every pixel must match within a CIE Lab delta E of 2. On a loaded runner Liquid Glass on the refresh
+            // button was drawn up to 1.3 apart in about a hundred pixels between the two captures, which an exact
+            // compare failed; moving text or a control by one pixel changes some pixel by more than 20 and fails.
+            let imageStrategy: Snapshotting<UIImage, UIImage> = .image(precision: 1, perceptualPrecision: 0.98)
             try imageStrategy.diffing.toData(cropped)
                 .write(to: outputDirectory.appending(path: "library.custom-height-viewport.png"), options: .atomic)
             if let difference = imageStrategy.diffing.diffV2(normal, cropped) {

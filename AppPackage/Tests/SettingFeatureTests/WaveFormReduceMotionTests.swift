@@ -11,6 +11,10 @@ import UIKit
 ///
 /// Rendered through the public view with the environment value set, twice, a quarter of a second apart: that is
 /// 1/16 of a cycle, about 12 pt at the 200 pt width here, so a moving wave cannot render the same pixels twice.
+///
+/// Each render is drawn with Core Graphics into a bitmap the test owns, not read from `ImageRenderer.cgImage`.
+/// `cgImage` renders on the GPU and waits for it only so long: a process's first path fill first builds its GPU
+/// pipeline, and when that took 3.2 s on a busy runner, `cgImage` gave up and returned a blank image.
 @Suite(.isolatedAppStorage)
 @MainActor
 struct WaveFormReduceMotionTests {
@@ -59,19 +63,25 @@ struct WaveFormReduceMotionTests {
                 .frame(width: 200, height: 100)
                 .environment(\._accessibilityReduceMotion, reduceMotion)
         )
-        renderer.scale = 2
-        let image = try #require(renderer.cgImage, "The wave did not render.")
-        let width = image.width
-        let height = image.height
+        let scale = 2
+        let width = 200 * scale
+        let height = 100 * scale
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        var drawn = false
         try bytes.withUnsafeMutableBytes { buffer in
             let context = try #require(CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                 space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ))
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            context.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+            // Draws before it returns, on this thread, with no GPU and so no time limit.
+            renderer.render(rasterizationScale: CGFloat(scale)) { _, draw in
+                draw(context)
+                drawn = true
+            }
         }
+        try #require(drawn, "The wave did not render.")
         let inked = stride(from: 3, to: bytes.count, by: 4).filter({ bytes[$0] > 0 }).count
         return Render(bytes: bytes, inked: inked)
     }

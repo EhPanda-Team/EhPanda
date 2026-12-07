@@ -127,6 +127,7 @@ enum Module: String {
     case userDefaultsClient = "UserDefaultsClient"
 
     // Test support
+    case catalogTextSupport = "CatalogTextSupport"
     case testingSupport = "TestingSupport"
     case testNetworkGuard = "TestNetworkGuard"
     case visualSnapshotSupport = "VisualSnapshotSupport"
@@ -157,6 +158,7 @@ enum Module: String {
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case liveCheckTests = "LiveCheckTests"
     case crashReportingTests = "CrashReportingTests"
+    case catalogTextTests = "CatalogTextTests"
 }
 
 extension Module {
@@ -1249,6 +1251,7 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.analyticsClient),
             .module(.appModels),
+            .module(.filtersFeature),
             // For building a GalleriesResult fixture: the success arm of the performed-search
             // signal buckets `response.galleries.count`, and the response type lives there.
             .module(.networkingFeature),
@@ -1279,6 +1282,12 @@ let targets: [PackageDescription.Target] = [
             .module(.testingSupport)
         ]
     ),
+    .testTarget(
+        module: .catalogTextTests,
+        dependencies: [
+            .module(.catalogTextSupport)
+        ]
+    ),
     .liveCheckTestTarget(
         dependencies: [
             .module(.appModels),
@@ -1294,7 +1303,10 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .targetDependency(.snapshotTesting)
         ]
-    )
+    ),
+    // Test-only: measures the string catalogs per locale and picks the locales a pin runs in (19-34). Linked by test
+    // targets only; the Release app must never link it.
+    .target(module: .catalogTextSupport)
 ]
 
 // MARK: Package

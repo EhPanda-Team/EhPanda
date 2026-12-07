@@ -130,12 +130,7 @@ final class DeepLinkSchemeUITests: XCTestCase {
         line: UInt = #line
     ) throws {
         app.requireForeground(file: file, line: line)
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, file: file, line: line)
-        let readingView = app.requireElement(
-            AccessibilityIdentifiers.readingView,
-            file: file,
-            line: line
-        )
+        let readingView = app.requireReaderRoute(file: file, line: line)
 
         readingView.tap()
 

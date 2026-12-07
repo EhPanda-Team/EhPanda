@@ -1,6 +1,14 @@
 name: Test
 # The FeatureTests plan on the iPhone Air simulator, on every push to a branch and by hand.
 #
+# The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`), in this workflow's run only; the
+# plan keeps parallel testing on. With two clones the hosted runner, a 3-core, 7 GB virtual Mac, lost a clone: in run
+# 46906890459 xcodebuild could not connect to clone 2's lockdown service and the three tests it had left failed at
+# 0.000 seconds, and in run 46829626732 clone 2 could not launch the test runner again. The UI tests workflow went
+# from 22 failures and a cancelled job to one failure per device when it ran its tests one at a time.
+# A serial run needs the owner's approval for this workflow (AGENTS.md, "Test parallelism"); the line below records it.
+# Approval: the owner approved this on 2026-12-04
+#
 # A test runs once, with one exception, which the owner approved for this workflow: one rerun of a test that failed
 # because its test runner never started. The plan carries no retry and this workflow passes none: no
 # `-retry-tests-on-failure` and no `-test-iterations`, which rerun every kind of failure and cannot be filtered. A test
@@ -18,7 +26,7 @@ name: Test
 # execution time allowance, or any message not listed. The limits: the rerun is the job's only extra attempt; it is
 # made only when every failed test qualifies and no more than 3 do (more than 3 is an environment that broke,
 # reported as infra, and the job fails); it runs on the first attempt's build products (`test-without-building`) with
-# its own result bundle, in parallel like the first attempt. A test that passes its rerun is a `::warning::` and a
+# its own result bundle, one at a time like the first attempt. A test that passes its rerun is a `::warning::` and a
 # section of the job summary naming it, its first failure message and "passed on its one runner-start rerun"; a test
 # that fails its rerun, or that the rerun does not report, fails the job. Both result bundles are uploaded. A run
 # where the hosted runner lost communication with the server is not covered: the machine is gone, and no rerun can help.
@@ -29,11 +37,16 @@ on:
     branches: ['**']
   workflow_dispatch:
 env:
-   SCHEME_NAME: 'EhPanda'
+  SCHEME_NAME: 'EhPanda'
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with locally and the one Scripts/visual/regression-environment.json pins (`toolchain`),
+  # so a hosted run and a local run use the same compiler, SDK and simulator runtime (iOS 27.2).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   Test:
     runs-on: xcode-27
     if: ${{ !contains(github.event.head_commit.message, '[skip test]') }}
+    timeout-minutes: 210
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -52,8 +65,14 @@ jobs:
       # The first attempt builds into a derived data path of its own, so the rerun can test without building. Exit
       # codes of Scripts/ui-tests/lifecycle_rerun.py: 0 rerun what it printed (1 to 3 tests); 10 a failed test is
       # outside the class or none failed; 11 more than 3 qualify (infra); 12 the result could not be read.
+      # One at a time the tests should take 25 to 30 minutes on the runner, 45 to 50 with the build: 733 seconds
+      # locally, and with two clones each test took 2.25 times its local time there, which one simulator should
+      # lower (it about halved the UI tests' times). At the parallel run's own ratio, 3154 seconds of testing against
+      # 447 locally, it would test for about 90 minutes, 110 with the build. The step gets 180 and the job 210: the
+      # steps' limits leave the job a quarter of an hour. The rerun, at most 3 tests, is inside the step's limit.
       - name: Run tests
         id: tests
+        timeout-minutes: 180
         shell: bash
         run: |
           derived="$RUNNER_TEMP/DerivedData"
@@ -65,8 +84,9 @@ jobs:
             -skipPackagePluginValidation
             -scheme "$SCHEME_NAME"
             -testPlan FeatureTests
-            -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'
+            -destination 'platform=iOS Simulator,name=iPhone Air,OS=27.2'
             -onlyUsePackageVersionsFromResolvedFile
+            -parallel-testing-enabled NO
             -derivedDataPath "$derived"
           )
           status=0
@@ -118,6 +138,7 @@ jobs:
           exit "$status"
       - name: Upload test results
         if: always()
+        timeout-minutes: 15
         uses: actions/upload-artifact@v7
         with:
           name: feature-test-results

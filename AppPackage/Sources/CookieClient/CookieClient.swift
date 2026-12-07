@@ -7,6 +7,20 @@ public import Foundation
 import Synchronization
 #endif
 
+/// What the live client needs from a cookie store: the four members of `HTTPCookieStorage` it reads and writes.
+///
+/// `HTTPCookieStorage` conforms, and is what the app uses. The protocol is the seam for a test to hand the live
+/// client a store that records where its mutations run. A store other than `HTTPCookieStorage` never posts
+/// `NSHTTPCookieManagerCookiesChanged`, so the live client's `cookiesDidChange` stream yields nothing for it.
+public protocol CookieStore: AnyObject, Sendable {
+    var cookies: [HTTPCookie]? { get }
+    func cookies(for URL: URL) -> [HTTPCookie]?
+    func setCookie(_ cookie: HTTPCookie)
+    func deleteCookie(_ cookie: HTTPCookie)
+}
+
+extension HTTPCookieStorage: CookieStore {}
+
 public struct CookieClient: Sendable {
     public let clearAll: @Sendable () -> Void
     /// One element per cookie-jar mutation notification; consumers re-read the jar on each.
@@ -20,12 +34,18 @@ public struct CookieClient: Sendable {
     private let initializeCookie: @Sendable (HTTPCookie, String) -> HTTPCookie
     private let storeCookie: @Sendable (HTTPCookie) -> Void
     private let setCookieValue: @Sendable (URL, String, String, String, TimeInterval, Bool) -> Void
+    /// Where `prepareForLaunch()` runs its maintenance: it hands the work over and returns once the work is done.
+    /// The live jar's synchronous mutations can wait on CFNetwork persistence, so the live client runs it on a
+    /// user-initiated queue, the class of the launch that waits for it. The no-op, preview and testing jars never
+    /// wait, so they run it in place, and a test store's launch effect then depends on no queue the test does not
+    /// control.
+    private let runLaunchMaintenance: @Sendable (@escaping @Sendable () -> Void) async -> Void
 }
 
 extension CookieClient {
-    public static let live: Self = live(cookieStorage: .shared)
+    public static let live: Self = live(cookieStorage: HTTPCookieStorage.shared)
 
-    public static func live(cookieStorage: HTTPCookieStorage) -> Self {
+    public static func live(cookieStorage: some CookieStore) -> Self {
         .init(
             clearAll: {
                 if let historyCookies = cookieStorage.cookies {
@@ -124,6 +144,20 @@ extension CookieClient {
                 if let cookie = HTTPCookie(properties: mutableProperties) {
                     cookieStorage.setCookie(cookie)
                 }
+            },
+            runLaunchMaintenance: { work in
+                // Foundation's synchronous cookie mutations can wait on CFNetwork persistence.
+                // Keep this maintenance off both the main actor and Swift's cooperative executor.
+                // The settings load, and with it the first screen and any launch route, waits for this work, and
+                // a continuation lends the waiting task's priority to no queue. On a saturated CPU a lower class
+                // than the waiter's can be held off the CPU for a minute, and the launch stays on its first, empty
+                // screen.
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        work()
+                        continuation.resume()
+                    }
+                }
             }
         )
     }
@@ -132,16 +166,11 @@ extension CookieClient {
 // MARK: Foundation
 extension CookieClient {
     public func prepareForLaunch() async {
-        // Foundation's synchronous cookie mutations can wait on CFNetwork persistence.
-        // Keep this maintenance off both the main actor and Swift's cooperative executor.
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                removeYay()
-                syncExCookies()
-                ignoreOffensive()
-                fulfillAnotherHostField()
-                continuation.resume()
-            }
+        await runLaunchMaintenance { [self] in
+            removeYay()
+            syncExCookies()
+            ignoreOffensive()
+            fulfillAnotherHostField()
         }
     }
 
@@ -392,7 +421,8 @@ extension CookieClient {
         checkExistence: { _, _ in false },
         initializeCookie: { _, _ in .init() },
         storeCookie: { _ in },
-        setCookieValue: { _, _, _, _, _, _ in }
+        setCookieValue: { _, _, _, _, _, _ in },
+        runLaunchMaintenance: { work in work() }
     )
 
     /// A signed-in stand-in for previews: every cookie reads back non-empty, so `didLogin` is `true`
@@ -406,7 +436,8 @@ extension CookieClient {
         checkExistence: { _, _ in true },
         initializeCookie: { _, _ in .init() },
         storeCookie: { _ in },
-        setCookieValue: { _, _, _, _, _, _ in }
+        setCookieValue: { _, _, _, _, _, _ in },
+        runLaunchMaintenance: { work in work() }
     )
 
     public static func placeholder<Result>() -> Result { fatalError() }
@@ -422,7 +453,9 @@ extension CookieClient {
         checkExistence: IssueReporting.unimplemented(placeholder: placeholder()),
         initializeCookie: IssueReporting.unimplemented(placeholder: placeholder()),
         storeCookie: IssueReporting.unimplemented(placeholder: placeholder()),
-        setCookieValue: IssueReporting.unimplemented(placeholder: placeholder())
+        setCookieValue: IssueReporting.unimplemented(placeholder: placeholder()),
+        // In place: the maintenance reports each unimplemented endpoint it reaches, as it did before.
+        runLaunchMaintenance: { work in work() }
     )
 }
 
@@ -638,7 +671,37 @@ extension CookieClient {
                     expiresTime: expiresTime,
                     sessionOnly: sessionOnly
                 )
-            }
+            },
+            runLaunchMaintenance: { work in work() }
+        )
+    }
+}
+
+extension CookieClient {
+    /// A client that forwards every call to whichever client `current` returns at that moment.
+    ///
+    /// A process holds one cookie client (`DidLoginKey`), and a hosted visual test needs the jar of the scenario it
+    /// captures to be the one every reader reads, including a view that is created again after the scenario's
+    /// task-local scope has ended (a page that renders from the main run loop after a step changed it). The test
+    /// prepares this client once for its dependency context and points `current` at the running scenario's jar, so the
+    /// jar can change from scenario to scenario while the client the process keeps does not.
+    ///
+    /// It lives here because most of a client's closures are private. A change stream is the one `current` returned
+    /// when it was asked for: a subscription does not follow a later change of `current`.
+    public static func forwarding(to current: @escaping @Sendable () -> CookieClient) -> Self {
+        .init(
+            clearAll: { current().clearAll() },
+            cookiesDidChange: { current().cookiesDidChange() },
+            getCookie: { url, key in current().getCookie(url, key) },
+            cookiesForURL: { url in current().cookiesForURL(url) },
+            removeCookie: { url, key in current().removeCookie(url, key) },
+            checkExistence: { url, key in current().checkExistence(url, key) },
+            initializeCookie: { cookie, value in current().initializeCookie(cookie, value) },
+            storeCookie: { cookie in current().storeCookie(cookie) },
+            setCookieValue: { url, key, value, path, expiresTime, sessionOnly in
+                current().setCookieValue(url, key, value, path, expiresTime, sessionOnly)
+            },
+            runLaunchMaintenance: { work in await current().runLaunchMaintenance(work) }
         )
     }
 }

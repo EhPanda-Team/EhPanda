@@ -62,8 +62,6 @@ public struct Greeting: Codable, Equatable, Hashable, Identifiable, Sendable {
         let rewards = rewards
         guard !rewards.isEmpty else { return nil }
         let and = String(localized: .greetingAnd)
-        let end = String(localized: .greetingEnd)
-        let start = String(localized: .greetingStart)
         let separator = String(localized: .greetingSeparator)
         let rewardDescription = rewards
             .enumerated()
@@ -77,7 +75,7 @@ public struct Greeting: Codable, Equatable, Hashable, Identifiable, Sendable {
                 }
             }
             .joined()
-        return [start, rewardDescription, end].joined()
+        return String(localized: .greetingGainContent(rewardDescription))
     }
 
     public var gainedNothing: Bool {

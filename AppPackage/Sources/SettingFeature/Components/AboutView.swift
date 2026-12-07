@@ -24,12 +24,12 @@ struct AboutView: View {
         Form {
             Section {
                 ForEach(contacts) { contact in
-                    LinkRow(destination: URL(string: contact.urlString), title: Text(contact.text))
+                    LinkRow(destination: contact.destination, title: Text(contact.text))
                 }
             }
             Section(.specialThanks) {
                 ForEach(specialThanks) { specialThank in
-                    LinkRow(destination: URL(string: specialThank.urlString), title: Text(specialThank.text))
+                    LinkRow(destination: specialThank.destination, title: Text(specialThank.text))
                 }
             }
             if store.codeContributors?.isEmpty != true {
@@ -40,14 +40,14 @@ struct AboutView: View {
             Section(.translationContributors) {
                 ForEach(Self.translationContributors) { translationContributor in
                     LinkRow(
-                        destination: URL(string: translationContributor.urlString),
+                        destination: translationContributor.destination,
                         title: Text(translationContributor.text)
                     )
                 }
             }
             Section(.acknowledgements) {
                 ForEach(acknowledgements) { acknowledgement in
-                    LinkRow(destination: URL(string: acknowledgement.urlString), title: Text(acknowledgement.text))
+                    LinkRow(destination: acknowledgement.destination, title: Text(acknowledgement.text))
                 }
             }
         }
@@ -109,7 +109,7 @@ struct AboutView: View {
             text: .Constant.specialThanksTaylorlannister
         ),
         .init(
-            urlString: String(localized: .Constant.specialThanksLuminescentYqLink),
+            urlString: nil,
             text: .Constant.specialThanksLuminescentYq
         ),
         .init(
@@ -210,10 +210,13 @@ private struct LinkRow: View {
 
 // MARK: Definition
 struct AboutLink: Identifiable {
-    var id: String { urlString }
+    var id: String { urlString ?? text.key }
 
-    let urlString: String
+    /// The page the row opens, or `nil` for a row that only names its subject.
+    let urlString: String?
     let text: LocalizedStringResource
+
+    var destination: URL? { urlString.flatMap { URL(string: $0) } }
 }
 
 #Preview("Initial") {

@@ -183,6 +183,142 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(status, 0)
 
 
+LIFECYCLE = 'Failed to terminate app.ehpanda:24545: Failed to terminate app.ehpanda:0'
+
+
+def selection(*tests):
+    """The helper's selection file for `(identifier, message)` pairs."""
+    return [{'id': identifier, 'target': 'EhPandaUITests', 'message': message} for identifier, message in tests]
+
+
+class RerunTests(unittest.TestCase):
+    """The lifecycle rerun (Scripts/ui-tests/lifecycle_rerun.py): both bundles are one account."""
+
+    def first(self):
+        return document(case('A/testOne()'), case('A/testLost()', 'Failed', messages=(LIFECYCLE,)),
+                        case('B/testPad()', 'Skipped'), case('C/testTwo()'))
+
+    def test_a_test_that_passed_its_one_rerun_is_listed_as_such_and_passes_the_job(self):
+        summary = report.summarize(self.first(), elsewhere=[('the iPad plan', ['B/testPad()'])], local_only=[],
+                                   rerun=document(case('A/testLost()')),
+                                   rerun_selection=selection(('A/testLost()', LIFECYCLE)))
+        self.assertEqual(summary.rerun_passed, {'A/testLost()': LIFECYCLE})
+        self.assertEqual(summary.failed, [])
+        self.assertEqual(summary.passed, ['A/testOne()', 'C/testTwo()'])
+        self.assertTrue(summary.ok)
+        text = report.render(summary, 'UI tests (iphone)')
+        self.assertIn('### UI tests (iphone): 3 passed, 0 failed, 1 skipped', text)
+        self.assertIn('**Passed on its one lifecycle rerun**', text)
+        self.assertIn(f'- `A/testLost()`: first failure "{LIFECYCLE}"', text)
+        self.assertNotIn('**Failed**', text)
+        # The skip stays accounted for by the first attempt.
+        self.assertEqual(summary.accounted, {'the iPad plan': ['B/testPad()']})
+        self.assertIn('1 skipped here, accounted for by the iPad plan.', text)
+
+    def test_a_warning_names_the_test_its_first_message_and_the_rerun(self):
+        summary = report.summarize(self.first(), rerun=document(case('A/testLost()')),
+                                   rerun_selection=selection(('A/testLost()', 'Failed to launch a:b\n100%')),
+                                   elsewhere=[('the iPad plan', ['B/testPad()'])], local_only=[])
+        self.assertEqual(report.annotations(summary, 'UI tests (iphone)'), [
+            '::warning::UI tests (iphone): A/testLost() failed its first attempt with "Failed to launch a:b%0A100%25" '
+            'and passed on its one lifecycle rerun'])
+
+    def test_a_test_that_failed_its_rerun_too_is_failed(self):
+        summary = report.summarize(self.first(), elsewhere=[('the iPad plan', ['B/testPad()'])], local_only=[],
+                                   rerun=document(case('A/testLost()', 'Failed', messages=('again',))),
+                                   rerun_selection=selection(('A/testLost()', LIFECYCLE)))
+        self.assertEqual(summary.failed, ['A/testLost()'])
+        self.assertEqual(summary.rerun_passed, {})
+        self.assertFalse(summary.ok)
+        text = report.render(summary, 'UI tests')
+        self.assertIn(f'- `A/testLost() (failed its one lifecycle rerun; first failure: {LIFECYCLE})`', text)
+        self.assertEqual(report.annotations(summary, 'UI tests'), [])
+
+    def test_a_rerun_test_missing_from_or_skipped_in_the_second_bundle_is_failed(self):
+        for rerun in (document(case('C/testTwo()')), document(case('A/testLost()', 'Skipped'))):
+            with self.subTest(rerun=rerun):
+                summary = report.summarize(self.first(), elsewhere=[('the iPad plan', ['B/testPad()'])],
+                                           local_only=[], rerun=rerun,
+                                           rerun_selection=selection(('A/testLost()', LIFECYCLE)))
+                self.assertEqual(summary.failed, ['A/testLost()'])
+                self.assertFalse(summary.ok)
+
+    def test_a_failed_test_that_was_not_selected_stays_failed_whatever_the_second_bundle_says(self):
+        tests = document(case('A/testLost()', 'Failed', messages=(LIFECYCLE,)),
+                         case('A/testAssert()', 'Failed', messages=('XCTAssertTrue failed',)))
+        summary = report.summarize(tests, rerun=document(case('A/testLost()'), case('A/testAssert()')),
+                                   rerun_selection=selection(('A/testLost()', LIFECYCLE)))
+        self.assertEqual(summary.failed, ['A/testAssert()'])
+        self.assertEqual(summary.rerun_passed, {'A/testLost()': LIFECYCLE})
+        self.assertFalse(summary.ok)
+
+    def test_a_skip_or_a_name_is_still_judged_by_the_first_attempt(self):
+        # The second bundle holds only the rerun tests: it must not make the first attempt's skips or the plan's
+        # tests look missing, nor account for a skip.
+        tests = document(case('A/testLost()', 'Failed', messages=(LIFECYCLE,)), case('B/testGone()', 'Skipped'))
+        summary = report.summarize(tests, elsewhere=[('the iPad plan', ['Missing/testNo()'])], local_only=[],
+                                   expect=['A/testLost()'], rerun=document(case('A/testLost()')),
+                                   rerun_selection=selection(('A/testLost()', LIFECYCLE)))
+        self.assertEqual(summary.unaccounted, ['B/testGone()'])
+        self.assertEqual(summary.unmatched, [('the iPad plan', 'Missing/testNo()')])
+        self.assertFalse(summary.ok)
+
+    def test_without_a_rerun_a_failed_test_is_failed_as_before(self):
+        summary = report.summarize(self.first(), elsewhere=[('the iPad plan', ['B/testPad()'])], local_only=[])
+        self.assertEqual(summary.failed, ['A/testLost()'])
+        self.assertEqual(summary.rerun_passed, {})
+
+
+class RerunCommandTests(unittest.TestCase):
+    def run_report(self, first, arguments):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'tests.json'
+            path.write_text(json.dumps(first), encoding='utf-8')
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = report.main(['--title', 'UI tests', *arguments(Path(directory)), str(path)])
+            written = {each.name: each.read_text(encoding='utf-8') for each in Path(directory).iterdir()}
+        return status, output.getvalue(), written
+
+    def test_both_bundles_are_read_and_the_warnings_are_written(self):
+        first = document(case('A/testOne()'), case('A/testLost()', 'Failed', messages=(LIFECYCLE,)))
+
+        def arguments(directory):
+            (directory / 'rerun.json').write_text(json.dumps(document(case('A/testLost()'))), encoding='utf-8')
+            (directory / 'selection.json').write_text(
+                json.dumps({'tests': selection(('A/testLost()', LIFECYCLE))}), encoding='utf-8')
+            return ['--rerun', str(directory / 'rerun.json'), '--rerun-selection', str(directory / 'selection.json'),
+                    '--annotations', str(directory / 'annotations.txt')]
+
+        status, text, written = self.run_report(first, arguments)
+        self.assertEqual(status, 0, text)
+        self.assertIn('### UI tests: 2 passed, 0 failed, 0 skipped', text)
+        self.assertIn('**Passed on its one lifecycle rerun**', text)
+        self.assertEqual(written['annotations.txt'], f'::warning::UI tests: A/testLost() failed its first attempt '
+                                                     f'with "{LIFECYCLE}" and passed on its one lifecycle rerun\n')
+
+    def test_a_failed_rerun_fails_the_report_and_writes_no_warning(self):
+        first = document(case('A/testLost()', 'Failed', messages=(LIFECYCLE,)))
+
+        def arguments(directory):
+            (directory / 'rerun.json').write_text(json.dumps(document(case('A/testLost()', 'Failed'))),
+                                                  encoding='utf-8')
+            (directory / 'selection.json').write_text(
+                json.dumps({'tests': selection(('A/testLost()', LIFECYCLE))}), encoding='utf-8')
+            return ['--rerun', str(directory / 'rerun.json'), '--rerun-selection', str(directory / 'selection.json'),
+                    '--annotations', str(directory / 'annotations.txt')]
+
+        status, text, written = self.run_report(first, arguments)
+        self.assertEqual(status, 1)
+        self.assertIn('failed its one lifecycle rerun', text)
+        self.assertEqual(written['annotations.txt'], '')
+
+    def test_the_two_rerun_files_go_together(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            report.main(['--title', 'UI tests', '--rerun', 'rerun.json', 'tests.json'])
+        self.assertEqual(stopped.exception.code, 2)
+
+
 class RepositoryTests(unittest.TestCase):
     """The two lists against the UI test sources, so a renamed or removed test is caught at the push, before a
     night's run names it."""
@@ -198,6 +334,19 @@ class RepositoryTests(unittest.TestCase):
 
     def test_the_ipad_plan_selects_tests_that_exist(self):
         self.assert_declared(report.selected(json.loads(PAD_PLAN.read_text(encoding='utf-8'))), PAD_PLAN.name)
+
+    def test_the_ipad_plan_selects_every_native_visual_policy_test(self):
+        # The policy tests run nightly on both devices (D-33): the iPhone plan runs the whole bundle, so a method the
+        # iPad plan does not select would silently run on one device only.
+        source = (SOURCES / 'NativeVisualPolicyUITests.swift').read_text(encoding='utf-8')
+        body = source.split('final class NativeVisualPolicyUITests', 1)[1]
+        methods = set(re.findall(r'func (test\w+)\(\)', body))
+        self.assertGreater(len(methods), 0)
+        prefix = 'NativeVisualPolicyUITests/'
+        selected = {name[len(prefix):].removesuffix('()')
+                    for name in report.selected(json.loads(PAD_PLAN.read_text(encoding='utf-8')))
+                    if name.startswith(prefix)}
+        self.assertEqual(methods, selected)
 
     def test_the_local_only_list_names_tests_that_exist_and_says_why(self):
         tests = json.loads(LOCAL_ONLY.read_text(encoding='utf-8'))['tests']

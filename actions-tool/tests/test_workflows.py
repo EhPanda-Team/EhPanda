@@ -8,7 +8,6 @@ YAML is read through Ruby's standard library (`ruby -ryaml -rjson`), because PyY
 machines that run these tests. YAML 1.1 reads the `on:` key as `true`; only the PAL tests read triggers.
 """
 
-import ast
 import json
 import os
 import pathlib
@@ -41,13 +40,8 @@ FORBIDDEN = [
 ]
 
 
-# Phase 19's screenshot check is OFF in the release workflows since 3.0 (owner decision 2026-11-11, extended to later
-# releases on 2026-11-30 until the owner restores it): neither deploy.yml, nor marketplace-upload.yml (its AltStore
-# PAL upload), nor deploy-beta.yml calls snapshot-gate.yml or reads the `aggregate` check.
-# The workflow and actions-tool/require-snapshot-gate.sh stay in the repository (pull requests and manual dispatch
-# still use them).
-GATE_CHECK = "aggregate"
-GATE_SCRIPT = "./actions-tool/require-snapshot-gate.sh"
+# The screenshot check (snapshot-gate.yml, require-snapshot-gate.sh) is gone and no release workflow calls it or reads
+# its `aggregate` check: neither deploy.yml, nor marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml.
 RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
 GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",
                  "Require the screenshot check")
@@ -56,6 +50,20 @@ GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT
 # job is the one job that calls another workflow: the upload in marketplace-upload.yml (owner decision, 2026-11-25).
 RELEASE_NEEDS = {("deploy.yml", "Announce"): "Deploy", ("deploy.yml", "AltStorePAL"): "Deploy"}
 RELEASE_USES = {("deploy.yml", "AltStorePAL"): "./.github/workflows/marketplace-upload.yml"}
+
+# The measuring mode of the screenshot runner adjusts the committed heights, so only a local run may select it: the
+# words "measure" and "measurement" stay in comments and workflow names, and never set the mode or pass the flag.
+MEASURING_MODE = re.compile(r'MODE="?measure|mode=measure|measure-heights')
+
+# The third-party actions the workflows use, each at the major it is pinned to. A new action, or a version bump that
+# misses this list, fails here, so a change is a decision and never a side effect.
+ALLOWED_ACTIONS = ("actions/checkout@v7", "actions/download-artifact@v8", "actions/upload-artifact@v7",
+                   "nick-fields/retry@v4", "peter-evans/create-pull-request@v8", "softprops/action-gh-release@v3")
+
+
+def selects_the_measuring_mode(text):
+    """The non-comment lines of `text` that set the snapshot mode to the measuring mode or pass the runner's flag."""
+    return [line for line in text.splitlines() if not line.lstrip().startswith("#") and MEASURING_MODE.search(line)]
 
 
 def load(path):
@@ -236,16 +244,13 @@ class DeployWorkflowTests(unittest.TestCase):
                 self.assertNotIn("WEBHOOK", line)
                 self.assertNotIn("discord_url", line)
 
-    def test_the_screenshot_gate_is_off_for_3_0(self):
-        # Owner decision: the release no longer waits for, or reads, the screenshot check.
+    def test_the_release_job_needs_nothing_and_writes_only_contents(self):
+        # The release job waits for no other job and calls no workflow; the announcements and the PAL upload follow it.
         self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "Announce", "AltStorePAL"])
         job = self.release
         self.assertNotIn("needs", job)
         self.assertNotIn("uses", job)
         self.assertEqual([step.get("name") for step in job["steps"]][:2], ["Refuse to run off main", "Checkout"])
-        self.assertNotIn("Require the screenshot check", [step.get("name") for step in job["steps"]])
-        for name in ("SNAPSHOT_GATE_CHECK", "REQUIRE_SNAPSHOT_GATE_SCRIPT_PATH"):
-            self.assertNotIn(name, self.env)
         # Only what the release itself needs.
         self.assertEqual(job["permissions"], {"contents": "write"})
         self.assertLess(step_index(self.release, "Check build number"), step_index(self.release, "Check release notes"))
@@ -650,12 +655,14 @@ class ReleasesDoNotTestTests(unittest.TestCase):
                 self.assertEqual(load(WORKFLOWS / name)["jobs"][job_name]["permissions"], permissions)
 
     def test_the_test_workflow_runs_the_feature_tests_on_every_branch_push(self):
-        # `xcodebuild clean test -testPlan FeatureTests` on iPhone Air, iOS 27.0, on every push to a branch.
+        # `xcodebuild clean test -testPlan FeatureTests` on iPhone Air, on the pinned simulator runtime, on every push
+        # to a branch.
         document = load(WORKFLOWS / "test.yml")
         run = " ".join(code(step_named(document, "Run tests")["run"]).split())
         self.assertIn("xcodebuild clean test", run)
         self.assertIn("-testPlan FeatureTests", run)
-        self.assertIn("-destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'", run)
+        runtime = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["runtime"]["version"]
+        self.assertIn(f"-destination 'platform=iOS Simulator,name=iPhone Air,OS={runtime}'", run)
         # No paths filter. A tag push has no run: moving a release's tag is a push too, and must not start the suite.
         self.assertEqual(document.get("on", document.get("true")),
                          {"push": {"branches": ["**"]}, "workflow_dispatch": None})
@@ -705,9 +712,11 @@ class FeatureTestRerunTests(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertTrue(any(pattern.fullmatch(message.replace("<n>", "1")) for pattern in patterns))
 
-    def test_no_blanket_retry_or_serial_run_is_passed(self):
+    def test_no_blanket_retry_or_worker_cap_is_passed(self):
+        # The one switch there is, `-parallel-testing-enabled NO`, is the owner-approved serial run
+        # (TestWorkflowSerialRunTests); it sits in the options both attempts share.
         for flag in ("-retry-tests-on-failure", "-test-iterations", "-run-tests-until-failure",
-                     "-parallel-testing-enabled", "-parallel-testing-worker-count", "-maximum-concurrent-test"):
+                     "-parallel-testing-worker-count", "-maximum-concurrent-test"):
             with self.subTest(flag=flag):
                 self.assertNotIn(flag, self.body)
 
@@ -723,7 +732,10 @@ class FeatureTestRerunTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\bxcodebuild test-without-building\b", self.body)), 1)
         common = re.search(r"common=\((.*?)\n\s*\)", self.body, re.S).group(1)
         self.assertIn("-testPlan FeatureTests", " ".join(common.split()))
-        self.assertIn("-destination 'platform=iOS Simulator,name=iPhone Air,OS=27.0'", " ".join(common.split()))
+        runtime = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["runtime"]["version"]
+        self.assertIn(f"-destination 'platform=iOS Simulator,name=iPhone Air,OS={runtime}'", " ".join(common.split()))
+        # Both attempts run one at a time, the first on the build the second reuses.
+        self.assertEqual(" ".join(common.split()).count("-parallel-testing-enabled NO "), 1)
         self.assertIn('-derivedDataPath "$derived"', common)
         for command in ("xcodebuild clean test", "xcodebuild test-without-building"):
             line = next(each for each in self.body.splitlines() if command in each)
@@ -781,6 +793,64 @@ class FeatureTestRerunTests(unittest.TestCase):
         for step in (first, second):
             self.assertEqual(step["if"], "always()")
             self.assertTrue(step["uses"].startswith("actions/upload-artifact@"))
+
+
+
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class TestWorkflowSerialRunTests(unittest.TestCase):
+    """test.yml runs the FeatureTests plan on one simulator, with no clones: with two the hosted runner lost a clone and
+    the tests it had left failed at 0.000 seconds. Tests run in parallel unless the owner approved a serial run for the
+    invocation concerned (AGENTS.md, "Test parallelism"), so the header carries one approval line, `pending` until the
+    owner approves."""
+
+    # The approval line, as prepared and once filled in.
+    APPROVAL = re.compile(r"# Approval: (pending|the owner approved this on \d{4}-\d{2}-\d{2})")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.path = WORKFLOWS / "test.yml"
+        cls.source = cls.path.read_text(encoding="utf-8")
+        cls.text = code(cls.source)
+        cls.document = load(cls.path)
+
+    def test_the_tests_run_one_at_a_time_on_the_one_simulator(self):
+        run = " ".join(code(step_named(self.document, "Run tests")["run"]).split())
+        self.assertEqual(self.text.count("-parallel-testing-enabled"), 1)
+        self.assertEqual(run.count("-parallel-testing-enabled NO "), 1)
+        self.assertLess(run.index("-parallel-testing-enabled NO"), run.index("-resultBundlePath"))
+        # Only that switch: no worker cap, and the plan keeps parallel testing on for every target.
+        for flag in ("-parallel-testing-worker-count", "-maximum-parallel-testing-workers",
+                     "-disable-concurrent-destination-testing"):
+            self.assertNotIn(flag, self.text)
+        plan = json.loads((ROOT / "AppPackage/Tests/FeatureTests.xctestplan").read_text(encoding="utf-8"))
+        for target in plan["testTargets"]:
+            with self.subTest(target=target["target"]["name"]):
+                self.assertIs(target["parallelizable"], True)
+
+    def test_the_header_gives_the_reason_and_one_approval_line(self):
+        header = self.source[:self.source.index("\non:")]
+        self.assertIn("The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`)", header)
+        self.assertIn("(AGENTS.md, \"Test parallelism\")", header)
+        approvals = [line for line in self.source.splitlines() if "Approval:" in line]
+        self.assertEqual(len(approvals), 1)
+        self.assertIn(approvals[0] + "\n", header)
+        self.assertRegex(approvals[0], rf"^{self.APPROVAL.pattern}$")
+
+    def test_the_approval_line_takes_only_its_two_forms(self):
+        for line in ("# Approval: pending", "# Approval: the owner approved this on 2026-12-05"):
+            self.assertRegex(line, rf"^{self.APPROVAL.pattern}$")
+        for line in ("# Approval: yes", "# Approval: pending.", "# Approval: the owner approved this"):
+            self.assertNotRegex(line, rf"^{self.APPROVAL.pattern}$")
+
+    def test_a_long_run_is_stopped_with_time_left_for_the_upload(self):
+        job = self.document["jobs"]["Test"]
+        self.assertEqual(step_named(job, "Run tests")["timeout-minutes"], 180)
+        upload = step_named(job, "Upload test results")
+        self.assertEqual(upload["if"], "always()")
+        self.assertIn("timeout-minutes", upload)
+        self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
+        # A hosted job runs 6 hours at most; a longer limit would not hold.
+        self.assertLessEqual(job["timeout-minutes"], 360)
 
 
 PAL_SECRETS = ["APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "DISTRIBUTION_CERTIFICATE",
@@ -1608,8 +1678,10 @@ class PublishWorkflowTests(unittest.TestCase):
                          {"DEPLOY_KEY", "ALTSTORE_PAL_MARKETPLACE_ID"})
         self.assertEqual(set(re.findall(r"(?:secrets|vars)\.(\w+)", json.dumps(self.process))),
                          {"APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "ALTSTORE_PAL_MARKETPLACE_ID"})
-        self.assertEqual(self.env, {"PAL_PUBLISH_TOOL_PATH": "./actions-tool/pal_publish.py",
-                                    "RELEASE_NOTES_DIR": "./ReleaseNotes"})
+        # The toolchain selection is PinnedToolchainTests' to check; nothing else is in the workflow's environment.
+        self.assertEqual({name: value for name, value in self.env.items() if name != "DEVELOPER_DIR"},
+                         {"PAL_PUBLISH_TOOL_PATH": "./actions-tool/pal_publish.py",
+                          "RELEASE_NOTES_DIR": "./ReleaseNotes"})
 
     def test_the_header_lists_its_secrets_and_variable(self):
         header = "\n".join(line for line in self.text.splitlines() if line.startswith("#"))
@@ -1845,8 +1917,9 @@ class CrashReportingWorkflowTests(unittest.TestCase):
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
-class GateOffTests(unittest.TestCase):
-    """Phase 19's screenshot check is off in every release workflow since 3.0 (owner decision), and stays available."""
+class ReleaseJobGraphTests(unittest.TestCase):
+    """No release workflow calls or reads the screenshot check, which is gone (snapshot-gate.yml and
+    require-snapshot-gate.sh), and each release job waits for, or calls, only what the release design names."""
 
     def test_no_release_workflow_calls_or_reads_the_gate(self):
         for workflow in RELEASE_WORKFLOWS:
@@ -1863,19 +1936,13 @@ class GateOffTests(unittest.TestCase):
                     for step in job.get("steps", []):
                         self.assertNotIn("require-snapshot-gate", step.get("run", ""))
 
-    def test_each_removal_site_says_why(self):
-        for workflow in RELEASE_WORKFLOWS:
-            with self.subTest(workflow=workflow):
-                self.assertIn("Snapshot gate off since 3.0 (owner decision)",
-                              (WORKFLOWS / workflow).read_text(encoding="utf-8"))
+    def test_the_upload_workflow_has_the_one_job(self):
+        # marketplace-upload.yml runs no gate either: its one job is the AltStore PAL upload.
+        self.assertEqual(list(load(WORKFLOWS / "marketplace-upload.yml")["jobs"]), ["AltStorePAL"])
 
-    def test_the_gate_and_its_script_stay_for_pull_requests_and_manual_runs(self):
-        self.assertTrue((ROOT / GATE_SCRIPT).is_file())
-        gate = WORKFLOWS / "snapshot-gate.yml"
-        if gate.exists():
-            job = load(gate)["jobs"]["aggregate"]
-            # A job's check run is named by its `name`, or its ID when it has none.
-            self.assertEqual(job.get("name", "aggregate"), GATE_CHECK)
+    def test_the_gate_and_its_script_are_gone(self):
+        self.assertFalse((WORKFLOWS / "snapshot-gate.yml").exists())
+        self.assertFalse((ROOT / "actions-tool" / "require-snapshot-gate.sh").exists())
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -1918,30 +1985,46 @@ class ActionPinTests(unittest.TestCase):
                 with self.subTest(workflow=path.name, uses=ref):
                     self.assertRegex(ref, r"^[\w.-]+/[\w./-]+@v\d+$")
 
-    def test_the_snapshot_gate_allows_the_versions_the_workflows_use(self):
-        """A version bump that misses the snapshot gate's own allow-list stops the gate before it records anything
-        (run 43284991580: download-artifact went to v8 in the workflows while the list still named v7)."""
-        gate_tests = ROOT / "Scripts/visual/test_snapshot_gate.py"
-        allowed = next(
-            ast.literal_eval(node.value)
-            for node in ast.parse(gate_tests.read_text(encoding="utf-8")).body
-            if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ALLOWED_ACTIONS" for t in node.targets)
-        )
+    def test_only_the_actions_already_in_use(self):
+        """Every action a workflow uses is on the list, and every entry of the list is used at that major."""
         used = set()
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             used.update(
                 ref for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", path.read_text(encoding="utf-8"))
                 if not ref.startswith("./")
             )
+        self.assertTrue(used)
+        for ref in sorted(used):
+            with self.subTest(used=ref):
+                self.assertIn(ref, ALLOWED_ACTIONS)
         used_majors = {}
         for ref in used:
             name, _, major = ref.partition("@")
             used_majors.setdefault(name, set()).add(major)
-        for entry in allowed:
+        for entry in ALLOWED_ACTIONS:
             name, _, major = entry.partition("@")
             with self.subTest(allowed=entry):
                 self.assertIn(name, used_majors, "allowed but used by no workflow")
                 self.assertEqual(used_majors[name], {major}, "the workflows use another version")
+
+
+class MeasuringModeTests(unittest.TestCase):
+    """No workflow runs the screenshot runner's measuring mode (19-20, T-19-47)."""
+
+    def test_no_workflow_selects_the_measuring_mode(self):
+        paths = sorted(WORKFLOWS.glob("*.y*ml"))
+        self.assertGreater(len(paths), 5)
+        for path in paths:
+            with self.subTest(workflow=path.name):
+                self.assertEqual(selects_the_measuring_mode(path.read_text(encoding="utf-8")), [])
+
+    def test_the_measuring_mode_check_sees_a_workflow_that_selects_it(self):
+        # Mutation guard: the check above must fail for each way a workflow could select the mode.
+        for line in ("TEST_RUNNER_EHPANDA_SNAPSHOT_MODE=measure", 'MODE="measure"', "  mode=measure",
+                     "Scripts/visual/run-snapshot-local.sh --measure-heights --out x",
+                     "env EHPANDA_SNAPSHOT_MODE=measure xcodebuild test"):
+            self.assertEqual(selects_the_measuring_mode(f"# comment\n{line}\n"), [line], line)
+        self.assertEqual(selects_the_measuring_mode("  # MODE=measure --measure-heights\nMODE=candidate\n"), [])
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -1978,6 +2061,51 @@ class ScriptTestsTests(unittest.TestCase):
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
+class PinnedToolchainTests(unittest.TestCase):
+    """Every workflow that runs on the macOS runner selects the pinned Xcode for its whole run.
+
+    The image's default Xcode is older than the pinned one, so a workflow that selects nothing silently builds with
+    another compiler than the one the project is developed with. The set is read from the files: a new workflow on
+    that runner is covered the day it is added.
+    """
+
+    RUNNER = "xcode-27"
+
+    def macos_workflows(self):
+        found = {}
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            document = load(path)
+            if any(job["runs-on"] == self.RUNNER for job in document["jobs"].values()):
+                found[path.name] = document
+        return found
+
+    def test_each_one_selects_the_pinned_xcode_for_its_whole_run(self):
+        toolchain = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["toolchain"]
+        version = re.fullmatch(r"Xcode (\S+)\nBuild version \S+", toolchain["xcode"].strip()).group(1)
+        expected = f"/Applications/Xcode_{version}.app/Contents/Developer"
+        workflows = self.macos_workflows()
+        self.assertTrue({"deploy.yml", "deploy-beta.yml", "publish-pal.yml", "test.yml", "lint.yml"} <= set(workflows))
+        for name, document in workflows.items():
+            with self.subTest(workflow=name):
+                self.assertEqual(document.get("env", {}).get("DEVELOPER_DIR"), expected)
+                for job_name, job in document["jobs"].items():
+                    self.assertNotIn("DEVELOPER_DIR", job.get("env", {}), job_name)
+
+    def test_the_pin_and_the_appshot_pin_agree(self):
+        pin = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())
+        appshot = json.loads((ROOT / "Scripts/visual/appshot-pin.json").read_text())
+        self.assertEqual(appshot["toolchain"], pin["toolchain"])
+        self.assertEqual(appshot["runtime"], pin["runtime"])
+        self.assertIn(f"\"runtime\": \"{pin['runtime']['identifier']}\"", (ROOT / "appshot.json5").read_text())
+
+    def test_a_destination_that_names_a_runtime_names_the_pinned_one(self):
+        runtime = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["runtime"]["version"]
+        for path in [*sorted(WORKFLOWS.glob("*.y*ml")), ROOT / "Scripts/live-check/run-live-check.sh"]:
+            for found in re.findall(r"platform=iOS Simulator[^'\"\s]*,OS=(\d+\.\d+)", path.read_text(encoding="utf-8")):
+                with self.subTest(path=path.name):
+                    self.assertEqual(found, runtime)
+
+
 class UITestsWorkflowTests(unittest.TestCase):
     """ui-tests.yml: the UI tests every night and by hand, on the iPhone and the iPad, reporting and blocking
     nothing."""
@@ -2017,18 +2145,156 @@ class UITestsWorkflowTests(unittest.TestCase):
         # `find` succeeds when it finds nothing, so the step says that the plan's file is missing.
         self.assertIn('[ -n "$xctestrun" ] || {', create)
 
-    def test_nothing_caps_parallel_testing(self):
-        # Tests run in parallel unless the owner approved a serial run for the invocation concerned (AGENTS.md).
-        for flag in ("-parallel-testing-enabled", "-parallel-testing-worker-count",
-                     "-maximum-parallel-testing-workers", "-disable-concurrent-destination-testing"):
-            self.assertNotIn(flag, self.text)
+    def test_every_macos_job_selects_the_pinned_xcode(self):
+        # The image's default Xcode moved to 27.1 and every shard of one hosted run recorded drift; the image still
+        # carries the pinned Xcode, under /Applications/Xcode_<version>.app.
+        toolchain = json.loads((ROOT / "Scripts/visual/regression-environment.json").read_text())["toolchain"]
+        version = re.fullmatch(r"Xcode (\S+)\nBuild version \S+", toolchain["xcode"].strip()).group(1)
+        self.assertEqual(toolchain["sdkVersion"], version)
+        expected = f"/Applications/Xcode_{version}.app/Contents/Developer"
+        macos = {name: job for name, job in self.document["jobs"].items() if job["runs-on"] != "ubuntu-latest"}
+        self.assertEqual(sorted(macos), ["build", "run"])
+        for name, job in macos.items():
+            with self.subTest(job=name):
+                selected = job.get("env", {}).get("DEVELOPER_DIR", self.document.get("env", {}).get("DEVELOPER_DIR"))
+                self.assertEqual(selected, expected)
 
-    def test_a_lost_run_is_made_once_more_and_a_failed_one_is_not(self):
+    def test_the_tests_run_one_at_a_time_as_the_owner_approved(self):
+        # Tests run in parallel unless the owner approved a serial run for the invocation concerned (AGENTS.md). The
+        # owner approved one simulator at a time for this workflow: two clones left the hosted runner no idle time.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertEqual(self.text.count("-parallel-testing-enabled"), 1)
+        self.assertEqual(run.count("-parallel-testing-enabled NO \\"), 1)
+        self.assertLess(run.index("-parallel-testing-enabled NO"), run.index("-resultBundlePath"))
+        # The reason and the approval are written where a reader of the workflow starts.
+        source = self.path.read_text(encoding="utf-8")
+        header = source[:source.index("\non:")]
+        self.assertIn("The tests run one at a time on the one simulator (`-parallel-testing-enabled NO`)", header)
+        self.assertIn("The owner approved this for this workflow's runs (AGENTS.md, \"Test parallelism\")", header)
+        self.assertNotIn("parallel testing stays", source)
+        # Only that switch: no worker cap, and the plans keep parallel testing on.
+        for flag in ("-parallel-testing-worker-count", "-maximum-parallel-testing-workers",
+                     "-disable-concurrent-destination-testing"):
+            self.assertNotIn(flag, self.text)
+        for plan in ("UITests.xctestplan", "UITests-iPad.xctestplan"):
+            for target in json.loads((ROOT / plan).read_text(encoding="utf-8"))["testTargets"]:
+                with self.subTest(plan=plan):
+                    self.assertIs(target["parallelizable"], True)
+        # One simulator makes no clones to wait for before a second attempt.
+        self.assertNotIn("clear-clones", self.text)
+
+    def test_a_lost_run_is_made_once_more(self):
         run = code(step_named(self.document, "Run the UI tests")["run"])
         self.assertEqual(run.count("attempt 1 || status=$?"), 1)
         self.assertEqual(run.count("attempt 2 || status=$?"), 1)
         self.assertIn('snapshot_infra.py --status "$status" "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
         self.assertLess(run.index("snapshot_infra.py --status"), run.index("attempt 2 || status=$?"))
+
+    def test_a_failed_run_gets_one_lifecycle_rerun_and_never_after_a_lost_one(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        # The three attempts, in the one place each: the first, the simulator-loss retry, the lifecycle rerun.
+        self.assertEqual(re.findall(r"^\s*attempt (\S+)", run, re.MULTILINE), ["1", "2", "rerun"])
+        self.assertEqual(run.count('attempt rerun "${only[@]}" || status=$?'), 1)
+        # An `elif` of the loss retry's `if`: the two paths cannot both run, so one extra attempt in all.
+        loss = run.index('if [ "$status" != 0 ] &&')
+        lost = run.index("attempt 2 || status=$?")
+        elif_ = run.index('elif [ "$status" != 0 ]; then')
+        rerun = run.index('attempt rerun "${only[@]}" || status=$?')
+        self.assertLess(loss, lost)
+        self.assertLess(lost, elif_)
+        self.assertLess(elif_, rerun)
+        self.assertEqual(run.count("elif "), 2)
+        self.assertEqual(run[lost:elif_].count("attempt "), 1)
+        # The helper reads the first attempt's bundle and log, and picks the tests; nothing else is rerun.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/ui/attempt-1.xcresult"', run)
+        self.assertIn('python3 Scripts/ui-tests/lifecycle_rerun.py --log "$RUNNER_TEMP/ui/xcodebuild-1.log"', run)
+        self.assertIn('--selection-out "$RUNNER_TEMP/ui/lifecycle-rerun.json"', run)
+        self.assertLess(elif_, run.index("lifecycle_rerun.py"))
+        self.assertLess(run.index("lifecycle_rerun.py"), run.index('if [ "$lifecycle" = 0 ]; then'))
+        # The simulator is set up again before the rerun, and the first attempt's bundle is named for the report.
+        setup = run.index('Scripts/visual/hosted-simulator.sh settings "$UDID"', elif_)
+        self.assertLess(run.index('if [ "$lifecycle" = 0 ]; then'), setup)
+        self.assertLess(setup, rerun)
+        self.assertIn('echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"', run)
+        # More than 3 qualifying tests is infra: said, and the job fails with the first attempt's status.
+        self.assertIn('elif [ "$lifecycle" = 11 ]; then', run)
+        self.assertIn("(infra)", run[run.index('"$lifecycle" = 11'):])
+        self.assertLess(run.index('"$lifecycle" = 11'), run.index('kill "$health"'))
+        self.assertIn('exit "$status"', run)
+
+    def test_the_rerun_is_one_attempt_of_the_listed_tests_with_its_own_bundle(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        # The extra arguments (`-only-testing:` for each selected test) go to the one xcodebuild invocation, which
+        # keeps every option of the first: serial, the same allowances, a bundle of its own name.
+        self.assertEqual(run.count("xcodebuild test-without-building"), 1)
+        self.assertEqual(run.count('"${@:2}"'), 1)
+        invocation = run[run.index("xcodebuild test-without-building"):run.index("| tee")]
+        self.assertLess(invocation.index("-maximum-test-execution-time-allowance"), invocation.index('"${@:2}"'))
+        self.assertLess(invocation.index('"${@:2}"'), invocation.index("-resultBundlePath"))
+        self.assertIn('-resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult"', invocation)
+        self.assertIn('log="$RUNNER_TEMP/ui/xcodebuild-$1.log"', run)
+        # No repetition flag, and one rerun: the selection is made once, from attempt 1 alone.
+        self.assertEqual(run.count("lifecycle_rerun.py"), 1)
+        self.assertNotIn("attempt rerun rerun", run)
+
+    def test_a_rerun_that_passes_is_a_warning_and_a_summary_section_and_both_bundles_are_reported(self):
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        report = step_named(self.document, "Report")
+        self.assertEqual(names.index("Report"), names.index("Stop a cancelled run") + 1)
+        self.assertEqual(report["env"]["RESULT"], "${{ steps.tests.outputs.result }}")
+        self.assertEqual(report["env"]["FIRST"], "${{ steps.tests.outputs.first }}")
+        run = code(report["run"])
+        # With a rerun: the first attempt is the account and the rerun's bundle and the selection follow it.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$FIRST" > "$RUNNER_TEMP/ui/tests.json"', run)
+        self.assertIn('--path "$RESULT" > "$RUNNER_TEMP/ui/tests-rerun.json"', run)
+        self.assertIn('--rerun "$RUNNER_TEMP/ui/tests-rerun.json"', run)
+        self.assertIn('--rerun-selection "$RUNNER_TEMP/ui/lifecycle-rerun.json"', run)
+        self.assertIn('--annotations "$RUNNER_TEMP/ui/annotations.txt"', run)
+        # Without one, the one bundle as before.
+        self.assertIn('xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"', run)
+        # The summary gets the report; the `::warning::` lines go to the log; the job takes the report's status.
+        self.assertIn('| tee -a "$GITHUB_STEP_SUMMARY" || status=$?', run)
+        self.assertLess(run.index('| tee -a "$GITHUB_STEP_SUMMARY"'),
+                        run.index('cat "$RUNNER_TEMP/ui/annotations.txt"'))
+        self.assertLess(run.index('cat "$RUNNER_TEMP/ui/annotations.txt"'), run.index('exit "$status"'))
+        self.assertIn("set -euo pipefail", run)
+        # An empty array is unset to bash 3.2 under `-u`.
+        self.assertIn('${rerun[@]+"${rerun[@]}"}', run)
+
+    def test_the_header_states_the_rerun_policy_and_the_exact_class(self):
+        source = self.path.read_text(encoding="utf-8")
+        header = source[:source.index("\non:")]
+        self.assertNotIn("Every test runs once", header)
+        self.assertIn("A test runs once, with one exception, which the owner approved for this workflow", header)
+        self.assertIn('card answer\n# "Allow one rerun"', header)
+        for message in ("`Failed to terminate <bundle id>:<pid>`",
+                        "`Application '<bundle id>' does not have a process ID`",
+                        "`Failed to activate application '<bundle id> ...' (current state: Running Background)`",
+                        "`Failed to launch ...` and `Timed out while launching ...`",
+                        "`Test crashed with signal term.`",
+                        "`Restarting after unexpected exit,\n#     crash, or test timeout`"):
+            with self.subTest(message=message):
+                self.assertIn(message, header)
+        for never in ("an assertion or probe failure", "an element-wait or query timeout",
+                      "`exceeded execution time allowance`", "an app crash"):
+            with self.subTest(never=never):
+                self.assertIn(never, header)
+        self.assertIn("no more than 3", header)
+        self.assertIn("passed on its one lifecycle rerun", header)
+        self.assertIn("Both result bundles are reported", header)
+        self.assertIn("Scripts/ui-tests/lifecycle_rerun.py", header)
+        self.assertTrue((ROOT / "Scripts/ui-tests/lifecycle_rerun.py").is_file())
+        # Still no xcodebuild repetition: the rerun is the helper's selection, not `-retry-tests-on-failure`.
+        for flag in NoTestRetryTests.FLAGS:
+            self.assertNotIn(flag, self.text)
+
+    def test_the_helpers_tests_run_with_the_reports(self):
+        names = [step.get("name") for step in self.document["jobs"]["build"]["steps"]]
+        step = step_named(self.document, "Test the report and the lifecycle rerun")
+        self.assertLess(names.index("Test the report and the lifecycle rerun"), names.index("Build for testing"))
+        self.assertIn("unittest discover -s Scripts/ui-tests -p 'test_*.py'", step["run"])
+        for path in ("lifecycle_rerun.py", "test_lifecycle_rerun.py"):
+            self.assertTrue((ROOT / "Scripts/ui-tests" / path).is_file(), path)
 
     def test_the_report_is_made_after_a_failed_run_too_and_can_fail_the_job(self):
         report = step_named(self.document, "Report")
@@ -2039,6 +2305,145 @@ class UITestsWorkflowTests(unittest.TestCase):
         self.assertLess(run.index("set -euo pipefail"), run.index('| tee -a "$GITHUB_STEP_SUMMARY"'))
         self.assertNotIn("|| true", run)
         self.assertNotIn("continue-on-error", self.text)
+
+    def test_the_app_logs_nothing_into_xcodebuild(self):
+        # The app's main thread waited on xcodebuild to read its standard error in every query the hosted runner's
+        # tests made: XCTest logs each element it reads, and xcodebuild copies the app's log to that terminal.
+        create = code(step_named(self.document, "Create the simulator")["run"])
+        self.assertIn('app="TestConfigurations.$c.TestTargets.$t.UITargetAppEnvironmentVariables"', create)
+        self.assertIn('plutil -replace "$app.OS_ACTIVITY_DT_MODE" -string NO "$xctestrun"', create)
+        self.assertLess(create.index('[ -n "$xctestrun" ]'), create.index("OS_ACTIVITY_DT_MODE"))
+        self.assertLess(create.index("OS_ACTIVITY_DT_MODE"), create.index('echo "XCTESTRUN=$xctestrun"'))
+
+    def test_the_job_log_follows_each_test_and_the_runner(self):
+        # A cancelled run's log held nothing after the step's start; the file is still written in full.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn('2>&1 | tee "$log" | progress', run)
+        # Into a pipe xcodebuild writes in 4 KB blocks: a run logged no test line until its end.
+        self.assertIn("NSUnbufferedIO=YES xcodebuild test-without-building", run)
+        self.assertIn("status=${PIPESTATUS[0]}", run)
+        # One test at a time, xcodebuild prints XCTest's own lines: "Test Suite 'X' started at", "Test Case 'X' passed".
+        self.assertIn(""""Test Suite '"*" started at "*|"Test Case '"*" seconds)."*)""", run)
+        self.assertIn("memory_pressure -Q", run)
+        self.assertIn("sysctl -n vm.swapusage", run)
+        # The load average counts the simulators' idle daemons; the processor's idle share is read on its own.
+        self.assertIn("top -l 2 -n 0 -s 1", run)
+        self.assertIn('"read in $((SECONDS - started)) s"', run)
+        # Memory: the compressor's size and its work since the previous line, and SimRenderServer's footprint.
+        self.assertIn("vm_stat | awk '/page size of/ {page = $8} /occupied by compressor/ {occupied = $5}", run)
+        self.assertIn("/^Compressions:/ {compressions = $2} /^Decompressions:/ {decompressions = $2}", run)
+        self.assertIn('"compressor ${occupied}M, compressed +$((now_compressed - compressed)),"', run)
+        self.assertIn('"decompressed +$((now_decompressed - decompressed)),"', run)
+        self.assertIn("compressed=$now_compressed decompressed=$now_decompressed", run)
+        # SimRenderServer's memory is one process's counter from `top`, not a walk of its address space.
+        self.assertIn('top -l 1 -pid "$pid" -stats pid,command,mem', run)
+        self.assertNotIn("footprint", run)
+        self.assertIn('"SimRenderServer ${render},"', run)
+        # The baseline is read once before the loop, so the first line counts from the step's start.
+        health = run[run.index("health() {"):run.index("health &")]
+        self.assertLess(health.index('read -r occupied compressed decompressed <<<"$(compressor)"'),
+                        health.index("while :; do"))
+        self.assertLess(health.index('"swap used'), health.index('"compressor ${occupied}M'))
+        self.assertLess(health.index('"SimRenderServer ${render}'), health.index('"disk free'))
+        # Each reading that starts a process is timed on its own, and the line carries the times.
+        for name in ("idle", "free", "render", "largest"):
+            with self.subTest(timed=name):
+                self.assertLess(health.index(f"{name}=$("), health.index(f"{name}_took=$((SECONDS - began))"))
+                self.assertIn(f"${{{name}_took}} s", health)
+        self.assertLess(run.index("health &"), run.index("attempt 1 || status=$?"))
+        self.assertLess(run.index("attempt 2 || status=$?"), run.index('kill "$health"'))
+        self.assertLess(run.index('attempt rerun "${only[@]}" || status=$?'), run.index('kill "$health"'))
+
+    def test_a_test_that_hangs_ends_and_the_run_goes_on(self):
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertIn("-test-timeouts-enabled YES", run)
+        maximum = int(re.search(r"-maximum-test-execution-time-allowance (\d+)", run).group(1))
+        self.assertLessEqual(int(re.search(r"-default-test-execution-time-allowance (\d+)", run).group(1)), maximum)
+        # The maximum caps what a test asks for, so it is at least the most any test asks for.
+        for path in sorted((ROOT / "EhPandaUITests").rglob("*.swift")):
+            for asked in re.findall(r"executionTimeAllowance = (\d+)", path.read_text(encoding="utf-8")):
+                with self.subTest(path=path.name):
+                    self.assertLessEqual(int(asked), maximum)
+        # And every step's own limit leaves the job time to upload what the run left.
+        job = self.document["jobs"]["run"]
+        self.assertLess(sum(step.get("timeout-minutes", 0) for step in job["steps"]), job["timeout-minutes"])
+        # A hosted job runs 6 hours at most; a longer limit would not hold.
+        self.assertLessEqual(job["timeout-minutes"], 360)
+
+    def test_a_stopped_run_keeps_its_logs(self):
+        upload = step_named(self.document, "Upload the logs and results")
+        self.assertEqual(upload["if"], "always()")
+        for path in ("xcodebuild-*.log", "runner.log", "simulator-exits.log", "app-route-timing.log", "tests.json", "tests-rerun.json",
+                     "attempt-1-tests.json", "lifecycle-rerun.json", "attempt-*.xcresult"):
+            self.assertIn("${{ runner.temp }}/ui/" + path, upload["with"]["path"].splitlines())
+
+    def test_the_simulators_app_exit_reports_are_collected_for_the_upload(self):
+        # What the simulator logged of each app exit, SpringBoard's "pending exit", "Still waiting on exit context"
+        # and "Process exited" and the termination launchd reported, is read while the simulator is booted and
+        # uploaded with the other logs. It is diagnostics: a log that cannot be read is a warning.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        collect = step_named(self.document, "Collect the simulator's app-exit reports")
+        self.assertEqual(collect["if"], "always()")
+        self.assertLess(names.index("Report"), names.index("Collect the simulator's app-exit reports"))
+        self.assertLess(names.index("Collect the simulator's app-exit reports"),
+                        names.index("Upload the logs and results"))
+        run = code(collect["run"])
+        self.assertIn('xcrun simctl spawn "$UDID" log show', run)
+        for message in ("pending exit", "Process exited", "Still waiting on exit context",
+                        "termination reported by launchd"):
+            self.assertIn(message, run)
+        self.assertIn('>"$RUNNER_TEMP/ui/simulator-exits.log"', run)
+        self.assertIn("::warning::", run)
+        self.assertNotIn("exit 1", run)
+
+    def test_the_apps_route_timing_is_collected_for_the_upload(self):
+        # The app logs one line per stage of a gallery link's route; the simulator's log is the only place they keep
+        # their times. Read while the simulator is booted, uploaded with the other logs; diagnostics, so a log that
+        # cannot be read is a warning.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        collect = step_named(self.document, "Collect the app's route timing")
+        self.assertEqual(collect["if"], "always()")
+        self.assertLess(names.index("Report"), names.index("Collect the app's route timing"))
+        self.assertLess(names.index("Collect the app's route timing"), names.index("Upload the logs and results"))
+        run = code(collect["run"])
+        self.assertIn('xcrun simctl spawn "$UDID" log show', run)
+        self.assertIn('subsystem == "app.ehpanda.AppFeature" AND category == "ColdRouteTiming"', run)
+        self.assertIn('>"$RUNNER_TEMP/ui/app-route-timing.log"', run)
+        self.assertIn("::warning::", run)
+        self.assertNotIn("exit 1", run)
+        # The subsystem and the category are the ones the app logs under.
+        source = (ROOT / "AppPackage/Sources/AppFeature/DataFlow/ColdRouteTiming.swift").read_text(encoding="utf-8")
+        self.assertIn('Logger(category: "ColdRouteTiming")', source)
+
+    def test_spotlight_is_off_before_the_products_are_unpacked(self):
+        # Indexing the products, the simulator's data and the result bundles took processor time from a runner that
+        # read 0% idle. Only a "not supported" refusal passes; any other failure of `mdutil` fails the step.
+        for name, unpacks in (("build", "Build for testing"), ("run", "Download the test products")):
+            with self.subTest(job=name):
+                steps_ = self.document["jobs"][name]["steps"]
+                names = [step.get("name") for step in steps_]
+                off = steps_[names.index("Turn Spotlight indexing off")]
+                self.assertLess(names.index("Turn Spotlight indexing off"), names.index(unpacks))
+                run = code(off["run"])
+                self.assertIn("sudo mdutil -a -i off", run)
+                self.assertIn("grep -qi 'not supported'", run)
+                self.assertIn("mdutil -a -s", run)
+                self.assertNotIn("|| true", run)
+                self.assertNotIn("continue-on-error", off)
+
+    def test_a_cancelled_run_closes_its_result_bundle_for_the_report(self):
+        # A cancel ended the step's shell only; xcodebuild went on and the uploaded bundle could not be read.
+        names = [step.get("name") for step in self.document["jobs"]["run"]["steps"]]
+        self.assertEqual(names.index("Stop a cancelled run"), names.index("Run the UI tests") + 1)
+        self.assertEqual(names.index("Report"), names.index("Stop a cancelled run") + 1)
+        stop = step_named(self.document, "Stop a cancelled run")
+        self.assertEqual(stop["if"], "always()")
+        self.assertIn("pkill -INT -x xcodebuild || exit 0", code(stop["run"]))
+        self.assertIn("while pgrep -x xcodebuild >/dev/null; do sleep 5; done", code(stop["run"]))
+        # The report's condition reads the bundle's path, so it is written before xcodebuild starts.
+        run = code(step_named(self.document, "Run the UI tests")["run"])
+        self.assertLess(run.index('echo "result=$RUNNER_TEMP/ui/attempt-$1.xcresult"'),
+                        run.index("xcodebuild test-without-building"))
 
     def test_it_reads_the_repository_and_nothing_else(self):
         self.assertEqual(self.document["permissions"], {})
@@ -2096,11 +2501,13 @@ class DependencyChangesTests(unittest.TestCase):
 
 
 class NoTestRetryTests(unittest.TestCase):
-    """No workflow runs a test a second time. A test that passes on its retry is a flaky test, and the retry hides
-    it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot check's policy
-    job twice, and three of that job's four passing runs passed by it. The plans' side of this is
-    Scripts/ui-tests/test_report.py. The one owner-approved exception is test.yml's rerun of a test whose runner never
-    started, which passes none of these flags (FeatureTestRerunTests)."""
+    """No workflow asks xcodebuild to run a test a second time. A test that passes on its retry is a flaky test, and
+    the retry hides it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot
+    check's policy job twice, and three of that job's four passing runs passed by it. The reruns there are, both owner
+    approved, a second invocation of only the tests that failed in a way that is not the test's: ui-tests.yml's
+    lifecycle rerun, of the tests whose every failure was an app-lifecycle operation, and test.yml's rerun of a test
+    whose runner never started (Scripts/ui-tests/lifecycle_rerun.py, FeatureTestRerunTests); they use none of these
+    flags. The plans' side of this is Scripts/ui-tests/test_report.py."""
 
     FLAGS = ("-retry-tests-on-failure", "-test-iterations", "-run-tests-until-failure", "-test-repetition")
 

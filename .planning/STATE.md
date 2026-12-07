@@ -1,19 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v3.0.0
-current_phase: 20
-status: completed
-stopped_at: Phase 20 complete — all phases complete
-last_updated: "2026-12-04T16:10:46.008Z"
-last_activity: 2026-12-05
-last_activity_desc: Phase 20 complete
-state_head: 971ae7e0f4f11856db4a079652ce454db2833240
+current_phase: 19
+current_phase_name: Visual Regression & Daily Live-Parsing Check
+status: executing
+stopped_at: 19-46 summarized with open items (V-11 red, V-19 held); Phase 20 complete
+last_updated: "2026-12-07T00:39:44.000Z"
+last_activity: 2026-12-07
+last_activity_desc: "Phase 19's branch merged into develop: Phase 19 stays open on its amendment (19-46 summarized with open items, 19-47 to do), Phase 20 stays complete (2026-12-05). Last quick task recorded: 261205-30d (Stabilize hosted UI tests)"
+state_head: 56596f6b3f0af7e33e4a63c000262f411747033f
 progress:
   total_phases: 21
-  completed_phases: 20
-  total_plans: 336
-  completed_plans: 334
-  percent: 95
+  completed_phases: 19
+  total_plans: 362
+  completed_plans: 361
+  percent: 90
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
 ---
@@ -419,6 +420,116 @@ Phase 17 was: the executed work is verified and the rest is recorded as deferred
   meet, so the app keeps its motion (owner, 2026-11-17); the toast's case waits until the toast takes touches.
   Open, for the owner: 74 direct `isHittable` reads in 18 UI test files, the Duo's among them; the screenshot
   check's in-test recapture (`HostedWindowCapture`), which is a retry of its own kind.
+- **Candidate pre-check, workflow stability fixes, and open B/C items, 2026-11-18** (on `fix/snapshot-scenarios`):
+  `19-12-CANDIDATE.md` and `19-13-PRECHECK.md` record the hosted candidate runs (`44025665174` on `94e0c820c` and
+  `44137794244` on `ce3732a89`, 19,512 pictures / 4.94 GB across 12 slices under 0.58 GB each), the public
+  `EhPanda-Team/ehpanda-snapshot` repository (`14a6b03`), the scenario fixes `A1–A9` and `A12` (`8493cf859..8f2c96fe3`),
+  the run-to-run capture stability and native policy fixes (`d24ea6438..84c9c00bd`), and the in-flight candidate run
+  `44279625701` on `84c9c00bd` (dispatched with owner go-ahead).
+  **Blocking before closing 19-12 / 19-13:** `A11`, `B1–B2` (capture-policy choices), and `C1–C16` (app UI/layout
+  findings) in `19-13-PRECHECK.md` remain `owner to decide` and must be resolved — fixed and re-recorded, or
+  explicitly accepted by the owner — before baseline approval and publication (19-CONTEXT D-17).
+
+- **Pre-check decided and full-page capture approved, 2026-11-22** (owner decisions in this session; work moved from
+  `fix/snapshot-scenarios` onto `claude/phase19-deferred-0c4fb6`, its 16 commits re-applied on the re-signed
+  `develop`): every former `owner to decide` item has a verdict in `19-13-PRECHECK.md`. Accepted: A11, B1, B2, C8,
+  C10, C12, C13, C14. To fix and re-record: C1, C2, C3 (the toast keeps clear of a tab bar only where there is one),
+  C5 (no cut reward line; no rays in light or dark), C6, C7, C9, C11, C15, C16. C4 became a capture rule for every
+  page: each picture is taken at a fixed, committed height that covers the whole page, one value per device ×
+  orientation × text size (the tallest of the six languages), declared per view in a `*ViewSnapshot.swift` file
+  through a test-only `SnapshotProvider` protocol (proven with swift-snapshot-testing 1.19.6 first). Design:
+  `19-FULL-PAGE-CAPTURE-DESIGN.md` (approved). T-19-24 closed and UF-3 resolved (`19-SECURITY.md`). Planned the same
+  day: 19-18 to 19-29 (one sequential chain, waves 9 to 20; plan check passed, its warnings applied): harness
+  (19-18 to 19-20), app fixes (19-21 to 19-25), heights (19-26), run-to-run variation on hosted runs (19-27 to 19-29).
+  Every push and hosted run in them is an owner checkpoint. After 19-29, 19-12 Task 2 (a new candidate run; every
+  picture changes) and 19-13 run again; their frontmatter is unchanged. 19-18 done the same day (`29cf759e4`..`71813aec6`):
+  every state is in a per-view provider at `.screen`; the move changes no picture; a fresh iPad simulator's first capture
+  shows the selected Library sidebar row in the accent colour, later captures in grey (first input for 19-27). 19-19
+  done (`61a14e3f0`..`2f0e6d964`): the tall window and its `page-height` check; tracer heights on `settings-root`;
+  slicing proven on synthetic pages only (a real-page proof is owed by 19-20 or 19-26); the local iPad turn now runs
+  on the capturing device, `-parallel-testing-enabled NO` for that one UI test only (owner approval, 2026-11-22);
+  iPad form sheets do not grow with the window and `reader-vertical` needs 9265 pt on the iPad (both for 19-26).
+  19-20 done 2026-11-23 (`5f1340b2f`..`e06c4591e`): the measuring mode and `snapshot_heights.py`. Its probes found
+  that pages made still only by their user step time out, because 19-19 runs that step after growth; owner decision
+  2026-11-23: 「把步驟拆成兩種」 (stillness steps run at screen size before growth, steps that operate the page after
+  it), implemented by 19-30 (planned and checked 2026-11-23; 19-21 now depends on it, waves of 19-21 to 19-29 shifted by
+  one). Keyboard states cannot be covered (the keyboard inset grows with the
+  window); whether they keep the screen height is the owner's decision in 19-26. 19-30 done 2026-11-24
+  (`13ba45d26`..`fc65c488f`): every state runs its stillness steps (`still:`) at screen size before the window grows
+  and its operating steps (`interact:`) after it; seven dialog states now open their dialog by that step (owner decision
+  2026-11-23, 「改成拉高後由步驟點開」); a popover whose source falls outside the scene is classified
+  `cannot-cover:popover`, never adjusted (「標出來，19-26 逐頁決定」). Two harness defects found and fixed in their own
+  commits: pages rebuilt after a step drew signed out (`bdcc87e8c`, cookie client forwarded to the scenario), and the
+  reveal step scrolled the page behind a sheet (`faa8a5a66`, it now searches the front-most presentation only). Open
+  for later plans: the app alert keyboard layout and the reader settle instability before 19-26, the iPad Quick Search
+  delete popover with C7 in 19-24, the general form of the dependency-scope defect in 19-27.
+  2026-11-24: the main checkout's `.capture`, the phase simulators, the iOS 27.0 simulator runtime and DerivedData were
+  removed outside any session; the inputs later plans need were re-downloaded into this worktree's own gitignored
+  `.capture` (owner decision 「下載後續要用的」; rebuilt baseline2 matches all 210 hashes in 19-18's move proof), and the
+  phase simulators were recreated on iOS 27.2 (owner decision 「改用 iOS 27.2」; the hosted gate stays pinned to 27.0,
+  19-26 stops before measuring until the gap is settled). 19-21 done 2026-11-24 (`05fc288a5`..`c536a5279`): C1 the
+  Search Terms field grows with its text (Return still inserts a line break), C2 the empty Activity Logs page keeps its
+  title (the cover now follows loading; the title stays hidden while a run loads with no logs), C11 the Report form's
+  centred states take the visible height as a floor, so the Sent message scrolls at AX5 landscape. Deviations decided
+  by the orchestrator: one retry of the iPad turn after a first-boot accessibility error, the plan's floor formula
+  corrected (scroll geometry's container size already excludes the insets), and a differential centring check (the
+  Sent block's accessibility frame is 6 pt short of its layout box). For 19-26: the word editor still does not converge
+  (1328/1093 pt), so the Search Terms field was not its cause; the iPhone delete confirmation is now
+  `cannot-cover:popover`, the iPad one still does not converge (1626 pt). 19-22 done 2026-11-24
+  (`d19c958a5`..`772a3aea7`): C3 a toast keeps the standard spacing above the bottom safe area and only the app root
+  adds the measured tab bar height (0 under the iPad's top tab bar), C5 New Dawn draws only the sun or moon body and
+  its reward line clears the bottom safe area, C16 torrent, archive and gallery sizes go through one `SiteFileSize`
+  in the reader's number format and speak their unit alike (the spoken form added on orchestrator review). The
+  login-error toast's one-line subtitle truncation stays as designed (owner decision 2026-11-24, 「維持一行」); for
+  19-13, the greeting sits 17 pt higher at the default size. 19-23 done 2026-11-24 (`ef5839a9c`..`45e5c5f26`, record
+  `19-23-INVESTIGATION.md`): C6 is Apple's stock menu `Picker` row under-reporting a value that wraps to two lines
+  (iPhone portrait `ko` accessibility5 only, rows 1 and 5; `de` is not cut); owner decision 「保留系統 Picker」, a known
+  limitation, no app change. C9: the one-column Front Page comes from the scenario's 2 galleries; owner decisions
+  「8 部，4 欄（建議）」, 「移到封面下、一項一行（建議）」 and, for the iPad's `HomeSlideshowInformation`, which breaks
+  words too, 「跟 iPhone 同樣的備援排法」. 19-24 amended to match (C6 task removed, iPad view added). 19-24 done 2026-11-25
+  (`117de3089`..`c51e83231`): C9 the Front Page scenario shows the 8 public fixtures in 4 columns, and a card-level
+  `HomeCompactSlideshowLayout` moves the iPhone stats below the cover, one per line, when the two-column grid does
+  not fit the text column (orchestrator-approved deviation: a stat view cannot place itself below its sibling
+  cover, so the record's "last option of the `ViewThatFits`" became a card layout); the iPad's
+  `HomeSlideshowInformation` takes the same fallback. A stat whose "label value" does not fit one line puts its
+  value under its label (`de` Kategorie/Doujinshi at accessibility5). C7 the Folder Manager and Quick Search delete
+  confirmations hang on their own rows through a `deleteConfirmationFor:` key path, and the iPad popovers point
+  at the row. For 19-26 (27.2 values): the folder confirmation measures 912/656 (iPhone) and 1210 (iPad); Quick
+  Search still does not converge (1328/1093, iPad 1626) and is no longer `cannot-cover:popover`. Exposed by the
+  8-gallery fixture: on the iPad at `de` accessibility5 the Front Page cell's "26 Seiten" wraps after the number.
+  Owner decisions 2026-11-25: the value under its label stays on the iPad too, inside the 360 pt cap
+  (「維持換行，與 iPhone 一致（建議）」); the page count break is investigated and fixed before 19-25
+  (「先查原因再修（建議）」), planned as 19-31 (19-25 now depends on it). 19-31 done 2026-11-25
+  (`ae7222813`..`17de8dd6f`, record `19-31-INVESTIGATION.md`): the cover's scale stops at 1.25x from AX1 while the
+  text keeps growing, so page counts and languages outgrew the cover-wide cell (iPhone AX4/AX5 in en, de, ja, ko;
+  iPad AX5 in de, ja by 0.5 to 2 pt), and the `Button` centred their wrapped lines. Owner decision
+  「欄寬隨文字加寬（建議）」: a rich Front Page cell is as wide as the widest of its cover and its fields' one-line
+  widths (`HomeFrontPageCellLayout`), the cover keeps its size, and the fields align leading; unchanged up to AX3.
+  `FrontPageCellPageCountTests` covers 6 locales x 2 size classes x 12 sizes. 19-25 done 2026-11-25
+  (`627e98220`..`3a1663e1f`, record `19-25-C15-PROPOSAL.md`), no source change: the site writes the H@H price
+  "1343 GP" and pays a GP shortfall from Credits at the GP Exchange's 24-hour "High" rate, which the app does not
+  know, so a GP-only gate would block downloads the site fulfils. Owner decision 「不停用，C15 改為接受」: C15 is
+  accepted, Task 3 not run. 19-26 done 2026-11-28 (`dfeaa147e`..`3a39d3673`, records `19-26-HEIGHTS.md` and
+  `19-26-SUMMARY.md`): every state carries its committed heights (98 measured, 7 `.screen`) or the owner's screen
+  height with the owner's words (29 `.viewport(reason:)`: the reader, alerts and dialogs, menus); the four keyboard
+  states left the matrix (134 states, 18,936 pictures); iPad sheets fit their content; the `page-height` check runs
+  in candidate mode only; text views set no page need. The 930-coordinate candidate sample records every one.
+  For 19-27: timing ratio iPhone 2.89, iPad 1.13 (medians, against 19-18's after-sample taken again); storage
+  7.897 GB projected, over 19-12's 5 GB line (owner's choice owed), every slice under 1.8 GB. 19-27 done
+  2026-11-29 (`11ee0eb61`..`70336717f`, records `19-27-VARIATION.md` and `19-27-SUMMARY.md`): the run-to-run
+  comparison (`snapshot_variation.py`, `VariationComparisonTests`); the shard target 40 minutes on the full-height
+  cost model (owner: 「目標改成 40 分鐘（建議）」); `b71acbd93` pushed as a fast-forward and run A, hosted run
+  46152492425, assembled as 18,881 pictures and 55 unrecorded coordinates (reader bar settle-timeouts, tall iPad
+  grid reads), listed by `assemble --unrecorded` (owner: 「把沒錄到的列成一類（建議）」). Native policy failed on
+  iPhone `testColdEntryAtAX1` (crash) and iPad `testColdEntryAtAX3` (UI query timeout). Shards ran a median 40.2
+  and 42.3 minutes against 35.6 and 34.1 planned; 15 used their re-run pass. `origin` holds the branch at
+  `b71acbd93`; later commits stay local until run B has started. Run B was recorded in `19-27-VARIATION.md`
+  (`81dcfb0b7`; cancelled, the gate's `--attempt 4` defect, 22 coordinates with no result; work paused by the owner).
+  **Amended 2026-11-30 (owner decision):** the stored-baseline gate is dropped for deterministic PR checks, nightly
+  native policy tests on both devices, an advisory base-versus-head report and a one-off acceptance pass per new
+  language (`19-CONTEXT.md` D-29 to D-41, written without a discussion at the owner's instruction, three choices
+  `[auto]`; `19-DISCUSSION-LOG.md`). 19-12, 19-13, the rest of 19-28 and 19-29 are superseded; OQ-7 (serial capture
+  for the new runs) is open. Next: `/gsd-plan-phase 19` to replan.
 
 Phase 20 merged this state from `main` on 2026-11-11 (OQ-F, owner decision) and carries on below.
 
@@ -1193,20 +1304,20 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 See: .planning/PROJECT.md (updated 2026-11-05)
 
 **Core value:** The load-bearing paths — fetch, parse, read, download galleries — keep working; every task is a foundation change held to behavior/appearance parity.
-**Current focus:** Phase 20 — 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks
+**Current focus:** Phase 19's 2026-11-30 amendment (plans 19-32 to 19-47, D-29 to D-41; 19-46 and 19-47 remain). Phases 17, 18, 18.1 and 20 (3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks, complete 2026-12-05) are complete; Phase 19 was reopened from its deferred close
 
 ## Current Position
 
-Phase: 20
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-05 — Phase 20 complete
+Phase: 19 (Visual Regression & Daily Live-Parsing Check), EXECUTING (reopened for the 2026-11-30 amendment)
+Plan: 43 active plans; 19-01 to 19-45 executed except the superseded 19-12, 19-13, 19-28 and 19-29; 19-46 summarized with open items (V-11 red, V-19 held); 19-47 next (new plans 19-32 to 19-47, waves 23 to 32)
+Status: Executing (`/gsd-execute-phase 19`); Phase 20 is complete (2026-12-05)
+Last activity: 2026-12-07 - Phase 19's branch merged into develop. Earlier: 2026-12-05 Phase 20 complete (develop); 2026-12-04 completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, approved by the owner
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
 5/5. Phase 19 closed 15/17 with deferred items (`19-VERIFICATION.md` `human_needed`, `19-SECURITY.md` `verified` with
-four threats accepted-deferred, `19-VALIDATION.md` `validated`). Phase 20 has an owner-decision CONTEXT file and no
-plans.
+four threats accepted-deferred, `19-VALIDATION.md` `validated`); it was reopened on 2026-11-30 for the amendment
+(19-32 to 19-47). Phase 20 closed 15/15 on 2026-12-05.
 
 **2026-11-03 scope reduction (historical):** see the section "Phase 17 reduced, Phase 18 added" above. The 17-06 owner review is superseded by the owner's 2026-11-02 approval of the complete 192-image website set. The older Phase 17 gate notes below are historical; their "6/24" counts and "next" pointers are superseded.
 
@@ -1271,12 +1382,12 @@ Round-1 state: closed and signed. 38 findings — 32 `re-verified`, 6 `accepted`
 
 D-01 amendment 2 authorizes agent-written fixes; the original owner-only implementation restriction is superseded. All five Dynamic Type lint rules (`no_dynamic_type_size_modifier`, `no_geometry_reader`, `no_fixed_system_font_size`, `accessibility_hardcoded_string`, `no_minimum_scale_factor`) are live at error severity with the tree at 0 for each. A11Y-01 is complete; A11Y-02 (round 2) is open; the phase is not complete. Do not push without the owner.
 
-Progress: [███████████████████░] 319/321 plans ([█████████░] 95%), excluding the 11 superseded Phase 17 plans. GSD
-counts 19 of 21 phases complete: Phase 6 is recorded as "Delivered (rescoped)"; Phase 19 is complete with deferred
-items and Phase 20 has not started.
+Progress: [███████████████████░] 332/336 plans ([█████████░] 90%), excluding the 11 superseded Phase 17 plans. GSD
+counts 19 of 21 phases complete: Phase 6 is recorded as "Delivered (rescoped)"; Phase 19 is open again on its
+2026-11-30 amendment (it was complete with deferred items) and Phase 20 is complete (2026-12-05).
 Phase 17 has 13/13 in-scope plans complete. Phase 18 has 12 of 12 plans complete (18-01 to 18-12). Phase 18.1 has
-5 of 5 plans complete. Phase 19 has 15 of 17 plans executed (19-12 and 19-13 are deferred, owner decision); Phase 20
-has no plans yet. They keep the milestone open.
+5 of 5 plans complete. Phase 19 has 27 of 31 plans executed (19-12 and 19-13 are deferred, owner decision; 19-18 to 19-29 planned 2026-11-22, 19-30 on 2026-11-23 and 19-31 on 2026-11-25; 19-18 to 19-27, 19-30 and 19-31 done; 2026-11-30: 19-12, 19-13, the rest of 19-28 and 19-29 superseded by the context amendment, replanning next; the amendment's plans 19-32 to 19-47 followed, 19-46 summarized with open items and 19-47 to do); Phase 20
+has 15 of 15 plans complete. Phase 19's amendment keeps the milestone open.
 18-12's gate passed on `c46b381f0`, and its Task 3 live
 report-page check passed on 2026-11-05 17:51Z, verified by an agent per owner rule (`18-12-SUMMARY.md`).
 Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `c46b381f0`; `18-VERIFICATION.md`).
@@ -1602,6 +1713,19 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 20 P02 | 6 min | 3 tasks | 5 files |
 | Phase 20 P03 | 8 min | 2 tasks | 12 files |
 | Phase 20 P15 | 14 min | 3 tasks | 5 files |
+| Phase 19 P30 | multi-session | 5 tasks | 31 files |
+| Phase 19 P34 | 25 min | 3 tasks | 9 files |
+| Phase 19 P35 | 60 min | 2 tasks | 3 files |
+| Phase 19 P36 | 12 min | 3 tasks | 4 files |
+| Phase 19 P37 | 90 min | 3 tasks | 9 files |
+| Phase 19 P38 | 20 min | 3 tasks | 5 files |
+| Phase 19 P39 | 15 min | 2 tasks | 9 files |
+| Phase 19 P40 | 25 min | 2 tasks | 12 files |
+| Phase 19 P41 | 12min | 2 tasks | 8 files |
+| Phase 19 P42 | 100min | 3 tasks | 6 files |
+| Phase 19 P43 | 200min | 3 tasks | 4 files |
+| Phase 19 P44 | 15h40min (incl. owner wait) | 3 tasks | 6 files |
+| Phase 19 P45 | 40min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2187,6 +2311,7 @@ Recent decisions affecting current work:
 - [Phase 20]: 20-05: the publish job (`inputs.mode == 'publish'`, environment pal-notarization, contents: write) reads the ADP ID, has AltStore process it, fetches it and runs pal_publish.py publish; dry_run defaults to true. ADP files map by name (manifest.json → manifest, signature, <uuid>.ipa → <uuid>); any other file, a duplicate name, a symlink or an escaping zip entry fails. Assets are never replaced (same bytes are reused, other bytes fail); a build older than the source's newest entry is refused. — Research §4, §5; D-07, D-19.
 - [Phase 20]: 20-12: the 3.0 analytics vocabulary is signed off (OQ-E): FirstLaunch.completed, Analytics.levelChanged, Moderation.reportOutcome (outcome only, no reason), Moderation.posterBlocked, Moderation.posterUnblocked, Moderation.blockedCommentShown, Moderation.postingWarningAnswered, all at Basic; App.distributionChannel is a default parameter at Basic and Full; App.installed is the install count (OI-4 A); SC8 reads "nothing is sent before a level is chosen". — product lead decision; owner decision; Research §10.
 - [Phase 19]: 19-01: iPadOS 27 refuses in-process orientation changes (UISceneErrorDomain 101), so an iPad matrix process captures the one orientation its device was turned to before launch (EHPANDA_SNAPSHOT_ORIENTATIONS); iPhone turns in process. iPad units double to 36, shard units become 54. The block confirmation is reached through the row's own accessibility action, which needs the app accessibility runtime on; iPad pins need Full Screen Apps. — Research section 3 leaves the rotation mechanism to the developer; XCUIDevice is not authorized in an app-hosted test.
+- [Phase 19]: 19-30: dialogs are opened by steps after growth; cannot-cover:popover is a classification; the posting warning keeps its keyboard still: stage
 
 ### Phase 16 transition decisions (2026-09-23)
 
@@ -2224,6 +2349,7 @@ None yet.
 - Closed 2026-11-22 ([Phase 17] Nyquist gaps G1 and G2): Phase 18 Step 4b committed the UI tests (`f06010c33`, 18-08). `ReaderRebuildUITests` covers Reload All Images then a turn (with the R5-1 drop-idle variant), a direction change during Auto-Play (G1) and the LTR/RTL switch (G2); all passed on both devices in the 18-12 full UITests gate at `c46b381f0` (`18-VERIFICATION.md` truth 8). The iPad two-page spread stays an owner-accepted known limit (DD-03). `17-VALIDATION.md` is updated to `nyquist_compliant: true`.
 - Closed 2026-11-22 ([Phase 17] fixture repository commits `8ee4fc2` and `f71d108`, R4-3): both are already on `origin/main` of `EhPanda-Team/ehpanda-fixture` (checked with `git ls-remote`; remote `main` is `a8671d3`, which contains both). No push decision is left.
 - Closed 2026-11-22 ([Phase 17] Debug negative-control Release scan): Phase 20 ran it on the final 3.0 source. `20-14-RELEASE-SCAN.md` (`1724e11c3`) built Release and the Debug control for both flavors at `482eedde4`: `release-isolation.json` passed with 0 findings, the Release probe launch stayed alive and the Debug control launch ended. That supersedes the `3325b3fb7` run in 17-FINAL-VALIDATION.md section 9.
+- 19-46: V-11 (hosted proof of the nightly's iPad leg) is open: runs 46686541388 and 47319439408 from ci/ui-tests both ended red; V-19 live check held. Owner decision needed; see 19-46-SUMMARY.md
 
 ### Quick Tasks In Progress
 
@@ -2289,6 +2415,13 @@ None yet.
 | 261126-wzf | My Tags gains Rename Tag Set (the alert opens with the name filled in, not selected; the site renames the set from its own form), and an expired session shows Log In instead of an error, reading every set again after a sign-in; the Tag Set picker shows no counts (owner 2026-11-27); needs the owner's device check | 2026-11-27 | d97456398 | [261126-wzf-my-tags-tag-set-rename-counts-and-sessio](./quick/261126-wzf-my-tags-tag-set-rename-counts-and-sessio/) |
 | 261126-wzj | My Tags gains a tag context menu (Select; Edit and Show Galleries; Remove, regrouped 2026-11-29), select mode with Select All, Move to another tag set with counts and bulk Delete, each showing progress in its own control; Gallery Detail's Show Galleries was withdrawn 2026-11-29 (`e09011639`); needs the owner's device check | 2026-11-29 | 590ee885e | [261126-wzj-my-tags-select-move-and-context-menu](./quick/261126-wzj-my-tags-select-move-and-context-menu/) |
 | 261130-epk | Publish AltStore PAL takes the version: ProcessADP reads the ADP ID from App Store Connect and asks AltStore to process it, then the keyless Publish job pushes (owner decisions 2026-11-30) | 2026-11-30 | 2c3e6173d | [261130-epk-find-and-process-the-pal-adp-from-the-ve](./quick/261130-epk-find-and-process-the-pal-adp-from-the-ve/) |
+| 261202-kus | Load the accessibility runtime in hosted view tests and narrow the custom-height compare | 2026-12-02 | 814d21e96 | [261202-kus-fix-hostedviewtests-and-revealsteptests-](./quick/261202-kus-fix-hostedviewtests-and-revealsteptests-/) |
+| 261202-nu4 | Stop the UI tests app logging into xcodebuild and keep a stopped run's evidence | 2026-12-02 | 315d0336c | [261202-nu4-stop-the-ui-tests-app-logging-into-xcode](./quick/261202-nu4-stop-the-ui-tests-app-logging-into-xcode/) |
+| 261202-oxt | Keep HostedViewTests within the time allowance by hosting fewer windows on the shared main actor | 2026-12-02 | 5e197978e | [261202-oxt-keep-hostedviewtests-within-the-time-all](./quick/261202-oxt-keep-hostedviewtests-within-the-time-all/) |
+| 261202-qa1 | Stream the UI tests progress, read the runner's processor, and close a cancelled run's result bundle | 2026-12-02 | f6bee471a | [261202-qa1-stream-the-ui-tests-progress-and-close-a-](./quick/261202-qa1-stream-the-ui-tests-progress-and-close-a-/) |
+| 261202-sr1 | Run the UI tests workflow on one simulator at a time, as the owner approved | 2026-12-02 | 6ab133f28 | [261202-sr1-run-the-ui-tests-workflow-on-one-simulat](./quick/261202-sr1-run-the-ui-tests-workflow-on-one-simulat/) |
+| 261204-qfp | Run the Test workflow on one simulator at a time, pending the owner's approval | 2026-12-04 | 797d70063 | [261204-qfp-run-the-test-workflow-on-one-simulator-a](./quick/261204-qfp-run-the-test-workflow-on-one-simulator-a/) |
+| 261205-30d | Stabilize hosted UI tests: S2 launch-automation wait, S3 mdutil, S4 lighter health monitor | 2026-12-05 | 56596f6b3 | [261205-30d-stabilize-hosted-ui-tests-s2-launch-auto](./quick/261205-30d-stabilize-hosted-ui-tests-s2-launch-auto/) |
 
 ### Roadmap Evolution
 
@@ -2332,14 +2465,14 @@ Items acknowledged and carried forward from previous milestone close:
 | CI / release gate | **19-10 Task 4: a green snapshot-gate run.** A hosted run of `snapshot-gate.yml` whose `aggregate` job passes and whose `triage` names only the injected shards (their retries pass); plan step 4's persistent-crash run is owed too. **No longer a release blocker, still deferred work (owner decision):** `deploy.yml`, `deploy-beta.yml` and `deploy-pal.yml` no longer call the gate or read the `aggregate` check (the `snapshot-gate` job, its `needs:` and the `require-snapshot-gate.sh` steps are removed; `snapshot-gate.yml` and its scripts stay for pull requests and manual dispatch; restore by re-adding the job and the step, see the git history of the commit that turned it off). Run 42951290351 (`a100173b5`, faults `s03=crash,s20=no-artifact`) ended `failure`: all 27 shards captured; `native policy` failed on iPhone and iPad (UI-test failures, e.g. "Home is off screen at AX5", "Cold Large: height=0.0"), the `s03` retry lost its runner, so `aggregate` failed. Owner decision, product lead decision; `19-10-SUMMARY.md`. | Deferred (not blocking the release) | 2026-11-11 |
 | CI / visual regression | **19-12: the full hosted candidate run and the public snapshot repository.** Every shard in candidate mode on the hosted runner, and `EhPanda-Team/ehpanda-snapshot` created with its README. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-24 (repository created without consent) and T-19-25 (personal data in the repository), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
 | CI / visual regression | **19-13: the owner's approval, the pinned baseline and a green compare run.** The owner approves the candidate set once; the approved pictures are pushed and pinned (`fingerprints.json`, `manifest.json`); a hosted compare run is green. Needs the GitHub screenshot check. Not done; owner decision. Carries T-19-26 (real content in a public picture) and T-19-27 (inferred approval), accepted-deferred (owner decision). | Deferred | 2026-11-11 |
-| Security (Phase 19) | **T-19-24, T-19-25, T-19-26, T-19-27, accepted-deferred:** carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Each closes with its evidence when 19-12 or 19-13 runs (`19-SECURITY.md`, Accepted-deferred threats). UF-3 stays open (low): delete `origin/ci/snapshot-gate` after run 42951290351 ends. | Accepted-deferred | 2026-11-11 |
+| Security (Phase 19) | **T-19-25, T-19-26, T-19-27, accepted-deferred:** carried with the deferred 19-12/19-13 screenshot publishing; must be closed before any baseline publication (owner decision). Each closes with its evidence when 19-13's push runs (`19-SECURITY.md`, Accepted-deferred threats). **T-19-24 closed 2026-11-22** (owner decision): the publisher never pushes by itself, and `EhPanda-Team/ehpanda-snapshot` was created public after the owner's go-ahead with one README-only commit `14a6b03`. **UF-3 resolved:** run 42951290351 ended on 2026-11-11 and `ci/snapshot-gate` was deleted on 2026-11-12. | Accepted-deferred (3 of 4) | 2026-11-11 |
 | CI / visual regression | **19-17: the controlled regression on the hosted runner (D-18).** A one-point layout-token change on the proof branch fails the hosted gate with exactly the affected coordinates as picture changes; restoring it makes the next run green; both run IDs in `19-17-REGRESSION.md`. Needs the GitHub screenshot check with the approved baseline. 19-17's local parts are not deferred. Owner decision. | Deferred | 2026-11-11 |
 | Contributions | **Port #462 (dyphire) by hand, as promised on the PR** (owner decision). #462 was opened on the pre-3.0 develop and no longer merges; only its 9 dyphire commits are new work (the downloads and date-jump commits are already in 3.0). Port in this order: (1) favorites sort order is never detected, a real 3.0 bug (`parseFavoritesSortOrder` looks for links the page no longer has; read the `inline_set=fs_` select, add a parser test); (2) cap the image caches, a real 3.0 bug (`DataCache`, Kingfisher and SDWebImage have no disk size limit; #462 uses 2 GB and 1 GB); (3) tag suggestions understand `~tag` and `-tag`; (4) tag suggestions in the saved search editor (check Chinese and Japanese typing on device); (5) to (7) as one change: favorite state and folder colour in lists and on Detail (and the right folder colours in EhSetting), the user's own rating coloured on the stars (any `ir*` class), expunged galleries with a struck-through date; fix #462's bugs on the way (`favoriteTagIndex` never set, unchecked colour index, stale history snapshot, `Gallery` decoding of old JSON); (8) reading progress on the Read button, redone in the current Detail design (localised, VoiceOver label, Dynamic Type); (9) webtoon galleries open vertical, as a reducer-level effective direction behind one setting (owner decision 2026-11-22: Always Read Webtoons Vertically, which is also what turns detection on); (10) My Tags: the watched-tag highlight, the site's `/mytags` page and adding or removing a tag from a tag's menu (the gallery page carries no My Tags colours, so the app caches `/mytags`). Skip #462's settings parser and fixture changes (3.0 already has them; its fixture holds the contributor's account data). dyphire is co-author (`Co-authored-by`) on each port and goes into About's contributors. Archive #462 once everything is ported. Review: the #462 review (not in the repository). **Progress:** (1) to (8) and the About credit are ported on branch `port/462` (quick `261113-h72`, parts 1 and 2; owner decisions), awaiting the owner's OK to merge; cache disk limits chosen by the owner: `DataCache` 1 GiB, Kingfisher 512 MiB, SDWebImage 128 MiB; the Read button shows a progress ring that grows once the reader's cover has closed (design decisions); Chinese and Japanese typing in the saved search editor and the search bar checked on the simulator with marked text, no defect; branch rebased onto develop `908194a5c` (backup `backup/port-462-before-rebase-261121`); rebased again onto develop `61972df00` on 2026-11-22 with dyphire as co-author on every port commit (backup `backup/port-462-before-rebase-261122`), the commit hashes in these records updated to match; the Screens v1.1.0 design applied (quick `261121-ovv`): list hearts in the secondary colour, stars without the user's rating colour except in Detail's open rating row, Edit Rating once rated, the Read ring at 2.5 pt; pending on the owner: list pages give only the user's own rating for a rated gallery, so its row cannot show the average; the same typing on a physical device; the snapshot baselines the changed screens will need; (9) ported (quick `261122-317`, owner decisions 2026-11-22): with Always Read Webtoons Vertically on, the reader samples pages c-1, c and c+1 (c to c+2 on the first page, c-2 to c on the last), waits for their known sizes, and reads the gallery vertically for that gallery only when all three are at least 2.5 times as tall as wide, with a toast when it switches; the verdict, webtoon or not, is kept as an optional field on the gallery's history entry, so a gallery is checked once; the reading-settings direction picker and the toolbar's two-page menu are locked for a detected gallery, with a footer saying why; the user's own direction is never written; the reading-settings snapshot scenarios need re-recording; (10) ported (quick `261122-fv8`, the design session's Screens v1.1.0 design approved by the owner 2026-11-22; three commits ending `2fde95ba7`): one cached copy of `/mytags` (every tag set and tag, an optional field on the persisted user) is read at launch when signed in, after login, after each My Tags change and on host change; every tag of an enabled tag set gets an eye, eye.slash or tag symbol in its colour on Detail and in every list and grid cell, the chip keeping its own colours (lists drop the site's tag fill); a tag's context menu, signed in, adds Add to My Tags (the Add Tag sheet, prefilled, state Watched, into the tag set last chosen) or Remove from My Tags (at once), with toasts; the Account row pushes a native My Tags page (still hidden with Bypass SNI Filtering on): tag set picker, editable Enabled and Default Color, Add Tag and Edit Tag sheets, swipe to remove, ErrorView with Open in Browser; pending on the owner: trying it in the app and against the live site (the tag set update request and the colour and weight edits are untested live), and the Account-screen snapshot scenarios, which are expected not to change; every item is now ported, so #462 can be archived once the branch is merged. **Merged 2026-11-22:** `port/462` merged into develop as `ac0888095` (the owner's decision to merge with the in-app, live-site, physical-device and snapshot checks above still pending); #462 thanked, retargeted to a temporary `pr-462` branch at dyphire's fork point and closed as merged by fast-forwarding it to dyphire's head `c2d404374`; `pr-462` and `port/462` deleted; dyphire's `57eebfcca` (Home top cards) and `cbe398971` (reader slider previews) deliberately not ported (owner decision). | Done: merged into develop (owner decision) | 2026-11-22 |
 
 ## Session Continuity
 
-Last session: 2026-11-30T06:26:52.429Z
-Stopped at: Phase 20 complete — all phases complete
+Last session: 2026-12-04T15:09:27.308Z
+Stopped at: 19-46 summarized with open items (V-11 red, V-19 held)
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.

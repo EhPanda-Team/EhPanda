@@ -9,6 +9,11 @@ public enum SnapshotMode: String, Sendable {
     case compare
     /// Writes every picture into the run's output directory as a candidate for approval. Never touches a reference.
     case candidate
+    /// Takes no picture: finds the page height each coordinate needs and writes it to `heights.jsonl` (see
+    /// ``HostedWindowCapture/measure(make:window:style:still:interact:minimumReads:freezeViewport:keyboardTop:)``).
+    /// Local only:
+    /// `run-snapshot-local.sh --measure-heights` selects it, and the hosted gate never does.
+    case measure
 }
 
 /// The outcome of waiting for a hosted window to stop changing.
@@ -115,6 +120,7 @@ public final class HostedRoot {
         controller.dismiss(animated: false)
         window.rootViewController = previousRoot
         window.overrideUserInterfaceStyle = previousStyle
+        window.tintAdjustmentMode = .automatic
         window.layoutIfNeeded()
     }
 }
@@ -133,7 +139,11 @@ public enum HostedWindowCapture {
     public static let sampleInterval: Duration = .milliseconds(100)
     public static let maximumSamples = 40
     /// The fewest matching consecutive reads that count as settled, unless a scenario asks for more.
-    public nonisolated static let minimumReads = 2
+    ///
+    /// At ``sampleInterval`` over ``stableSpan``, an unstalled host already takes six reads; keeping six as the floor
+    /// stops a single slow capture on a starved runner from settling on two or three reads before Liquid Glass or the
+    /// search bar's subviews finish converging (runs 42533872440, 44025665174 and 44137794244).
+    public nonisolated static let minimumReads = 6
     public nonisolated static let precision: Float = 0.9999
     public static let perceptualPrecision: Float = 1
 
@@ -161,7 +171,11 @@ public enum HostedWindowCapture {
             $0.animation = nil
         }))
         controller.overrideUserInterfaceStyle = style
+        window.tintAdjustmentMode = .automatic
         window.rootViewController = controller
+        if !window.isKeyWindow {
+            window.makeKeyAndVisible()
+        }
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
         return HostedRoot(
@@ -202,6 +216,10 @@ public enum HostedWindowCapture {
     /// animation. On a loaded host either could be read as settled in one run and not in the next (run
     /// 42455556948), so reads count only once nothing in the window moves.
     public static func settle(_ window: UIWindow, minimumReads: Int = minimumReads) async -> SettleResult {
+        await settleRead(window, minimumReads: minimumReads).result
+    }
+
+    static func settleRead(_ window: UIWindow, minimumReads: Int) async -> SettledRead {
         let clock = ContinuousClock()
         let start = clock.now
         var runStart = clock.now
@@ -222,7 +240,10 @@ public enum HostedWindowCapture {
             if matches {
                 runReads += 1
                 if runReads >= minimumReads, runStart.duration(to: clock.now) >= stableSpan {
-                    return .settled(samples: sample, seconds: seconds(start.duration(to: clock.now)))
+                    return SettledRead(
+                        result: .settled(samples: sample, seconds: seconds(start.duration(to: clock.now))),
+                        image: image
+                    )
                 }
             } else {
                 runStart = clock.now
@@ -234,11 +255,17 @@ public enum HostedWindowCapture {
             } catch {
                 // Cancellation ends the wait; the reads so far did not settle.
                 lastChange = changed.flatMap({ changedRegion($0.old, $0.new, width: $0.width) })
-                return .timeout(samples: sample, seconds: seconds(start.duration(to: clock.now)))
+                return SettledRead(
+                    result: .timeout(samples: sample, seconds: seconds(start.duration(to: clock.now))),
+                    image: nil
+                )
             }
         }
         lastChange = changed.flatMap({ changedRegion($0.old, $0.new, width: $0.width) })
-        return .timeout(samples: maximumSamples, seconds: seconds(start.duration(to: clock.now)))
+        return SettledRead(
+            result: .timeout(samples: maximumSamples, seconds: seconds(start.duration(to: clock.now))),
+            image: nil
+        )
     }
 
     /// What still moves in `window`, or `nil` when it is at rest: a scroll view that is tracked, dragged or
@@ -369,8 +396,13 @@ public enum HostedWindowCapture {
         return drawn ? bytes : nil
     }
 
+    /// How many times ``capture(_:)`` has drawn a window in this process, so tests can verify a settled attempt
+    /// records the settled read itself without an extra unverified draw.
+    public private(set) static var captureCalls = 0
+
     /// Draws the window's hierarchy into an opaque image at scale 1, so its pixel size is the window's point size.
     public static func capture(_ window: UIWindow) -> UIImage {
+        captureCalls += 1
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -439,13 +471,31 @@ public enum HostedWindowCapture {
     /// failed it once in four of 90 runs; its reason names the step's failure (``CaptureStepFailure``). In candidate
     /// mode the picture is returned for the caller to write into the run's output; `reference` is never touched.
     ///
-    /// `interact`, when given, runs after hosting and before the settle wait: the user step that brings a scenario
-    /// to its state where no store state can (a moderation alert that its row presents after the row's own action).
-    /// `minimumReads` is passed to ``settle(_:minimumReads:)``.
+    /// A scenario's steps are of two kinds (owner decision 2026-11-23, 「把步驟拆成兩種」, split the steps into two
+    /// kinds; 19-30). `still`, the stillness step, only lets the hosted page finish and hold still (it stops a spinner
+    /// or a caret's blink, or waits for a keyboard, an alert or a glass shadow the state itself brought up); it runs
+    /// right after hosting, at the window's native size. `interact`, the operating step, brings a scenario to its
+    /// state where no store state can (a tap, a menu or a dialog opened, a scroll, typed text, a moderation alert that
+    /// its row presents after the row's own action); it runs after the window has grown. A failed step of either kind
+    /// is an `interaction` error. `minimumReads` is passed to ``settle(_:minimumReads:)``.
+    ///
+    /// The order on the screen-sized path is host, `still`, `interact`, settle, capture, check: the two steps run back
+    /// to back, which is the one step of before. On the tall path it is host, `still`, native settle, freeze and
+    /// verify, grow (status bar companion, size class pins, resize, one sample, geometry check), `interact`, settle,
+    /// capture, check. On both, the floating form sheets are fitted to their content (``SheetFitter``) before and
+    /// after `interact` and after the settle, which is taken again when that fitting changed anything.
+    ///
+    /// `height`, when given, is the coordinate's committed page height (19-19). A height at or under the window's
+    /// own takes the screen-sized path; a taller one is taken in the window resized to it (``attemptTall``).
+    /// Either way, in candidate mode, the page is then checked against the height: a page that needs more fails with
+    /// `page-height: needs <n> pt, committed <m> pt` and keeps its picture. Compare mode compares the pictures only
+    /// (``checked(_:window:height:tall:mode:)``). The window is never grown at run time, and that failure is never
+    /// retried. `nil` is the path above without the check.
     public static func captureAndCompare(
         make: () throws -> AnyView, window: UIWindow, style: UIUserInterfaceStyle, reference: URL?,
-        mode: SnapshotMode, interact: (@MainActor (UIWindow) async throws -> Void)? = nil,
-        minimumReads: Int = minimumReads
+        mode: SnapshotMode, still: (@MainActor (UIWindow) async throws -> Void)? = nil,
+        interact: (@MainActor (UIWindow) async throws -> Void)? = nil,
+        minimumReads: Int = minimumReads, height: CaptureHeight? = nil
     ) async -> CaptureOutcome {
         let clock = ContinuousClock()
         let start = clock.now
@@ -455,7 +505,8 @@ public enum HostedWindowCapture {
             let result = await attemptOnce(
                 make: make, window: window,
                 request: .init(
-                    style: style, reference: reference, mode: mode, interact: interact, minimumReads: minimumReads
+                    style: style, reference: reference, mode: mode, still: still, interact: interact,
+                    minimumReads: minimumReads, height: height
                 )
             )
             let elapsed = seconds(start.duration(to: clock.now))
@@ -513,12 +564,21 @@ public enum HostedWindowCapture {
         let width: Int
     }
 
+    /// The outcome of ``settleRead(_:minimumReads:)``, keeping the exact settled frame verified against `anchor` so
+    /// ``attemptHosted(window:request:)`` does not draw an extra unverified frame after settling.
+    struct SettledRead {
+        let result: SettleResult
+        let image: UIImage?
+    }
+
     private struct Request {
         let style: UIUserInterfaceStyle
         let reference: URL?
         let mode: SnapshotMode
+        let still: (@MainActor (UIWindow) async throws -> Void)?
         let interact: (@MainActor (UIWindow) async throws -> Void)?
         let minimumReads: Int
+        let height: CaptureHeight?
     }
 
     private struct Attempt {
@@ -537,12 +597,178 @@ public enum HostedWindowCapture {
             return Attempt(status: .error, settleSamples: 0, png: nil, difference: nil, reason: "factory")
         }
         let hosted = host(root, in: window, style: request.style)
-        let attempt = await attemptHosted(window: window, request: request)
+        let attempt: Attempt
+        if let failed = await runStill(window: window, request: request) {
+            attempt = failed
+        } else if let height = request.height {
+            attempt = await attemptSized(window: window, request: request, height: height)
+        } else {
+            attempt = await attemptHosted(window: window, request: request)
+        }
         await hosted.disposeAfterDismissal()
         return attempt
     }
 
-    private static func attemptHosted(window: UIWindow, request: Request) async -> Attempt {
+    /// Runs the stillness step at the window's native size, right after hosting; a throw ends the attempt as an
+    /// `interaction:` error, which the retry treats as it treats a failed operating step.
+    private static func runStill(window: UIWindow, request: Request) async -> Attempt? {
+        guard let still = request.still else { return nil }
+        do {
+            try await still(window)
+            return nil
+        } catch {
+            return failure("\(interactionReason):\(stepFailure(error))")
+        }
+    }
+
+    /// The reason of an attempt whose grown window lost the viewport's top, left or right safe area, or its size
+    /// classes.
+    static let tallWindowGeometryReason = "tall-window-geometry"
+    /// The reason of an attempt whose picture changed when the viewport sampling was frozen at native size.
+    static let freezeChangedPixelsReason = "freeze-changed-pixels"
+
+    /// Takes the hosted page at the committed height, then checks the page against it.
+    ///
+    /// A height at or under the window's own is the screen-sized path of ``attemptHosted(window:request:)``: the
+    /// design's minimum is the device height, and today's pictures stay byte for byte what they were (19-19).
+    private static func attemptSized(window: UIWindow, request: Request, height: CaptureHeight) async -> Attempt {
+        let nativeFrame = window.frame
+        guard height.points > nativeFrame.height else {
+            let attempt = await attemptHosted(window: window, request: request)
+            return checked(attempt, window: window, height: height, tall: false, mode: request.mode)
+        }
+        return await attemptTall(window: window, request: request, height: height, nativeFrame: nativeFrame)
+    }
+
+    /// Takes the hosted page in the window resized to the scene's width and the committed height.
+    ///
+    /// The window is hosted and settled at native size first; the viewport sampling is then frozen and the frozen
+    /// read must show the same still window as the native one (``freezeAtNativeSize(_:minimumReads:freeze:)``),
+    /// because a view that sized itself from its own viewport would otherwise reflow when the window grows. The status
+    /// bar companion holds the measured status bar state, and the window's size classes are pinned to the scene's (a
+    /// tall phone-landscape window would derive a regular vertical class), so the grown window keeps the viewport's
+    /// top, left and right safe area and its size classes; the attempt fails with ``tallWindowGeometryReason`` if it
+    /// does not. Everything is restored on every exit.
+    private static func attemptTall(
+        window: UIWindow, request: Request, height: CaptureHeight, nativeFrame: CGRect
+    ) async -> Attempt {
+        var grown: GrownWindow?
+        defer {
+            grown?.restore()
+            height.freezeViewport(false)
+            window.layoutIfNeeded()
+        }
+        let prepared = await prepareGrownWindow(
+            window, to: height.points, minimumReads: request.minimumReads, freeze: height.freezeViewport
+        )
+        grown = prepared.grown
+        switch prepared.outcome {
+        case .ready:
+            break
+        case .unsettled(let settled), .cancelled(let settled):
+            return timeoutAttempt(settled, png: nil)
+        case .changed(let settled, let image):
+            return Attempt(status: .error, settleSamples: settled.samples, png: pngData(image),
+                           difference: nil, reason: freezeChangedPixelsReason)
+        case .geometry:
+            return failure(tallWindowGeometryReason)
+        }
+        // Above what the render server draws in one read, the window is taken in reads of its native size.
+        let sliced = height.points * window.screen.scale > RenderServerCapture.maximumSnapshotDimension
+        let attempt = await attemptHosted(
+            window: window, request: request, viewportSize: sliced ? nativeFrame.size : nil
+        )
+        return checked(attempt, window: window, height: height, tall: true, mode: request.mode)
+    }
+
+    /// The check, never an adjustment: a page whose scroll content needs more than the committed height fails with
+    /// the needed value and keeps its picture. A failure that has no picture to check (a timeout, a failed step) is
+    /// left as it is, so the retry rules keep seeing it.
+    ///
+    /// When the scroll view that sets the need avoids a keyboard that is up (the keyboard rule of 19-30,
+    /// ``PageNeed/avoidsKeyboard(topAt:in:)``), the reason ends `, cannot-cover:keyboard`: no height covers such a
+    /// page. A classification, not an adjustment: the check still fails and keeps its picture.
+    ///
+    /// On the tall path (`tall`: a committed height above the window's own) a popover whose source lies outside the
+    /// scene's bounds (``popoverSourceLiesOutsideScene(_:in:)``) fails the check whatever the need, and the reason
+    /// ends `, cannot-cover:popover`, after `, cannot-cover:keyboard` where both hold. At or under the window's own
+    /// height nothing about popovers changes.
+    ///
+    /// The check runs only when a picture is taken for approval (`mode` `.candidate`): it helps decide a baseline and
+    /// is no gate of the comparison, so compare mode compares the pictures and nothing else (owner decisions in
+    /// 19-26: 「page height check 應該是用來在制定 baseline 時輔助判斷的工具，而不是 gate 本身」, 「snapshot testing 很單純，
+    /// 就是比較 snapshot diffs」). A page that outgrows its committed height changes its picture, which the comparison
+    /// sees.
+    private static func checked(
+        _ attempt: Attempt, window: UIWindow, height: CaptureHeight, tall: Bool, mode: SnapshotMode
+    ) -> Attempt {
+        guard mode == .candidate else { return attempt }
+        switch attempt.status {
+        case .recorded, .passed, .changed, .missingBaseline:
+            let need = HostedHierarchy.pageNeed(in: window)
+            let popover = tall && height.popoverSource(window)
+                .map({ popoverSourceLiesOutsideScene($0, in: window) }) == true
+            guard need.points > height.points || popover else { return attempt }
+            let avoided = height.keyboardTop(window).map({ need.avoidsKeyboard(topAt: $0, in: window) }) ?? false
+            return Attempt(
+                status: .error, settleSamples: attempt.settleSamples, png: attempt.png,
+                difference: attempt.difference,
+                reason: "page-height: needs \(Int(need.points)) pt, committed \(Int(height.points.rounded())) pt"
+                    + (avoided ? ", \(keyboardReason)" : "") + (popover ? ", \(popoverReason)" : "")
+            )
+        case .timeout, .error, .notApplicable:
+            return attempt
+        }
+    }
+
+    /// Waits one ``sampleInterval``, so a layout change has reached the window; `false` when the task was cancelled.
+    static func nextSample() async -> Bool {
+        do {
+            try await ContinuousClock().sleep(for: sampleInterval)
+            return true
+        } catch {
+            // Cancellation ends the wait, like the settle's.
+            return false
+        }
+    }
+
+    /// An attempt that ended before it had a picture.
+    private static func failure(_ reason: String) -> Attempt {
+        Attempt(status: .error, settleSamples: 0, png: nil, difference: nil, reason: reason)
+    }
+
+    /// The reason of a settle that timed out: what last moved or changed, never page text.
+    static var settleTimeoutReason: String {
+        (lastMotion ?? lastChange).map({ "settle-timeout:\($0)" }) ?? "settle-timeout"
+    }
+
+    private static func timeoutAttempt(_ settled: SettleResult, png: Data?) -> Attempt {
+        Attempt(status: .timeout, settleSamples: settled.samples, png: png, difference: nil,
+                reason: settleTimeoutReason)
+    }
+
+    /// The attempt a fitting of the form sheets (``SheetFitter``) ends: a timeout, retried like any other, when a
+    /// presentation never finished or the wait for one was cancelled, else `nil`.
+    private static func timeout(of fit: SheetFit) -> Attempt? {
+        switch fit {
+        case .unchanged, .fitted:
+            nil
+        case .presenting, .cancelled:
+            Attempt(status: .timeout, settleSamples: 0, png: nil, difference: nil, reason: presentingReason)
+        }
+    }
+
+    /// Fits the form sheets, runs the user step, fits them again, then settles, fits them once more (settling again
+    /// when that changed anything), captures and compares (or records) the hosted page.
+    ///
+    /// `viewportSize`, when given, is the window's native size: the window is taller than the render server can draw
+    /// in one read, so the page is settled and captured in reads of that size (``attemptSliced``). That is only ever
+    /// the tall path, where the native settle has let every sheet finish appearing before the first fitting.
+    private static func attemptHosted(
+        window: UIWindow, request: Request, viewportSize: CGSize? = nil
+    ) async -> Attempt {
+        let fitter = SheetFitter()
+        if let timedOut = timeout(of: await fitter.fit(in: window)) { return timedOut }
         if let interact = request.interact {
             do {
                 try await interact(window)
@@ -550,15 +776,98 @@ public enum HostedWindowCapture {
                 return Attempt(status: .error, settleSamples: 0, png: nil, difference: nil,
                                reason: "\(interactionReason):\(stepFailure(error))")
             }
+            if let timedOut = timeout(of: await fitter.fit(in: window)) { return timedOut }
         }
-        let settled = await settle(window, minimumReads: request.minimumReads)
-        let image = capture(window)
+        if let viewportSize {
+            return await attemptSliced(window: window, request: request, viewportSize: viewportSize)
+        }
+        var settledRead = await settleRead(window, minimumReads: request.minimumReads)
+        if case .settled = settledRead.result {
+            let fit = await fitter.fit(in: window)
+            if let timedOut = timeout(of: fit) { return timedOut }
+            if fit == .fitted {
+                settledRead = await settleRead(window, minimumReads: request.minimumReads)
+            }
+        }
+        let settled = settledRead.result
+        let image = settledRead.image ?? capture(window)
         let png = pngData(image)
         if case .timeout = settled {
-            return Attempt(status: .timeout, settleSamples: settled.samples, png: png, difference: nil,
-                           reason: (lastMotion ?? lastChange).map({ "settle-timeout:\($0)" }) ?? "settle-timeout")
+            return timeoutAttempt(settled, png: png)
         }
+        return conclude(image, png: png, settled: settled, request: request)
+    }
+
+    /// A window taller than the render server draws in one read: settled on the owned-row digests of reads of the
+    /// native viewport size, the way the full-content capture settles its grown window, and captured as the
+    /// composite of those reads (``RenderServerCapture``). The window itself is the drawn view, so sheets, alerts and
+    /// menus are in the picture. Reads are always of the native size: cross-origin reads are not byte-identical at
+    /// glass rims and SF Symbols.
+    private static func attemptSliced(window: UIWindow, request: Request, viewportSize: CGSize) async -> Attempt {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        do {
+            let settled = try await settleOwnedRows(
+                window, viewportSize: viewportSize, format: format, minimumReads: request.minimumReads
+            )
+            guard case .settled = settled else {
+                return Attempt(status: .timeout, settleSamples: settled.samples, png: nil, difference: nil,
+                               reason: "settle-timeout:render-server")
+            }
+            let image = try RenderServerCapture.image(of: window, viewportSize: viewportSize, format: format).image
+            return conclude(image, png: pngData(image), settled: settled, request: request)
+        } catch {
+            // A fixed case name with its numbers, never page text.
+            return failure("render-server:\(error)")
+        }
+    }
+
+    /// Reads the window's owned-row digests until at least `minimumReads` consecutive passes are identical over a run
+    /// that spans at least ``stableSpan`` while the window is at rest (``motion(in:)`` is `nil`), or gives up after
+    /// ``maximumSamples`` passes: the rule of ``settleRead(_:minimumReads:)`` with the digests of the render-server
+    /// read plan as the reads, which match only when equal.
+    static func settleOwnedRows(
+        _ window: UIWindow, viewportSize: CGSize, format: UIGraphicsImageRendererFormat, minimumReads: Int
+    ) async throws -> SettleResult {
+        let clock = ContinuousClock()
+        let start = clock.now
+        var runStart = clock.now
+        var runReads = 0
+        var anchor: [String]?
+        for sample in 1...maximumSamples {
+            var digests: [String]?
+            if motion(in: window) == nil {
+                digests = try RenderServerCapture.ownedRowDigests(
+                    of: window, viewportSize: viewportSize, format: format
+                )
+            }
+            if let digests, digests == anchor {
+                runReads += 1
+                if runReads >= minimumReads, runStart.duration(to: clock.now) >= stableSpan {
+                    return .settled(samples: sample, seconds: seconds(start.duration(to: clock.now)))
+                }
+            } else {
+                runStart = clock.now
+                runReads = digests == nil ? 0 : 1
+                anchor = digests
+            }
+            do {
+                try await clock.sleep(for: sampleInterval)
+            } catch {
+                // Cancellation ends the wait; the passes so far did not settle.
+                return .timeout(samples: sample, seconds: seconds(start.duration(to: clock.now)))
+            }
+        }
+        return .timeout(samples: maximumSamples, seconds: seconds(start.duration(to: clock.now)))
+    }
+
+    /// Records or compares a settled picture.
+    private static func conclude(_ image: UIImage, png: Data, settled: SettleResult, request: Request) -> Attempt {
         switch request.mode {
+        case .measure:
+            // The measuring mode takes no picture: it has its own entry point.
+            return failure("measure-mode-takes-no-picture")
         case .candidate:
             return Attempt(status: .recorded, settleSamples: settled.samples, png: png, difference: nil, reason: nil)
         case .compare:

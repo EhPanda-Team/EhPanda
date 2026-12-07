@@ -581,8 +581,11 @@ private extension AccessibilityAuditUITests {
             app.textFields.firstMatch.waitForExistence(timeout: 5),
             "New Saved Search did not expose its name field."
         )
+        // A vertical-axis text field since 19-21 (the Search Terms field grows with its text), so a text field,
+        // not a text view.
+        let contentEditor = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Search Terms"))
         XCTAssertTrue(
-            app.textViews.firstMatch.waitForExistence(timeout: 5),
+            contentEditor.firstMatch.waitForExistence(timeout: 5),
             "New Saved Search did not expose its content editor."
         )
         let backButton = app.navigationBars["New Saved Search"].buttons["Quick Search"].firstMatch
@@ -729,11 +732,9 @@ private extension AccessibilityAuditUITests {
 
     @discardableResult
     func openReader(in app: XCUIApplication) throws -> XCUIElement {
-        let pageURL = try XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda"))
-        try app.openCold(pageURL)
+        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
         app.requireForeground()
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
-        return app.requireElement(AccessibilityIdentifiers.readingView)
+        return app.requireReaderRoute()
     }
 
     func showReadingControlPanel(in app: XCUIApplication) throws {

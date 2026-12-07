@@ -3,17 +3,22 @@ import UIKit
 import VisualSnapshotSupport
 import XCTest
 
-/// Scrolls a scenario's page to the part that makes its state, at accessibility5 only.
+/// Scrolls a scenario's page to the part that makes its state, wherever that part is below the fold.
 ///
-/// At accessibility5 text several pages are taller than the screen, and a state's own part sat below the fold:
-/// the selected analytics level, the user rating under Rate Gallery, the low balances under the archives, and the
-/// row a confirmation dialog belongs to. The pictures of those states were the same as their base state's
-/// (candidate run 43403534542). A dialog is drawn from the row it belongs to, and a list builds no row below its
-/// fold, so a dialog whose row was not built was never shown at all.
+/// Several pages are taller than the window, and a state's own part sat below the fold: the selected analytics
+/// level, the user rating under Rate Gallery, the low balances under the archives, and the row a confirmation dialog
+/// belongs to. The pictures of those states were the same as their base state's (candidate run 43403534542). A
+/// dialog is drawn from the row it belongs to, and a list builds no row below its fold, so a dialog whose row was
+/// not built was never shown at all.
 ///
-/// At accessibility5 the page is scrolled as a user scrolls it, a page at a time, until the part is built, and is
-/// then brought to rest with the part at the top of the visible area. A dialog's tap is held back until its row is
-/// on screen (``tap(_:)``). Every other text size keeps its page and its pictures as they were.
+/// The step first moved pages at accessibility5 only, so the other sizes kept the pictures they had. The fold is
+/// not a matter of text size alone: on an iPhone in landscape, Clear Image Cache's and Remove Custom Translations'
+/// rows and their dialogs, and the stars under Rate Gallery, were below it at the default size too (candidate run
+/// 44025665174). With no approved baseline yet there were no pictures to keep, so the step acts at every size.
+///
+/// The page is scrolled as a user scrolls it, a page at a time, until the part is built, and is then brought to
+/// rest with the part at the top of the visible area. A dialog's tap is held back until its row is on screen
+/// (``tap(_:)``). A part already in view is left where it is, so a page that shows its part keeps its picture.
 @MainActor
 enum RevealStep {
     /// What to bring on screen: an element whose accessibility label contains the text, or is the text
@@ -49,22 +54,18 @@ enum RevealStep {
         }
     }
 
-    /// Whether this process renders accessibility5 text, the one size whose pages this step moves.
+    /// Whether this process renders accessibility5 text, the one size whose sheets ``showLargeTitle(then:)`` fixes.
     static var isLargestText: Bool {
         UIApplication.shared.preferredContentSizeCategory == SnapshotConfiguration.contentSizes["accessibility5"]
     }
 
-    /// The tap a factory holds back for ``reveal(_:)``, at accessibility5 only.
+    /// The tap a factory holds back for ``reveal(_:)``.
     private static var pendingTap: (@MainActor () -> Void)?
 
-    /// Performs `action`, the user's tap that presents a dialog, now; at accessibility5 it is kept and performed
-    /// by the scenario's ``reveal(_:)`` once the row it is drawn from is on screen.
+    /// Keeps `action`, the user's tap that presents a dialog, for the scenario's ``reveal(_:)``, which performs it
+    /// once the row the dialog is drawn from is on screen.
     static func tap(_ action: @escaping @MainActor () -> Void) {
-        if isLargestText {
-            pendingTap = action
-        } else {
-            action()
-        }
+        pendingTap = action
     }
 
     /// Drops a tap ``tap(_:)`` held that no ``reveal(_:)`` performed (SnapshotMatrixCase, before and after each case).
@@ -238,10 +239,20 @@ enum RevealStep {
         [controller] + controller.children.flatMap(controllers(in:))
     }
 
-    /// The last controller presented over `controller`, or over a controller it holds, if any.
+    /// The last controller presented over `controller`, or over a controller it holds, if any; one that is being
+    /// dismissed is no longer presented.
+    ///
+    /// An active search controller is not a presentation that covers its page: it hosts the search bar, and the
+    /// suggestions the page lists stay rows of the page's own list, outside the search controller's view (the typing
+    /// suggestions of the Search page, found by looking from the search controller's view: nothing was found). The
+    /// walk goes through it, so a sheet, alert or popover presented over an active search is the front-most
+    /// presentation; a search controller that is itself the last one is skipped, and the controller that presents it
+    /// stays the answer (the sheet that holds an active search, or no presentation at all for the page).
     private static func frontPresentation(over controller: UIViewController) -> UIViewController? {
-        if let presented = controller.presentedViewController, presented.presentingViewController === controller {
-            return frontPresentation(over: presented) ?? presented
+        if let presented = controller.presentedViewController, presented.presentingViewController === controller,
+           !presented.isBeingDismissed {
+            if let deeper = frontPresentation(over: presented) { return deeper }
+            if !(presented is UISearchController) { return presented }
         }
         for child in controller.children {
             if let found = frontPresentation(over: child) { return found }
@@ -271,29 +282,32 @@ enum RevealStep {
         (layer.sublayers ?? []).flatMap({ [$0] + sublayers(of: $0) })
     }
 
-    /// The user step of a scenario whose state is `target`: at accessibility5 the page is scrolled to it and a
-    /// tap held back by ``tap(_:)`` is performed. At other sizes it does nothing, unless `atEverySize`: a scenario
-    /// new to the matrix, with no pictures to keep, has its target brought on screen at any size it is below the fold.
-    /// With `settlingSteps`, the page is looked through again after each step once it has stopped changing, rather
-    /// than 100 ms later (``bringIntoView(_:in:settlingSteps:)``). With `holdingPlacement`, a placed part is placed
-    /// again once the page has stopped changing, until it stays where it was placed (``holdPlacement(_:in:)``). With
-    /// `measuringPage`, a page whose part is not in view is first stepped through to its end and back, so it has
-    /// built every row (``measurePage(in:)``).
+    /// The user step of a scenario whose state is `target`: the page is scrolled to it where it is below the fold,
+    /// and a tap held back by ``tap(_:)`` is performed. With `settlingSteps`, the page is looked through again after
+    /// each step once it has stopped changing, rather than 100 ms later (``bringIntoView(_:below:in:settlingSteps:)``).
+    /// With `holdingPlacement`, a placed part is placed again once the page has stopped changing, until it stays where
+    /// it was placed (``holdPlacement(_:in:)``). With `measuringPage`, a page whose part is not in view is first
+    /// stepped through to its end and back, so it has built every row (``measurePage(in:)``). With `below`, the
+    /// part counts as in view only with that much of the page under it: a state drawn just below the element that
+    /// names it, as the stars under Rate Gallery are.
     nonisolated static func reveal(
-        _ target: Target, atEverySize: Bool = false, settlingSteps: Bool = false, holdingPlacement: Bool = false,
+        _ target: Target, below: CGFloat = 0, settlingSteps: Bool = false, holdingPlacement: Bool = false,
         measuringPage: Bool = false
     ) -> ScenarioFactory.Interact {
         { window in
             let tap = pendingTap
             pendingTap = nil
-            guard atEverySize || isLargestText else { return }
             _ = await HostedWindowCapture.settle(window)
             if measuringPage, !isInView(target, in: window) {
                 await measurePage(in: window)
             }
-            try await bringIntoView(target, in: window, settlingSteps: settlingSteps)
+            try await bringIntoView(target, below: below, in: window, settlingSteps: settlingSteps)
             if holdingPlacement {
                 try await holdPlacement(target, in: window)
+            }
+            if let (_, view) = find(target, in: window),
+               let list = scrollView(holding: view, in: window) {
+                restWhereTitleSnaps(list)
             }
             tap?()
         }
@@ -323,7 +337,7 @@ enum RevealStep {
 
     /// Whether `target` is on the page and inside the visible area of the list that holds it.
     private static func isInView(_ target: Target, in window: UIWindow) -> Bool {
-        guard let (element, view) = element(target, in: window, view: window) else { return false }
+        guard let (element, view) = find(target, in: window) else { return false }
         guard let list = scrollView(holding: view, in: window) else { return true }
         let frame = list.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
         return visibleArea(of: list).contains(frame)
@@ -336,8 +350,8 @@ enum RevealStep {
     /// until it is still there, then leaves it.
     ///
     /// A form sizes its rows as it builds them: the rows above a part placed at the top can still grow after the
-    /// placement and push it down, and ``bringIntoView(_:in:settlingSteps:)`` leaves a part that is in view where it
-    /// is. How far it was pushed depended on how many rows were built in time
+    /// placement and push it down, and ``bringIntoView(_:below:in:settlingSteps:)`` leaves a part that is in view
+    /// where it is. How far it was pushed depended on how many rows were built in time
     /// (`settings-pages-general-cache-confirmation` on iPhone zh-Hans accessibility5 portrait light: three placements
     /// in run 43451019962 and the runs before it; locally the form reported 1642.3 and 1676.7 points of content in two
     /// launches, and the row sat at two heights). Placed again on a page at rest, the part ends at the top, or as
@@ -345,7 +359,7 @@ enum RevealStep {
     private static func holdPlacement(_ target: Target, in window: UIWindow) async throws {
         for _ in 0..<maximumHolds {
             _ = await HostedWindowCapture.settle(window)
-            guard let (element, view) = element(target, in: window, view: window),
+            guard let (element, view) = find(target, in: window),
                   let list = scrollView(holding: view, in: window)
             else { return }
             let frame = list.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
@@ -360,15 +374,18 @@ enum RevealStep {
     /// The most waits at the bottom the list reported, for rows it builds as it scrolls to grow its content.
     private static let maximumStalls = 10
 
-    private static func bringIntoView(_ target: Target, in window: UIWindow, settlingSteps: Bool) async throws {
+    private static func bringIntoView(
+        _ target: Target, below: CGFloat, in window: UIWindow, settlingSteps: Bool
+    ) async throws {
         var steps = 0
         var stalls = 0
         var placements = 0
         while true {
-            if let (element, view) = element(target, in: window, view: window) {
+            if let (element, view) = find(target, in: window) {
                 // A page that fits its screen does not scroll: the part is on screen as it is.
                 guard let list = scrollView(holding: view, in: window) else { return }
-                let frame = list.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
+                var frame = list.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
+                frame.size.height += below
                 let visible = visibleArea(of: list)
                 // Placed again while the page lays itself out under the new offset; a part taller than the visible
                 // area stays where its top is placed. Once the page has been stepped through, the part is placed at
@@ -406,6 +423,25 @@ enum RevealStep {
         }
     }
 
+    /// Leaves a page the step scrolled where a user's scroll would rest it: UIKit snaps a large title to expanded or
+    /// collapsed when a drag ends, never partway. A page only a little taller than its window has its bottom inside
+    /// the title's collapse, and a part placed there left the title halfway over the first row (General in Korean on
+    /// the phone, 47 points: `settings-pages-general-cache-confirmation` and the General pages, candidate runs
+    /// 44025665174 and 44137794244). The title is collapsed by moving past the content's end, and the page then
+    /// rests where it was placed or at the collapsed title's top, whichever is further down. A page without a large
+    /// title returns to where it was placed, and a page the step did not scroll is left as it is.
+    static func restWhereTitleSnaps(_ list: UIScrollView) {
+        let placed = list.contentOffset.y
+        guard placed > -list.adjustedContentInset.top + 0.5 else { return }
+        // The bar is laid out by its navigation controller, outside the list: the whole window is laid out.
+        let pastEnd = list.contentSize.height + list.bounds.height
+        list.setContentOffset(CGPoint(x: list.contentOffset.x, y: pastEnd), animated: false)
+        list.window?.layoutIfNeeded()
+        let collapsedTop = -list.adjustedContentInset.top
+        list.setContentOffset(CGPoint(x: list.contentOffset.x, y: max(placed, collapsedTop)), animated: false)
+        list.window?.layoutIfNeeded()
+    }
+
     /// The part of `list`'s content shown between its bars, in the list's own coordinates.
     private static func visibleArea(of list: UIScrollView) -> CGRect {
         list.bounds.inset(by: list.adjustedContentInset)
@@ -435,12 +471,7 @@ enum RevealStep {
 
     /// The largest vertically scrolling list of the front-most presentation (a sheet over the page, or the page).
     private static func frontScrollView(in window: UIWindow) -> UIScrollView? {
-        var front = window.rootViewController
-        while let next = front?.presentedViewController, !next.isBeingDismissed {
-            front = next
-        }
-        guard let view = front?.view else { return nil }
-        return scrollViews(in: view)
+        scrollViews(in: reachableView(in: window))
             .filter(scrollsVertically)
             .max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
     }
@@ -455,9 +486,31 @@ enum RevealStep {
         return ((view as? UIScrollView).map({ [$0] }) ?? []) + view.subviews.flatMap(scrollViews(in:))
     }
 
-    /// The first element in `window`, depth first, that `target` names.
+    /// What the step may look through: the front-most presentation's view when something is presented, else the
+    /// window. A user reaches only the front-most presentation (VoiceOver does not read the page behind a sheet, and
+    /// the page cannot be scrolled), so a row of the page behind that shares its label with one of the sheet's is
+    /// never the step's target: the Search page lists the saved searches the Quick Search sheet over it lists too.
+    private static func reachableView(in window: UIWindow) -> UIView {
+        guard let root = window.rootViewController, let front = frontPresentation(over: root)?.view else {
+            return window
+        }
+        return front
+    }
+
+    /// The first element the user can reach, depth first, that `target` names, with its view.
+    private static func find(_ target: Target, in window: UIWindow) -> (element: NSObject, view: UIView)? {
+        let root = reachableView(in: window)
+        return element(target, in: root, view: root)
+    }
+
+    /// The first element the user can reach, depth first, that `target` names.
     static func element(_ target: Target, in window: UIWindow) -> NSObject? {
-        element(target, in: window, view: window)?.element
+        find(target, in: window)?.element
+    }
+
+    /// The nearest view at or above the first element the user can reach that `target` names.
+    static func view(of target: Target, in window: UIWindow) -> UIView? {
+        find(target, in: window)?.view
     }
 
     /// The first element below `root`, depth first, that `target` names, with the view it belongs to: `root`'s

@@ -1,6 +1,7 @@
 // Reads the text and the pixel statistics of candidate pictures for `snapshot_precheck.py` (19-13 Task 1, D-17).
 //
-// Input, one JSON object per line on standard input: `{"path": "...", "languages": ["ja-JP", "en-US"]}`.
+// Input, one JSON object per line on standard input:
+// `{"path": "...", "languages": ["ja-JP", "en-US"], "bandHeight": N}` (`bandHeight` is optional).
 // Output, one JSON object per line on standard output, in the same order:
 // `{"path", "width", "height", "lumaDeviation", "dominantShare", "grayRectangles", "lines"}`, or `{"path", "error"}`.
 //
@@ -11,6 +12,17 @@
 // - `lines` is Vision's text, read at twice the picture's size so the smallest text size is legible, with the
 //   first language first (the first recognition language picks the model) and a minimum text height far under
 //   Vision's default of 1/32 of the image, which misses body text on the iPad.
+// - With `bandHeight` (the device's screen height in picture pixels), a picture taller than that is read in bands no
+//   taller than `bandHeight`, so the minimum text height is the same number of picture pixels in every band as in a
+//   one-screen picture (it is a fraction of the height of the image Vision reads, so one read of a full-page picture
+//   would skip its body text, and a read at twice the size of a very tall one exceeds the GPU texture limit and
+//   aborts the process). Consecutive bands overlap by `bandOverlap` pixels; each line is kept once, by the band whose
+//   owned part (the bands cut at the middle of each overlap) holds the middle of its box, and its box is mapped back
+//   to the whole picture. Two reads of one line place its middle about a pixel apart, so a line on a cut could be
+//   refused by both bands: a band also keeps lines within `cutSlack` pixels of its owned part, and a line with the
+//   same text and a middle within twice that of one already kept is the same line. A picture no taller than
+//   `bandHeight`, and a request without it, take the single read.
+//   The pixel statistics and the gray rectangles always cover the whole picture.
 //
 // Compiled once by the pre-check (`swiftc -O`), then run as several processes at a time.
 
@@ -22,6 +34,7 @@ import Vision
 struct Request: Decodable {
     let path: String
     let languages: [String]
+    let bandHeight: Int?
 }
 
 /// A solid rectangle of a placeholder colour, in pixels from the picture's top left corner.
@@ -39,10 +52,27 @@ struct GrayRectangle: Encodable {
     let color: String
 }
 
+/// A box in normalized coordinates. It encodes as the four numbers `[originX, originY, width, height]`, the form
+/// the report reads.
+struct Box: Encodable {
+    let originX: Double
+    let originY: Double
+    let width: Double
+    let height: Double
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        try container.encode(originX)
+        try container.encode(originY)
+        try container.encode(width)
+        try container.encode(height)
+    }
+}
+
 struct Line: Encodable {
     let text: String
     let confidence: Float
-    let box: [Double]
+    let box: Box
 }
 
 struct Probe: Encodable {
@@ -83,6 +113,15 @@ let placeholderColors = [
 ]
 let minimumSide = 24
 let ocrScale = 2
+/// How far consecutive bands overlap, in picture pixels (scale 1). A line is kept whole only when the band that owns
+/// its middle also holds all of it, which a line no taller than this always is (the owned part starts half of it
+/// inside the band). Of the 27,000 lines read in the 1,044 rehearsal pictures, 99 % are at most 72 pixels tall (the
+/// largest AX5 titles); 160 is more than twice that. The few taller boxes are Vision's reading of rows of dots and
+/// icons, which no check uses.
+let bandOverlap = 160
+/// How far past its owned part a band still keeps a line, in picture pixels: more than the pixel or so by which two
+/// reads of one line differ, far less than the 80 pixels between a cut and the edge of either band.
+let cutSlack = 8.0
 
 func loadImage(at path: String) throws -> CGImage {
     let url = URL(fileURLWithPath: path)
@@ -203,30 +242,106 @@ func scaled(_ image: CGImage, by factor: Int) throws -> CGImage {
     return result
 }
 
-func text(in image: CGImage, languages: [String]) async throws -> [Line] {
+func textRequest(languages: [String]) -> RecognizeTextRequest {
     var request = RecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.recognitionLanguages = languages.map(Locale.Language.init(identifier:))
     request.usesLanguageCorrection = true
     request.minimumTextHeightFraction = 0.008
-    let observations = try await request.perform(on: try scaled(image, by: ocrScale))
+    return request
+}
+
+func text(in image: CGImage, languages: [String]) async throws -> [Line] {
+    let observations = try await textRequest(languages: languages).perform(on: try scaled(image, by: ocrScale))
     return observations.compactMap { observation in
         guard let candidate = observation.topCandidates(1).first else { return nil }
         let box = observation.boundingBox.cgRect
         return Line(text: candidate.string, confidence: candidate.confidence,
-                    box: [box.origin.x, box.origin.y, box.width, box.height])
+                    box: Box(originX: box.origin.x, originY: box.origin.y, width: box.width, height: box.height))
     }
+}
+
+/// One band of a tall picture: the rows it reads, and the rows whose lines it keeps.
+struct Band {
+    let top: Int
+    let bottom: Int
+    let ownedTop: Int
+    let ownedBottom: Int
+}
+
+/// The bands of a picture `height` pixels tall, each at most `bandHeight` tall: the first at the top, then one every
+/// `bandHeight - overlap` rows, the last one moved up to end at the picture's end. Each owns the rows between the
+/// middles of its two overlaps (the first from the top, the last to the bottom), so the owned parts tile the picture.
+func bands(height: Int, bandHeight: Int, overlap: Int) -> [Band] {
+    let gap = min(overlap, bandHeight / 4)
+    var starts = [Int]()
+    var start = 0
+    while start + bandHeight < height {
+        starts.append(start)
+        start += bandHeight - gap
+    }
+    starts.append(height - bandHeight)
+    let ends = starts.map({ $0 + bandHeight })
+    // Each band with the end of the one above it and the start of the one below it, if there is one.
+    let previousEnds: [Int?] = [nil] + ends.dropLast().map({ Optional($0) })
+    let nextStarts: [Int?] = starts.dropFirst().map({ Optional($0) }) + [nil]
+    return zip(zip(starts, ends), zip(previousEnds, nextStarts)).map({ band, neighbours in
+        let (start, end) = band
+        let (previousEnd, nextStart) = neighbours
+        return Band(
+            top: start, bottom: end,
+            ownedTop: previousEnd.map({ (start + $0) / 2 }) ?? 0,
+            ownedBottom: nextStart.map({ ($0 + end) / 2 }) ?? height
+        )
+    })
+}
+
+/// The text of a picture read in bands (see `bands`), each line once, with its box in the whole picture's normalized
+/// coordinates (origin at the bottom left, as Vision gives them).
+func text(in image: CGImage, languages: [String], bandHeight: Int) async throws -> [Line] {
+    guard bandHeight > 0, image.height > bandHeight else { return try await text(in: image, languages: languages) }
+    var lines = [Line]()
+    var middles = [Double]()
+    let whole = Double(image.height)
+    for band in bands(height: image.height, bandHeight: bandHeight, overlap: bandOverlap) {
+        let rows = Double(band.bottom - band.top)
+        guard let part = image.cropping(to: CGRect(x: 0, y: band.top, width: image.width,
+                                                   height: band.bottom - band.top))
+        else { throw ProbeError.noContext }
+        for line in try await text(in: part, languages: languages) {
+            let below = Double(image.height - band.bottom)
+            let middleFromTop = whole - (below + (line.box.originY + line.box.height / 2) * rows)
+            guard middleFromTop >= Double(band.ownedTop) - cutSlack,
+                  middleFromTop < Double(band.ownedBottom) + cutSlack
+            else { continue }
+            let kept = zip(lines, middles).contains(where: { seen, middle in
+                seen.text == line.text && abs(middle - middleFromTop) <= 2 * cutSlack
+            })
+            guard !kept else { continue }
+            middles.append(middleFromTop)
+            lines.append(Line(text: line.text, confidence: line.confidence,
+                              box: Box(originX: line.box.originX, originY: (below + line.box.originY * rows) / whole,
+                                       width: line.box.width, height: line.box.height * rows / whole)))
+        }
+    }
+    return lines
 }
 
 func probe(_ request: Request) async throws -> Probe {
     let image = try loadImage(at: request.path)
     let buffer = try pixels(of: image)
     let stats = statistics(of: buffer, count: image.width * image.height)
+    let lines: [Line]
+    if let bandHeight = request.bandHeight {
+        lines = try await text(in: image, languages: request.languages, bandHeight: bandHeight)
+    } else {
+        lines = try await text(in: image, languages: request.languages)
+    }
     return Probe(
         path: request.path, width: image.width, height: image.height, lumaDeviation: stats.deviation,
         dominantShare: stats.dominantShare,
         grayRectangles: rectangles(in: buffer, width: image.width, height: image.height),
-        lines: try await text(in: image, languages: request.languages)
+        lines: lines
     )
 }
 

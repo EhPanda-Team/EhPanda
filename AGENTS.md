@@ -51,6 +51,10 @@ Scoped exception (owner decision): compact Library roots use the native `.title`
 
 Every app-owned page carries `.scrollEdgeEffectStyle(.soft, for: .top)` at its effective scroll hierarchy, including separately presented sheets, covers, forms, lists, scroll views, text editors and non-scrolling states (which naturally show no visible edge effect); owned UIKit scroll hosts use their equivalent native top-edge property. Attach it to the page content root or the exact ancestor recorded in the page inventory, never relying on propagation across a presentation boundary. Leave system-owned scrolling, such as `UIActivityViewController` internals, untouched while applying the presentation-root policy. A new page adds its native scroll host and any separate presentation root to the inventory, `.planning/quick/260921-f5u-migrate-to-ios-27-and-ipados-27-with-mod/SCROLL-EDGE-INVENTORY.md`.
 
+## Visual review of UI changes
+
+The verification of every phase or quick task that changes UI includes one advisory report run (`Scripts/visual/snapshot_advisory.py`) over the screen groups it touched, and the verification record links the report. The run is on request and never automatic on pull requests; it never blocks and stores nothing. The procedure is in `Scripts/visual/README.md` under "Advisory report".
+
 ## Project structure
 
 - `App/` is the thin app-shell target: no business logic; it imports `AppFeature` and renders the root view.

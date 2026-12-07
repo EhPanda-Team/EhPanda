@@ -1,4 +1,6 @@
 """The Phase 19 coordinate space, its not-applicable rules and its totals (19-02)."""
+from pathlib import Path
+import tempfile
 import unittest
 
 import snapshot_matrix
@@ -15,6 +17,29 @@ SWIFT_SAMPLES = [
 ]
 
 
+SOURCE = '''import XCTest
+
+final class HomeSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testPopulated() async throws { try await capture(scenario: "home-populated") }
+    @MainActor func testLoading() async throws {
+        try await capture(scenario: "home-loading")
+    }
+}
+
+final class ShellSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testSidebar() async throws { try await capture(scenario: "library-sidebar") }
+}
+
+final class TracerSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testTracer() async throws { try await capture(scenario: "home-populated") }
+}
+
+final class HostedWindowCaptureTests: XCTestCase {
+    func testWindow() {}
+}
+'''
+
+
 def scenario(identifier, rules=()):
     return {'id': identifier, 'group': 'home', 'plan': '19-05', 'state': 'A state', 'signedIn': True,
             'notApplicable': list(rules)}
@@ -29,6 +54,46 @@ class SnapshotMatrixTests(unittest.TestCase):
             coordinate = snapshot_matrix.Coordinate(*values)
             self.assertEqual(coordinate.key, key)
             self.assertEqual(coordinate.baseline_path, path)
+
+    def test_key_path_and_path_key_round_trip_every_coordinate(self):
+        for row, _ in snapshot_matrix.coordinates(self.document, self.env):
+            self.assertEqual(snapshot_matrix.key_path(row.key), row.baseline_path)
+            self.assertEqual(snapshot_matrix.path_key(row.baseline_path), row.key)
+
+    def test_key_path_and_path_key_match_the_swift_samples(self):
+        for _, key, path in SWIFT_SAMPLES:
+            self.assertEqual(snapshot_matrix.key_path(key), path)
+            self.assertEqual(snapshot_matrix.path_key(path), key)
+
+    def test_a_malformed_key_is_rejected(self):
+        for key in ('home-populated', 'a__en__large__portrait__iphone', 'a__en__large__portrait__iphone__light__x'):
+            with self.subTest(key), self.assertRaises(ValueError):
+                snapshot_matrix.key_path(key)
+
+    def test_a_path_outside_the_layout_is_returned_unchanged(self):
+        for path in ('iphone/en/large/home/portrait.png', 'iphone/en/large/home/portrait-light.jpg',
+                     'en/large/home/portrait-light.png', 'notes.txt',
+                     'a/iphone/en/large/home/portrait-light.png'):
+            with self.subTest(path):
+                self.assertEqual(snapshot_matrix.path_key(path), path)
+
+    def test_classes_are_the_matrix_cases_without_the_tracers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'Matrix').mkdir()
+            (Path(directory) / 'Matrix/HomeSnapshotTests.swift').write_text(SOURCE)
+            found = snapshot_matrix.classes(sources=directory)
+        self.assertEqual(list(found), ['HomeSnapshotTests', 'ShellSnapshotTests'])
+        self.assertEqual(found['HomeSnapshotTests'], ['home-populated', 'home-loading'])
+        self.assertEqual(found['ShellSnapshotTests'], ['library-sidebar'])
+
+    def test_the_real_classes_cover_the_whole_inventory_once(self):
+        found = snapshot_matrix.classes()
+        covered = [name for scenarios in found.values() for name in scenarios]
+        inventory = {row['id'] for row in self.document['scenarios']}
+        # Every scenario once: a scenario without a method would leave its coordinates without results, and a
+        # class naming a scenario the inventory lacks would capture a coordinate nobody expects.
+        self.assertEqual(sorted(covered), sorted(inventory))
+        self.assertFalse([name for name in found if name.startswith('Tracer')])
 
     def test_each_scenario_has_144_unique_coordinates(self):
         rows = snapshot_matrix.coordinates(self.document, self.env)

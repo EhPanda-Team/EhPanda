@@ -12,10 +12,23 @@ import UIKit
 /// needs a window lives in this target, which runs inside the app.
 @MainActor
 enum HostedView {
+    enum Failure: Error, CustomStringConvertible {
+        /// The laid-out frames were still changing when the settle timeout ran out.
+        case didNotSettle(size: CGSize, timeout: TimeInterval)
+
+        var description: String {
+            switch self {
+            case let .didNotSettle(size, timeout):
+                "The view hosted in a \(size.width) by \(size.height) window was still changing its layout "
+                    + "after \(timeout) s."
+            }
+        }
+    }
+
     /// Lays `view` out in a window of `size`, gives it a moment to settle, and hands its root view to `body`. The
     /// window is hidden again when `body` returns.
     static func withRoot<Result>(
-        of view: some View, size: CGSize, _ body: (UIView) throws -> Result
+        of view: some View, size: CGSize, settleTimeout: TimeInterval = 2, _ body: (UIView) throws -> Result
     ) throws -> Result {
         let controller = UIHostingController(rootView: view)
         let window = try UIWindow(windowScene: foregroundScene())
@@ -25,8 +38,40 @@ enum HostedView {
         defer { window.isHidden = true }
         controller.view.frame = window.bounds
         controller.view.layoutIfNeeded()
-        RunLoop.main.run(until: .now.addingTimeInterval(0.2))
+        try settle(controller.view, size: size, timeout: settleTimeout)
         return try body(controller.view)
+    }
+
+    /// Turns the main run loop for 0.2 s, then samples the geometry of the view's layers every 0.05 s until two
+    /// samples match, and throws ``Failure/didNotSettle(size:timeout:)`` when they still differ after `timeout`
+    /// seconds. A fixed wait passed on a fast machine and failed on a slow one; a view that never stops changing its
+    /// layout now fails loudly instead of being measured mid-motion.
+    private static func settle(_ root: UIView, size: CGSize, timeout: TimeInterval) throws {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        var previous = geometry(of: root.layer)
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+            let current = geometry(of: root.layer)
+            if current == previous { return }
+            previous = current
+        }
+        throw Failure.didNotSettle(size: size, timeout: timeout)
+    }
+
+    /// The bounds and position of every layer under `layer`, as they are on screen now (a running animation shows in
+    /// the presentation layer). A transform is left out: a spinner turning in place does not move the layout.
+    private static func geometry(of layer: CALayer) -> [CGFloat] {
+        let shown = layer.presentation() ?? layer
+        let own = [shown.bounds.minX, shown.bounds.minY, shown.bounds.width, shown.bounds.height,
+                   shown.position.x, shown.position.y]
+        return own + (layer.sublayers ?? []).flatMap({ geometry(of: $0) })
+    }
+
+    /// The size of the host app's foreground scene, which is the size a screen has on the device: a window of this
+    /// size has the device's safe area.
+    static func sceneSize() throws -> CGSize {
+        try foregroundScene().effectiveGeometry.coordinateSpace.bounds.size
     }
 
     /// The host app's foreground scene. The app may still be launching when the first test starts, so the main run
@@ -43,5 +88,62 @@ enum HostedView {
         UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
+    }
+}
+
+/// A view that never stops moving: a UIKit view whose frame a timer keeps changing.
+private struct Restless: UIViewRepresentable {
+    final class Ticker: UIView {
+        private var timer: Timer?
+        private var step: CGFloat = 0
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            timer?.invalidate()
+            guard window != nil else { return }
+            timer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.step += 1
+                    let shift = self.step.truncatingRemainder(dividingBy: 50)
+                    self.subviews.first?.frame = CGRect(x: shift, y: 0, width: 20, height: 20)
+                }
+            }
+        }
+    }
+
+    func makeUIView(context: Context) -> Ticker {
+        let ticker = Ticker()
+        ticker.addSubview(UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20)))
+        return ticker
+    }
+
+    func updateUIView(_ uiView: Ticker, context: Context) {}
+}
+
+@MainActor
+struct HostedViewSettleTests {
+    @Test
+    func aViewThatKeepsChangingItsFramesNeverSettlesAndTheErrorNamesTheSize() {
+        let size = CGSize(width: 300, height: 200)
+        let error = #expect(throws: HostedView.Failure.self) {
+            try HostedView.withRoot(
+                of: Restless().frame(width: 100, height: 100), size: size, settleTimeout: 0.5
+            ) { _ in }
+        }
+        guard case let .didNotSettle(failed, _)? = error else {
+            Issue.record("The error was \(String(describing: error)), not didNotSettle.")
+            return
+        }
+        #expect(failed == size)
+    }
+
+    @Test
+    func aStaticViewSettlesAndTheBodyRuns() throws {
+        let size = CGSize(width: 100, height: 100)
+        let ran = try HostedView.withRoot(of: Color.red.frame(width: 50, height: 50), size: size) { root in
+            root.bounds.width
+        }
+        #expect(ran == 100)
     }
 }

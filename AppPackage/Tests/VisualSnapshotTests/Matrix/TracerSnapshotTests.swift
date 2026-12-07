@@ -12,12 +12,28 @@ import XCTest
 
 // The three-scenario tracer of 19-01: one class per scenario, so simulator clones can share them. The gate never
 // runs classes whose name starts with `Tracer` (19-10); the scenarios themselves are part of the inventory, and
-// their factories are registered in their group files (`ScenarioCatalog+Browsing.swift`, `+Gallery.swift`).
+// their states are declared in their view snapshot files (`Snapshots/HomeViewSnapshot.swift`,
+// `AgeWallViewSnapshot.swift` and `CommentsViewSnapshot.swift`).
 
 final class TracerSnapshotTests: SnapshotMatrixCase {
     @MainActor
     func testHomePopulated() async throws {
         try await capture(scenario: "home-populated")
+    }
+}
+
+/// The Front Page shelf of `home-populated` shows the owner's chosen count (19-23, "## C9 decision"): the 8 public
+/// fixtures, which the shelf pairs into 4 columns. The app gives the shelf up to 25 galleries; the scenario used to
+/// give it 2, which drew one narrow column.
+final class HomeFrontPageFixtureTests: XCTestCase {
+    @MainActor
+    func testTheFrontPageShelfReceivesTheEightPublicFixtures() {
+        let state = TracerScenarios.homeState()
+        XCTAssertEqual(state.frontPageGalleries.count, 8)
+        XCTAssertEqual(
+            state.frontPageGalleries.map(\.gid),
+            (PublicVisualFixtures.homeGalleries + PublicVisualFixtures.homeCarouselNeighbors).map(\.gid)
+        )
     }
 }
 
@@ -40,21 +56,31 @@ enum TracerScenarios {
     // MARK: Home
 
     static func homeGalleries() -> [Gallery] {
-        PublicVisualFixtures.homeGalleries.enumerated().map { index, fixture in
-            Gallery(
-                gid: fixture.gid, token: fixture.token, title: fixture.title, rating: 4.5, tags: [],
-                category: .doujinshi, uploader: "Visual Fixture", pageCount: fixture.pageCount,
-                postedDate: PublicVisualFixtures.fixedDate,
-                coverURL: URL(string: "https://visual-fixture.invalid/home/\(index).png"), galleryURL: nil
-            )
-        }
+        PublicVisualFixtures.homeGalleries.map(homeGallery)
+    }
+
+    /// The carousel's two neighbours: distinct galleries for the cards beside VH1, as the census tests give it. With
+    /// VH1 alone the infinite carousel showed VH1 again on one side and an empty card on the other (candidate run
+    /// 44025665174, every iPad `home-populated` picture).
+    static func carouselNeighbors() -> [Gallery] {
+        PublicVisualFixtures.homeCarouselNeighbors.map(homeGallery)
+    }
+
+    private static func homeGallery(_ fixture: PublicGalleryFixture) -> Gallery {
+        Gallery(
+            gid: fixture.gid, token: fixture.token, title: fixture.title, rating: 4.5, tags: [],
+            category: .doujinshi, uploader: "Visual Fixture", pageCount: fixture.pageCount,
+            postedDate: PublicVisualFixtures.fixedDate,
+            coverURL: URL(string: "https://visual-fixture.invalid/\(fixture.coverPath)"), galleryURL: nil
+        )
     }
 
     /// Fills Kingfisher's memory cache with the synthetic covers, so no cover loads while the window settles.
     static func cacheHomeArtwork() async throws {
-        for (index, gallery) in homeGalleries().enumerated() {
+        let fixtures = PublicVisualFixtures.homeGalleries + PublicVisualFixtures.homeCarouselNeighbors
+        for (fixture, gallery) in zip(fixtures, homeGalleries() + carouselNeighbors()) {
             guard let url = gallery.coverURL else { continue }
-            let image = PublicVisualFixtures.artwork(marker: gallery.gid, colorIndex: index)
+            let image = PublicVisualFixtures.artwork(marker: gallery.gid, colorIndex: fixture.colorIndex)
             try await cacheArtwork(image, forKey: url.absoluteString)
         }
     }
@@ -72,21 +98,27 @@ enum TracerScenarios {
     }
 
     static func home() -> AnyView {
+        AnyView(NavigationStack {
+            HomeView(store: Store(initialState: homeState(), reducer: HomeReducer.init))
+        })
+    }
+
+    /// The state of `home-populated`. The Front Page shelf pairs its galleries into columns of two rows, so its
+    /// gallery count decides how many columns the picture shows.
+    static func homeState() -> HomeReducer.State {
         let galleries = homeGalleries()
         var state = HomeReducer.State()
-        state.popularGalleries = Array(galleries.prefix(1))
+        state.popularGalleries = Array(galleries.prefix(1)) + carouselNeighbors()
         state.cardPageIndex = 0
         state.currentCardID = galleries.first?.gid ?? ""
-        state.frontPageGalleries = Array(galleries.dropFirst().prefix(2))
+        state.frontPageGalleries = galleries + carouselNeighbors()
         state.toplistsGalleries = Dictionary(
             uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, []) })
         )
         if let toplist = ToplistsType.allCases.first {
             state.toplistsGalleries[toplist.categoryIndex] = Array(galleries.dropFirst(3))
         }
-        return AnyView(NavigationStack {
-            HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
-        })
+        return state
     }
 
     // MARK: First launch

@@ -49,6 +49,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", size.category.rawValue]
             try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
             app.requireForeground()
+            requireLaunchAutomation("Cold \(size.name)", in: app)
             references[size.name] = requireProbe("Cold \(size.name)", in: app)
             app.terminate()
         }
@@ -60,6 +61,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
         app.launchArguments = []
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Initial live Large", in: app)
         let initial = try XCTUnwrap(references[LiveTextSize.Size.large.name])
         requireProbe("Initial live Large", in: app, matching: initial)
         for size in [LiveTextSize.Size.accessibility1, .accessibility3, .accessibility5, .large] {
@@ -82,11 +84,13 @@ final class NativeVisualPolicyUITests: XCTestCase {
         ]
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Cold AX5 before Settings quit", in: app)
         let ax5 = requireProbe("Cold AX5 before Settings quit", in: app)
         app.terminate()
         app.launchArguments = []
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
+        requireLaunchAutomation("Initial live Large before Settings quit", in: app)
         requireTitle("Settings", in: app)
         let large = requireProbe("Initial live Large before Settings quit", in: app)
         XCTAssertFalse(large.matches(ax5), "The native render must distinguish Large from AX5.")
@@ -174,6 +178,25 @@ final class NativeVisualPolicyUITests: XCTestCase {
         }
     }
 
+    /// How long a launch gets to present the Settings sheet before a probe reads it, in seconds. A hosted runner
+    /// starved of CPU took a cold launch about 100 seconds to get there (run 47319439408, AX5), well past the
+    /// probe's own 60. The bound stays far below the 1200 second allowance and nothing is retried.
+    private nonisolated static let launchAutomationTimeout: TimeInterval = 150
+
+    /// Waits, once and for a bounded time, for the launch automation to present the Settings sheet that `tab: setting`
+    /// asks for, so that a launch that stalled before it fails here, naming that cause, and not as a geometry
+    /// failure in `requireProbe`. A launch that gets there in time changes nothing the probe measures.
+    private func requireLaunchAutomation(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let timeout = Self.launchAutomationTimeout
+        let presented = Polling.wait(timeout: timeout) { app.navigationBars["Settings"].exists }
+        XCTAssertTrue(
+            presented, "\(name): launch automation never reached the Settings sheet within \(Int(timeout)) s.",
+            file: file, line: line
+        )
+    }
+
     /// Poll for one valid cold render or a matching live render, retaining the exact measured crop for evidence.
     /// A cold render is taken when two samples in a row agree, so a row still laying out is not a reference; a live
     /// render must match its cold reference, which is the same condition with the reference given.
@@ -206,10 +229,10 @@ final class NativeVisualPolicyUITests: XCTestCase {
     func testSearchKeepsQueryFocusAndTabThroughSizesAndTurns() throws {
         let app = XCUIApplication()
         addTeardownBlock { @MainActor in
-            XCUIDevice.shared.orientation = .portrait
+            Self.resetOrientation()
             LiveTextSize.reset()
         }
-        XCUIDevice.shared.orientation = .portrait
+        Self.resetOrientation()
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "search"])
         app.requireForeground()
         let field = revealSearchField(in: app)
@@ -232,10 +255,10 @@ final class NativeVisualPolicyUITests: XCTestCase {
     func testSettingMarksAndTitleSurviveSizesAndTurns() throws {
         let app = XCUIApplication()
         addTeardownBlock { @MainActor in
-            XCUIDevice.shared.orientation = .portrait
+            Self.resetOrientation()
             LiveTextSize.reset()
         }
-        XCUIDevice.shared.orientation = .portrait
+        Self.resetOrientation()
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "setting"])
         app.requireForeground()
         requireTitle("Settings", in: app)
@@ -250,7 +273,7 @@ final class NativeVisualPolicyUITests: XCTestCase {
             for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
                 turn(app, to: orientation)
                 let step = "\(size.name) \(orientation.isLandscape ? "landscape" : "portrait")"
-                XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 10),
+                XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 15),
                               "Appearance left at \(step).")
                 let now = Self.markLabels.map({ mark($0, in: app) })
                 XCTAssertEqual(now, marks, "The marks changed at \(step).")
@@ -265,11 +288,10 @@ final class NativeVisualPolicyUITests: XCTestCase {
     func testReaderToolbarKeepsPriorityAtEveryWidth() throws {
         let app = XCUIApplication()
         addTeardownBlock { @MainActor in
-            XCUIDevice.shared.orientation = .portrait
+            Self.resetOrientation()
         }
-        XCUIDevice.shared.orientation = .portrait
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        let reader = app.requireElement(AccessibilityIdentifiers.readingView)
+        Self.resetOrientation()
+        let reader = try app.openReaderCold()
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
             turn(app, to: orientation)
             let width = "\(Int(app.windows.firstMatch.frame.width)) points"
@@ -278,16 +300,18 @@ final class NativeVisualPolicyUITests: XCTestCase {
                 .matching(identifier: AccessibilityIdentifiers.readingPageIndicator)
                 .firstMatch
             XCTAssertTrue(indicator.waitUntilHittable(timeout: 10), "The page indicator overflowed at \(width).")
-            XCTAssertTrue(reader.buttons["Close"].firstMatch.isHittable, "Close overflowed at \(width).")
+            XCTAssertTrue(
+                reader.buttons["Close"].firstMatch.waitUntilHittable(timeout: 10), "Close overflowed at \(width)."
+            )
             let more = reader.buttons.matching(UITestConstants.overflowButtonPredicate).firstMatch
             XCTAssertTrue(more.waitUntilHittable(timeout: 10), "More overflowed at \(width).")
             // The open menu covers the bar, so More is read before it opens.
             let source = more.frame
             more.tapWhenHittable("The reader's More at \(width)")
             let settings = app.buttons["Reading Settings"].firstMatch
-            XCTAssertTrue(settings.waitForExistence(timeout: 5), "More lost Reading Settings at \(width).")
+            XCTAssertTrue(settings.waitForExistence(timeout: 15), "More lost Reading Settings at \(width).")
             requireAnchored(settings.frame, to: source, named: "More at \(width)")
-            dismissPopover(in: app, until: settings)
+            dismissPopover(in: app, outside: indicator, until: settings)
         }
     }
 
@@ -296,21 +320,26 @@ final class NativeVisualPolicyUITests: XCTestCase {
     func testDialogAndMenuStayAnchoredThroughTurns() throws {
         let app = XCUIApplication()
         addTeardownBlock { @MainActor in
-            XCUIDevice.shared.orientation = .portrait
+            Self.resetOrientation()
         }
-        XCUIDevice.shared.orientation = .portrait
+        Self.resetOrientation()
         try app.launchStubbed(extraEnvironment: [Self.tabKey: "search"])
         app.requireForeground()
         let field = revealSearchField(in: app)
         field.tapWhenHittable("Search field")
         field.typeText(Self.query + "\n")
-        // The results page's overflow menu.
+        // The results page's overflow menu. Dismiss onto the bar's own non-interactive title rather than over the
+        // results list, because iPadOS forwards a context-menu outside tap to the gallery row beneath it.
+        let resultsHeading = app.navigationBars[Self.query].staticTexts[Self.query].firstMatch
+        XCTAssertTrue(resultsHeading.waitForExistence(timeout: 15), "Search results did not open.")
         let more = app.navigationBars.buttons.matching(UITestConstants.overflowButtonPredicate).firstMatch
         checkAnchorThroughTurns(
-            of: app.buttons["Quick Search"].firstMatch, from: more, isDialog: false, named: "More", in: app
+            of: app.buttons["Quick Search"].firstMatch, from: more, isDialog: false, named: "More",
+            outside: resultsHeading, in: app
         )
         // Back on the Search root, the query is a recent search that Remove All can clear.
         app.buttons["BackButton"].firstMatch.tapWhenHittable("Back to Search")
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 15), "Search did not come back.")
         let source = app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].firstMatch
         revealElement(source, in: app)
         let confirm = app.buttons.matching(
@@ -363,7 +392,10 @@ final class NativeVisualPolicyUITests: XCTestCase {
                 requireTitle(root.title, in: app, at: size)
             }
             if root.isSearchable {
-                XCTAssertTrue(revealSearchField(in: app).isHittable, "\(label) has no search field to reach.")
+                XCTAssertTrue(
+                    revealSearchField(in: app).waitUntilHittable(timeout: XCUIElement.hittableTimeout),
+                    "\(label) has no search field to reach."
+                )
             }
             app.terminate()
         }
@@ -433,7 +465,9 @@ final class NativeVisualPolicyUITests: XCTestCase {
                            "The search field lost focus at \(step).", file: file, line: line)
             // An iPad's tab bar, floating at the top, hides while a search is active: the Search page stands for
             // its tab then.
-            guard app.tabBars.firstMatch.exists || NativeVisualPolicyUITests.tab("Home", in: app).isHittable else {
+            guard app.tabBars.firstMatch.exists
+                || NativeVisualPolicyUITests.tab("Home", in: app).waitUntilHittable(timeout: 2)
+            else {
                 return
             }
             let tab = NativeVisualPolicyUITests.tab("Search", in: app)
@@ -442,17 +476,24 @@ final class NativeVisualPolicyUITests: XCTestCase {
         }
     }
 
+    /// Restores portrait only when the device was left turned: on a newly booted simulator the reported orientation is
+    /// `.unknown` before an app launches, and setting `.portrait` then pokes SpringBoard's AX server before bootstrap.
+    static func resetOrientation() {
+        if XCUIDevice.shared.orientation.isLandscape {
+            XCUIDevice.shared.orientation = .portrait
+        }
+    }
+
     /// Turns the device and waits until the window has turned with it.
     func turn(_ app: XCUIApplication, to orientation: UIDeviceOrientation) {
         if XCUIDevice.shared.orientation != orientation {
             XCUIDevice.shared.orientation = orientation
         }
-        let turned = NSPredicate { _, _ in
+        let turned = Polling.wait {
             let frame = app.windows.firstMatch.frame
-            return (frame.width > frame.height) == orientation.isLandscape
+            return !frame.isEmpty && (frame.width > frame.height) == orientation.isLandscape
         }
-        let wait = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: turned, object: nil)], timeout: 10)
-        XCTAssertEqual(wait, .completed, "The window did not turn.")
+        XCTAssertTrue(turned, "The window did not turn.")
     }
 
     /// Reads the mark of the switch or menu picker labelled `label`, scrolling it into view: a switch's 0 or 1, a
@@ -470,31 +511,51 @@ final class NativeVisualPolicyUITests: XCTestCase {
             : value
     }
 
-    /// Scrolls the page until `element` can be tapped: towards it when it is built, and otherwise back to the top
-    /// first, then down the page, since a row far off is not in the hierarchy at all.
+    /// Scrolls the page until `element` can be tapped: towards it when it is built, and otherwise down the page first
+    /// and back to the top after, since an off-screen row is not in the hierarchy until scrolled near.
+    ///
+    /// On iPad, Settings opens in a sheet over `HomeView`: `lists.firstMatch` is `HomeView`'s background scroll view,
+    /// whose swipe lands on the dimming scrim outside the sheet, so the frontmost collection view is chosen once before
+    /// scrolling, and an unbuilt row takes one `exists` look per swipe rather than a multi-sample hittability wait.
     func revealElement(_ element: XCUIElement, in app: XCUIApplication) {
-        _ = element.waitForExistence(timeout: 5)
-        for scroll in 0..<Self.maximumScrolls where !(element.exists && element.isHittable) {
-            let list = app.descendants(matching: .any).matching(Self.listPredicate).firstMatch
-            let host = list.exists ? list : app.windows.firstMatch
-            let isAbove = element.exists ? element.frame.midY < host.frame.midY : scroll < Self.maximumScrolls / 2
+        if element.exists && element.waitUntilHittable(timeout: 5) {
+            return
+        }
+        let collections = app.collectionViews
+        let count = collections.count
+        let lists = app.descendants(matching: .any).matching(Self.listPredicate)
+        let host: XCUIElement
+        if count > 0 {
+            host = collections.element(boundBy: count - 1)
+        } else if lists.firstMatch.exists {
+            host = lists.firstMatch
+        } else {
+            host = app.windows.firstMatch
+        }
+        for scroll in 0..<Self.maximumScrolls {
+            let isAbove = element.exists
+                ? element.frame.midY < host.frame.midY
+                : scroll >= Self.downwardScrolls
             if isAbove {
                 host.swipeDown(velocity: .slow)
             } else {
                 host.swipeUp(velocity: .slow)
             }
+            if element.exists && element.waitUntilHittable(timeout: 2) {
+                return
+            }
         }
     }
 
-    private static let maximumScrolls = 12
+    private static let downwardScrolls = 4
+    private static let maximumScrolls = 10
 
     /// Shows the reader's panel, which carries the toolbar, with a tap in the middle of the page.
     func showReaderPanel(in app: XCUIApplication) {
         let indicator = app.staticTexts.matching(identifier: AccessibilityIdentifiers.readingPageIndicator).firstMatch
         guard !indicator.waitForExistence(timeout: 2) else { return }
-        let pages = app.requireElement(AccessibilityIdentifiers.readingPages)
-        pages.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(indicator.waitForExistence(timeout: 5), "The reader did not show its panel.")
+        app.requireElement(AccessibilityIdentifiers.readingPages).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(indicator.waitForExistence(timeout: 15), "The reader did not show its panel.")
     }
 
     /// Checks `item`, opened from `source`, is beside its source upright, turned and upright again. A dialog is
@@ -502,21 +563,22 @@ final class NativeVisualPolicyUITests: XCTestCase {
     /// turn: a menu reopened right after a turn once left the app animating for minutes on an iPhone simulator.
     /// An open menu or popover covers its source, so the item is read open and the source after it closes.
     func checkAnchorThroughTurns(
-        of item: XCUIElement, from source: XCUIElement, isDialog: Bool, named name: String, in app: XCUIApplication
+        of item: XCUIElement, from source: XCUIElement, isDialog: Bool, named name: String,
+        outside: XCUIElement? = nil, in app: XCUIApplication
     ) {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
             if !isDialog {
                 turn(app, to: orientation)
             }
             source.tapWhenHittable(name)
-            XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) did not open.")
+            XCTAssertTrue(item.waitForExistence(timeout: 15), "\(name) did not open.")
             if isDialog {
                 turn(app, to: orientation)
-                XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) closed in a turn.")
+                XCTAssertTrue(item.waitForExistence(timeout: 15), "\(name) closed in a turn.")
             }
             let itemFrame = item.frame
-            dismissPopover(in: app, until: item)
-            XCTAssertTrue(source.waitForExistence(timeout: 5), "\(name)'s control left.")
+            dismissPopover(in: app, outside: outside, until: item)
+            XCTAssertTrue(source.waitForExistence(timeout: 15), "\(name)'s control left.")
             let side = orientation.isLandscape ? "landscape" : "portrait"
             if !(isDialog && UIDevice.current.userInterfaceIdiom == .phone) {
                 // A phone shows a dialog as a sheet along the bottom edge, not beside its control.
@@ -538,26 +600,27 @@ final class NativeVisualPolicyUITests: XCTestCase {
     /// How far a popover's nearest item may sit from its source: the arrow and the popover's margin.
     private static let anchorReach: CGFloat = 160
 
-    /// Closes an open menu, popover or dialog without choosing anything: by its Cancel, or by a tap outside it,
-    /// which an open menu or popover takes to close without passing it on. The tap goes to the half of the window
-    /// the item is not in, away from the edges, where a turned phone's camera housing takes no taps.
-    func dismissPopover(in app: XCUIApplication, until item: XCUIElement) {
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.exists, cancel.isHittable {
-            cancel.tap()
+    /// Closes an open menu, popover or dialog without choosing anything: a menu by a tap on an inert `outside` view
+    /// (since iPadOS forwards a context-menu outside tap to the control beneath it), and a confirmation dialog by its
+    /// dimming region away from the edges, where a turned phone's camera housing takes no taps.
+    func dismissPopover(in app: XCUIApplication, outside: XCUIElement? = nil, until item: XCUIElement) {
+        if let outside {
+            outside.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
         } else {
             let window = app.windows.firstMatch.frame
             let isInUpperHalf = item.exists && item.frame.midY < window.midY
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: isInUpperHalf ? 0.8 : 0.2)).tap()
         }
-        XCTAssertTrue(item.waitForNonExistence(timeout: 5), "The popover did not close.")
+        XCTAssertTrue(item.waitForNonExistence(timeout: 15), "The popover did not close.")
     }
 
     /// Returns the page's search field, pulling the list down when its drawer is closed.
     func revealSearchField(in app: XCUIApplication) -> XCUIElement {
         let field = app.searchFields.firstMatch
-        _ = field.waitForExistence(timeout: 10)
-        for _ in 0..<Self.maximumPulls where !(field.exists && field.isHittable) {
+        if field.waitUntilHittable(timeout: 10) {
+            return field
+        }
+        for _ in 0..<Self.maximumPulls where !field.waitUntilHittable(timeout: 2) {
             let list = app.descendants(matching: .any).matching(Self.listPredicate).firstMatch
             (list.exists ? list : app.windows.firstMatch).swipeDown(velocity: .slow)
         }

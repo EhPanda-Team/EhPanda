@@ -242,8 +242,7 @@ final class LandscapePaneUITests: XCTestCase {
     func testReaderControlsMoveAndKeepTheirSideAfterRotation() throws {
         try prepareLandscape()
         let app = XCUIApplication()
-        try app.openCold(XCTUnwrap(UITestConstants.singlePageURL(scheme: "ehpanda")))
-        app.requireElement(AccessibilityIdentifiers.readingView)
+        try app.openReaderCold()
         ReaderPageProbe(app: app).showPanel()
         assertControls(in: app, onLeft: false)
         print("CAPTURE_READER_RIGHT")

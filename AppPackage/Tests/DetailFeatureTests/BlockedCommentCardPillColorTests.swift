@@ -47,15 +47,39 @@ struct BlockedCommentCardPillColorTests {
     }
 
     private static func renderedCard(in scheme: ColorScheme) throws -> RenderedPixels {
-        let renderer = ImageRenderer(content: BlockedCommentCard(
+        let card = BlockedCommentCard(
             commentID: "6894060", backgroundColor: Color(uiColor: .systemGray5), showAction: {}, unblockAction: {}
         )
         .environment(\.colorScheme, scheme)
         .environment(\.dynamicTypeSize, .large)
-        .environment(\.locale, Locale(identifier: "en_US")))
-        renderer.scale = 2
-        return try RenderedPixels(#require(renderer.cgImage, "The card did not render."))
+        .environment(\.locale, Locale(identifier: "en_US"))
+        return try RenderedPixels(drawnImage(card, scale: 2))
     }
+}
+
+/// Draws `view` with Core Graphics into a bitmap this function owns, at `scale`, and returns it.
+///
+/// `ImageRenderer.cgImage` is not used: it renders on the GPU and waits for it only so long. A process's first path
+/// fill first builds its GPU pipeline, and when that took 3.2 s on a busy runner, `cgImage` gave up and returned a
+/// blank image without an error. `render(rasterizationScale:)` draws before it returns, on this thread.
+@MainActor
+private func drawnImage(_ view: some View, scale: CGFloat) throws -> CGImage {
+    let renderer = ImageRenderer(content: view)
+    var image: CGImage?
+    renderer.render(rasterizationScale: scale) { size, draw in
+        let width = Int((size.width * scale).rounded(.up))
+        let height = Int((size.height * scale).rounded(.up))
+        guard width > 0, height > 0, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return }
+        context.scaleBy(x: scale, y: scale)
+        draw(context)
+        image = context.makeImage()
+    }
+    return try #require(image, "The view did not render.")
 }
 
 /// An image's pixels as 8-bit sRGB, for counting the ones of one colour.

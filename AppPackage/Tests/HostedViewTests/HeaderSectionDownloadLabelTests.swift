@@ -9,6 +9,7 @@ import Testing
 /// The download button's VoiceOver label names the state and the action a tap performs; a queued download reads
 /// like a running one, with its saved pages once there are any (owner decision, 2026-11-21).
 @MainActor
+@Suite(.accessibilityRuntime)
 struct HeaderSectionDownloadLabelTests {
     private struct Host: View {
         @AccessibilityFocusState var readFocus: Bool

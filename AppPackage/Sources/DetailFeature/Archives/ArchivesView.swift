@@ -267,6 +267,7 @@ private struct ArchiveFundsView: View {
 // MARK: HathArchiveGrid
 private struct HathArchiveGrid: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     private let isSelected: Bool
     private let archive: GalleryArchive.HathArchive
@@ -286,6 +287,22 @@ private struct HathArchiveGrid: View {
     }
     private var height: CGFloat {
         width / 1.5
+    }
+
+    /// The size the site gave as text, such as "26.2 MiB", is shown with its number in the reader's number format,
+    /// like the gallery's own size. Text that is not a site size, such as "N/A", is shown as given.
+    private var siteFileSize: SiteFileSize? {
+        SiteFileSize(siteText: archive.fileSize)
+    }
+
+    private var fileSizeText: String {
+        siteFileSize?.formatted(locale: locale) ?? archive.fileSize
+    }
+
+    /// VoiceOver reads the formatted count and the unit's word, as it does for every other size, not the letters of
+    /// the abbreviation.
+    private var fileSizeSpoken: String {
+        siteFileSize?.spoken(locale: locale) ?? fileSizeText
     }
 
     init(isSelected: Bool, archive: GalleryArchive.HathArchive, width: CGFloat) {
@@ -328,7 +345,8 @@ private struct HathArchiveGrid: View {
                 .font(.title3.bold())
 
             VStack {
-                Text(archive.fileSize)
+                Text(fileSizeText)
+                    .accessibilityLabel(fileSizeSpoken)
                     .fontWeight(.medium)
                     .font(.caption)
 

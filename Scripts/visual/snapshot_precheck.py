@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Machine checks on every candidate picture before the owner sees any, and the agent's contact sheets (19-13; D-17).
+"""Machine checks on the pictures of capture runs before the owner sees any (19-13, 19-44; D-17, D-37).
 
-usage: snapshot_precheck.py --set SET [--out FLAGS] [--sheets DIR] [--workers N]
+usage: snapshot_precheck.py --run DIR [--run DIR ...] --out DIR [--sheets DIR] [--workers N] [--heights FILE]
 
-`SET` is an assembled candidate set (`snapshot_publish.py assemble`): its pictures under `SET/pictures/` in the
-baseline layout. Every picture is read once by `picture-probe.swift` (Vision text and pixel statistics; the results
-are kept in `SET/probe.jsonl` by SHA-256, so a re-run reads only new pictures), then checked:
+Each `--run DIR` is a local capture run's output directory (`run-snapshot-local.sh --out DIR`): the pictures it
+recorded are the `recorded` lines of `DIR/results.jsonl`, each at its baseline path under `DIR`
+(`<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`, from `snapshot_matrix.key_path`). A key recorded in
+two of the directories is an error naming it. Every picture is read once by `picture-probe.swift` (Vision text and
+pixel statistics; a picture taller than its device's screen is read in bands of that height, so the smallest text
+is found in a full-page picture as in a one-screen one; the results are kept in `OUT/probe.jsonl` by SHA-256 and
+band height, so a re-run reads only new pictures), then checked:
 
 - `uniform`: blank or near-uniform (luminance deviation under 2, or one colour over 99.5 % of the pixels).
 - `placeholder`: a solid rectangle of the colour of the app's image placeholder, at least 40 pixels a side and
   shaped like an image, so an image may not have loaded. In dark sheets the raised background is the same colour.
 - `size-outlier`: a file under half or over twice the median size of the same screen in the other languages.
+- `committed-height` (with `--heights FILE`, the file `snapshot_heights.py export` writes): a picture whose pixel size
+  is not the pinned width of its device and orientation by the committed height of its coordinate (19-20, design
+  section 4: every picture is taken in a window of exactly that height, at scale 1). A scenario the file does not
+  list is flagged too.
 - `same-as`: the same bytes as another scenario at the same coordinate, where the states should differ.
 - `same-in-both-themes`: the light and dark pictures are identical.
 - `truncated`: text ending in or containing `…` that is not itself a catalog string.
@@ -19,10 +27,10 @@ are kept in `SET/probe.jsonl` by SHA-256, so a re-run reads only new pictures), 
 - `real-content`: text from the real site pages kept as parser fixtures, which no synthetic fixture uses.
 - `unreadable`: the probe could not read the picture.
 
-Writes `FLAGS` (`{key: "check: detail; …"}`, the shape `snapshot_report.py --flags` reads; default
-`SET/flags.json`), `SET/checks.json` (each check's flagged keys) and, with `--sheets`, one contact sheet of 16
-pictures per PNG with `sheets.json` naming each sheet's keys in order. The agent views every sheet and each flagged
-picture at full size and records a verdict per flag.
+Writes `OUT/flags.json` (`{key: "check: detail; …"}`, the shape `snapshot_report.py --flags` reads), `OUT/checks.json`
+(each check's flagged keys), `OUT/probe.jsonl` and, with `--sheets`, one contact sheet of 16 pictures per PNG with
+`sheets.json` naming each sheet's keys in order. The acceptance pass (D-37) shows the owner only the flagged
+pictures: `snapshot_report.py --run DIR --flags OUT/flags.json --flagged-only --out REPORT`.
 """
 
 import argparse
@@ -39,7 +47,8 @@ import subprocess
 import sys
 import tempfile
 
-import snapshot_fetch
+import snapshot_matrix
+import snapshot_results
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -48,8 +57,8 @@ PARSER_FIXTURES = SOURCES / 'TestingSupport/Resources/Parser'
 VISUAL_FIXTURES = (SOURCES / 'VisualSnapshotSupport', ROOT / 'AppPackage/Tests/VisualSnapshotTests')
 LANGUAGES = {'en': ['en-US'], 'de': ['de-DE', 'en-US'], 'ja': ['ja-JP', 'en-US'], 'ko': ['ko-KR', 'en-US'],
              'zh-Hans': ['zh-Hans', 'en-US'], 'zh-Hant': ['zh-Hant', 'en-US']}
-CHECKS = ('unreadable', 'uniform', 'placeholder', 'size-outlier', 'same-as', 'same-in-both-themes', 'truncated',
-          'untranslated', 'real-content')
+CHECKS = ('unreadable', 'uniform', 'placeholder', 'size-outlier', 'committed-height', 'same-as',
+          'same-in-both-themes', 'truncated', 'untranslated', 'real-content')
 SHEET_SIZE = 16
 UNIFORM_DEVIATION = 2.0
 UNIFORM_SHARE = 0.995
@@ -70,15 +79,23 @@ def build(source, directory):
     return binary
 
 
-def pictures_of(root):
-    """`{key: path}` of every picture in the layout; a file outside it is an error."""
-    found = {}
-    for path in sorted(root.rglob('*.png')):
-        relative = path.relative_to(root).as_posix()
-        key = snapshot_fetch.path_key(relative)
-        if key == relative:
-            raise ValueError(f'{relative}: not a baseline path')
-        found[key] = path
+def pictures_of(directories):
+    """`{key: path}` of every picture the runs in `directories` recorded (`results.jsonl`, then each key's baseline
+    path under its directory). A key recorded in two directories, a missing `results.jsonl` and a recorded key
+    without its picture are errors."""
+    found, home = {}, {}
+    for directory in directories:
+        try:
+            recorded = snapshot_results.recorded_lines(directory)
+        except snapshot_results.ResultsError as error:
+            raise ValueError(str(error)) from error
+        for key in sorted(recorded):
+            if key in home:
+                raise ValueError(f'{key}: recorded in both {home[key]} and {directory}')
+            path = directory / snapshot_matrix.key_path(key)
+            if not path.is_file():
+                raise ValueError(f'{key}: recorded, but {path} is not a picture')
+            home[key], found[key] = directory, path
     return found
 
 
@@ -88,26 +105,39 @@ def axes(key):
             'theme': theme}
 
 
-def probe(pictures, digests, cache_path, binary, workers):
-    """`{key: probe}`, reading only pictures whose digest the cache does not hold."""
+def screen_heights(pictures, env):
+    """`{key: pixels}`: the screen height of each picture's device and orientation in picture pixels. Pictures are
+    taken at scale 1 (19-20, design section 4), so it is the rendering pin's height in points."""
+    return {key: int(env['devices'][axes(key)['family']]['orientations'][axes(key)['orientation']]['points'][1])
+            for key in pictures}
+
+
+def probe(pictures, digests, cache_path, binary, workers, bands=None):
+    """`{key: probe}`, reading only pictures whose digest the cache does not hold. `bands` (`screen_heights`) tells
+    the probe to read a picture taller than its screen in bands of that height (`picture-probe.swift`); a cached
+    result read with another band height, or none, is read again."""
+    bands = bands or {}
     cache = {}
     if cache_path.is_file():
         for text in cache_path.read_text().splitlines():
             entry = json.loads(text)
             cache[entry['sha256']] = entry
-    missing = [key for key in pictures if digests[key] not in cache]
+    missing = [key for key in pictures
+               if digests[key] not in cache or cache[digests[key]].get('bandHeight') != bands.get(key)]
     chunks = [missing[index::workers] for index in range(workers)]
 
     def run(chunk):
         if not chunk:
             return []
-        requests = ''.join(json.dumps({'path': str(pictures[key]), 'languages': LANGUAGES[axes(key)['locale']]})
-                           + '\n' for key in chunk)
+        requests = ''.join(json.dumps({'path': str(pictures[key]), 'languages': LANGUAGES[axes(key)['locale']],
+                                       **({'bandHeight': bands[key]} if key in bands else {})}) + '\n'
+                           for key in chunk)
         output = subprocess.run([str(binary)], input=requests, capture_output=True, text=True, check=True).stdout
         results = [json.loads(line) for line in output.splitlines() if line.strip()]
         if len(results) != len(chunk):
             raise RuntimeError(f'the probe answered {len(results)} of {len(chunk)} pictures')
-        return [{**result, 'sha256': digests[key]} for key, result in zip(chunk, results)]
+        return [{**result, 'sha256': digests[key], **({'bandHeight': bands[key]} if key in bands else {})}
+                for key, result in zip(chunk, results)]
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for results in pool.map(run, chunks):
@@ -164,8 +194,21 @@ def normalize(text):
     return ' '.join(text.split())
 
 
-def check(pictures, probes, digests, sizes, strings, markers, fixtures=frozenset()):
-    """`{key: [(check, detail)]}` for every flagged picture."""
+def expected_pixels(heights, env):
+    """`{(scenario, family, orientation, size): (width, height)}` in pixels: the pinned width and the committed height
+    of each coordinate, from the exported heights (`snapshot_heights.py export`) and the rendering pins."""
+    width = {(family, orientation): int(env['devices'][family]['orientations'][orientation]['points'][0])
+             for family in env['devices'] for orientation in env['devices'][family]['orientations']}
+    return {(scenario, family, orientation, size): (width[(family, orientation)], value)
+            for scenario, families in heights.items()
+            for family, orientations in families.items()
+            for orientation, sizes in orientations.items()
+            for size, value in sizes.items()}
+
+
+def check(pictures, probes, digests, sizes, strings, markers, fixtures=frozenset(), expected=None):
+    """`{key: [(check, detail)]}` for every flagged picture; `expected` (``expected_pixels``) turns on
+    `committed-height`."""
     values, translated = strings
     flags = defaultdict(list)
     for key, result in probes.items():
@@ -173,6 +216,13 @@ def check(pictures, probes, digests, sizes, strings, markers, fixtures=frozenset
             flags[key].append(('unreadable', result['error']))
             continue
         coordinate = axes(key)
+        if expected is not None:
+            want = expected.get(tuple(coordinate[axis] for axis in ('scenario', 'family', 'orientation', 'size')))
+            got = (result['width'], result['height'])
+            if want is None:
+                flags[key].append(('committed-height', 'no committed height for this scenario'))
+            elif got != want:
+                flags[key].append(('committed-height', f'{got[0]}x{got[1]} px, expected {want[0]}x{want[1]}'))
         if result['lumaDeviation'] < UNIFORM_DEVIATION or result['dominantShare'] > UNIFORM_SHARE:
             flags[key].append(('uniform', f"deviation {result['lumaDeviation']:.2f}, "
                                           f"one colour {result['dominantShare']:.1%}"))
@@ -274,16 +324,22 @@ def write_sheets(pictures, directory, binary):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--set', type=Path, required=True)
-    parser.add_argument('--out', type=Path)
+    parser.add_argument('--run', type=Path, action='append', required=True, metavar='DIR',
+                        help="a capture run's output directory (repeatable)")
+    parser.add_argument('--out', type=Path, required=True, help='where flags.json, checks.json and probe.jsonl go')
     parser.add_argument('--sheets', type=Path)
     parser.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    parser.add_argument('--heights', type=Path, help='the committed heights (snapshot_heights.py export): '
+                        'check each picture against its coordinate\'s pinned width and committed height')
     parser.add_argument('--build', type=Path, help='where to compile the Swift tools (default: a temporary directory)')
     args = parser.parse_args(argv)
-    root = args.set / 'pictures'
-    pictures = pictures_of(root)
+    try:
+        pictures = pictures_of(args.run)
+    except ValueError as error:
+        parser.error(str(error))
     if not pictures:
-        parser.error(f'{root}: no pictures')
+        parser.error('the runs recorded no pictures')
+    args.out.mkdir(parents=True, exist_ok=True)
     digests, sizes = {}, {}
     for key, path in pictures.items():
         data = path.read_bytes()
@@ -291,18 +347,23 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as scratch:
         build_directory = args.build or Path(scratch)
         build_directory.mkdir(parents=True, exist_ok=True)
-        probes = probe(pictures, digests, args.set / 'probe.jsonl', build(HERE / 'picture-probe.swift',
-                                                                            build_directory), args.workers)
-        flags = check(pictures, probes, digests, sizes, catalog_strings(), fixture_markers(), fixture_strings())
+        _, env = snapshot_matrix.load()
+        probes = probe(pictures, digests, args.out / 'probe.jsonl', build(HERE / 'picture-probe.swift',
+                                                                            build_directory), args.workers,
+                       screen_heights(pictures, env))
+        expected = None
+        if args.heights:
+            expected = expected_pixels(json.loads(args.heights.read_text()), env)
+        flags = check(pictures, probes, digests, sizes, catalog_strings(), fixture_markers(), fixture_strings(),
+                      expected)
         if args.sheets:
             sheets = write_sheets(pictures, args.sheets, build(HERE / 'contact-sheet.swift', build_directory))
             print(f'{len(sheets)} contact sheets in {args.sheets}')
     by_check = {name: sorted(key for key, entries in flags.items() if any(entry[0] == name for entry in entries))
                 for name in CHECKS}
-    out = args.out or args.set / 'flags.json'
-    out.write_text(json.dumps({key: '; '.join(f'{name}: {detail}' for name, detail in entries)
-                               for key, entries in sorted(flags.items())}, indent=2, ensure_ascii=False) + '\n')
-    (args.set / 'checks.json').write_text(json.dumps(by_check, indent=2) + '\n')
+    written = {key: '; '.join(f'{name}: {detail}' for name, detail in entries) for key, entries in sorted(flags.items())}
+    (args.out / 'flags.json').write_text(json.dumps(written, indent=2, ensure_ascii=False) + '\n')
+    (args.out / 'checks.json').write_text(json.dumps(by_check, indent=2) + '\n')
     print(f'{len(pictures)} pictures, {len(flags)} flagged')
     for name in CHECKS:
         print(f'  {name}: {len(by_check[name])}')

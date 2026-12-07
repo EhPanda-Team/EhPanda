@@ -31,6 +31,9 @@ struct CardSlideSection: View, Equatable {
     // blocks (multiples of `galleries.count`), so a card's logical index is invariant
     // under rebase whether derived from its id or from its layout slot.
     @State private var windowBase = 0
+    // The id a margin change scrolled to, kept until a layout finds that card centered (see
+    // `onChange(of: centeringMargin)`). `nil` at rest.
+    @State private var recenteringID: Int?
     @Binding private var pageIndex: Int
 
     private let galleries: [Gallery]
@@ -165,6 +168,7 @@ struct CardSlideSection: View, Equatable {
         .padding(.horizontal, -viewportOverhang)
         .accessibilityIdentifier(AccessibilityIdentifiers.homeCarousel)
         .onChange(of: galleries.count) { _, newCount in
+            recenteringID = nil
             guard newCount > 0 else { return }
             windowBase = 0
             position.scrollTo(id: newCount * middleBlock + min(max(pageIndex, 0), newCount - 1), anchor: .center)
@@ -174,15 +178,33 @@ struct CardSlideSection: View, Equatable {
         // the first layout can miss by more than half a card (measured on iPhone Air, 2026-11-02, on
         // the first portrait-to-landscape rotation). `.viewAligned` then snaps to the neighbor while
         // `viewID` keeps the selected id and no phase fires, so nothing else corrects the offset.
-        // Repeating the id resolves it against the new layout. A drag or deceleration never moves the
+        // Repeating the id here is not enough on its own: the scroll view takes the new margins as
+        // content insets only in its next layout, so this scroll still resolves against the old ones.
+        // On iPhone Air it left the selected card, 337 points right of center, and the layout that
+        // applied the margins then centered the left neighbor (UI-test trace, 2026-12-06). So the id is
+        // kept in `recenteringID` and asked for again when the insets change and whenever a layout
+        // moves that card, until a layout finds it centered. A drag or deceleration never moves the
         // margin, and neither does a height-only change, so neither one reaches this.
         .onChange(of: centeringMargin) {
             guard let selectedID = position.viewID(type: Int.self) else { return }
+            recenteringID = selectedID
             position.scrollTo(id: selectedID, anchor: .center)
+        }
+        // The new margins have reached the scroll view, so the id now resolves against them. Only the
+        // margins and the safe area move the insets; a scroll never does.
+        .onScrollGeometryChange(for: EdgeInsets.self) { geometry in
+            geometry.contentInsets
+        } action: { _, _ in
+            guard let recenteringID else { return }
+            position.scrollTo(id: recenteringID, anchor: .center)
         }
         // Native snapping has settled by `.idle`; this handler only reconciles the selected
         // buffered ID and rebases the sliding window without changing the settled gesture.
         .onScrollPhaseChange { _, newPhase in
+            // A touch hands the position to the gesture, which ends any re-centering.
+            if newPhase == .tracking || newPhase == .interacting {
+                recenteringID = nil
+            }
             guard newPhase == .idle, let settledID = position.viewID(type: Int.self), !galleries.isEmpty else {
                 return
             }
@@ -202,6 +224,18 @@ struct CardSlideSection: View, Equatable {
             guard block != middleBlock else { return }
             windowBase += (block - middleBlock) * count
         }
+    }
+
+    // One step of the re-centering a margin change starts (see `onChange(of: centeringMargin)`). `offset`
+    // is how far the card's center is from the viewport's: within a point the card is centered and the
+    // re-centering ends; otherwise the id is asked for again, against the layout as it is now.
+    private func recenter(_ id: Int, offset: CGFloat?) {
+        guard let offset, recenteringID == id else { return }
+        guard abs(offset) >= 1 else {
+            recenteringID = nil
+            return
+        }
+        position.scrollTo(id: id, anchor: .center)
     }
 
     private var usesCompactInformation: Bool {
@@ -265,7 +299,8 @@ struct CardSlideSection: View, Equatable {
         //
         // Geometry observation updates only the semantic page index, preserving the gradient's
         // nearest-card timing. It cannot distinguish a resize from VoiceOver navigation, so it
-        // never writes `position`; native gesture settling owns the selected id.
+        // never writes `position`; native gesture settling owns the selected id. The observer
+        // below writes it only to re-center the id a margin change already chose.
         .onGeometryChange(for: Bool.self) { [layoutDirection] proxy in
             guard let viewport = proxy.bounds(of: .scrollView(axis: .horizontal)), proxy.size.width > 0 else {
                 return false
@@ -287,6 +322,17 @@ struct CardSlideSection: View, Equatable {
             let logical = logicalIndex(of: id)
             guard pageIndex != logical else { return }
             pageIndex = logical
+        }
+        // While a margin change re-centers this card, it measures its distance from the viewport's
+        // center after each layout, as above, and `recenter` asks for it again until it is centered.
+        // Every other card, and this one at rest, measures nothing.
+        .onGeometryChange(for: CGFloat?.self) { [recenteringID] proxy in
+            guard recenteringID == id, let viewport = proxy.bounds(of: .scrollView(axis: .horizontal)) else {
+                return nil
+            }
+            return viewport.midX - proxy.size.width / 2
+        } action: { offset in
+            recenter(id, offset: offset)
         }
         // Peek dimming, owner-tuned: SwiftUIPager parity was `interactive(opacity: 0.2)`, but at
         // this card size the peek slivers are thin, and 0.2 over the dark background rendered

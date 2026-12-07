@@ -1,10 +1,11 @@
 # Screenshot harness
 
-This directory holds the tooling for EhPanda's screenshots, in three parts:
+This directory holds the tooling for EhPanda's screenshots, in four parts:
 
 | Part | What it does | Where |
 |---|---|---|
-| Snapshot check (Phase 19) | Draws the app's own screens in process and compares them with one approved baseline, on every pull request and release | "Snapshot matrix", "Snapshot gate", "Baseline", "Report", "Candidates and approval" |
+| Deterministic checks (Phase 19) | The checks that run on every push and are meant to block, and the policy tests that run nightly on both devices | "PR checks", "Nightly policy tests" |
+| Screenshot review (Phase 19) | Draws the app's own screens in process; an advisory base-versus-head report on request; a one-off acceptance pass before a new language ships. No picture is kept between runs | "Snapshot matrix", "Local runs", "Advisory report", "Report", "Acceptance pass for a new language" |
 | Rendering and capture harness (Phase 17) | The rendering pin, real marketing fixtures, capture launches and the Release isolation scan | "Selected UITests", "Release isolation", "Rendering environment" and the sections after it |
 | Daily live check (Phase 19) | Runs the app's parsers on the live pages once a day | "Daily live check" |
 
@@ -12,68 +13,52 @@ Preview review by an agent is a separate aid and never an acceptance: see `previ
 
 # Test plans and CI
 
-`FeatureTests` runs the package tests and the app-hosted tests that need no capture coordinate. Among the latter is the `HostedViewTests` target: every test that lays a view out in a window lives there, because a window belongs to a scene and only a process inside the app has one (the `no_sceneless_window` lint rule). `UITests` runs the UI tests; it skips the capture-only suites (`CaptureIsolationUITests`, `MarketingCaptureUITests`), whose inputs a plain run does not have. `UITests-iPad` selects the cases only an iPad runs and sets `EHPANDA_IPAD_UI_TESTS`, which one of their classes waits for. `VisualTests` holds the app-hosted `VisualSnapshotTests` target's feasibility and geometry probes (`FullContentFeasibilityTests`, `GeometryTests`), driven by the native scripts below. `SnapshotMatrix` is the snapshot matrix (next section). `LiveCheck` is the daily live check's test target; `FeatureTests` runs that target's offline tests (`LiveCheckOfflineTests`) as well, and skips its classes that wait for the opt-in. No assertion is disabled in any of them.
+`FeatureTests` runs the package tests and the app-hosted tests that need no capture coordinate. Among the latter is the `HostedViewTests` target: every test that lays a view out in a window lives there, because a window belongs to a scene and only a process inside the app has one (the `no_sceneless_window` lint rule). `UITests` runs the UI tests; it skips the capture-only suites (`CaptureIsolationUITests`, `MarketingCaptureUITests`), whose inputs a plain run does not have. `UITests-iPad` selects the cases only an iPad runs and sets `EHPANDA_IPAD_UI_TESTS`, which one of their classes waits for. `VisualTests` holds the app-hosted `VisualSnapshotTests` target's feasibility and geometry probes (`FullContentFeasibilityTests`, `GeometryTests`), driven by the native scripts below. `SnapshotMatrix` is the snapshot matrix (see "Snapshot matrix"); it is run locally and no workflow selects it. `LiveCheck` is the daily live check's test target; `FeatureTests` runs that target's offline tests (`LiveCheckOfflineTests`) as well, and skips its classes that wait for the opt-in. No assertion is disabled in any of them.
 
 CI workflows:
 
 | Workflow | Runs | When |
 |---|---|---|
 | `test.yml` | `FeatureTests` without command-line exclusions | push, dispatch |
-| `lint.yml` | the tests of every script directory (found, not listed) and the cookie-logging audit; then a clean build of every test plan's targets and SwiftLint over every module: a compiler warning or error, or a lint violation of any severity, fails it, except a warning located inside a third-party package (`Scripts/lint/lint_check.py`); a break of the app-storage isolation rule fails it too (`Scripts/lint/app_storage_isolation.py`) | push, dispatch (as `test.yml`) |
-| `ui-tests.yml` | the UI tests: `UITests` on the iPhone and `UITests-iPad` on the iPad. It reports and blocks nothing; its summary lists retried tests and fails on a skip nobody accounted for (`Scripts/ui-tests/report.py`) | nightly, dispatch, push to `ci/ui-tests` |
-| `snapshot-gate.yml` | the screenshot check, below | pull requests, manual dispatches and dependency updates (`dependencies.yml`); the release workflows do not call it for 3.0 (owner decision) |
+| `lint.yml` | the tests of every script directory (found, not listed), including the catalog check, and the cookie-logging audit; then a clean build of every test plan's targets and SwiftLint over every module: a compiler warning or error, or a lint violation of any severity, fails it, except a warning located inside a third-party package (`Scripts/lint/lint_check.py`); a break of the app-storage isolation rule fails it too (`Scripts/lint/app_storage_isolation.py`) | push, dispatch (as `test.yml`) |
+| `ui-tests.yml` | the UI tests: `UITests` on the iPhone and `UITests-iPad` on the iPad, which include the native visual policy tests. It reports and blocks nothing; a test runs once, except that a failure of XCTest's own app-lifecycle operations alone gets one rerun (`Scripts/ui-tests/lifecycle_rerun.py`); its summary lists the tests that passed it and fails on a skip nobody accounted for (`Scripts/ui-tests/report.py`) | nightly, dispatch, push to `ci/ui-tests` |
 | `live-check.yml` | the daily live check | daily, dispatch, push to `ci/live-check` |
 
-Phase 17's manually dispatched capture workflow and its per-coordinate regression flow are gone: the snapshot matrix and the gate replaced them.
+Phase 17's manually dispatched capture workflow and its per-coordinate regression flow are gone: the snapshot matrix and the advisory report replaced them. No workflow captures or compares pictures.
+
+# PR checks
+
+Every push to a branch runs `test.yml` and `lint.yml`. Together they are the checks that are meant to block a merge, and none of them compares pixels or reads a stored picture:
+
+- **Reducer and feature tests.** `test.yml` runs the `FeatureTests` plan: the package tests, the app-hosted `HostedViewTests` pins and the catalog text measurement below.
+- **String catalog check.** `Scripts/catalog/check_catalogs.py` reads every `.xcstrings` catalog and the locales the project ships (`knownRegions`), and reports one line per broken rule: `missing-locale`, `non-translated`, `not-translated`, `empty-value`, `specifier-mismatch`, `bare-numeric`, `string-substitution` and `plural-categories`. It exits 0 when clean, 1 on a problem and 2 when it cannot read the catalogs, so it cannot pass by not having looked. It has no list of skipped keys, catalogs or locales. `lint.yml` runs it through `Scripts/catalog/test_check_catalogs.py`, which includes a test over the real repository.
+- **Catalog text measurement.** `CatalogTextTests` (a test-only module, `CatalogTextSupport`, and no hosted view) measures the single-line width and height of every catalog string in every shipped locale at the text style its view uses, at Large and at accessibility5, and picks for each key the widest locale, the tallest and, once such a language ships, the widest right-to-left one. The text style of a key is its role in `Scripts/catalog/catalog-text-roles.json`: `body` unless the manifest says otherwise (`caption`, `subheadline`, `footnote`, `headline` and `title2Bold` are the other roles). The test fails on a manifest entry whose key, role, style or weight does not exist. `CatalogTextCalibrationTests` hosts five keys in all six locales as a real `Text` and fails when the measurement is more than 1 pt off.
+- **Hosted layout pins.** The tests of `AppPackage/Tests/HostedViewTests` pin layout defects already found. A pin that runs in more than one locale takes its locales from `CatalogText.pinLocales(for:)`: `en` and then the picks of the keys the view shows, four at most (a key whose picks do not fit fails its own test, naming the key). A pin reads its edges in the locale's reading direction (`LeadingEdge`). The pins are not full coverage: a hosted case costs about 1.1 s.
+
+That these checks must pass before a merge is a repository setting (branch protection) that the owner controls; nothing in the repository sets it.
+
+# Nightly policy tests
+
+`NativeVisualPolicyUITests` holds the native visual policy checks that snapshots cannot make because they are transitions: cold entry and live text size changes at Large, AX1, AX3 and AX5, search focus, query and tab through sizes and turns, the setting marks and title, the reader toolbar's priority at every width, and the anchoring of dialogs and menus through turns.
+
+- **Where they run.** `ui-tests.yml` runs them nightly on both devices: the iPhone leg runs the whole `UITests` plan and the iPad leg runs `UITests-iPad`, which selects each of the ten methods by name. A repository test (`test_the_ipad_plan_selects_every_native_visual_policy_test` in `Scripts/ui-tests/test_report.py`) fails when a method is missing from the iPad plan, and the iPad leg's accounting (`report.py --expect`) fails the job when a selected test does not run.
+- **Blocking.** They block nothing: no branch rule reads the workflow and no release waits for it. A failed night fails the job, and GitHub notifies whoever it notifies for a scheduled run.
+- **One retry.** A run the simulator lost before its tests (`Scripts/visual/snapshot_infra.py`: a runner that never launched, a clone that did not boot) is made once more on fresh clones. A run whose tests failed is never run again, and no test is run a second time.
+- **Parallelism.** XCTest's parallel testing stays as the plans set it: on.
 
 # Snapshot matrix
 
 The matrix draws each scenario's real view, with its real reducer and the app's preview dependencies, inside the app-hosted test's real key window (Path B, "in-process"). The test waits until the window has been unchanged for 500 ms, draws it with `window.drawHierarchy(afterScreenUpdates: true)` and compares the image with swift-snapshot-testing's `.image` strategy. Content is the synthetic public fixture set (`PublicVisualFixtures`, `FixtureArtwork`): no real gallery, title or account detail.
 
-- **Inventory.** `AppPackage/Tests/VisualSnapshotTests/Resources/scenarios.json` (schema 2) lists every scenario and its not-applicable rules, each with a reason. `python3 Scripts/visual/snapshot_matrix.py --totals` prints the current totals: 138 scenarios, 19,872 coordinates, 360 not applicable (five by-design rules, 72 each), 19,512 expected pictures. `ScenarioInventoryTests` fails on any inventory ID without a factory. What a process cannot draw is listed under `notCaptured`: the keyboard, live web content, the share sheet and the file importer.
+- **Inventory.** `AppPackage/Tests/VisualSnapshotTests/Resources/scenarios.json` (schema 2) lists every scenario and its not-applicable rules, each with a reason. `python3 Scripts/visual/snapshot_matrix.py --totals` prints the current totals: 134 scenarios, 19,296 coordinates, 360 not applicable (five by-design rules, 72 each), 18,936 expected pictures. `ScenarioInventoryTests` fails on any inventory ID without a factory. What a process cannot draw is listed under `notCaptured`: the keyboard, live web content, the share sheet and the file importer.
 - **Coordinates.** Six languages (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`) times three text sizes (`xSmall`, `large`, `accessibility5`) make the **18 configurations** of `AppPackage/Tests/SnapshotMatrix.xctestplan`, named `<locale>-<size>`, for example `en-large`. A configuration carries the language and size for its process. Inside the process each scenario is drawn in portrait and landscape and in light and dark, on iPhone Air and on iPad Pro 11-inch (M5): 144 pictures per scenario. iPadOS refuses an in-process turn, so an iPad process captures one orientation, and the device is turned first with `VisualCaptureOrientationUITests`.
-- **Comparison.** Strict and never recording: pictures are 1x, precision 0.9999, perceptual precision 1, applied everywhere (`HostedWindowCapture`). A picture that differs or times out is captured and compared once more before it counts as failed; every such retry goes into the flake log. Recording happens only in an explicit candidate run.
-- **Results.** Each run writes `results.jsonl`, one line per coordinate with its status (`passed`, `recorded`, `changed`, `missing-baseline`, `timeout`, `error` or `notApplicable`), attempts, seconds and flake flag. The key is `scenario__locale__size__orientation__family__theme`. A line whose attempt failed has a reason: the last attempt's, then the first attempt's (`attempt 1: …`, kept on a picture that passed on the retry too), then which of its test's pictures it was (`picture 1 of 2`). A user step's own reason names the check it failed and ends with `waited=<s>s turned=<s>s polls=<n> [stall=<s>s/<kind>] process=<s>s`: how long the attempt waited, how long the process's main run loop turned meanwhile, how many times it looked, the longest stretch in which the main thread did not come back (`blocked`: held while the process ran; `frozen`: the process itself was not run), and how long the test process had run. The aggregate summary shows the reason beside an infrastructure error and in the flake log.
+- **Per-view snapshot files.** Each view declares its states in its own `AppPackage/Tests/VisualSnapshotTests/Snapshots/<View>ViewSnapshot.swift`, an `enum` that conforms to the test-only `SnapshotProvider` protocol (shaped like `PreviewProvider`; previews stay `#Preview`). A `SnapshotState` holds the scenario ID (unchanged, so keys and picture paths do not change), its `heights` (`PageHeights`) and the `ScenarioFactory` that builds the real view, signs in, loads artwork and performs its steps. The steps are of two kinds, each marked by its argument label: `still:` for a step that only lets the page finish and hold still (it stops a spinner or a caret's blink, or waits for a keyboard, an alert or a glass shadow the state brought up) and `interact:` for a step that operates the page (a tap, a menu or confirmation dialog opened, scrolling, typing). Swift has no type discovery, so `ScenarioCatalog.providers` lists the providers, and `ScenarioInventoryTests` fails until that list and `scenarios.json` agree. Nothing here reaches Release.
+- **Tall window and check.** After the turn, each picture is taken in the key window resized to the scene's width and the committed height of its coordinate (`PageHeights`: one value per device, orientation and text size, the tallest of the six languages and both themes; `.screen` keeps the device height for a page that never scrolls or fits; `.viewport(reason:)` keeps it, without the `page-height` check, for a page the owner exempted from the full-page rule, with their words as the reason). The height is fixed in the source and never measured or changed during a run. The window keeps the viewport's status bar (a companion window), safe area and size classes, and the viewport sampling is frozen and verified against the native read; a picture above 8191 device pixels is composed from native-size reads. In candidate mode a page whose scroll content needs more fails as `page-height: needs <n> pt, committed <m> pt` and keeps its picture, and that failure is not retried; when the scroll view that sets the need avoids a keyboard that is up, the reason ends `, cannot-cover:keyboard` (a classification: no height covers such a page, and the picture is kept); when a popover's source lies outside the scene's bounds (which stay at the screen's size while the window is taller, so UIKit draws no arrow for it), the reason ends `, cannot-cover:popover` (`page-height: needs <n> pt, committed <m> pt, cannot-cover:popover`, also when the need is not above the committed height), after `, cannot-cover:keyboard` where both hold. Compare mode compares the pictures only and runs no `page-height` check . A page shorter than the screen keeps the screen height. The order of a tall picture is: host, `still` (at screen size), native settle, freeze and verify, grow, `interact` (in the grown window, so a popover anchors on its control), settle, capture, check. On the screen-sized path `still` and `interact` run back to back, still first.
+- **Comparison.** Strict: pictures are 1x, precision 0.9999, perceptual precision 1, applied everywhere (`HostedWindowCapture`). The advisory report and the acceptance pass record pictures in candidate mode and compare them afterwards with the same settings; compare mode (`--mode compare --refs DIR`) checks a local run against pictures an earlier local run recorded. A picture that differs or times out is captured and compared once more before it counts as failed, and a picture that passed only on the retry is marked `flaky` in `results.jsonl`.
+- **Results.** Each run writes `results.jsonl`, one line per coordinate with its status (`passed`, `recorded`, `changed`, `missing-baseline`, `timeout`, `error` or `notApplicable`), attempts, seconds and flake flag. The key is `scenario__locale__size__orientation__family__theme`. A line whose attempt failed has a reason: the last attempt's, then the first attempt's (`attempt 1: …`, kept on a picture that passed on the retry too), then which of its test's pictures it was (`picture 1 of 2`). A user step's own reason names the check it failed and ends with `waited=<s>s turned=<s>s polls=<n> [stall=<s>s/<kind>] process=<s>s`: how long the attempt waited, how long the process's main run loop turned meanwhile, how many times it looked, the longest stretch in which the main thread did not come back (`blocked`: held while the process ran; `frozen`: the process itself was not run), and how long the test process had run. The advisory report lists the reason beside an unrecorded key.
 - **Step waits.** A user step waits for a real condition, and its allowance is counted in time the main run loop turned, not on the wall clock: a stretch without a turn counts for at most one second, and no step waits more than 120 s of wall clock (`StepBudget`). A hosted runner stopped the main thread for 15 to 172 s inside such waits (run 43621303643), and a wall-clock deadline ran out before the step could look again.
-- **Stalls.** Each matrix process writes every stretch of more than 2 s in which its main thread did not turn, with the coordinate it was capturing and the main thread's stack sampled by a watchdog thread during it, to `logs/main-thread-<pid>.log`, and the call stack of every text field or view that ended editing. Beside each invocation's xcodebuild log, `run-shard.sh` writes `<log>-host.log`: the runner's load, memory, paging and busiest processes every 10 s.
-- **Pins.** Rendering follows `regression-environment.json` (below). On a Mac or runner that does not match it the run records `drift` and captures nothing.
-
-# Snapshot gate
-
-`.github/workflows/snapshot-gate.yml` is the full screenshot check. One build-for-testing job feeds the shards of `snapshot-shards.json`: planned as 20 shards (owner decision), re-planned from the hosted runs' measured costs (run 42577585956) to 27 of up to 84 estimated minutes, and cut again after run 43298876957, where the runner cut 13 of those 27 jobs at random times ("The operation was canceled", 18 to 93 minutes in; 3 of their 13 retries went the same way): a cut shard is run again from its start, so shards are now as short as the cost table allows. There are **72**: 36 iPhone shards (one configuration in one orientation, about 24 estimated minutes, step limit 49) and 36 iPad shards (one configuration in one orientation, about 26 estimated minutes, step limit 52). The targets are in `snapshot_shards.py` (`TARGET_MINUTES`: 30 on either device); a shard cannot be shorter than its fixed cost (11.3 minutes) plus one process, and more, shorter shards cost more shard-minutes in total. An iPhone shard of one orientation sets `EHPANDA_SNAPSHOT_ORIENTATIONS` for the matrix process, which turns the iPhone itself; an iPad process is turned beforehand. The shard plan is deterministic and balanced by cost: `python3 Scripts/visual/snapshot_shards.py --check` fails when it is stale.
-
-**One simulator per shard.** Every invocation captures on the shard's one prepared simulator, one test class after another, with XCTest's parallel testing off: the plan's worker count is 1 (the owner's decision of 2026-11-15, for the gate's capture runs only; every other test stays parallel). The gate used to give each shard two parallel-testing clones, which the hosted runner could not carry. In run 43670819839 (ten shards, two clones) the runner's load average was 320 or more when the tests began and reached 570 to 1,000, the second clone ran under a quarter of the tests in 9 of 10 shards, the app's main thread stood still for about 7,400 s in all, two jobs were cancelled and three tests ran out of their time allowance. Run 43681082788 captured the same ten shards on one simulator each: every shard passed at its first attempt, the main thread stood still for 835 s, and the shards took 216 runner minutes instead of 379. The cost table (`snapshot-cost.json`) holds the one-simulator figures: 2.85 s per iPhone picture and 3.2 s per iPad picture.
-
-Each shard is `run-shard.sh` on its own macOS job. In order, it checks the rendering pin, fetches and verifies its baseline slices (compare mode), makes the pinned simulator with `hosted-simulator.sh`, runs the shard's invocations and re-runs once the classes a crash or the budget left without results. Jobs:
-
-- **`checks`** tests the gate's scripts, checks the shard plan and decides the mode.
-- **`build`** builds the `SnapshotMatrix` and `UITests` products once.
-- **shards** `s01` to `s72`, with `fail-fast` off and `continue-on-error`: one shard never cancels another.
-- **`triage`** lists the shards with a shard-level infrastructure error: a crash, a timeout, a lost runner or missing results. One picture's `timeout` or `error` is reported, never retried at shard level, and a picture change never triggers a retry.
-- **`retry`** runs exactly those shards once more in the same run (attempt 2).
-- **`triage2`** lists, after `retry`, the shards whose latest artifact is still a shard-level error (`snapshot_aggregate.py --triage --attempt 3`): a retry that failed, one that left no `shard.json`, and one that was cut with no artifact at all. **`retry2`** runs exactly those again (attempt 3, artifacts `retry2-<shard>`). **`triage3`** and **`retry3`** do the same once more (`--attempt 4`, artifacts `retry3-<shard>`): four attempts in all. A shard still lost after the fourth is reported as an infrastructure error, never retried again.
-- **`native-policy`** runs `NativeVisualPolicyUITests` on both devices (cold entry and live text-size changes, turns, toolbar priority, dialog and menu anchoring). These are transitions, which snapshots do not test.
-- **`aggregate`** takes each shard's latest attempt, up to attempt 4 (a retry without `shard.json` keeps the latest earlier attempt that has one and is reported as `retry-lost`), requires a line for every expected coordinate (a missing one is an infrastructure error, never a pass), names the four failure classes (picture changes, infrastructure errors, drift, baseline mismatches) in the run summary, writes the report and is the run's verdict, together with `native-policy`.
-
-A newer push to the same pull request cancels the superseded run; a release, dispatch or dependency run is never cancelled. The release workflows (`deploy.yml`, `marketplace-upload.yml` (its AltStore PAL upload) and `deploy-beta.yml`) do not call the gate or read its `aggregate` check for 3.0 (owner decision); restore by re-adding the `snapshot-gate` job and the `require-snapshot-gate.sh` step (see git history).
-
-**Restricting a candidate run.** A `workflow_dispatch` of mode `candidate` takes an optional `shards` input, comma-separated shard IDs of `snapshot-shards.json` (`s05,s19`; empty runs all). `checks` refuses an ID the plan does not have and any restriction on a compare run (a partial run is never a verdict). The matrix, the triage rounds and the aggregate (`--only`) then cover only those shards, the summary says "Restricted to N of 72 shards", and `native-policy`, which belongs to no shard, is skipped. Shard IDs change when the plan is re-cut: use the IDs of the committed plan (the 72-shard plan renumbered the 27 of run 43298876957; the one-simulator plan of 2026-11-15 kept the iPhone IDs and swapped the iPad halves, so landscape is now `s37` to `s54` and portrait `s55` to `s72`).
-
-**Another worker count.** A `workflow_dispatch` of mode `candidate` also takes an optional `workers` input: the number of simulators each shard captures on, instead of the plan's one. With `2` or more, an invocation runs its classes on that many parallel-testing clones, except an iPad landscape invocation (see iPad orientation below). `checks` refuses anything but a positive whole number, and any named count on a compare run: such a run is a measurement, and the plan, its estimates and its step limits stay those of one simulator. `shard.json` records the count the shard ran on (`EHPANDA_SHARD_WORKERS`, read by `snapshot_shard.py`). The input ran the proof above (`workers=1`, while the plan still said 2) and stays for measuring clones again, on another runner image for instance.
-
-**Modes.** Compare checks every picture against the approved baseline. Candidate records every picture and compares nothing. Pull requests compare; a dispatch or a call chooses (compare by default); a push to `ci/snapshot-gate` records a candidate while there is no `fingerprints.json` and compares once there is.
-
-**Red until a baseline exists.** Compare mode needs `AppPackage/Tests/VisualSnapshotTests/Baseline/fingerprints.json`. Until the owner approves the first baseline, every compare run fails at once with "no approved baseline yet": pull requests, manual compare dispatches and dependency updates alike. This is by design; releases no longer depend on it (owner decision).
-
-**Status.** The gate is built and its scripts are tested. A green hosted run, the candidate run, the approved baseline and the controlled regression (a one-point layout change that must turn the gate red on exactly the changed coordinates, then green again) are **not done yet**: they are deferred items (owner decision; the planning records are `19-10-SUMMARY.md`, `19-12`, `19-13` and `19-17-SUMMARY.md` in the phase directory). Neither 3.0 nor the AltStore PAL build can ship before a passing `aggregate` check exists.
-
-**Hosted runner limits and cost.** GitHub's standard hosted runners run at most **5 macOS jobs at once** on the Free, Pro and Team plans; more needs GitHub Enterprise (50) or a limit increase through GitHub support, and the rest of the jobs queue. The plan sums to about 2,500 estimated shard-minutes (2,013 before run 43298876957's re-plan), so the first pass is about 8.3 hours at 5 at a time before the build and the two native-policy jobs, about 9 to 9.5 hours with them (run 43298876957 took 7.5 hours for its first pass). Each retry round runs only the shards still lost, so it is shorter, but it adds at least one shard's length: at the observed cut rate (about 0.8% a minute) a run should need about 18 shards in round two (about 2 hours), 5 in round three (about 1 hour) and 1 or 2 in round four (about 40 to 50 minutes), so 12 to 13 hours end to end (run 43298876957 took 11.2 hours for two rounds and ended with three shards lost). A run with no cuts is unaffected: a round with nothing to run is skipped. It holds every macOS slot the account has for that time: `test.yml`, `lint.yml`, the deploys and other gate runs queue behind it. This is accepted and written down (19-RESEARCH Pitfall 9; T-19-21). Hosted runs of a public repository are not billed.
-
-**iPad orientation.** `run-shard.sh` turns the device with `VisualCaptureOrientationUITests`. The `hosted-simulator.sh settings` step runs before the turn and again after it:
-- Before: it boots the device and waits for it to settle. A turn on a device that its own xcodebuild had just booted was lost before the capture.
-- After: it sets the app accessibility runtime again, because the UI test run turns it off.
-
-Parallel-testing clones always boot in portrait, so even on a run that names more workers an iPad landscape invocation runs on the turned device itself, without clones.
+- **Stalls.** Each matrix process writes every stretch of more than 2 s in which its main thread did not turn, with the coordinate it was capturing and the main thread's stack sampled by a watchdog thread during it, to `logs/main-thread-<pid>.log`, and the call stack of every text field or view that ended editing.
+- **Pins.** Rendering follows `regression-environment.json` (below), which pins the devices and their sizes. No picture is compared with one from another run: the advisory report compares two sides captured in one run on the same simulators.
 
 # Local runs
 
@@ -86,48 +71,124 @@ Scripts/visual/run-snapshot-local.sh --device phone --config en-large --classes 
   --mode compare --refs DIR --out DIR2
 ```
 
-`--device` is `phone` or `pad` (the `EhPanda iPhone Air` and `EhPanda iPad Pro 11-inch (M5)` simulators, found by name), `--orientation` selects one iPad orientation, and `--workers N` runs the classes on N parallel-testing clones (the hosted check uses none). It waits for any other `xcodebuild` first, and fails on a failed or empty run or on any changed, missing (compare), timeout or error picture. Local results are advisory: only the pinned hosted runner records and compares the baseline. `run-shard.sh` records `drift` and captures nothing unless the Mac matches the pin. The fault switch `EHPANDA_SNAPSHOT_FAULT` is for the hosted proof on `ci/snapshot-gate` only and exists nowhere else.
+- `--device` is `phone` or `pad`: the `EhPanda iPhone Air` and `EhPanda iPad Pro 11-inch (M5)` simulators, found by exact name. `--simulator NAME` names another for either device, never a prefix match, because other sessions on the host keep their own `EhPanda iPhone Air (<suffix>)`.
+- `--config` is one or more `<locale>-<size>` configurations, comma separated, run one after another in one invocation. `--classes` names the matrix classes to run (`snapshot_matrix.classes()` lists them all).
+- `--mode candidate` records every picture and compares nothing. `--mode compare --refs DIR` compares the pictures with those an earlier local run recorded.
+- `--orientation` selects one orientation. An iPad process captures one orientation (iPadOS refuses an in-process turn), so on the iPad the script turns the device first with `VisualCaptureOrientationUITests`; the iPhone captures both in process.
+- `--scenarios IDS` captures only those scenarios (comma separated IDs), and `--themes light|dark|light,dark` only those appearances. An empty list, an empty element or an unknown theme is a usage error (exit 2).
+- `--shift SCENARIO` offsets that scenario's root by one point: a controlled change for proving that a report shows what it should.
+- `--root DIR` builds and runs the capture in the project tree at DIR, which must hold `EhPanda.xcodeproj` and `AppPackage/Tests/SnapshotMatrix.xctestplan` (exit 2 otherwise). It lets one script capture two commits' trees; the iPad turn still runs from the script's own checkout.
+- `--workers N` (1 to 9) runs the classes on N parallel-testing clones. An iPad landscape run takes no `--workers`: clones boot in portrait.
+- Capture is serial. Without `--workers`, the capture runs one class at a time on one simulator (`-parallel-testing-enabled NO`). This is the owner's decision of 2026-11-30 (OQ-7), in the owner's words "One at a time", and it is scoped to the advisory and acceptance capture invocations (`xcodebuild test -testPlan SnapshotMatrix`) only: every other test stays parallel, and the iPad turn keeps its own approval of 2026-11-22.
+- Every capture carries a per-test allowance of 300 s (600 s at most), which ends a process that never comes back.
 
-# Baseline
+The script waits for any other `xcodebuild` on the host first (only one runs at a time), and fails on a failed or empty run or on any changed, missing (compare), timeout or error picture. Every local result is advisory: nothing it records is kept, approved or compared with a run on another Mac.
 
-The approved pictures live in a separate public repository, `EhPanda-Team/ehpanda-snapshot`, laid out as `<family>/<locale>/<size>/<scenario>/<orientation>-<theme>.png`, one commit per device-and-language slice and an approval commit that adds `baseline.json` and the tag `baseline-<n>`. The app repository pins the approved set in two files under `AppPackage/Tests/VisualSnapshotTests/Baseline/`:
-
-- `fingerprints.json` (schema 1): `repository`, `commit`, `tag`, `count` and `pictures: {key: SHA-256}`.
-- `manifest.json`: the environment pins, tolerances (precision 0.9999, perceptual precision 1, scale 1), worker count and its measurement, cost table and inventory digests, every not-applicable coordinate with its reason, and the owner's approval record.
-
-Runners keep nothing between runs, so each shard fetches only its slices at the pinned commit with `snapshot_fetch.py` (a blobless, sparse, depth-1 clone), hashes every file and compares the set with the fingerprints. A picture whose hash differs, a missing one and an unlisted file all fail the shard as `baseline-mismatch`, naming the key; a baseline edited in the snapshot repository therefore never reaches a comparison. Exit status: 0 match, 3 mismatch, 4 no approved baseline yet, 1 the fetch itself failed.
-
-**Publishing.** `snapshot_publish.py` turns a candidate run's `pictures-*` downloads into an approved set and puts it in a local clone of the snapshot repository. It never pushes; each push needs the owner's go-ahead.
+**Committed heights.** The heights of the tall window come from measurement, never by hand and never from a comparison. `--measure-heights` (instead of `--mode`) runs the chosen classes in the measuring mode: no picture is taken, and each coordinate gets one line in `<out>/heights.jsonl` with the window height its page needs as `measured`, or `cannot-cover`, `did-not-converge`, `error` or `notApplicable`. The page is hosted again at each taller height, in the capture's order (a fresh hosting, `still` at screen size, the window grown, `interact`, settle, the need read), the window's own height first and at most 12 taller hostings. `cannot-cover` covers a scroll view that keeps its height while the window grows (`cannot-cover:<class>`), one that avoids a keyboard that is up (`cannot-cover:keyboard`, found at the first hosting) and a popover whose source lies outside the scene's bounds (`cannot-cover:popover`, found at the first taller hosting). The run fails on a missing or empty file or on an `error` or `did-not-converge` line. Measuring runs over every language, both themes and both devices are turned into heights in four steps:
 
 ```sh
-gh run download RUN --repo EhPanda-Team/EhPanda --pattern 'pictures-*' --dir ARTIFACTS
-python3 Scripts/visual/snapshot_publish.py assemble --artifacts ARTIFACTS --out SET
-python3 Scripts/visual/snapshot_publish.py plan --set SET
-python3 Scripts/visual/snapshot_publish.py push --set SET --repo CLONE --tag baseline-1 --approval APPROVAL.json
-python3 Scripts/visual/snapshot_publish.py pin --set SET --repo CLONE --tag baseline-1 \
-  --out AppPackage/Tests/VisualSnapshotTests/Baseline/fingerprints.json
+Scripts/visual/run-snapshot-local.sh --device phone --config en-large --classes <Classes> --measure-heights --out DIR
+python3 Scripts/visual/snapshot_heights.py propose --runs DIR... --out PROPOSAL.json
+python3 Scripts/visual/snapshot_heights.py apply --proposal PROPOSAL.json [--only ID,ID]
+git diff AppPackage/Tests/VisualSnapshotTests/Snapshots   # review, then commit
+python3 Scripts/visual/snapshot_heights.py check-sources
 ```
 
-`assemble` takes each coordinate's picture from the latest attempt that recorded it, checks it against its result line and fails on any key outside the inventory or any expected coordinate without a picture. `plan` lists the 12 device-and-language commits and fails on one over 1.8 GB. `push` makes those commits and the approval commit with `baseline.json` and the tag, dated `+08:00`, and prints the push commands. `pin` checks that the tagged commit holds exactly the set and writes the pinned fingerprints. The snapshot repository's README is `snapshot-repo-README.md`.
+`propose` takes, per scenario, device, orientation and text size, the tallest need over the six languages and both themes, rounded up to whole points and never under the device height; it refuses a group with a missing coordinate and lists `cannot-cover`, `did-not-converge` and `error` lines as findings, whose groups get no value. `apply` writes the canonical layout into the `heights:` argument of each named state (and `import CoreGraphics` where a file commits heights), and refuses a scenario whose twelve values are not all in the proposal. `check-sources` fails on a value under the device height, a non-integer, a literal that is not the canonical layout, a duplicate ID or an ID set unlike `scenarios.json`. When a view later outgrows its height, the capture fails that picture as `page-height: needs <n> pt, committed <m> pt` and the advisory report lists the key as unrecorded; raising the value is a source change.
 
-**Status.** The repository and the two pinned files do not exist yet (the baseline was deferred, owner decision).
+# Advisory report
+
+`snapshot_advisory.py` answers one question for a change to the UI: which pictures does it alter. It exports the base commit and the head commit (`HEAD`) with `git archive`, captures the same slice of both trees on the same two simulators, compares the pictures key by key and writes an offline report. It never blocks anything, stores no picture between runs (no baseline, no approval, no fingerprint) and has no pull request trigger and no workflow: it runs on request, on the local Mac. Commit the change first: the head is the commit, and the report header records whether the working tree was dirty.
+
+```sh
+python3 Scripts/visual/snapshot_advisory.py --groups settings-pages --phone 'EhPanda iPhone Air' --pad 'EhPanda iPad Pro 11-inch (M5)' --out .capture/advisory/settings-pages
+```
+
+**What it compares.** The passes run in a fixed order: a warm-up capture of the head tree (the first selected scenario, once per device, discarded), then base, head and head again. The second head pass measures the noise floor: a key that differs between the two head passes, or whose line was flaky or needed a second attempt, is listed as noisy and never as changed. The comparison is the matrix's own (precision 0.9999, perceptual precision 1) and the tool adds no threshold, retry or skipped scenario of its own. Pairs with equal digests are never compared.
+
+**The default slice.** For each selected scenario: iPhone and iPad at `en-large`, portrait, light, and one stress coordinate that stacks the risky settings, the iPhone at `de-accessibility5`, portrait, dark. A change that can reach any screen takes every scenario at this default (`--all`, 393 coordinates per side today); a change to one area takes the screen groups it touched.
+
+- `--groups G[,G]` selects the scenarios of those groups of `scenarios.json` (`settings-pages`, `reader`, `front-page` and so on); an unknown group is refused with the list of known ones.
+- `--scenarios IDS` selects scenarios by ID, and `--all` selects every scenario. Exactly one of the three is required.
+- `--base REV` names the base commit; the default is the merge base of `HEAD` and `origin/develop`.
+- `--add family:config:orientation:theme` adds a coordinate when the change needs one, for example `iphone:ja-accessibility5:landscape:dark` for a rotation fix or the first right-to-left language for a mirroring fix. It can be repeated; an entry given twice is captured once, and an iPad landscape entry cannot be combined with `--workers`.
+- `--with-picks` adds the iPhone portrait dark `accessibility5` coordinates of the locales that the catalog text measurement picks: the locale most often the widest, the tallest and the right-to-left one. A pick that has no configuration in `SnapshotMatrix.xctestplan` is listed in the header as skipped and not captured.
+- `--shift SCENARIO` offsets that scenario's root by one point on the head passes only. It is a controlled change that proves the report shows what it should: the scenario's keys must appear as changed, and nothing else.
+- `--phone NAME` and `--pad NAME` name the two simulators, found by exact name. Both are required.
+- `--workers N` runs the captures of every pass on N parallel-testing clones. Without it the capture is serial, one class at a time on one simulator, which is the owner's recorded approval of 2026-11-30 for these captures only; every other test stays parallel.
+- `--out DIR` must lie inside this repository's `.capture/` directory, which git ignores.
+
+**The output.** Under `--out`: `trees/` (the exported trees, one tree when base and head are one commit), `passes/<warmup|base|head1|head2>/<entry>/` (each capture's `results.jsonl` and pictures), `compare/change` and `compare/noise`, `advisory.json`, `run.log` and `report/index.html`. The pictures are synthetic fixtures, but the directory stays local: attach or push nothing from it.
+
+**Reading the report.** The header names both commits, the dirty flag, the simulators, Xcode, the slice, the passes, the worker count and the noise-floor count. Only changed pictures are shown, each as base, head and difference, the largest change first. The other classes are listed with their reasons and no picture.
+
+- Changed: the picture differs beyond the tolerance (`beyond-tolerance`), has another size (`size-differs`) or cannot be read (`unreadable`). Check each one against the change you made.
+- Noisy: the key is unstable on this run, so a difference there says nothing; explain it at its cause before trusting it.
+- Added and removed: a scenario or key that only the head (added) or only the base (removed) has.
+- Unrecorded: a capture that ended as a timeout or an error, such as a page that outgrew its committed height (`page-height: needs <n> pt, committed <m> pt`). The key has no picture to compare, so it is listed, never dropped, and never fails the run.
+- Not applicable: a coordinate the inventory marks as not applicable, with its reason.
+- Test-target warning: a banner names the test-target files that differ between the two commits. The pictures may then differ for a reason that is not the app's, so read the changes with that in mind.
+
+The exit status is 0 whenever a report is written, 1 when none can be produced (a pass without results, a failed comparison) and 2 for a usage error or an empty selection.
+
+**The rule for UI changes.** The verification of every phase or quick task that changes UI includes one advisory report run over the screen groups it touched, and the verification record links the report. The run is on request and never automatic on pull requests, and it never blocks and stores nothing.
 
 # Report
 
-`snapshot_report.py` writes a static offline HTML page from the aggregate (`aggregate.json`): no stylesheet, script, font or image leaves the report directory. It shows every failing coordinate with its baseline, actual and difference side by side, grouped by the inventory's group and then by scenario, with filters for language, text size, device, orientation and appearance, the not-applicable rules with their reasons and the flake log. A compare run's report is the `snapshot-report` artifact (kept 7 days). `--packet` writes the owner's short review packet instead: one picture per scenario (the `en-large` iPhone portrait light coordinate) plus every flagged key.
+`snapshot_report.py` writes a static offline HTML page: no stylesheet, script, font or image leaves the report directory, every text goes through `html.escape`, and only the pictures it shows are copied under `img/`. It has two modes.
+
+- **Advisory.** `--advisory FILE --out DIR` renders the document that `snapshot_variation.py advisory` writes; `snapshot_advisory.py` does both (see "Advisory report"). Only changed pictures are shown, each as base, head and difference, largest change first, and a key that exists on one side only shows its one picture.
+- **Flagged only.** `--run DIR [--run DIR ...] --flags FILE --flagged-only --out DIR` shows only the pictures that `snapshot_precheck.py` flagged in capture runs, each with its flag notes, in key order, with the flags counted by check and the pictures checked. An empty flags file renders a "nothing flagged" section. It is the report of the acceptance pass (see "Acceptance pass for a new language"). A flagged key that no run recorded, a run without `results.jsonl` and a key recorded by two runs exit 1.
 
 ```sh
-python3 Scripts/visual/snapshot_aggregate.py --results RESULTS --retry RETRY --out OUT
-python3 Scripts/visual/snapshot_report.py --aggregate OUT/aggregate.json --pictures BASELINE_SLICE --out OUT/report
+python3 Scripts/visual/snapshot_report.py --advisory DIR/advisory.json --out DIR/report
+python3 Scripts/visual/snapshot_report.py --run RUN_A --run RUN_B --flags CHECK/flags.json --flagged-only --out DIR/report
 ```
 
-# Candidates and approval
+# Acceptance pass for a new language
 
-1. **Candidate run.** Pictures are recorded only by an explicit candidate run of the gate on the hosted runner (the one that will compare later), started with the owner's go-ahead by pushing `ci/snapshot-gate` with no `fingerprints.json`. Nothing is published; pictures stay as `pictures-*` artifacts for 7 days, so the approval follows the run within that window.
-2. **Agent pre-check.** Machine checks on every picture (blank or near-uniform image, missing-image placeholder, size outlier, identical hash between states that must differ, truncation or untranslated text, real-content marker) and an agent visual pass over contact sheets. A real UI or scenario defect is fixed and the shards re-recorded before approval, never waved through. `snapshot_precheck.py --set SET --sheets DIR` runs the checks and draws the sheets, 16 pictures each; `picture-probe.swift` reads each picture's text with Vision and its pixel statistics, `contact-sheet.swift` draws the sheets. Both are compiled on the first run (macOS only); the probe's results are kept in `SET/probe.jsonl`, so a re-run reads only new pictures. A full set takes about 15 minutes on 8 processes.
-3. **Owner approval.** The owner reviews and approves the whole set once, against the final UI, in the format he chooses (the planning default is the short packet beside the full report). Silence, a partial answer or the approval of a sample is not approval. The approval is recorded with the run ID and the fingerprints' digest.
-4. **Push and pin.** After a separate go-ahead for the push series, the approved set is pushed to the snapshot repository and pinned by `fingerprints.json` and `manifest.json`. A compare run on the hosted runner must then pass with 0 picture changes, 0 infrastructure errors, 0 drift and 0 baseline mismatches.
-5. **Changing a picture later.** Any intended UI change makes the gate red on the affected coordinates; a new candidate run, a new pre-check and a new owner approval replace those pictures. Nothing records automatically.
+Before a new language ships, one pass captures every scenario in that language at Large and AX5, runs the machine checks over the pictures, and puts the flagged pictures in front of the owner, who decides whether the language ships. No picture is kept: the run directory is deleted after the decision. The pictures are synthetic fixtures (`PublicVisualFixtures`) and the run stays local; upload nothing from it. The pass was rehearsed on Japanese (`19-44-ACCEPTANCE-REHEARSAL.md` in the Phase 19 planning directory): iPhone and iPad portrait, Large and AX5, 1,044 of 1,048 pictures recorded, 92 flagged, and the owner's answer recorded verbatim, so that record is the model for a new one.
+
+**Edits a new language needs first.** None of them is automatic, and the capture fails or silently skips the language until all are made:
+
+1. `LOCALES` in `Scripts/visual/snapshot_matrix.py`.
+2. `SnapshotCoordinate.locales` in `AppPackage/Sources/VisualSnapshotSupport/SnapshotCoordinate.swift` (a Python and Swift contract: `SnapshotConfiguration` accepts only the locales listed there).
+3. Two configurations in `AppPackage/Tests/SnapshotMatrix.xctestplan`, `<locale>-large` and `<locale>-accessibility5`, copied from an existing pair and carrying the new language's `-AppleLanguages` and `-AppleLocale`, `-UIPreferredContentSizeCategoryName` `UICTContentSizeCategoryL` or `UICTContentSizeCategoryAccessibilityXXXL`, and the same four environment variables (`EHPANDA_UITEST_STUB_NETWORK`, `EHPANDA_VISUAL_TEST_HOST`, `EHPANDA_SNAPSHOT_CONFIGURATION` set to the configuration's name, and `SWIFT_DETERMINISTIC_HASHING`). Add `<locale>-xSmall` too when the language is to join advisory slices at that size: `snapshot_matrix.configurations()` lists all three sizes.
+4. The configuration count in `Scripts/visual/test_snapshot_matrix.py`: the assertion of 18 configurations becomes 21, and the 144 coordinates per scenario in the test above it become 168.
+5. The pre-check's `LANGUAGES` in `Scripts/visual/snapshot_precheck.py`: the Vision recognition languages of the new locale, then English.
+6. The catalogs: every key filled in the new locale, and the region known to the project, so that `Scripts/catalog/check_catalogs.py` checks it. The check must pass before the pass starts.
+
+**Capture.** On the two simulators, one `run-snapshot-local.sh` run per device, every class of `snapshot_matrix.classes()`, both configurations in one invocation, portrait. `<locale>` is the new locale and `W` a directory inside `.capture/`:
+
+```sh
+CLASSES=$(python3 -c "import sys; sys.path.insert(0, 'Scripts/visual'); import snapshot_matrix; print(','.join(snapshot_matrix.classes()))")
+Scripts/visual/run-snapshot-local.sh --device phone --config <locale>-large,<locale>-accessibility5 \
+  --classes "$CLASSES" --orientation portrait --mode candidate --out "$W/iphone"
+Scripts/visual/run-snapshot-local.sh --device pad --config <locale>-large,<locale>-accessibility5 \
+  --classes "$CLASSES" --orientation portrait --mode candidate --out "$W/ipad"
+```
+
+That is 1,048 pictures for one language (524 per device), captured serially. Add landscape (`--orientation landscape`, into its own output directory) for a language with tall glyphs or a right-to-left script, where it brings the total to 2,104. A picture that ends as `page-height: needs <n> pt, committed <m> pt` means the new language needs a taller window than the committed one: measure the heights again (see "Committed heights") before the pass. A capture that exits 1 with error lines still records the rest; the error keys are listed in the record and not retried.
+
+**Pre-check.** The machine checks read the recorded pictures of every run directory (`--run` is repeatable; a key recorded in two runs is an error):
+
+```sh
+python3 Scripts/visual/snapshot_precheck.py --run "$W/iphone" --run "$W/ipad" --out "$W/check"
+```
+
+It writes `flags.json`, `checks.json` and the probe cache under `--out`. The checks are `uniform`, `placeholder`, `size-outlier`, `same-as`, `same-in-both-themes`, `truncated`, `untranslated`, `real-content` and `unreadable`, and `committed-height` when given `--heights FILE` from `snapshot_heights.py export --out FILE`. `size-outlier` and `same-as` compare languages and are weaker for one language alone. In dark pictures `placeholder` has a known false positive: the raised background has the placeholder's colour. A picture taller than its device's screen is read in screen-high bands. `--sheets DIR` also draws contact sheets of 16 pictures each.
+
+**Report.** The owner sees only the flagged pictures:
+
+```sh
+python3 Scripts/visual/snapshot_report.py --run "$W/iphone" --run "$W/ipad" --flags "$W/check/flags.json" --flagged-only --out "$W/report"
+```
+
+**Decision.** The owner reviews the flagged report and decides whether the language ships and which pictures need a fix. A real defect is fixed at its cause and the pass is run again for the fixed part; nothing is waved through. The owner's answer is recorded verbatim, with its date, in a short record under the phase or milestone that adds the language, beside the command, the counts and the flags. No answer is ever written on the owner's behalf.
+
+**Right-to-left languages.** For the first right-to-left language the pass adds a manual check of mirrored layout over every scenario, because the pre-check cannot see mirroring: leading and trailing edges, directional icons, text alignment, the order of numbers and Latin runs, and scroll and page direction cues. Capture landscape as well, and review the pictures themselves, not only the flagged ones. The Front Page cell is not right-to-left safe yet (its fields are placed from the left edge and do not mirror), so the hosted pin of that cell will fail for the first right-to-left language, and that cell needs its fix first.
+
+**Cleanup.** After the decision, delete the run directories, the check output and the report (`rm -r "$W"`), and make sure nothing of the run was committed, pushed or attached.
 
 # Daily live check
 
@@ -194,7 +255,7 @@ With `--device`, the scanner installs the app and launches it with every capture
 
 # Rendering environment
 
-`regression-environment.json` is the tracked, immutable rendering contract shared by the snapshot gate, CI and marketing. It was authored from successful real measurements after 17-24 Task 1 committed its producer. Validation never regenerates or rewrites the pin. Run-local `environment.json` files are observations, not alternative pin inputs.
+`regression-environment.json` is the tracked, immutable rendering contract shared by the snapshot matrix, CI and marketing. It was authored from successful real measurements after 17-24 Task 1 committed its producer. Validation never regenerates or rewrites the pin. Run-local `environment.json` files are observations, not alternative pin inputs.
 
 ## Measure the current environment
 
@@ -234,9 +295,9 @@ Visual runs use two simulators of their own on the pinned runtime, named so that
 
 ```sh
 xcrun simctl create "EhPanda Visual iPhone Air" \
-  com.apple.CoreSimulator.SimDeviceType.iPhone-Air com.apple.CoreSimulator.SimRuntime.iOS-27-0
+  com.apple.CoreSimulator.SimDeviceType.iPhone-Air com.apple.CoreSimulator.SimRuntime.iOS-27-2
 xcrun simctl create "EhPanda Visual iPad Pro 11-inch (M5)" \
-  com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-0
+  com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB com.apple.CoreSimulator.SimRuntime.iOS-27-2
 ```
 
 The pin also depends on device settings that a new or erased simulator does not have. Validation detects each one; set them on the visual simulators instead of editing the pin:
@@ -248,7 +309,7 @@ The pin also depends on device settings that a new or erased simulator does not 
 | iPad multitasking (bottom safe area 25 pt) | Full Screen Apps | `xcrun simctl spawn <udid> defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool NO`, then reboot |
 | Text size of marketing captures (both) | Large | `xcrun simctl ui <udid> content_size large` |
 
-Read each setting back after a reboot: a simulator's first boot can reset Reduce Motion, so set it again if it reads 0. Return each simulator to its original power state afterwards; the runner and gate restore only the state they found.
+Read each setting back after a reboot: a simulator's first boot can reset Reduce Motion, so set it again if it reads 0. Return each simulator to its original power state afterwards; the runner restores only the state it found.
 
 Measured native geometry at the initial pin:
 
@@ -259,7 +320,7 @@ Measured native geometry at the initial pin:
 | iPad Pro 11-inch (M5) | Portrait | 834×1210 | 1668×2420 | 32/0/25/0 | regular/regular |
 | iPad Pro 11-inch (M5) | Landscape | 1210×834 | 2420×1668 | 32/0/25/0 | regular/regular |
 
-These are measurements, not library presets or new window-size axes. The pin has no host-specific UDIDs or paths. The snapshot gate (`run-shard.sh`) and the marketing capture runners read this same unchanged pin. Its measurement tooling approves no screenshot baseline: only the owner's approval of a candidate run does (see "Candidates and approval").
+These are measurements, not library presets or new window-size axes. The pin has no host-specific UDIDs or paths. The snapshot matrix tools and the marketing capture runners read this same unchanged pin. Its measurement tooling approves no screenshot: no picture is approved or stored between runs.
 
 # Real marketing fixtures
 

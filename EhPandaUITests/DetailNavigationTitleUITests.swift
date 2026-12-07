@@ -94,18 +94,21 @@ final class DetailNavigationTitleUITests: XCTestCase {
             title.waitUntilHittable(timeout: XCUIElement.hittableTimeout),
             "The inline title must be visible in the navigation bar."
         )
-        // The app shows the title once the header has left the scroll view's bounds, and those begin below the
-        // status bar. The header's last row is still drawn above them then, under the status bar: Read's lower edge
-        // stood 10 to 52 points above the bounds in six runs at AX3 (2026-11-16), its middle on the screen in two of
-        // them. What a look at its hit point answers up there is not what this case is about, and once it answered
-        // that Read could be tapped. So the header is compared with the bounds it has to have left.
-        let viewport = content.frame
+        // The app shows the title once the header has left the scroll view's visible bounds, and those begin below the
+        // navigation bar: the content scrolls on under the bar. The header's last row can still be drawn there, so
+        // what a look at its hit point answers is not what this case is about. The scroll view's frame as read here
+        // begins well above the bar (68 points against the bar's lower edge at 142 on the iPhone), and a swipe that
+        // left Read's lower edge between the two (74 and 76 points, AX3) failed with the title rightly shown. So the
+        // header is compared with the bar's lower edge, where the bounds it has to have left begin.
+        let bar = app.navigationBars.containing(.staticText, identifier: UITestConstants.primaryMarkerTitle)
+            .firstMatch
+        let boundsTop = bar.frame.maxY
         let read = app.buttons["Read"].firstMatch
         XCTAssertLessThanOrEqual(
-            headerTitle.frame.maxY, viewport.minY,
+            headerTitle.frame.maxY, boundsTop,
             "The inline title appeared before the header scrolled away."
         )
-        XCTAssertLessThanOrEqual(read.frame.maxY, viewport.minY, "The header actions are still visible.")
+        XCTAssertLessThanOrEqual(read.frame.maxY, boundsTop, "The header actions are still visible.")
         XCTAssertTrue(
             app.navigationBars.buttons.matching(UITestConstants.overflowButtonPredicate).firstMatch
                 .waitUntilHittable(timeout: XCUIElement.hittableTimeout),

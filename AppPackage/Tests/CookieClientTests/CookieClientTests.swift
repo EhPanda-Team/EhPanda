@@ -1,6 +1,7 @@
 import AppModels
 import CookieClient
 import Foundation
+import Synchronization
 import Testing
 
 struct CookieClientTests {
@@ -25,6 +26,53 @@ struct CookieClientTests {
         }
         for url in [GalleryHost.ehentai.url, GalleryHost.exhentai.url] {
             #expect(cookieValue(in: client, url: url, name: "nw") == "1")
+        }
+    }
+
+    // A test store's launch effect awaits this maintenance before it sends its next action, and waits one second for
+    // that action. The test jars run it in place, on the caller's thread: a utility queue's turn on a loaded runner
+    // came after that second (`FirstLaunchGateTests`).
+    @MainActor
+    @Test
+    func testJarsPrepareTheLaunchInPlace() async {
+        for jar in [CookieClient.noop, .testing()] {
+            let callsOnMain = Mutex<[Bool]>([])
+            let client = CookieClient.forwarding(to: {
+                callsOnMain.withLock({ $0.append(Thread.isMainThread) })
+                return jar
+            })
+
+            await client.prepareForLaunch()
+
+            let calls = callsOnMain.withLock({ $0 })
+            #expect(!calls.isEmpty)
+            #expect(calls.allSatisfy({ $0 }))
+        }
+    }
+
+    // The first screen waits for this maintenance, and a continuation lends the waiting task's priority to no queue.
+    // Run at a lower class than the launch's, it was held off a saturated CPU for a minute and the launch stayed on
+    // an empty screen. Every mutation the live jar makes must therefore run at the user-initiated class.
+    @Test
+    func liveJarRunsTheLaunchMaintenanceAtTheLaunchPriority() async throws {
+        let jar = RecordingJar()
+        let client = CookieClient.live(cookieStorage: jar)
+        let siblingURL = try #require(GalleryHost.exhentai.cookieURLs.last)
+        for url in [GalleryHost.exhentai.url, siblingURL] {
+            client.setOrEditCookie(for: url, key: "yay", value: "stale")
+        }
+        jar.forgetMutations()
+
+        await client.prepareForLaunch()
+
+        let mutations = jar.mutations()
+        #expect(mutations.contains(where: { $0.kind == .delete }))
+        #expect(mutations.contains(where: { $0.kind == .set }))
+        for mutation in mutations {
+            #expect(
+                mutation.qosClass == QOS_CLASS_USER_INITIATED,
+                "\(mutation.kind) of \(mutation.name) ran at QoS class \(mutation.qosClass.rawValue)"
+            )
         }
     }
 
@@ -373,6 +421,32 @@ struct CookieClientTests {
         #expect(cookieValue(in: client, url: exhentaiURL, name: CookieName.igneous) == "igneous-fixture")
         #expect(cookieValue(in: client, url: siblingURL, name: CookieName.igneous) == "igneous-fixture")
     }
+
+    @Test
+    func forwardingClientReadsTheCurrentClientAtEveryCall() async throws {
+        let signedOut = CookieClient.testing()
+        let signedIn = CookieClient.testing()
+        seedCredentials(in: signedIn, for: .ehentai)
+        let current = Mutex(signedOut)
+        let forwarding = CookieClient.forwarding(to: { current.withLock({ $0 }) })
+        #expect(!forwarding.didLogin)
+
+        // The change stream is the current client's at the moment it is asked for.
+        current.withLock({ $0 = signedIn })
+        #expect(forwarding.didLogin)
+        var changes = forwarding.cookiesDidChange().makeAsyncIterator()
+        signedIn.setOrEditCookie(for: GalleryHost.ehentai.url, key: CookieName.skipServer, value: "1")
+        #expect(await changes.next() != nil)
+
+        // Writes and reads land in the current client, not the one that was current before.
+        forwarding.setOrEditCookie(for: GalleryHost.ehentai.url, key: "forwarded", value: "value")
+        #expect(cookieValue(in: signedIn, url: GalleryHost.ehentai.url, name: "forwarded") == "value")
+        #expect(cookieValue(in: signedOut, url: GalleryHost.ehentai.url, name: "forwarded").isEmpty)
+        #expect(cookieValue(in: forwarding, url: GalleryHost.ehentai.url, name: "forwarded") == "value")
+        forwarding.clearAll()
+        #expect(!signedIn.didLogin)
+        #expect(!forwarding.didLogin)
+    }
 }
 
 private enum CookieName {
@@ -428,4 +502,69 @@ private func makeResponse(url: URL, setCookie: String) throws -> HTTPURLResponse
         httpVersion: "HTTP/1.1",
         headerFields: ["Set-Cookie": setCookie]
     ))
+}
+
+private enum MutationKind: Sendable {
+    case set, delete
+}
+
+private struct RecordedMutation: Sendable {
+    let kind: MutationKind
+    let name: String
+    let qosClass: qos_class_t
+}
+
+/// An in-memory cookie store that records the quality-of-service class each mutation runs at.
+///
+/// Domains match by host or parent domain, which is all the launch maintenance needs.
+private final class RecordingJar: CookieStore {
+    private struct State {
+        var cookies = [HTTPCookie]()
+        var mutations = [RecordedMutation]()
+    }
+
+    private let state = Mutex(State())
+
+    var cookies: [HTTPCookie]? {
+        state.withLock({ $0.cookies })
+    }
+
+    func cookies(for url: URL) -> [HTTPCookie]? {
+        guard let host = url.host(percentEncoded: false) else { return [] }
+        return state.withLock({ state in
+            state.cookies.filter({ cookie in
+                let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+                return host == domain || host.hasSuffix("." + domain)
+            })
+        })
+    }
+
+    func setCookie(_ cookie: HTTPCookie) {
+        let qosClass = qos_class_self()
+        state.withLock({ state in
+            state.cookies.removeAll(where: { Self.isSame($0, cookie) })
+            state.cookies.append(cookie)
+            state.mutations.append(.init(kind: .set, name: cookie.name, qosClass: qosClass))
+        })
+    }
+
+    func deleteCookie(_ cookie: HTTPCookie) {
+        let qosClass = qos_class_self()
+        state.withLock({ state in
+            state.cookies.removeAll(where: { Self.isSame($0, cookie) })
+            state.mutations.append(.init(kind: .delete, name: cookie.name, qosClass: qosClass))
+        })
+    }
+
+    func mutations() -> [RecordedMutation] {
+        state.withLock({ $0.mutations })
+    }
+
+    func forgetMutations() {
+        state.withLock({ $0.mutations.removeAll() })
+    }
+
+    private static func isSame(_ lhs: HTTPCookie, _ rhs: HTTPCookie) -> Bool {
+        lhs.name == rhs.name && lhs.domain == rhs.domain && lhs.path == rhs.path
+    }
 }

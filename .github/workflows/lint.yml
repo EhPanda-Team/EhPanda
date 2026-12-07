@@ -21,6 +21,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with locally and the one Scripts/visual/regression-environment.json pins (`toolchain`),
+  # so a hosted run and a local run use the same compiler, SDK and simulator runtime (iOS 27.2).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   Lint:
     runs-on: xcode-27
@@ -29,8 +34,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       # Every directory that holds a `test_*.py` is found here, not listed: a test file or a directory added later
-      # runs without anyone naming it. The screenshot check names its own files by pattern (snapshot-gate.yml), and
-      # 250 tests of Scripts/visual that the pattern did not match ran nowhere, like the 27 of Scripts/live-check.
+      # runs without anyone naming it. A listed set of files once left 250 tests of Scripts/visual running nowhere,
+      # like the 27 of Scripts/live-check.
       - name: Test the scripts
         run: |
           failed=0

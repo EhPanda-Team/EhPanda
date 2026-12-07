@@ -45,6 +45,10 @@ concurrency:
 env:
   PAL_PUBLISH_TOOL_PATH: './actions-tool/pal_publish.py'
   RELEASE_NOTES_DIR: './ReleaseNotes'
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with and the one Scripts/visual/regression-environment.json pins (`toolchain`); the
+  # release is built with the same compiler and SDK as every test run (owner decision, 2026-12-02).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
   # Reads the version's ADP ID with the owner's individual key and asks AltStore to process the ADP (owner decision,

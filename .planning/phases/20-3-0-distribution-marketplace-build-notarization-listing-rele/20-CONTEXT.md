@@ -20,8 +20,11 @@ covers:
 - the website dependencies: privacy policy, support page, the published contact link (UGC-18-01, contact part; *the contact link and support page are dropped, 2026-11-11, owner decision, see D-05*) and
   the PAL source's public URL;
 - the real-device checks (DEV-18-01);
-- the PAL listing assets and store screenshots built from Phase 19's approved reference set (MKT-18-01 remaining
-  part, CAP-17-05, from 17-22), and the release's reliance on Phase 19's screenshot check;
+- the PAL listing assets and store screenshots built from Phase 19's approved reference set (*amended 2026-11-30, D-39*)
+  (MKT-18-01 remaining part, CAP-17-05, from 17-22), and the release's reliance on Phase 19's screenshot check;
+  *Amended 2026-11-30 (Phase 19 D-39; owner decision):* the screenshots are captured at App Store Connect sizes through
+  Phase 17's capture harness and kept in `ehpanda-assets`; the release no longer relies on a Phase 19 screenshot check,
+  which does not exist; the capture stays Phase 20 work;
 - the analytics revision (ANALYTICS-02);
 - last, the Release isolation scan on the final build.
 
@@ -66,7 +69,10 @@ does not redo them.
       requirement through scaling is confirmed at the first upload. No iPad set exists. The PAL source itself can
       list iPhone screenshots only; any iPad screenshot there needs an explicit width and height.
     - **The all-ages icon:** resolved by D-22: the current icon is kept.
-    - **The PAL listing screenshot set:** built from Phase 19's approved reference set (D-14). Who decorates it and
+    - **The PAL listing screenshot set:** built from Phase 19's approved reference set (D-14; *amended 2026-11-30, D-39*).
+      *Amended 2026-11-30 (Phase 19 D-39; owner decision):* Phase 19 keeps no reference set (its baseline was 1x, 420 by 912
+      on the iPhone); the set is captured at store size through Phase 17's capture harness and kept in `ehpanda-assets`.
+      Who decorates it and
       which screens it shows are decided at step (f)'s owner checkpoint. Notarization data, screenshots included,
       feeds iOS's install sheet, so App Store Connect's screenshots must also be all-ages. The current Classic
       set's first picture is headed "Over a million adult comics and doujinshi"; whether that wording suits an
@@ -151,8 +157,11 @@ does not redo them.
   main checkout and is not touched from here.
 - **D-14:** **"Depends on Phase 19" is relaxed by an owner decision** (the product lead). Only two parts
   truly need Phase 19 finished:
-  1. the store screenshots built from Phase 19's approved reference set;
-  2. a release that relies on Phase 19's screenshot check.
+  1. the store screenshots built from Phase 19's approved reference set; *(amended 2026-11-30, D-39: captured at store
+     size through Phase 17's capture harness and kept in `ehpanda-assets`)*
+  2. a release that relies on Phase 19's screenshot check. *(Removed 2026-11-30, D-39: Phase 19 has no screenshot check.)*
+
+  *Amended 2026-11-30 (Phase 19 D-39; owner decision):* neither part waits for Phase 19 any more.
 
   Both go last in Phase 20's order, before only the analytics revision and the closing scan. The phase starts with
   the marketplace build, the release fixes, the PAL source and the notarization job. Anything that touches Apple
@@ -347,10 +356,13 @@ parallel with (a) to (c); the order below still holds for everything else. *Amen
   - the PAL source's public URL.
   The privacy page rewrite stays at 3.0 ship (D-10).
 - **(e) Real-device checks** (DEV-18-01). **Checkpoint (owner hardware).**
-- **(f) The parts that need Phase 19** (D-14):
-  1. the PAL listing assets and store screenshots from Phase 19's approved reference set: sizes, iPad 13-inch,
-     all-ages content (D-04 amended); the icon is the current one (D-22);
-  2. the release relying on Phase 19's screenshot check.
+- **(f) The parts that need Phase 19** (D-14; *amended 2026-11-30, D-39: neither part needs Phase 19 now*):
+  1. the PAL listing assets and store screenshots from Phase 19's approved reference set (amended 2026-11-30, see the
+     note below): sizes, iPad 13-inch,
+     all-ages content (D-04 amended); the icon is the current one (D-22); *(amended 2026-11-30, Phase 19 D-39, owner
+     decision: captured at App Store Connect sizes, 1179 by 2556 or 1206 by 2622 for the iPhone and 2064 by 2752 for a
+     13-inch iPad, through Phase 17's capture harness and kept in `ehpanda-assets`; the capture is this step's work)*
+  2. the release relying on Phase 19's screenshot check. *(Removed 2026-11-30, Phase 19 D-39, owner decision.)*
   - **Checkpoint (owner):** the screenshots and listing assets.
 - **(g) Analytics revision** (ANALYTICS-02; D-06 amended).
 - **(h) Closing Release isolation scan** on the final build (D-09), with `Scripts/visual/verify-release.py`.
@@ -455,7 +467,8 @@ These were not put to the owner (prep section 3).
 - `.planning/phases/14-analytics-instrumentation-with-telemetrydeck-add-privacy-fir/14-CONTEXT.md`: D-04 (amended by
   D-18) and D-06 to D-14.
 - `.planning/phases/19-visual-regression-marketing-export/19-CONTEXT.md`: the screenshot check and the approved
-  reference set that step (f) waits for.
+  reference set that step (f) waits for. *Amended 2026-11-30 (Phase 19 D-39; owner decision):* Phase 19 now delivers
+  deterministic PR checks, nightly policy tests, an advisory report and an acceptance pass; step (f) waits for none of them.
 
 ### Code and workflows
 - `.github/workflows/deploy.yml`, `.github/workflows/deploy-beta.yml`, `.github/workflows/release-notes.yml`.
@@ -524,7 +537,7 @@ These were not put to the owner (prep section 3).
 
 ### Integration Points
 - `App/Info.plist`: the stamp's value becomes a build setting.
-- `deploy.yml`: the build-number check; later, the reliance on Phase 19's screenshot check (step (f)).
+- `deploy.yml`: the build-number check; later, the reliance on Phase 19's screenshot check (step (f)). *Amended 2026-11-30 (Phase 19 D-39; owner decision):* this reliance is removed.
 - The new PAL workflow's publish job attaches to the GitHub release that `deploy.yml` made for the same version.
 - `ReleaseNotes/3.0.0.md` does not exist yet, so a 3.0.0 release PR fails its notes check until it is added.
 
