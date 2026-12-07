@@ -676,7 +676,7 @@ enum LibraryScenarios {
             try await clock.sleep(for: .milliseconds(300))
             try await BrowsingScenarios.waitForRest(window)
         }
-        BrowsingScenarios.stopCaretBlink(in: window)
+        try await BrowsingScenarios.stopCaretBlink(in: window)
         try await BrowsingScenarios.freezeIndicators(window)
     }
 
