@@ -1,5 +1,6 @@
 @testable import AppFeature
 import SwiftUI
+import Synchronization
 import UIKit
 import VisualSnapshotSupport
 import XCTest
@@ -105,6 +106,14 @@ final class BrowsingStepTests: XCTestCase {
 
     /// A focused field's caret, once its blink is stopped and the page frozen as the caret steps freeze it, reads the
     /// same over two blink periods: a caret held by the stopped layer clock alone kept turning on and off.
+    ///
+    /// The blink is stopped once the system has finished focusing the field (``focusedCaret(in:keyboard:since:)``),
+    /// not as soon as a cursor view is in the window, as it was until hosted run 47719804586 (iOS 27.0) failed the
+    /// case: reads 2 to 6 differed from the first in the caret's 5 by 25 points, and the case ran for 108 s. On
+    /// iOS 27.2 the cursor view is added hidden and shown a moment later, and the keyboard's update for the focused
+    /// selection sets the caret blinking again when it completes. That update waits on the keyboard's own process:
+    /// with that process held, it completed 5.2 s after the keyboard announced itself shown, and turned a blink
+    /// stopped before it back on. The case ends by checking that the blink is still stopped.
     @MainActor
     func testAStoppedCaretReadsTheSameOverTwoBlinks() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
@@ -112,18 +121,15 @@ final class BrowsingStepTests: XCTestCase {
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
         defer { hosted.dispose() }
         let field = try await page.field()
+        let keyboard = KeyboardTasks()
+        defer { keyboard.stop() }
         XCTAssertTrue(field.becomeFirstResponder())
         defer { field.resignFirstResponder() }
-        let clock = ContinuousClock()
-        var cursor: (any UITextCursorView)?
-        for _ in 0..<50 where cursor == nil {
-            try await clock.sleep(for: .milliseconds(100))
-            cursor = Self.views(in: window).compactMap({ $0 as? any UIView & UITextCursorView }).first
-        }
-        let caret = try XCTUnwrap(cursor, "The focused field drew no caret")
+        let caret = try await Self.focusedCaret(in: window, keyboard: keyboard, since: keyboard.emptied)
         BrowsingScenarios.stopCaretBlink(in: window)
         XCTAssertFalse(caret.isBlinking)
         try await BrowsingScenarios.freezeIndicators(window)
+        let clock = ContinuousClock()
         let first = try XCTUnwrap(HostedWindowCapture.comparedBytes(HostedWindowCapture.capture(window)))
         for read in 1...6 {
             try await clock.sleep(for: .milliseconds(400))
@@ -133,6 +139,7 @@ final class BrowsingStepTests: XCTestCase {
             let region = HostedWindowCapture.changedRegion(first, bytes, width: Int(window.bounds.width))
             XCTFail("Read \(read) differs from the first in \(region ?? "its size")")
         }
+        XCTAssertFalse(caret.isBlinking, "The system set the stopped caret blinking again")
     }
 
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
@@ -221,6 +228,73 @@ final class BrowsingStepTests: XCTestCase {
     @MainActor
     private static func views(in view: UIView) -> [UIView] {
         [view] + view.subviews.flatMap(views(in:))
+    }
+
+    /// The focused field's caret once the system has finished focusing the field: the caret is drawn, and the
+    /// keyboard has reported its tasks done since the focus (`since`, ``KeyboardTasks/emptied`` when
+    /// `becomeFirstResponder()` returned). A step that has not got there by ``BrowsingScenarios/focusDeadline`` fails
+    /// with what was missing.
+    ///
+    /// The keyboard announced up (``KeyboardWatch``) is not that condition: with the keyboard's process held, the
+    /// keyboard was announced up 5.2 s before its update for the selection completed.
+    @MainActor
+    private static func focusedCaret(
+        in window: UIWindow, keyboard: KeyboardTasks, since focus: Int
+    ) async throws -> any UIView & UITextCursorView {
+        var budget = StepBudget(BrowsingScenarios.focusDeadline)
+        while true {
+            budget.look()
+            let carets = views(in: window).compactMap({ $0 as? any UIView & UITextCursorView })
+            let drawn = carets.first(where: { !$0.isHidden && $0.alpha > 0 && !$0.bounds.isEmpty })
+            let done = keyboard.emptied > focus
+            if let drawn, done { return drawn }
+            guard !budget.isSpent else {
+                let caret = drawn != nil ? "drawn" : carets.isEmpty ? "none" : "hidden"
+                throw budget.failure("caret-not-focused caret=\(caret) keyboard-done=\(done)")
+            }
+            try await ContinuousClock().sleep(for: .milliseconds(100))
+        }
+    }
+}
+
+/// Counts UIKit's reports that its keyboard has run every task it had queued (`UIKeyboardTaskQueueIsEmptyNotification`,
+/// UIKit's name for them, posted on the main thread).
+///
+/// A field's focus queues the keyboard's update for the focused selection before `becomeFirstResponder()` returns,
+/// and the queue runs its tasks in turn, so the first report after the focus comes once that update has completed;
+/// completing it sets the caret blinking (`setCursorBlinks:` from `completeUpdateForChangedSelection:`). The update
+/// waits on the keyboard's own process: with that process held, the queue reported nothing until the update
+/// completed, 5.2 s after the keyboard announced itself shown.
+@MainActor
+private final class KeyboardTasks {
+    private static let emptiedName = Notification.Name("UIKeyboardTaskQueueIsEmptyNotification")
+
+    /// The count is written on the thread that posts, as the report is posted, so a report posted inside
+    /// `becomeFirstResponder()` is counted before it returns.
+    private final class Count: Sendable {
+        let value = Mutex(0)
+    }
+
+    private let count = Count()
+    private var observer: (any NSObjectProtocol)?
+
+    /// How many reports UIKit has posted since this was made.
+    var emptied: Int {
+        count.value.withLock({ $0 })
+    }
+
+    init() {
+        let count = count
+        observer = NotificationCenter.default.addObserver(forName: Self.emptiedName, object: nil, queue: nil) { _ in
+            count.value.withLock({ $0 += 1 })
+        }
+    }
+
+    func stop() {
+        if let observer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observer = nil
     }
 }
 
