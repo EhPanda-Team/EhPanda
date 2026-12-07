@@ -36,17 +36,23 @@ final class BrowsingStepTests: XCTestCase {
     /// points, and the case ran for 108 s. The case ends by checking that the system did not set the blink going
     /// again: with the keyboard's process held, a blink stopped before the keyboard's update for the focused
     /// selection completed was turned back on.
+    ///
+    /// The field is resigned and the page put away in teardown blocks, not in `defer`. XCTest names the error a test
+    /// throws by the last error thrown before the test returns, and putting the page away frees UIKit's gesture
+    /// recognizers, which throw and catch an error of their own as they go (`InvalidTransition`): a local run of the
+    /// feature tests, with the keyboard's process starved past the step's allowance, failed the case with that error
+    /// in place of the step's `caret-not-focused`.
     @MainActor
     func testAStoppedCaretReadsTheSameOverTwoBlinks() async throws {
         let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
         let page = SearchPage()
         let hosted = HostedWindowCapture.host(page, in: window, style: .light)
-        defer { hosted.dispose() }
+        addTeardownBlock { @MainActor in hosted.dispose() }
         let field = try await page.field()
         // Running before the focus, as from the first matrix case on, so the step knows the focus.
         KeyboardWatch.start()
         XCTAssertTrue(field.becomeFirstResponder())
-        defer { field.resignFirstResponder() }
+        addTeardownBlock { @MainActor in field.resignFirstResponder() }
         let carets = try await BrowsingScenarios.stopCaretBlink(in: window)
         let caret = try XCTUnwrap(carets.first, "The focused field drew no caret")
         XCTAssertFalse(caret.isBlinking)
