@@ -5,7 +5,7 @@ import AutomationIdentifiers
 public import ComposableArchitecture
 import CookieClient
 import DateSeekFeature
-import DetailFeature
+import GalleryFeature
 import GalleryListComponents
 import QuickSearchFeature
 import Resources

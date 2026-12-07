@@ -5,11 +5,11 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 @testable import DownloadsFeature
 import Foundation
 import GalleryClient
+import GalleryFeature
 import HapticsClient
 import ReadingFeature
 import Testing
@@ -65,7 +65,7 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
         await store.send(.pushGalleryDetail(download))
 
         #expect(store.state.path.count == 1)
-        guard let element = store.state.path.first, case .detail(let detailState) = element else {
+        guard let element = store.state.path.first, case .gallery(let detailState) = element else {
             Issue.record("Expected a pushed detail element")
             return
         }
@@ -73,8 +73,8 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
         #expect(detailState.gallery.id == download.gid)
         #expect(detailState.downloadBadge?.status == .completed)
         #expect(detailState.shouldCheckForRemoteUpdates == true)
-        await store.receive(\.path[id: 0].detail.fetchGalleryDetailDone)
-        #expect(store.state.path.first?.detail?.loadingState == .failed(.networkingFailed))
+        await store.receive(\.path[id: 0].gallery.fetchGalleryDetailDone)
+        #expect(store.state.path.first?.gallery?.loadingState == .failed(.networkingFailed))
     }
 
     @MainActor
@@ -105,13 +105,13 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
         store.exhaustivity = .off
 
         await store.send(.pushGalleryDetail(download))
-        await store.receive(\.path[id: 0].detail.fetchGalleryDetailDone)
+        await store.receive(\.path[id: 0].gallery.fetchGalleryDetailDone)
         #expect(store.state.path.count == 1)
 
         // A rapid second activation must not push a duplicate adjacent detail.
         await store.send(.pushGalleryDetail(download))
         #expect(store.state.path.count == 1)
-        #expect(store.state.path.first?.detail?.loadingState == .failed(.networkingFailed))
+        #expect(store.state.path.first?.gallery?.loadingState == .failed(.networkingFailed))
     }
 
     @MainActor

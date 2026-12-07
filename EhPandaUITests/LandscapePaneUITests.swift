@@ -44,7 +44,7 @@ final class LandscapePaneUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frontPage.frame.minX, window.frame.midX)
         print("CAPTURE_LANDSCAPE_SHEET")
         app.buttons.matching(UITestConstants.galleryItemPredicate).firstMatch.tapGalleryOutsideCover("Gallery")
-        let detail = app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        let detail = app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertLessThanOrEqual(detail.frame.maxX, window.frame.midX)
         let sheetClose = try XCTUnwrap(app.buttons.matching(identifier: "Close").allElementsBoundByIndex.first {
             $0.isHittable && $0.frame.midX < window.frame.midX

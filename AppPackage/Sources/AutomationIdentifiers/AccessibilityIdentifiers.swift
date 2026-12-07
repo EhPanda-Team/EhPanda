@@ -11,7 +11,7 @@ public enum AccessibilityIdentifiers {
     // MARK: Gallery detail and comments
 
     /// The gallery detail page's scroll view.
-    public static let detailView = "detail_view"
+    public static let galleryView = "gallery_view"
     /// The comments page's list.
     public static let commentsView = "comments_view"
 

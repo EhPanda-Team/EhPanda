@@ -1,8 +1,8 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
-import DetailFeature
 import DeviceClient
+import GalleryFeature
 import Kingfisher
 import LibraryClient
 import Sharing
@@ -45,23 +45,23 @@ extension HomeReducer {
             case .galleryTapped(let gallery, let side):
                 guard state.usesSplitLayout else { return .send(.delegate(.openGalleryDetail(gallery))) }
                 return presentSheet(
-                    root: .gallery(.init(detail: .init(gallery: gallery))),
+                    root: .gallery(.init(gallery: .init(gallery: gallery))),
                     on: side.opposite,
                     state: &state
                 )
 
-            case let .path(.element(id: _, action: .frontPage(.delegate(.pushDetail(gallery))))),
-                 let .path(.element(id: _, action: .popular(.delegate(.pushDetail(gallery))))),
-                 let .path(.element(id: _, action: .toplists(.delegate(.pushDetail(gallery))))),
-                 let .path(.element(id: _, action: .watched(.delegate(.pushDetail(gallery))))),
-                 let .path(.element(id: _, action: .history(.delegate(.pushDetail(gallery))))):
+            case let .path(.element(id: _, action: .frontPage(.delegate(.pushGallery(gallery))))),
+                 let .path(.element(id: _, action: .popular(.delegate(.pushGallery(gallery))))),
+                 let .path(.element(id: _, action: .toplists(.delegate(.pushGallery(gallery))))),
+                 let .path(.element(id: _, action: .watched(.delegate(.pushGallery(gallery))))),
+                 let .path(.element(id: _, action: .history(.delegate(.pushGallery(gallery))))):
                 // No analytics here: the app root answers with a push (`.pushGalleryDetail`, counted
                 // there) or a modal (counted by the app-root `presentGalleryDetail`); emitting at the
                 // tap would double-count one open across the two routes (T-14-13).
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.detail(.init(gallery: gallery))
+                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
                 return .merge(
                     GalleryNavigation.presentationEffect(
                         id: state.path.appendGuardingDuplicate(.gallery(screen)),
@@ -172,13 +172,13 @@ extension HomeReducer {
                 id: _, action: .gallery(.comments(.delegate(.commentVoted(gid, commentID, score, vote))))
             )):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(
+                return .send(.path(.element(id: id, action: .gallery(.gallery(
                     .applyCommentVote(commentID: commentID, score: score, vote: vote)
                 )))))
 
             case let .path(.element(id: _, action: .gallery(.comments(.delegate(.performedCommentAction(gid)))))):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(.fetchGalleryDetail)))))
+                return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }

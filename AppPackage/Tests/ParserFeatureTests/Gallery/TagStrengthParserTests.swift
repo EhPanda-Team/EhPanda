@@ -7,7 +7,7 @@ import TestingSupport
 
 struct TagStrengthParserTests: TestHelper {
     @Test(arguments: zip(["gt", "gtl", "gtw"], [GalleryTag.VoteStrength.strong, .active, .weak]))
-    func detailPreservesStrengthSeparatelyFromPersonalVotes(
+    func galleryPreservesStrengthSeparatelyFromPersonalVotes(
         cssClass: String, expected: GalleryTag.VoteStrength
     ) throws {
         let doc = try htmlDocument(filename: .galleryDetail)

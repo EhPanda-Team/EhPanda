@@ -426,7 +426,7 @@ struct DownloadContinuedSessionBasisTests: DownloadFeatureTestCase {
     /// D-G7-01 on the route that STARTS the session: a `.redownload` of a counted errored record
     /// drops its basis to zero, and the card must dip once and then advance with the work.
     ///
-    /// The staging is the one the prior rounds never performed. `DetailView` sends
+    /// The staging is the one the prior rounds never performed. `GalleryView` sends
     /// `.retryDownloadButtonTapped(store.downloadNeedsRepair ? .repair : .redownload)`, and under
     /// D-G5D-01 that predicate is a conjunction: an incomplete record AND a file-shaped failure
     /// code. So an errored gallery whose failure is networking-shaped — the ordinary interruption —

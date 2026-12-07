@@ -5,10 +5,10 @@ import ComposableArchitecture
 import CookieClient
 import CoreGraphics
 import CustomDump
-import DetailFeature
 import DownloadsFeature
 import FavoritesFeature
 import Foundation
+import GalleryFeature
 import Testing
 import TestingSupport
 
@@ -32,7 +32,7 @@ struct LibraryNavigationTests {
     func phoneEntryUsesRememberedFavoritesWithoutResettingItsNavigation() async {
         var initialState = AppReducer.State()
         initialState.favoritesState.favoritesIndex = 3
-        initialState.favoritesState.path.append(.detail(.init(gallery: .preview)))
+        initialState.favoritesState.path.append(.gallery(.init(gallery: .preview)))
         initialState.favoritesState.keyword = "remembered query"
         let store = TestStore(initialState: initialState, reducer: AppReducer.init)
 
@@ -151,8 +151,8 @@ struct LibraryNavigationTests {
     @Test
     func changingLibraryGroupsRetainsPathsAndQueriesButUpdatesCanonicalFilters() async {
         var initialState = AppReducer.State()
-        initialState.favoritesState.path.append(.detail(.init(gallery: .preview)))
-        initialState.downloadsState.path.append(.detail(.init(gallery: .preview)))
+        initialState.favoritesState.path.append(.gallery(.init(gallery: .preview)))
+        initialState.downloadsState.path.append(.gallery(.init(gallery: .preview)))
         initialState.favoritesState.keyword = "favorite query"
         initialState.downloadsState.keyword = "download query"
         initialState.favoritesState.visibleGalleryID = "favorite anchor"

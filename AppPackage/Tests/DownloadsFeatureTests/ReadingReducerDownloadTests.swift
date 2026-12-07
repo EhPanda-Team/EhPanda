@@ -4,9 +4,9 @@ import AppModels
 import ClipboardClient
 import ComposableArchitecture
 import CookieClient
-@testable import DetailFeature
 import DownloadClient
 import Foundation
+@testable import GalleryFeature
 import HapticsClient
 import ImageClient
 @testable import ReadingFeature
@@ -22,12 +22,12 @@ import TestingSupport
 struct ReadingReducerDownloadTests: DownloadFeatureTestCase {
     @MainActor
     @Test
-    func testDetailReducerDownloadedContextStoresVersionMetadataResult() async {
+    func testGalleryReducerDownloadedContextStoresVersionMetadataResult() async {
         let download = sampleDownload(
             gid: "889", title: "Offline Archive", status: .completed, pageCount: 2
         )
         let detail = sampleGalleryDetail(gid: download.gid, title: download.title)
-        var initialState = DetailReducer.State(gallery: download.gallery)
+        var initialState = GalleryReducer.State(gallery: download.gallery)
         initialState.galleryDetail = detail
         let metadata = DownloadVersionMetadata(
             gid: detail.gid, token: download.token,
@@ -36,7 +36,7 @@ struct ReadingReducerDownloadTests: DownloadFeatureTestCase {
             firstGID: download.gid, firstKey: download.token
         )
 
-        let store = TestStore(initialState: initialState, reducer: DetailReducer.init) {
+        let store = TestStore(initialState: initialState, reducer: GalleryReducer.init) {
             $0.analyticsClient = .noop
         }
         await store.send(.fetchVersionMetadataDone(.success(metadata))) {

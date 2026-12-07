@@ -2,9 +2,9 @@ import AnalyticsClient
 public import AppModels
 import AppTools
 public import ComposableArchitecture
-import DetailFeature
 public import FiltersFeature
 import GalleryClient
+import GalleryFeature
 import HapticsClient
 public import QuickSearchFeature
 public import Sharing
@@ -127,14 +127,14 @@ public struct SearchRootReducer: Sendable {
                 return .send(.path(.element(id: id, action: .search(.onPresented))))
 
             case .galleryTapped(let gallery),
-                 let .path(.element(id: _, action: .search(.delegate(.pushDetail(gallery))))):
+                 let .path(.element(id: _, action: .search(.delegate(.pushGallery(gallery))))):
                 // No analytics here: the app root answers with a push (`.pushGalleryDetail`, counted
                 // there) or a modal (counted by the app-root `presentGalleryDetail`); emitting at the
                 // tap would double-count one open across the two routes (T-14-13).
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.detail(.init(gallery: gallery))
+                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
                 return .merge(
                     GalleryNavigation.presentationEffect(
                         id: state.path.appendGuardingDuplicate(.gallery(screen)),
@@ -172,13 +172,13 @@ public struct SearchRootReducer: Sendable {
                 id: _, action: .gallery(.comments(.delegate(.commentVoted(gid, commentID, score, vote))))
             )):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(
+                return .send(.path(.element(id: id, action: .gallery(.gallery(
                     .applyCommentVote(commentID: commentID, score: score, vote: vote)
                 )))))
 
             case let .path(.element(id: _, action: .gallery(.comments(.delegate(.performedCommentAction(gid)))))):
                 guard let id = state.path.galleryDetailID(forGID: gid) else { return .none }
-                return .send(.path(.element(id: id, action: .gallery(.detail(.fetchGalleryDetail)))))
+                return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }

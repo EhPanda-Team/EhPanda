@@ -2,9 +2,9 @@ import AppComponents
 import AppModels
 import ComposableArchitecture
 import Dependencies
-import DetailFeature
 import DownloadsFeature
 import FavoritesFeature
+import GalleryFeature
 import HomeFeature
 import Resources
 import SearchFeature
@@ -49,7 +49,7 @@ struct TabBarView: View {
         }
         .sheet(
             item: $store.scope(\.presentationState.$gallery, action: \.presentation.gallery),
-            onDismiss: { store.send(.presentation(.detailDismissalCompleted)) }
+            onDismiss: { store.send(.presentation(.galleryDismissalCompleted)) }
         ) { galleryStore in
             GallerySheetView(store: galleryStore)
             .privacyMask()

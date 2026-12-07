@@ -73,11 +73,11 @@ struct CatalogTextManifestTests {
             defaultRole: "body",
             roles: Self.roles.roles,
             keys: [:],
-            spoken: ["DetailFeature/Localizable/no_such_key"],
+            spoken: ["GalleryFeature/Localizable/no_such_key"],
             samples: Self.roles.samples
         )
         #expect(manifest.problems(in: try CatalogStrings.load()) == [
-            "spoken: DetailFeature/Localizable/no_such_key is not a catalog key"
+            "spoken: GalleryFeature/Localizable/no_such_key is not a catalog key"
         ])
     }
 

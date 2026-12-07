@@ -3,7 +3,7 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import GalleryListComponents
 import ReadingFeature
 import Resources

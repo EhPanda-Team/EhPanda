@@ -1,7 +1,7 @@
 import AnalyticsClient
 import AppModels
 public import ComposableArchitecture
-public import DetailFeature
+public import GalleryFeature
 
 @Reducer
 public struct HomeSheetReducer {
@@ -76,17 +76,17 @@ public struct HomeSheetReducer {
                 case .history:
                     return .send(.root(.history(.onPresented)))
                 case .gallery(let gallery):
-                    return .merge(.send(.root(.gallery(.onPresented))), detailOpened(gallery.detail.gallery))
+                    return .merge(.send(.root(.gallery(.onPresented))), galleryOpened(gallery.gallery.gallery))
                 }
 
-            case .root(.frontPage(.delegate(.pushDetail(let gallery)))),
-                 .root(.popular(.delegate(.pushDetail(let gallery)))),
-                 .root(.toplists(.delegate(.pushDetail(let gallery)))),
-                 .root(.watched(.delegate(.pushDetail(let gallery)))),
-                 .root(.history(.delegate(.pushDetail(let gallery)))):
+            case .root(.frontPage(.delegate(.pushGallery(let gallery)))),
+                 .root(.popular(.delegate(.pushGallery(let gallery)))),
+                 .root(.toplists(.delegate(.pushGallery(let gallery)))),
+                 .root(.watched(.delegate(.pushGallery(let gallery)))),
+                 .root(.history(.delegate(.pushGallery(let gallery)))):
                 guard state.gallery == nil else { return .none }
-                state.gallery = .init(detail: .init(gallery: gallery))
-                return .merge(.send(.gallery(.presented(.onPresented))), detailOpened(gallery))
+                state.gallery = .init(gallery: .init(gallery: gallery))
+                return .merge(.send(.gallery(.presented(.onPresented))), galleryOpened(gallery))
 
             case .binding, .root, .gallery:
                 return .none
@@ -95,7 +95,7 @@ public struct HomeSheetReducer {
         .ifLet(\.$gallery, action: \.gallery, destination: GallerySheetReducer.init)
     }
 
-    private func detailOpened(_ gallery: Gallery) -> Effect<Action> {
+    private func galleryOpened(_ gallery: Gallery) -> Effect<Action> {
         .run { [analyticsClient] _ in
             analyticsClient.send(.galleryDetailOpened(
                 category: gallery.category,

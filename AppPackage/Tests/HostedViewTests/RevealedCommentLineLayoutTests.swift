@@ -1,4 +1,4 @@
-@testable import DetailFeature
+@testable import GalleryFeature
 import SwiftUI
 import Testing
 import UIKit

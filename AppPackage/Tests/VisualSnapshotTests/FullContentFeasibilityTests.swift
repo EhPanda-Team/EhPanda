@@ -4,10 +4,10 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CryptoKit
-@testable import DetailFeature
 import DeviceClient
 import DownloadsFeature
 import Foundation
+@testable import GalleryFeature
 import HomeFeature
 import ImageClient
 import Kingfisher

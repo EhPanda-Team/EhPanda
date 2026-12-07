@@ -34,7 +34,7 @@ public struct TorrentFixture: Sendable {
 
 extension GalleryFixtures {
     /// The tag a Detail Search runs, written as the gallery page writes a tag search.
-    public static let detailSearchKeyword = "other:\"visual fixture$\""
+    public static let gallerySearchKeyword = "other:\"visual fixture$\""
 
     /// The archives, one per resolution from 780x up to the original; the original is not offered.
     public static let archives = [

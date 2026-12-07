@@ -1,7 +1,7 @@
 import AppComponents
 import AppModels
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import GalleryListComponents
 import Resources
 import SFSafeSymbols
@@ -29,7 +29,7 @@ struct ToplistsView: View {
             footerLoadingState: store.footerLoadingState ?? .idle,
             fetchAction: { store.send(.fetchGalleries()) },
             fetchMoreAction: { store.send(.fetchMoreGalleries) },
-            navigateAction: { store.send(.delegate(.pushDetail($0))) },
+            navigateAction: { store.send(.delegate(.pushGallery($0))) },
             readAction: { store.send(.reading(.open($0))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

@@ -4,8 +4,8 @@ import AppTools
 import ComposableArchitecture
 import CookieClient
 import DateSeekFeature
-import DetailFeature
 import FiltersFeature
+import GalleryFeature
 import GalleryListComponents
 import QuickSearchFeature
 import Resources
@@ -73,7 +73,7 @@ struct WatchedView: View {
                 footerLoadingState: store.footerLoadingState,
                 fetchAction: { store.send(.fetchGalleries()) },
                 fetchMoreAction: { store.send(.fetchMoreGalleries) },
-                navigateAction: { store.send(.delegate(.pushDetail($0))) },
+                navigateAction: { store.send(.delegate(.pushGallery($0))) },
                 readAction: { store.send(.reading(.open($0))) },
                 translateAction: {
                     store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

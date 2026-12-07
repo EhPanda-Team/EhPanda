@@ -3,17 +3,17 @@ import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 @testable import FavoritesFeature
 import Foundation
+import GalleryFeature
 import HapticsClient
 import ReadingFeature
 import Testing
 import TestingSupport
 
 /// Favorites hosts the shared list reader (`GalleryReadingReducer`, whose own behavior is covered in
-/// DetailFeatureTests). These cases pin the host's side: which route a tap takes, and that a route the
+/// GalleryFeatureTests). These cases pin the host's side: which route a tap takes, and that a route the
 /// user takes while a reader is being opened wins over the late result.
 @Suite(.isolatedAppStorage)
 @MainActor

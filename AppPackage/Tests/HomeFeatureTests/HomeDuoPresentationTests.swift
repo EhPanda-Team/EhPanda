@@ -3,10 +3,10 @@ import AppComponents
 import AppModels
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 import Foundation
 import GalleryClient
+import GalleryFeature
 @testable import HomeFeature
 import SwiftUI
 import Testing
@@ -120,7 +120,7 @@ struct HomeDuoPresentationTests {
         await store.send(.galleryTapped(.preview, from: source))
         let sheet = try #require(store.state.sheet)
         #expect(sheet.side == source.opposite)
-        #expect(sheet.root.gallery?.detail.gallery == .preview)
+        #expect(sheet.root.gallery?.gallery.gallery == .preview)
         #expect(store.state.path.isEmpty)
         await store.skipInFlightEffects(strict: false)
     }
@@ -249,8 +249,8 @@ struct HomeDuoPresentationTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.root(.history(.delegate(.pushDetail(.preview)))))
-        #expect(store.state.gallery?.detail.gallery == .preview)
+        await store.send(.root(.history(.delegate(.pushGallery(.preview)))))
+        #expect(store.state.gallery?.gallery.gallery == .preview)
         #expect(store.state.side == side)
         await store.skipInFlightEffects(strict: false)
         await store.send(.gallery(.dismiss))

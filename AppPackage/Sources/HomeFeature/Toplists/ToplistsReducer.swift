@@ -3,8 +3,8 @@ public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
-public import DetailFeature
 import GalleryClient
+public import GalleryFeature
 import HapticsClient
 import Resources
 import UIKit
@@ -12,7 +12,7 @@ import UIKit
 @Reducer
 public struct ToplistsReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
-        case pushDetail(Gallery)
+        case pushGallery(Gallery)
     }
 
     public enum Alert: Equatable, Sendable {
@@ -101,7 +101,7 @@ public struct ToplistsReducer: Sendable {
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
 
-            case .delegate(.pushDetail):
+            case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
 

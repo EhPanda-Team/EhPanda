@@ -1,6 +1,6 @@
 import AppModels
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 @testable import SettingFeature
 import Testing
 import TestingSupport
@@ -12,12 +12,12 @@ struct SettingGalleryNavigationTests {
     @Test
     func aGalleryScreenPushesItsNextScreenOnTheSettingsStack() async throws {
         var initialState = SettingReducer.State()
-        initialState.path.append(.gallery(.detail(DetailReducer.State(gallery: .preview))))
-        let detailID = try #require(initialState.path.ids.first)
+        initialState.path.append(.gallery(.gallery(GalleryReducer.State(gallery: .preview))))
+        let galleryID = try #require(initialState.path.ids.first)
         let store = TestStore(initialState: initialState, reducer: SettingReducer.init)
         let push = SettingReducer.Action.path(.element(
-            id: detailID,
-            action: .gallery(.detail(.delegate(.pushGalleryInfo(gallery: .preview, galleryDetail: .preview))))
+            id: galleryID,
+            action: .gallery(.gallery(.delegate(.pushGalleryInfo(gallery: .preview, galleryDetail: .preview))))
         ))
 
         await store.send(push) {

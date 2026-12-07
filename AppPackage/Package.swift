@@ -90,7 +90,6 @@ enum Module: String {
     case crashReporting = "CrashReporting"
     case dfClient = "DFClient"
     case dateSeekFeature = "DateSeekFeature"
-    case detailFeature = "DetailFeature"
     case deviceClient = "DeviceClient"
     case downloadClient = "DownloadClient"
     case downloadsFeature = "DownloadsFeature"
@@ -99,6 +98,7 @@ enum Module: String {
     case fileClient = "FileClient"
     case filtersFeature = "FiltersFeature"
     case galleryClient = "GalleryClient"
+    case galleryFeature = "GalleryFeature"
     case galleryListComponents = "GalleryListComponents"
     case hapticsClient = "HapticsClient"
     case homeFeature = "HomeFeature"
@@ -140,7 +140,7 @@ enum Module: String {
     case downloadsFeatureTests = "DownloadsFeatureTests"
     case fileClientTests = "FileClientTests"
     case settingFeatureTests = "SettingFeatureTests"
-    case detailFeatureTests = "DetailFeatureTests"
+    case galleryFeatureTests = "GalleryFeatureTests"
     case networkingFeatureTests = "NetworkingFeatureTests"
     case appModelsTests = "AppModelsTests"
     case cookieClientTests = "CookieClientTests"
@@ -284,7 +284,6 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .module(.crashReporting),
             .module(.dateSeekFeature),
-            .module(.detailFeature),
             .module(.dfClient),
             .module(.deviceClient),
             .module(.downloadClient),
@@ -292,6 +291,7 @@ let targets: [PackageDescription.Target] = [
             .module(.favoritesFeature),
             .module(.fileClient),
             .module(.filtersFeature),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.homeFeature),
             .module(.imageClient),
@@ -687,8 +687,8 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.automationIdentifiers),
-            .module(.detailFeature),
             .module(.downloadClient),
+            .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.readingFeature),
@@ -710,9 +710,9 @@ let targets: [PackageDescription.Target] = [
             .module(.automationIdentifiers),
             .module(.cookieClient),
             .module(.dateSeekFeature),
-            .module(.detailFeature),
             .module(.downloadClient),
             .module(.galleryClient),
+            .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.networkingFeature),
@@ -737,10 +737,10 @@ let targets: [PackageDescription.Target] = [
             .module(.automationIdentifiers),
             .module(.clipboardClient),
             .module(.cookieClient),
-            .module(.detailFeature),
             .module(.dfClient),
             .module(.ehSettingClient),
             .module(.fileClient),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.libraryClient),
             .module(.logsClient),
@@ -766,10 +766,10 @@ let targets: [PackageDescription.Target] = [
             .module(.appTools),
             .module(.automationIdentifiers),
             .module(.dateSeekFeature),
-            .module(.detailFeature),
             .module(.downloadClient),
             .module(.filtersFeature),
             .module(.galleryClient),
+            .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.networkingFeature),
@@ -795,10 +795,10 @@ let targets: [PackageDescription.Target] = [
             .module(.automationIdentifiers),
             .module(.cookieClient),
             .module(.dateSeekFeature),
-            .module(.detailFeature),
             .module(.downloadClient),
             .module(.filtersFeature),
             .module(.galleryClient),
+            .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
             .module(.libraryClient),
@@ -817,7 +817,7 @@ let targets: [PackageDescription.Target] = [
         resources: [.process(.resources)]
     ),
     .target(
-        module: .detailFeature,
+        module: .galleryFeature,
         dependencies: [
             .module(.analyticsClient),
             .module(.sfSafeSymbolsExt),
@@ -960,12 +960,12 @@ let targets: [PackageDescription.Target] = [
             .module(.appTools),
             .module(.clipboardClient),
             .module(.cookieClient),
-            .module(.detailFeature),
             .module(.deviceClient),
             .module(.downloadClient),
             .module(.downloadsFeature),
             .module(.favoritesFeature),
             .module(.filtersFeature),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.libraryClient),
             .module(.logsClient),
@@ -993,11 +993,11 @@ let targets: [PackageDescription.Target] = [
             .module(.appComponents),
             .module(.appModels),
             .module(.cookieClient),
-            .module(.detailFeature),
             .module(.deviceClient),
             .module(.downloadClient),
             .module(.galleryClient),
             .module(.filtersFeature),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.networkingFeature),
             .module(.testingSupport),
@@ -1032,12 +1032,12 @@ let targets: [PackageDescription.Target] = [
             .module(.backgroundProcessingClient),
             .module(.clipboardClient),
             .module(.cookieClient),
-            .module(.detailFeature),
             .module(.dfClient),
             .module(.downloadClient),
             .module(.galleryClient),
             .module(.downloadsFeature),
             .module(.fileClient),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.homeFeature),
             .module(.imageClient),
@@ -1072,9 +1072,9 @@ let targets: [PackageDescription.Target] = [
             .module(.applicationClient),
             .module(.appModels),
             .module(.cookieClient),
-            .module(.detailFeature),
             .module(.fileClient),
             .module(.galleryClient),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.logsClient),
             .module(.myTagEditor),
@@ -1093,11 +1093,11 @@ let targets: [PackageDescription.Target] = [
         ]
     ),
     .testTarget(
-        module: .detailFeatureTests,
+        module: .galleryFeatureTests,
         dependencies: [
             .module(.analyticsClient),
             .module(.appModels),
-            .module(.detailFeature),
+            .module(.galleryFeature),
             .module(.hapticsClient),
             .module(.myTagEditor),
             .module(.myTagsClient),
@@ -1271,8 +1271,8 @@ let targets: [PackageDescription.Target] = [
             .module(.analyticsClient),
             .module(.appLaunchAutomationClient),
             .module(.appModels),
-            .module(.detailFeature),
             .module(.favoritesFeature),
+            .module(.galleryFeature),
             .module(.readingFeature),
             .targetDependency(.composableArchitecture),
             .module(.cookieClient),

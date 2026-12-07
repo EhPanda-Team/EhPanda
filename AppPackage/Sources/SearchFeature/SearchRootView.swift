@@ -3,8 +3,8 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
-import DetailFeature
 import FiltersFeature
+import GalleryFeature
 import QuickSearchFeature
 import Resources
 public import SwiftUI

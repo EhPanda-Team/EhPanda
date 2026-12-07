@@ -1,6 +1,6 @@
 import ComposableArchitecture
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 import SwiftUI
 import Testing
 import UIKit

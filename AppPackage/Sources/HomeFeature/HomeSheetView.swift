@@ -1,6 +1,6 @@
 import AppComponents
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import SwiftUI
 
 struct HomeSheetView: View {

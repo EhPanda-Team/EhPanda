@@ -3,9 +3,9 @@ import AppModels
 import AppTools
 import BackgroundProcessingClient
 import ComposableArchitecture
-@testable import DetailFeature
 import DownloadClient
 import Foundation
+@testable import GalleryFeature
 import Kingfisher
 import LibraryClient
 import Synchronization
@@ -127,8 +127,8 @@ extension DownloadFeatureTestCase {
     }
 
     @MainActor
-    func drainDetailMetadataEffects(
-        _ store: TestStoreOf<DetailReducer>,
+    func drainGalleryMetadataEffects(
+        _ store: TestStoreOf<GalleryReducer>,
         timeout: Duration = .seconds(1),
         condition: @escaping @MainActor () -> Bool
     ) async {

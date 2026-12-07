@@ -4,10 +4,10 @@ import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 import DownloadsFeature
 import Foundation
+import GalleryFeature
 import HomeFeature
 import ReadingFeature
 import SettingFeature
@@ -77,9 +77,9 @@ struct AppReadingFlushTests: DownloadFeatureTestCase {
         let gallery = sampleGallery()
         var reader = ReadingReducer.State(gallery: gallery, contentSource: .remote)
         reader.readingProgress = 9
-        var detail = DetailReducer.State(gallery: gallery)
+        var detail = GalleryReducer.State(gallery: gallery)
         detail.destination = .reading(reader)
-        let gallerySheet = GallerySheetReducer.State(detail: detail)
+        let gallerySheet = GallerySheetReducer.State(gallery: detail)
 
         var initialState = AppReducer.State()
         initialState.settingState.hasLoadedInitialSetting = true

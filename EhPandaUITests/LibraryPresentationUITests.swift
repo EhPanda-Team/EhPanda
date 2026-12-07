@@ -288,7 +288,7 @@ final class LibraryPresentationUITests: XCTestCase {
             let gallery = app.buttons[item].firstMatch
             XCTAssertTrue(gallery.waitForExistence(timeout: 15))
             gallery.tapGalleryOutsideCover("Single tap opens Detail")
-            let detail = app.descendants(matching: .any)[AccessibilityIdentifiers.detailView].firstMatch
+            let detail = app.descendants(matching: .any)[AccessibilityIdentifiers.galleryView].firstMatch
             XCTAssertTrue(detail.waitForExistence(timeout: 15))
             XCTAssertFalse(app.descendants(matching: .any)[AccessibilityIdentifiers.readingView].firstMatch.exists)
             app.returnFromGalleryDetail()

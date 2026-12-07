@@ -1,5 +1,5 @@
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import HomeFeature
 import OSLogExt
 import SettingFeature
@@ -44,11 +44,11 @@ struct ColdRouteTiming: Reducer {
             return "reverse fetch done, \(outcome(of: result.result))."
         } else if action.is(\.presentation.gallery.presented.onPresented) {
             return "Detail presented."
-        } else if action.is(\.presentation.gallery.presented.detail.fetchGalleryDetail) {
+        } else if action.is(\.presentation.gallery.presented.gallery.fetchGalleryDetail) {
             return "Detail fetch started."
-        } else if let result = action[case: \.presentation.gallery.presented.detail.fetchGalleryDetailDone] {
+        } else if let result = action[case: \.presentation.gallery.presented.gallery.fetchGalleryDetailDone] {
             return "Detail fetch done, \(outcome(of: result))."
-        } else if action.is(\.presentation.gallery.presented.detail.presentReading) {
+        } else if action.is(\.presentation.gallery.presented.gallery.presentReading) {
             return "presentReading."
         } else if action.is(\.home.fetchFrontPageGalleries) {
             return "Home front page fetch started."

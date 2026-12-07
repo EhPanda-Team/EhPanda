@@ -2,8 +2,8 @@
 import AppModels
 import AppTools
 import ComposableArchitecture
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 import ReadingFeature
 import SwiftUI
 import Synchronization
@@ -372,13 +372,13 @@ extension GalleryScenarios {
     }
 
     /// Detail Search over the synthetic galleries, for a tag of the gallery.
-    static func detailSearch(_ content: BrowsingScenarios.ListContent) -> AnyView {
+    static func gallerySearch(_ content: BrowsingScenarios.ListContent) -> AnyView {
         content.storeDisplayMode(.search)
-        var state = DetailSearchReducer.State(keyword: GalleryFixtures.detailSearchKeyword)
+        var state = GallerySearchReducer.State(keyword: GalleryFixtures.gallerySearchKeyword)
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
         return AnyView(NavigationStack {
-            DetailSearchView(store: Store(initialState: state, reducer: DetailSearchReducer.init))
+            GallerySearchView(store: Store(initialState: state, reducer: GallerySearchReducer.init))
         })
     }
 
@@ -386,21 +386,21 @@ extension GalleryScenarios {
     /// sheet's own reducer answers, such as a folder's Delete, held for the state's step (``RevealStep/tap(_:)``), so
     /// the page is built without what it opens.
     static func detailPage(
-        presenting destination: DetailReducer.Destination.State, then action: DetailReducer.Action? = nil
+        presenting destination: GalleryReducer.Destination.State, then action: GalleryReducer.Action? = nil
     ) throws -> AnyView {
         let gallery = try pageGallery()
-        var state = DetailReducer.State(gallery: gallery)
+        var state = GalleryReducer.State(gallery: gallery)
         state.galleryDetail = pageDetail(gallery)
         state.galleryTags = LibraryScenarios.detailTags
         state.downloadFolders = LibraryFixtures.downloadFolders
         state.hasLoadedDownloadBadge = true
         state.destination = destination
-        let store = Store(initialState: state, reducer: DetailReducer.init)
+        let store = Store(initialState: state, reducer: GalleryReducer.init)
         if let action {
             RevealStep.tap { store.send(action) }
         }
         return AnyView(NavigationStack {
-            DetailView(store: store, gid: state.gid)
+            GalleryView(store: store, gid: state.gid)
         })
     }
 

@@ -1,5 +1,5 @@
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 
 /// The snapshot states of `PostCommentView` (19-18).
 enum PostCommentViewSnapshot: SnapshotProvider {

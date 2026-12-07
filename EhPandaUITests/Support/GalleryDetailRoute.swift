@@ -4,9 +4,9 @@ import XCTest
 /// A gallery's Detail screen as stages: pushed, loaded, then its content. Each stage has its own wait and its own
 /// failure message, so a run that stalls says which stage stalled, as `ColdReaderRoute` does for the way to the reader.
 ///
-/// `detail_view` is there as soon as Detail is pushed, long before the gallery has loaded: the screen's scroll view,
+/// `gallery_view` is there as soon as Detail is pushed, long before the gallery has loaded: the screen's scroll view,
 /// its loading indicator and its error view all carry the identifier, and an XCUITest query enumerates the two overlays
-/// even while the screen hides them from assistive technologies (`DetailOverlayAccessibilityTests`), so that the
+/// even while the screen hides them from assistive technologies (`GalleryOverlayAccessibilityTests`), so that the
 /// loading indicator "exists" before and after the load. A test that waited for the identifier and then gave the
 /// gallery's title a few seconds measured the load, which kept Detail on "Loading…" for 6 s on a hosted runner.
 /// Detail reveals its content, and with it hit testing, when the gallery has loaded (`revealed(_:)`), so the content
@@ -29,7 +29,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) -> XCUIElement {
         let detail = descendants(matching: .scrollView)
-            .matching(identifier: AccessibilityIdentifiers.detailView).firstMatch
+            .matching(identifier: AccessibilityIdentifiers.galleryView).firstMatch
         let titleButton = buttons[title].firstMatch
 
         let presentedStart = Date()
@@ -38,7 +38,7 @@ extension XCUIApplication {
         }
         guard presented else {
             XCTFail(
-                "EhPanda did not present \(AccessibilityIdentifiers.detailView) within "
+                "EhPanda did not present \(AccessibilityIdentifiers.galleryView) within "
                     + "\(Self.seconds(since: presentedStart)) s.",
                 file: file, line: line
             )

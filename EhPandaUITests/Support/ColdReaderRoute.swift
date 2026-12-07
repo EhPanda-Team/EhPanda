@@ -16,12 +16,12 @@ extension XCUIApplication {
         return requireReaderRoute(file: file, line: line)
     }
 
-    /// Waits for the Detail screen (`detail_view`), then for the reader (`reading_view`), after a page link opened.
+    /// Waits for the Detail screen (`gallery_view`), then for the reader (`reading_view`), after a page link opened.
     /// The reader is returned even when a wait gave up, like `requireElement`, so the test goes on to its own checks.
     @discardableResult
     func requireReaderRoute(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let detail = descendants(matching: .scrollView)
-            .matching(identifier: AccessibilityIdentifiers.detailView).firstMatch
+            .matching(identifier: AccessibilityIdentifiers.galleryView).firstMatch
         let reader = descendants(matching: .any)
             .matching(identifier: AccessibilityIdentifiers.readingView).firstMatch
 
@@ -32,7 +32,7 @@ extension XCUIApplication {
         guard detailPresented else {
             // The message is built only when the wait has given up.
             XCTFail(
-                "The cold link did not present the Detail screen (detail_view) within "
+                "The cold link did not present the Detail screen (gallery_view) within "
                     + "\(Self.seconds(since: detailStart)) s. " + coldRouteState(detail: detail, reader: reader),
                 file: file, line: line
             )
@@ -65,10 +65,10 @@ extension XCUIApplication {
     /// bar on the phone, the Home tab button on the pad). The loading indicator is shown when it takes touches: a
     /// query enumerates it after the load too, hidden, so its existence says nothing (`requireLoadedGalleryDetail`).
     private func coldRouteState(detail: XCUIElement, reader: XCUIElement) -> String {
-        let indicator = activityIndicators.matching(identifier: AccessibilityIdentifiers.detailView).firstMatch
+        let indicator = activityIndicators.matching(identifier: AccessibilityIdentifiers.galleryView).firstMatch
         let detailLoading = indicator.exists && indicator.isHittable
         let tabs = tabBars.firstMatch.exists || buttons["Home"].firstMatch.exists
-        return "detail_view exists: \(detail.exists); Detail still shows its loading state: \(detailLoading); "
+        return "gallery_view exists: \(detail.exists); Detail still shows its loading state: \(detailLoading); "
             + "reading_view exists: \(reader.exists); tabs exist: \(tabs)."
     }
 }

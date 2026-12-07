@@ -1,7 +1,7 @@
 import AppModels
 import ComposableArchitecture
-@testable import DetailFeature
 import Foundation
+@testable import GalleryFeature
 import Sharing
 import SwiftUI
 import Testing

@@ -40,7 +40,7 @@ final class DeepLinkPadUITests: XCTestCase {
         )
         firstGalleryRow.tapGalleryOutsideCover("Front Page gallery")
 
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle]
                 .waitForExistence(timeout: 15),
@@ -64,6 +64,6 @@ final class DeepLinkPadUITests: XCTestCase {
                 .waitForExistence(timeout: 15),
             "The deep link did not replace the open tab-modal with the linked gallery."
         )
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
     }
 }

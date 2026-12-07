@@ -2,7 +2,7 @@ import AppComponents
 import AppModels
 import AppTools
 import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt

@@ -10,12 +10,12 @@ final class ShareSheetUITests: XCTestCase {
     }
 
     /// Outbound sharing from Detail is independent of the inbound Safari extension handoff.
-    func testDetailOverflowDisabledActionsAndSharePresentation() throws {
+    func testGalleryOverflowDisabledActionsAndSharePresentation() throws {
         let app = XCUIApplication()
         let galleryURL = try XCTUnwrap(UITestConstants.galleryURL(scheme: "ehpanda"))
         try app.openCold(galleryURL)
         app.requireForeground()
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle].waitForExistence(timeout: 15),
             "The fixture gallery detail did not render."
@@ -42,10 +42,10 @@ final class ShareSheetUITests: XCTestCase {
             "Share did not present the system activity collection view."
         )
         app.buttons["header.closeButton"].firstMatch.tapWhenHittable("Activity Close")
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView)
     }
 
-    func testShareSheetHandoffLandsOnDetail() throws {
+    func testShareSheetHandoffLandsOnGallery() throws {
         let app = XCUIApplication()
         try app.launchStubbed()
         app.requireForeground()
@@ -148,7 +148,7 @@ final class ShareSheetUITests: XCTestCase {
             \(safari.debugDescription)
             """
         )
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView, timeout: 15)
+        app.requireElement(AccessibilityIdentifiers.galleryView, matching: .scrollView, timeout: 15)
         XCTAssertTrue(
             app.buttons[UITestConstants.primaryMarkerTitle]
                 .waitForExistence(timeout: 10),

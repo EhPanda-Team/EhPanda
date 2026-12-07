@@ -2,9 +2,9 @@ import AnalyticsClient
 @testable import AppFeature
 import AppModels
 import ComposableArchitecture
-import DetailFeature
 import DownloadClient
 import Foundation
+import GalleryFeature
 import HapticsClient
 import Testing
 import TestingSupport
@@ -29,7 +29,7 @@ struct PresentationLifecycleTests {
         let store = makePresentationStore()
 
         await store.send(.presentGalleryDetail(gallery: .preview, downloaded: nil))
-        await store.receive(\.gallery.presented.detail.onPresented)
+        await store.receive(\.gallery.presented.gallery.onPresented)
         await store.skipReceivedActions(strict: false)
 
         #expect(store.state.gallery != nil)
@@ -42,7 +42,7 @@ struct PresentationLifecycleTests {
         let store = makePresentationStore()
 
         await store.send(.handleGalleryLink(url: url, gallery: .preview))
-        await store.receive(\.gallery.presented.detail.onPresented)
+        await store.receive(\.gallery.presented.gallery.onPresented)
         await store.skipReceivedActions(strict: false)
 
         #expect(store.state.gallery != nil)

@@ -1,7 +1,7 @@
 import AppComponents
 import AppTools
 public import ComposableArchitecture
-import DetailFeature
+import GalleryFeature
 import ReadingSettingFeature
 import Resources
 import SFSafeSymbols

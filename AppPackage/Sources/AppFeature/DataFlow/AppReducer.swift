@@ -4,10 +4,10 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
-import DetailFeature
 import DownloadClient
 import DownloadsFeature
 import FavoritesFeature
+import GalleryFeature
 import HapticsClient
 import HomeFeature
 import OSLogExt
@@ -701,7 +701,7 @@ private extension AppReducer {
 
     /// Flush actions for every reading session currently on top of a navigation host, so a background
     /// force-quit persists each reader's last debounced page. A reader is presented as a `.reading`
-    /// destination of `.detail`/`.previews` (elements of the gallery stacks), by a list screen's
+    /// destination of `.gallery`/`.previews` (elements of the gallery stacks), by a list screen's
     /// `GalleryReadingReducer`, or, for the Downloads tab and the modal detail, directly as a host
     /// destination. Any new host that can present a reader must be registered here.
     func readingFlushEffects(_ state: State) -> [Effect<Action>] {

@@ -367,7 +367,7 @@ extension SSOTStateCase {
             // reads page 2 as the positive absence that leaves, and blanks exactly it.
             expectedSensing: .reconciled(completedPageCount: 2)
         ),
-        // The D-SSOT-03 HELD family, the second of the two complete-claiming shapes `DetailReducer`
+        // The D-SSOT-03 HELD family, the second of the two complete-claiming shapes `GalleryReducer`
         // names and the one this table used to omit: a record claiming every page under an
         // operation-level entry because one page's bytes could not be READ. It is the family that
         // cannot be told apart from `refusedWholesaleAfterVerifying` at the record — same status,
