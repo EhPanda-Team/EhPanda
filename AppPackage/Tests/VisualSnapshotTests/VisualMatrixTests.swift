@@ -169,13 +169,11 @@ final class VisualMatrixTests: XCTestCase {
                            configuration.geometry.horizontalSizeClass)
             XCTAssertEqual(host.viewport.traits.verticalSizeClass.rawValue,
                            configuration.geometry.verticalSizeClass)
-            var trailingResource: LocalizedStringResource = .more
-            trailingResource.locale = locale
             let evidence = try await host.capture(
                 expectedItems: expected.map({
                     .init(title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect)
                 }),
-                trailingMarker: String(localized: trailingResource), outputDirectory: directory, record: .all,
+                trailingMarker: HomeScreen.trailingHeading(locale: locale), outputDirectory: directory, record: .all,
                 trailingMarkerLanguage: Locale.Language(identifier: coordinate.locale)
             )
             try artwork.assertNotResampled(evidence, fixtures: coordinateFixtures, output: directory)
@@ -200,7 +198,7 @@ final class VisualMatrixTests: XCTestCase {
                 "sceneCategory": scene.traitCollection.preferredContentSizeCategory.rawValue,
                 "appearance": style.rawValue, "locale": Locale.current.identifier,
                 "fixtureMarkerLanguage": "en", "trailingMarkerLanguage": coordinate.locale,
-                "trailingMarker": String(localized: trailingResource)
+                "trailingMarker": HomeScreen.trailingHeading(locale: locale)
             ], options: [.prettyPrinted, .sortedKeys])
                 .write(to: directory.appending(path: "acceptance.json"), options: .atomic)
             host.dismiss()

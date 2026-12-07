@@ -542,7 +542,8 @@ private extension FullContentFeasibilityTests {
             state.toplistsGalleries[toplist.categoryIndex] = Array(galleries.dropFirst(3))
             return FeasibilityScreen(
                 view: AnyView(HomeView(store: Store(initialState: state, reducer: HomeReducer.init))),
-                expectedItems: expectations(galleries), trailingMarker: "Other"
+                expectedItems: expectations(galleries),
+                trailingMarker: HomeScreen.trailingHeading(locale: Locale(identifier: "en_US"))
             )
         case .comments:
             let comments = try PublicVisualFixtures.commentIDs.enumerated().map { index, identifier in

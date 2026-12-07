@@ -217,8 +217,7 @@ final class VisualTracerTests: XCTestCase {
                             title: $0.title, marker: $0.gid, artworkAspectRatio: Defaults.ImageSize.coverAspect
                         )
                     }),
-                    // Home's last section heading, renamed from Other by the copy audit (61ef0232b).
-                    trailingMarker: "More",
+                    trailingMarker: HomeScreen.trailingHeading(locale: Locale(identifier: "en_US")),
                     outputDirectory: outputDirectory,
                     record: .all
                 )
