@@ -4,12 +4,14 @@ import ComposableArchitecture
 import Foundation
 @testable import QuickSearchFeature
 import Testing
+import TestingSupport
 
 /// The Delete Saved Search confirmation belongs to one saved search row (the owner's C7 item, 19-13). The reducer keeps
 /// one dialog and the ID of the saved search it was asked for, and exposes the dialog only for that ID, so each row can
 /// attach its own `.confirmationDialog` and the iPad's popover points at the row.
 ///
 /// `@MainActor` is on the cases that build a `TestStore`, whose `init` and `state` are main-actor-isolated.
+@Suite(.isolatedAppStorage)
 struct SavedSearchDeleteConfirmationTests {
     private static let first = SavedSearch(name: "Reading list", content: "language:english")
     private static let second = SavedSearch(name: "Favourites", content: "rating:5")

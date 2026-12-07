@@ -1,7 +1,9 @@
 @testable import DetailFeature
 import Foundation
 import Testing
+import TestingSupport
 
+@Suite(.isolatedAppStorage)
 struct SiteFileSizeTests {
     struct Case: Sendable {
         let text: String

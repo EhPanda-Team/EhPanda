@@ -4,12 +4,14 @@ import ComposableArchitecture
 import DownloadClient
 import Foundation
 import Testing
+import TestingSupport
 
 /// The Delete Folder confirmation belongs to one folder row (the owner's C7 item, 19-13). The reducer keeps one
 /// dialog and the folder it was asked for, and exposes the dialog only for that folder, so each row can attach its own
 /// `.confirmationDialog` and the iPad's popover points at the row.
 ///
 /// `@MainActor` is on the cases that build a `TestStore`, whose `init` and `state` are main-actor-isolated.
+@Suite(.isolatedAppStorage)
 struct FolderManagerDeleteConfirmationTests {
     @MainActor
     @Test
