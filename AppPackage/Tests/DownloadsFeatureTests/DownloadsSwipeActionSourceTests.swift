@@ -118,6 +118,121 @@ extension DownloadsSwipeActionSourceTests {
     }
 }
 
+// MARK: - Context menu sections
+
+extension DownloadsSwipeActionSourceTests {
+    private static let sectionLine = "Section {"
+    private static let queueSectionGuard = "if hasQueueSection"
+
+    /// The shared menu is three header-less sections in the designed order: this download, the queue
+    /// and Delete on its own.
+    @Test
+    func testTheManagementMenuHasThreeSectionsInOrder() throws {
+        let region = try Self.managementMenuRegion()
+
+        #expect(Self.sectionBodies(in: region).count == 3)
+        let download = try Self.position(of: "inspectButton", in: region)
+        let queue = try Self.position(of: Self.queueSectionGuard, in: region)
+        let delete = try Self.position(of: Self.deleteActionToken, in: region)
+        #expect(download < queue)
+        #expect(queue < delete)
+    }
+
+    /// An empty section is not emitted at all, so a finished download with no update and no queue
+    /// action shows no empty group and no doubled divider.
+    @Test
+    func testTheQueueSectionIsRenderedOnlyWhenItHasAnItem() throws {
+        let region = try Self.managementMenuRegion()
+        let guarded = try Self.executableText(in: Self.bracedRegion(openingAfter: Self.queueSectionGuard, in: region))
+
+        #expect(Self.sectionBodies(in: guarded).count == 1)
+        for item in ["updateButton", "pauseButton", "queueMenuItems"] {
+            #expect(Self.occurrences(of: item, in: guarded) == 1, "\(item) left the queue section.")
+        }
+        #expect(guarded.contains("inspectButton") == false)
+        #expect(guarded.contains(Self.deleteActionToken) == false)
+    }
+
+    /// The guard has to hold exactly what the section can render, or an item could appear in a
+    /// section the guard hides, or the section could appear empty.
+    @Test
+    func testTheQueueSectionGuardNamesEveryItemTheSectionCanRender() throws {
+        let contents = try Self.viewContents()
+        let anchor = "var hasQueueSection:"
+        let predicate = try Self.executableText(in: Self.bracedRegion(openingAfter: anchor, in: contents))
+
+        #expect(predicate.contains("download.canTriggerUpdate"))
+        #expect(predicate.contains("download.canTogglePause"))
+        #expect(predicate.contains("queueOperations.isEmpty"))
+    }
+
+    /// Each section holds its own items: the first can never be empty (Download Status is always there),
+    /// the last is Delete alone.
+    @Test
+    func testEachSectionHoldsItsOwnItems() throws {
+        let region = try Self.managementMenuRegion()
+        let parts = Self.sectionBodies(in: region)
+        try #require(parts.count == 3)
+        let (download, queue, delete) = (parts[0], parts[1], parts[2])
+
+        #expect(download.contains("inspectButton"))
+        #expect(download.contains("if canMove"))
+        #expect(download.contains("moveMenu"))
+        #expect(download.contains("updateButton") == false)
+        #expect(download.contains(Self.deleteActionToken) == false)
+
+        #expect(queue.contains("updateButton"))
+        #expect(queue.contains("pauseButton"))
+        #expect(queue.contains("queueMenuItems"))
+        #expect(queue.contains("inspectButton") == false)
+
+        #expect(delete.contains(Self.deleteActionToken))
+        #expect(delete.contains("inspectButton") == false)
+        #expect(delete.contains("updateButton") == false)
+    }
+
+    /// The list opens with its own section of Detail and Read; the grid has no such section.
+    @Test
+    func testOnlyTheListRowOpensWithTheOpenSection() throws {
+        let contents = try Self.viewContents()
+        let row = try Self.bracedRegion(openingAfter: "var row:", in: contents)
+        let grid = try Self.bracedRegion(openingAfter: "var grid:", in: contents)
+        let rowMenu = try Self.executableText(in: Self.bracedRegion(openingAfter: Self.contextMenuAnchor, in: row))
+        let gridMenu = try Self.executableText(in: Self.bracedRegion(openingAfter: Self.contextMenuAnchor, in: grid))
+
+        #expect(Self.occurrences(of: "openSection", in: rowMenu) == 1)
+        let opens = try Self.position(of: "openSection", in: rowMenu)
+        #expect(opens < (try Self.position(of: Self.managementMenuReference, in: rowMenu)))
+        #expect(gridMenu.contains("openSection") == false)
+        #expect(gridMenu.contains("detailButton") == false)
+        #expect(gridMenu.contains("readButton") == false)
+
+        let open = try Self.executableText(in: Self.bracedRegion(openingAfter: "var openSection:", in: contents))
+        #expect(Self.sectionBodies(in: open).count == 1)
+        #expect(open.contains("detailButton"))
+        #expect(open.contains("readButton"))
+        #expect(try Self.position(of: "detailButton", in: open) < Self.position(of: "readButton", in: open))
+    }
+
+    /// The text after each line that opens a `Section {`, up to the next such line. Matching whole lines
+    /// keeps a name that merely ends in `Section` (the `hasQueueSection` guard) from counting.
+    private static func sectionBodies(in text: String) -> [String] {
+        var bodies = [[Substring]]()
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.trimmingCharacters(in: .whitespaces) == sectionLine {
+                bodies.append([])
+            } else if !bodies.isEmpty {
+                bodies[bodies.count - 1].append(line)
+            }
+        }
+        return bodies.map({ $0.joined(separator: "\n") })
+    }
+
+    private static func position(of token: String, in text: String) throws -> String.Index {
+        try #require(text.range(of: token), "\(token) is gone from the span under check.").lowerBound
+    }
+}
+
 // MARK: - Region extraction
 
 extension DownloadsSwipeActionSourceTests {
