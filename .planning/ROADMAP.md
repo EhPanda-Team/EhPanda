@@ -716,7 +716,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 17. Screenshot Automation, Visual Regression & OS 27 Modernization | 13/13 | Complete    | 2026-11-05 |
 | 18. In-App 3.0 Readiness: Age Wall, Analytics Choice, Comment Moderation & Reader Rework | 12/12 | Complete    | 2026-11-06 |
 | 18.1. Native report form (INSERTED) | 5/5 | Complete    | 2026-11-07 |
-| 19. Visual Regression & Daily Live-Parsing Check | 41/43 | In Progress: amendment 19-32 to 19-47 (D-29 to D-41) |  |
+| 19. Visual Regression & Daily Live-Parsing Check | 42/43 | In Progress: amendment 19-32 to 19-47 (D-29 to D-41); 19-47 done, 19-46 has open items (V-11, V-19) |  |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | 15/15 | Complete    | 2026-12-05 |
 
 ### Phase 12: Cloudflare Login Restoration
@@ -1491,7 +1491,7 @@ Plans:
   7. `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's checks: the deterministic PR checks, the nightly policy tests, the advisory report and the acceptance pass (D-28, amended 2026-11-30).
   8. Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage.
 
-**Plans**: 41/43 plans executed; 19-12, 19-13, the remaining tasks of 19-28 and 19-29 superseded by D-29 and D-30 (owner decision 2026-11-30); amendment plans 19-32 to 19-47 planned; security: three threats were accepted-deferred and close with the gate (19-46) (follow-up plans 19-18 to 19-31 were added 2026-11-22 to 2026-11-25 for the owner's full-page capture design and pre-check fixes; planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
+**Plans**: 42/43 plans executed; 19-12, 19-13, the remaining tasks of 19-28 and 19-29 superseded by D-29 and D-30 (owner decision 2026-11-30); amendment plans 19-32 to 19-47 planned; security: three threats were accepted-deferred and close with the gate (19-46) (follow-up plans 19-18 to 19-31 were added 2026-11-22 to 2026-11-25 for the owner's full-page capture design and pre-check fixes; planned 2026-11-07; research: [19-RESEARCH.md](phases/19-visual-regression-marketing-export/19-RESEARCH.md), validation: [19-VALIDATION.md](phases/19-visual-regression-marketing-export/19-VALIDATION.md))
 
 Plans:
 - [x] 19-32-PLAN.md
@@ -1509,7 +1509,7 @@ Plans:
 - [x] 19-44-PLAN.md
 - [x] 19-45-PLAN.md
 - [ ] 19-46-PLAN.md
-- [ ] 19-47-PLAN.md
+- [x] 19-47-PLAN.md
 
 **Wave 1**
 
@@ -1610,7 +1610,7 @@ Plans:
 
 **Wave 32**
 
-- [ ] 19-47-PLAN.md: snapshot repository deletion (last)
+- [x] 19-47-PLAN.md: snapshot repository deletion (last)
 
 Cross-cutting constraints:
 
