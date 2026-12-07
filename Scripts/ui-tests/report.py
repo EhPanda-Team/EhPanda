@@ -2,7 +2,7 @@
 """Reads one hosted UI test run for its job summary, and refuses a test that stopped running without notice.
 
 usage: report.py --title <title> [--elsewhere <plan>]... [--local-only <json>] [--expect <plan>]
-                 [--rerun <tests.json> --rerun-selection <json> [--annotations <file>]] <tests.json>
+                 [--shard-classes <file>] [--rerun <tests.json> --rerun-selection <json> [--annotations <file>]] <tests.json>
 
 `tests.json` is `xcrun xcresulttool get test-results tests --path <result bundle>` (ui-tests.yml), the first attempt's.
 
@@ -28,6 +28,12 @@ Four things xcodebuild's own result does not say:
   a test of this run, and every test `--expect` selects (the run's own plan) must have run here.
 
 A name is `Class/test()` for one test or `Class` for all of a class's tests, as in a plan's `selectedTests`.
+
+A shard (`--shard-classes`, the classes `shards.py classes` prints, one to a line) is a run of only some of the plan's
+classes, so a name of another class is no test of this run and is left out of the checks above: each shard accounts
+for its own skips and its own names, and the shards together for all of them. And every class of the shard must have
+run a test here: a class that ran nothing (a rename, a class that was dropped from the plan) is a name that matches
+nothing.
 
 Exit status: 1 when a test failed in any of its runs, a skip is not accounted for or a name matches nothing; 0
 otherwise.
@@ -92,13 +98,24 @@ def covers(name, identifier):
     return name == identifier or name == identifier.split('/')[0]
 
 
-def summarize(document, elsewhere=(), local_only=None, expect=None, rerun=None, rerun_selection=()):
+def summarize(document, elsewhere=(), local_only=None, expect=None, rerun=None, rerun_selection=(),
+              shard_classes=None):
     """Sorts the run's tests. `elsewhere` is `[(label, names)]`, `local_only` and `expect` are lists of names.
+
+    `shard_classes` is the set of classes a shard runs (None: the whole plan): names of other classes are left out
+    of the lists above, and each of its classes must have a test in the run.
 
     `rerun` is the second bundle's document and `rerun_selection` the helper's `[{'id', 'message'}]` of the tests
     it ran: only a test of the selection that failed in `document` may pass by it, once.
     """
     summary = Summary()
+    if shard_classes is not None:
+        def own(names):
+            return [name for name in names if name.split('/')[0] in shard_classes]
+
+        elsewhere = [(label, own(names)) for label, names in elsewhere]
+        local_only = own(local_only) if local_only is not None else None
+        expect = own(expect) if expect is not None else None
     first_messages = {each['id']: each['message'] for each in rerun_selection}
     rerun_results = {identifier: result for identifier, result, _ in cases(rerun)} if rerun is not None else {}
     sources = list(elsewhere) + ([('local only', local_only)] if local_only is not None else [])
@@ -134,6 +151,9 @@ def summarize(document, elsewhere=(), local_only=None, expect=None, rerun=None, 
     for name in expect or []:
         if not any(covers(name, identifier) and result != 'Skipped' for identifier, result, _ in run):
             summary.unmatched.append(('this run', name))
+    for name in sorted(shard_classes or ()):
+        if not any(covers(name, identifier) for identifier, _, _ in run):
+            summary.unmatched.append(('this shard', name))
     return summary
 
 
@@ -182,6 +202,7 @@ def main(argv=None):
     parser.add_argument('--elsewhere', type=Path, action='append', default=[])
     parser.add_argument('--local-only', type=Path)
     parser.add_argument('--expect', type=Path)
+    parser.add_argument('--shard-classes', type=Path, help="the classes of this shard (shards.py classes), one to a line")
     parser.add_argument('--rerun', type=Path, help="the lifecycle rerun's tests.json")
     parser.add_argument('--rerun-selection', type=Path, help="lifecycle_rerun.py's --selection-out file")
     parser.add_argument('--annotations', type=Path, help='write a ::warning:: line for each rerun test that passed')
@@ -200,6 +221,7 @@ def main(argv=None):
         expect=selected(read(args.expect)) if args.expect else None,
         rerun=read(args.rerun) if args.rerun else None,
         rerun_selection=read(args.rerun_selection)['tests'] if args.rerun_selection else (),
+        shard_classes=set(args.shard_classes.read_text(encoding='utf-8').split()) if args.shard_classes else None,
     )
     print(render(summary, args.title))
     if args.annotations:

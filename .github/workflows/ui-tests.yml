@@ -46,6 +46,25 @@ name: UI tests
 # The simulators are the pinned devices of Scripts/visual/regression-environment.json, made by
 # Scripts/visual/hosted-simulator.sh for the limits it puts on a hosted simulator's setup. That setup turns Reduce
 # Motion on and puts the iPad in Full Screen Apps.
+#
+# Stability of the runner (19-50). The recorded runs lost a simulator or a whole runner under CPU starvation, with the
+# load average at 300 to 800 and the idle share at 0% from the first minutes of a leg, so what runs on one runner is
+# cut and what runs beside the tests is measured:
+#   - The iPhone leg is three shards on three runners (Scripts/ui-tests/shards.py): its test classes balanced by the
+#     seconds the earlier runs recorded for each, 42 to 43 minutes of tests each against 97 to 150 for the one runner.
+#     Every shard is set up the same way, accounts for its own skips and names (report.py --shard-classes), and the
+#     build job checks that the shards are whole and disjoint. The iPad leg is one runner.
+#   - The simulator is booted and waited for with `simctl bootstatus -b`, an event and not a sleep, before the first
+#     test, and the services the tests do not use are switched off (Scripts/ui-tests/quiet-services.json, each with the
+#     measurement that put it there; `launchctl disable` and `bootout` through `simctl spawn`). A service that does not
+#     switch off is a line in the log, never a failure.
+#   - runner.log also names the three busiest processes at each reading (the memory-largest were all it said).
+#   - The terminate latency of each app termination is read from xcodebuild's own log
+#     (Scripts/ui-tests/terminate_latency.py) into the job summary and `terminate-latency.json`, with the number of
+#     lifecycle reruns the run used, so the reruns above are counted and visible and not absorbed.
+#   - When a run lost its simulator or its runner (the log says the runner restarted, the device was not booted or the
+#     session was unknown) the CoreSimulator logs, the crash and spin reports and a spindump of the runner go into the
+#     artifacts, so the reason is on record.
 on:
   schedule:
     - cron: '41 17 * * *'
@@ -94,6 +113,15 @@ jobs:
       # building and running.
       - name: Test the report and the lifecycle rerun
         run: python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'
+      # The iPhone shards cover every class of the plan once. The count is the iPhone entries of the `run` matrix.
+      - name: Check the iPhone shards
+        run: |
+          python3 Scripts/ui-tests/shards.py check --shards 3
+          {
+            echo "### iPhone shards"
+            echo
+            python3 Scripts/ui-tests/shards.py table --shards 3
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:
@@ -125,7 +153,7 @@ jobs:
           retention-days: 1
 
   run:
-    name: ${{ matrix.family }}
+    name: ${{ matrix.name }}
     needs: build
     runs-on: xcode-27
     timeout-minutes: 360
@@ -135,10 +163,28 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - family: iphone
+          - name: iphone 1 of 3
+            family: iphone
+            shard: 1
+            shards: 3
             plan: UITests
             accounting: --elsewhere UITests-iPad.xctestplan --local-only Scripts/ui-tests/local-only.json
-          - family: ipad
+          - name: iphone 2 of 3
+            family: iphone
+            shard: 2
+            shards: 3
+            plan: UITests
+            accounting: --elsewhere UITests-iPad.xctestplan --local-only Scripts/ui-tests/local-only.json
+          - name: iphone 3 of 3
+            family: iphone
+            shard: 3
+            shards: 3
+            plan: UITests
+            accounting: --elsewhere UITests-iPad.xctestplan --local-only Scripts/ui-tests/local-only.json
+          - name: ipad
+            family: ipad
+            shard: 1
+            shards: 1
             plan: UITests-iPad
             accounting: --expect UITests-iPad.xctestplan
     steps:
@@ -204,20 +250,44 @@ jobs:
           done
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
+      # The first test starts on a simulator whose boot is over: `bootstatus -b` returns when the device has booted and
+      # finished its data migration, an event of the simulator and not a wait of a set length, and only then are the
+      # services nobody here uses switched off (Scripts/ui-tests/quiet-services.json). The two readings of how long
+      # that took, and of how many jobs the simulator runs after it, go to runner.log. Diagnostics and a lighter
+      # start: a service that does not switch off is said in the log and the run goes on.
+      - name: Wait for the simulator's boot and quiet its services
+        timeout-minutes: 15
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui"
+          Scripts/ui-tests/quiet-simulator.sh "$UDID" Scripts/ui-tests/quiet-services.json |
+            tee -a "$RUNNER_TEMP/ui/runner.log"
       # A run the simulator lost before its tests (Scripts/visual/snapshot_infra.py: a runner that never launched,
       # a lost connection to it) is made once more, on the simulator booted and set up again. A run whose tests
       # failed is made once more only for the tests of the lifecycle class in the header (Scripts/ui-tests/
       # lifecycle_rerun.py), and only when the simulator-loss retry did not apply: one extra attempt in all, the
-      # `elif` below. One at a time, the iPhone's tests should take two to three
-      # hours: their times add up to about 280 minutes with two clones on the runner, which halving the load
-      # should about halve, and to 81 minutes locally; the iPad's, 88 minutes with two clones. The step gets 275
-      # minutes and the job GitHub's most, 360: the steps' limits leave it a quarter of an hour, so a long run is
-      # stopped by this step's limit, and the report and the upload still run.
+      # `elif` below. One at a time, a shard of the iPhone's tests should take 42 to 43 minutes (the classes' times add
+      # up to 128 minutes in the recorded runs, 81 locally, split three ways), and the iPad's 57 to 68. The step gets
+      # 180 minutes, which is more than 2.5 times the longest of those, where it had 275 for the one iPhone runner that
+      # took up to 2 h 43 min, and the job GitHub's most, 360: the steps' limits leave it over an hour, so a long run
+      # is stopped by this step's limit, and the report and the upload still run.
       - name: Run the UI tests
         id: tests
-        timeout-minutes: 275
+        timeout-minutes: 180
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ matrix.shards }}
         run: |
           mkdir -p "$RUNNER_TEMP/ui"
+          # The iPhone's shard: its classes as `-only-testing:` arguments, in the first attempt and in the retry of a
+          # lost one; the lifecycle rerun names single tests of them. The report reads the same classes.
+          shard_arguments=()
+          if [ "$SHARDS" -gt 1 ]; then
+            python3 Scripts/ui-tests/shards.py classes --shards "$SHARDS" --shard "$SHARD" \
+              >"$RUNNER_TEMP/ui/shard-classes.txt"
+            while IFS= read -r argument; do shard_arguments+=("$argument"); done < <(
+              python3 Scripts/ui-tests/shards.py select --shards "$SHARDS" --shard "$SHARD")
+            echo "Shard $SHARD of $SHARDS: ${shard_arguments[*]}"
+          fi
           # The job's log gets a timed line for each suite that starts and each test that ends, so a run that is
           # stopped still shows how far it got and what it was running; the file keeps all of xcodebuild's.
           # Into a pipe xcodebuild writes its output in 4 KB blocks: an iPad job logged its 19 test lines in its last
@@ -252,16 +322,28 @@ jobs:
             [ -n "$pid" ] || { echo none; return; }
             top -l 1 -pid "$pid" -stats pid,command,mem 2>/dev/null | awk -v pid="$pid" '$1 == pid {print $NF}'
           }
+          # The idle share and the three busiest processes from one `top` run: its second sample is the reading over a
+          # second, the first is the average since boot. Prints `<idle>|<name> <cpu>% ...`.
+          cpu_reading() {
+            top -l 2 -n 3 -o cpu -s 1 -stats command,cpu | awk '
+              /^CPU usage/ {idle = $7}
+              /^COMMAND/ {rows = 0; busiest = ""; reading = 1; next}
+              reading && NF >= 2 && rows < 3 {cpu = $NF; $NF = ""; sub(/ +$/, ""); gsub(/ /, "_")
+                busiest = busiest $0 " " cpu "% "; rows++}
+              END {print idle "|" busiest}'
+          }
           health() {
             # Whole seconds: `$SECONDS` is the finest clock every shell here has.
-            local started began occupied compressed decompressed now_compressed now_decompressed
+            local started began occupied compressed decompressed now_compressed now_decompressed reading busiest
             local idle idle_took free free_took render render_took largest largest_took
             read -r occupied compressed decompressed <<<"$(compressor)"
             while :; do
               started=$SECONDS
               read -r occupied now_compressed now_decompressed <<<"$(compressor)"
               began=$SECONDS
-              idle=$(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {print idle}') || true
+              reading=$(cpu_reading) || true
+              idle=${reading%%|*}
+              busiest=${reading#*|}
               idle_took=$((SECONDS - began))
               began=$SECONDS
               free=$(memory_pressure -Q | awk -F': ' '/free percentage/ {print $2}') || true
@@ -281,6 +363,7 @@ jobs:
                 "SimRenderServer ${render}," \
                 "disk free $(df -h "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')," \
                 "largest ${largest}" \
+                "busiest ${busiest}" \
                 "(took: cpu ${idle_took} s, memory_pressure ${free_took} s," \
                 "top ${render_took} s, ps ${largest_took} s)," \
                 "read in $((SECONDS - started)) s" |
@@ -291,6 +374,15 @@ jobs:
           }
           health &
           health=$!
+          # A run that lost its simulator or its runner says so in its log: the runner restarted, the device was not
+          # booted, the session was unknown. The step that collects the logs of a lost simulator reads `lost`.
+          note_loss() { # <xcodebuild log>
+            if grep -qE 'Restarting after unexpected exit, crash, or test timeout|device is not booted|Bad or unknown session' "$1"
+            then
+              echo "lost=true" >> "$GITHUB_OUTPUT"
+              echo "::warning::UI tests (${{ matrix.name }}): $1 shows a lost simulator or runner; its logs are collected"
+            fi
+          }
           attempt() { # <number or name> [extra xcodebuild arguments, `-only-testing:` for the lifecycle rerun]
             local status log="$RUNNER_TEMP/ui/xcodebuild-$1.log"
             # Before the run, so a cancelled run's bundle is reported too ("Stop a cancelled run").
@@ -306,20 +398,22 @@ jobs:
               "${@:2}" \
               -resultBundlePath "$RUNNER_TEMP/ui/attempt-$1.xcresult" 2>&1 | tee "$log" | progress
             status=${PIPESTATUS[0]}
+            if [ "$status" != 0 ]; then note_loss "$log"; fi
             grep -E "Test [Cc]ase .* failed|Executed [0-9]+ test|TEST EXECUTE (SUCCEEDED|FAILED)" "$log" |
               sort -u || true
             return "$status"
           }
           status=0
-          attempt 1 || status=$?
+          attempt 1 ${shard_arguments[@]+"${shard_arguments[@]}"} || status=$?
           if [ "$status" != 0 ] &&
             reason=$(python3 Scripts/visual/snapshot_infra.py --status "$status" "$RUNNER_TEMP/ui/xcodebuild-1.log")
           then
-            echo "::warning::UI tests (${{ matrix.family }}): attempt 1 lost to the simulator ($reason); once more"
+            echo "::warning::UI tests (${{ matrix.name }}): attempt 1 lost to the simulator ($reason); once more"
             echo "retried=true" >> "$GITHUB_OUTPUT"
+            echo "lost=true" >> "$GITHUB_OUTPUT"
             Scripts/visual/hosted-simulator.sh settings "$UDID" || true
             status=0
-            attempt 2 || status=$?
+            attempt 2 ${shard_arguments[@]+"${shard_arguments[@]}"} || status=$?
           elif [ "$status" != 0 ]; then
             # The lifecycle rerun: only here, so the two never both run. Exit 0 of the helper: rerun what it printed
             # (1 to 3 tests); 10: a failed test is outside the class or none failed; 11: more than 3 qualify (infra);
@@ -334,13 +428,13 @@ jobs:
                 lifecycle=$?
             else
               lifecycle=12
-              echo "::warning::UI tests (${{ matrix.family }}): the result bundle of attempt 1 could not be read;" \
+              echo "::warning::UI tests (${{ matrix.name }}): the result bundle of attempt 1 could not be read;" \
                 "no lifecycle rerun"
             fi
             if [ "$lifecycle" = 0 ]; then
               only=()
               while IFS= read -r argument; do only+=("$argument"); done <<<"$selected"
-              echo "::warning::UI tests (${{ matrix.family }}): attempt 1 failed only on app-lifecycle operations;" \
+              echo "::warning::UI tests (${{ matrix.name }}): attempt 1 failed only on app-lifecycle operations;" \
                 "its ${#only[@]} failed test(s) get one rerun: ${only[*]}"
               echo "first=$RUNNER_TEMP/ui/attempt-1.xcresult" >> "$GITHUB_OUTPUT"
               echo "rerun=true" >> "$GITHUB_OUTPUT"
@@ -348,7 +442,7 @@ jobs:
               status=0
               attempt rerun "${only[@]}" || status=$?
             elif [ "$lifecycle" = 11 ]; then
-              echo "::error::UI tests (${{ matrix.family }}): more than 3 tests failed on app-lifecycle operations;" \
+              echo "::error::UI tests (${{ matrix.name }}): more than 3 tests failed on app-lifecycle operations;" \
                 "the runner or simulator was broken (infra), so none is rerun"
               echo "**Infra:** more than 3 tests failed on app-lifecycle operations in the first attempt, so the" \
                 "runner or simulator was broken and no test was rerun." >> "$GITHUB_STEP_SUMMARY"
@@ -378,6 +472,10 @@ jobs:
           # After a lifecycle rerun `result` is the rerun's bundle and `first` the first attempt's: the account is the
           # first attempt's, the rerun's bundle says which of its failed tests then passed. A rerun bundle that cannot
           # be read (a cancel) leaves those tests failed.
+          shard=()
+          if [ -s "$RUNNER_TEMP/ui/shard-classes.txt" ]; then
+            shard=(--shard-classes "$RUNNER_TEMP/ui/shard-classes.txt")
+          fi
           rerun=()
           if [ -n "$FIRST" ]; then
             xcrun xcresulttool get test-results tests --path "$FIRST" > "$RUNNER_TEMP/ui/tests.json"
@@ -390,8 +488,8 @@ jobs:
             xcrun xcresulttool get test-results tests --path "$RESULT" > "$RUNNER_TEMP/ui/tests.json"
           fi
           status=0
-          python3 Scripts/ui-tests/report.py --title 'UI tests (${{ matrix.family }})' ${{ matrix.accounting }} \
-            ${rerun[@]+"${rerun[@]}"} "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          python3 Scripts/ui-tests/report.py --title 'UI tests (${{ matrix.name }})' ${{ matrix.accounting }} \
+            ${shard[@]+"${shard[@]}"} ${rerun[@]+"${rerun[@]}"} "$RUNNER_TEMP/ui/tests.json" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
           # The warnings are workflow commands: they go to the log, not into the summary.
           if [ -s "$RUNNER_TEMP/ui/annotations.txt" ]; then cat "$RUNNER_TEMP/ui/annotations.txt"; fi
           exit "$status"
@@ -418,7 +516,7 @@ jobs:
               "$(grep -c 'Still waiting on exit context' "$RUNNER_TEMP/ui/simulator-exits.log" || true) of them" \
               "'Still waiting on exit context'."
           else
-            echo "::warning::UI tests (${{ matrix.family }}): the simulator's app-exit reports could not be read" \
+            echo "::warning::UI tests (${{ matrix.name }}): the simulator's app-exit reports could not be read" \
               "(see simulator-exits.log)."
           fi
       # How long each stage of a gallery link's route took. The app logs one line per stage (`ColdRouteTiming`: the
@@ -439,20 +537,64 @@ jobs:
           then
             echo "$(wc -l <"$RUNNER_TEMP/ui/app-route-timing.log") lines in $((SECONDS - began)) s."
           else
-            echo "::warning::UI tests (${{ matrix.family }}): the app's route timing could not be read" \
+            echo "::warning::UI tests (${{ matrix.name }}): the app's route timing could not be read" \
               "(see app-route-timing.log)."
           fi
+      # How long each app termination took, and how many lifecycle reruns the run used. Read from xcodebuild's own
+      # log lines (`t = 79.47s Terminate app.ehpanda:28921`, to the next line with a clock), so it needs nothing from
+      # the simulator and costs the tests nothing. Diagnostics only: a log that cannot be read is a warning.
+      - name: Record the terminate latency
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui"
+          selection=()
+          if [ -f "$RUNNER_TEMP/ui/lifecycle-rerun.json" ]; then
+            selection=(--rerun-selection "$RUNNER_TEMP/ui/lifecycle-rerun.json")
+          fi
+          python3 Scripts/ui-tests/terminate_latency.py --title 'UI tests (${{ matrix.name }})' \
+            ${selection[@]+"${selection[@]}"} --json "$RUNNER_TEMP/ui/terminate-latency.json" \
+            "$RUNNER_TEMP"/ui/xcodebuild-*.log | tee -a "$GITHUB_STEP_SUMMARY" ||
+            echo "::warning::UI tests (${{ matrix.name }}): the terminate latency could not be read."
+      # When the run lost its simulator or its runner: why. The simulator service's own log and the lost device's, the
+      # crash and spin reports of the last 8 hours, and a spindump of the runner as it is. Best effort, each part
+      # on its own: a part that cannot be read is a warning.
+      - name: Collect the logs of a lost simulator
+        if: always() && steps.tests.outputs.lost == 'true'
+        timeout-minutes: 10
+        run: |
+          lost="$RUNNER_TEMP/ui/lost"
+          mkdir -p "$lost/reports"
+          cp "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" "$lost/" ||
+            echo "::warning::CoreSimulator.log could not be copied."
+          if [ -n "${UDID:-}" ] && [ -d "$HOME/Library/Logs/CoreSimulator/$UDID" ]; then
+            cp -R "$HOME/Library/Logs/CoreSimulator/$UDID" "$lost/device-log" ||
+              echo "::warning::The device's log folder could not be copied."
+          fi
+          for directory in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports; do
+            find "$directory" -maxdepth 1 -type f -mmin -480 -size -20000k \
+              \( -name '*.ips' -o -name '*.crash' -o -name '*.spin' -o -name '*.diag' -o -name '*.hang' \) \
+              -exec cp {} "$lost/reports/" \; 2>/dev/null || true
+          done
+          echo "$(ls "$lost/reports" | wc -l | tr -d ' ') crash and spin reports collected."
+          sudo spindump -noTarget 5 -o "$lost/spindump.txt" >/dev/null 2>&1 ||
+            echo "::warning::spindump could not run."
+          xcrun simctl list devices >"$lost/devices.txt" 2>&1 || true
+          ls -la "$lost"
       # Whatever ended the run, a cancelled or timed out one too: its log is the only account of where it stopped.
       - name: Upload the logs and results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-tests-${{ matrix.family }}
+          name: ui-tests-${{ matrix.family }}-${{ matrix.shard }}
           path: |
             ${{ runner.temp }}/ui/xcodebuild-*.log
             ${{ runner.temp }}/ui/runner.log
             ${{ runner.temp }}/ui/simulator-exits.log
             ${{ runner.temp }}/ui/app-route-timing.log
+            ${{ runner.temp }}/ui/terminate-latency.json
+            ${{ runner.temp }}/ui/shard-classes.txt
+            ${{ runner.temp }}/ui/lost/**
             ${{ runner.temp }}/ui/tests.json
             ${{ runner.temp }}/ui/tests-rerun.json
             ${{ runner.temp }}/ui/attempt-1-tests.json

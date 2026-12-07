@@ -140,6 +140,49 @@ class NameTests(unittest.TestCase):
             report.selected({'testTargets': [{'target': {'name': 'EhPandaUITests'}, 'skippedTests': ['A']}]})
 
 
+class ShardTests(unittest.TestCase):
+    """A shard runs some of the plan's classes (shards.py): it accounts for its own skips and names only."""
+
+    RUN = document(case('A/testOne()'), case('A/testTwo()', 'Skipped'), case('B/testThree()'))
+
+    def test_a_name_of_another_shards_class_is_not_a_name_that_matches_nothing(self):
+        without = report.summarize(self.RUN, elsewhere=[('the pad plan', ['C/testFour()'])])
+        self.assertEqual(without.unmatched, [('the pad plan', 'C/testFour()')])
+        within = report.summarize(self.RUN, elsewhere=[('the pad plan', ['A/testTwo()', 'C/testFour()'])],
+                                  local_only=['C'], expect=['A/testOne()', 'C/testFour()'],
+                                  shard_classes={'A', 'B'})
+        self.assertEqual(within.unmatched, [])
+        self.assertEqual(within.accounted, {'the pad plan': ['A/testTwo()']})
+        self.assertTrue(within.ok)
+
+    def test_a_name_of_the_shards_own_class_that_matches_nothing_still_fails(self):
+        summary = report.summarize(self.RUN, elsewhere=[('the pad plan', ['A/testGone()'])], shard_classes={'A', 'B'})
+        self.assertEqual(summary.unmatched, [('the pad plan', 'A/testGone()')])
+        self.assertFalse(summary.ok)
+
+    def test_a_class_of_the_shard_that_ran_no_test_fails(self):
+        summary = report.summarize(self.RUN, shard_classes={'A', 'B', 'C'})
+        self.assertEqual(summary.unmatched, [('this shard', 'C')])
+        self.assertFalse(summary.ok)
+
+    def test_a_skip_nobody_named_still_fails_in_a_shard(self):
+        summary = report.summarize(self.RUN, elsewhere=[('the pad plan', ['C/testFour()'])], shard_classes={'A', 'B'})
+        self.assertEqual(summary.unaccounted, ['A/testTwo()'])
+        self.assertFalse(summary.ok)
+
+    def test_the_command_reads_the_classes_of_the_shard_from_a_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'tests.json').write_text(json.dumps(self.RUN))
+            (root / 'pad.xctestplan').write_text(json.dumps(plan('A/testTwo()', 'C/testFour()')))
+            (root / 'classes.txt').write_text('A\nB\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = report.main(['--title', 'T', '--elsewhere', str(root / 'pad.xctestplan'),
+                                      '--shard-classes', str(root / 'classes.txt'), str(root / 'tests.json')])
+        self.assertEqual(status, 0, out.getvalue())
+
+
 class RenderTests(unittest.TestCase):
     def test_the_summary_counts_and_lists_what_needs_reading(self):
         tests = document(case('A/testOne()'), case('A/testTwo()', repetitions=('Failed', 'Passed')),
