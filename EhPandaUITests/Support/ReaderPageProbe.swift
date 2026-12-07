@@ -408,8 +408,10 @@ struct ReaderPageProbe {
         dismissReadingSetting(sheetTitle)
     }
 
-    /// Sets Match Screen Orientation through the Reading Setting sheet. On iPad it is on by default and turns a
-    /// landscape reader into two pages right to left; like the direction, it persists between launches.
+    /// Sets Match Screen Orientation through the Reading Setting sheet, for a test whose subject is the switch. On iPad
+    /// it is on by default and turns a landscape reader into two pages right to left. A test that only needs a starting
+    /// state seeds it with `UITestConstants.matchScreenOrientationEnvironmentKey` instead: a press can be lost on a
+    /// starved runner.
     func setMatchesScreenOrientation(_ enabled: Bool) {
         let sheetTitle = openReadingSetting()
         let toggle = app.switches["Match Screen Orientation"].firstMatch

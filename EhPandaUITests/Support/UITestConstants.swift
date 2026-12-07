@@ -28,6 +28,9 @@ enum UITestConstants {
     static let blockedUsersEnvironmentKey = "EHPANDA_UITEST_BLOCKED_USERS"
     /// The signed-in user's display name, for own-comment tests; absent, no name is stored.
     static let displayNameEnvironmentKey = "EHPANDA_UITEST_DISPLAY_NAME"
+    /// `0` starts the launch with Match Screen Orientation off, `1` (or absent) with it on. A test that needs it off
+    /// seeds it here rather than pressing the switch.
+    static let matchScreenOrientationEnvironmentKey = "EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION"
     /// `1` makes each horizontal pager the reader builds drop its first `.idle` report.
     static let dropInitialIdleEnvironmentKey = "EHPANDA_UITEST_DROP_INITIAL_IDLE"
     /// How the stub answers the Report form: `ready` (absent or unknown), `slowLoad`, `holdSend`, `failSend` or
