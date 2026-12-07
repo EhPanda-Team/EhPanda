@@ -1,15 +1,18 @@
 import AppComponents
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import MyTagEditor
 import MyTagsClient
 import Resources
 
 // MARK: - My Tags
 extension GalleryReducer {
-    /// A tag's My Tags item (port of PR 462 item 10, design approved 2026-11-22). Add to My Tags opens Add Tag with the
-    /// tag filled in, for the tag set last chosen on My Tags, and says so once the tag is added; Remove from My Tags
-    /// removes the tag from that set at once and takes the page the site answered with into the cached My Tags.
+    /// A tag's My Tags items (port of PR 462 item 10, design approved 2026-11-22). Add to My Tags opens Add Tag with
+    /// the tag filled in, for the tag set last chosen on My Tags, and says so once the tag is added; Edit in My Tags
+    /// opens Edit Tag for a tag that set holds, with the credentials of this page (the editor writes an accepted edit
+    /// into the cached My Tags, and My Tags shows no toast for it either); Remove from My Tags removes the tag from
+    /// that set at once and takes the page the site answered with into the cached My Tags.
     var myTagsReducer: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
@@ -20,8 +23,23 @@ extension GalleryReducer {
                 )
                 return .none
 
+            case .editTagInMyTagsTapped(let tagID):
+                // The pair the gallery page's tag votes send: its key, and the member id of the signed-in host.
+                guard let tagSet = state.user.myTags?.selectedTagSet,
+                      let tag = tagSet.tags.first(where: { $0.id == tagID }),
+                      let apiuid = Int(cookieClient.apiuid(host: state.setting.galleryHost)),
+                      !state.apiKey.isEmpty
+                else { return .none }
+                state.destination = .myTagEditor(
+                    MyTagEditorReducer.State(editing: tag, tagSet: tagSet, apiuid: apiuid, apikey: state.apiKey)
+                )
+                return .none
+
+            // Only an add says "Added to My Tags"; a saved edit shows the chip's new look.
             case .destination(.presented(.myTagEditor(.delegate(.saved)))):
-                state.toast = .success(caption: .myTagsAdded)
+                if case .myTagEditor(let editor) = state.destination, editor.isAdding {
+                    state.toast = .success(caption: .myTagsAdded)
+                }
                 return .none
 
             case .removeTagFromMyTags(let tagID):
