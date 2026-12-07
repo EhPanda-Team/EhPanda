@@ -1,4 +1,3 @@
-import AutomationIdentifiers
 import XCTest
 
 @MainActor
@@ -19,15 +18,6 @@ final class DeepLinkSmokeUITests: XCTestCase {
             app.wait(for: .runningForeground, timeout: 15),
             "Cold deep-link delivery did not foreground EhPanda."
         )
-        XCTAssertTrue(
-            app.descendants(matching: .any)[AccessibilityIdentifiers.detailView]
-                .waitForExistence(timeout: 15),
-            "Cold deep-link delivery did not reach the gallery detail screen."
-        )
-        XCTAssertTrue(
-            app.buttons[UITestConstants.primaryMarkerTitle]
-                .waitForExistence(timeout: 5),
-            "The marker title was not rendered from the hermetic fixture."
-        )
+        app.requireLoadedGalleryDetail()
     }
 }

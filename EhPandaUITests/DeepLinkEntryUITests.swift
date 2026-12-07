@@ -18,12 +18,7 @@ final class DeepLinkEntryUITests: XCTestCase {
         )
 
         app.requireForeground()
-        app.requireElement(AccessibilityIdentifiers.detailView, matching: .scrollView)
-        XCTAssertTrue(
-            app.buttons[UITestConstants.primaryMarkerTitle]
-                .waitForExistence(timeout: 5),
-            "The clipboard route did not render the hermetic gallery marker."
-        )
+        app.requireLoadedGalleryDetail()
     }
 
     func testCommentLinkTapPushesLinkedGallery() throws {
