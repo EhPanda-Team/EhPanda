@@ -24,3 +24,17 @@ outcomes the plan allows (confirm, refuse, postpone).
 
 Gap in this record: the output of the extended V-1 search as it stood when the owner was asked was not kept. The search
 was run again when this record was written; see "Result".
+
+## Owner deletion
+
+The owner deleted the repository himself, with his own sign-in. The owner's report, verbatim (2026-12-07 16:36,
++08:00): "deleted the snapshot repo."
+
+One minute later (2026-12-07 16:37, +08:00) `gh api repos/EhPanda-Team/ehpanda-snapshot` answered:
+
+```
+{"message":"Not Found",...,"status":"404"}
+gh: Not Found (HTTP 404)
+```
+
+No agent ran a deleting command, requested the `delete_repo` scope or changed the session's GitHub credentials.
