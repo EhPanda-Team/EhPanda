@@ -16,7 +16,7 @@ block_on: high
 created: "2026-11-11"
 audited_head: a3c383daf
 closed_at: "2026-11-11"
-updated: "2026-12-02"
+updated: "2026-12-07"
 ---
 
 # Phase 19 — Security
@@ -139,8 +139,11 @@ that no longer exist; they are history.
 | T-19-87 | Elevation of privilege | a push to GitHub without the owner's go-ahead | high | mitigate | 19-46 Task 2 blocking checkpoint: the owner answered "Push and run it" (2026-12-02); one push of HEAD `eb4ad29f0` to `ci/ui-tests` and one deletion of that branch, nothing else pushed; `git ls-remote origin ci/ui-tests` prints nothing afterwards; local evidence first (`19-VALIDATION.md` gate results) | closed |
 | T-19-88 | Repudiation | validation flags set true without proof | medium | mitigate | `19-VALIDATION.md` frontmatter: each flag set only by the check of 19-46 Task 3 over every map row and every Wave 0 box; the exception (Wave 0 measurements) is stated there and in the 19-46 summary | closed |
 
+| T-19-89 | Repudiation | the repository deleted without the owner's confirmation at that time | high | mitigate | 19-47 Task 1 blocking checkpoint: the state was shown and the owner answered "Delete it" (2026-12-04); nothing was deleted before it; the owner deleted the repository with his own sign-in and reported it (2026-12-07); verbatim record in `19-47-DELETION.md` ("Confirmation", "Owner deletion") | closed |
+| T-19-90 | Elevation of privilege | the session obtaining a `delete_repo` scope or deleting another folder | medium | mitigate | no agent ran `gh repo delete` or `gh auth refresh`; the session's token scopes stay `gist`, `read:org`, `repo`, `workflow`; the local checkout folder was already absent when the plan reached it, so no folder was removed by the plan, and the only other deletions were the two exact-UDID phase simulators; `19-47-DELETION.md` ("Result") | closed |
+
 *Status: open, closed, retired (control and surface removed with the gate), closed: not applicable, accepted-deferred (none since 2026-12-02)*
-*Counts (2026-12-02): 61 threats; closed 61; accepted-deferred 0; open 0. Of the original 40: 30 closed, 7 retired with the gate (T-19-04, T-19-17, T-19-19, T-19-20, T-19-21, T-19-22, T-19-28), 3 closed as not applicable (T-19-25, T-19-26, T-19-27). 21 new (T-19-68 to T-19-88). T-19-89 and T-19-90 are added by 19-47. Counts of 2026-11-11: 40 threats, closed 37 (including 2 accepted), accepted-deferred 3; T-19-24 closed 2026-11-22.*
+*Counts (2026-12-07): 63 threats; closed 63; accepted-deferred 0; open 0. T-19-89 and T-19-90 are added by 19-47. Counts of 2026-12-02: 61 threats; closed 61; accepted-deferred 0; open 0. Of the original 40: 30 closed, 7 retired with the gate (T-19-04, T-19-17, T-19-19, T-19-20, T-19-21, T-19-22, T-19-28), 3 closed as not applicable (T-19-25, T-19-26, T-19-27). 21 new (T-19-68 to T-19-88). Counts of 2026-11-11: 40 threats, closed 37 (including 2 accepted), accepted-deferred 3; T-19-24 closed 2026-11-22.*
 
 ### Accepted-deferred threats
 
@@ -208,6 +211,7 @@ pictures and logs are synthetic; deploy gating is `needs: snapshot-gate` with th
 | 2026-11-11 | 40 | 36 | 0 open; 4 accepted-deferred (owner decision); UF-3 open (low) | phase close-out records (gsd-executor): acceptance recorded, no re-audit |
 | 2026-11-22 | 40 | 37 | 0 open; 3 accepted-deferred (T-19-25, T-19-26, T-19-27); UF-3 resolved | deferred-items pass: T-19-24 closed with its evidence (owner decision), UF-3 checked on GitHub; no re-audit |
 | 2026-12-02 | 61 | 61 | 0 open; 0 accepted-deferred; 7 retired with the gate, 3 closed as not applicable | plan 19-46 Task 3 (executor): records amended from the plans' evidence and the local phase gate; no independent re-audit |
+| 2026-12-07 | 63 | 63 | 0 open; 0 accepted-deferred | plan 19-47 Task 3 (executor): T-19-89 and T-19-90 registered and closed from `19-47-DELETION.md`; no independent re-audit |
 
 ---
 
