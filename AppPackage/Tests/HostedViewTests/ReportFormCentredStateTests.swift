@@ -88,14 +88,14 @@ struct ReportFormCentredStateTests {
     /// The Report form in its Sent phase, at a Dynamic Type size.
     private static func sentForm(size: DynamicTypeSize) throws -> some View {
         let galleryURL = try #require(URL(string: "https://e-hentai.org/g/7731/abcdef0123/"))
-        var state = try #require(ReportFormFeature.State(
-            comment: ReportFormFeature.Comment(
+        var state = try #require(ReportFormReducer.State(
+            comment: ReportFormReducer.Comment(
                 author: "Alice", date: Date(timeIntervalSince1970: 1_700_000_000), text: "Buy now"
             ),
             galleryURL: galleryURL
         ))
         state.phase = .sent
-        let store = Store(initialState: state, reducer: ReportFormFeature.init)
+        let store = Store(initialState: state, reducer: ReportFormReducer.init)
         return ReportFormView(store: store)
             .environment(\.dynamicTypeSize, size)
             .environment(\.locale, Locale(identifier: "en_US"))

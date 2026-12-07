@@ -53,7 +53,7 @@ public struct QuickSearchReducer: Sendable {
         /// One `@Presents` dialog exposed per row through a writable key path to a `PresentationState`, so each row
         /// scopes a binding of its own (`$store.scope(\.[deleteConfirmationFor: savedSearch.id], action:
         /// \.confirmationDialog)`) without a closure `Binding`, and the popover on the iPad is anchored on the row
-        /// whose Delete was tapped, not on the list (the owner's C7 item, 19-13). `DownloadRowFeature` keeps a dialog
+        /// whose Delete was tapped, not on the list (the owner's C7 item, 19-13). `DownloadRowReducer` keeps a dialog
         /// per row in a reducer of its own because its rows carry other per-row state; these rows carry none, so the
         /// target's ID is all it takes. Writing it changes the dialog only for the saved search it was asked for.
         subscript(deleteConfirmationFor id: SavedSearch.ID) -> PresentationState<ConfirmationDialogState<Dialog>> {
