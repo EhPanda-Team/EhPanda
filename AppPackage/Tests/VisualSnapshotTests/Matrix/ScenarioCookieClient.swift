@@ -5,12 +5,12 @@ import Synchronization
 /// pass it reads from.
 ///
 /// A scenario's client used to be installed only in the task-local scope of its capture
-/// (``SnapshotMatrixCase/inScenarioDependencies(_:appStorage:operation:)``). The first render happens inside that scope; a page
-/// that a step changes renders again from the main run loop, outside it, and a view that is created again there
-/// (`@SharedReader(.didLogin)` resolves `cookieClient` when its key is created) read the host's inert jar and drew
-/// signed out: Account's Log Out row became Log In, with its confirmation dialog, the moment the step's tap changed the
-/// page (19-30). `DidLoginKey` documents one cookie client per process, so the process holds one, ``forwarding``, and
-/// it reads this holder at every call.
+/// (``SnapshotMatrixCase/inScenarioDependencies(_:appStorage:operation:)``). The first render happens inside that
+/// scope; a page that a step changes renders again from the main run loop, outside it, and a view that is created again
+/// there (`@SharedReader(.didLogin)` resolves `cookieClient` when its key is created) read the host's inert jar and
+/// drew signed out: Account's Log Out row became Log In, with its confirmation dialog, the moment the step's tap
+/// changed the page (19-30). `DidLoginKey` documents one cookie client per process, so the process holds one,
+/// ``forwarding``, and it reads this holder at every call.
 ///
 /// The limit: one scenario per test method. A view that is created again outside the scope reads Sharing's reference
 /// table of the process context, where a reference stays cached until XCTest resets the dependency cache at the start

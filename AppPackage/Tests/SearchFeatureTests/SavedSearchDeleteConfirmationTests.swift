@@ -19,62 +19,49 @@ struct SavedSearchDeleteConfirmationTests {
     @MainActor
     @Test
     func deleteButtonTappedExposesTheDialogForThatSavedSearchOnly() async {
-        await withDependencies {
-            $0.defaultAppStorage = UserDefaults.inMemory
-        } operation: {
-            let store = Self.makeStore()
+        let store = Self.makeStore()
 
-            await store.send(.deleteSavedSearchButtonTapped(Self.first))
+        await store.send(.deleteSavedSearchButtonTapped(Self.first))
 
-            #expect(store.state.pendingDeletion == Self.first.id)
-            #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue != nil)
-            #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue == store.state.confirmationDialog)
-            #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
-        }
+        #expect(store.state.pendingDeletion == Self.first.id)
+        #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue != nil)
+        #expect(store.state[deleteConfirmationFor: Self.first.id].wrappedValue == store.state.confirmationDialog)
+        #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
     }
 
     @MainActor
     @Test
     func confirmingDeletesTheTargetedSavedSearchOnly() async {
-        await withDependencies {
-            $0.defaultAppStorage = UserDefaults.inMemory
-        } operation: {
-            let store = Self.makeStore()
-            store.state.$savedSearches.withLock({ $0 = [Self.first, Self.second] })
+        let store = Self.makeStore()
+        store.state.$savedSearches.withLock({ $0 = [Self.first, Self.second] })
 
-            await store.send(.deleteSavedSearchButtonTapped(Self.first))
-            await store.send(.confirmationDialog(.presented(.confirmDelete(Self.first))))
+        await store.send(.deleteSavedSearchButtonTapped(Self.first))
+        await store.send(.confirmationDialog(.presented(.confirmDelete(Self.first))))
 
-            #expect(store.state.savedSearches == [Self.second])
-            #expect(store.state.pendingDeletion == nil)
-            #expect(store.state.confirmationDialog == nil)
-        }
+        #expect(store.state.savedSearches == [Self.second])
+        #expect(store.state.pendingDeletion == nil)
+        #expect(store.state.confirmationDialog == nil)
     }
 
     @MainActor
     @Test
     func dismissingClearsTheDialogAndTheTarget() async {
-        await withDependencies {
-            $0.defaultAppStorage = UserDefaults.inMemory
-        } operation: {
-            let store = Self.makeStore()
-            store.state.$savedSearches.withLock({ $0 = [Self.first, Self.second] })
+        let store = Self.makeStore()
+        store.state.$savedSearches.withLock({ $0 = [Self.first, Self.second] })
 
-            await store.send(.deleteSavedSearchButtonTapped(Self.second))
-            await store.send(.confirmationDialog(.dismiss))
+        await store.send(.deleteSavedSearchButtonTapped(Self.second))
+        await store.send(.confirmationDialog(.dismiss))
 
-            #expect(store.state.pendingDeletion == nil)
-            #expect(store.state.confirmationDialog == nil)
-            #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
-            #expect(store.state.savedSearches == [Self.first, Self.second])
-        }
+        #expect(store.state.pendingDeletion == nil)
+        #expect(store.state.confirmationDialog == nil)
+        #expect(store.state[deleteConfirmationFor: Self.second.id].wrappedValue == nil)
+        #expect(store.state.savedSearches == [Self.first, Self.second])
     }
 
     @MainActor
     private static func makeStore() -> TestStoreOf<QuickSearchReducer> {
         let store = TestStore(initialState: QuickSearchReducer.State(), reducer: QuickSearchReducer.init) {
             $0.analyticsClient = .noop
-            $0.defaultAppStorage = UserDefaults.inMemory
         }
         // The assertions read the state they are about; the store is not asked to account for every mutation.
         store.exhaustivity = .off(showSkippedAssertions: false)

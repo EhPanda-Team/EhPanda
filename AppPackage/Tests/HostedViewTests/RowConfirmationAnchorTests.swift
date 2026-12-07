@@ -39,9 +39,10 @@ struct RowConfirmationAnchorTests {
             SavedSearch(name: "Reading list", content: "language:english"),
             SavedSearch(name: "Favourites", content: "rating:5")
         ]
+        let defaults = try #require(UserDefaults(suiteName: "RowConfirmationAnchorTests-\(UUID().uuidString)"))
         let store = withDependencies {
             $0.context = .preview
-            $0.defaultAppStorage = UserDefaults.inMemory
+            $0.defaultAppStorage = defaults
         } operation: {
             let state = QuickSearchReducer.State()
             state.$savedSearches.withLock({ $0 = searches })

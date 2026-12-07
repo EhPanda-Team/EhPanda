@@ -216,7 +216,7 @@ struct AboutLink: Identifiable {
     let urlString: String?
     let text: LocalizedStringResource
 
-    var destination: URL? { urlString.flatMap { URL(string: $0) } }
+    var destination: URL? { urlString.flatMap({ URL(string: $0) }) }
 }
 
 #Preview("Initial") {
