@@ -36,11 +36,11 @@ reason: "Deferred follow-up: acknowledged by the owner as a follow-up after the 
 ## Summary
 
 total: 4
-passed: 0
+passed: 1
 issues: 0
-pending: 4
-skipped: 0
-blocked: 0
+pending: 0
+skipped: 2
+blocked: 1
 
 ## Gaps
 
