@@ -3,12 +3,12 @@ gsd_state_version: "1.0"
 milestone: v3.0.0
 current_phase: 05
 current_phase_name: Adaptive Layout & Universal Orientation
-status: verifying
-stopped_at: Phase 19 closed; next /gsd-verify-work 05 for truths 9 and 10 (freeform-window checks on iPad)
-last_updated: "2026-12-08T12:37:13.778Z"
-last_activity: 2026-12-08
-last_activity_desc: Phase 19 closed (UAT 1 passed, 3 deferred by the owner); Phase 05 verification human_needed (truths 9 and 10)
-state_head: 96d9d911f2bd6abdfe52a07246bce60d8b5f455c
+status: completed
+stopped_at: Phase 05 verification passed (05-UAT.md 13/13); all phases complete, next /gsd-complete-milestone v3.0.0
+last_updated: "2026-12-08T17:37:14.000Z"
+last_activity: 2026-12-09
+last_activity_desc: Phase 05 verification passed (05-UAT.md tests 12 and 13, truths 9 and 10); all phases complete
+state_head: d767b3c7808a0892fa3439e626adddb0d5444f66
 progress:
   total_phases: 21
   completed_phases: 21
@@ -1304,21 +1304,22 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 See: .planning/PROJECT.md (updated 2026-11-05)
 
 **Core value:** The load-bearing paths — fetch, parse, read, download galleries — keep working; every task is a foundation change held to behavior/appearance parity.
-**Current focus:** Phase 05 human verification (05-VERIFICATION.md truths 9 and 10: the iPad reader toolbar and Home card contrast in a freeform window), then the v3.0.0 milestone audit and close
+**Current focus:** v3.0.0 milestone close (every phase complete and verified)
 
 ## Current Position
 
-Phase: 05 (Adaptive Layout & Universal Orientation), VERIFYING (re-verified 2026-12-08: 11/13 truths verified; truths 9 and 10 need a new human check)
-Plan: 18 of 18 plans executed; Phase 19 closed 2026-12-08 (19-UAT.md: 1 passed, 3 follow-ups deferred by the owner)
-Status: Verifying Phase 05
-Last activity: 2026-12-08 - Phase 19 closed (UAT 1 passed, 3 deferred by the owner); Phase 05 verification human_needed (truths 9 and 10)
+Phase: 05 (Adaptive Layout & Universal Orientation), verification passed 2026-12-09 (05-UAT.md tests 12 and 13 passed truths 9 and 10 on an iPadOS 27.2 simulator; not covered: iPhone spacing and Increase Contrast)
+Plan: All phases complete (21 of 21); Phase 19 closed 2026-12-08 (19-UAT.md: 1 passed, 3 follow-ups deferred by the owner)
+Status: Milestone complete, ready for /gsd-complete-milestone v3.0.0
+Last activity: 2026-12-09 - Phase 05 verification passed; all phases complete
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
 5/5. Phase 19 closed 15/17 with deferred items (`19-VERIFICATION.md` `human_needed`, `19-SECURITY.md` `verified` with
 four threats accepted-deferred, `19-VALIDATION.md` `validated`); it was reopened on 2026-11-30 for the amendment
 (19-32 to 19-47) and closed again on 2026-12-08 (46/46, verification passed, `19-UAT.md` 1 passed and 3 follow-ups
-deferred by the owner). Phase 20 closed 15/15 on 2026-12-05.
+deferred by the owner). Phase 20 closed 15/15 on 2026-12-05. Phase 05's 2026-12-08 re-verification (truths 9 and 10
+human_needed) passed on 2026-12-09 through 05-UAT.md tests 12 and 13.
 
 **2026-11-03 scope reduction (historical):** see the section "Phase 17 reduced, Phase 18 added" above. The 17-06 owner review is superseded by the owner's 2026-11-02 approval of the complete 192-image website set. The older Phase 17 gate notes below are historical; their "6/24" counts and "next" pointers are superseded.
 
@@ -1388,7 +1389,8 @@ counts 21 of 21 phases complete: Phase 6 is recorded as "Delivered (rescoped)"; 
 after its 2026-11-30 amendment (UAT 1 passed, 3 follow-ups deferred by the owner) and Phase 20 is complete (2026-12-05).
 Phase 17 has 13/13 in-scope plans complete. Phase 18 has 12 of 12 plans complete (18-01 to 18-12). Phase 18.1 has
 5 of 5 plans complete. Phase 19 has 27 of 31 plans executed (19-12 and 19-13 are deferred, owner decision; 19-18 to 19-29 planned 2026-11-22, 19-30 on 2026-11-23 and 19-31 on 2026-11-25; 19-18 to 19-27, 19-30 and 19-31 done; 2026-11-30: 19-12, 19-13, the rest of 19-28 and 19-29 superseded by the context amendment, replanning next; the amendment's plans 19-32 to 19-47 followed, 19-46 summarized with open items and 19-47 to do); Phase 20
-has 15 of 15 plans complete. Phase 05's re-verification (2026-12-08, truths 9 and 10 human_needed) keeps the milestone open.
+has 15 of 15 plans complete. Phase 05's re-verification (2026-12-08, truths 9 and 10 human_needed) passed on 2026-12-09
+(05-UAT.md tests 12 and 13), so nothing keeps the milestone open.
 18-12's gate passed on `c46b381f0`, and its Task 3 live
 report-page check passed on 2026-11-05 17:51Z, verified by an agent per owner rule (`18-12-SUMMARY.md`).
 Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `c46b381f0`; `18-VERIFICATION.md`).
@@ -2485,7 +2487,7 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-12-08T11:03:00.092Z
-Stopped at: Phase 19 closed; next /gsd-verify-work 05 for truths 9 and 10 (freeform-window checks on iPad)
+Stopped at: Phase 05 verification passed (05-UAT.md 13/13); all phases complete, next /gsd-complete-milestone v3.0.0
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
