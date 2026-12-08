@@ -11,6 +11,7 @@ struct LiveTextView: View {
     @State private var size: CGSize = .zero
     @State private var translation = LiveTextTranslationPresentation()
     @Environment(LiveTextTranslator.self) private var translator: LiveTextTranslator?
+    @Environment(\.readerZoom) private var readerZoom
 
     init(
         liveTextGroups: [LiveTextGroup],
@@ -107,18 +108,21 @@ struct LiveTextView: View {
             if size != .zero {
                 ForEach(liveTextGroups) { textGroup in
                     let frame = frame(of: textGroup)
-                    Button {
-                        guard !translation.isPresented else { return }
-                        tapAction(textGroup)
-                        translation.present(textGroup.text, anchoredAt: frame)
-                    } label: {
-                        Color.clear.contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .interactiveHover(.highlight, in: .rect(cornerRadius: 8, style: .continuous))
-                    .accessibilityLabel(textGroup.text)
-                    .frame(width: frame.width, height: frame.height)
-                    .position(x: frame.midX, y: frame.midY)
+                    Color.clear
+                        .contentShape(.rect)
+                        .gesture(
+                            PageTapGesture(
+                                coordinateSpace: NamedCoordinateSpace.readerSurface,
+                                doubleTap: { readerZoom?(at: $0) },
+                                singleTap: { _ in activate(textGroup, in: frame) }
+                            )
+                        )
+                        .interactiveHover(.highlight, in: .rect(cornerRadius: 8, style: .continuous))
+                        .accessibilityLabel(textGroup.text)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { activate(textGroup, in: frame) }
+                        .frame(width: frame.width, height: frame.height)
+                        .position(x: frame.midX, y: frame.midY)
                 }
             }
         }
@@ -137,6 +141,13 @@ struct LiveTextView: View {
 
 // MARK: Translation
 extension LiveTextView {
+    /// A tap on `group`: focuses it and presents its translation, unless one is showing.
+    private func activate(_ group: LiveTextGroup, in frame: CGRect) {
+        guard !translation.isPresented else { return }
+        tapAction(group)
+        translation.present(group.text, anchoredAt: frame)
+    }
+
     /// The group's rectangle in the view's own coordinates.
     private func frame(of group: LiveTextGroup) -> CGRect {
         CGRect(

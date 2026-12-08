@@ -185,6 +185,8 @@ public struct ReadingView: View {
         }
         .scaleEffect(gestureHandler.scale, anchor: gestureHandler.scaleAnchor)
         .offset(gestureHandler.offset)
+        .coordinateSpace(.readerSurface)
+        .environment(\.readerZoom, ReaderZoom(zoom: zoom(at:)))
         .highPriorityGesture(
             dragGesture.simultaneously(with: tapGesture),
             isEnabled: gestureHandler.scale > 1

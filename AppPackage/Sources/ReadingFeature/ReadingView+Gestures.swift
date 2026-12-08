@@ -4,11 +4,14 @@ import SwiftUI
 
 // MARK: Gesture
 extension ReadingView {
+    /// The reader's tap on its pages: the page zones and the panel on a single tap, the zoom on a double tap.
     var tapGesture: some Gesture {
-        let singleTap = SpatialTapGesture(count: 1, coordinateSpace: .local)
-            .onEnded { value in
+        PageTapGesture(
+            coordinateSpace: .local,
+            doubleTap: zoom(at:),
+            singleTap: { location in
                 gestureHandler.onSingleTapGestureEnded(
-                    location: value.location,
+                    location: location,
                     readingDirection: store.readingSetting.readingDirection,
                     setPageIndexOffsetAction: {
                         // The offset sign arrives RTL-corrected from GestureHandler
@@ -18,15 +21,14 @@ extension ReadingView {
                     toggleShowsPanelAction: { store.send(.toggleShowsPanel) }
                 )
             }
-        let doubleTap = SpatialTapGesture(count: 2, coordinateSpace: .local)
-            .onEnded { value in
-                gestureHandler.onDoubleTapGestureEnded(
-                    location: value.location,
-                    scaleMaximum: store.setting.maximumScaleFactor,
-                    doubleTapScale: store.setting.doubleTapScaleFactor
-                )
-            }
-        return ExclusiveGesture(doubleTap, singleTap)
+        )
+    }
+    func zoom(at location: CGPoint) {
+        gestureHandler.onDoubleTapGestureEnded(
+            location: location,
+            scaleMaximum: store.setting.maximumScaleFactor,
+            doubleTapScale: store.setting.doubleTapScaleFactor
+        )
     }
     var magnificationGesture: some Gesture {
         MagnifyGesture()
@@ -71,10 +73,54 @@ extension ReadingView {
         case .zoomOut:
             guard gestureHandler.scale > 1 else { return }
         }
-        gestureHandler.onDoubleTapGestureEnded(
-            location: action.point,
-            scaleMaximum: store.setting.maximumScaleFactor,
-            doubleTapScale: store.setting.doubleTapScaleFactor
+        zoom(at: action.point)
+    }
+}
+
+// MARK: Page tap
+/// A tap on a page: a double tap zooms, and a single tap does `singleTap` once the double tap has failed. The
+/// reader's own tap and the taps of the controls drawn over a page (the Live Text groups) are this one gesture,
+/// built with the same double tap, so a control answers a single tap itself and a double tap on it still zooms.
+///
+/// A control over a page carries this gesture rather than being a `Button`: inside the page's double-tap-or-single
+/// tap, a `Button` never received the touch (measured on a simulator: the page's single tap fired instead, and
+/// with the double tap taken out of the page's gesture the `Button` fired). A gesture on the control itself is
+/// nearer the touch, so it takes the touch from the page's and decides it alone.
+struct PageTapGesture: Gesture {
+    let coordinateSpace: any CoordinateSpaceProtocol
+    let doubleTap: (CGPoint) -> Void
+    let singleTap: (CGPoint) -> Void
+
+    var body: some Gesture {
+        ExclusiveGesture(
+            SpatialTapGesture(count: 2, coordinateSpace: coordinateSpace)
+                .onEnded { doubleTap($0.location) },
+            SpatialTapGesture(count: 1, coordinateSpace: coordinateSpace)
+                .onEnded { singleTap($0.location) }
         )
     }
+}
+
+extension NamedCoordinateSpace {
+    /// The reader's surface, the space the zoom reads its anchor in: the one the reader's own tap reports in.
+    static var readerSurface: NamedCoordinateSpace { .named("readerSurface") }
+}
+
+/// The reader's zoom at a point of its surface, for the controls over a page whose double tap must still zoom.
+///
+/// It reads the reader's store and gesture handler, which are the same objects for the reader's life, so any two
+/// values do the same: they compare equal, and a control is not redrawn for a new one.
+struct ReaderZoom: Equatable {
+    let zoom: @MainActor (CGPoint) -> Void
+
+    static func == (_: Self, _: Self) -> Bool { true }
+
+    @MainActor
+    func callAsFunction(at point: CGPoint) {
+        zoom(point)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var readerZoom: ReaderZoom?
 }
