@@ -148,6 +148,8 @@ Verified by `git blame`: all 8 date to `4134241580` (11-11), `28c76a5112` (11-17
 | 5 | `AppPackage/Sources/AppComponents/AppAlertState.swift:251` | `.onAppear` | Alert `TextField` focus must be raised one runloop **after** the field joins the responder chain. The field renders into a separate presentation container the host cannot observe, so no action or value change marks that moment. `.defaultFocus` was considered and rejected — whether it is honoured inside an alert container is not something the build gate can prove, and the failure is silent (the keyboard simply never appears). | 11-11 |
 | 6 | `AppPackage/Sources/AppComponents/PreviewImageView.swift:97` | `.task(id: cacheKey)` | **Cancellation sheds off-screen work.** `loadThumbnail()` reads `Task.isCancelled` so a cell scrolled off screen drops its in-flight decode. Store-less component reused across every grid, so there is no owning reducer; the cache key is derived from file metadata read in the view. | 11-11 |
 
+A seventh `lifecycle_modifiers` exception was added after the phase; see §11.
+
 ### 2.2 `unchecked_subscript_index_access` — 2 exceptions
 
 The phase's only two, out of **240 matches** resolved across five waves (11-13…11-17).
@@ -751,3 +753,28 @@ passed — a different mechanism from `withKnownIssue`, and the source of the co
 **The battery is fully green: 0 violations across 452 files with all eight rules live and
 negative-control-proven, both builds clean, 565 tests passing in parallel across 18 targets, cookie
 scan clean, and the test plan covering every target.**
+
+---
+
+## 11. Exceptions added after the phase
+
+Recorded 2026-12-08 (v3.0.0 milestone audit). The sections above are the tree of 2026-07-21; this
+one lists `swiftlint:disable` directives added since, in the §2.1 form.
+
+| # | Site | Token | Argument | From |
+|---|---|---|---|---|
+| 7 | `AppPackage/Sources/GalleryListComponents/GalleryList.swift:131` | `.task(id: notice != nil && loadingState.is(\.failed))` | **Cancellation is the mechanism.** The wait for History's notice to be measured is layout state of the view, not reducer state, and it must end the moment the list stops failing or loses its notice; keyed on that, `.task(id:)` cancels it then. `.onChange` with an unstructured `Task` would leave a stale wait that marks a later failure's notice unmeasured. A notice not measured within a quarter of a second is treated as off screen, and the error view is drawn over the whole list. | `2cf0b46b4` (History error view at accessibility sizes) |
+
+It is a fourth case of the §6.1 pattern: `.task(id:)` used for its cancellation. Narrowing the rule
+as §6.1 describes would remove it too.
+
+One other directive was added after the phase, outside the LINT-01 rules and outside the linted
+source tree: `AppPackage/Package.swift:4`, `swiftlint:disable file_length` with a `// reason:` line
+(`cdc2f211f`, 2026-09-22). It records the DEF-15-07 ruling that the manifest is not split; like the
+§3 boundary case it is not a lint-ratchet exception. One pre-existing directive is gone: one of the
+two `Parser+Comment.swift` disables for `cyclomatic_complexity` and `function_body_length`.
+
+The other exceptions have moved lines since 2026-07-21: §2.1 sites 1 to 6 are now
+`ReadingView.swift:152`, `ReadingViewComponents.swift:148` and `:402`, `View+Toast.swift:90`,
+`AppAlertState.swift:307` and `PreviewImageView.swift:97`; §2.2 site 1 is
+`GalleryHistory+Operations.swift:65` and site 2 is `PreviewIdentifiers.swift:1047`.
