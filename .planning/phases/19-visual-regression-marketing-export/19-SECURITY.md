@@ -16,7 +16,7 @@ block_on: high
 created: "2026-11-11"
 audited_head: a3c383daf
 closed_at: "2026-11-11"
-updated: "2026-12-07"
+updated: "2026-12-08"
 ---
 
 # Phase 19 — Security
@@ -212,6 +212,7 @@ pictures and logs are synthetic; deploy gating is `needs: snapshot-gate` with th
 | 2026-11-22 | 40 | 37 | 0 open; 3 accepted-deferred (T-19-25, T-19-26, T-19-27); UF-3 resolved | deferred-items pass: T-19-24 closed with its evidence (owner decision), UF-3 checked on GitHub; no re-audit |
 | 2026-12-02 | 61 | 61 | 0 open; 0 accepted-deferred; 7 retired with the gate, 3 closed as not applicable | plan 19-46 Task 3 (executor): records amended from the plans' evidence and the local phase gate; no independent re-audit |
 | 2026-12-07 | 63 | 63 | 0 open; 0 accepted-deferred | plan 19-47 Task 3 (executor): T-19-89 and T-19-90 registered and closed from `19-47-DELETION.md`; no independent re-audit |
+| 2026-12-08 | 63 | 63 | 0 open; 0 accepted-deferred | secure-phase during the Phase 19 close (verify:post): ASVS 1, register written at plan time (47 of 50 plans carry a `<threat_model>`), 0 open, so the L1 short-circuit applies. 19-48, 19-49 and 19-50 carry no `<threat_model>` block and their SUMMARYs no Threat Flags, so nothing new is registered; no independent re-audit |
 
 ---
 
@@ -228,3 +229,11 @@ pictures and logs are synthetic; deploy gating is `needs: snapshot-gate` with th
 **Approval:** verified 2026-11-11 (threat register), with four threats accepted-deferred by the owner on the
 condition above. Updated 2026-11-22: T-19-24 closed and UF-3 resolved; three threats stay accepted-deferred. Amended
 2026-12-02 (plan 19-46): the three are closed as not applicable, seven gate threats retired, 21 threats registered.
+
+## Security Audit 2026-12-08
+
+| Metric | Count |
+|---|---|
+| Threats found | 63 |
+| Closed | 63 |
+| Open | 0 |
