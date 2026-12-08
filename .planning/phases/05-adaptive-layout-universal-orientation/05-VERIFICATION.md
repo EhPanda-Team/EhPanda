@@ -112,7 +112,7 @@ human_verification:
 
 ### Behavioral Spot-Checks
 
-No local test ran in this pass (the Mac is shared). Evidence is hosted: Test run 48033268618 (develop `3db67e285`, same code), `** TEST SUCCEEDED **`, and UI test run 47952060622.
+No local test ran in this pass (the Mac is shared). Evidence is hosted: Test run 48033268618 (develop `3db67e285`, same code), `** TEST SUCCEEDED **`, and UI test run 47952060622 (develop `237b57267`; the 25 app files changed between it and `3db67e285` touch analytics, networking, Live Text and Laboratory only).
 
 ### Requirements Coverage
 
