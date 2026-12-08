@@ -1,184 +1,273 @@
 ---
 phase: 19-visual-regression-marketing-export
-verified: 2026-11-11T12:00:00Z
+verified: 2026-12-08T18:57:09+08:00
 status: human_needed
-score: 5/8 must-haves verified
-behavior_unverified: 2
+score: 7/8 must-haves verified
+covered_files:
+  - ".github/workflows/lint.yml"
+  - ".github/workflows/live-check.yml"
+  - ".github/workflows/test.yml"
+  - ".github/workflows/ui-tests.yml"
+  - ".planning/phases/19-visual-regression-marketing-export/19-01-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-01-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-02-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-02-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-03-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-03-PROBE.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-03-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-04-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-04-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-05-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-05-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-06-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-06-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-07-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-07-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-08-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-08-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-09-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-09-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-10-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-10-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-11-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-11-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-12-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-13-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-14-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-14-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-15-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-15-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-16-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-16-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-17-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-17-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-18-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-18-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-19-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-19-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-20-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-20-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-21-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-21-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-22-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-22-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-23-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-23-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-24-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-24-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-25-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-25-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-26-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-26-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-27-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-27-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-28-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-29-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-30-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-30-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-31-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-31-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-32-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-32-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-33-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-33-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-34-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-34-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-35-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-35-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-36-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-36-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-37-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-37-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-38-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-38-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-39-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-39-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-40-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-40-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-41-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-41-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-42-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-42-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-43-ADVISORY-RUN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-43-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-43-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-44-ACCEPTANCE-REHEARSAL.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-44-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-44-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-45-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-45-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-46-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-46-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-47-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-47-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-48-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-48-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-49-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-49-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-50-PLAN.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-50-SUMMARY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-SECURITY.md"
+  - ".planning/phases/19-visual-regression-marketing-export/19-VALIDATION.md"
+  - "AppPackage/Sources/AppFeature/UITestSupport/UITestAutomation.swift"
+  - "AppPackage/Tests/CatalogTextTests/CatalogTextTests.swift"
+  - "AppPackage/Tests/FeatureTests.xctestplan"
+  - "AppPackage/Tests/HostedViewTests/CatalogTextCalibrationTests.swift"
+  - "EhPandaUITests/NativeVisualPolicyUITests.swift"
+  - "Scripts/catalog/check_catalogs.py"
+  - "Scripts/catalog/test_check_catalogs.py"
+  - "Scripts/live-check/failure_class.py"
+  - "Scripts/live-check/report_issues.py"
+  - "Scripts/live-check/run-live-check.sh"
+  - "Scripts/live-check/test_network_guard.py"
+  - "Scripts/live-check/test_report_issues.py"
+  - "Scripts/live-check/test_request_allowlist.py"
+  - "Scripts/ui-tests/report.py"
+  - "Scripts/visual/README.md"
+  - "Scripts/visual/preview-review.md"
+  - "Scripts/visual/snapshot_advisory.py"
+  - "Scripts/visual/snapshot_precheck.py"
+  - "Scripts/visual/snapshot_report.py"
+  - "Scripts/visual/test_preview.py"
+  - "Scripts/visual/test_release.py"
+  - "Scripts/visual/validate-preview.py"
+  - "Scripts/visual/verify-release.py"
+  - "UITests-iPad.xctestplan"
+  - "UITests.xctestplan"
+covered_digest: "v4:sha256:c882b46a2d4064089b9e6142e70cd0b88d32a5dd1561e00bd29d526dfb909785"
+behavior_unverified: 1
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 5/8
+  gaps_closed:
+    - "The success criteria were amended on 2026-11-30 (D-29 to D-41): the stored baseline, the owner's baseline approval and the full-matrix gate are dropped, so the previous SC 2, SC 3 and SC 4 truths and the two behavior-unverified gate items no longer apply. The amended criteria are verified below."
+    - "Hosted proof of the nightly policy tests on iPhone and iPad (D-42, D-43): UI tests run 47952060622, all five jobs success."
+    - "Live check after the merge: scheduled runs from main succeed, and the previous-results path logs '2 previous run(s) found' (run 47986033125)."
+  gaps_remaining: []
+  regressions: []
 behavior_unverified_items:
-  - truth: "The full-matrix gate runs on every PR and release, with its runtime reported, and a shard crash is retried once without cancelling others (SC 4)"
-    test: "Dispatch or push snapshot-gate.yml on the hosted runner and read the run summary (19-10 Task 4; STATE Deferred Items)"
-    expected: "aggregate passes; triage names only injected shards and their retries pass; all four failure-class counts are 0; wall time is reported"
-    why_human: "The workflow, run-shard.sh, triage, retry and aggregate are present, wired and covered by Python tests, but no hosted run has passed. Runs 1 to 3 failed and were fixed; run 4 was never read. Owner decision."
-  - truth: "A controlled one-point regression makes the gate fail with exactly the affected coordinates, then pass again (SC 2, D-18)"
-    test: "Push the shifted-token commit and the restoring commit to ci/snapshot-gate against the approved baseline (19-17 Task 3)"
-    expected: "Red run: only picture changes, only the affected keys; green run: all counts 0; both run IDs in 19-17-REGRESSION.md"
-    why_human: "Needs the hosted runner and an approved baseline, neither of which exists. Only the local 1-point shift (19-01 tracer) was proven. Deferred, owner decision."
+  - truth: "Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage (SC 8)"
+    test: "Build Release for the simulator from the current develop and run python3 Scripts/visual/verify-release.py as Scripts/visual/README.md 'Release isolation' describes"
+    expected: "PASS: 0 finding(s); UITestAutomation recorded as inert-shell; the Release app stays alive under the launch probe"
+    why_human: "The last scan passed on 2026-12-01 at 503317129. Since then 281 files under AppPackage/Sources, EhPanda and the project changed, among them UITestSupport/UITestAutomation.swift (029652ffe, 2026-12-08). The 19-46 scan once failed on exactly such a change (a new inert-shell name). The scan needs a Release simulator build and a launch probe, which this run did not start."
 human_verification:
-  - test: "Hosted candidate run, public snapshot repository, agent pre-check, the owner's one approval, pinned baseline, green compare run (19-12, 19-13)"
-    expected: "snapshot repository created; Baseline/fingerprints.json and manifest.json committed; approval recorded; a compare run is green"
-    why_human: "Owner judgement and hosted pushes. Deferred before release day, owner decision. SC 3 cannot be marked met until then."
-  - test: "Green snapshot-gate run before release day (19-10 Task 4)"
-    expected: "A successful aggregate check on the shipped commit; deploy.yml and deploy-beta.yml need it and are blocked until it exists (compare mode fails with 'no approved baseline yet' today)"
-    why_human: "Hosted run. Deferred, owner decision."
-  - test: "Real preview render of DownloadsView+Subviews.swift in two locales, validated with validate-preview.py"
-    expected: "Metadata accepted by the validator; destination matches the request; no errors"
-    why_human: "Needs a running Xcode with the preview tools. Manual-Only by decision."
-  - test: "After merge: first scheduled live-check run from main, second and third runs log previous results with no rejected files, first real issue and the live-check label, 60-day inactivity rule"
-    expected: "Runs succeed from main; issue text matches the fixed templates"
-    why_human: "Schedules run only from the default branch. Listed in 19-16-DEPLOY.md and 19-VALIDATION.md Manual-Only."
-deferred:
-  - truth: "SC 3: one owner-approved baseline covers the complete set"
-    addressed_in: "STATE.md Deferred Items (19-13), not a later roadmap phase"
-    evidence: "Owner decision; owed before release day. Recorded in STATE, ROADMAP 19-12/19-13 unchecked, README 'Status' paragraphs, 19-VALIDATION.md rows."
+  - test: "Render the first preview in DownloadsView+Subviews.swift in two locales with Xcode's preview tools and validate each response with Scripts/visual/validate-preview.py (preview-review.md)"
+    expected: "The validator accepts both responses: the destination matches the request, no errors, the requested locale and variant"
+    why_human: "Needs a running Xcode with the project open and its agent preview tools enabled, which are the user's own steps. Manual-Only since 19-17."
+  - test: "Build Release for the simulator from the current develop and run python3 Scripts/visual/verify-release.py (SC 8)"
+    expected: "PASS: 0 finding(s); UITestAutomation recorded as inert-shell; the Release app stays alive under the launch probe"
+    why_human: "The last scan is from 2026-12-01; the app changed after it. Needs a Release simulator build and a launch probe on a free simulator."
+  - test: "After develop reaches main, read the next scheduled UI tests run (ui-tests.yml, schedule) on main"
+    expected: "build and the four test jobs succeed; each job's summary names every skip; the 10 NativeVisualPolicyUITests pass on iPhone and iPad"
+    why_human: "GitHub runs schedules only from the default branch. main (61312719e) lacks 19-48 to 19-50, and its scheduled runs on 2026-12-06 and 2026-12-07 failed. The changed code is proven only by the dispatch run on develop."
+  - test: "When a live page first breaks, read the issue the live check opens, then the run after the fix"
+    expected: "One 'Live check: <Page> parser' issue with the live-check label, text matching the fixed templates and no page content, titles or account details; it closes on the next clean run"
+    why_human: "No page has broken since the check started, so no real issue or label exists yet. The issue path is covered by test_report_issues.py against a fake gh, not by GitHub itself."
 ---
 
 # Phase 19: Visual Regression & Daily Live-Parsing Check Verification Report
 
-**Phase Goal:** Complete the screenshot check (snapshot matrix over every screen, Phase 18 and 18.1 included; real-app dispatch; strict never-record comparison and review report; one owner-approved baseline; full-matrix CI gate on every PR and release; preview review docs; `Scripts/visual/README.md` rewrite) and add a daily live-parsing check that reports a break through one self-closing GitHub issue. No marketing pictures.
-**Verified:** 2026-11-11 at HEAD a3c383daf (branch feature/gsd-phase-19), including review fixes 5f7f41648..a3c383daf and the Laboratory title fix 943e63971.
+**Phase Goal:** Complete the visual-regression (screenshot) check moved from Phase 17, against the settled 3.0 UI and including every Phase 18 and Phase 18.1 screen, as four parts (D-31 to D-37): deterministic PR checks that block, the native visual policy tests running nightly on iPhone and iPad, an advisory base-versus-head screenshot report that never blocks, and a one-off acceptance pass when a language is added; plus preview review documentation and the `Scripts/visual/README.md` rewrite. Add a daily live-parsing check. No marketing pictures. The stored-baseline gate is dropped (amended 2026-11-30).
+**Verified:** 2026-12-08T18:57:09+08:00, worktree at develop `3db67e285` plus the audit's planning commits (no source change).
 **Status:** human_needed
-**Re-verification:** No, initial verification.
+**Re-verification:** Yes, after the 2026-11-30 amendment and plans 19-18 to 19-50. The previous report (2026-11-11, human_needed, 5/8) checked the dropped gate.
 
-All checks were read-only. Run: `python3 -m unittest` for `Scripts/visual` (384 tests OK) and `Scripts/live-check` (27 OK), `snapshot_shards.py --check` (current), `bash -n` on the shell scripts, YAML parse of all nine workflows. No `xcodebuild`, no hosted run, no push. Hosted results (run IDs, hosted timings) are read from the phase records and not re-proven here.
-
-## Decided items, checked for correct recording
-
-| Decision | Recorded in | Status |
-|---|---|---|
-| Hosted gate pass deferred to before release day; 19-10, 19-12, 19-13 and 19-17 hosted parts deferred (owner decision) | STATE.md Deferred Items (four rows); ROADMAP plan lines for 19-10, 19-12, 19-13, 19-17; README "Status" paragraphs; 19-VALIDATION.md rows ⏸ | RECORDED. The claim that release workflows refuse to ship is true in code: `deploy.yml` and `deploy-beta.yml` run `snapshot-gate.yml` in compare mode and the `Deploy` job `needs` it; with no `fingerprints.json` the compare run fails at once. |
-| Required check on `main`: not required for now (owner decision) | 19-VALIDATION.md rows 19-17-04 and Manual-Only; STATE.md; ROADMAP 19-17 line | RECORDED |
-| UITests first-run flakes environmental, accepted with retries noted (owner decision) | 19-VALIDATION.md "Phase gate results" notes 1 to 4 | RECORDED, with evidence per flaky test, clean phone rerun, 4 iPad Repetition nodes disclosed |
-| Preview render needing Xcode is Manual-Only | 19-VALIDATION.md Manual-Only; 19-17-SUMMARY | RECORDED |
+Read-only. No simulator build or test was started: another job held the shared Mac (its lock file present, an `xcodebuild test-without-building` running). Hosted evidence was read with `gh`; the Python suites ran locally (Behavioral Spot-Checks).
 
 ## Goal Achievement
 
-### Observable Truths (ROADMAP success criteria)
+### Observable Truths (ROADMAP success criteria, as amended)
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Matrix covers every screen and state, Phase 18 and 18.1 included, across 6 locales, 3 text sizes, portrait and landscape, iPhone and iPad, light and dark; each coordinate captured, failed or justified not applicable | ✓ VERIFIED | `scenarios.json` schema 2: 137 unique scenario IDs, every ID has a literal in the four `ScenarioCatalog+*.swift` files (script check, 0 missing); `snapshot_matrix.py --totals`: 19,728 coordinates = 19,368 expected + 360 not applicable, five by-design rules with reasons (72 each), four D-05 `notCaptured` surfaces with reasons; no rule removes a whole scenario. `SnapshotMatrix.xctestplan` has 18 configurations. Factories use real views and reducers; only `VisualSnapshotTests` links `VisualSnapshotSupport`. Whole-matrix capture on the hosted runner has not happened (see 4). |
-| 2 | Comparison is strict and never records; screen-grouped baseline/actual/diff report is filterable; a controlled regression proves detection | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Strict compare: `HostedWindowCapture` records only in explicit candidate mode (`.recorded` status), compare never writes the reference directory (unit tests). `snapshot_aggregate.py` (missing result never passes) and `snapshot_report.py` (offline, filters) pass their tests. The controlled red-then-green regression is deferred (owner decision); only the local 1-point shift (19-01) was shown. |
-| 3 | One owner-approved baseline covers the complete set | ⚠️ DEFERRED (human) | No `Baseline/` directory, no `fingerprints.json`, `manifest.json`, `19-12-CANDIDATE.md`, `19-13-APPROVAL.md`, and `snapshot_publish.py` does not exist. Decided and recorded (owner decision). Not a defect, but the criterion is not met today. |
-| 4 | Complete matrix gates every PR and release in CI, runtime reported; native visual policy tests run in it | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `snapshot-gate.yml`: triggers `pull_request`, dispatch, `workflow_call`, push `ci/snapshot-gate`; `checks`, `build`, 27-shard matrix (`fail-fast: false`, `continue-on-error`), `triage`, `retry`, `native-policy` (iPhone and iPad), `aggregate` failing on any class or a non-success policy job. Wired into `deploy.yml`, `deploy-beta.yml` (`needs`) and `dependencies.yml` (`gh workflow run`, `actions: write`). Runtime is estimated in README (about 2,013 shard-minutes, 8.7 to 9 h at 5 at a time) from run 42577585956; no passing run exists. |
-| 5 | Preview review documented and validated (17-15) | ✓ VERIFIED | `preview-review.md`, `validate-preview.py`, `test_preview.py` present; suite OK. The real render is a recorded Manual-Only human item. |
-| 6 | Daily live check: app's parsers on the listed live pages, GET only, one self-closing issue per failure, no page content in issues or logs, sign-in pages skipped until a secret exists, runner-IP result recorded | ✓ VERIFIED | `LiveCheckTests` is the only target without the network guard (`Package.swift`, `test_network_guard.py` OK). `test_request_allowlist.py` OK; grep for POST and write request types in `LiveCheckTests` prints nothing. `report_issues.py` builds text from constant templates (16 tests against the recording fake `gh`). `live-check.yml`: daily 04:17 UTC, dispatch, `ci/live-check`; permissions `contents: read, issues: write, actions: read`; uploads only `results.json`; review fix IN-05 keeps the token out of `xcodebuild` and the checkout. `19-03-PROBE.md` `Verdict: reachable`; `19-15-RUNNER.md` `Choice: hosted (owner decision)`; `19-16-DEPLOY.md` records hosted run 42443815779 with "log checked: no content". Post-merge items are human items above. |
-| 7 | `Scripts/visual/README.md` matches the reduced Phase 17 harness and this phase's runner | ✓ VERIFIED | Contains `website-capture-20261104.json`; 0 matches for "Visual capture" or `run-regression.py`; describes Path B, 18 configurations, 27 shards (explains the re-plan from 20), triage, retry, aggregate, 5-job limit, baseline, candidates and approval, live check; states plainly what is not done. No home paths, addresses or names found. |
-| 8 | Release builds contain no capture code, fixtures, test assets or SnapshotTesting linkage | ✓ VERIFIED | `VisualSnapshotSupport` (which imports SnapshotTesting) is linked only by the `VisualSnapshotTests` target in the project file and by the test module in `Package.swift`; no import in `AppPackage/Sources` outside it or in `App/` and `ShareExtension/`. `verify-release.py` forbids `SnapshotTesting`, `EHPANDA_`, `XCUI`, capture symbols, including IN-02's `captureSystemOverlay`. The recorded Release build scan PASS (0 findings) is in 19-VALIDATION.md; it was not re-run here (no xcodebuild). |
+| 1 | Every PR's checks are deterministic and blocking in intent: reducer and feature tests, string-catalog check, catalog text-measurement check, hosted layout pins whose locales come from the measurement's picks; no PR check compares pixels or reads a stored picture | ✓ VERIFIED | `test.yml` (push on every branch) runs `-testPlan FeatureTests`, which holds `CatalogTextTests` and `HostedViewTests`, and skips `VisualMatrixTests`, `FullContentFeasibilityTests`, `GeometryTests` and the live tests. `lint.yml` runs every `test_*.py` directory, so `test_check_catalogs.py` (with its test over the real catalogs) runs on every push. Three hosted pins import `CatalogTextSupport` (`CatalogTextCalibrationTests`, `FrontPageCellPageCountTests`, `SlideshowInformationLayoutTests`). No `__Snapshots__` directory or reference picture is tracked. Hosted: Test 48033268618 and Lint green at `3db67e285` (develop HEAD). Test 47969651636 at `81e6b16d7` failed in "Run tests" and was not investigated; the two later develop pushes (`7de6467b0`, `3db67e285`) are green |
+| 2 | The native visual policy tests run nightly and non-blocking in `ui-tests.yml` on iPhone and iPad, with every test accounted for | ✓ VERIFIED | `ui-tests.yml` triggers: `schedule` (`41 17 * * *`), dispatch and a push to `ci/ui-tests` only, so it never gates a PR. `Scripts/ui-tests/report.py` fails a job on an unaccounted skip. Run 47952060622 (dispatch on develop `237b57267`, 2026-12-08): build, iphone 1 of 3 (36 passed, 17 skipped), 2 of 3 (63 passed, 4 skipped), 3 of 3 (32 passed) and ipad (19 passed, 0 skipped) all success; the 10 `NativeVisualPolicyUITests` passed on iPhone (shard 1) and on iPad (job logs). Proof is on develop; the nightly runs main's copy (human item 3) |
+| 3 | An advisory base-versus-head report captures one slice of both commits on the same simulator, discards a warm-up, captures head twice for the noise floor, lists one-sided keys apart, warns when test-target sources differ, shows only changed pictures sorted by size, surfaces a controlled one-point change as exactly that scenario's keys, stores nothing between runs; UI changes link one run (D-36) | ✓ VERIFIED | `19-43-ADVISORY-RUN.md`: `snapshot_advisory.py --groups settings-pages --shift settings-pages-about`; passes warm-up (discarded), base, head 1, head 2 on one simulator per device; 48 identical, 1 beyond-tolerance key and 2 unrecorded keys, all of `settings-pages-about`; noise floor 0; the banner lists the differing test-target files; the report stays local. D-36 in use: quick tasks 261207-xb5 and 261208-li7 link an advisory run. `test_snapshot_advisory.py` and `test_snapshot_report.py` pass |
+| 4 | A one-off acceptance pass for a new language captures every scenario at Large and AX5, runs the pre-check's machine checks and records the owner's review; documented, rehearsed on an existing language, no picture kept | ✓ VERIFIED | `19-44-ACCEPTANCE-REHEARSAL.md`: Japanese, 21 classes, iPhone and iPad, Large and AX5, 1,044 of 1,048 recorded (4 errors and 24 not applicable listed), `snapshot_precheck.py` flags, the owner's review recorded with no fix items, run directory deleted. README "Acceptance pass for a new language" |
+| 5 | Preview review is documented and validated (17-15) | ✓ VERIFIED | `Scripts/visual/preview-review.md` (procedure), `validate-preview.py`, `test_preview.py` (8 tests, part of the 477 below); linked from the README "Preview review" section. The real render stays a human item (1). See Anti-Patterns for a stale sentence |
+| 6 | A scheduled workflow runs the app's parsers daily on the listed live pages, reads only, opens or updates one issue per failure and closes it on the next clean run, leaves no page content in issues or logs; sign-in pages by saved fixtures; runner-IP result recorded | ✓ VERIFIED | `live-check.yml`: `schedule` (`17 4 * * *`) runs `run-live-check.sh --mode hosted`, which hands results to `report_issues.py`. Scheduled runs from main: success on 2026-12-02 to 2026-12-06 and 2026-12-08 (47986033125, which logs `2 previous run(s) found; unreachable runs in a row: 1`); 2026-12-07 (47749053314) failed and was counted as unreachable. `test_network_guard.py`, `test_request_allowlist.py` and `test_report_issues.py` (fake gh) pass. `19-03-PROBE.md`: verdict reachable. README: sign-in pages by fixtures until the secret exists |
+| 7 | `Scripts/visual/README.md` matches the reduced harness and this phase's checks: deterministic PR checks, nightly policy tests, advisory report, acceptance pass | ✓ VERIFIED | README sections "PR checks", "Nightly policy tests", "Advisory report", "Acceptance pass for a new language", "Daily live check", "Preview review", "Release isolation"; no section describes a stored baseline or a gate |
+| 8 | Release builds still contain no capture code, fixtures, test assets or SnapshotTesting linkage | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `verify-release.py` and `test_release.py` (pass) are present; the last real scan passed on 2026-12-01 (19-46, `PASS: 0 finding(s)`). App sources changed after it, including `UITestAutomation.swift` on 2026-12-08. New since then and not `#if DEBUG`: `ColdRouteTiming` (logs fixed stage phrases at notice level, no capture code). Not rescanned (human item 2) |
 
-**Score:** 5/8 truths verified (2 present but behavior-unverified: 2 and 4; 1 deferred by decision: 3).
-
-### Deferred Items
-
-| # | Item | Addressed In | Evidence |
-|---|------|-------------|----------|
-| 1 | Green hosted gate run | STATE.md Deferred Items | Owner decision |
-| 2 | 19-12 candidate run and public snapshot repository | STATE.md Deferred Items | Owner decision |
-| 3 | 19-13 approval, pinned baseline, green compare | STATE.md Deferred Items | Owner decision |
-| 4 | 19-17 hosted controlled regression | STATE.md Deferred Items | Owner decision |
-
-These are not in a later roadmap phase, so they stay visible as human items and keep the phase from `passed`.
+**Score:** 7/8 truths verified (1 present, behavior-unverified: SC 8)
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
-|---|---|---|---|
-| `AppPackage/Sources/VisualSnapshotSupport/HostedWindowCapture.swift` | host, settle, capture at 1x, compare, one retry | ✓ VERIFIED | Present, substantive, used by `SnapshotMatrixCase` |
-| `AppPackage/Tests/SnapshotMatrix.xctestplan` | 18 configurations | ✓ VERIFIED | 18 |
-| `AppPackage/Tests/VisualSnapshotTests/Resources/scenarios.json` | schema 2 inventory | ✓ VERIFIED | 137 scenarios |
-| `Scripts/visual/snapshot_matrix.py`, `snapshot_shards.py`, `snapshot-shards.json` | enumeration, balanced plan | ✓ VERIFIED | `--check` current; 27 shards |
-| `Scripts/visual/snapshot_aggregate.py`, `snapshot_report.py`, `snapshot_fetch.py`, `run-shard.sh`, `hosted-simulator.sh` | gate tooling | ✓ VERIFIED | Present; tests OK; `bash -n` OK |
-| `.github/workflows/snapshot-gate.yml` | sharded gate | ✓ VERIFIED (code) | See truth 4 |
-| `EhPandaUITests/NativeVisualPolicyUITests.swift`, `Support/LiveTextSize.swift` | 19-11 policy tests | ✓ VERIFIED | Present; run in `native-policy` job |
-| `Scripts/visual/preview-review.md`, `validate-preview.py` | preview review | ✓ VERIFIED | Present; tests OK |
-| `Scripts/live-check/*`, `.github/workflows/live-check.yml`, `AppPackage/Tests/LiveCheckTests/*` | daily check | ✓ VERIFIED | Present; tests OK |
-| `Baseline/fingerprints.json`, `Baseline/manifest.json`, `Scripts/visual/snapshot_publish.py`, `Scripts/visual/snapshot-repo-README.md`, `19-12-CANDIDATE.md`, `19-13-APPROVAL.md`, `19-17-REGRESSION.md` | 19-12, 19-13, 19-17 Task 3 outputs | ⏸ DEFERRED | Absent by decision (owner decision) |
+|----------|----------|--------|---------|
+| `.github/workflows/test.yml`, `AppPackage/Tests/FeatureTests.xctestplan` | PR checks | ✓ VERIFIED | push trigger on every branch; plan holds the catalog measurement and hosted pins |
+| `.github/workflows/lint.yml`, `Scripts/catalog/check_catalogs.py` | catalog check | ✓ VERIFIED | `test_*.py` discovery runs the catalog tests |
+| `.github/workflows/ui-tests.yml`, `UITests.xctestplan`, `UITests-iPad.xctestplan`, `EhPandaUITests/NativeVisualPolicyUITests.swift`, `Scripts/ui-tests/report.py` | nightly policy tests | ✓ VERIFIED | 10 policy tests; hosted success |
+| `Scripts/visual/snapshot_advisory.py`, `snapshot_report.py`, `snapshot_precheck.py` | advisory report and acceptance pass | ✓ VERIFIED | used by the 19-43 and 19-44 records; tests pass |
+| `Scripts/visual/preview-review.md`, `validate-preview.py` | preview review | ✓ VERIFIED | tests pass; one stale sentence |
+| `.github/workflows/live-check.yml`, `Scripts/live-check/*` | daily live check | ✓ VERIFIED | scheduled runs green; tests pass |
+| `Scripts/visual/README.md` | rewritten README | ✓ VERIFIED | sections listed in truth 7 |
+| `Scripts/visual/verify-release.py` | release isolation scan | ✓ VERIFIED (tool) | the scan itself is human item 2 |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
-|---|---|---|---|---|
-| `SnapshotMatrixCase` | `HostedWindowCapture` | capture through it | WIRED | |
-| `snapshot-gate.yml` | `snapshot_aggregate.py`, `snapshot-shards.json`, `run-shard.sh` | triage, aggregate, `fromJSON` | WIRED | |
-| `deploy.yml`, `deploy-beta.yml` | `snapshot-gate.yml` | `uses` plus `needs`, compare mode | WIRED | |
-| `dependencies.yml` | `snapshot-gate.yml` | `gh workflow run ... -f mode=compare` | WIRED | |
-| `run-live-check.sh` | `report_issues.py` | results handed to the reporter | WIRED | |
-| `Package.swift` | `TestNetworkGuard` | every test target but `LiveCheckTests` | WIRED | guard test passes both directions |
+|------|----|-----|--------|---------|
+| `test.yml` | `CatalogTextTests`, `HostedViewTests` | `-testPlan FeatureTests` | WIRED | both targets in the plan, not skipped |
+| `lint.yml` | `test_check_catalogs.py` | `find Scripts actions-tool -name 'test_*.py'` | WIRED | |
+| `ui-tests.yml` | `NativeVisualPolicyUITests` | UITests plans, shards, `report.py` accounting | WIRED | hosted job logs list all 10 |
+| `live-check.yml` | `report_issues.py` | `run-live-check.sh` (`REPORTER`) | WIRED | |
+| `README.md` | `preview-review.md` | link in the top section and "Preview review" | WIRED | |
+| `preview-review.md` | README "Snapshot gate" | lines 5 to 6 | NOT_WIRED (stale) | the section was removed with the gate; see Anti-Patterns |
+
+### Data-Flow Trace (Level 4)
+
+Not applicable: the phase delivers CI workflows, test plans and scripts, not views that render fetched data.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
-|---|---|---|---|
-| Scripts/visual suite | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'` | Ran 384, OK | ✓ PASS |
-| Live-check suite | `python3 -m unittest discover -s Scripts/live-check -p 'test_*.py'` | Ran 27, OK | ✓ PASS |
-| Shard plan current | `snapshot_shards.py --check` | current | ✓ PASS |
-| Inventory totals | `snapshot_matrix.py --totals` | 137 / 19,728 / 19,368 / 360 | ✓ PASS |
-| WR-02 test pin | suite run without `CI` set | `test_hosted_simulator` passes (fixture pins `CI=true`, a3c383daf) | ✓ PASS |
-| Shell syntax, YAML | `bash -n`; Ruby `YAML.load_file` on nine workflows | all OK (`fake-gh/gh` is Python, not shell) | ✓ PASS |
+|----------|---------|--------|--------|
+| Visual scripts | `python3 -m unittest discover -s Scripts/visual -p 'test_*.py'` | 477 tests OK (Python 3.9.6) | ✓ PASS |
+| Live check scripts | same, `-s Scripts/live-check` | 52 tests OK | ✓ PASS |
+| Catalog check, incl. the real catalogs | same, `-s Scripts/catalog` | 43 tests OK on Python 3.15.2; 13 errors on the system Python 3.9.6 (`Counter <= Counter` needs 3.10), not a repository fault, Lint is green on the hosted runner | ✓ PASS |
+| UI test report and shards | same, `-s Scripts/ui-tests` | 115 tests OK | ✓ PASS |
+| Hosted policy tests | `gh run view 47952060622 --job <id> --log` | 10 of 10 passed on iPhone and iPad | ✓ PASS |
+| Hosted live check | `gh run view 47986033125 --log` | success; previous-results line present | ✓ PASS |
 
 ### Probe Execution
 
-SKIPPED: the phase declares no `probe-*.sh` probes.
+No `scripts/*/tests/probe-*.sh` exist for this phase. Step skipped.
 
 ### Requirements Coverage
 
-| Requirement | Source Plan | Status | Evidence |
-|---|---|---|---|
-| VIS-18-01 | 19-01 to 19-10, 19-17 | ? NEEDS HUMAN | Inventory, capture, aggregate, report, gate, README done; baseline approval and hosted gate pass deferred. REQUIREMENTS.md still "Pending", which is accurate. |
-| VIS-19-01 | 19-03, 19-14, 19-15, 19-16 | ✓ SATISFIED in code | Post-merge scheduled-run confirmations are open human items. REQUIREMENTS.md still "Pending" (appropriate until merge). |
-| CAP-17-02 | 19-01 to 19-10, 19-17 | ? NEEDS HUMAN | Controlled regression deferred |
-| CAP-17-03 | 19-12, 19-13 | ? NEEDS HUMAN | Baseline commit not done |
-| CAP-17-01 (moved 17-11) | 19-05 to 19-08 | ✓ SATISFIED | Real-app scenario dispatch on real views and reducers |
-| CAP-17-06 (moved 17-09-T2, 17-15) | 19-11, 19-17 | ✓ SATISFIED in code | Policy tests and preview docs; the real preview render is Manual-Only |
+| Requirement | Source Plan | Description | Status | Evidence |
+|-------------|-------------|-------------|--------|----------|
+| VIS-18-01 | 19-01 to 19-50 | four-part visual regression, as amended 2026-11-30 | ? NEEDS HUMAN | truths 1 to 5 and 7 verified; human items 1 and 2 remain |
+| VIS-19-01 | 19-03, 19-14 to 19-16 | daily live check | ✓ SATISFIED | truth 6; human item 4 is an observation after a real break |
+| CAP-17-02 | moved | inventory as the menu for slices and acceptance passes (amended) | ✓ SATISFIED | `ScenarioInventoryTests` in FeatureTests; 19-44 used every class |
+| CAP-17-03 | moved | strict, never-record, base-versus-head report of changed pictures (amended) | ✓ SATISFIED | truth 3 |
+| CAP-17-01 (17-11) | moved | public regression test-data dispatch | ✓ SATISFIED | already Complete in REQUIREMENTS.md |
+| CAP-17-06 (17-09-T2, 17-15) | moved | native policy tests; preview review | ? NEEDS HUMAN | policy tests verified (truth 2); the real preview render is human item 1 |
 
-No orphaned requirement: every ID that ROADMAP maps to Phase 19 appears in a plan.
+VIS-18-01, VIS-19-01, CAP-17-02 and CAP-17-03 are still Pending in REQUIREMENTS.md; this report does not change them.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
-|---|---|---|---|---|
-| Phase 19 code, scripts, workflows | — | `TBD`, `FIXME`, `XXX`, `TODO` | none found | The grep hits were a `mktemp` template and a content-size constant |
-| `.github/workflows/snapshot-gate.yml` and others | — | stubs, empty implementations | none found | |
-| `19-REVIEW.md` | — | IN-02 to IN-04, IN-06 to IN-09, IN-11 to IN-16 left open | ℹ️ Info | Owner scoped the fix to WR-01, WR-02, IN-01, IN-05, IN-10 (all fixed, commits verified in `git log`). IN-15 (baseline not checked for unscenarioed fingerprints) and IN-08 (`validate-preview.py` fails open when fields are absent) matter once the baseline and the real preview render exist. |
+|------|------|---------|----------|--------|
+| `Scripts/visual/preview-review.md` | 5 to 6 | "not compared with the approved baseline ... Acceptance is the snapshot gate (`README.md`, \"Snapshot gate\") and the owner's one approval" | ⚠️ Warning | points at a README section and an approval that were dropped on 2026-11-30; the rule it states (a preview approves nothing) still holds. A one-line fix, for example "Acceptance is the acceptance pass (`README.md`, \"Acceptance pass for a new language\")" |
 
-Review fixes checked in code: WR-01 job-level `concurrency` (`deploy-release`, `deploy-beta`, `cancel-in-progress: false`) present; IN-10 `timeout-minutes: 120` on `Deploy` and `dependencies`; IN-05 `persist-credentials: false` in `live-check.yml`; WR-02 `CI`-guarded `killall`, test pinned by a3c383daf. Laboratory fix 943e63971: one `.toolbarTitleDisplayMode(.large)` line, no test change.
-
-### Documentation drift (warnings, no goal impact)
-
-- ROADMAP Phase 19 "Plans: 14/17 plans executed" while 15 plan lines are checked (19-12 and 19-13 open); STATE.md progress counts (318/321) likewise lag.
-- `19-VALIDATION.md`: frontmatter `status: draft`, `wave_0_complete: false`, and the sign-off boxes "Wave 0 covers all MISSING references", "Feedback latency < 360 s", "`nyquist_compliant: true` set" are unchecked and "Approval: pending" while `nyquist_compliant: true` is set; the compliance flag holds only under the accepted flake rule.
-- STATE.md Deferred Items row for 19-10 mentions a `deploy-pal.yml` gate from 20-11; that workflow does not exist yet (Phase 20). The README says Phase 20's release workflows require the `aggregate` check, while `deploy.yml` and `deploy-beta.yml` already do. Neither misstates the phase result.
-- 19-17 Task 4's verify regex (`Required check: (required|not required) (owner msg N)`) does not match the recorded wording "not required for now (owner decision)"; the decision itself is recorded.
-- The report frontmatter carries no `covered_files` or `covered_digest`: `node` is not installed on this host, so the fingerprint command could not run and the values were not hand-written. The `verification.status` self-check was skipped for the same reason; status was set by the Step 9 decision tree.
-
-### Documentation drift: resolved at close (2026-11-11)
-
-The drift items above were reconciled in the close-out records; the findings text above is kept as verified.
-
-- ROADMAP Phase 19 now reads 15/17 plans executed (19-12 and 19-13 deferred, unchecked); STATE progress counts match.
-- `19-VALIDATION.md`: `status: validated`, `wave_0_complete: true` (executed rows), sign-off checked, seven deferred rows
-  kept as deferred.
-- The STATE.md Deferred Items row and `19-10-SUMMARY.md` now say `deploy-pal.yml` arrives in Phase 20.
-- The required-check answer is worded "Required check: not required (owner decision), for now", which the 19-17 Task 4
-  verify regex matches; the regex is unchanged.
-- The security audit's four open threats are accepted-deferred by the owner, see `19-SECURITY.md`.
-- `covered_files` and `covered_digest` are still absent (no `node` on the host).
-- Phase 19 is marked complete with deferred items in ROADMAP.md and STATE.md; this report's `status: human_needed` is
-  unchanged, and human items 1 to 3 stay owed (STATE.md Deferred Items).
+No blocker. No TODO or placeholder found in the covered scripts.
 
 ### Human Verification Required
 
-1. **Green hosted gate** (19-10 Task 4): run `snapshot-gate.yml` on the hosted runner; expect `aggregate` green, retries only on injected shards. Owed before release day (owner decision).
-2. **Candidate run, snapshot repository, owner approval, pinned baseline, green compare run** (19-12, 19-13): owner judgement and pushes. Owner decision.
-3. **Controlled regression, red then green** (19-17 Task 3): needs 1 and 2 first.
-4. **Real preview render** of the first `DownloadsView+Subviews.swift` preview in two locales through `validate-preview.py`: needs Xcode.
-5. **After merge**: first scheduled live-check run from `main`, previous-results path on runs two and three, first real issue and label, the 60-day inactivity rule.
+1. **Real preview render.** Render the first preview in `DownloadsView+Subviews.swift` in two locales and validate each response with `validate-preview.py`. Expected: accepted, destination as requested, no errors. Why human: needs a running Xcode with its preview tools, the user's own setup.
+2. **Release isolation on the current develop.** Release simulator build, then `verify-release.py`. Expected: `PASS: 0 finding(s)`. Why human: the last scan is from 2026-12-01 and the app changed after it; needs a Release build and a free simulator.
+3. **Nightly on main after the merge.** Read the first scheduled UI tests run on main after develop reaches it. Expected: all jobs green, every skip named, the 10 policy tests passed. Why human: schedules run only from main, which lacks 19-48 to 19-50 today.
+4. **First real live-check issue.** When a live page first breaks, read the issue and the next clean run. Expected: one templated issue with the `live-check` label and no page content; closed on the next clean run. Why human: no page has broken yet; the path is tested only against a fake `gh`.
 
 ### Gaps Summary
 
-No blocking gap: everything the phase built exists, is wired, and passes its local checks (384 and 27 Python tests, shard plan current, inventory 137 scenarios fully backed by factories, review fixes in place, Release isolation by construction). Success criteria 2, 3 and 4 are not proven because their hosted and owner-approval steps were deferred by decision and are recorded correctly in STATE, ROADMAP, README and VALIDATION; until then the screenshot gate cannot pass and the release workflows will refuse to ship, which is the intended safeguard. The phase must not be marked complete until human items 1 to 3 are done.
+No gaps. The amended criteria hold in the repository and in hosted runs. The phase stays open on four human items: two that need the Mac (the preview render, the Release scan) and two that come with time (the first nightly on main after the merge, the first real live-check issue).
 
 ---
 
-_Verified: 2026-11-11_
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-12-08T18:57:09+08:00_
+_Verifier: gsd-verifier, run inline in the execute-phase close_
