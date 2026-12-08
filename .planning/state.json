@@ -31,7 +31,7 @@
     {
       "number": "6",
       "name": "GalleryList Rename",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "7",
@@ -110,9 +110,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-execute-phase 19",
-    "label": "Finish Phase 19's amendment (19-46 open items, 19-47)",
-    "reason": "Phase 19 is open on the 2026-11-30 amendment (D-29 to D-41): 19-46 is summarized with open items (V-11 red, V-19 held) and 19-47 is to do; 19-12, 19-13, 19-28 and 19-29 are superseded. Phase 20 is complete"
+    "command": "/gsd-resume-work",
+    "label": "Resume work",
+    "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-07T00:39:59.000Z"
+  "updated_at": "2026-12-08T11:03:16.482Z"
 }
