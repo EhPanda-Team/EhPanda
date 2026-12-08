@@ -54,7 +54,7 @@ Apply `.scrollEdgeEffectStyle(.soft, for: .top)` directly to each app-owned page
 | App icon picker | `SettingFeature/AppearanceSetting/AppearanceSettingView.swift` | AppIconView Form | AppearanceSettingView.swift AppIconView Form root; direct host. |
 | Reading settings | `ReadingSettingFeature/ReadingSettingView.swift` | Form; Settings presentation | ReadingSettingView.swift Form root; direct host. |
 | Download settings | `SettingFeature/Components/DownloadSettingView.swift` | Form | DownloadSettingView.swift Form root; direct host. |
-| Laboratory settings | `SettingFeature/Components/LaboratorySettingView.swift` | ScrollView | LaboratorySettingView.swift ScrollView root; direct host. |
+| Laboratory settings | `SettingFeature/Components/LaboratorySettingView.swift` | Form | LaboratorySettingView.swift Form root; direct host. |
 | About | `SettingFeature/Components/AboutView.swift` | Form | AboutView.swift Form root; direct host. |
 | Site settings | `SettingFeature/EhSetting/EhSettingView.swift` | Form with menu/inline/segmented pickers; no additional pushed picker pages | EhSettingView.swift Form; direct host. |
 | New Dawn | `AppComponents/NewDawnView.swift` | ScrollView with min-height and based-on-size bounce behavior | NewDawnView.swift single ScrollView content root; direct host. |
