@@ -7,9 +7,10 @@ import Sharing
 import Testing
 import TestingSupport
 
-// D-06b and D-06c as tests: the one install signal is one request in the SDK's wire format, with seven
-// fields and a payload of exactly one key, sent once per install. JSON is checked by key set, decoded
-// through `JSONSerialization`, so a field added to the request fails here rather than shipping.
+// D-06b and D-06c as tests: the one install signal Minimal sends by hand is one request in the SDK's wire
+// format, with seven fields and a payload of exactly five keys (the channel and the four system-version
+// parameters), sent once per install, and never again once the SDK path has sent it. JSON is checked by key
+// set, decoded through `JSONSerialization`, so a field added to the request fails here rather than shipping.
 //
 // Each case's `@Shared(.installSignal)` lives in the case's own suite from `.isolatedAppStorage`, so the
 // cases run in parallel; a "relaunch" is a new sender over the same suite.
@@ -19,6 +20,12 @@ struct InstallSignalSenderTests {
     private static let salt = "test-salt"
     private static let bodyKeys: Set<String> = [
         "appID", "clientUser", "isTestMode", "payload", "receivedAt", "sessionID", "type"
+    ]
+    /// The whole payload of the hand-built request: the channel and the system version in the SDK's four
+    /// spellings, and no other device field.
+    private static let payloadKeys: Set<String> = [
+        "App.distributionChannel", "majorMinorSystemVersion", "majorSystemVersion",
+        "TelemetryDeck.Device.systemMajorMinorVersion", "TelemetryDeck.Device.systemMajorVersion"
     ]
 
     // MARK: The request
@@ -42,9 +49,13 @@ struct InstallSignalSenderTests {
         #expect(object["appID"] as? String == Self.appID)
         #expect(object["isTestMode"] as? String == "true")
 
-        let payload = try #require(object["payload"] as? [String: Any])
-        #expect(Set(payload.keys) == ["App.distributionChannel"])
+        let payload = try #require(object["payload"] as? [String: String])
+        #expect(Set(payload.keys) == Self.payloadKeys)
         #expect(payload["App.distributionChannel"] as? String == channel.rawValue)
+        #expect(payload["majorMinorSystemVersion"] == "iOS 27.2")
+        #expect(payload["majorSystemVersion"] == "iOS 27")
+        #expect(payload["TelemetryDeck.Device.systemMajorMinorVersion"] == "iOS 27.2")
+        #expect(payload["TelemetryDeck.Device.systemMajorVersion"] == "iOS 27")
 
         // The SDK's hash: lowercase SHA-256 hex of the identifier followed by the salt. The first
         // generated UUID is the user identifier, the second the session.
@@ -58,6 +69,45 @@ struct InstallSignalSenderTests {
         #expect(receivedDate.wholeMatch(of: #/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+0000/#) != nil)
 
         #expect(harness.state == InstallSignalState(settled: true, clientUser: nil))
+    }
+
+    // MARK: The payload
+
+    @Test
+    func theSystemVersionIsReadOnceForARequestAndItsRetries() async throws {
+        let harness = Harness(responses: [.status(500), .status(200)])
+
+        await harness.sender.ensureSent()
+
+        #expect(harness.systemVersionReads.value == 1)
+        let requests = harness.transport.requests.value
+        #expect(requests.count == 2)
+        let payloads = try requests.map({ try Self.onlyObject(in: $0)["payload"] as? [String: String] })
+        #expect(payloads.first == payloads.last)
+    }
+
+    @Test
+    func aDeviceFieldBeyondTheFourVersionKeysNeverReachesTheRequest() async throws {
+        var extra = Harness.fixedSystemVersion
+        extra["modelName"] = "iPhone17,1"
+        extra["TelemetryDeck.Device.systemVersion"] = "iOS 27.2.1"
+        extra["locale"] = "en_US"
+        let harness = Harness(responses: [.status(200)], systemVersion: extra)
+
+        await harness.sender.ensureSent()
+
+        let request = try #require(harness.transport.requests.value.first)
+        let payload = try #require(try Self.onlyObject(in: request)["payload"] as? [String: String])
+        #expect(Set(payload.keys) == Self.payloadKeys)
+    }
+
+    @Test
+    func theChannelWinsOverASystemVersionParameterOfTheSameName() {
+        var systemVersion = Harness.fixedSystemVersion
+        systemVersion["App.distributionChannel"] = "other"
+        let payload = InstallSignalSender.payload(channel: .github, systemVersion: systemVersion)
+
+        #expect(payload["App.distributionChannel"] == "github")
     }
 
     // MARK: Once per install
@@ -82,6 +132,76 @@ struct InstallSignalSenderTests {
 
         #expect(harness.transport.requests.value.count == 1)
         #expect(relaunched.transport.requests.value.isEmpty)
+    }
+
+    // The SDK path (Basic and Full) settles the install under the SDK's user; the hand-built path then
+    // never posts, so one install is never counted twice.
+    @Test
+    func aSendAfterTheSDKPathClaimedTheInstallMakesNoRequest() async {
+        let harness = Harness(responses: [.status(200)])
+
+        #expect(InstallSignalSender.claimForSDK())
+        await harness.sender.ensureSent()
+
+        #expect(harness.transport.requests.value.isEmpty)
+        #expect(harness.state == InstallSignalState(settled: true, clientUser: nil))
+    }
+
+    @Test
+    func theSDKPathClaimsTheInstallOnceAndClearsTheRandomUser() {
+        setInstallState(InstallSignalState(settled: false, clientUser: "left-by-a-minimal-attempt"))
+
+        let first = InstallSignalSender.claimForSDK()
+        let second = InstallSignalSender.claimForSDK()
+
+        #expect(first)
+        #expect(!second)
+        #expect(installState == InstallSignalState(settled: true, clientUser: nil))
+    }
+
+    @Test
+    func aSettledInstallCannotBeClaimedByTheSDKPath() {
+        setInstallState(InstallSignalState(settled: true))
+
+        #expect(!InstallSignalSender.claimForSDK())
+    }
+
+    @Test
+    func manyConcurrentClaimsHaveOneWinner() async {
+        let wins = await withTaskGroup(of: Bool.self) { group in
+            for _ in 0..<32 {
+                group.addTask { InstallSignalSender.claimForSDK() }
+            }
+            return await group.reduce(into: 0, { $0 += $1 ? 1 : 0 })
+        }
+
+        #expect(wins == 1)
+    }
+
+    // The level was raised while a retry waited: the SDK path settles the install, and the waiting
+    // retry reads that before it posts.
+    @Test
+    func aRetryWaitingWhileTheSDKPathClaimsTheInstallMakesNoSecondRequest() async {
+        let harness = Harness(
+            responses: [.status(500), .status(200)],
+            afterSleep: { _ = InstallSignalSender.claimForSDK() }
+        )
+
+        await harness.sender.ensureSent()
+
+        #expect(harness.transport.requests.value.count == 1)
+        #expect(harness.sleeps.value == [.seconds(10)])
+        #expect(harness.state == InstallSignalState(settled: true, clientUser: nil))
+    }
+
+    @Test
+    func theLiveTriggerClaimsThroughTheSameState() {
+        let harness = Harness(responses: [])
+        let trigger = InstallSignalTrigger.live(harness.sender)
+
+        #expect(trigger.claimForSDK())
+        #expect(!trigger.claimForSDK())
+        #expect(harness.state == InstallSignalState(settled: true, clientUser: nil))
     }
 
     @Test
@@ -223,6 +343,16 @@ extension InstallSignalSenderTests {
         return try #require(array.first)
     }
 
+    private var installState: InstallSignalState {
+        @Shared(.installSignal) var state
+        return state
+    }
+
+    private func setInstallState(_ value: InstallSignalState) {
+        @Shared(.installSignal) var state
+        $state.withLock({ $0 = value })
+    }
+
     private static func sha256Hex(_ string: String) -> String {
         SHA256.hash(data: Data(string.utf8))
             .map({ String(format: "%02x", $0) })
@@ -279,7 +409,14 @@ final class RecordingTransport: Sendable {
 struct Harness {
     let transport: RecordingTransport
     let sleeps = LockIsolated<[Duration]>([])
+    let systemVersionReads = LockIsolated(0)
     let sender: InstallSignalSender
+
+    /// What the sender is given as the running system's version: `iOS 27.2`, as the SDK renders it.
+    static let fixedSystemVersion = SystemVersionParameters.parameters(
+        platform: "iOS",
+        version: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 1)
+    )
 
     static func uuid(_ index: Int) -> UUID {
         UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index)) ?? UUID()
@@ -289,12 +426,15 @@ struct Harness {
         responses: [CannedResponse],
         channel: DistributionChannel = .source,
         appID: String? = "TEST-APP-ID",
-        yieldsInTransport: Bool = false
+        yieldsInTransport: Bool = false,
+        systemVersion: [String: String] = Self.fixedSystemVersion,
+        afterSleep: @escaping @Sendable () -> Void = {}
     ) {
         let transport = RecordingTransport(responses: responses, yields: yieldsInTransport)
         self.transport = transport
         let counter = LockIsolated(0)
         let sleeps = self.sleeps
+        let systemVersionReads = self.systemVersionReads
         sender = InstallSignalSender(
             appID: appID,
             salt: "test-salt",
@@ -306,8 +446,15 @@ struct Harness {
                     return Self.uuid(value)
                 }
             },
-            sleep: { duration in sleeps.withValue({ $0.append(duration) }) },
-            distributionChannel: { channel }
+            sleep: { duration in
+                sleeps.withValue({ $0.append(duration) })
+                afterSleep()
+            },
+            distributionChannel: { channel },
+            systemVersion: {
+                systemVersionReads.withValue({ $0 += 1 })
+                return systemVersion
+            }
         )
     }
 

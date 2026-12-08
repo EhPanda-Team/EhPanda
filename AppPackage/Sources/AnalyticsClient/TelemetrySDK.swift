@@ -84,3 +84,16 @@ extension TelemetrySDK {
 // The enricher is declared without the SDK in `AnalyticsOrientation.swift`; its SDK conformance lives
 // here so that file needs no SDK import.
 extension OrientationEnricher: SignalEnricher {}
+
+#if DEBUG
+extension TelemetrySDK {
+    /// What the SDK itself puts under the four system-version keys of ``SystemVersionParameters``, read
+    /// from its public default payload. The install signal never calls this (the payload also starts the
+    /// SDK's session bookkeeping, which Minimal must not do); `SystemVersionParametersTests` compares
+    /// ``SystemVersionParameters`` with it, so an SDK change to a name or a format fails there.
+    @MainActor
+    static func sdkSystemVersionParameters() -> [String: String] {
+        DefaultSignalPayload.parameters.filter({ SystemVersionParameters.keys.contains($0.key) })
+    }
+}
+#endif
