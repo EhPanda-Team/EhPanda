@@ -1,4 +1,5 @@
 import AppModels
+import AppTools
 import LiveTextTranslation
 import SwiftUI
 import Translation
@@ -106,17 +107,18 @@ struct LiveTextView: View {
             if size != .zero {
                 ForEach(liveTextGroups) { textGroup in
                     let frame = frame(of: textGroup)
-                    Color.clear
-                        .contentShape(.rect)
-                        .onTapGesture {
-                            guard !translation.isPresented else { return }
-                            tapAction(textGroup)
-                            translation.present(textGroup.text, anchoredAt: frame)
-                        }
-                        .accessibilityLabel(textGroup.text)
-                        .accessibilityAddTraits(.isButton)
-                        .frame(width: frame.width, height: frame.height)
-                        .position(x: frame.midX, y: frame.midY)
+                    Button {
+                        guard !translation.isPresented else { return }
+                        tapAction(textGroup)
+                        translation.present(textGroup.text, anchoredAt: frame)
+                    } label: {
+                        Color.clear.contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .interactiveHover(.highlight, in: .rect(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel(textGroup.text)
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
                 }
             }
         }
