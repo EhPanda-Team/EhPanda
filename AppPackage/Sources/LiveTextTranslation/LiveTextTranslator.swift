@@ -218,10 +218,7 @@ public final class LiveTextTranslator {
     }
 
     private func nearestQueuedPage() -> Int? {
-        func rank(_ page: Int) -> Int {
-            abs(page - readingPage) * 2 + (page < readingPage ? 1 : 0)
-        }
-        return queue.keys.min(by: { rank($0) < rank($1) })
+        LiveTextPageOrder.nearest(to: readingPage, among: queue.keys)
     }
 
     private func follow(_ route: LiveTextTranslationRoute, for request: PageRequest) {
@@ -288,6 +285,24 @@ public final class LiveTextTranslator {
             language: pending.pair.target,
             image: pending.request.image
         )
+    }
+}
+
+/// The order the reader works through pages in, recognizing and translating alike: nearest the page
+/// being read first, and the page after it before the page before it.
+public enum LiveTextPageOrder {
+    /// The page of `pages` to work on first.
+    public static func nearest(to readingPage: Int, among pages: some Sequence<Int>) -> Int? {
+        pages.min(by: { rank($0, readingPage: readingPage) < rank($1, readingPage: readingPage) })
+    }
+
+    /// `pages` in the order to work through them.
+    public static func ordered(_ pages: some Sequence<Int>, around readingPage: Int) -> [Int] {
+        pages.sorted(by: { rank($0, readingPage: readingPage) < rank($1, readingPage: readingPage) })
+    }
+
+    private static func rank(_ page: Int, readingPage: Int) -> Int {
+        abs(page - readingPage) * 2 + (page < readingPage ? 1 : 0)
     }
 }
 

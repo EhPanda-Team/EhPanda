@@ -35,8 +35,32 @@ final class LiveTextHandler {
     private(set) var focusedLiveTextGroup: LiveTextGroup?
     let translator = LiveTextTranslator()
 
+    /// Recognizes the text groups of a page image: its size, and the languages to read it in.
+    typealias TextRecognizer = @Sendable (CGImage, CGSize, [String]?) async throws -> [LiveTextGroup]
+
+    /// A page waiting its turn to be recognized.
+    private struct RecognitionRequest {
+        let image: CGImage
+        let size: CGSize
+        let recognitionLanguages: [String]?
+    }
+
+    /// The page being recognized, and the task recognizing it.
+    private struct RunningRecognition {
+        let page: Int
+        let work: Task<Void, Never>
+    }
+
     @ObservationIgnored
     private var analysisTasks = [Int: Task<Void, Never>]()
+    /// The pages waiting to be recognized, and the one page being recognized. Recognition runs one page
+    /// at a time, nearest the page being read first, and a page being recognized is never started again.
+    @ObservationIgnored
+    private var queuedRecognitions = [Int: RecognitionRequest]()
+    @ObservationIgnored
+    private var recognition: RunningRecognition?
+    @ObservationIgnored
+    private let recognizer: TextRecognizer
 
     #if DEBUG
     /// The capture launch's Live Text, which decides what the reader recognizes (17-06).
@@ -44,7 +68,8 @@ final class LiveTextHandler {
     @Dependency(\.liveTextCapture) private var capture
     #endif
 
-    init() {
+    init(recognizer: @escaping TextRecognizer = LiveTextHandler.recognizeTextGroups) {
+        self.recognizer = recognizer
         #if DEBUG
         // A capture of the reading-live-text screen opens the reader with Live Text on, as a
         // person's tap on the toolbar's Live Text button leaves it.
@@ -61,12 +86,34 @@ final class LiveTextHandler {
             task.cancel()
         }
         analysisTasks.removeAll()
+        queuedRecognitions.removeAll()
+        recognition?.work.cancel()
+        recognition = nil
         translator.cancel()
     }
 
     /// Whether `page` is still to be recognized, or translated.
+    ///
+    /// A page that is waiting for recognition or being recognized needs nothing more: asking again
+    /// would only decode its image once more.
     func needsAnalysis(page: Int) -> Bool {
-        liveTextGroups[page] == nil || (translatesPages && translator.needsTranslation(page: page))
+        if liveTextGroups[page] == nil {
+            return queuedRecognitions[page] == nil && recognition?.page != page
+        }
+        return translatesPages && translator.needsTranslation(page: page)
+    }
+
+    /// The pages to analyze when the loaded pages change from `old` to `new`: the ones newly loaded, nearest the page
+    /// being read first.
+    func pagesToAnalyze(loadedBefore old: Set<Int>, loadedNow new: Set<Int>) -> [Int] {
+        LiveTextPageOrder.ordered(new.subtracting(old), around: translator.readingPage)
+    }
+
+    /// Waits until every page asked for so far has been recognized.
+    func waitForRecognitions() async {
+        while let work = recognition?.work {
+            await work.value
+        }
     }
 
     /// Whether recognized pages are translated. A capture launch never translates, so what it shows
@@ -132,25 +179,47 @@ final class LiveTextHandler {
             translate(groups, on: cgImage, page: page, recognitionLanguages: recognitionLanguages)
             return
         }
-        analysisTasks[page]?.cancel()
-        analysisTasks[page] = Task { [weak self] in
+        // A page being recognized is never started again. One waiting is replaced by the newer request.
+        guard recognition?.page != page else { return }
+        queuedRecognitions[page] = RecognitionRequest(
+            image: cgImage, size: size, recognitionLanguages: recognitionLanguages
+        )
+        recognizeNext()
+    }
+
+    /// Recognizes the queued page nearest the page being read, when no page is being recognized.
+    private func recognizeNext() {
+        guard recognition == nil,
+              let page = LiveTextPageOrder.nearest(to: translator.readingPage, among: queuedRecognitions.keys),
+              let request = queuedRecognitions.removeValue(forKey: page)
+        else { return }
+        let recognizer = recognizer
+        let task = Task { [weak self] in
             do {
-                let groups = try await Self.recognizeTextGroups(
-                    in: cgImage,
-                    size: size,
-                    recognitionLanguages: recognitionLanguages
-                )
+                let groups = try await recognizer(request.image, request.size, request.recognitionLanguages)
                 guard !Task.isCancelled else { return }
-                self?.liveTextGroups[page] = groups
-                self?.translate(groups, on: cgImage, page: page, recognitionLanguages: recognitionLanguages)
-                #if DEBUG
-                self?.capture?.recognized(groups, page: page, recognitionLanguages: recognitionLanguages)
-                #endif
-            } catch is CancellationError {
+                self?.recognized(groups, of: request, page: page)
             } catch {
+                guard !Task.isCancelled else { return }
                 logger.error("Live Text failed, page \(page, privacy: .public): \(error, privacy: .public)")
+                self?.recognitionEnded()
             }
         }
+        recognition = RunningRecognition(page: page, work: task)
+    }
+
+    private func recognized(_ groups: [LiveTextGroup], of request: RecognitionRequest, page: Int) {
+        liveTextGroups[page] = groups
+        translate(groups, on: request.image, page: page, recognitionLanguages: request.recognitionLanguages)
+        #if DEBUG
+        capture?.recognized(groups, page: page, recognitionLanguages: request.recognitionLanguages)
+        #endif
+        recognitionEnded()
+    }
+
+    private func recognitionEnded() {
+        recognition = nil
+        recognizeNext()
     }
 
     private func translate(_ groups: [LiveTextGroup], on cgImage: CGImage, page: Int, recognitionLanguages: [String]?) {
@@ -161,7 +230,7 @@ final class LiveTextHandler {
     }
 
     @concurrent
-    private static func recognizeTextGroups(
+    static func recognizeTextGroups(
         in cgImage: CGImage,
         size: CGSize,
         recognitionLanguages: [String]?

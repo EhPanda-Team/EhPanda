@@ -335,11 +335,15 @@ public struct ReadingView: View {
         pageAndAutoPlayTriggers(content: content)
             // LiveText
             .onChange(of: liveTextHandler.enablesLiveText) { _, newValue in
-                if newValue { store.webImageLoadSuccessIndices.forEach(analyzeImageForLiveText) }
+                if newValue {
+                    liveTextHandler.pagesToAnalyze(loadedBefore: [], loadedNow: store.webImageLoadSuccessIndices)
+                        .forEach(analyzeImageForLiveText)
+                }
             }
-            .onChange(of: store.webImageLoadSuccessIndices) { _, newValue in
+            .onChange(of: store.webImageLoadSuccessIndices) { oldValue, newValue in
                 if liveTextHandler.enablesLiveText {
-                    newValue.forEach(analyzeImageForLiveText)
+                    liveTextHandler.pagesToAnalyze(loadedBefore: oldValue, loadedNow: newValue)
+                        .forEach(analyzeImageForLiveText)
                 }
             }
             // A one-way hint for the translator, which nothing in the reader reads back.
