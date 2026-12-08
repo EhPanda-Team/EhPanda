@@ -326,7 +326,7 @@ Plans:
   2. No cookie value is ever emitted to logs at `.public` privacy; the former at-rest migration was dropped per D-01 as out of milestone rather than deferred.
   3. Client-layer tests cover the reworked seams — the async `NetworkingFeature` (from Phase 4), `CookieClient`, and `ImageClient` — and are deterministic and green.
 
-**Plans**: 18/18 plans executed
+**Plans**: 18/18 plans complete
 Plans:
 **Wave 1**
 
