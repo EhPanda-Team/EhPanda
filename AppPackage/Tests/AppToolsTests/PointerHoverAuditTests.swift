@@ -81,6 +81,13 @@ struct PointerHoverAuditTests {
             reason: "The reader's full-surface page zones are a gesture area, not a control (D-02 E0, D-07)."
         ),
         HoverAuditAllowance(
+            file: "AppPackage/Sources/ReadingFeature/Support/LiveTextView.swift",
+            kind: .onTapGesture,
+            count: 1,
+            reason: "The Live Text areas lie over the page's own lettering and highlight it themselves: they are a "
+                + "gesture area over the page, as the reader's page zones are, not a control (D-02 E0, D-07)."
+        ),
+        HoverAuditAllowance(
             file: "AppPackage/Sources/AppComponents/UnhighlightedButtonStyle.swift",
             kind: .buttonStyleConformance,
             count: 1,

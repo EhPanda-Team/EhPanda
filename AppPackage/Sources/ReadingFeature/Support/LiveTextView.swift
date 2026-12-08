@@ -1,12 +1,14 @@
 import AppModels
 import LiveTextTranslation
 import SwiftUI
+import Translation
 
 struct LiveTextView: View {
     private let liveTextGroups: [LiveTextGroup]
     private let focusedLiveTextGroup: LiveTextGroup?
     private let tapAction: (LiveTextGroup) -> Void
     @State private var size: CGSize = .zero
+    @State private var translation = LiveTextTranslationPresentation()
     @Environment(LiveTextTranslator.self) private var translator: LiveTextTranslator?
 
     init(
@@ -103,88 +105,66 @@ struct LiveTextView: View {
         .overlay {
             if size != .zero {
                 ForEach(liveTextGroups) { textGroup in
-                    HighlightView(text: textGroup.text) {
-                        tapAction(textGroup)
-                    }
-                    .frame(width: textGroup.width * size.width, height: textGroup.height * size.height)
-                    .position(
-                        x: (textGroup.minX + textGroup.width / 2) * size.width,
-                        y: (textGroup.minY + textGroup.height / 2) * size.height
-                    )
+                    let frame = frame(of: textGroup)
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture {
+                            guard !translation.isPresented else { return }
+                            tapAction(textGroup)
+                            translation.present(textGroup.text, anchoredAt: frame)
+                        }
+                        .accessibilityLabel(textGroup.text)
+                        .accessibilityAddTraits(.isButton)
+                        .frame(width: frame.width, height: frame.height)
+                        .position(x: frame.midX, y: frame.midY)
                 }
             }
         }
+        // The system's translation of the tapped group. One state decides whether it is showing, so a
+        // second tap while it is cannot present it again.
+        .translationPresentation(
+            isPresented: $translation.isPresented,
+            text: translation.text,
+            attachmentAnchor: .rect(.rect(translation.anchor))
+        )
         .onGeometryChange(for: CGSize.self, of: \.size) {
             size = $0
         }
     }
 }
 
-// MARK: HighlightView
-private struct HighlightView: UIViewRepresentable {
-    final class Coordinator: NSObject {
-        var textView: UITextView?
-        var highLightView: HighlightView
-
-        init(_ highLightView: HighlightView) {
-            self.highLightView = highLightView
-        }
-
-        @MainActor
-        @objc func onTap(sender: UIView) {
-            guard let textView = textView else { return }
-
-            let height = textView.contentSize.height
-            textView.contentInset = .init(
-                top: textView.frame.height / 2 - height / 2,
-                left: textView.frame.width / 2,
-                bottom: 0, right: 0
-            )
-            highLightView.tapAction()
-            textView.selectAll(nil)
-            textView.perform(NSSelectorFromString("_translate:"), with: nil)
-        }
-    }
-
-    private let text: String
-    private let tapAction: () -> Void
-
-    init(text: String, tapAction: @escaping () -> Void) {
-        self.text = text
-        self.tapAction = tapAction
-    }
-
-    func makeCoordinator() -> Coordinator {
-        .init(self)
-    }
-
-    func makeUIView(context: Self.Context) -> UITextView {
-        let textView = UITextView()
-        context.coordinator.textView = textView
-        let text = text.unicodeScalars
-            .filter({ !$0.properties.isEmojiPresentation })
-            .reduce("") { $0 + String($1)}
-        textView.text = text
-        textView.isEditable = false
-        textView.tintColor = .clear
-        textView.textColor = .clear
-        textView.backgroundColor = .clear
-        textView.font = .systemFont(ofSize: 0)
-        textView.isSelectable = false
-        textView.autocapitalizationType = .sentences
-        textView.isSelectable = true
-        textView.isUserInteractionEnabled = true
-        let tap = UITapGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.onTap(sender:))
+// MARK: Translation
+extension LiveTextView {
+    /// The group's rectangle in the view's own coordinates.
+    private func frame(of group: LiveTextGroup) -> CGRect {
+        CGRect(
+            x: group.minX * size.width, y: group.minY * size.height,
+            width: group.width * size.width, height: group.height * size.height
         )
-        textView.isUserInteractionEnabled = true
-        textView.addGestureRecognizer(tap)
-        return textView
+    }
+}
+
+/// The system's translation of one Live Text group: what it translates, where it is anchored, and whether it is
+/// showing. A tap while it is showing starts nothing.
+struct LiveTextTranslationPresentation: Equatable {
+    var isPresented = false
+    private(set) var text = ""
+    private(set) var anchor = CGRect.zero
+
+    /// Starts presenting `text` anchored at `anchor`, and returns whether it did: not while a translation is
+    /// showing, and not for a text that is empty once emoji, which the translation cannot read, are left out.
+    @discardableResult
+    mutating func present(_ text: String, anchoredAt anchor: CGRect) -> Bool {
+        let translatable = Self.translatableText(text)
+        guard !isPresented, !translatable.isEmpty else { return false }
+        self.text = translatable
+        self.anchor = anchor
+        isPresented = true
+        return true
     }
 
-    func updateUIView(_ uiView: UITextView, context: Self.Context) {
-        uiView.text = text
+    static func translatableText(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter({ !$0.properties.isEmojiPresentation })))
     }
 }
 
