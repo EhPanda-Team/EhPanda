@@ -178,7 +178,7 @@ Plans:
   3. `Package.swift` pins TCA `from: 1.25.3` with the `ComposableArchitecture2Deprecations` + `ComposableArchitecture2DeprecationOverloads` traits.
   4. Zero TCA deprecation warnings remain, and reducers/stores behave identically.
 
-**Plans**: 14/14 plans executed
+**Plans**: 14/14 plans complete
 Plans (sequential waves — xcodebuild invocations must never overlap on this machine):
 
 - [x] 04-01-PLAN.md — Free the `response()` name (facade → `legacyResponse()`) + injectable urlSession seam (D-07)
