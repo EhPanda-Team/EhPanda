@@ -2,7 +2,8 @@
 phase: "19"
 slug: "visual-regression-marketing-export"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-status: draft
+status: validated
+# 2026-12-08: validate-phase (State A) found no gap in the amended map; status set from draft to validated.
 # 2026-12-02 (plan 19-46 Task 3): nyquist_compliant is true because every row of the amended Per-Task Verification Map
 # names a V-row and an automated command; it does not say every row is green (V-11 is red, V-19 is held, 19-47 is
 # done; V-1 was reopened by the develop merge and is clean again: see the note under the Per-Task Verification Map). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
@@ -126,7 +127,7 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | 19-45-01 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-18 | `grep -c '^## Visual review of UI changes$' AGENTS.md`; `grep -n -i 'screen groups' Scripts/visual/README.md` | green (`4c6713043`) |
 | 19-45-02 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-1, V-18 | the extended V-1 search with the `v1-absence-guard` filter; README section checks | green (`254b323f7`) |
 | 19-45-03 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-18 | the README wrap count and the acceptance section checks | green (`d4ac1dd55`) |
-| 19-46-01 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-5 to V-9, V-19 to V-24 | the six script directories; `xcodebuild test` of `FeatureTests`, `UITests`, `UITests-iPad`; `lint_check.py`; Release build and `verify-release.py` | green except V-19, which is held (see the gate results); `503317129` |
+| 19-46-01 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-5 to V-9, V-19 to V-24 | the six script directories; `xcodebuild test` of `FeatureTests`, `UITests`, `UITests-iPad`; `lint_check.py`; Release build and `verify-release.py` | green except V-19, which is held (see the gate results); `503317129`. V-19 green since 2026-12-08, and the hosted Lint verdict the gate notes left open is green (see "Hosted proof (2026-12-08)") |
 | 19-46-02 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-11 | `gh run view <id> --json jobs` and `git ls-remote origin ci/ui-tests` | red twice: run 46686541388 (head `eb4ad29f0`, iPad leg 9 failed) and run 47319439408 (head `d17606b9f`, serial: iPad leg 18 passed and 1 failed, iPhone leg 2 failed under hosted load); V-11 stays open; `ci/ui-tests` still holds `d17606b9f` and is ready to delete. Closed on 2026-12-08 by UI tests run 47952060622 after 19-48 to 19-50 (see "Hosted proof (2026-12-08)") |
 | 19-46-03 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-16, D-30 | `grep` over `19-SECURITY.md`, `20-11-GATE.md` and this map | green (the Task 3 commit) |
 | 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | green (`453751ffe`) |
@@ -181,6 +182,10 @@ does not yet carry 19-48 to 19-50, so the proof for the changed code comes from 
 | 47805437764 | Live check, `workflow_dispatch` | `develop` at `c77862bc2` (carries 19-48) | `LiveCheck` 10:58:46 to 11:17:54 on 2026-12-07 | success | V-19: the 19-48 script ran on the hosted image and confirmed every page recorded in order (`failure_class.py --complete`) |
 | 47986033125 | Live check, `schedule` | `main` at `61312719e` (without 19-48) | `LiveCheck` 04:22:22 to 04:40:35 | success | V-19: the daily check on `main` is healthy |
 | 47749053314 | Live check, `schedule` | `main` at `61312719e` (without 19-48) | `LiveCheck` failed: "no results were written (xcodebuild exit status 65)" on 2026-12-07 | failure | kept as history: the symptom 19-48 names, on the copy that lacks 19-48 |
+
+Also read on 2026-12-08, for the hosted verdicts the 19-46 gate left open: Lint 47880147142 and Test 47880147334, both
+`push` on `develop` at `237b57267`, succeeded. In the Lint run the step "Test the scripts" (every script directory,
+`TallPictureProbeTests` included, after `57061a9e2`) and "Build every target and lint every module" both succeeded.
 
 What these runs do not show: no hosted run of the 19-48 script has failed yet, so the failure-class path (the two
 `xcresulttool` reads and the printed class) is proven by the 52 script tests only; and the scheduled nightly UI tests
@@ -462,3 +467,11 @@ Deferred Items).
 | Gaps found | 7 (the deferred hosted and owner-approval rows) |
 | Resolved | 0 |
 | Escalated | 0 (all seven recorded as deferred, owner decision) |
+
+## Validation Audit 2026-12-08
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
