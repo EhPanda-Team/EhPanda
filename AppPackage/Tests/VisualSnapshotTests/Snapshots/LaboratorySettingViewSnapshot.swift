@@ -8,10 +8,7 @@ enum LaboratorySettingViewSnapshot: SnapshotProvider {
             SnapshotState(
                 id: "settings-pages-laboratory",
                 heights: .screen,
-                factory: .init(
-                    make: { SettingsScenarios.settings([.laboratory(.init())]) },
-                    still: SettingsScenarios.waitForGlassShadow
-                )
+                factory: .init(make: { SettingsScenarios.settings([.laboratory(.init())]) })
             )
         ]
     }

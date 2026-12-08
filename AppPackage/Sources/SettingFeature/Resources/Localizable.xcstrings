@@ -1041,6 +1041,88 @@
         }
       }
     },
+    "bypass_SNI_filtering.cost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange diese Option aktiv ist, bleibt „Meine Tags“ ausgeblendet, das Anmelden über die Website ist nicht verfügbar und Sicherheitszertifikate werden nur teilweise geprüft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While on, My Tags is hidden, Website sign-in is unavailable, and part of the usual certificate check is skipped."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンの間は「マイタグ」が非表示になり、Webサイトでのログインが利用できなくなるほか、セキュリティ証明書の確認が一部省略されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 옵션이 켜져 있으면 ‘내 태그’가 숨겨지고, 웹사이트 로그인을 사용할 수 없으며, 일반 보안 인증서 확인의 일부가 생략됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此选项开启期间，“我的标签”将被隐藏，无法使用网站登录，且会跳过部分常规安全证书验证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此選項開啟時，「我的標籤」會被隱藏，無法使用網站登入，且會略過部分一般安全憑證檢查。"
+          }
+        }
+      }
+    },
+    "bypass_SNI_filtering.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellt die Verbindung her, ohne dass Netzwerkfilter erkennen, welche Website du aufrufst. Aktiviere dies nur, wenn dein Netzwerk E‑Hentai oder ExHentai blockiert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects without revealing the site name to network filters. Turn this on only if your network blocks E‑Hentai or ExHentai."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセス先のサイトをネットワークフィルタに知らせずに接続します。お使いのネットワークでE‑HentaiやExHentaiがブロックされている場合のみオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 필터가 접속하려는 사이트를 알 수 없도록 연결합니다. 네트워크에서 E‑Hentai 또는 ExHentai가 차단될 때만 켜십시오."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接时避免网络过滤识别你正在访问的网站。仅在当前网络阻断 E‑Hentai 或 ExHentai 时开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線時不讓網路過濾得知你正在造訪哪個網站。僅在你的網路封鎖 E‑Hentai 或 ExHentai 時開啟。"
+          }
+        }
+      }
+    },
     "cache" : {
       "extractionState" : "manual",
       "localizations" : {

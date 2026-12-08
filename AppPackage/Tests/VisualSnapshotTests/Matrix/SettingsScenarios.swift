@@ -177,9 +177,9 @@ enum SettingsScenarios {
         return true
     }
 
-    /// Laboratory's cell is interactive glass. On the phone in landscape its shadow can still step after the window
-    /// has looked still for the settle's 500 ms, so a first capture sometimes holds the earlier shadow. The page
-    /// settles once, rests a second, and the capture's own settle then reads the final shadow.
+    /// The reader's controls are interactive glass. On the phone in landscape their shadow can still step after the
+    /// window has looked still for the settle's 500 ms, so a first capture sometimes holds the earlier shadow. The
+    /// page settles once, rests a second, and the capture's own settle then reads the final shadow.
     static func waitForGlassShadow(_ window: UIWindow) async throws {
         _ = await HostedWindowCapture.settle(window)
         try await Task.sleep(for: .seconds(1))
