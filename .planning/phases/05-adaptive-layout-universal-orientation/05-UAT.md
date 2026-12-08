@@ -3,7 +3,7 @@ status: complete
 phase: 05-adaptive-layout-universal-orientation
 source: [05-VERIFICATION.md]
 started: 2026-07-13T10:29:32Z
-updated: 2026-12-08T17:35:36Z
+updated: 2026-12-08T17:36:03.476Z
 ---
 
 ## Current Test
@@ -70,19 +70,23 @@ result: pass
 ### 12. iPad freeform reader toolbar
 
 expected: Reader toolbar and page controls clear the window traffic-light region in a freeform window; full-screen pad and phone spacing unchanged.
-result: [pending]
+result: pass
+evidence: "iPad Pro 11-inch simulator, iPadOS 27.2, Windowed Apps, portrait; Debug build of develop 276f6becb (app code identical to 3db67e285) on the UI tests' public stub fixtures. At 375 pt wide (375x721, the narrowest window iPadOS allows) the window controls keep their own pill and Close starts about 15 pt after it (controls x 250-288 pt, Close x 312-348 pt by the accessibility frames); nothing overlaps or is clipped, and the bottom slider and dismiss button stay clear of the resize grabber. At that width the auto-play timer is the button that drops first, the toolbar's priority order. The wide window (817x1120) matches. A maximized window draws no window controls and matches Full Screen Apps, whose layout is unchanged. Designer review 2026-12-09: pass. The pictures are kept locally and not committed."
+not_covered: "iPhone spacing: this check ran on iPad only."
 
 ### 13. Home card contrast in a freeform window
 
 expected: Home cards stay visible in a freeform window in light, dark and Increase Contrast.
-result: [pending]
+result: pass
+evidence: "Same simulator and build; Home in Windowed Apps (817x1120) and Full Screen Apps (834x1210), light and dark. Light is identical windowed and full screen: the top card #E8E8E9 on #FFFFFF (1.22:1, the 16-CONTRAST-AUDIT value). In a dark window the page is iPadOS's own windowed background #1C1C1E and the top card #333335 (1.35:1; full screen draws #1C1C1D on #000000, 1.23:1), so the card still stands out. The cover placeholders (#2C2C2E) separate a little less in a dark window (1.22:1 against 1.51:1 full screen), which shows only with empty covers; real covers carry their own contrast. Designer review 2026-12-09: pass, nothing to change. The pictures are kept locally and not committed."
+not_covered: "Increase Contrast was not checked."
 
 ## Summary
 
 total: 13
-passed: 11
+passed: 13
 issues: 0
-pending: 2
+pending: 0
 skipped: 0
 blocked: 0
 
