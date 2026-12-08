@@ -1,13 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: v3.0.0
-current_phase: 20
-status: completed
-stopped_at: Phase 20 complete — all phases complete
-last_updated: "2026-12-08T12:17:20.312Z"
+current_phase: 19
+current_phase_name: Visual Regression & Daily Live-Parsing Check
+status: verifying
+stopped_at: "Phase 19 UAT partial: test 1 (preview render) blocked, no preview tool reachable; next /gsd-verify-work 19 when Xcode is open"
+last_updated: "2026-12-08T12:17:43.177Z"
 last_activity: 2026-12-08
-last_activity_desc: Phase 20 complete
-state_head: ff9b74af7ca66e07768edad7df4be11fbcea58df
+last_activity_desc: stale verification reports refreshed for 01, 04, 05, 07, 08, 11, 16, 17, 18, 18.1, 20; Phase 19 UAT partial
+state_head: bcded7ec02437f9cfba6e22d927e7464d2198756
 progress:
   total_phases: 21
   completed_phases: 20
@@ -1307,10 +1308,10 @@ See: .planning/PROJECT.md (updated 2026-11-05)
 
 ## Current Position
 
-Phase: 20
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-08 — Phase 20 complete
+Phase: 19 (Visual Regression & Daily Live-Parsing Check), VERIFYING (reopened for the 2026-11-30 amendment)
+Plan: 46 active plans, all summarized; 19-UAT.md partial: 1 passed, 1 blocked (preview render), 2 deferred follow-ups
+Status: Verifying Phase 19
+Last activity: 2026-12-08 - stale verification reports refreshed for 01, 04, 05, 07, 08, 11, 16, 17, 18, 18.1, 20; Phase 19 UAT partial
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -2482,7 +2483,7 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-12-08T11:03:00.092Z
-Stopped at: Phase 20 complete — all phases complete
+Stopped at: Phase 19 UAT partial: test 1 (preview render) blocked, no preview tool reachable; next /gsd-verify-work 19 when Xcode is open
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
