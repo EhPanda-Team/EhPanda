@@ -14,9 +14,15 @@ This script only reads it; the file is never edited.
   of the key.
 - `report.reason.choose` is approved but dropped by the lead: the final C-13 reason list is a
   plain checkmark list with no picker, so the string is never shown. It joins the dropped keys.
-- The 22 remaining keys must be in the DetailFeature catalog, filled for all six locales, `translated`, and equal to
-  the approved text. The only rewrite is the placeholder: `{site}` -> `%@`.
+- The 22 remaining keys must be in the report form's module catalog, filled for all six locales, `translated`, and
+  equal to the approved text. The only rewrite is the placeholder: `{site}` -> `%@`.
 - No dropped key may be in any catalog, and no other `report.*` key may exist in one.
+
+The check does not name the report form's module. Of the module-local catalogs
+(`AppPackage/Sources/*/Resources/Localizable.xcstrings`, the pattern `Scripts/catalog/check_catalogs.py` uses, minus
+the shared `Resources` module) it takes the one holding the most approved `report.*` keys, so a module rename
+(DetailFeature became GalleryFeature) does not break it. A `report.*` key in any other catalog is unexpected, and when
+no module-local catalog holds one, every approved key is missing.
 
 The comment prefill block (D-07) is English in every language and lives in code, so it is not a catalog key.
 
@@ -42,8 +48,10 @@ APPROVAL_MARK = "APPROVED"
 
 LOCALES = ("en", "de", "ko", "ja", "zh-Hans", "zh-Hant")
 
-DETAIL_CATALOG = "AppPackage/Sources/DetailFeature/Resources/Localizable.xcstrings"
 CATALOG_GLOB = "AppPackage/Sources/**/*.xcstrings"
+# The module-local string catalogs, as Scripts/catalog/check_catalogs.py finds them; the shared module is not one.
+MODULE_CATALOG_GLOB = "AppPackage/Sources/*/Resources/Localizable.xcstrings"
+SHARED_MODULE_CATALOG = "AppPackage/Sources/Resources/Resources/Localizable.xcstrings"
 KEY_PREFIX = "report."
 
 # The approved file's counts: 23 shipping rows and 6 struck-out rows (owner decision).
@@ -130,19 +138,30 @@ def placeholders(text: str) -> list[str]:
     return sorted(re.findall(r"%(?:\d+\$)?[@dDuUxXoOfeEgGcCsSaAp]|%(?:\d+\$)?ll[dDuU]|%#@\w+@", text))
 
 
+def report_catalog(root: Path, expected: dict[str, dict[str, str]]) -> tuple[str | None, dict]:
+    """(the module-local catalog holding the most approved keys, relative to root, and its strings), or (None, {})."""
+    best: tuple[int, str | None, dict] = (0, None, {})
+    for path in sorted(root.glob(MODULE_CATALOG_GLOB)):
+        relative = path.relative_to(root).as_posix()
+        if relative == SHARED_MODULE_CATALOG:
+            continue
+        strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
+        held = sum(key in strings for key in expected)
+        if held > best[0]:
+            best = (held, relative, strings)
+    return best[1], best[2]
+
+
 def check(root: Path = REPO_ROOT, phase_dir: Path = PHASE_DIR) -> list[str]:
     expected, absent = build_expectations(phase_dir)
     findings: list[str] = []
 
-    detail_path = root / DETAIL_CATALOG
-    if not detail_path.exists():
-        return [f"missing catalog: {DETAIL_CATALOG}"]
-    strings = json.loads(detail_path.read_text(encoding="utf-8")).get("strings", {})
+    home, strings = report_catalog(root, expected)
 
     for key, values in sorted(expected.items()):
         entry = strings.get(key)
         if entry is None:
-            findings.append(f"missing key: {key} in {DETAIL_CATALOG}")
+            findings.append(f"missing key: {key} in {home or f'no module-local catalog ({MODULE_CATALOG_GLOB})'}")
             continue
         if entry.get("extractionState") != "manual":
             findings.append(f"not manual: {key} (extractionState {entry.get('extractionState')!r})")
@@ -171,7 +190,7 @@ def check(root: Path = REPO_ROOT, phase_dir: Path = PHASE_DIR) -> list[str]:
         for key in json.loads(path.read_text(encoding="utf-8")).get("strings", {}):
             if key in absent:
                 findings.append(f"dropped key: {key} in {relative}")
-            elif key.startswith(KEY_PREFIX) and (key not in expected or relative != DETAIL_CATALOG):
+            elif key.startswith(KEY_PREFIX) and (key not in expected or relative != home):
                 findings.append(f"unexpected key: {key} in {relative}")
     return findings
 
@@ -200,13 +219,20 @@ def correct_catalog(expected: dict[str, dict[str, str]]) -> dict:
     return {"sourceLanguage": "en", "strings": strings, "version": "1.0"}
 
 
-def run_on(catalog: dict) -> tuple[int, str]:
-    """main() on a temporary checkout holding only this DetailFeature catalog: (exit code, output)."""
+# The self-test's module-local catalog. Any module name works: the check finds the catalog by its keys.
+FIXTURE_MODULE_CATALOG = "AppPackage/Sources/SomeFeature/Resources/Localizable.xcstrings"
+SHARED_CATALOG = "AppPackage/Sources/Resources/Resources/Localizable.xcstrings"
+
+
+def run_on(catalog: dict, extra: dict[str, dict] | None = None,
+           path: str = FIXTURE_MODULE_CATALOG) -> tuple[int, str]:
+    """main() on a temporary checkout holding this catalog at `path` and the `extra` catalogs: (exit code, output)."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        path = root / DETAIL_CATALOG
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+        for relative, content in {path: catalog, **(extra or {})}.items():
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             code = main(["--root", str(root)])
@@ -247,6 +273,27 @@ def self_test() -> int:
     def unexpected(catalog):
         catalog["strings"]["report.reason.spam"] = copy.deepcopy(catalog["strings"]["report.reason.child"])
 
+    def one_key_catalog(key):
+        catalog = correct_catalog(expected)
+        return {"sourceLanguage": "en", "strings": {key: catalog["strings"][key]}, "version": "1.0"}
+
+    def no_report_keys(catalog):
+        for key in expected:
+            del catalog["strings"][key]
+
+    other = "AppPackage/Sources/OtherFeature/Resources/Localizable.xcstrings"
+    # (name, mutate, extra catalogs, catalog path, exit code, expected line prefix)
+    placement_cases = [
+        ("the report keys in a renamed module's catalog pass", None, None,
+         "AppPackage/Sources/RenamedFeature/Resources/Localizable.xcstrings", 0, None),
+        ("a report key also in a second module catalog fails", None, {other: one_key_catalog("report.send")},
+         FIXTURE_MODULE_CATALOG, 1, f"unexpected key: report.send in {other}"),
+        ("a report key also in the shared catalog fails", None, {SHARED_CATALOG: one_key_catalog("report.send")},
+         FIXTURE_MODULE_CATALOG, 1, f"unexpected key: report.send in {SHARED_CATALOG}"),
+        ("no module catalog holding the report keys fails", no_report_keys, None,
+         FIXTURE_MODULE_CATALOG, 1, "missing key: report."),
+    ]
+
     cases = [
         ("an exactly right catalog passes", None, 0, None),
         ("a missing shipping key fails, naming it", missing, 1, "missing key: report.help.illegal_warning"),
@@ -277,7 +324,19 @@ def self_test() -> int:
         if not ok:
             for line in output.splitlines() or ["(no output)"]:
                 print(f"        {line}")
-    print(f"self-test: {len(cases) - failures}/{len(cases)} cases passed")
+    for number, (name, mutate, extra, path, want_code, needle) in enumerate(placement_cases, start=len(cases) + 1):
+        catalog = correct_catalog(expected)
+        if mutate is not None:
+            mutate(catalog)
+        code, output = run_on(catalog, extra, path)
+        ok = code == want_code and (needle is None or any(line.startswith(needle) for line in output.splitlines()))
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  {number}. {name} (exit {code})")
+        if not ok:
+            for line in output.splitlines() or ["(no output)"]:
+                print(f"        {line}")
+    total = len(cases) + len(placement_cases)
+    print(f"self-test: {total - failures}/{total} cases passed")
     return 1 if failures or parse_failures else 0
 
 
