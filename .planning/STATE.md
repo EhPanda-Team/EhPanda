@@ -2432,6 +2432,7 @@ None yet.
 | 261208-ezo | Count the install ping under the SDK's user at Basic and Full, and give the Minimal ping the system version | 2026-12-08 | 5f4fcb981 | [261208-ezo-count-the-install-ping-under-the-sdk-use](./quick/261208-ezo-count-the-install-ping-under-the-sdk-use/) |
 | 261208-fvp | A domain-fronted request never finishes without a response: deliver it at the end of the stream, stop after a trust failure, keep the request's headers with cookies | 2026-12-08 | da19af91b | [261208-fvp-fix-dfurlprotocol-finishing-without-a-re](./quick/261208-fvp-fix-dfurlprotocol-finishing-without-a-re/) |
 | 261208-g5u | Translate a Live Text group through the public Translation presentation, driven by one state, instead of the private _translate: call | 2026-12-08 | bae31fca3 | [261208-g5u-translate-a-live-text-group-through-the-](./quick/261208-g5u-translate-a-live-text-group-through-the-/) |
+| 261208-gco | Recognize Live Text one page at a time, nearest the reading page first, and never restart a running page | 2026-12-08 | e073ae1fe | [261208-gco-recognize-live-text-one-page-at-a-time-a](./quick/261208-gco-recognize-live-text-one-page-at-a-time-a/) |
 
 ### Roadmap Evolution
 
