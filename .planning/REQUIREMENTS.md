@@ -114,7 +114,7 @@ The current Phase 17 context supersedes older roadmap wording. The OS 27 moderni
   - *Amended 2026-11-03 (owner approval):* met by the 192 owner-approved website images of 2026-11-02 (`quick/261101-website-review/APPROVAL-20261102.md`): iPhone Air portrait, eight screens × six locales × two themes × two content sets, with fixed 9:41 status bars and verified artifact and browser checks. The communicated website contract drops the iPad axis (`quick/261101-website-review/PLAN.md`), so the 192 images replace the 384-coordinate count for this requirement. The 384 export tooling, its handoff validator and the 384 regeneration (17-07, 17-21) move to Phase 18 under MKT-18-01.
   - *Clarified 2026-11-05 (owner decision):* the requirement means the current website image set, the 2026-11-04 recapture (quick task `261104-website-recapture`: 17 recaptures and 101 status-bar edits, 118 files serving the same 192 coordinates), approved by the owner and recorded in the website repository's 2026-11-04 screenshot provenance record (`develop`, commit `d4393bd`) alongside the 2026-11-02 approval (17-FINAL-VALIDATION.md section 3).
   - *Dropped 2026-11-06 (owner decision):* the moved 384 export tooling, its handoff validator and the 384 regeneration (17-07, 17-21) are not in Phase 19; they were dropped, not moved again. This requirement stays met by the 192-image website set.
-- [ ] **CAP-17-05**: Assign AltStore promotional composition to a separate designer agent and validate its local consumer handoff.
+- [x] **CAP-17-05**: Assign AltStore promotional composition to a separate designer agent and validate its local consumer handoff.
   - Deliberately designed App Store-style images are required; raw captures alone do not satisfy delivery. The designer chooses its own screen list, matrix, composition/copy/dimensions and additional source needs; the capture pipeline supplies source material and metadata. Validate intended AltStore references without public publishing or inventing the design in capture planning.
   - *Moved 2026-11-03 (owner):* to Phase 18 under MKT-18-01 and DIST-18-02, with 17-22.
 - [x] **CAP-17-06**: Preserve the implemented iOS/iPadOS 27, Swift 6.4 and native navigation/search/toolbar/top-edge behavior.
@@ -132,10 +132,10 @@ Owner decisions 2026-11-02 and 2026-11-03. Every requirement here applies to eve
 
 *Amended 2026-11-06 (owner decision):* Phase 19 is now the visual-regression (screenshot) check plus a daily live-parsing check (VIS-19-01); its marketing export is dropped (see MKT-18-01).
 
-- [ ] **REL-18-01**: Fix the 3.0 release mechanics.
+- [x] **REL-18-01**: Fix the 3.0 release mechanics.
   - The release and pre-release workflows use one tag style for the GitHub release and the AltStore `downloadURL` (today the tag is `3.0.0` while the link uses `v3.0.0`). The existing `3.0.0` tag is removed or renamed only with the owner's OK at that time. The build number is above 158. The AltStore Classic listing (`AltStore.json`) shows new non-explicit screenshots and keeps its version history instead of overwriting the previous entry. The final 3.0 Release build passes the Release isolation scan again.
   - *Amended 2026-11-05 (owner decision, "Tagging is not your business"):* the tag-style choice and the removal or renaming of the existing `3.0.0` tag are dropped from the plans; no plan creates a tag or sets the release order. The AltStore download URL must still resolve to the release's actual asset. Phase 20.
-- [ ] **DIST-18-01**: Prepare the app for marketplace distribution.
+- [x] **DIST-18-01**: Prepare the app for marketplace distribution.
   - `App/Info.plist` declares `MKSellsDigitalGoods` = `NO`. A marketplace build flavor uses its own bundle ID (through the existing bundle-ID suffix setting, not the canonical `app.ehpanda`) for the app and share extension, without changing the existing unsigned IPA build or private local signing settings.
   - *Split 2026-11-05 (owner decision):* `MKSellsDigitalGoods` (app code, every build) is Phase 18; the marketplace build flavor is Phase 20. The marketplace build has the same features as the GitHub IPA, and something is hidden only if Apple objects.
 - [x] **AGE-18-01**: Add a first-launch age wall.
@@ -158,11 +158,11 @@ Owner decisions 2026-11-02 and 2026-11-03. Every requirement here applies to eve
 - [ ] **VIS-19-01**: Check the app's parsers against the live site once a day.
   - A scheduled GitHub Actions workflow runs once a day, fetches the live pages EhPanda parses (at least the Home front page, search, Popular, Toplists, a gallery with comments, the reader page and its image data, tag suggestions and the native Report form page) and runs the app's own parsers on them. It is read-only and never sends a report, comment, vote, favorite or rating. On a failure it opens or updates one GitHub issue naming the page and what the parser expected, and closes it on the next clean run. Issues and logs carry no page content, images, gallery titles or account details (the repository is public). Pages that need sign-in (Watched, Favorites, ExHentai) need a sign-in kept as a GitHub secret, supplied by the owner later; until then they are covered by saved fixtures only. Whether E-Hentai admits GitHub runner IPs is checked early; if it does not, options go back to the owner.
   - *Added 2026-11-06 (owner decision; product lead decision):* Phase 19.
-- [ ] **MKT-18-01**: Complete the marketing export and AltStore promotional images, moved from Phase 17 (CAP-17-05, moved parts of CAP-17-01/04).
+- [x] **MKT-18-01**: Complete the marketing export and AltStore promotional images, moved from Phase 17 (CAP-17-05, moved parts of CAP-17-01/04).
   - The 384-coordinate export tooling and handoff validator (from 17-07), the final owner gallery selection and 384 regeneration (from 17-21), and designer-made AltStore promotional images with a validated local handoff (from 17-22), each with its owner checkpoint.
   - *Split 2026-11-05 (owner decision):* the export tooling, final selection and 384 regeneration are Phase 19. The promotional images are Phase 20, as store screenshots: the website screenshots plus the designer's decorations, with only non-adult pictures on the AltStore listing.
   - *Amended 2026-11-06 (owner decision; lead decision):* the 384 export tooling and handoff validator, the final gallery selection and the 384 regeneration are dropped: no regenerated iPhone marketing pictures and no iPad marketing pictures are planned. Only the AltStore promotional images and store screenshots remain, in Phase 20.
-- [ ] **DIST-18-02**: Prepare the marketplace listing.
+- [x] **DIST-18-02**: Prepare the marketplace listing.
   - A separate AltStore PAL source JSON with `marketplaceID`, `nsfw: true` and ADP download URLs, keeping version history; the Classic `AltStore.json` stays for unsigned IPAs. All-ages (4+) icon and listing screenshots. The privacy policy is reachable in the app and on the listing, with a support URL (the pages are website work owned by another team member; this requirement records the dependency). No "Apple-approved" wording anywhere.
   - *Phase 20 (split 2026-11-05).* AltStore PAL is the only marketplace listing for 3.0 (owner decision).
 - [x] **DIST-18-03**: Automate notarization and publishing.
@@ -172,7 +172,7 @@ Owner decisions 2026-11-02 and 2026-11-03. Every requirement here applies to eve
   - *Closed 2026-11-25 (owner decision):* it closes on the first successful CI upload of a marketplace build with the `app-marketplace` secrets: run 45583656180 (`marketplace-upload.yml`) uploaded 3.1.0 (164). D-21 is no longer asked. Complete (20-08).
   - *Amended 2026-11-26 (owner decisions):* on the release path the CI also creates the version, fills What's New from the release notes and submits: Deploy calls `marketplace-upload.yml` with `submit: true`, and after the upload the same `app-marketplace` job, with the signing material already removed, waits for App Store Connect to process the build, creates the version with review type Notarization (or reuses an editable one), writes What's New for each of its localizations from that language's section of `ReleaseNotes/<version>.md` (a localization with no section stops the run before anything is submitted; no fallback), attaches the build and submits it for notarization. A hand dispatch submits only with its `submit` input on (default off); the push trigger on `develop` is gone. Every App Store Connect call is in the run's call record (D-21). `publish-pal.yml` still takes the ADP ID by hand. Stays Complete (quick 261126-0b9).
   - *Amended 2026-11-30 (owner decisions):* `publish-pal.yml` is dispatched with the version, not the ADP ID (the `adp_id` input is gone, with no fallback): its first job, in the `app-marketplace` environment, reads the version's ADP ID from App Store Connect with the owner's individual key and asks AltStore to process the ADP, and its keyless `Publish` job then publishes it as before. A version Apple has not accepted yet stops the run before anything is published; the job's App Store Connect calls are in its call record (D-21). Stays Complete (quick 261130-epk).
-- [ ] **DEV-18-01**: Run the two outstanding real-device checks on owner hardware.
+- [x] **DEV-18-01**: Run the two outstanding real-device checks on owner hardware.
   - The iPad Gallery Detail stall (deferred in Phase 16) on a Release build, and continued background downloads (Phase 15) on an iPhone.
   - *Phase 20 (split 2026-11-05).*
 - [x] **ANALYTICS-02**: Revise analytics for Phase 18, as the last plan.
@@ -239,20 +239,20 @@ Deferred to a future milestone after 3.0 (owner decision; product lead decision)
 | CAP-17-02 | Phase 19 (moved 2026-11-03; split 2026-11-05; amended 2026-11-30, D-38) | Pending |
 | CAP-17-03 | Phase 19 (moved 2026-11-03; split 2026-11-05; amended 2026-11-30, D-38) | Pending |
 | CAP-17-04 | Phase 17 (amended 2026-11-03; moved 384 export dropped 2026-11-06, owner decision) | Complete |
-| CAP-17-05 | Phase 20 (moved 2026-11-03; split 2026-11-05) | Pending |
+| CAP-17-05 | Phase 20 (moved 2026-11-03; split 2026-11-05) | Complete |
 | CAP-17-06 | Phase 17 (moved parts: Phase 19) | Complete (Phase 17 part; moved parts under VIS-18-01) |
 | CAP-17-07 | Phase 17 (amended 2026-11-03) | Complete |
-| REL-18-01 | Phase 20 | Pending |
-| DIST-18-01 | Phase 18 (`MKSellsDigitalGoods`), Phase 20 (marketplace build flavor) | Pending |
+| REL-18-01 | Phase 20 | Complete |
+| DIST-18-01 | Phase 18 (`MKSellsDigitalGoods`), Phase 20 (marketplace build flavor) | Complete |
 | AGE-18-01 | Phase 18 | Complete |
 | CONSENT-18-01 | Phase 18 | Complete |
 | UGC-18-01 | Phase 18 (published contact link: dropped, owner decision) | Complete (Phase 18 part; the Phase 20 published contact link is dropped by an owner decision) |
 | VIS-18-01 | Phase 19 (amended 2026-11-30, D-38) | Pending |
 | VIS-19-01 | Phase 19 | Pending |
-| MKT-18-01 | Phase 20 (promotional images and store screenshots; 384 export, selection and regeneration dropped 2026-11-06, owner decision) | Pending (the AltStore, SideStore, beta and PAL sources carry the owner's seven screenshots, 20-10 on 2026-11-10; the App Store Connect upload and any iPad set remain at 20-08) |
-| DIST-18-02 | Phase 20 | Pending (PAL source screenshots done at 20-10, 2026-11-10; `marketplaceID`, the 3.0.0 version and the live source at https://ehpanda.app/AltStorePAL.json done at 20-08, 2026-11-21; the owner's approval of the PAL copy and the App Store Connect listing URLs are not recorded yet) |
+| MKT-18-01 | Phase 20 (promotional images and store screenshots; 384 export, selection and regeneration dropped 2026-11-06, owner decision) | Complete |
+| DIST-18-02 | Phase 20 | Complete |
 | DIST-18-03 | Phase 20 | Complete |
-| DEV-18-01 | Phase 20 | Pending |
+| DEV-18-01 | Phase 20 | Complete |
 | ANALYTICS-02 | Phase 20 (last plan) | Complete |
 
 **Coverage:**
