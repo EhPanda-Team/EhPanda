@@ -60,7 +60,7 @@ re_verification:
 | --- | --- | --- | --- |
 | 1 | Shared in-memory blur and zero-argument self-sourcing modifier | ✓ VERIFIED | `PrivacyMaskModifier` in `AppComponents/ViewModifiers.swift`; the shared key in `AppSharedKeys.swift`. |
 | 2 | No `blurRadius` parameter and no `autoBlur` | ✓ VERIFIED | Zero matches under `AppPackage/Sources`, `App` and `AppPackage/Tests`. |
-| 3 | Each runtime root has exactly one mask | ✓ VERIFIED (fresh scan) | The inventory's own audit script now fails as written (51 executable masks against 42 expected, 54 presentations against 43) because the inventory was not updated after renames (`DetailView`, `DetailSearchView`, `FrontpageView` became `GalleryView`, `GallerySearchView`, `FrontPageView`) and later screens (report form, site session sheet, My Tags, Home sheet). A fresh scan of all 54 `.sheet`/`.fullScreenCover` matches found a mask at 46 call sites; of the other 8, two are the documented preview harnesses, two present `ReportPageSheet` and `SiteSessionPageSheet`, which mask themselves, one is a `ReadingView` preview, and three are reducer actions named `sheet`, not presentations. No unmasked production root was found. The inventory document is stale; the code is not. |
+| 3 | Each runtime root has exactly one mask | ✓ VERIFIED (fresh scan) | The inventory's own audit script failed as written (51 executable masks against 42 expected, 54 presentations against 43) because the inventory was not updated after renames (`DetailView`, `DetailSearchView`, `FrontpageView` became `GalleryView`, `GallerySearchView`, `FrontPageView`) and later screens (report form, site session sheet, My Tags, Home sheet). A fresh scan of all 54 `.sheet`/`.fullScreenCover` matches found a mask at 46 call sites; of the other 8, two are the documented preview harnesses, two present `ReportPageSheet` and `SiteSessionPageSheet`, which mask themselves, one is a `ReadingView` preview, and three are reducer actions named `sheet`, not presentations. No unmasked production root was found. The inventory was reconciled in 2f3718015 (52 roots, 51 unique mask sites, 53 presentations, 2 preview exclusions; `HomePaneSheet` counted as a presenter) and its audit passes as committed. |
 | 4 | Every inactive transition masks before the snapshot, including before settings load | ✓ VERIFIED | `AppReducer` reads `privacyMaskIntensity` on scene-phase changes; `AppReducerScenePhaseTests` passed in Test run 48033268618. |
 | 5 | True-zero, no-floor behavior | ✓ VERIFIED | Unchanged; no blur floor in source. |
 | 6 | Auto-lock state machine, biometric path, client, UI and metadata removed | ✓ VERIFIED | Zero `AppLockReducer`, `appLockState`, `AutoLockPolicy`, `AuthorizationClient`, `LocalAuthentication`; no `NSFaceIDUsageDescription` in `App/`. |
@@ -80,7 +80,7 @@ re_verification:
 | `AppPackage/Sources/AppModels/Persistence/AppSharedKeys.swift` | ✓ VERIFIED |
 | `AppPackage/Sources/AppFeature/DataFlow/AppReducer.swift` | ✓ VERIFIED |
 | `AppPackage/Sources/AppModels/Persistent/Setting.swift` | ✓ VERIFIED |
-| `07-PRIVACY-MASK-INVENTORY.md` | ⚠️ STALE (file names and counts predate later phases) |
+| `07-PRIVACY-MASK-INVENTORY.md` | ✓ VERIFIED (reconciled in 2f3718015; audit passes) |
 
 ### Behavioral Spot-Checks
 
@@ -88,7 +88,7 @@ No local test ran in this pass (the Mac is shared). Evidence is hosted Test run 
 
 ### Anti-Patterns Found
 
-None in code. The inventory audit script cannot pass until the inventory is refreshed; that is a document follow-up, not a product gap.
+None.
 
 ### Human Verification Required
 
@@ -96,7 +96,7 @@ None.
 
 ### Gaps Summary
 
-No gaps. Follow-up: refresh `07-PRIVACY-MASK-INVENTORY.md` for the renamed files and the screens added after Phase 07.
+No gaps.
 
 ---
 

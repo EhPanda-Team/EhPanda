@@ -101,7 +101,7 @@ re_verification:
 | --- | --- | --- | --- |
 | 1 | All eight rules at error; `optional_try` has no Tests exclusion | ✓ VERIFIED | `.swiftlint.yml`: `lifecycle_modifiers`, `binding_initializer`, `unchecked_subscript_index_access`, `labeled_tuple_elements`, `optional_try`, `single_line_trailing_closure`, `sorted_imports` all `severity: error`. The hosted build in Test run 48033268618 ran the SwiftLint plugin on every target and succeeded. |
 | 2 | Zero `try?` in production and test code | ✓ VERIFIED | The grep finds 3 lines, all false matches (`Geometry? = nil`, `Entry? {`, `Geometry? {`); no `try?` expression. |
-| 3 | Exception accounting is honest | ✓ VERIFIED | The 8 phase exceptions remain (6 `lifecycle_modifiers`, 2 `unchecked_subscript_index_access`). One later `lifecycle_modifiers` exception exists: `GalleryList.swift:131` (`.task(id:)`, 2cf0b46b4, 2026-11-13), justified in place; it falls under the narrowing option `11-EXCEPTIONS.md` section 6.1 describes. |
+| 3 | Exception accounting is honest | ✓ VERIFIED | The 8 phase exceptions remain (6 `lifecycle_modifiers`, 2 `unchecked_subscript_index_access`). One later `lifecycle_modifiers` exception exists: `GalleryList.swift:131` (`.task(id:)`, 2cf0b46b4, 2026-11-13), justified in place; it falls under the narrowing option `11-EXCEPTIONS.md` section 6.1 describes, and section 11 lists it (88cee9293). |
 | 4 | Violations root-fixed; rules fire | ✓ VERIFIED | `doccomment` spelling used for every `excluded_match_kinds` (26 occurrences); the lint plugin passed in the hosted build. |
 | 5 | `.serialized` gone | ✓ VERIFIED | One match, prose only. |
 | 6 | Shortfalls recorded | ✓ VERIFIED | ROADMAP "Not achieved as originally written"; REQUIREMENTS LINT-01 "Fell short". |
@@ -125,7 +125,7 @@ None.
 
 ### Gaps Summary
 
-No gaps. Note: one post-phase lint exception (`GalleryList.swift:131`) is not listed in `11-EXCEPTIONS.md`.
+No gaps. The post-phase lint exception (`GalleryList.swift:131`) is listed in `11-EXCEPTIONS.md` section 11.
 
 ---
 

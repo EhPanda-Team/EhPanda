@@ -1,7 +1,7 @@
 ---
 phase: 18-in-app-3-0-readiness-age-wall-analytics-choice-comment-moder
-verified: 2026-12-08T20:07:18+08:00
-verified_head: d29ccc437
+verified: 2026-12-08T20:31:45+08:00
+verified_head: 88cee9293
 tested_source: "3db67e285 (hosted Test run 48033268618); d29ccc437 changes planning documents only"
 status: passed
 score: 10/10 must-haves verified
@@ -183,7 +183,7 @@ covered_files:
   - "READMEs/README.ko.md"
   - "Scripts/visual/test_release.py"
   - "Scripts/visual/verify-release.py"
-covered_digest: "v4:sha256:4b9d7c5d16072a28a2eb778b79752ba836cbfdaaa8a3d8ef8a88bd74a2254157"
+covered_digest: "v4:sha256:a615d27f9df958cc339e6193cb3b1d364fdf1ad53924bbcbb2a82e354fb168ee"
 re_verification:
   previous_status: passed
   previous_score: 10/10
@@ -211,7 +211,7 @@ re_verification:
 | 4 | Report on {site} for every comment, to the gallery's report page only | ✓ VERIFIED (superseded) | Phase 18.1 replaced the confirm and web sheet with the native form; the report page stays the fallback (`ReportPageSheet`). See 18.1-VERIFICATION.md; `CommentReportTargetTests` passed. |
 | 5 | Posting warning on a filter match, never naming the word, keeping the text | ✓ VERIFIED | `CommentFilterTests`, `CommentModerationReducerTests` passed. |
 | 6 | Blocking collapses comments, device-only storage, Settings list | ✓ VERIFIED | `BlockedCommentPresentationTests`, `BlockedCommentUserTests`, `BlockedUsersReducerTests`, the `BlockedCommentCard*` suites passed. |
-| 7 | Verbatim copy in six locales; READMEs describe three levels | ✓ VERIFIED (checker needs a path fix) | The committed `18-copy-check.py` fails as is ("missing catalog") because it hard-codes the pre-rename `DetailFeature` catalog. From a temporary copy with only that path changed: "36 keys x 6 locales verbatim; 72 retired texts absent", exit 0. The count fell from 38 to 36 because Phase 18.1 retired the report alert strings. |
+| 7 | Verbatim copy in six locales; READMEs describe three levels | ✓ VERIFIED (README part superseded) | `18-copy-check.py` hard-coded the pre-rename `DetailFeature` catalog and failed as committed; fixed in 57c00ea35, it now finds each `comment.*` key in the module-local catalogs that hold it. As committed: "36 keys x 6 locales verbatim; 72 retired texts absent", exit 0; `--self-test` 30/30. The count fell from 38 to 36 because Phase 18.1 retired the report alert strings. README half: superseded in Phase 20 (03e98ac8c), which cut each README's analytics section to three sentences and a link to the privacy policy; the script's `--readmes` mode still expects the old `## Analytics` section with the three levels and reports 6 "no section" findings, so that mode is obsolete, not a product gap. |
 | 8 | One reader position source; committed UI tests for the rebuild paths and G1/G2 | ✓ VERIFIED | `ReaderPositionTests` passed in run 48033268618; `ReaderRebuildUITests` and `ReaderPageSyncUITests` passed in run 47952060622. |
 | 9 | IN-02 and IN-03 closed; `MKSellsDigitalGoods` is `NO` | ✓ VERIFIED (re-run) | `verify-release.py:31` lists `captureSystemOverlay`; `python3 -B -m unittest test_release` in `Scripts/visual`: 22 tests OK. `App/Info.plist` `MKSellsDigitalGoods` `<false/>`. The Release isolation scan was re-run in this pass: "PASS: 0 finding(s)". |
 | 10 | UI matches the UI-SPEC; FeatureTests and UITests pass on phone and tablet; lint | ✓ VERIFIED | Run 48033268618 `** TEST SUCCEEDED **`; run 47952060622 0 failures on iPhone and iPad; the SwiftLint plugin ran in this pass's local builds. |
@@ -222,7 +222,7 @@ re_verification:
 
 | File | Issue | Severity |
 | --- | --- | --- |
-| `18-copy-check.py` | hard-coded pre-rename catalog path; fails as committed | ⚠️ Warning (tooling only) |
+| `18-copy-check.py` | hard-coded pre-rename catalog path; fixed in 57c00ea35 | ✓ Resolved |
 
 ### Human Verification Required
 
@@ -230,7 +230,7 @@ None.
 
 ### Gaps Summary
 
-No product gap. Follow-up: point `18-copy-check.py` (and `18.1-copy-check.py`) at the `GalleryFeature` catalog.
+No gap. The copy checker passes as committed.
 
 ---
 
