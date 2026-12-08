@@ -264,7 +264,7 @@ Plans (sequential waves — xcodebuild invocations must never overlap on this ma
   3. Per D-08, the security-section auto-lock control is removed outright with no in-app replacement description, deferring re-authentication to iOS's built-in per-app lock, which has no Settings URL or API to point to.
   4. Background / app-switcher blur is retained.
 
-**Plans**: 12/12 plans executed
+**Plans**: 12/12 plans complete
 boundary via the mask-swap-first + vestigial-param technique; xcodebuild builds must not overlap on
 this machine)
 Plans:
