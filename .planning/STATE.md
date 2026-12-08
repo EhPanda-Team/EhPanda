@@ -3,18 +3,17 @@ gsd_state_version: "1.0"
 milestone: v3.0.0
 current_phase: 19
 current_phase_name: Visual Regression & Daily Live-Parsing Check
-status: executing
-stopped_at: 19-48 to 19-50 executed (hosted stability: the live check's failure class, Detail's loading stage, the sharded and measured UI tests workflow); Phase 19 stays open until a hosted run shows V-11 and V-19; Phase 20 complete
-last_updated: "2026-12-07T00:39:44.000Z"
-last_activity: 2026-12-07
-last_activity_desc: "19-47 complete (the snapshot repository deleted by the owner, the phase simulators deleted): Phase 19 stays open on 19-46's open items (V-11, V-19; no phase verification run), Phase 20 stays complete (2026-12-05). Last quick task recorded: 261205-30d (Stabilize hosted UI tests)"
-state_head: 56596f6b3f0af7e33e4a63c000262f411747033f
+status: verifying
+stopped_at: "Phase 19 re-verified 2026-12-08: human_needed, four items in 19-UAT.md; next /gsd-verify-work 19"
+last_updated: "2026-12-08T11:03:03.189Z"
+last_activity: 2026-12-08
+last_activity_desc: v3.0.0 milestone audit; Phase 6 closed through phase complete; Phase 19 re-verified (human_needed, 19-UAT.md)
+state_head: aa55353246b34bb16b1cb884016d97aecd076471
 progress:
   total_phases: 21
   completed_phases: 19
-  total_plans: 362
-  completed_plans: 362
-  percent: 90
+  total_plans: 365
+  completed_plans: 365
 milestone_name: Dependency Reduction & Modernization
 source_head: a9b6e1185
 ---
@@ -1304,14 +1303,14 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 See: .planning/PROJECT.md (updated 2026-11-05)
 
 **Core value:** The load-bearing paths — fetch, parse, read, download galleries — keep working; every task is a foundation change held to behavior/appearance parity.
-**Current focus:** Phase 19's 2026-11-30 amendment (plans 19-32 to 19-47, D-29 to D-41; 19-47 is done and 19-46 has open items: V-11 and V-19) and its hosted stability plans 19-48 to 19-50 (D-42, D-43), executed and waiting for a hosted run. Phases 17, 18, 18.1 and 20 (3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks, complete 2026-12-05) are complete; Phase 19 was reopened from its deferred close
+**Current focus:** Phase 19 human verification (19-UAT.md, four items), then the v3.0.0 milestone close
 
 ## Current Position
 
 Phase: 19 (Visual Regression & Daily Live-Parsing Check), EXECUTING (reopened for the 2026-11-30 amendment)
-Plan: 46 active plans; 19-01 to 19-45 executed except the superseded 19-12, 19-13, 19-28 and 19-29; 19-46 summarized with open items (V-11 red, V-19 held); 19-47 complete (new plans 19-32 to 19-47, waves 23 to 32); 19-48 to 19-50 executed locally (waves 33 and 34), their hosted proof pending. Phase 19 stays OPEN: it is not marked complete and phase verification was not run
-Status: Executing (`/gsd-execute-phase 19`); Phase 20 is complete (2026-12-05)
-Last activity: 2026-12-07 - Phase 19's branch merged into develop. Earlier: 2026-12-05 Phase 20 complete (develop); 2026-12-04 completed quick task 261204-qfp: Run the Test workflow on one simulator at a time, approved by the owner
+Plan: 46 active plans, all summarized (19-01 to 19-50 except the superseded 19-12, 19-13, 19-28 and 19-29); V-11 and V-19 shown by hosted runs on develop (2026-12-08); 19-VERIFICATION.md human_needed, 7/8, four human items in 19-UAT.md
+Status: Verifying Phase 19
+Last activity: 2026-12-08 - v3.0.0 milestone audit; Phase 6 closed through phase complete; Phase 19 re-verified (human_needed, 19-UAT.md)
 
 Phase 17 closed with 13/13 in-scope plans, verification passed 8/8, UAT 31/31, security verified and validation
 validated. Phase 18 closed with 12/12 plans and verification passed 10/10 (`18-VERIFICATION.md`); Phase 18.1 closed
@@ -2351,7 +2350,6 @@ None yet.
 - Closed 2026-11-22 ([Phase 17] Debug negative-control Release scan): Phase 20 ran it on the final 3.0 source. `20-14-RELEASE-SCAN.md` (`1724e11c3`) built Release and the Debug control for both flavors at `482eedde4`: `release-isolation.json` passed with 0 findings, the Release probe launch stayed alive and the Debug control launch ended. That supersedes the `3325b3fb7` run in 17-FINAL-VALIDATION.md section 9.
 - 19-47 (2026-12-07): `EhPanda-Team/ehpanda-snapshot` is deleted (the owner confirmed, then deleted it with his own sign-in; `gh api` answers 404) and the two phase simulators are deleted; the local checkout was already gone. `19-47-DELETION.md`, T-19-89 and T-19-90 in `19-SECURITY.md`. The develop merge had reopened V-1 (7 unmarked lines in `actions-tool/tests/test_workflows.py`, none naming the repository); `898c97943` fixes it and the search is clean again (`19-VALIDATION.md`). Phase 19 stays open until 19-46's items (V-11 stabilization of the hosted UI tests, V-19 live check) are settled; no phase verification yet.
 - 19-48 to 19-50 (2026-12-07): the hosted stability gap closure (D-42, D-43). 19-48: `DailyLiveCheckTests` records `results.json` after each page and `run-live-check.sh` names one fixed failure class from the result bundle (V-19). 19-49: `requireLoadedGalleryDetail` gives Detail's load its own stage in four UI tests; Detail's hidden loading and error views are not reachable by assistive technologies (a hosted test reads the real screen in its three states), so the app is unchanged. 19-50: the iPhone leg is three shards, the runner log names the busiest processes, the simulator is waited for and four unused services are switched off, terminate latency and lifecycle reruns are counted in the job summary, a lost simulator leaves its logs. Locally green; V-11 and V-19 need a hosted run (see the three summaries). `Scripts/visual/hosted-simulator.sh` was not changed.
-- 19-46: V-11 (hosted proof of the nightly's iPad leg) is open: runs 46686541388 and 47319439408 from ci/ui-tests both ended red; V-19 live check held. Owner decision needed; see 19-46-SUMMARY.md
 
 ### Quick Tasks In Progress
 
@@ -2483,8 +2481,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:09:27.308Z
-Stopped at: 19-48 to 19-50 executed; Phase 19 stays open until a hosted run shows V-11 and V-19
+Last session: 2026-12-08T11:03:00.092Z
+Stopped at: Phase 19 re-verified 2026-12-08: human_needed, four items in 19-UAT.md; next /gsd-verify-work 19
 Resume file: None
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
