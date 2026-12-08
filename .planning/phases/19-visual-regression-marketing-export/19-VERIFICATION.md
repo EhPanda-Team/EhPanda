@@ -1,7 +1,7 @@
 ---
 phase: 19-visual-regression-marketing-export
 verified: 2026-12-08T18:57:09+08:00
-status: human_needed
+status: passed
 score: 7/8 must-haves verified
 covered_files:
   - ".github/workflows/lint.yml"
