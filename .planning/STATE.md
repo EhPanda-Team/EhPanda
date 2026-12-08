@@ -2430,6 +2430,7 @@ None yet.
 | 261207-xav | Edit in My Tags in the gallery tag menu for a tag already in My Tags | 2026-12-08 | 43e7529a7 | [261207-xav-edit-in-my-tags-from-the-gallery-tag-menu](./quick/261207-xav-edit-in-my-tags-from-the-gallery-tag-menu/) |
 | 261208-0bp | Seed Match Screen Orientation at launch for UI tests (EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION) instead of pressing the switch as a precondition | 2026-12-08 | 029652ffe | [261208-0bp-seed-match-screen-orientation-at-launch-](./quick/261208-0bp-seed-match-screen-orientation-at-launch-/) |
 | 261208-ezo | Count the install ping under the SDK's user at Basic and Full, and give the Minimal ping the system version | 2026-12-08 | 5f4fcb981 | [261208-ezo-count-the-install-ping-under-the-sdk-use](./quick/261208-ezo-count-the-install-ping-under-the-sdk-use/) |
+| 261208-fvp | A domain-fronted request never finishes without a response: deliver it at the end of the stream, stop after a trust failure, keep the request's headers with cookies | 2026-12-08 | da19af91b | [261208-fvp-fix-dfurlprotocol-finishing-without-a-re](./quick/261208-fvp-fix-dfurlprotocol-finishing-without-a-re/) |
 
 ### Roadmap Evolution
 
