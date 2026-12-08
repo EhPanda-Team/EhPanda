@@ -9,6 +9,8 @@ import TestingSupport
 
 // The analytics level decides what leaves the app (D-06a, D-06b, D-06f, DD-09a), proven against a
 // recording `TelemetrySDK` and a recording install-signal trigger, with a non-nil test app ID. The
+// install signal's two paths (Minimal by hand, Basic and Full through the SDK) are in
+// `InstallSignalPathTests`. The
 // signals are the rendering suite's fixtures, so a case added to `AnalyticsSignal` needs a fixture
 // (its count is pinned there), a `minimumLevel` (the switch is exhaustive) and an entry in
 // `basicCases` or `fullOnlyCases` below, or this suite fails.
@@ -43,11 +45,13 @@ struct AnalyticsLevelGateTests {
     func noLevelMakesNoSDKCallAndNoInstallSignal() {
         let harness = GateHarness(level: nil)
 
-        harness.client.apply(nil)
+        harness.apply(nil)
         harness.sendEveryFixture()
 
         #expect(harness.sdk.calls.value.isEmpty)
         #expect(harness.installSignals.value == 0)
+        // Nothing claimed the install signal either: it is still to be sent at the first choice.
+        #expect(harness.installState == InstallSignalState())
     }
 
     @Test(arguments: [nil, .minimal, .basic, .full] as [AnalyticsLevel?])
@@ -63,12 +67,12 @@ struct AnalyticsLevelGateTests {
     // MARK: Minimal
 
     @Test
-    func minimalSendsTheInstallSignalAndNeverInitialisesTheSDK() {
+    func minimalSendsTheInstallSignalByHandAndNeverInitialisesTheSDK() {
         let harness = GateHarness(level: .minimal)
 
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
         harness.sendEveryFixture()
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
         harness.sendEveryFixture()
 
         #expect(harness.installSignals.value == 2)
@@ -78,11 +82,11 @@ struct AnalyticsLevelGateTests {
     @Test
     func minimalNeverInitialisesTheSDKAcrossARelaunch() {
         let harness = GateHarness(level: .minimal)
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
         harness.sendEveryFixture()
 
         let relaunched = harness.relaunched()
-        relaunched.client.apply(.minimal)
+        relaunched.apply(.minimal)
         relaunched.sendEveryFixture()
 
         #expect(harness.sdk.initializeCount == 0)
@@ -95,21 +99,22 @@ struct AnalyticsLevelGateTests {
     // MARK: Basic
 
     @Test
-    func basicInitialisesTheSDKOnceAndSendsTheInstallSignal() {
+    func basicInitialisesTheSDKOnceAndSendsTheInstallSignalThroughIt() {
         let harness = GateHarness(level: .basic)
 
-        harness.client.apply(.basic)
-        harness.client.apply(.basic)
+        harness.apply(.basic)
+        harness.apply(.basic)
 
         #expect(harness.sdk.initializeCount == 1)
         #expect(harness.sdk.calls.value.first == .initialize(appID: GateHarness.appID, salt: GateHarness.salt))
-        #expect(harness.installSignals.value == 2)
+        #expect(harness.sdk.installSignalCount == 1)
+        #expect(harness.installSignals.value == 0)
     }
 
     @Test
     func basicSendsExactlyTheScreenFeatureAndErrorSignalsWithOnlyTheChannelAsADefaultParameter() {
         let harness = GateHarness(level: .basic)
-        harness.client.apply(.basic)
+        harness.apply(.basic)
 
         let sent = harness.sendEachFixtureRecordingWhatReachedTheSDK()
 
@@ -127,7 +132,7 @@ struct AnalyticsLevelGateTests {
     @Test
     func fullSendsEverySignalWithTheFiveSettingsParametersAndTheChannel() {
         let harness = GateHarness(level: .full)
-        harness.client.apply(.full)
+        harness.apply(.full)
 
         let sent = harness.sendEachFixtureRecordingWhatReachedTheSDK()
 
@@ -144,42 +149,46 @@ struct AnalyticsLevelGateTests {
     @Test
     func loweringToMinimalTerminatesTheSDKAndDropsEverySignal() {
         let harness = GateHarness(level: .full)
-        harness.client.apply(.full)
+        harness.apply(.full)
 
         harness.setLevel(.minimal)
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
         let before = harness.sdk.calls.value.count
         harness.sendEveryFixture()
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
 
         #expect(harness.sdk.terminateCount == 1)
         #expect(harness.sdk.calls.value.dropFirst(before).isEmpty)
-        #expect(harness.sdk.calls.value.map(\.kind) == [.initialize, .terminate])
+        // The install signal went out with the first start, through the SDK, before the SDK stopped.
+        #expect(harness.sdk.calls.value.map(\.kind) == [.initialize, .signal, .terminate])
     }
 
     @Test
     func raisingFromMinimalInitialisesTheSDKAgain() {
         let harness = GateHarness(level: .full)
-        harness.client.apply(.full)
+        harness.apply(.full)
         harness.setLevel(.minimal)
-        harness.client.apply(.minimal)
+        harness.apply(.minimal)
 
         harness.setLevel(.basic)
-        harness.client.apply(.basic)
+        harness.apply(.basic)
 
         #expect(harness.sdk.initializeCount == 2)
         #expect(harness.sdk.terminateCount == 1)
-        #expect(harness.sdk.calls.value.map(\.kind) == [.initialize, .terminate, .initialize])
-        #expect(harness.installSignals.value == 3)
+        // The install signal was sent once, at the first start; the second start does not repeat it.
+        #expect(harness.sdk.calls.value.map(\.kind) == [.initialize, .signal, .terminate, .initialize])
+        #expect(harness.sdk.installSignalCount == 1)
+        // Only the Minimal apply asks the hand-built sender, which finds the install already settled.
+        #expect(harness.installSignals.value == 1)
     }
 
     @Test
     func loweringFromFullToBasicKeepsTheSDKAndDropsTheFullOnlySignals() {
         let harness = GateHarness(level: .full)
-        harness.client.apply(.full)
+        harness.apply(.full)
 
         harness.setLevel(.basic)
-        harness.client.apply(.basic)
+        harness.apply(.basic)
         let sent = harness.sendEachFixtureRecordingWhatReachedTheSDK()
 
         #expect(harness.sdk.initializeCount == 1)
@@ -192,7 +201,7 @@ struct AnalyticsLevelGateTests {
     @Test
     func theStoredLevelGatesSignalsBeforeApplyCatchesUp() {
         let harness = GateHarness(level: .full)
-        harness.client.apply(.full)
+        harness.apply(.full)
         harness.sdk.calls.setValue([])
 
         harness.setLevel(.minimal)
@@ -240,7 +249,7 @@ struct AnalyticsLevelGateTests {
 enum SDKCall: Equatable, Sendable {
     case initialize(appID: String, salt: String?)
     case terminate
-    case signal(name: String, defaultParameters: [String: String])
+    case signal(name: String, parameters: [String: String], defaultParameters: [String: String])
     case errorOccurred(id: String, defaultParameters: [String: String])
 
     enum Kind: Equatable {
@@ -277,6 +286,13 @@ final class RecordingSDK: Sendable {
         calls.value.filter({ $0.kind == .terminate }).count
     }
 
+    /// The `App.installed` signals the SDK was handed.
+    var installSignalCount: Int {
+        calls.value.filter({
+            if case .signal(InstallSignalSender.signalType, _, _) = $0 { true } else { false }
+        }).count
+    }
+
     var sdk: TelemetrySDK {
         TelemetrySDK(
             initialize: { [calls, configuration] config in
@@ -287,9 +303,11 @@ final class RecordingSDK: Sendable {
                 configuration.setValue(nil)
                 calls.withValue({ $0.append(.terminate) })
             },
-            signal: { [calls, configuration] name, _ in
+            signal: { [calls, configuration] name, parameters in
                 let defaultParameters = configuration.value?.defaultParameters() ?? [:]
-                calls.withValue({ $0.append(.signal(name: name, defaultParameters: defaultParameters)) })
+                calls.withValue({
+                    $0.append(.signal(name: name, parameters: parameters, defaultParameters: defaultParameters))
+                })
             },
             errorOccurred: { [calls, configuration] id, _, _ in
                 let defaultParameters = configuration.value?.defaultParameters() ?? [:]
@@ -299,10 +317,12 @@ final class RecordingSDK: Sendable {
     }
 }
 
-/// A live-gated client over a recording SDK and a counting install trigger, with its own storage.
+/// A live-gated client over a recording SDK and an install trigger whose hand-built path is a counter and
+/// whose SDK claim is the real one, over the case's own storage.
 struct GateHarness {
     static let appID = "TEST-APP-ID"
     static let salt = "test-salt"
+    static let channel = DistributionChannel.altstore
 
     let sdk: RecordingSDK
     let installSignals: LockIsolated<Int>
@@ -319,7 +339,11 @@ struct GateHarness {
             appID: Self.appID,
             salt: Self.salt,
             sdk: sdk.sdk,
-            installSignal: InstallSignalTrigger(ensureSent: { installSignals.withValue({ $0 += 1 }) })
+            installSignal: InstallSignalTrigger(
+                ensureSent: { installSignals.withValue({ $0 += 1 }) },
+                claimForSDK: { InstallSignalSender.claimForSDK() }
+            ),
+            distributionChannel: { Self.channel }
         )
         setLevel(level)
     }
@@ -330,11 +354,28 @@ struct GateHarness {
         return Self(level: setting.analyticsLevel, sdk: sdk, installSignals: installSignals)
     }
 
+    /// The persisted install-signal record, which both paths settle.
+    var installState: InstallSignalState {
+        @Shared(.installSignal) var state
+        return state
+    }
+
     func setLevel(_ level: AnalyticsLevel?) {
         @Shared(.setting) var setting
         $setting.withLock {
             $0.analyticsLevel = level
             $0.galleryHost = .ehentai
+        }
+    }
+
+    /// Applies `level`. The recording SDK evaluates the default parameters at the install signal, which
+    /// `apply` sends at Basic and Full, and the Full ones read the login state: it needs the same cookie
+    /// client the fixtures' sends are given.
+    func apply(_ level: AnalyticsLevel?) {
+        withDependencies {
+            $0.cookieClient = .testing()
+        } operation: {
+            client.apply(level)
         }
     }
 
@@ -360,7 +401,7 @@ struct GateHarness {
                 client.send(fixture.signal)
                 for call in sdk.calls.value.dropFirst(before) {
                     switch call {
-                    case .signal(_, let defaultParameters), .errorOccurred(_, let defaultParameters):
+                    case .signal(_, _, let defaultParameters), .errorOccurred(_, let defaultParameters):
                         reached[Self.caseName(of: fixture.signal)] = defaultParameters
 
                     case .initialize, .terminate:

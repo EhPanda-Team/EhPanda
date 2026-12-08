@@ -18,7 +18,8 @@ final class SettingsModerationUITests: XCTestCase {
         static let full = "Full"
         static let privacyPolicy = "Privacy Policy"
         static let minimalDescription =
-            "Sends only a signal that EhPanda is installed, and where you got the app from."
+            "Sends only a signal that EhPanda is installed, where you got the app from, "
+            + "and your operating system version."
         static let fullDescription =
             "Everything in Basic, plus your reading and download activity and your main settings."
         static let empty = "You haven't blocked anyone."

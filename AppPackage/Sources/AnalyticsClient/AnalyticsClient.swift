@@ -14,14 +14,22 @@ import Synchronization
 //
 // - No level yet: nothing. `apply(nil)` does nothing and every signal is dropped (D-04).
 // - Minimal: only the one install signal, sent by `InstallSignalSender` with the distribution channel
-//   as its one parameter. The TelemetryDeck SDK is never initialised under Minimal: every SDK signal carries
-//   the SDK's device, OS, locale, region, time-zone, screen and app-version payload, so starting it
-//   would make Minimal's "Sends only a signal that EhPanda is installed" false. This reverses Phase
-//   14's premise that the SDK stays alive when analytics are off "so installs are still counted";
-//   the own sender counts installs now. Do not restore that behaviour (Pitfall P-4).
-// - Basic: the install signal, the SDK (its session and acquisition signals), and the screen, feature
-//   and error signals, with one default parameter, `App.distributionChannel` (20-12 §3).
+//   and the operating system's major and minor version as its parameters, under a random user of its
+//   own. The TelemetryDeck SDK is never initialised
+//   under Minimal: every SDK signal carries the SDK's device, OS, locale, region, time-zone, screen and
+//   app-version payload, so starting it would make Minimal's "Sends only a signal that EhPanda is
+//   installed" false. This reverses Phase 14's premise that the SDK stays alive when analytics are off
+//   "so installs are still counted"; the own sender counts installs now. Do not restore that behaviour
+//   (Pitfall P-4).
+// - Basic: the SDK (its session and acquisition signals), the install signal, and the screen, feature
+//   and error signals, with one default parameter, `App.distributionChannel` (20-12 §3). The install
+//   signal goes through the SDK, right after it starts, so it counts under the SDK's own user and
+//   carries the SDK's default parameters like every other signal; the hand-built post is not used.
 // - Full: Basic plus reading and download activity and the five `App.*` settings parameters.
+//
+// The install signal is sent once per install, by whichever path runs first, and `InstallSignalState`
+// is the one record of it. No level yet sends nothing, so the signal waits for the first choice: it
+// can never leave before the level is known, and a level that runs the SDK never sends it by hand.
 
 public struct AnalyticsClient: Sendable {
     // The closure properties are `var`, not `let` — a deliberate departure from the `HapticsClient`
@@ -31,8 +39,9 @@ public struct AnalyticsClient: Sendable {
 
     /// Makes the analytics client match `level`. Idempotent; call it whenever the stored level is
     /// known or changes. `nil` (not chosen yet) does nothing. Every chosen level makes sure the one
-    /// install signal is sent. Minimal stops the SDK if it is running and never starts it; Basic and
-    /// Full start it if it is not running.
+    /// install signal is sent: Minimal by hand, Basic and Full through the SDK, once it is running.
+    /// Minimal stops the SDK if it is running and never starts it; Basic and Full start it if it is
+    /// not running.
     public var apply: @Sendable (AnalyticsLevel?) -> Void
     /// Sends a signal if the stored level covers it and the SDK is running; otherwise drops it.
     public var send: @Sendable (AnalyticsSignal) -> Void
@@ -57,18 +66,20 @@ extension AnalyticsClient {
             now: { Date() },
             uuid: { UUID() },
             sleep: { try await Task.sleep(for: $0) },
-            distributionChannel: { DistributionChannel.current }
+            distributionChannel: { DistributionChannel.current },
+            systemVersion: SystemVersionParameters.current
         )
         return live(appID: appID, salt: salt, sdk: .live, installSignal: .live(sender))
     }()
 
     /// The level gate over an SDK and an install-signal trigger; `live` passes the real ones, tests pass
-    /// recorders.
+    /// recorders. `distributionChannel` is read when the install signal goes through the SDK.
     static func live(
         appID: String,
         salt: String?,
         sdk: TelemetrySDK,
-        installSignal: InstallSignalTrigger
+        installSignal: InstallSignalTrigger,
+        distributionChannel: @escaping @Sendable () -> DistributionChannel = { DistributionChannel.current }
     ) -> Self {
         // Whether the SDK is initialised in this process. Every SDK call is made while holding it, so
         // a signal can never reach the SDK before `initialize` or after `terminate` (threat T-14-11).
@@ -77,10 +88,10 @@ extension AnalyticsClient {
         return Self(
             apply: { level in
                 guard let level else { return }
-                installSignal.ensureSent()
 
                 switch level {
                 case .minimal:
+                    installSignal.ensureSent()
                     isRunning.withLock { isRunning in
                         guard isRunning else { return }
                         // Signals the SDK already handed to the network may still complete; they were
@@ -91,13 +102,23 @@ extension AnalyticsClient {
 
                 case .basic, .full:
                     isRunning.withLock { isRunning in
-                        guard !isRunning else { return }
-                        sdk.initialize(TelemetrySDK.Configuration(
-                            appID: appID,
-                            salt: salt,
-                            defaultParameters: AnalyticsDefaultParameters.live
-                        ))
-                        isRunning = true
+                        if !isRunning {
+                            sdk.initialize(TelemetrySDK.Configuration(
+                                appID: appID,
+                                salt: salt,
+                                defaultParameters: AnalyticsDefaultParameters.live
+                            ))
+                            isRunning = true
+                        }
+                        // Always after the start and in the same hold of the lock, so the SDK is running
+                        // when the signal reaches it, and before any other signal of this launch: the
+                        // reducers send theirs after `apply` returns. It counts under the SDK's user, so
+                        // it adds no user of its own.
+                        guard installSignal.claimForSDK() else { return }
+                        sdk.signal(
+                            InstallSignalSender.signalType,
+                            [InstallSignalSender.distributionChannelKey: distributionChannel().rawValue]
+                        )
                     }
                 }
             },

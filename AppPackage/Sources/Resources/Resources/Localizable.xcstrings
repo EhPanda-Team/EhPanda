@@ -3152,37 +3152,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet nur, dass EhPanda installiert ist, und woher du die App hast."
+            "value" : "Sendet nur, dass EhPanda installiert ist, woher du die App hast und welche Systemversion auf deinem Gerät läuft."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sends only a signal that EhPanda is installed, and where you got the app from."
+            "value" : "Sends only a signal that EhPanda is installed, where you got the app from, and your operating system version."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EhPanda がインストールされていることと、アプリの入手元だけを送信します。"
+            "value" : "EhPanda がインストールされていること、アプリの入手元、OS のバージョンだけを送信します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EhPanda가 설치되어 있다는 사실과 앱을 받은 곳만 보냅니다."
+            "value" : "EhPanda가 설치되어 있다는 사실, 앱을 받은 곳, 기기의 시스템 버전만 보냅니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅发送 EhPanda 已安装的信息，以及应用的获取来源。"
+            "value" : "仅发送 EhPanda 已安装的信息、应用的获取来源，以及设备的系统版本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅傳送 EhPanda 已安裝的資訊，以及 App 的取得來源。"
+            "value" : "僅傳送 EhPanda 已安裝的資訊、App 的取得來源，以及裝置的系統版本。"
           }
         }
       }

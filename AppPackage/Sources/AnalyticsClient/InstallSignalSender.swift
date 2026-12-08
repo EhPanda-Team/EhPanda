@@ -6,12 +6,18 @@ import Sharing
 
 private let logger = Logger(moduleName: "AnalyticsClient", category: "InstallSignalSender")
 
-/// Sends the one install signal, once per install, at every analytics level (D-06b, D-06c).
+/// Sends the one install signal by hand, for Minimal only (D-06b, D-06c).
 ///
-/// The TelemetryDeck SDK cannot send it: every SDK signal carries the SDK's default payload (device,
-/// OS, locale, region, time zone, screen, app version), and under Minimal the SDK is never
-/// initialised. So this actor builds the one request itself, in the SDK's wire format, with seven
-/// fields and a payload of exactly one key, `App.distributionChannel`. Nothing about the device is in it.
+/// Basic and Full send it through the TelemetryDeck SDK instead (``InstallSignalSender/claimForSDK()``
+/// and `AnalyticsClient.live`), so it counts under the SDK's own user and carries the SDK's default
+/// parameters, the system version included. Minimal cannot do that: under Minimal the SDK is never
+/// initialised, because every SDK signal carries the SDK's default payload (device, OS, locale,
+/// region, time zone, screen, app version). So this actor builds the one request itself, in the SDK's
+/// wire format, with seven fields, under a random user of its own. The payload is the distribution
+/// channel, `App.distributionChannel`, and the four operating-system-version parameters of
+/// ``SystemVersionParameters`` (platform with major and minor version, and with major version alone),
+/// so Minimal installs show in the version charts. Nothing else about the device is in it.
+/// ``payload(channel:systemVersion:)`` is the one place that decides what the payload holds.
 ///
 /// The format and the response handling are copied from TelemetryDeck SwiftSDK 2.14.2
 /// (`Signals/SignalManager.swift` `send`, `getServiceUrl` and `ResponseDisposition`;
@@ -22,7 +28,9 @@ private let logger = Logger(moduleName: "AnalyticsClient", category: "InstallSig
 /// One request is in flight at a time (the actor and `isSending`). Once the server accepts the signal,
 /// or rejects it for good, `InstallSignalState.settled` is persisted and nothing is sent again, in this
 /// process or after a relaunch. A retryable failure is retried after 10 s, 20 s and 40 s, then waits
-/// for the next ``ensureSent()`` (the next `apply`, at the next launch or level change).
+/// for the next ``ensureSent()`` (the next `apply`, at the next launch or level change). The state is
+/// shared with the SDK path: if the level is raised while a retry is waiting, the SDK path settles the
+/// install and the retry, which reads the state again before it posts, sends nothing.
 actor InstallSignalSender {
     typealias Transport = @Sendable (URLRequest) async throws -> (data: Data, response: URLResponse)
 
@@ -40,6 +48,7 @@ actor InstallSignalSender {
     private let uuid: @Sendable () -> UUID
     private let sleep: @Sendable (Duration) async throws -> Void
     private let distributionChannel: @Sendable () -> DistributionChannel
+    private let systemVersion: @Sendable () -> [String: String]
     private var isSending = false
 
     /// A nil `appID` makes a sender that never calls `transport` (Phase 14 D-13); a nil `salt` hashes
@@ -51,7 +60,8 @@ actor InstallSignalSender {
         now: @escaping @Sendable () -> Date,
         uuid: @escaping @Sendable () -> UUID,
         sleep: @escaping @Sendable (Duration) async throws -> Void,
-        distributionChannel: @escaping @Sendable () -> DistributionChannel
+        distributionChannel: @escaping @Sendable () -> DistributionChannel,
+        systemVersion: @escaping @Sendable () -> [String: String]
     ) {
         self.appID = appID
         self.salt = salt ?? ""
@@ -60,6 +70,7 @@ actor InstallSignalSender {
         self.uuid = uuid
         self.sleep = sleep
         self.distributionChannel = distributionChannel
+        self.systemVersion = systemVersion
     }
 
     /// Sends the install signal unless it has settled or a send is already running.
@@ -80,6 +91,7 @@ actor InstallSignalSender {
         }
         // Read once per call; this call's retries reuse it.
         let channel = distributionChannel()
+        let systemVersion = systemVersion()
 
         let body: Data
         do {
@@ -89,7 +101,7 @@ actor InstallSignalSender {
                 clientUser: clientUser,
                 sessionID: uuid().uuidString,
                 type: Self.signalType,
-                payload: [Self.distributionChannelKey: channel.rawValue],
+                payload: Self.payload(channel: channel, systemVersion: systemVersion),
                 isTestMode: Self.isTestMode
             ))
         } catch {
@@ -112,6 +124,9 @@ actor InstallSignalSender {
                     // Cancelled while waiting; the next `ensureSent()` tries again with the same user.
                     return
                 }
+                // The level may have been raised while waiting, and the SDK path then settled the
+                // install under the SDK's user. Posting now would count it a second time.
+                guard !state.settled else { return }
             }
 
             switch await post(request) {
@@ -158,8 +173,41 @@ actor InstallSignalSender {
     }
 }
 
+// MARK: The SDK path
+extension InstallSignalSender {
+    /// Claims the install signal for the SDK path (Basic and Full): `true` exactly once per install,
+    /// for the caller that then hands `App.installed` to the SDK, and `false` once it has settled by
+    /// either path. The check and the write are one `withLock`, so two callers cannot both win.
+    ///
+    /// The claim comes before the hand-over on purpose: the SDK queues, persists and retries what it is
+    /// given, so there is no delivery result to wait for, and at most once is what keeps the install
+    /// counted once. It clears the random user a Minimal attempt may have left behind, and a hand-built
+    /// retry still waiting reads the settled state and stops.
+    ///
+    /// Reads `@Shared(.installSignal)` in the caller's dependency context, like ``ensureSent()``.
+    static func claimForSDK() -> Bool {
+        @Shared(.installSignal) var state
+        return $state.withLock { state in
+            guard !state.settled else { return false }
+            state = InstallSignalState(settled: true, clientUser: nil)
+            return true
+        }
+    }
+}
+
 // MARK: Wire format
 extension InstallSignalSender {
+    /// The parameters of the hand-built request: the distribution channel and the operating system's
+    /// major and minor version, in the SDK's four spellings (``SystemVersionParameters``), and nothing
+    /// else. Whatever `systemVersion` returns beyond those four keys is dropped, so no other device
+    /// field can reach the request through it. The user stays random: only the SDK's user is shared
+    /// with its signals.
+    static func payload(channel: DistributionChannel, systemVersion: [String: String]) -> [String: String] {
+        systemVersion
+            .filter({ SystemVersionParameters.keys.contains($0.key) })
+            .merging([distributionChannelKey: channel.rawValue], uniquingKeysWith: { _, channel in channel })
+    }
+
     /// The SDK's `isTestMode` default: `"true"` in DEBUG builds, `"false"` in Release.
     static var isTestMode: String {
         #if DEBUG
@@ -250,18 +298,28 @@ extension InstallSignalSender {
     }()
 }
 
-/// The analytics client's handle on the install signal. `ensureSent` starts a send in the background
-/// and returns at once, so `apply` stays synchronous; tests replace it with a recorder.
+/// The analytics client's handle on the install signal; tests replace its closures with recorders.
+///
+/// Which closure runs depends on the level, never on both: Minimal calls `ensureSent`, Basic and Full
+/// call `claimForSDK`.
 struct InstallSignalTrigger: Sendable {
+    /// Minimal: starts the hand-built post in the background and returns at once, so `apply` stays
+    /// synchronous. The sender itself sends once per install.
     var ensureSent: @Sendable () -> Void
+    /// Basic and Full: `true` exactly once per install, for the caller that then sends the signal through
+    /// the SDK.
+    var claimForSDK: @Sendable () -> Bool
 }
 
 extension InstallSignalTrigger {
     static func live(_ sender: InstallSignalSender) -> Self {
-        Self(ensureSent: {
-            Task {
-                await sender.ensureSent()
-            }
-        })
+        Self(
+            ensureSent: {
+                Task {
+                    await sender.ensureSent()
+                }
+            },
+            claimForSDK: { InstallSignalSender.claimForSDK() }
+        )
     }
 }
