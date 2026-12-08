@@ -3,6 +3,7 @@ quick_id: 261208-g5u
 status: complete
 commits:
   - bae31fca3
+  - bae31df02
 ---
 
 # Quick 261208-g5u: translate a Live Text group through the Translation framework
@@ -18,13 +19,12 @@ translation is showing cannot present it again. The private `_translate:` call i
   text, anchored at the group's rectangle. The modifier clears `isPresented` through its binding when the person
   dismisses the translation.
 - `HighlightView` (the clear `UITextView`, its coordinator, content inset, `selectAll`, `NSSelectorFromString`) is
-  removed. The tap targets are `Color.clear` shapes with the same frames and positions; the highlight is the canvas's
-  and is untouched. Each target keeps the group's text as its accessibility label and the button trait (the text view
-  was read by VoiceOver).
+  removed. The tap targets are plain `Button`s with a clear label, the same frames and positions, and the system
+  pointer highlight over the group; the highlight drawn on the page is the canvas's and is untouched. Each button's
+  accessibility label is the group's text (the text view was read by VoiceOver) and the trait is the Button's own.
 - The emoji filter that the text view applied when it was made now applies to what is translated; an emoji-only group
   presents nothing.
-- `PointerHoverAuditTests` allows the one `.onTapGesture` of the file, as a gesture area over the page, with its reason
-  (the old UIKit recognizer was outside the audit).
+- `PointerHoverAuditTests` needs no allowance: the plain button style is followed by the hover helper (D-07, D-02 E1).
 
 ## Conflicts checked
 
