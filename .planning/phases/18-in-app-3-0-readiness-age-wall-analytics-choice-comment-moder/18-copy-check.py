@@ -28,6 +28,14 @@ not README findings: a README may still name TelemetryDeck and say why analytics
 
 Only placeholders are transformed: `{site}` -> `%@` in `comment.report`. Nothing else is rewritten.
 
+The `comment.*` keys live in the catalog of the feature module that shows them. The check does not name that module:
+it reads every module-local catalog (`AppPackage/Sources/*/Resources/Localizable.xcstrings`, the pattern
+`Scripts/catalog/check_catalogs.py` uses, minus the shared `Resources` module) and checks each `comment.*` key in every
+one that holds it, so a module rename (DetailFeature became GalleryFeature) does not break it. A key no module-local
+catalog holds is a finding. A key two modules show (`comment.unblock`, in GalleryFeature and SettingFeature) is
+checked in both. The build ties each key to its module: a generated symbol only resolves in the module whose catalog
+holds the key.
+
 `comment.report.confirm_title` and `comment.report.confirm_body` are retired (18.1-04): Report opens EhPanda's own
 Report form directly, so the confirmation alert is gone. Like the `consent.level.none*` keys, they must be absent from
 every catalog and their approved texts must not appear under another key.
@@ -55,8 +63,11 @@ LOCALES = ("en", "de", "ko", "ja", "zh-Hans", "zh-Hant")
 
 RESOURCES_CATALOG = "AppPackage/Sources/Resources/Resources/Localizable.xcstrings"
 RESOURCES_CONSTANT = "AppPackage/Sources/Resources/Resources/Constant.xcstrings"
-DETAIL_CATALOG = "AppPackage/Sources/DetailFeature/Resources/Localizable.xcstrings"
 CATALOG_GLOB = "AppPackage/Sources/**/*.xcstrings"
+# The module-local string catalogs, as Scripts/catalog/check_catalogs.py finds them; the shared module is not one.
+MODULE_CATALOG_GLOB = "AppPackage/Sources/*/Resources/Localizable.xcstrings"
+# Stands for "every module-local catalog that holds the key", resolved per checkout by module_catalogs().
+MODULE_CATALOG = "<module catalog>"
 
 # Research A-6: the privacy page URL, untranslated (`shouldTranslate: false`). Each locale links its own page on the
 # website, `/<locale>/privacy/` with that exact case and the trailing slash; there is no page at `/privacy` (owner
@@ -185,7 +196,7 @@ def catalog_for(key: str) -> str:
     if key.startswith(("age_wall.", "consent.", "blocked_users")):
         return RESOURCES_CATALOG
     if key.startswith("comment."):
-        return DETAIL_CATALOG
+        return MODULE_CATALOG
     raise SystemExit(f"no catalog is mapped for key {key!r}")
 
 
@@ -264,44 +275,75 @@ def placeholders(text: str) -> list[str]:
     return sorted(re.findall(r"%(?:\d+\$)?[@dDuUxXoOfeEgGcCsSaAp]|%(?:\d+\$)?ll[dDuU]|%#@\w+@", text))
 
 
+def entry_findings(key: str, catalog: str, entry: dict, values: dict[str, str]) -> list[str]:
+    """One catalog entry against its approved values."""
+    findings = []
+    if entry.get("extractionState") != "manual":
+        findings.append(f"not manual: {key} in {catalog} (extractionState {entry.get('extractionState')!r})")
+    if key == PRIVACY_KEY and entry.get("shouldTranslate") is not False:
+        findings.append(f"translatable: {key} in {catalog} must carry shouldTranslate: false")
+    localizations = entry.get("localizations", {})
+    en_placeholders = placeholders(values["en"])
+    for locale in LOCALES:
+        unit = localizations.get(locale, {}).get("stringUnit")
+        if unit is None:
+            findings.append(f"missing locale: {key} [{locale}] in {catalog}")
+            continue
+        if unit.get("state") != "translated":
+            findings.append(f"not translated: {key} [{locale}] state {unit.get('state')!r} in {catalog}")
+        actual = unit.get("value", "")
+        want = values[locale]
+        if actual != want:
+            findings.append(f"differs: {key} [{locale}]: catalog {actual!r} != approved {want!r} in {catalog}")
+        if any(mark in actual for mark in LINE_BREAKS):
+            findings.append(f"line break: {key} [{locale}] contains a line break in {catalog}")
+        if placeholders(actual) != en_placeholders:
+            findings.append(
+                f"placeholders: {key} [{locale}] {placeholders(actual)} != en {en_placeholders} in {catalog}"
+            )
+    return findings
+
+
+def module_catalogs(root: Path) -> dict[str, dict]:
+    """Every module-local catalog under root, by path relative to root; the shared Resources catalog is not one."""
+    found = {}
+    for path in sorted(root.glob(MODULE_CATALOG_GLOB)):
+        relative = path.relative_to(root).as_posix()
+        if relative != RESOURCES_CATALOG:
+            found[relative] = load_catalog(path)
+    return found
+
+
 def check(root: Path = REPO_ROOT, phase_dir: Path = PHASE_DIR) -> list[str]:
     expected, retired = build_expectations(phase_dir)
     findings: list[str] = []
     catalogs: dict[str, dict] = {}
+    modules = module_catalogs(root)
 
     for key, (catalog, values) in sorted(expected.items()):
-        path = root / catalog
-        if catalog not in catalogs:
-            if not path.exists():
-                findings.append(f"missing catalog: {catalog}")
-                catalogs[catalog] = {"strings": {}}
-            else:
-                catalogs[catalog] = load_catalog(path)
-        entry = catalogs[catalog]["strings"].get(key)
-        if entry is None:
-            findings.append(f"missing key: {key} in {catalog}")
-            continue
-        if entry.get("extractionState") != "manual":
-            findings.append(f"not manual: {key} in {catalog} (extractionState {entry.get('extractionState')!r})")
-        if key == PRIVACY_KEY and entry.get("shouldTranslate") is not False:
-            findings.append(f"translatable: {key} in {catalog} must carry shouldTranslate: false")
-        localizations = entry.get("localizations", {})
-        en_placeholders = placeholders(values["en"])
-        for locale in LOCALES:
-            unit = localizations.get(locale, {}).get("stringUnit")
-            if unit is None:
-                findings.append(f"missing locale: {key} [{locale}] in {catalog}")
+        if catalog == MODULE_CATALOG:
+            # Every module catalog that holds the key must hold the approved text; a key two modules show (the
+            # Unblock action, in GalleryFeature and SettingFeature) is checked in both.
+            targets = [(relative, strings["strings"][key]) for relative, strings in modules.items()
+                       if key in strings.get("strings", {})]
+            if not targets:
+                findings.append(f"missing key: {key} in no module-local catalog ({MODULE_CATALOG_GLOB})")
                 continue
-            if unit.get("state") != "translated":
-                findings.append(f"not translated: {key} [{locale}] state {unit.get('state')!r}")
-            actual = unit.get("value", "")
-            want = values[locale]
-            if actual != want:
-                findings.append(f"differs: {key} [{locale}]: catalog {actual!r} != approved {want!r}")
-            if any(mark in actual for mark in LINE_BREAKS):
-                findings.append(f"line break: {key} [{locale}] contains a line break")
-            if placeholders(actual) != en_placeholders:
-                findings.append(f"placeholders: {key} [{locale}] {placeholders(actual)} != en {en_placeholders}")
+        else:
+            path = root / catalog
+            if catalog not in catalogs:
+                if not path.exists():
+                    findings.append(f"missing catalog: {catalog}")
+                    catalogs[catalog] = {"strings": {}}
+                else:
+                    catalogs[catalog] = load_catalog(path)
+            entry = catalogs[catalog]["strings"].get(key)
+            if entry is None:
+                findings.append(f"missing key: {key} in {catalog}")
+                continue
+            targets = [(catalog, entry)]
+        for catalog, entry in targets:
+            findings.extend(entry_findings(key, catalog, entry, values))
 
     for path in sorted(root.glob(CATALOG_GLOB)):
         relative = path.relative_to(root).as_posix()
@@ -418,9 +460,18 @@ def write_catalog(path: Path, strings: dict) -> None:
     path.write_text(json.dumps({"sourceLanguage": "en", "strings": strings, "version": "1.0"}, ensure_ascii=False))
 
 
+# The self-test's module-local catalog. Any module name works: the check finds the catalog by its keys.
+FIXTURE_MODULE_CATALOG = "AppPackage/Sources/SomeFeature/Resources/Localizable.xcstrings"
+
+
+def fixture_path(catalog: str) -> str:
+    return FIXTURE_MODULE_CATALOG if catalog == MODULE_CATALOG else catalog
+
+
 def correct_catalogs(expected) -> dict[str, dict]:
-    catalogs: dict[str, dict] = {RESOURCES_CATALOG: {}, RESOURCES_CONSTANT: {}, DETAIL_CATALOG: {}}
+    catalogs: dict[str, dict] = {RESOURCES_CATALOG: {}, RESOURCES_CONSTANT: {}, FIXTURE_MODULE_CATALOG: {}}
     for key, (catalog, values) in expected.items():
+        catalog = fixture_path(catalog)
         entry = {
             "extractionState": "manual",
             "localizations": {
@@ -431,7 +482,7 @@ def correct_catalogs(expected) -> dict[str, dict]:
             entry["shouldTranslate"] = False
         catalogs[catalog][key] = entry
     # An unrelated key that says "None" must not trip the retired level-name check.
-    catalogs[DETAIL_CATALOG]["metadata.none"] = {
+    catalogs[FIXTURE_MODULE_CATALOG]["metadata.none"] = {
         "extractionState": "manual",
         "localizations": {locale: {"stringUnit": {"state": "translated", "value": "None"}} for locale in LOCALES},
     }
@@ -442,7 +493,7 @@ def self_test() -> int:
     expected, retired = build_expectations()
 
     def set_value(catalogs, key, locale, value):
-        catalogs[expected[key][0]][key]["localizations"][locale]["stringUnit"]["value"] = value
+        catalogs[fixture_path(expected[key][0])][key]["localizations"][locale]["stringUnit"]["value"] = value
 
     def first_launch_retired(key):
         return next(
@@ -502,7 +553,7 @@ def self_test() -> int:
         }
 
     def report_confirm_key(catalogs):
-        catalogs[DETAIL_CATALOG]["comment.report.confirm_title"] = {
+        catalogs[FIXTURE_MODULE_CATALOG]["comment.report.confirm_title"] = {
             "extractionState": "manual",
             "localizations": {
                 locale: {"stringUnit": {"state": "translated", "value": "Report this comment?"}}
@@ -519,8 +570,39 @@ def self_test() -> int:
     def privacy_url_slash(catalogs):
         set_value(catalogs, PRIVACY_KEY, "en", "https://ehpanda.app/en/privacy")
 
+    comment_keys = sorted(key for key, (catalog, _) in expected.items() if catalog == MODULE_CATALOG)
+
+    def renamed_module(catalogs):
+        catalogs["AppPackage/Sources/RenamedFeature/Resources/Localizable.xcstrings"] = catalogs.pop(
+            FIXTURE_MODULE_CATALOG
+        )
+
+    other = "AppPackage/Sources/OtherFeature/Resources/Localizable.xcstrings"
+
+    def shared_key(catalogs):
+        catalogs[other] = {comment_keys[0]: copy.deepcopy(catalogs[FIXTURE_MODULE_CATALOG][comment_keys[0]])}
+
+    def shared_key_reworded(catalogs):
+        shared_key(catalogs)
+        catalogs[other][comment_keys[0]]["localizations"]["en"]["stringUnit"]["value"] = "Reworded"
+
+    def comment_keys_shared_only(catalogs):
+        for key in comment_keys:
+            catalogs[RESOURCES_CATALOG][key] = catalogs[FIXTURE_MODULE_CATALOG].pop(key)
+
+    def missing_comment_key(catalogs):
+        del catalogs[FIXTURE_MODULE_CATALOG][comment_keys[-1]]
+
     cases = [
         ("correct catalogs pass", None, None),
+        ("comment keys in a renamed module's catalog pass", renamed_module, None),
+        ("a comment key two module catalogs hold, both approved, passes", shared_key, None),
+        ("a comment key reworded in a second module catalog fails", shared_key_reworded,
+         f"differs: {comment_keys[0]} [en]"),
+        ("comment keys only in the shared Resources catalog fail", comment_keys_shared_only,
+         f"missing key: {comment_keys[0]} in no module-local catalog"),
+        ("a comment key no module catalog holds fails", missing_comment_key,
+         f"missing key: {comment_keys[-1]} in no module-local catalog"),
         ("a curly apostrophe in age_wall.footnote fails", apostrophe, "differs: age_wall.footnote [en]"),
         ("a missing zh-Hant locale fails", missing_zh_hant, "missing locale: age_wall.declaration [zh-Hant]"),
         ("the original Minimal description fails", old_minimal, "retired text:"),
