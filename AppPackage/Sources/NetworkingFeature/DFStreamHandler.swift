@@ -4,68 +4,64 @@ import OSLogExt
 
 private let logger = Logger(category: .init(describing: DFStreamEventHandler.self))
 
-public class DFStreamEventHandler: NSObject {
-    private var request: DFRequest
-    private var receivedResponse = false
-    private var hasEvaluated = false
+/// What the stream handler needs from the HTTP read stream. `InputStream` is the real source; tests
+/// drive the handler with a fake so no socket is opened.
+protocol DFStreamSource: AnyObject {
+    var streamError: (any Error)? { get }
+    var hasBytesAvailable: Bool { get }
+    var trust: SecTrust? { get }
+    var responseHead: DFResponseHead? { get }
+    func read(_ buffer: UnsafeMutablePointer<UInt8>, maxLength len: Int) -> Int
+}
 
-    public init(request: DFRequest) {
-        self.request = request
+/// The response header of a read stream: whether it is complete, the response it makes, and its raw fields.
+struct DFResponseHead {
+    let isCompleted: Bool
+    let response: HTTPURLResponse?
+    let headerFields: [String: String]
+
+    init(isCompleted: Bool, response: HTTPURLResponse?, headerFields: [String: String]) {
+        self.isCompleted = isCompleted
+        self.response = response
+        self.headerFields = headerFields
+    }
+
+    init?(message: CFHTTPMessage?) {
+        guard let message else { return nil }
+        self.init(
+            isCompleted: message.isCompleted,
+            response: message.httpResponse(),
+            headerFields: message.allHeaderFields
+        )
+    }
+
+    var location: String? {
+        headerFields.first(where: { $0.key.lowercased() == "location" })?.value
     }
 }
 
-// MARK: Handlers
-private extension DFStreamEventHandler {
-    func readIfHasBytesAvailable(_ stream: InputStream) {
-        let message = stream.httpMessage()
-        guard message?.isCompleted == true else { return }
+extension InputStream: DFStreamSource {
+    var responseHead: DFResponseHead? { DFResponseHead(message: httpMessage()) }
+}
 
-        if request.request.isHTTPS, hasEvaluated == false {
-            let domain = request.request.domain
-            if evaluate(stream.trust, domain: domain) {
-                hasEvaluated = true
-            } else {
-                let err = NSError(
-                    domain: "CFNetwork SSLHandshake failed",
-                    code: -9870, userInfo: nil
-                )
-                request.delegate?.dfRequest(
-                    request.request,
-                    didFailWithError: err
-                )
-            }
-        }
+public class DFStreamEventHandler: NSObject {
+    private var request: DFRequest
+    private let trustEvaluator: (SecTrust?, String?) -> Bool
+    private var receivedResponse = false
+    private var hasEvaluated = false
 
-        if receivedResponse == false,
-           let resp = message?.httpResponse() {
-            receivedResponse = true
-            request.delegate?.dfRequest(
-                request, didReceive: resp,
-                cacheStoragePolicy: .notAllowed
-            )
-        }
-
-        guard stream.hasBytesAvailable else { return }
-        let data = readData(from: stream)
-
-        request.delegate?.dfRequest(request, didLoad: data)
+    public convenience init(request: DFRequest) {
+        self.init(request: request, trustEvaluator: DFStreamEventHandler.evaluate)
     }
 
-    func readData(from stream: InputStream) -> Data {
-        var data = Data()
-
-        let bufferSize = 1024 * 16
-        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
-
-        let readCount = stream.read(buffer, maxLength: bufferSize)
-        if readCount > 0 { data.append(buffer, count: readCount) }
-
-        buffer.deallocate()
-        buffer.deinitialize(count: bufferSize)
-        return data
+    init(request: DFRequest, trustEvaluator: @escaping (SecTrust?, String?) -> Bool) {
+        self.request = request
+        self.trustEvaluator = trustEvaluator
     }
 
-    func evaluate(_ serverTrust: SecTrust?, domain: String?) -> Bool {
+    /// Evaluates the server trust against the SSL policy of `domain` (the basic X.509 policy when nil).
+    /// Fails closed when there is no trust.
+    static func evaluate(_ serverTrust: SecTrust?, domain: String?) -> Bool {
         guard let serverTrust = serverTrust else { return false }
 
         var policies: [SecPolicy] = []
@@ -86,6 +82,80 @@ private extension DFStreamEventHandler {
     }
 }
 
+// MARK: Handlers
+private extension DFStreamEventHandler {
+    func readIfHasBytesAvailable(_ stream: some DFStreamSource) {
+        guard let head = stream.responseHead, head.isCompleted else { return }
+
+        guard deliverResponseIfNeeded(head, stream: stream) else { return }
+
+        guard stream.hasBytesAvailable else { return }
+        let data = readData(from: stream)
+
+        request.delegate?.dfRequest(request, didLoad: data)
+    }
+
+    /// Hands the client its response, once. Returns whether the client has its response; when it
+    /// returns false the request has already failed and stopped.
+    @discardableResult
+    func deliverResponseIfNeeded(_ head: DFResponseHead, stream: some DFStreamSource) -> Bool {
+        if receivedResponse { return true }
+        guard let resp = checkedResponse(head, stream: stream) else { return false }
+
+        receivedResponse = true
+        request.delegate?.dfRequest(
+            request, didReceive: resp,
+            cacheStoragePolicy: .notAllowed
+        )
+        return true
+    }
+
+    /// The response of a complete header, once the trust of an HTTPS request has been evaluated and
+    /// passed, so no response (or redirect) reaches the client without it. A header that makes no
+    /// response, or a failed trust check, fails and stops the request and returns nil.
+    func checkedResponse(_ head: DFResponseHead, stream: some DFStreamSource) -> HTTPURLResponse? {
+        guard let resp = head.response else {
+            fail(URLError(.badServerResponse))
+            return nil
+        }
+        guard evaluateTrustIfNeeded(stream) else { return nil }
+        return resp
+    }
+
+    /// Checks the server trust of an HTTPS request once. On failure it reports the failure and stops
+    /// the request, so nothing else reaches the client afterwards.
+    func evaluateTrustIfNeeded(_ stream: some DFStreamSource) -> Bool {
+        guard request.request.isHTTPS, hasEvaluated == false else { return true }
+
+        if trustEvaluator(stream.trust, request.request.domain) {
+            hasEvaluated = true
+            return true
+        }
+        fail(NSError(domain: "CFNetwork SSLHandshake failed", code: -9870, userInfo: nil))
+        return false
+    }
+
+    /// Reports one failure to the client and stops the request.
+    func fail(_ error: any Error) {
+        request.delegate?.dfRequest(request.request, didFailWithError: error)
+        request.stop()
+    }
+
+    func readData(from stream: some DFStreamSource) -> Data {
+        var data = Data()
+
+        let bufferSize = 1024 * 16
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+
+        let readCount = stream.read(buffer, maxLength: bufferSize)
+        if readCount > 0 { data.append(buffer, count: readCount) }
+
+        buffer.deallocate()
+        buffer.deinitialize(count: bufferSize)
+        return data
+    }
+}
+
 // MARK: StreamDelegate
 extension DFStreamEventHandler: StreamDelegate {
     public func stream(_ aStream: Stream, handle eventCode: Stream.Event) {
@@ -95,18 +165,22 @@ extension DFStreamEventHandler: StreamDelegate {
         }
 
         autoreleasepool {
-            switch eventCode {
-            case .openCompleted:
-                openCompleted()
-            case .hasBytesAvailable:
-                readIfHasBytesAvailable(input)
-            case .endEncountered:
-                endEncountered(input)
-            case .errorOccurred:
-                errorOccurred(input)
-            default:
-                defaultHandle(event: eventCode)
-            }
+            handle(eventCode, from: input)
+        }
+    }
+
+    func handle(_ eventCode: Stream.Event, from input: some DFStreamSource) {
+        switch eventCode {
+        case .openCompleted:
+            openCompleted()
+        case .hasBytesAvailable:
+            readIfHasBytesAvailable(input)
+        case .endEncountered:
+            endEncountered(input)
+        case .errorOccurred:
+            errorOccurred(input.streamError)
+        default:
+            defaultHandle(event: eventCode)
         }
     }
 }
@@ -119,70 +193,79 @@ private extension DFStreamEventHandler {
         }
     }
 
-    func endEncountered(_ stream: InputStream) {
+    func endEncountered(_ stream: some DFStreamSource) {
         if !request.request.urlContainsImageURL {
             let urlString = request.request.url?.absoluteString ?? ""
             logger.debug("Stream end off for: \(urlString).")
         }
 
-        let message = stream.httpMessage()
-
-        let finish = {
-            if stream.streamError != nil {
-                self.errorOccurred(stream)
-            } else {
-                if !self.request.request.urlContainsImageURL {
-                    let urlString = self.request.request.url?.absoluteString ?? ""
-                    logger.debug("Request loading finished for: \(urlString).")
-                }
-                self.request.delegate?.dfRequestDidFinishLoading(self.request)
-            }
-        }
-
-        guard let resp = message?.httpResponse() else {
-            finish()
+        if let error = stream.streamError {
+            errorOccurred(error)
             return
         }
-        let statusCode = resp.statusCode
+        guard let head = stream.responseHead, head.isCompleted else {
+            fail(URLError(.badServerResponse))
+            return
+        }
 
-        if statusCode >= 300 && statusCode < 400 {
-            guard let headerFields = message?.allHeaderFields,
-                  let hostKey = headerFields.keys
-                    .first(where: { $0.lowercased() == "location" }),
-                  let loction = headerFields[hostKey],
-                  var url = URL(string: loction)
-            else {
-                finish()
-                return
-            }
-
-            if ["/", "/popular", "/watched"].contains(url.absoluteString)
-                || ["/?f_search"].contains(where: url.absoluteString.contains),
-               let domain = request.request.domainWithScheme,
-               let originalURL = URL(string: domain) {
-                url = originalURL.appending(path: url.absoluteString)
-            }
-
-            logger.warning("Request redirected to: \(url.absoluteString).")
-
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-
-            request.delegate?.dfRequest(
-                request,
-                wasRedirectedTo: req,
-                redirectResponse: resp
-            )
-        } else {
+        if let resp = head.response, (300..<400).contains(resp.statusCode) {
+            redirectOrFinish(head, response: resp, stream: stream)
+        } else if deliverResponseIfNeeded(head, stream: stream) {
             finish()
         }
     }
 
-    func errorOccurred(_ stream: Stream) {
-        if let err = stream.streamError as NSError? {
+    /// A 3xx with a `Location` is followed. A 3xx without one (a 304, for example) is an answer like
+    /// any other. A `Location` that does not parse leaves the 3xx as the answer when the client has
+    /// it already, and fails the request when not: no 3xx is delivered as a response and a redirect.
+    func redirectOrFinish(_ head: DFResponseHead, response resp: HTTPURLResponse, stream: some DFStreamSource) {
+        guard let location = head.location else {
+            if deliverResponseIfNeeded(head, stream: stream) { finish() }
+            return
+        }
+        guard var url = URL(string: location) else {
+            if receivedResponse {
+                finish()
+            } else {
+                fail(URLError(.badServerResponse))
+            }
+            return
+        }
+        guard checkedResponse(head, stream: stream) != nil else { return }
+
+        if ["/", "/popular", "/watched"].contains(url.absoluteString)
+            || ["/?f_search"].contains(where: url.absoluteString.contains),
+           let domain = request.request.domainWithScheme,
+           let originalURL = URL(string: domain) {
+            url = originalURL.appending(path: url.absoluteString)
+        }
+
+        logger.warning("Request redirected to: \(url.absoluteString).")
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+
+        request.delegate?.dfRequest(
+            request,
+            wasRedirectedTo: req,
+            redirectResponse: resp
+        )
+    }
+
+    /// Completes the request. Only called once the client has its response.
+    func finish() {
+        if !request.request.urlContainsImageURL {
+            let urlString = request.request.url?.absoluteString ?? ""
+            logger.debug("Request loading finished for: \(urlString).")
+        }
+        request.delegate?.dfRequestDidFinishLoading(request)
+    }
+
+    func errorOccurred(_ error: (any Error)?) {
+        if let err = error as NSError? {
             if !request.request.urlContainsImageURL {
                 let urlString = request.request.url?.absoluteString ?? ""
-                logger.error("\(stream, privacy: .public) Occurred error: \(err, privacy: .public) for: \(urlString).")
+                logger.error("Occurred error: \(err, privacy: .public) for: \(urlString).")
             }
             request.delegate?.dfRequest(
                 request.request,
