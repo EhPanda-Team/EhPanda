@@ -51,7 +51,7 @@ struct InstallSignalSenderTests {
 
         let payload = try #require(object["payload"] as? [String: String])
         #expect(Set(payload.keys) == Self.payloadKeys)
-        #expect(payload["App.distributionChannel"] as? String == channel.rawValue)
+        #expect(payload["App.distributionChannel"] == channel.rawValue)
         #expect(payload["majorMinorSystemVersion"] == "iOS 27.2")
         #expect(payload["majorSystemVersion"] == "iOS 27")
         #expect(payload["TelemetryDeck.Device.systemMajorMinorVersion"] == "iOS 27.2")
