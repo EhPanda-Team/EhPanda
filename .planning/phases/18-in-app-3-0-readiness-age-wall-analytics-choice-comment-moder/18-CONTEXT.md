@@ -148,6 +148,18 @@ Owner decisions are binding. "Prep L*n*" and "GA-*n*" refer to [18-DISCUSSION-PR
     `sidestore`, `beta` and `source`, named by the distribution channel stamped into the app's Info.plist when
     MarketplaceKit reports `other` or throws. A DEBUG build on a device now asks MarketplaceKit too, and the live
     client no longer reports `other`; the value stays on the wire. The simulator still reports `unknown`.
+  - **Amended by quick task 261208-ezo (the install signal under one user):** the key is now `App.distributionChannel`
+    (Phase 20 D-12), and the install signal goes by one of two paths. Under **Minimal** it is still the hand-built
+    request of D-06b, with the random `clientUser`, and its payload is the distribution channel plus the four
+    operating-system-version parameters the SDK puts on its own signals, spelled and valued as the SDK does:
+    `majorMinorSystemVersion` and `TelemetryDeck.Device.systemMajorMinorVersion` (`iOS 27.2`), `majorSystemVersion`
+    and `TelemetryDeck.Device.systemMajorVersion` (`iOS 27`). No patch version and no other device, locale, region,
+    time-zone, screen or app-version field is in it. Under **Basic and Full** the hand-built request is not used: the
+    signal goes through the SDK right after it starts, so it counts under the SDK's own user and carries the SDK's
+    default parameters like every other signal, and the install no longer adds a user of its own. The persisted
+    install record is shared, so the signal is still sent once per install by whichever path runs first, and a level
+    raised while a hand-built retry waits makes the retry stop. D-06b's "tests must prove" holds for Minimal with the
+    payload above; the SDK is still never initialised under Minimal.
   - **`InstallSourceClient` (`@Dependency`)** produces it from MarketplaceKit's `AppDistributor.current` (`async
     throws`). The deployment target is iOS 27, above the API's iOS 17.4 (and `.web`'s 17.5), so no availability guard
     is needed. A thrown error, a case added in a later SDK (`@unknown default`) and a marketplace ID that is not a
