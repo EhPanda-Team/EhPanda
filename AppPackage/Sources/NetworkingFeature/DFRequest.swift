@@ -21,8 +21,12 @@ public struct DFRequest {
         if let url = req.url,
            let cookies = HTTPCookieStorage
             .shared.cookies(for: url) {
-            request.allHTTPHeaderFields = HTTPCookie
-                .requestHeaderFields(with: cookies)
+            // Merged into the headers the request already has, so Host (the original domain that
+            // the stream's trust check is bound to), User-Agent and Content-Type survive. The
+            // stored cookies win for Cookie.
+            for (field, value) in HTTPCookie.requestHeaderFields(with: cookies) {
+                request.setValue(value, forHTTPHeaderField: field)
+            }
         }
 
         switch InputStream.create(from: request) {

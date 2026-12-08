@@ -143,6 +143,55 @@ struct DFRequestSemanticsTests {
         #expect(cookieHeader.contains("igneous=abc123"))
     }
 
+    /// The stored cookies are merged into the headers the request already carries. Host (the original
+    /// domain the stream's trust check is bound to), User-Agent and Content-Type are kept, and the
+    /// stored cookies win over a `Cookie` header the request brought with it.
+    @Test
+    func cookiesAreMergedIntoTheExistingHeaders() throws {
+        let cookieDomain = "header-merge-test.example"
+        let url = try #require(URL(string: "https://\(cookieDomain)/g/1/"))
+        let cookie = try #require(HTTPCookie(properties: [
+            .domain: cookieDomain,
+            .path: "/",
+            .name: "ipb_member_id",
+            .value: "42"
+        ]))
+        HTTPCookieStorage.shared.setCookie(cookie)
+        defer { HTTPCookieStorage.shared.deleteCookie(cookie) }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(cookieDomain, forHTTPHeaderField: "Host")
+        request.setValue("EhPanda/Test", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.setValue("stale=1", forHTTPHeaderField: "cookie")
+
+        let dfRequest = try #require(DFRequest(request))
+
+        #expect(dfRequest.request.value(forHTTPHeaderField: "Host") == cookieDomain)
+        #expect(dfRequest.request.value(forHTTPHeaderField: "User-Agent") == "EhPanda/Test")
+        #expect(dfRequest.request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded")
+        #expect(dfRequest.request.value(forHTTPHeaderField: "Cookie") == "ipb_member_id=42")
+        #expect(dfRequest.request.allHTTPHeaderFields?.keys.filter({ $0.lowercased() == "cookie" }).count == 1)
+    }
+
+    /// The Host header that domain fronting adds carries the original domain into the stream: it is what
+    /// `InputStream.create` sends as `Host`, and what the trust check binds the certificate to. A request
+    /// that goes through `DFRequest` keeps it, so the trust domain is never the resolved IP.
+    @Test
+    func hostHeaderAndTrustDomainStayTheOriginalDomainThroughDFRequest() throws {
+        var request = URLRequest(url: try #require(URL(string: "https://e-hentai.org/g/1/")))
+        request.setValue("EhPanda/Test", forHTTPHeaderField: "User-Agent")
+
+        let dfRequest = try #require(DFRequest(request))
+
+        let urlHost = try #require(dfRequest.request.url?.host(percentEncoded: false))
+        #expect(isIPv4(urlHost))
+        #expect(dfRequest.request.value(forHTTPHeaderField: "Host") == "e-hentai.org")
+        #expect(dfRequest.request.value(forHTTPHeaderField: "User-Agent") == "EhPanda/Test")
+        #expect(dfRequest.request.domain == "e-hentai.org")
+    }
+
     // MARK: D-14 expansion for the DEP-06 removal spike
     //
     // These lock the remaining D-14 facets that a warning-free replacement candidate must preserve:
