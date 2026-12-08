@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "G-05-1 — Phase 5 rotation/adaptive-layout regressions across About, reader loading pages, Home slideshow, Filters sheets, and Favorites date-seek."
 created: 2026-07-13
 updated: 2026-07-13
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 # Phase 05 Layout Regressions

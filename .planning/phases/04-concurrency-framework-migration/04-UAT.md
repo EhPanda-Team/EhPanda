@@ -5,6 +5,10 @@ source: [04-VERIFICATION.md, 04-14-SUMMARY.md]
 device: iPhone Air, iOS 26.5
 started: 2026-07-13T07:28:00+08:00
 updated: 2026-07-13T07:32:00+08:00
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  gap_snapshot: "passed::scenarios=0"
 ---
 
 # Phase 4 Simulator UAT

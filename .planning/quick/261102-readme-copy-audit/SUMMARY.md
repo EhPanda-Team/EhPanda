@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # README cleanup and copy audit
 
 Owner request (2026-11-02): run the app's localization audit on the READMEs, delete the Translation and Screenshots

@@ -20,6 +20,10 @@ key-decisions:
   - Owner prioritizes speed and drops the -Osize commit; Release uses -O and preview cleanup remains.
   - Archive payload, installed footprint and download size are separate measurements.
   - The unavailable configured executor was not silently replaced with another model.
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: incomplete
 ---
 
 # Quick task 261028-hi0 checkpoint

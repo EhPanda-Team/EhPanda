@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Website recapture delivered — 2026-11-04
 
 Captured all ten requested iPhone Air images from EhPanda 3.0.0 (158), commit

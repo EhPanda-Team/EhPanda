@@ -3,6 +3,10 @@ quick_id: 260923-nnu
 status: incomplete
 date: 2026-09-23
 description: Build and test; resolve all warnings, errors, and lint violations, including test targets
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: incomplete
 ---
 
 # Build, test, and lint cleanup

@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Home pose screenshot review — 2026-11-01
 
 The owner approved the corrected Live Text translation review and requested whole-Home screenshots,

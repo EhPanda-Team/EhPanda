@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Swift 6.4 migration
 
 Completed: 2026-10-14

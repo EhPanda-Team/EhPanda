@@ -6,6 +6,7 @@
 - **Nature:** A non-`@MainActor`, non-`TestStore` test that exercises a real `DownloadCoordinator` progress-flush observer-batching path with wall-clock timing. It is timing-sensitive and fails intermittently only under full-target parallel execution; it passes deterministically when run in isolation.
 - **Relation to 14-07:** None. Plan 14-07 is a pure analytics dependency-hardening pass that only adds `import AnalyticsClient` and `$0.analyticsClient = .noop` to `TestStore` closures. This test constructs no `TestStore` and references no analytics; the file's only 14-07 edit is to a different test's store. Confirmed pre-existing (baseline was reported green; this test passes in isolation post-change).
 - **Recommendation:** Stabilize the coordinator progress-flush timing test (e.g. inject a controllable clock or relax the batching-window assertion) in a dedicated test-reliability change. Not fixed here to keep 14-07 a pure hardening pass with an additive-only diff.
+  status: acknowledged
 
 ## Search success-bucket test coverage gap (surfaced by plan 14-12)
 
@@ -14,6 +15,7 @@
 - **Note on the freeze:** the manifest-freeze rationale is parallel sibling builds within wave 6. This run executed wave 6 sequentially (worktree isolation auto-degraded off per #683), so the hazard did not actually materialize — the edge can be added safely once wave 6's manifest-sensitive plans are complete.
 - **Recommendation:** after wave 6, add `.module(.networkingFeature)` to the `searchFeatureTests` target in `AppPackage/Package.swift`, then add a success-arm test asserting a non-zero `CountBucket` result. Verify against the `-only-testing:SearchFeatureTests` gate. This is the phase's only known coverage gap.
 - **RESOLVED (14-17, 2026-07-25):** the edge was added once wave 6 completed and the freeze lifted; `aSuccessfulSearchRecordsThePerformedSignalWithTheResultBucket` asserts three fixture galleries land in the 2-5 bucket. SearchFeatureTests now runs 10 tests, green.
+  status: acknowledged
 
 ## `updateDownloadDone` has no expressible outcome (surfaced by plan 14-15)
 
@@ -22,3 +24,4 @@
 - **Options for the owner:** (a) leave it unmeasured, so an update reads as no outcome at all; (b) add an `updated` case to `DownloadOutcome` and emit from the success arm, mirroring what D-20 does for pause/resume; (c) map it onto the existing `completed` outcome, which conflates a fresh download with an update and is **not** recommended — that is the "two things under one name" error D-16 and the download-failure ownership split both exist to avoid.
 - **Recommendation:** decide alongside D-20's implementation in plan 14-17, since both are the same kind of vocabulary question and touch the same enum.
 - **RESOLVED (14-17, 2026-07-25):** the owner chose option (b), recorded as D-21 with a naming correction — `.updated` emits at queue time from both the list's `updateDownloadDone` and detail's mode-`.update` retry path, so one intent carries one name from either screen.
+  status: acknowledged

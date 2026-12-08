@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Test plan repairs
 
 The 17-14 T2 runs at `2c7d70bc3` failed FeatureTests and UITests on both the iPhone Air and the iPad Pro 11-inch

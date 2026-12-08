@@ -8,6 +8,7 @@ Out-of-scope discoveries logged during execution. Not fixed in the current plan;
   - Files: `AppPackage/Sources/SettingFeature/Components/AboutView.swift` (rows for `acknowledgementSwiftCommonMark` / `acknowledgementSwiftCommonMarkLink`) and `AppPackage/Sources/SettingFeature/Resources/Constant.xcstrings` (keys `acknowledgement.swiftCommonMark`, `acknowledgement.swiftCommonMark_link`).
   - Why deferred: 01-05 Task 3 explicitly scopes attribution/resource changes out unless the build requires them. Removing the SwiftCommonMark package does not break `AboutView` (it references localized strings, not the package symbol), so the build stays green without touching acknowledgements.
   - Follow-up: an acknowledgements pass should replace the SwiftCommonMark credit with an Apple swift-markdown credit (`https://github.com/apple/swift-markdown`), honoring the AGENTS.md `.xcstrings` all-locale rule (fill every supported locale) and the labeled-argument rules. This also applies to the other dependencies removed earlier in Phase 01 (SwiftyOpenCC, UIImageColors) if their acknowledgements remain.
+  status: acknowledged
 
 ## From 01-07 (DEP-07 Colorful update)
 
@@ -21,3 +22,4 @@ Out-of-scope discoveries logged during execution. Not fixed in the current plan;
 - **Pre-existing, unrelated compiler warning in `DownloadsFeatureTests`.**
   - File: `AppPackage/Tests/DownloadsFeatureTests/ReadingReducerLocalTests.swift:23` — `variable 'state' was never mutated; consider changing to 'let' constant`.
   - Why deferred: surfaced during the 01-07 build but is unrelated to the Colorful update (a downloads test). Out of scope per the executor scope boundary; left untouched.
+  status: acknowledged

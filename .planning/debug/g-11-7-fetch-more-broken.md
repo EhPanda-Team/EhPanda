@@ -3,6 +3,10 @@ status: investigating
 trigger: "frontpage list (probably all lists) fetch more feature is broken, it just reach the end and won't fetch more"
 created: 2026-07-21
 updated: 2026-07-21
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: investigating
 ---
 
 ## Current Focus

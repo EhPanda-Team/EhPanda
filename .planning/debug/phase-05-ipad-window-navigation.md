@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "G-05-4: iPad window chrome/background problems, unsupported multiple-window capability, and iPhone detail navigation changing from push to modal presentation."
 created: 2026-07-13T16:00:00+08:00
 updated: 2026-07-13T16:27:00+08:00
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 ## Current Focus

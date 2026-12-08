@@ -7,6 +7,10 @@ device: iPhone Air, iOS 26.5
 rounds: 4
 started: 2026-07-12T08:05:19Z
 updated: 2026-07-13T00:00:00Z
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  gap_snapshot: "passed::scenarios=0"
 ---
 
 ## Current Test

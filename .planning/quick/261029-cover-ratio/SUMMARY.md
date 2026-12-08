@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Shared book-cover proportion and refreshed review — 2026-10-29
 
 > Workspace retirement notice (2026-11-02): The owner plans to delete the historical

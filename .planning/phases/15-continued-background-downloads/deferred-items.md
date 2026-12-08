@@ -6,19 +6,17 @@ Each entry carries a stable `DEF-15-NN` id, assigned 2026-08-19 in file order an
 a resolved entry keeps its id rather than freeing it. Use the id to dispatch work; the headings are
 prose and will drift.
 
-| id | status | grouped into |
-|----|--------|--------------|
-| DEF-15-01 | resolved 2026-08-19 (6ce16a1921) | — |
-| DEF-15-02 | resolved 2026-08-19 (6ce16a1921) | — |
-| DEF-15-03 | resolved by 15-64, owned since 15-74 | — |
-| DEF-15-04 | resolved 2026-08-19 (bcb730f5a7, quick 260819-ovp) | — |
-| DEF-15-05 | resolved 2026-08-19 (f13c0ff0b1, quick 260819-n3y) | — |
-| DEF-15-06 | resolved 2026-08-19 (89470fc119, quick 260819-n3y) | — |
-| DEF-15-07 | closed 2026-08-19 — not a defect, owner ruling: `Package.swift` will not be split | — |
-| DEF-15-08 | resolved 2026-08-19 (8eba5a7df0, quick 260819-n3y) | — |
-| DEF-15-09 | resolved 2026-08-19 (c0958cc081, quick 260819-n3y) | — |
-| DEF-15-10 | resolved 2026-08-19 (c109a5bf8e, quick 260819-ovp) | — |
-| DEF-15-11 | resolved 2026-08-19 (5947d4ed25, quick 260819-n3y) | — |
+DEF-15-01: resolved 2026-08-19 (6ce16a1921)\
+DEF-15-02: resolved 2026-08-19 (6ce16a1921)\
+DEF-15-03: resolved by 15-64, owned since 15-74\
+DEF-15-04: resolved 2026-08-19 (bcb730f5a7, quick 260819-ovp)\
+DEF-15-05: resolved 2026-08-19 (f13c0ff0b1, quick 260819-n3y)\
+DEF-15-06: resolved 2026-08-19 (89470fc119, quick 260819-n3y)\
+DEF-15-07: closed 2026-08-19, not a defect; owner ruling: `Package.swift` will not be split\
+DEF-15-08: resolved 2026-08-19 (8eba5a7df0, quick 260819-n3y)\
+DEF-15-09: resolved 2026-08-19 (c0958cc081, quick 260819-n3y)\
+DEF-15-10: resolved 2026-08-19 (c109a5bf8e, quick 260819-ovp)\
+DEF-15-11: resolved 2026-08-19 (5947d4ed25, quick 260819-n3y)
 
 The two groupings are the owner's, decided 2026-08-19. They are groupings only — nothing about
 scope, order or approach inside either group is settled here. The 05/06/08/09/11 group was planned
@@ -157,6 +155,7 @@ Two consequences the ruling accepts, recorded so they are not rediscovered as fi
 - Because the manifest is not a member of any target, the per-target SwiftLint build plugin never
   reaches it, so no lint violation added to `Package.swift` in future will be caught by the
   warning-free build gate either. Changes to the manifest are reviewed by eye.
+  status: acknowledged
 
 ## DEF-15-08 — Force the inspector's Pause/Resume refusal through the existing UI-test seam — RESOLVED
 

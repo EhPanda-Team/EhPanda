@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Gallery rating display
 
 Owner request (2026-11-02): fix the Gallery Info ratings, where an average of 4.5 read as 4. Tracing the value found

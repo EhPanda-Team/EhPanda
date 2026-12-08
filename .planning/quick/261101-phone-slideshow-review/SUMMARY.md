@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # iPhone slideshow review result
 
 Implemented the owner's requested visual trial: single-pane iPhone Home now reuses the existing

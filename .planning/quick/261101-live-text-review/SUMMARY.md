@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Live Text review evidence — 2026-11-01
 
 **The highlight-only screenshots below were rejected by the owner and are superseded by translation review.**

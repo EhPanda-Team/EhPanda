@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "it now doesn't complete the background task when one of the tasks finished, but still the notification description updated to \"1 gallery\" when both completed"
 created: 2026-08-04
 updated: 2026-08-04
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 ## Current Focus

@@ -4,6 +4,10 @@ recorded: 2026-10-15
 historical_duo_implementation_commits: 21
 library_implementation_commits: 41
 decision_records: 145
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
 ---
 
 # Delivery and commit ledger

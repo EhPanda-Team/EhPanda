@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Consolidated tag database
 
 Every language now comes from one repository, `EhPanda-Team/ehpanda-tag-database`. Its pipeline builds `en`, `ja`,

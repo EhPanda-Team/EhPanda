@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "when there are multiple galleries and one of them finished earlier than others, the background task report completion and the description become \"1 gallery\" only. leaving other tasks in active status but probably not continuing in background."
 created: 2026-08-04
 updated: 2026-08-04
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 ## Current Focus

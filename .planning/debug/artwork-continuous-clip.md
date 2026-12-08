@@ -4,6 +4,10 @@ trigger: Phase 17-02 source-content verification after integral cover sizing
 created: 2026-10-05
 updated: 2026-10-05
 execution: inline
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: resolved-source-mask-with-landscape-seam-followup
 ---
 
 # Continuous cover clip and source-pixel verification

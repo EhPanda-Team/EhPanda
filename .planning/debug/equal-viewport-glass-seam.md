@@ -4,6 +4,10 @@ trigger: Phase 17-02 full tracer after equal viewport-sized read correction
 created: 2026-10-05
 updated: 2026-10-05
 execution: inline
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: checkpoint-equal-read-glass-seam
 ---
 
 # Equal-sized reads disagree on a native glass edge

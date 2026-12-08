@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Readable dark-mode slideshow gradient — 2026-11-01
 
 ## Owner request

@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Website screenshot review — in progress
 
 Private local review page: `http://127.0.0.1:8774/` (opened beside chat). Target: 192 native

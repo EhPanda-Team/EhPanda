@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # iPad top tab bar keeps Home's Reload in its row — 2026-11-01
 
 ## Owner request

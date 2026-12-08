@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Slideshow viewport cap and real screenshot review
 
 > Superseded by [REVISION.md](REVISION.md): owner clarified small 70%/80% and large 50%/40% limits.

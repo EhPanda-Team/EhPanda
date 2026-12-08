@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Search range indicator setting
 
 Owner request (2026-11-02): make the search range indicator setting read like the site's. The app showed a header,

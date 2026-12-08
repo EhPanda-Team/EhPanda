@@ -4,6 +4,10 @@ trigger: Phase 17-02 native-first compatibility gate
 created: 2026-10-05
 updated: 2026-10-05
 execution: inline
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: resolved-with-follow-up-artwork-extent
 ---
 
 # iPad AX5 Downloads aligned-read seam

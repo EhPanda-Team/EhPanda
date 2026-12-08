@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "G-15-2C: On a physical iOS 26 device, the system continued-processing card's subtitle still reads '1 gallery' after every queued gallery has completed — even after the terminal-push fix (15-22), drain re-check hardening (15-23), and round-18 RunProgressBasis numerator redesign (15-54)."
 created: 2026-08-08T00:00:00Z
 updated: 2026-08-08T00:00:00Z
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 ## Current Focus

@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Comment parser
 
 Owner request (2026-11-02): comments showed `&gt;` and `<strong>` literally. The two reported comments are comment

@@ -2484,6 +2484,87 @@ Items acknowledged and carried forward from previous milestone close:
 | CI / visual regression | **19-17: the controlled regression on the hosted runner (D-18).** A one-point layout-token change on the proof branch fails the hosted gate with exactly the affected coordinates as picture changes; restoring it makes the next run green; both run IDs in `19-17-REGRESSION.md`. Needs the GitHub screenshot check with the approved baseline. 19-17's local parts are not deferred. Owner decision. | Deferred | 2026-11-11 |
 | Contributions | **Port #462 (dyphire) by hand, as promised on the PR** (owner decision). #462 was opened on the pre-3.0 develop and no longer merges; only its 9 dyphire commits are new work (the downloads and date-jump commits are already in 3.0). Port in this order: (1) favorites sort order is never detected, a real 3.0 bug (`parseFavoritesSortOrder` looks for links the page no longer has; read the `inline_set=fs_` select, add a parser test); (2) cap the image caches, a real 3.0 bug (`DataCache`, Kingfisher and SDWebImage have no disk size limit; #462 uses 2 GB and 1 GB); (3) tag suggestions understand `~tag` and `-tag`; (4) tag suggestions in the saved search editor (check Chinese and Japanese typing on device); (5) to (7) as one change: favorite state and folder colour in lists and on Detail (and the right folder colours in EhSetting), the user's own rating coloured on the stars (any `ir*` class), expunged galleries with a struck-through date; fix #462's bugs on the way (`favoriteTagIndex` never set, unchecked colour index, stale history snapshot, `Gallery` decoding of old JSON); (8) reading progress on the Read button, redone in the current Detail design (localised, VoiceOver label, Dynamic Type); (9) webtoon galleries open vertical, as a reducer-level effective direction behind one setting (owner decision 2026-11-22: Always Read Webtoons Vertically, which is also what turns detection on); (10) My Tags: the watched-tag highlight, the site's `/mytags` page and adding or removing a tag from a tag's menu (the gallery page carries no My Tags colours, so the app caches `/mytags`). Skip #462's settings parser and fixture changes (3.0 already has them; its fixture holds the contributor's account data). dyphire is co-author (`Co-authored-by`) on each port and goes into About's contributors. Archive #462 once everything is ported. Review: the #462 review (not in the repository). **Progress:** (1) to (8) and the About credit are ported on branch `port/462` (quick `261113-h72`, parts 1 and 2; owner decisions), awaiting the owner's OK to merge; cache disk limits chosen by the owner: `DataCache` 1 GiB, Kingfisher 512 MiB, SDWebImage 128 MiB; the Read button shows a progress ring that grows once the reader's cover has closed (design decisions); Chinese and Japanese typing in the saved search editor and the search bar checked on the simulator with marked text, no defect; branch rebased onto develop `908194a5c` (backup `backup/port-462-before-rebase-261121`); rebased again onto develop `61972df00` on 2026-11-22 with dyphire as co-author on every port commit (backup `backup/port-462-before-rebase-261122`), the commit hashes in these records updated to match; the Screens v1.1.0 design applied (quick `261121-ovv`): list hearts in the secondary colour, stars without the user's rating colour except in Detail's open rating row, Edit Rating once rated, the Read ring at 2.5 pt; pending on the owner: list pages give only the user's own rating for a rated gallery, so its row cannot show the average; the same typing on a physical device; the snapshot baselines the changed screens will need; (9) ported (quick `261122-317`, owner decisions 2026-11-22): with Always Read Webtoons Vertically on, the reader samples pages c-1, c and c+1 (c to c+2 on the first page, c-2 to c on the last), waits for their known sizes, and reads the gallery vertically for that gallery only when all three are at least 2.5 times as tall as wide, with a toast when it switches; the verdict, webtoon or not, is kept as an optional field on the gallery's history entry, so a gallery is checked once; the reading-settings direction picker and the toolbar's two-page menu are locked for a detected gallery, with a footer saying why; the user's own direction is never written; the reading-settings snapshot scenarios need re-recording; (10) ported (quick `261122-fv8`, the design session's Screens v1.1.0 design approved by the owner 2026-11-22; three commits ending `2fde95ba7`): one cached copy of `/mytags` (every tag set and tag, an optional field on the persisted user) is read at launch when signed in, after login, after each My Tags change and on host change; every tag of an enabled tag set gets an eye, eye.slash or tag symbol in its colour on Detail and in every list and grid cell, the chip keeping its own colours (lists drop the site's tag fill); a tag's context menu, signed in, adds Add to My Tags (the Add Tag sheet, prefilled, state Watched, into the tag set last chosen) or Remove from My Tags (at once), with toasts; the Account row pushes a native My Tags page (still hidden with Bypass SNI Filtering on): tag set picker, editable Enabled and Default Color, Add Tag and Edit Tag sheets, swipe to remove, ErrorView with Open in Browser; pending on the owner: trying it in the app and against the live site (the tag set update request and the colour and weight edits are untested live), and the Account-screen snapshot scenarios, which are expected not to change; every item is now ported, so #462 can be archived once the branch is merged. **Merged 2026-11-22:** `port/462` merged into develop as `ac0888095` (the owner's decision to merge with the in-app, live-site, physical-device and snapshot checks above still pending); #462 thanked, retargeted to a temporary `pr-462` branch at dyphire's fork point and closed as merged by fast-forwarding it to dyphire's head `c2d404374`; `pr-462` and `port/462` deleted; dyphire's `57eebfcca` (Home top cards) and `cbe398971` (reader slider previews) deliberately not ported (owner decision). | Done: merged into develop (owner decision) | 2026-11-22 |
 
+Follow-ups carried from the v3.0.0 close (owner decision 2026-12-09: acknowledged and carried, not fixed in v3.0.0):
+
+| Category | Follow-up | Source |
+|----------|-----------|--------|
+| Visual review (Phase 19) | Render the first preview in `DownloadsView+Subviews.swift` in two locales with Xcode's preview tools and validate each response with `Scripts/visual/validate-preview.py`, the next time the owner is at the Mac with Xcode open | `19-UAT.md` test 1, deferred by the owner |
+| CI (Phase 19) | Read the first scheduled UI tests run on main after develop reaches main: build and the four test jobs green, every skip named, the 10 NativeVisualPolicyUITests passing on iPhone and iPad | `19-UAT.md` test 3, deferred by the owner |
+| Live check (Phase 19) | When a live page first breaks, read the live-check issue and the run after the fix: one `Live check: <Page> parser` issue with fixed-template text that closes on the next clean run | `19-UAT.md` test 4, deferred by the owner |
+| Copy (Phase 18) | The 6 findings of `18-copy-check.py --readmes` (18-12) are superseded by Phase 20 | Phase 18, owner's close list |
+| Release tooling | 3 `test_asc` `CertificateFailureTests` fail under the system Python 3.9.6 (an SSL handshake failure is reported instead of a certificate failure) and pass under Python 3.15.2 | `v3.0.0-MILESTONE-AUDIT.md`, owner's close list |
+| Visual review | Stale committed page heights: `settings-pages-reading` en-large iPhone needs 972 pt (> 920) and de-accessibility5 iPhone dark 3330 pt (> 3237); `settings-pages-site-settings-error` de-accessibility5 iPhone dark 914 pt (> 912) | Owner's close list |
+| Visual review | `run-snapshot-local.sh`: the first UI-test session races SpringBoard's accessibility load after its `defaults write`; it needs the reboot `hosted-simulator.sh` does | Owner's close list |
+| Visual review | New iPadOS 27.2 simulators start in Windowed Apps, while the pin needs Full Screen Apps | Phase 05 truths 9 and 10 check (2026-12-09) |
+| Visual review | `Scripts/visual/snapshot_advisory.py` raises `ValueError` on its last log line (`relative_to(ROOT)`) when the worktree's `.capture` is a symlink; the outputs are complete, only the final log line fails | Owner's close list |
+
+Items acknowledged and deferred at milestone close, most recent first (v3.0.0 close, 2026-12-09: 59 items acknowledged
+through `audit-open acknowledge`; the 11 rows of Phase 15's DEF-15 index table, which repeat entries already recorded
+under their own headings, could not be acknowledged by the writer and were rewritten as plain lines, so they are not
+listed here):
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| debug_sessions | artwork-continuous-clip | resolved-source-mask-with-landscape-seam-followup | 2026-12-09 | v3.0.0 |
+| debug_sessions | continued-session-ends-on-first-gallery-completion | diagnosed | 2026-12-09 | v3.0.0 |
+| debug_sessions | continued-session-gallery-count-basis | diagnosed | 2026-12-09 | v3.0.0 |
+| debug_sessions | continued-session-subtitle-stuck-at-one-gallery | diagnosed | 2026-12-09 | v3.0.0 |
+| debug_sessions | dark-xs-viewport-parity | resolved-original-coordinate-with-followup-seam-checkpoint | 2026-12-09 | v3.0.0 |
+| debug_sessions | equal-viewport-glass-seam | checkpoint-equal-read-glass-seam | 2026-12-09 | v3.0.0 |
+| debug_sessions | g-11-7-fetch-more-broken | investigating | 2026-12-09 | v3.0.0 |
+| debug_sessions | ipad-ax5-downloads-seam | resolved-with-follow-up-artwork-extent | 2026-12-09 | v3.0.0 |
+| debug_sessions | iphone-ax5-artwork-extent | resolved-extent-with-clip-verification-followup | 2026-12-09 | v3.0.0 |
+| debug_sessions | phase-05-ipad-window-navigation | diagnosed | 2026-12-09 | v3.0.0 |
+| debug_sessions | phase-05-layout-regressions | diagnosed | 2026-12-09 | v3.0.0 |
+| debug_sessions | repair-unstartable-after-validate | diagnosed | 2026-12-09 | v3.0.0 |
+| quick_tasks | slideshow-viewport-cap | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 260923-nnu-build-and-test-resolve-all-warnings-erro | incomplete | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261014-swift-64-migration | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261015-duo-session-record | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261022-comment-card-background | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261022-search-section-placeholders | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261028-hi0-adopt-native-bottom-bars-enforce-paralle | incomplete | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261029-cover-ratio | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-copy-audit | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-home-adaptive-tags-covers | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-home-poses-review | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-ipad-reload-row | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-live-text-review | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-phone-slideshow-review | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-remove-legacy-search-toggles | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-slideshow-dark-ceiling | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-slideshow-light-tint | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-tag-database-support | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261101-website-review | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-comment-parser | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-home-test-repairs | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-rating-display | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-readme-copy-audit | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-search-range-setting | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261102-tag-database-consolidation | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261103-test-plan-repairs | unknown | 2026-12-09 | v3.0.0 |
+| quick_tasks | 261104-website-recapture | unknown | 2026-12-09 | v3.0.0 |
+| uat_gaps | 01/01-COLORFUL-UAT.md | unknown | 2026-12-09 | v3.0.0 |
+| uat_gaps | 03/03-UAT.md | passed | 2026-12-09 | v3.0.0 |
+| uat_gaps | 04/04-UAT.md | passed | 2026-12-09 | v3.0.0 |
+| deferred_items | 01/deferred-items.md: From 01-05 (DEP-03 markdown migration) - Acknowledgements still credit SwiftCommonMark, not swift-markdown. - ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 01/deferred-items.md: From 01-07 (DEP-07 Colorful update) - ColorfulView is deprecated upstream in Colorful 1.1.x with no ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 05/deferred-items.md: Deferred Items - AppPackage/Sources/TestingSupport/HTMLFilename.swift: the DownloadsFeatureTests build ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 14/deferred-items.md: Pre-existing flaky test (out of scope for plan 14-07) - Test: ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 14/deferred-items.md: Search success-bucket test coverage gap (surfaced by plan 14-12) - Gap: ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 14/deferred-items.md: updateDownloadDone has no expressible outcome (surfaced by plan 14-15) - Gap: DownloadsReducer has an ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 15/deferred-items.md: DEF-15-07 - AppPackage/Package.swift exceeds the 1000-line file_length ERROR limit - CLOSED, NOT A DEFECT ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-16 - AppPackage/Sources/AppComponents/Resources/Localizable.xcstrings is not strict JSON: the ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-17 - AppPackage/Sources/HomeFeature: on the Home tab the Frontpage / Toplists thumbnail grid ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-18 - AppPackage/Sources/ReadingFeature/Support/ReadingToolbar.swift + ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-19 - AppPackage/Sources/DetailFeature/DetailView+Subviews.swift ActionSection: the ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-20 - AppPackage/Sources/DetailFeature/DetailView+HeaderSection.swift download button: in the ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-21 - AppPackage/Sources/DownloadsFeature/DownloadsView+Subviews.swift ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-22 - AppPackage/Sources/DetailFeature LinkColoredText (comment link runs): the ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-23 - AppPackage/Sources/DownloadsFeature/DownloadsView.swift swipe actions: on iOS 26 the ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-24 - AppPackage/Sources/HomeFeature Toplists section on the stubbed (offline) Home: the four ... | acknowledged | 2026-12-09 | v3.0.0 |
+| deferred_items | 16/deferred-items.md: Found during 16-25 - AppPackage/Sources/DetailFeature/DetailView.swift (hermetic fixture Detail on the iOS ... | acknowledged | 2026-12-09 | v3.0.0 |
+
 ## Session Continuity
 
 Last session: 2026-12-08T11:03:00.092Z

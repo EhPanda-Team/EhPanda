@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Tag database compatibility
 
 Empty translated names now display the original key while staying searchable. The `location` namespace

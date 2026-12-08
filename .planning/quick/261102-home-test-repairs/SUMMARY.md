@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Home test repairs
 
 Four Home tests failed on `feature/gsd-phase-17` whatever else changed, as the

@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # Adaptive Home tags and cover sizing
 
 Implemented the owner's continuation of the Home pose review. Compact slideshow content uses native

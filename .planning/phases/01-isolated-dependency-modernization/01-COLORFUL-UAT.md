@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  gap_snapshot: "unknown::scenarios=0"
+---
+
 # DEP-07 Colorful → ColorfulX — Visual UAT
 
 > User-facing visual verification for the gallery-card gradient. Automated build/test

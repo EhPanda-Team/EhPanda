@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "G-15-5: After Validate Image Data marks missing pages pending, no start affordance (Pause + Retry Failed Pages disabled, no Resume); after relaunch the yellow missing-page indicator disappears and count shows 36 / 36 while 10 pages remain pending."
 created: 2026-08-08T00:00:00Z
 updated: 2026-08-08T00:00:00Z
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: diagnosed
 ---
 
 ## Current Focus

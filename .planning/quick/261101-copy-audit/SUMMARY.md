@@ -1,3 +1,10 @@
+---
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: unknown
+---
+
 # App-wide copywriting audit
 
 Owner request (2026-11-01): audit all UI copy for literal translation and unnatural wording, aiming for

@@ -4,6 +4,10 @@ trigger: Phase 17-02 full tracer matrix dark xSmall parity failure
 created: 2026-10-04
 updated: 2026-10-04
 execution: inline
+audit_acknowledged:
+  milestone: v3.0.0
+  at: 2026-12-09
+  status: resolved-original-coordinate-with-followup-seam-checkpoint
 ---
 
 # Dark xSmall native viewport parity

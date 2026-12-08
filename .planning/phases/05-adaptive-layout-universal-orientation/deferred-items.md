@@ -7,3 +7,4 @@
   `Text` with tap and long-press gestures instead of a native `Button`, so it does not expose button or
   disabled semantics to assistive technologies. This predates Plan 05-05's size-class-only edit and is
   deferred to a behavior-scoped accessibility change.
+  status: acknowledged
