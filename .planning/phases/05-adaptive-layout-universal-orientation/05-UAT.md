@@ -3,7 +3,7 @@ status: complete
 phase: 05-adaptive-layout-universal-orientation
 source: [05-VERIFICATION.md]
 started: 2026-07-13T10:29:32Z
-updated: 2026-07-13T11:55:27Z
+updated: 2026-12-08T17:35:36Z
 ---
 
 ## Current Test
@@ -67,12 +67,22 @@ result: pass
 expected: Compact/regular widths and split view keep category/grid layouts, previews, archives, and settings readable, centered, and unclipped in portrait/landscape. Maximum Dynamic Type is deferred to Phase 10.
 result: pass
 
+### 12. iPad freeform reader toolbar
+
+expected: Reader toolbar and page controls clear the window traffic-light region in a freeform window; full-screen pad and phone spacing unchanged.
+result: [pending]
+
+### 13. Home card contrast in a freeform window
+
+expected: Home cards stay visible in a freeform window in light, dark and Increase Contrast.
+result: [pending]
+
 ## Summary
 
-total: 11
+total: 13
 passed: 11
 issues: 0
-pending: 0
+pending: 2
 skipped: 0
 blocked: 0
 
