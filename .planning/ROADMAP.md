@@ -74,7 +74,7 @@ Recorded 2026-11-06 (owner decision; product lead decision). These items do not 
   4. DeprecatedAPI is gone — the `getCFReadStream` path is inlined warning-free or replaced by a non-deprecated API, with DF networking behavior unchanged.
   5. `GalleryCardCell`'s animated gradient renders as before on the latest Colorful, with the version pin updated.
 
-**Plans**: 7/7 plans executed
+**Plans**: 9/9 plans complete
 Plans:
 **Wave 1**
 
