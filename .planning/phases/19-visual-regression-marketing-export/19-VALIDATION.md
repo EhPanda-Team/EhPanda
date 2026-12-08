@@ -6,6 +6,8 @@ status: draft
 # 2026-12-02 (plan 19-46 Task 3): nyquist_compliant is true because every row of the amended Per-Task Verification Map
 # names a V-row and an automated command; it does not say every row is green (V-11 is red, V-19 is held, 19-47 is
 # done; V-1 was reopened by the develop merge and is clean again: see the note under the Per-Task Verification Map). wave_0_complete stays false: the last Wave 0 box (measurements) has no record.
+# 2026-12-08: V-11 and V-19 are green on hosted runs (UI tests 47952060622, Live check 47805437764 and 47986033125);
+# see "Hosted proof (2026-12-08)" under "Hosted stability". The 2026-12-02 note above is kept as history.
 nyquist_compliant: true
 wave_0_complete: false
 created: "2026-11-07"
@@ -125,18 +127,18 @@ Framework per layer: Python `unittest` for scripts and workflow YAML (read throu
 | 19-45-02 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-1, V-18 | the extended V-1 search with the `v1-absence-guard` filter; README section checks | green (`254b323f7`) |
 | 19-45-03 | 45 | 30 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-86 | V-18 | the README wrap count and the acceptance section checks | green (`d4ac1dd55`) |
 | 19-46-01 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-5 to V-9, V-19 to V-24 | the six script directories; `xcodebuild test` of `FeatureTests`, `UITests`, `UITests-iPad`; `lint_check.py`; Release build and `verify-release.py` | green except V-19, which is held (see the gate results); `503317129` |
-| 19-46-02 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-11 | `gh run view <id> --json jobs` and `git ls-remote origin ci/ui-tests` | red twice: run 46686541388 (head `eb4ad29f0`, iPad leg 9 failed) and run 47319439408 (head `d17606b9f`, serial: iPad leg 18 passed and 1 failed, iPhone leg 2 failed under hosted load); V-11 stays open; `ci/ui-tests` still holds `d17606b9f` and is ready to delete |
+| 19-46-02 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-11 | `gh run view <id> --json jobs` and `git ls-remote origin ci/ui-tests` | red twice: run 46686541388 (head `eb4ad29f0`, iPad leg 9 failed) and run 47319439408 (head `d17606b9f`, serial: iPad leg 18 passed and 1 failed, iPhone leg 2 failed under hosted load); V-11 stays open; `ci/ui-tests` still holds `d17606b9f` and is ready to delete. Closed on 2026-12-08 by UI tests run 47952060622 after 19-48 to 19-50 (see "Hosted proof (2026-12-08)") |
 | 19-46-03 | 46 | 31 | VIS-18-01, CAP-17-02, CAP-17-03, CAP-17-06 | T-19-87, T-19-88 | V-16, D-30 | `grep` over `19-SECURITY.md`, `20-11-GATE.md` and this map | green (the Task 3 commit) |
 | 19-47-01 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `grep -c '^## Confirmation' 19-47-DELETION.md` | green (`453751ffe`) |
 | 19-47-02 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17 | `gh api repos/EhPanda-Team/ehpanda-snapshot` returns 404 | green (`ab4bd2c61`; 404 on 2026-12-07) |
 | 19-47-03 | 47 | 32 | VIS-18-01 | T-19-89, T-19-90 | V-17, V-1 | the 404 check; `19-SECURITY.md` rows T-19-89 and T-19-90; no phase simulator left | green (the Task 3 commit for the 404, the two threat rows and the simulators; `898c97943` for V-1, see the note below) |
 | 19-48-01 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | `LiveCheckTests/LiveCheckOfflineTests` (`LiveCheck` plan) | green, 12 tests (`80748726e`) |
 | 19-48-02 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | `python3 -m unittest discover -s Scripts/live-check -p 'test_*.py'` | green, 52 tests (`80748726e`) |
-| 19-48-03 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | the next hosted run of Live check | **held**: needs a hosted run (see "Hosted stability" below) |
+| 19-48-03 | 48 | 33 | VIS-18-01 | T-19-87 | V-19 | the next hosted run of Live check | green on 2026-12-08 (was **held**, needing a hosted run): Live check 47805437764 (dispatch, `develop` at `c77862bc2`, which carries 19-48) and 47986033125 (scheduled, `main`) succeeded; see "Hosted proof (2026-12-08)" |
 | 19-49-01 | 49 | 33 | CAP-17-03 | T-19-88 | V-9, V-11 | `EhPandaUITests/DeepLinkSchemeUITests`, iPhone and iPad, services quieted | green, 8 of 8 on each (`b4337be47`) |
 | 19-49-02 | 49 | 33 | CAP-17-03 | T-19-88 | V-9 | `HostedViewTests/DetailOverlayAccessibilityTests`, iPhone and iPad | green, 4 of 4 on each; red 3 of 4 with the loading overlay forced visible (`c8603df05`) |
 | 19-50-01 | 50 | 34 | CAP-17-03 | T-19-88 | V-11 | `python3 -m unittest discover -s Scripts/ui-tests -p 'test_*.py'`; `python3 -m unittest actions-tool.tests.test_workflows` | green, 115 and 164 tests (`bfda98e8f`) |
-| 19-50-02 | 50 | 34 | CAP-17-03 | T-19-88 | V-11 | the next hosted UI tests run from `ci/ui-tests` or by dispatch | **held**: needs a hosted run (see "Hosted stability" below) |
+| 19-50-02 | 50 | 34 | CAP-17-03 | T-19-88 | V-11 | the next hosted UI tests run from `ci/ui-tests` or by dispatch | green on 2026-12-08 (was **held**, needing a hosted run): UI tests 47952060622 (dispatch, `develop` at `237b57267`, which carries 19-49 and 19-50), all five jobs succeeded; see "Hosted proof (2026-12-08)" |
 
 One row per task of 19-32 to 19-47 (44 tasks; the plan's own count of 46 is a miscount: 19-35, 19-39, 19-40 and 19-41
 have two tasks each). The command is the one the plan names, shortened; status comes from the plan's summary.
@@ -151,7 +153,8 @@ marker; no assertion changed. V-1 prints nothing again and `actions-tool` runs 5
 
 ### Hosted stability (19-48 to 19-50, D-42, D-43)
 
-What is proven locally, and what only a hosted run can prove. Neither V-11 nor V-19 is claimed.
+What is proven locally, and what only a hosted run can prove. Neither V-11 nor V-19 is claimed. (Written before the
+hosted runs; both rows are green since 2026-12-08, see "Hosted proof (2026-12-08)" below.)
 
 | What | Row | Local result | Only a hosted run proves |
 |------|-----|--------------|--------------------------|
@@ -164,6 +167,24 @@ The hosted run that proves them: UI tests (`ui-tests.yml`) on the branch that ca
 or a push to `ci/ui-tests` (a remote action, each needing approval first), then a second run on the next night; and Live
 check (`live-check.yml`) dispatched on the same branch. A scheduled run uses the default branch's copy, so the nightly
 begins to use these changes only after develop reaches `main`.
+
+### Hosted proof (2026-12-08)
+
+Read with `gh run view <id> --json jobs` on 2026-12-08. Times are the `Z` timestamps GitHub reports. `main` (`61312719e`)
+does not yet carry 19-48 to 19-50, so the proof for the changed code comes from runs dispatched on `develop`.
+
+| Run | Workflow, trigger | Ref and head | Jobs | Result | Row |
+|-----|-------------------|--------------|------|--------|-----|
+| 47952060622 | UI tests, `workflow_dispatch` | `develop` at `237b57267` (carries 19-48, 19-49, 19-50 and quick 261208-0bp) | `build` 00:15:31 to 00:33:00; `iphone 1 of 3` to 01:36:18; `iphone 2 of 3` to 01:40:08; `iphone 3 of 3` to 01:34:21; `ipad` to 01:39:55 | success, every job | V-11 green |
+| 47805432311 | UI tests, `workflow_dispatch` | `develop` at `c77862bc2` (carries 19-48 to 19-50) | `build`, three iPhone shards and `ipad`, 2026-12-07 10:58 to 12:24 | success, every job | V-11, the first green run |
+| 47820178555 | UI tests, `workflow_dispatch` | `develop` at `c77862bc2` | `build` and the three iPhone shards succeeded; `ipad` failed one test outside the lifecycle class, `ReadingOrientationUITests/testDisablingAutomationKeepsManualDirectionAfterRotation()` (a lost switch press in its setup) | failure, 2026-12-07 12:26 | kept as history; the cause is fixed at its root by quick 261208-0bp (`029652ffe`, a launch seed instead of the press), which 47952060622 carries |
+| 47805437764 | Live check, `workflow_dispatch` | `develop` at `c77862bc2` (carries 19-48) | `LiveCheck` 10:58:46 to 11:17:54 on 2026-12-07 | success | V-19: the 19-48 script ran on the hosted image and confirmed every page recorded in order (`failure_class.py --complete`) |
+| 47986033125 | Live check, `schedule` | `main` at `61312719e` (without 19-48) | `LiveCheck` 04:22:22 to 04:40:35 | success | V-19: the daily check on `main` is healthy |
+| 47749053314 | Live check, `schedule` | `main` at `61312719e` (without 19-48) | `LiveCheck` failed: "no results were written (xcodebuild exit status 65)" on 2026-12-07 | failure | kept as history: the symptom 19-48 names, on the copy that lacks 19-48 |
+
+What these runs do not show: no hosted run of the 19-48 script has failed yet, so the failure-class path (the two
+`xcresulttool` reads and the printed class) is proven by the 52 script tests only; and the scheduled nightly UI tests
+run `main`'s copy (they failed on 2026-12-06 and 2026-12-07) until `develop` reaches `main`.
 
 ### Phase gate results (19-46 Task 1, local, one `xcodebuild` at a time)
 
@@ -197,7 +218,7 @@ listed, and no failed test was rerun to get a pass except where a ruling allowed
 | Hosted proof, second run, from `ci/ui-tests` at `d17606b9f` (serial UI tests, quick tasks 261202-sr1 and 261204-qfp) | V-11 | **red, V-11 stays open.** UI tests run 47319439408 (2026-12-04): `build` success; `ipad` failure after 65 minutes, 18 passed and 1 failed (`NativeVisualPolicyUITests.testLiveTextSizeRouteReachesEverySize()`, 274 s, while the runner showed load 330 to 475 and SimRenderServer at 1.5 to 1.7 GB); `iphone` failure after 2.6 hours, 145 executed, 128 passed, 2 failed, 21 skipped (12 local-only, 9 owned by the `UITests-iPad` plan): `AccessibilityAuditUITests.testDateSeekSheetAudit()` "Test crashed with signal term" and `testLaboratorySettingAudit()` "Failed to terminate app.ehpanda". The runner's per-minute lines showed load 300 to 430, CPU idle 0%, memory free 34 to 53%, swap 0, SimRenderServer up to 1947M. Nine of the ten policy tests passed on the iPad leg, so the leg ran the policy tests but did not end green. The same day `Test` on `main` (47327495808) and on `develop` (47327637767) failed with "The hosted runner lost communication with the server" at 13:37Z and 13:45Z, logs ending mid-build, no test ran |
 | The three failed hosted tests, each run once locally (2026-12-04, Xcode 27.2, iOS 27.2, `$PHONE` or `$PAD` at Large, one `xcodebuild` at a time, after the host was free of other builds) | V-9, V-11 | all three passed: `testDateSeekSheetAudit()` and `testLaboratorySettingAudit()` on `$PHONE` (`UITests`), 1 of 1 each, 110 s and 63 s; `testLiveTextSizeRouteReachesEverySize()` on `$PAD` (`UITests-iPad`), 1 of 1, 295 s. Bundles `.capture/agent-work/phase19-46/recheck-dateseek.xcresult`, `recheck-labsetting.xcresult`, `recheck-livetext-pad.xcresult`. Each passed on its first and only local run, so the hosted failures are not a local regression; they do not make V-11 green |
 | Inventory, factories, compare mode, preview review (V-20 to V-22) | V-20 to V-22 | unchanged and re-verified: `ScenarioInventoryTests` and `HostedWindowCaptureTests` ran inside FeatureTests, `test_preview.py` inside the `Scripts/visual` run |
-| Live check (V-19): `gh run list --workflow live-check.yml --limit 3` | V-19 | **held, not green**: the latest scheduled run on `main` (46576096907, 2026-12-01) failed in its test step ("no results were written"), the nine runs before it passed; logs are discarded by design; this branch touches neither the app nor the live-check tests; no workflow was dispatched; the next scheduled run decides |
+| Live check (V-19): `gh run list --workflow live-check.yml --limit 3` | V-19 | **held, not green**: the latest scheduled run on `main` (46576096907, 2026-12-01) failed in its test step ("no results were written"), the nine runs before it passed; logs are discarded by design; this branch touches neither the app nor the live-check tests; no workflow was dispatched; the next scheduled run decides. Green on 2026-12-08: runs 47805437764 and 47986033125, see "Hosted proof (2026-12-08)" |
 | Advisory run (19-43), linked | V-13 | `19-43-ADVISORY-RUN.md`: `settings-pages` with a controlled one-point change; only the shifted scenario's keys differ |
 | Acceptance rehearsal (19-44), linked | V-15 | `19-44-ACCEPTANCE-REHEARSAL.md`: Japanese at Large and AX5, iPhone and iPad, every scenario |
 
@@ -222,6 +243,8 @@ Notes:
    release merge carries its removal (open question 4); the nightly starts from `main` after that merge.
 4. V-11 (the hosted proof of the nightly's iPad leg) is open: the iPad leg ran from the branch twice and failed both times
    (see the rows above and note 6; the second run failed one test of 19 under hosted load). It is not claimed; the owner's decision on what follows is recorded in the 19-46 summary.
+   Closed on 2026-12-08: after 19-48 to 19-50, UI tests run 47952060622 ended green on every job (see "Hosted proof
+   (2026-12-08)").
 5. Follow-up, not fixed here: the Release build prints two `public import of 'Foundation' was not used in public
    declarations or inlinable code` warnings for `AppPackage/Sources/SearchFeature/RecentlyViewedFrameLog.swift:1`. The
    file is unchanged since 2026-11-12 and predates this phase; the lint gate (test builds) does not report it.
