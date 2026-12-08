@@ -11,12 +11,14 @@
 
 - [x] **DEP-01**: Fork SwiftyOpenCC and modernize it — update its OpenCC dependency, package requirement, and Swift version to the latest, rebuilt on the current stack.
   - App depends on the fork; Simplified/Traditional tag conversion (`ChineseConverter`) is unchanged in behavior; builds clean on the pinned toolchain.
+  - *Amended 2026-12-08 to what shipped:* Phase 1 delivered the fork with Simplified/Traditional parity, as written above. Quick task 261102 (tag database consolidation, commit `0a019046b`, 2026-11-02) then removed OpenCC, its fork dependency and its tests from the app: every tag language, Traditional Chinese included, now arrives already converted from the consolidated tag database, so the app no longer converts at runtime and depends on neither SwiftyOpenCC nor OpenCC. The text above is kept as the Phase 1 record.
 - [x] **DEP-02**: Fork UIImageColors and modernize it the same way.
   - App depends on the fork; dominant-color extraction (`getColors` → primary/secondary/detail/background) unchanged; builds clean.
 - [x] **DEP-03**: Migrate Markdown from SwiftCommonMark to Apple swift-markdown.
   - `MarkdownUtil.parseTexts/parseLinks/parseImages` reproduced on swift-markdown's `Document`/walker; `TagTranslation` output identical on fixtures; `DetailView` markdown confirmed (render vs parse) and preserved; SwiftCommonMark removed from `Package.swift`.
 - [x] **DEP-04**: Replace WaterfallGrid with a custom SwiftUI `Layout`. *(Spike-gated: validate feasibility before committing tasks.)*
   - Grid tiles any container width: all cells share one identical flexible width with fixed 15pt spacing; column count is a pure function of the layout's own container width (adaptive rule `max(2, floor((w + 15) / (185 + 15)))`) and never varies with cell content, image loading, or type size; masonry shortest-column balancing preserved; no `UIScreen`/`DeviceUtil` reads; WaterfallGrid removed; scrolling performance not regressed. *(Exact 2/4/5 count parity with WaterfallGrid intentionally dropped — owner decision 2026-07-11.)*
+  - *Amended 2026-12-08 to what shipped:* Phase 2 delivered the custom `MasonryLayout` as written above, and WaterfallGrid stays removed. Quick task 261015-tx1 (commit `24017c18b`, 2026-10-15) later replaced masonry with a regular, aligned `LazyVGrid` inside `GalleryList`, whose adaptive columns respond to the available width and the text size, and deleted `MasonryLayout` and its tests. The column rule and shortest-column balancing above are kept as the Phase 2 record.
 - [x] **DEP-05**: Replace SwiftUIPager with a native horizontal paging `ScrollView`. *(Spike-gated. Construct decided by D-04: a paging `ScrollView`, not a page-style `TabView`, so it can freeze its own swipe while zoomed.)*
   - Reading paging parity: horizontal/RTL/dual-page, page-index mapping, gesture coexistence; SwiftUIPager removed; if native can't reach parity, spike surfaces it before commit. *(Spike reached parity across all 16 D-11 rows, owner-signed-off 2026-07-12 → spike KEEP, SwiftUIPager removed.)*
 - [x] **DEP-06**: Investigate inlining DeprecatedAPI (`getCFReadStream`) into the project without deprecation warnings; adopt a non-deprecated API if actionable.
@@ -37,6 +39,7 @@
   - No view reads `DeviceUtil.window*/screen*/absWindow*` for layout; discrete `isPadWidth`/`isSEWidth` breakpoints replaced by size-class / container-relative decisions; `TouchHandler` retired via `SpatialTapGesture.location` + `MagnifyGesture.startAnchor`; **`GeometryReader` avoided** in favor of `containerRelativeFrame`/`onGeometryChange`/`ViewThatFits`; `Defaults.FrameSize`/`ImageSize` no longer derive size from a global; reading zoom/pan/tap parity preserved.
 - [x] **UIARCH-02** *(rescoped — decomposition rejected, owner 2026-07-13)*: Rename the shared gallery list `GenericList` → `GalleryList`; keep the super-list.
   - **Why the decomposition was rejected:** the 8 consuming pages call the list near-identically — 5 are byte-identical; Popular passes no pagination, History adds a synthetic `PageNumber` + a notice, Favorites navigates modally — so splitting the super-list into per-page lists would relocate the shared glue (display-mode switch + loading/error overlay + refresh) into ~8 copies rather than remove duplication. The cells / footer / notice / loading-error overlay / grid atoms already exist as standalone components. **Delivered instead:** keep the single shared list and rename `GenericList` → `GalleryList` (type + file) for clarity, plus the now-stale private `WaterfallList` → `ThumbnailList` (renders via `MasonryLayout` since DEP-04). Behavior/appearance parity; the 8 call sites updated; build + full suite green.
+  - *Amended 2026-12-08 to what shipped:* the private `WaterfallList` was renamed to `ThumbnailList` in the rename commit (`2fa349544`, 2026-07-13). Quick task 261015-tx1 (commit `24017c18b`, 2026-10-15) later replaced `ThumbnailList` and `MasonryLayout` with an aligned `LazyVGrid` inside `GalleryList`, so neither type exists now. The rename of `GenericList` to `GalleryList` and its 8 call sites stand as delivered.
 - [x] **UIARCH-03**: Support device orientation on every page and remove EhPanda's custom orientation lock.
   - All pages rotate with the device; `AppOrientationMask` masking, `AppDelegateClient.setOrientation*`, the reading `setOrientationPortrait` flow, and the `Setting.enablesLandscape` field are removed (v1 in-place edit); OS orientation lock governs.
 - [x] **UIARCH-04**: Replace `blurRadius` parameter-drilling with a root-level privacy mask.
@@ -141,6 +144,7 @@ Owner decisions 2026-11-02 and 2026-11-03. Every requirement here applies to eve
 - [x] **AGE-18-01**: Add a first-launch age wall.
   - On first launch, before any content is shown or any network request is made, the user must confirm they are an adult, and legally allowed to view explicit content under every law that applies to them, wherever it comes from (for example where they are, where they live, or their citizenship). Not just "18 or older", and not only the law of the place they live; e.g. an American citizen living abroad. Until they do, nothing else in the app works, and there is no skip. Answering no keeps them on that screen. The answer is stored on the device. The website's adult-mode declaration uses the same wording (website dependency).
   - *Clarified 2026-11-05 (owner decision):* Phase 18. Two first-launch screens, shown once to everyone, upgraders included: the age wall, then the analytics choice. The on-screen declaration is the owner-approved website sentence, word for word, with no list of examples; the examples above describe the intent. The screen has no "No" button: Continue stays dimmed until the declaration is ticked. Copy approved by the owner (`18-COPY-FIRST-LAUNCH.md`).
+  - *Clarified 2026-12-08:* crash reports are not analytics data, and crash reporting may start before the age wall is answered. `CrashReporter.start()` runs first in the app delegate's launch path, before the first-launch screens, so a crash report the SDK found from an earlier crash can be sent before the answer. The rule above (no network request before the confirmation) does not apply to crash reports. In the owner's words (2026-12-08): "Start before the answer, it's not a part of analytics data anyway". The code stays as it is.
 - [x] **CONSENT-18-01**: Collect no analytics until the user chooses.
   - A first-launch screen offers a few levels of sharing, including none. The analytics SDK is not started before consent. The choice can be changed later in Settings. This replaces Phase 14's "on by default, switch off in Settings" (ANALYTICS-01's opt-out). Guideline 5.1.1: consent is needed even for anonymous usage data.
   - *Clarified 2026-11-05 (owner decision):* Phase 18. Three levels, None / Basic / Full, none pre-selected; a Settings picker replaces the toggle. Copy approved by the owner (`18-COPY-FIRST-LAUNCH.md`).
@@ -209,17 +213,17 @@ Deferred to a future milestone after 3.0 (owner decision; product lead decision)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEP-01 | Phase 1 | Complete |
+| DEP-01 | Phase 1 (amended 2026-12-08: OpenCC later removed by quick 261102) | Complete |
 | DEP-02 | Phase 1 | Complete |
 | DEP-03 | Phase 1 | Complete |
-| DEP-04 | Phase 2 | Complete |
+| DEP-04 | Phase 2 (amended 2026-12-08: masonry later replaced by quick 261015-tx1) | Complete |
 | DEP-05 | Phase 3 | Complete |
 | DEP-06 | Phase 1 | Complete |
 | DEP-07 | Phase 1 | Complete |
 | CONC-01 | Phase 4 | Complete |
 | CONC-02 | Phase 4 | Complete |
 | UIARCH-01 | Phase 5 | Complete |
-| UIARCH-02 | Phase 6 | Complete (rescoped — decomposition rejected) |
+| UIARCH-02 | Phase 6 (amended 2026-12-08: `ThumbnailList` later removed by quick 261015-tx1) | Complete (rescoped — decomposition rejected) |
 | UIARCH-03 | Phase 5 | Complete |
 | UIARCH-04 | Phase 7 | Complete |
 | UIARCH-05 | Phase 7 | Complete |
@@ -244,7 +248,7 @@ Deferred to a future milestone after 3.0 (owner decision; product lead decision)
 | CAP-17-07 | Phase 17 (amended 2026-11-03) | Complete |
 | REL-18-01 | Phase 20 | Complete |
 | DIST-18-01 | Phase 18 (`MKSellsDigitalGoods`), Phase 20 (marketplace build flavor) | Complete |
-| AGE-18-01 | Phase 18 | Complete |
+| AGE-18-01 | Phase 18 (clarified 2026-12-08: crash reports may start before the answer) | Complete |
 | CONSENT-18-01 | Phase 18 | Complete |
 | UGC-18-01 | Phase 18 (published contact link: dropped, owner decision) | Complete (Phase 18 part; the Phase 20 published contact link is dropped by an owner decision) |
 | VIS-18-01 | Phase 19 (amended 2026-11-30, D-38) | Pending |
@@ -263,7 +267,8 @@ Deferred to a future milestone after 3.0 (owner decision; product lead decision)
 
 ---
 *Requirements defined: 2026-07-09*
-*Last updated: 2026-11-30: Phase 19 amendment (D-38): VIS-18-01, CAP-17-02 and CAP-17-03 describe deterministic PR checks, nightly policy tests, the advisory report and the acceptance pass; all stay Pending.*
+*Last updated: 2026-12-08: DEP-01, DEP-04 and UIARCH-02 amended to what shipped, with the earlier text kept; AGE-18-01 clarified for crash reports; CAP-17-05, REL-18-01, DIST-18-01, MKT-18-01, DIST-18-02 and DEV-18-01 marked Complete through `requirements mark-complete` after the Phase 20 verification.*
+*Previously updated: 2026-11-30: Phase 19 amendment (D-38): VIS-18-01, CAP-17-02 and CAP-17-03 describe deterministic PR checks, nightly policy tests, the advisory report and the acceptance pass; all stay Pending.*
 *Previously updated: 2026-11-30 — quick 261130-epk: DIST-18-03 amended (owner decisions): `publish-pal.yml` takes the version and reads the ADP ID from App Store Connect itself; it stays Complete.*
 *Previously updated: 2026-11-26 — quick 261126-0b9: DIST-18-03 amended (owner decisions): on the release path the CI also creates the version, fills What's New from the release notes, attaches the build and submits it for notarization; it stays Complete.*
 *Previously updated: 2026-11-25 — 20-08 closed: DIST-18-03 complete on the first CI upload of a marketplace build (run 45583656180, 3.1.0 (164); owner decision).*

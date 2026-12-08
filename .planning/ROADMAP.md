@@ -68,7 +68,7 @@ Recorded 2026-11-06 (owner decision; product lead decision). These items do not 
 **Requirements**: DEP-01, DEP-02, DEP-03, DEP-06, DEP-07
 **Success Criteria** (what must be TRUE):
 
-  1. Simplified/Traditional tag conversion (`ChineseConverter`) produces identical output on the forked, modernized SwiftyOpenCC, and the project builds clean on the pinned toolchain.
+  1. Simplified/Traditional tag conversion (`ChineseConverter`) produces identical output on the forked, modernized SwiftyOpenCC, and the project builds clean on the pinned toolchain. *(Amended 2026-12-08 to what shipped: delivered in this phase; quick task 261102 later removed OpenCC from the app (commit `0a019046b`, 2026-11-02), and every tag language, Traditional Chinese included, now arrives already converted from the consolidated tag database.)*
   2. Dominant-color extraction (`getColors` → primary/secondary/detail/background) is unchanged on the forked, modernized UIImageColors.
   3. Markdown parsing (`MarkdownUtil.parseTexts/parseLinks/parseImages`) yields identical `TagTranslation` output on swift-markdown fixtures, `DetailView` markdown is preserved, and SwiftCommonMark is removed from `Package.swift`.
   4. DeprecatedAPI is gone — the `getCFReadStream` path is inlined warning-free or replaced by a non-deprecated API, with DF networking behavior unchanged.
@@ -109,7 +109,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
 
   1. A feasibility spike confirms a custom `Layout` can reproduce masonry column balancing before implementation is committed, or surfaces the blocker.
-  2. All cells share one identical flexible width and tile any container width with fixed 15pt spacing; the column count is a pure function of container width (adaptive rule, min cell width 185pt, min 2 columns) — stable against cell-content changes, image loading, and type size. *(Exact 2/4/5 count parity with WaterfallGrid intentionally dropped — owner decision 2026-07-11.)*
+  2. All cells share one identical flexible width and tile any container width with fixed 15pt spacing; the column count is a pure function of container width (adaptive rule, min cell width 185pt, min 2 columns) — stable against cell-content changes, image loading, and type size. *(Exact 2/4/5 count parity with WaterfallGrid intentionally dropped — owner decision 2026-07-11.)* *(Amended 2026-12-08 to what shipped: delivered in this phase; quick task 261015-tx1 later replaced masonry with an aligned `LazyVGrid` whose adaptive columns respond to width and text size (commit `24017c18b`, 2026-10-15). WaterfallGrid stays removed.)*
   3. Scrolling performance is not regressed.
   4. WaterfallGrid is removed from the dependency set.
 
@@ -243,7 +243,7 @@ Plans (sequential waves — xcodebuild invocations must never overlap on this ma
 **Success Criteria** (what must be TRUE):
 
   1. `GenericList` is renamed to `GalleryList` (type + file) and all 8 call sites are updated.
-  2. The stale private `WaterfallList` is renamed to `ThumbnailList` (it renders via `MasonryLayout` since DEP-04).
+  2. The stale private `WaterfallList` is renamed to `ThumbnailList` (it renders via `MasonryLayout` since DEP-04). *(Amended 2026-12-08 to what shipped: renamed in `2fa349544`; quick task 261015-tx1 later replaced `ThumbnailList` and `MasonryLayout` with an aligned `LazyVGrid` inside `GalleryList` (commit `24017c18b`, 2026-10-15), so neither type exists now.)*
   3. List behavior is unchanged — display modes, pagination, refresh, badges — and the build + full test suite pass.
 
 **Why decomposition was rejected**: the 8 consuming pages call the list near-identically (5 byte-identical; Popular passes no pagination; History adds a synthetic page number + notice; Favorites navigates modally). Splitting the super-list into per-page lists would relocate the shared glue (display-mode switch + loading/error overlay + refresh) into ~8 copies rather than remove duplication, and the cell / footer / notice / overlay / grid atoms already exist as standalone components. The honest change is to keep one well-named shared list.
@@ -1375,7 +1375,7 @@ Phase 17 is complete (2026-11-05) at the reduced scope above. The moved plans ar
 
 **Success Criteria** (what must be TRUE):
 
-  1. On the first 3.0 launch, for fresh installs and upgraders alike, the age wall appears before any content is shown or any network request is made. Continue stays dimmed until the approved declaration is ticked; there is no skip and nothing else in the app works until then. The answer is stored on the device.
+  1. On the first 3.0 launch, for fresh installs and upgraders alike, the age wall appears before any content is shown or any network request is made. Continue stays dimmed until the approved declaration is ticked; there is no skip and nothing else in the app works until then. The answer is stored on the device. *(Clarified 2026-12-08: crash reports are not analytics and may start before the answer; see AGE-18-01.)*
   2. The analytics choice follows the age wall: None, Basic and Full, equally prominent and none pre-selected. Tests prove no analytics SDK call before the choice and none at all under None; each level sends only what its approved description says.
   3. Settings has an analytics picker with the three levels in place of the toggle, a footer showing the selected level's description and a Privacy Policy row; the old "installation is still counted" footer is gone.
   4. Every comment has "Report on {site}", which confirms and then opens the gallery's report page on E-Hentai or ExHentai; there is no email or other contact path.
