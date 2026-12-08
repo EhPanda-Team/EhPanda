@@ -1,9 +1,9 @@
 ---
-status: partial
+status: complete
 phase: 19-visual-regression-marketing-export
 source: [19-VERIFICATION.md]
 started: 2026-12-08T18:58:35+08:00
-updated: 2026-12-08T12:09:39.036Z
+updated: 2026-12-08T12:34:12.170Z
 ---
 
 ## Current Test
@@ -14,9 +14,8 @@ updated: 2026-12-08T12:09:39.036Z
 
 ### 1. Render the first preview in DownloadsView+Subviews.swift in two locales with Xcode's preview tools and validate each response with Scripts/visual/validate-preview.py (preview-review.md)
 expected: The validator accepts both responses: the destination matches the request, no errors, the requested locale and variant
-result: blocked
-blocked_by: other
-reason: "Not run: no preview tool was reachable. Xcode's MCP bridge (xcrun mcpbridge, Xcode 27.2) answered, but every tool call returns 'This agent isn't approved to use Xcode's tools yet. Call XcodeOpenWorkspace or XcodeNewProject first', and the Xcode app was not running. Opening a workspace starts Xcode and asks the owner for approval, which preview-review.md rules out for an agent on a Mac another job is using. Prerequisite: Xcode open with EhPanda.xcodeproj and this agent approved."
+result: skipped
+reason: "Deferred follow-up: deferred by the owner; run it the next time the owner is at the Mac with Xcode open (the Xcode MCP bridge asks the owner to approve the agent first). The 2026-12-08 attempt could not reach a preview tool."
 
 ### 2. Build Release for the simulator from the current develop and run python3 Scripts/visual/verify-release.py (SC 8)
 expected: PASS: 0 finding(s); UITestAutomation recorded as inert-shell; the Release app stays alive under the launch probe
@@ -39,13 +38,16 @@ total: 4
 passed: 1
 issues: 0
 pending: 0
-skipped: 2
-blocked: 1
+skipped: 3
+blocked: 0
 
 ## Gaps
 
 ## Deferred Follow-Ups
 
+- test: 1
+  idea: "Render the first preview in DownloadsView+Subviews.swift in two locales with Xcode's preview tools and validate each response with Scripts/visual/validate-preview.py, the next time the owner is at the Mac with Xcode open."
+  deferred_at: 2026-12-08
 - test: 3
   idea: "Read the first scheduled UI tests run on main after develop reaches main; expect build and the four test jobs green, every skip named, the 10 NativeVisualPolicyUITests passing on iPhone and iPad."
   deferred_at: 2026-12-08
