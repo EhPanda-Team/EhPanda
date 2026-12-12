@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.0.0",
+  "milestone": "new-platforms-and-requested-features",
   "phases": [
     {
       "number": "1",
@@ -10,12 +10,12 @@
     },
     {
       "number": "2",
-      "name": "Native Masonry Grid Swap",
+      "name": "Native Masonry Grid Swap (spike-gated)",
       "status": "complete"
     },
     {
       "number": "3",
-      "name": "Native Reader Paging Swap",
+      "name": "Native Reader Paging Swap (spike-gated)",
       "status": "complete"
     },
     {
@@ -80,7 +80,7 @@
     },
     {
       "number": "16",
-      "name": "Dynamic Type Accessibility",
+      "name": "Accessibility (Dynamic Type + Assistive Technology)",
       "status": "complete"
     },
     {
@@ -114,5 +114,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-08T17:46:43.786Z"
+  "updated_at": "2026-12-12T15:51:08.239Z"
 }

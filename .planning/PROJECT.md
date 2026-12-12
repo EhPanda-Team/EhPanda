@@ -4,6 +4,30 @@
 
 EhPanda is an open-source iOS / iPadOS client for E-Hentai / ExHentai (browsing, searching, favorites, gallery detail, reading, and downloading), built in SwiftUI on The Composable Architecture and modularized into a thin app shell (`App/`) plus a local Swift package (`AppPackage/`). The v3.0.0 milestone, **Dependency Reduction & Modernization**, closed on 2026-12-09 after 21 phases. It shrank the third-party surface to a minimal, justified set; moved networking to async/await and TCA toward 2.0; retired legacy UI and architecture patterns (screen-metric math, global helpers, parameter drilling); and ratcheted lint, all at behavior parity. Its 3.0 release readiness phases (18 to 20, split on 2026-11-05 by an owner decision) added a first-launch age wall and analytics choice, comment moderation with a native report form, the reader page-tracking rework, visual-regression checks with a daily live-parsing check, and AltStore PAL marketplace distribution with its notarization pipeline and the final analytics revision.
 
+## Current Milestone: New Platforms & Requested Features
+
+**Goal:** Bring EhPanda to Mac and Apple Vision Pro, and ship the reader, tag, favorites, list and language improvements chosen from the open GitHub issues, owner reports and other clients (`notes/2026-12-11-github-issues-next-milestone-candidates.md`).
+
+**Target features:**
+- macOS and visionOS support (build approach and distribution decided before their phases are planned)
+- Opening the reader from a page thumbnail records the gallery as read (O-1)
+- Current-page detection at the reader's top and bottom edges, so animated pages play (O-2)
+- A Copy submenu on the tag menu: original name, translation, search URL (#466)
+- Copy the gallery title from a long press (#341)
+- Roomier tag search on iPad (#434, option A)
+- Swipe to leave the reader, with the bubble (#479)
+- Favorites actions in place (#305)
+- Page width in landscape with vertical reading (#338)
+- Copy the site profile into EhPanda's profile (#350)
+- Volume buttons turn pages, spike first (#467)
+- In-app filters for site lists (#321)
+- Image search (#254)
+- More languages, 47 in all, with right-to-left checks (#442 asked for Persian, which is declined)
+- The image limit row with Reset and 24-hour Unlock (R-2)
+- Selecting several galleries at once in Favorites and Downloads (R-4)
+
+**Not in this milestone:** sync between devices (waits for a device spike), loading skeletons (LOAD-01).
+
 ## Core Value
 
 The load-bearing paths must keep working: reliably **fetch, parse, read, and download** galleries from E-Hentai / ExHentai. Foundation changes are held to parity with today's behavior: a modernization that regresses browsing, reading, or downloading has failed.
@@ -63,11 +87,11 @@ The load-bearing paths must keep working: reliably **fetch, parse, read, and dow
 
 ### Active
 
-<!-- The v3.0.0 scope shipped and moved to Validated at its close (2026-12-09). The next milestone is not defined yet; these are the recorded candidates (v2 Requirements in `milestones/v3.0.0-REQUIREMENTS.md`). -->
+<!-- Current milestone scope; REQ-IDs in REQUIREMENTS.md. -->
 
-- [ ] Native tag management page (TAG-01)
-- [ ] Tag actions in a context menu (TAG-02)
-- [ ] A loading skeleton on every loading page (LOAD-01)
+- [ ] The target features listed under Current Milestone
+
+Carried candidates: TAG-01 (native tag management page) shipped with the #462 port (the native My Tags page); TAG-02 (tag actions in a context menu) shipped in part with that port and is extended by the #466 Copy submenu; LOAD-01 (loading skeletons) stays a future candidate.
 
 The follow-ups carried from the v3.0.0 close are listed in `.planning/STATE.md` under Deferred Items.
 
@@ -151,4 +175,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-09 after v3.0.0 milestone*
+*Last updated: 2026-12-13 at the start of milestone New Platforms & Requested Features*

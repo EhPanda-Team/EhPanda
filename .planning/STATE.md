@@ -1,21 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v3.0.0
-status: Awaiting next milestone
-stopped_at: Milestone v3.0.0 completed and archived (2026-12-09); next /gsd-new-milestone
-last_updated: "2026-12-08T17:46:43.733Z"
-last_activity: 2026-12-09
-last_activity_desc: Milestone v3.0.0 completed and archived
-state_head: a6f37ad3fffe2875953d0bf64e9c36fca713fd79
+milestone: new-platforms-and-requested-features
+milestone_name: New Platforms & Requested Features
+status: planning
+last_updated: "2026-12-12T15:51:08.215Z"
+last_activity: 2026-12-13
 progress:
-  total_phases: 21
-  completed_phases: 21
-  total_plans: 365
-  completed_plans: 365
-milestone_name: Dependency Reduction & Modernization
-source_head: a9b6e1185
-current_phase: 05
-current_phase_name: Adaptive Layout & Universal Orientation
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -1307,10 +1302,11 @@ See: .planning/PROJECT.md (updated 2026-12-09)
 
 ## Current Position
 
-Phase: Milestone v3.0.0 complete
+Phase: Not started (defining requirements)
 Plan: none
-Status: Awaiting next milestone
-Last activity: 2026-12-09 - Milestone v3.0.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-13: milestone New Platforms & Requested Features started
+
 
 ## Historical round-2 status snapshots
 
