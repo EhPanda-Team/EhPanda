@@ -1,7 +1,6 @@
 import CoreText
 import Foundation
 import NaturalLanguage
-import UIKit
 
 /// How a page's translations are set: the system font, semibold, tagged with the translation's
 /// language, so CoreText breaks lines by that language's rules and takes CJK glyphs from the font for
@@ -82,14 +81,14 @@ struct LiveTextTextStyle: Sendable {
     /// The height of a line, as a multiple of the font size.
     var lineHeightRatio: Double {
         let size = 100.0
-        return Double(Self.font(size: size).lineHeight) / size
+        return liveTextLayoutLineHeight(size: size) / size
     }
 
     func attributedString(_ text: String, fontSize: Double, color: LiveTextColor = .black) -> NSAttributedString {
         NSAttributedString(
             string: text,
             attributes: [
-                .font: Self.font(size: fontSize),
+                NSAttributedString.Key(kCTFontAttributeName as String): liveTextLayoutFont(size: fontSize),
                 NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(
                     srgbRed: color.red,
                     green: color.green,
@@ -99,10 +98,6 @@ struct LiveTextTextStyle: Sendable {
                 NSAttributedString.Key(kCTLanguageAttributeName as String): language.minimalIdentifier
             ]
         )
-    }
-
-    private static func font(size: Double) -> UIFont {
-        UIFont.systemFont(ofSize: size, weight: .semibold)
     }
 }
 
