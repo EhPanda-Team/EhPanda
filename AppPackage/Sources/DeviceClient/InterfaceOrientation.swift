@@ -1,5 +1,3 @@
-import UIKit
-
 /// Which way the app's interface is oriented, independent of how the device is physically held.
 ///
 /// Deliberately *interface* orientation rather than `UIDevice.current.orientation`. The device
@@ -11,25 +9,4 @@ import UIKit
 public enum InterfaceOrientation: Equatable, Sendable, CaseIterable {
     case portrait
     case landscape
-}
-
-extension InterfaceOrientation {
-    /// `nil` for `.unknown` and for any orientation a future SDK adds.
-    ///
-    /// Failable rather than defaulting to `.portrait`: an absent answer has to stay absent. Folding
-    /// it into a real orientation would mean a caller that cannot tell "the interface is upright"
-    /// from "nobody knows", and for analytics that is a fabricated data point rather than a missing
-    /// one.
-    init?(_ orientation: UIInterfaceOrientation) {
-        switch orientation {
-        case .portrait, .portraitUpsideDown:
-            self = .portrait
-        case .landscapeLeft, .landscapeRight:
-            self = .landscape
-        case .unknown:
-            return nil
-        @unknown default:
-            return nil
-        }
-    }
 }
