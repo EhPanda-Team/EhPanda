@@ -84,7 +84,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - The macOS compile of the upper feature modules is estimated, not proven, and the visionOS compile stopped at `ReadingFeature` and `HomeFeature` during research, so the gate must cover `GalleryFeature`, `SearchFeature`, `FavoritesFeature`, `DownloadsFeature` and `AppFeature`.
 - Every later phase runs this gate; new features use the vocabulary instead of direct UIKit calls in shared modules (PLAT-03).
 
-**Plans**: 29 plans
+**Plans**: 28/29 plans executed
 Plans:
 **Wave 1**
 
@@ -125,39 +125,39 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
-- [ ] 21-14-PLAN.md - Toast and gallery list components green
-- [ ] 21-15-PLAN.md - Filters and quick search green
-- [ ] 21-16-PLAN.md - Tag editor green
+- [x] 21-14-PLAN.md - Toast and gallery list components green
+- [x] 21-15-PLAN.md - Filters and quick search green
+- [x] 21-16-PLAN.md - Tag editor green
 
 **Wave 10** *(blocked on Wave 9 completion)*
 
-- [ ] 21-17-PLAN.md - Reader on the vocabulary and wrappers; ReadingFeature green
-- [ ] 21-18-PLAN.md - Gallery reducers, tag links, colors and moderation views
-- [ ] 21-19-PLAN.md - Settings web views into Platform, the settings reducers and ten settings views
+- [x] 21-17-PLAN.md - Reader on the vocabulary and wrappers; ReadingFeature green
+- [x] 21-18-PLAN.md - Gallery reducers, tag links, colors and moderation views
+- [x] 21-19-PLAN.md - Settings web views into Platform, the settings reducers and ten settings views
 
 **Wave 11** *(blocked on Wave 10 completion)*
 
-- [ ] 21-20-PLAN.md - Gallery views on the wrappers; GalleryFeature green
-- [ ] 21-21-PLAN.md - Home pane sheet into Platform and the Home colors
-- [ ] 21-22-PLAN.md - Debug capture support and the app delegate twins behind Platform
+- [x] 21-20-PLAN.md - Gallery views on the wrappers; GalleryFeature green
+- [x] 21-21-PLAN.md - Home pane sheet into Platform and the Home colors
+- [x] 21-22-PLAN.md - Debug capture support and the app delegate twins behind Platform
 
 **Wave 12** *(blocked on Wave 11 completion)*
 
-- [ ] 21-23-PLAN.md - Remaining Home views; HomeFeature green
-- [ ] 21-24-PLAN.md - Search, Favorites and Downloads green
-- [ ] 21-25-PLAN.md - Remaining settings views; SettingFeature green
+- [x] 21-23-PLAN.md - Remaining Home views; HomeFeature green
+- [x] 21-24-PLAN.md - Search, Favorites and Downloads green
+- [x] 21-25-PLAN.md - Remaining settings views; SettingFeature green
 
 **Wave 13** *(blocked on Wave 12 completion)*
 
-- [ ] 21-26-PLAN.md - Last AppFeature views, the whole app green on macOS and visionOS, iOS parity against the baseline (tests, lint, PR checks, release archives, visual gates)
+- [x] 21-26-PLAN.md - Last AppFeature views, the whole app green on macOS and visionOS, iOS parity against the baseline (tests, lint, PR checks, release archives, visual gates)
 
 **Wave 14** *(blocked on Wave 13 completion)*
 
-- [ ] 21-27-PLAN.md - The uikit_boundary SwiftLint rule, its test and the AGENTS.md rule
+- [x] 21-27-PLAN.md - The uikit_boundary SwiftLint rule, its test and the AGENTS.md rule
 
 **Wave 15** *(blocked on Wave 14 completion)*
 
-- [ ] 21-28-PLAN.md - The D-15 advisory report over every scenario
+- [x] 21-28-PLAN.md - The D-15 advisory report over every scenario
 
 **Wave 16** *(blocked on Wave 15 completion)*
 
@@ -470,7 +470,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 18.1. Native report form (INSERTED) | v3.0.0 | 5/5 | Complete | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
-| 21. Platform Foundation | New Platforms & Requested Features | 13/29 | In Progress | - |
+| 21. Platform Foundation | New Platforms & Requested Features | 28/29 | In Progress | - |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |
