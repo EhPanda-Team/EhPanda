@@ -1,7 +1,6 @@
-import AppTools
+public import AppTools
 public import Foundation
 import Resources
-public import UIKit
 
 public struct Setting: Codable, Equatable, Sendable, MigratableModel {
     public init(
@@ -330,7 +329,7 @@ extension PreferredColorScheme {
             return .preferredColorSchemeDark
         }
     }
-    public var userInterfaceStyle: UIUserInterfaceStyle {
+    public var userInterfaceStyle: InterfaceStyle {
         switch self {
         case .automatic:
             return .unspecified

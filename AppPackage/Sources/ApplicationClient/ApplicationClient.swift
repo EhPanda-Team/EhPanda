@@ -1,47 +1,26 @@
-import AppTools
+public import AppTools
 public import ComposableArchitecture
-public import SwiftUI
+public import Foundation
 
 public struct ApplicationClient: Sendable {
     public let openURL: @MainActor @Sendable (URL) -> Void
     public let hideKeyboard: @Sendable () async -> Void
     public let alternateIconName: @MainActor @Sendable () -> String?
     public let setAlternateIconName: @MainActor @Sendable (String?) async -> Bool
-    public let setUserInterfaceStyle: @MainActor @Sendable (UIUserInterfaceStyle) -> Void
+    public let setUserInterfaceStyle: @MainActor @Sendable (InterfaceStyle) -> Void
 }
 
 extension ApplicationClient {
-    public static let live: Self = .init(
-        openURL: { url in
-            UIApplication.shared.open(url, options: [:])
-        },
-        hideKeyboard: {
-            await MainActor.run {
-                UIApplication.shared.endEditing()
-            }
-        },
-        alternateIconName: {
-            UIApplication.shared.alternateIconName
-        },
-        setAlternateIconName: { iconName in
-            do {
-                try await UIApplication.shared.setAlternateIconName(iconName)
-                return true
-            } catch {
-                // The caller presents the existing icon-change failure state.
-                return false
-            }
-        },
-        setUserInterfaceStyle: { userInterfaceStyle in
-            interfaceStyleWindow()?.overrideUserInterfaceStyle = userInterfaceStyle
-        }
-    )
+    /// Opens the app's page in the system Settings, where the platform has one. Each `Platform` twin supplies
+    /// `settingsURL`.
     @MainActor
     public func openSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
+        if let url = Self.settingsURL {
             return openURL(url)
         }
     }
+    /// Opens the log folder in the Files app. The `shareddocuments://` scheme exists only on the iOS family, and
+    /// Phase 26 decides the Mac log folder action, so on macOS this opens nothing useful until then (D-13).
     @MainActor
     public func openFileApp() {
         let dirPath = FileUtil.logsDirectoryURL.path(percentEncoded: false)
@@ -84,21 +63,4 @@ extension ApplicationClient {
         setAlternateIconName: IssueReporting.unimplemented(placeholder: placeholder()),
         setUserInterfaceStyle: IssueReporting.unimplemented(placeholder: placeholder())
     )
-}
-
-@MainActor
-private func interfaceStyleWindow() -> UIWindow? {
-    let keyWindow = UIApplication.shared.connectedScenes
-        .filter({ $0.activationState == .foregroundActive })
-        .compactMap({ $0 as? UIWindowScene })
-        .last?
-        .windows
-        .filter(\.isKeyWindow)
-        .last
-    let anyWindow = UIApplication.shared.connectedScenes
-        .compactMap({ $0 as? UIWindowScene })
-        .last?
-        .windows
-        .last
-    return keyWindow ?? anyWindow
 }
