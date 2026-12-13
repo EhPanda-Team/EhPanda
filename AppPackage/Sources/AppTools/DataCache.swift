@@ -2,7 +2,6 @@ import CryptoKit
 public import Dependencies
 public import Foundation
 import OSLog
-import UIKit
 
 private let logger = Logger(category: "DataCache")
 
@@ -409,33 +408,27 @@ private final class DataCacheSystemPurgeObserver {
 
     private init(cache: DataCache) {
         let center = NotificationCenter.default
-        tokens = [
-            center.addObserver(
-                forName: UIApplication.didReceiveMemoryWarningNotification,
-                object: nil,
-                queue: .main
-            ) { _ in
+        var tokens = [any NSObjectProtocol]()
+        if let memoryWarning = DataCachePurgeTriggers.memoryWarning {
+            tokens.append(center.addObserver(forName: memoryWarning, object: nil, queue: .main) { _ in
                 Task {
                     await cache.removeAllMemory()
                 }
-            },
-            center.addObserver(
-                forName: UIApplication.didEnterBackgroundNotification,
-                object: nil,
-                queue: .main
-            ) { _ in
-                Task {
-                    await cache.removeAllMemory()
-                    // Background disk sweeping is fire-and-forget housekeeping with no user-facing
-                    // result, but a failing sweep lets the cache grow unbounded — worth a line.
-                    do {
-                        try await cache.sweepDisk()
-                    } catch {
-                        logger.error("Failed to sweep cache on background: \(error)")
-                    }
+            })
+        }
+        tokens.append(center.addObserver(forName: DataCachePurgeTriggers.leaving, object: nil, queue: .main) { _ in
+            Task {
+                await cache.removeAllMemory()
+                // Background disk sweeping is fire-and-forget housekeeping with no user-facing
+                // result, but a failing sweep lets the cache grow unbounded, so it is worth a line.
+                do {
+                    try await cache.sweepDisk()
+                } catch {
+                    logger.error("Failed to sweep cache on background: \(error)")
                 }
             }
-        ]
+        })
+        self.tokens = tokens
     }
 }
 
