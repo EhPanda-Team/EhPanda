@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 milestone_name: New Platforms & Requested Features
 status: planning
-last_updated: "2026-12-13T00:57:38Z"
+last_updated: "2026-12-13"
 last_activity: 2026-12-13
 progress:
   total_phases: 14
@@ -1304,8 +1304,8 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 Phase: 21 (Platform Foundation), the first of 14 phases (21 to 34) in milestone New Platforms & Requested Features
 Plan: not planned yet
-Status: Ready to plan (roadmap awaits owner approval)
-Last activity: 2026-12-13: roadmap created (Phases 21 to 34, 115 of 115 requirements mapped)
+Status: Ready to plan
+Last activity: 2026-12-13: Phase 21 context gathered (`phases/21-platform-foundation/21-CONTEXT.md`, D-01 to D-18); earlier the same day, roadmap created (Phases 21 to 34, 115 of 115 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -2532,9 +2532,11 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-13T00:57:38Z
-Stopped at: Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval
-Resume file: None
+Last session: 2026-12-13
+Stopped at: Phase 21 context gathered
+Resume file: .planning/phases/21-platform-foundation/21-CONTEXT.md
+
+Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
 
 Earlier stop (2026-12-08T17:51:44Z): Milestone v3.0.0 completed and archived (2026-12-09).
 
@@ -2658,4 +2660,5 @@ See `quick/261101-website-review/TITLE-PREFERENCE-20261102.md`. Owner review rem
 ## Operator Next Steps
 
 - Review and approve `.planning/ROADMAP.md` (Phases 21 to 34) and the traceability in `.planning/REQUIREMENTS.md`
-- Then start Phase 21 with /gsd-discuss-phase 21 or /gsd-plan-phase 21
+- Phase 21 context is gathered (`phases/21-platform-foundation/21-CONTEXT.md`); next, /gsd-plan-phase 21
+- After Phase 21 lands, the owner adds the gate's check name(s), named in the Phase 21 plan and summary, as required status checks on the `develop` and `main` rulesets (21-CONTEXT.md D-05)
