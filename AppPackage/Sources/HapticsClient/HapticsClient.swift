@@ -1,16 +1,8 @@
 public import ComposableArchitecture
-public import SwiftUI
 
 public struct HapticsClient: Sendable {
-    public let generateFeedback: @MainActor @Sendable (UIImpactFeedbackGenerator.FeedbackStyle) -> Void
-    public let generateNotificationFeedback: @MainActor @Sendable (UINotificationFeedbackGenerator.FeedbackType) -> Void
-}
-
-extension HapticsClient {
-    public static let live: Self = .init(
-        generateFeedback: { UIImpactFeedbackGenerator(style: $0).impactOccurred() },
-        generateNotificationFeedback: { UINotificationFeedbackGenerator().notificationOccurred($0) }
-    )
+    public let generateFeedback: @MainActor @Sendable (HapticImpact) -> Void
+    public let generateNotificationFeedback: @MainActor @Sendable (HapticNotification) -> Void
 }
 
 // MARK: API

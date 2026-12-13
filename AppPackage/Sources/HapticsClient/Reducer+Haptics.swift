@@ -1,12 +1,11 @@
 public import ComposableArchitecture
-public import SwiftUI
 
 extension Reducer {
     public func haptics<Enum, Case>(
         unwrapping enum: @escaping (State) -> Enum?,
         case caseKeyPath: CaseKeyPath<Enum, Case>,
         hapticsClient: HapticsClient,
-        style: UIImpactFeedbackGenerator.FeedbackStyle = .light
+        style: HapticImpact = .light
     ) -> some Reducer<State, Action> {
         onBecomeNonNil(unwrapping: `enum`, case: caseKeyPath) { _, _ in
             .run(operation: { _ in await hapticsClient.generateFeedback(style) })
