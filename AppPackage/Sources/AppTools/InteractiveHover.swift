@@ -8,7 +8,8 @@ public import SwiftUI
 //   nothing here fills, animates or observes the pointer itself.
 // - Nothing here asks for the idiom, the device or a size class. Hover follows the input: wherever iOS sends a
 //   pointer, the same code lights up.
-// - The package is iOS-only, so there is no macOS branch.
+// - On macOS every helper draws nothing: the system gives a Mac pointer no iPad-style hover, and the Mac pointer look
+//   is designed with the Mac app (D-16, Phase 26). The view's layout and hit testing are unchanged there.
 
 /// The system pointer effect a control draws while a pointer is over it.
 public enum InteractiveHoverEffect: Sendable {
@@ -20,12 +21,14 @@ public enum InteractiveHoverEffect: Sendable {
     /// that is narrower than the full content width.
     case lift
 
+    #if !os(macOS)
     var hoverEffect: HoverEffect {
         switch self {
         case .highlight: .highlight
         case .lift: .lift
         }
     }
+    #endif
 }
 
 extension View {
@@ -66,10 +69,14 @@ private struct InteractiveHoverModifier<HoverShape: Shape>: ViewModifier {
     let shape: HoverShape
 
     func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+        #else
         content
             .contentShape(.hoverEffect, shape)
             .hoverEffect(effect.hoverEffect)
             .hoverEffectDisabled(!isEnabled)
+        #endif
     }
 }
 

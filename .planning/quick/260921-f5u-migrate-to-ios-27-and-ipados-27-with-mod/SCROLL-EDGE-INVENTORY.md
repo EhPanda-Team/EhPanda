@@ -2,7 +2,7 @@
 
 All paths below are relative to `AppPackage/Sources/`. The fourth column records verified source coverage; runtime evidence is recorded separately in `260921-f5u-VERIFICATION.md`. Every row is required; multiple rows can inherit from one documented ancestor. A successful source scan alone does not prove a visible blur.
 
-Apply `.scrollEdgeEffectStyle(.soft, for: .top)` directly to each app-owned page content root (inside its NavigationStack, and before presentation modifiers); native List/Form/ScrollView/TextEditor descendants inherit it. Use explicit page modifiers at presented roots because sheet/cover boundaries must not rely on ancestor propagation. Do not modify row atoms merely to satisfy a text count. The effect becomes visible only when native scrolling and edge geometry permit it. Non-scrolling states still carry the page policy. Keep horizontal carousels' other edges unchanged.
+Apply `.platformScrollEdgeEffect(.soft, for: .top)` (the `AppTools` wrapper of `.scrollEdgeEffectStyle(.soft, for: .top)`, a no-op on visionOS; the call sites move to it module by module in Phase 21) directly to each app-owned page content root (inside its NavigationStack, and before presentation modifiers); native List/Form/ScrollView/TextEditor descendants inherit it. Use explicit page modifiers at presented roots because sheet/cover boundaries must not rely on ancestor propagation. Do not modify row atoms merely to satisfy a text count. The effect becomes visible only when native scrolling and edge geometry permit it. Non-scrolling states still carry the page policy. Keep horizontal carousels' other edges unchanged.
 
 | Page | File | Actual host / required coverage | Implementation evidence |
 |---|---|---|---|
