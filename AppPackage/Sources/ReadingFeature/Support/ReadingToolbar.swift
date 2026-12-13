@@ -27,7 +27,7 @@ struct ReadingToolbar: ToolbarContent {
                 Label(.close, systemSymbol: .xmark)
             }
         }
-        .visibilityPriority(.high)
+        .platformHighVisibilityPriority()
         // Leading in every size class, never `.title`: the bar leaves a `.title` item out of its visibility-priority
         // overflow and drops it outright when it does not fit, as in a narrow iPad window whose window controls take
         // the leading edge. Here, at high priority, it stays and the automatic-priority actions overflow instead.
@@ -47,8 +47,8 @@ struct ReadingToolbar: ToolbarContent {
                 .frame(minHeight: 44)
                 .platformGlassEffect(.regular)
         }
-        .sharedBackgroundVisibility(.hidden)
-        .visibilityPriority(.high)
+        .platformSharedBackgroundHidden()
+        .platformHighVisibilityPriority()
         ToolbarItem(placement: .platformTopBarTrailing) {
             Button {
                 enablesLiveText.toggle()

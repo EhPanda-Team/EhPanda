@@ -146,3 +146,25 @@ extension View {
         #endif
     }
 }
+
+extension ToolbarContent {
+    /// `.visibilityPriority(.high)`; the item unchanged on visionOS, which has no toolbar visibility priority
+    /// (D-16, Phase 33).
+    public func platformHighVisibilityPriority() -> some ToolbarContent {
+        #if os(visionOS)
+        self
+        #else
+        visibilityPriority(.high)
+        #endif
+    }
+
+    /// `.sharedBackgroundVisibility(.hidden)`; the item unchanged on visionOS, whose toolbar items share no background
+    /// (D-16, Phase 33).
+    public func platformSharedBackgroundHidden() -> some ToolbarContent {
+        #if os(visionOS)
+        self
+        #else
+        sharedBackgroundVisibility(.hidden)
+        #endif
+    }
+}
