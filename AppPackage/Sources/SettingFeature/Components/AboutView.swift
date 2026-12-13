@@ -54,6 +54,8 @@ struct AboutView: View {
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.ehPanda)
         .toolbar {
+            #if os(iOS)
+            // The large subtitle slot is iOS only; Phase 26 and Phase 33 design where the copyright and version go.
             ToolbarItem(placement: .largeSubtitle) {
                 VStack(alignment: .leading) {
                     Text(.Constant.copyright)
@@ -64,6 +66,7 @@ struct AboutView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
             }
+            #endif
         }
     }
 

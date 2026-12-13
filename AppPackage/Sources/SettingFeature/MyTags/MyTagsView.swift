@@ -111,7 +111,10 @@ struct MyTagsView: View {
                     moveMenu
                 }
             }
+            #if !os(visionOS)
+            // visionOS has no toolbar spacer; Phase 33 designs its bars.
             ToolbarSpacer(.flexible, placement: .platformBottomBar)
+            #endif
             ToolbarItem(placement: .platformBottomBar) {
                 // While its delete is on its way a progress view takes Delete's place and reads its label; the
                 // confirmation's own Delete started it, and a failed delete's alert shows on Delete once it is back

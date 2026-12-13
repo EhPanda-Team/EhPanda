@@ -26,7 +26,7 @@ public struct SettingView: View {
     /// that never yields makes the sheet look like a second, competing navigation bar — so a sheet
     /// takes the ordinary large title that collapses on scroll.
     private var designedTitleDisplayMode: ToolbarTitleDisplayMode {
-        isPresented ? .large : .inlineLarge
+        isPresented ? .platformLarge : .platformInlineLarge
     }
 
     // MARK: SettingView
