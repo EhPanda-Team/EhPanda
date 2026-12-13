@@ -752,6 +752,6 @@ struct MiscGridItem: View {
                 .offset(x: 20, y: 20)
         }
         .padding(30)
-        .glassEffect(.clear.tint(.init(.systemGray6)), in: .rect(cornerRadius: 15))
+        .platformGlassEffect(.clear.tint(Color(system: .gray6)), in: .rect(cornerRadius: 15))
     }
 }

@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 import ComposableArchitecture
 import GalleryFeature
 import SwiftUI
@@ -25,7 +26,7 @@ struct HomeSheetView: View {
                 NavigationStack { HistoryView(store: store).toolbar { SheetCloseToolbar() } }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .privacyMask()
         .background {
             @UIBindable var presentationStore = store

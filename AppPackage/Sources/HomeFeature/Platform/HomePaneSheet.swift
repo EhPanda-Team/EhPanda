@@ -1,7 +1,19 @@
+#if os(iOS)
 import AppComponents
 import ComposableArchitecture
 import SwiftUI
 import UIKit
+
+extension HomePane {
+    func placement(layoutDirection: LayoutDirection) -> UISheetPresentationController.Placement {
+        switch (self, layoutDirection) {
+        case (.left, .leftToRight), (.right, .rightToLeft):
+            return .leading
+        default:
+            return .trailing
+        }
+    }
+}
 
 /// Owns the native sheet configuration separately from the destination's nested presentations.
 struct HomePaneSheet<Item: Identifiable, Sheet: View>: UIViewControllerRepresentable {
@@ -124,3 +136,22 @@ struct HomePaneSheet<Item: Identifiable, Sheet: View>: UIViewControllerRepresent
         }
     }
 }
+#else
+import ComposableArchitecture
+import SwiftUI
+
+/// Gallery pages open beside Home in a Mac window in Phase 26, and visionOS is decided in Phase 33, so until then this
+/// presenter shows nothing and never presents the item (D-13, D-22).
+struct HomePaneSheet<Item: Identifiable, Sheet: View>: View {
+    let item: UIBinding<Item?>
+    let viewport: CGSize
+    let usesSplitLayout: Bool
+    let side: (Item) -> HomePane
+    var onDismiss: (() -> Void)?
+    @ViewBuilder let content: (Item) -> Sheet
+
+    var body: some View {
+        EmptyView()
+    }
+}
+#endif

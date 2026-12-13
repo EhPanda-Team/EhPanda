@@ -1,3 +1,4 @@
+import AppTools
 import SwiftUI
 
 /// A decorative fold that stays centered on the physical boundary without consuming content width.
@@ -21,7 +22,7 @@ struct HomeHingeCrease: View {
         )
         .overlay {
             if contrast == .increased {
-                Rectangle().fill(Color(.separator)).frame(width: 1 / displayScale)
+                Rectangle().fill(Color(system: .separator)).frame(width: 1 / displayScale)
             }
         }
         .frame(width: Self.width)
