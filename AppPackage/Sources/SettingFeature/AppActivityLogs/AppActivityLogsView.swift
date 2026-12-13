@@ -40,8 +40,8 @@ struct AppActivityLogsView: View {
                     $0.visible(store.loadingState != .loading && store.displayedLogs.isEmpty)
                 }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .searchable(text: $keyword, placement: .navigationBarDrawer)
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .searchable(text: $keyword, placement: .platformDrawer)
         .onSubmit(of: .search) {
             store.send(.queryLogs(keyword))
         }
@@ -60,14 +60,14 @@ struct AppActivityLogsView: View {
 
     @ContentBuilder
     private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
                 runMenu
             } label: {
                 Label(.appActivityLogsViewRuns, systemSymbol: .clock)
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             Button {
                 store.send(.navigateToFileApp)
             } label: {
@@ -163,7 +163,7 @@ private struct RunPickerSheet: View {
                     }
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(.appActivityLogsViewRuns)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -287,7 +287,7 @@ private struct AppActivityLogRow: View {
                     .foregroundStyle(.primary)
                     .padding(.vertical, 2)
                     .padding(.horizontal, 4)
-                    .background(Color(uiColor: .systemGray5))
+                    .background(Color(system: .gray5))
                     .clipShape(.rect(cornerRadius: 4))
                     .bold()
                     .lineLimit(categoryLineLimit)

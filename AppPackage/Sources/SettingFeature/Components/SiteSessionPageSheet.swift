@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 import ComposableArchitecture
 import CookieClient
 import Foundation
@@ -18,7 +19,7 @@ struct SiteSessionPageSheet: View {
     var body: some View {
         SessionWebView(url: url, cookies: cookieClient.sessionCookies(for: url), loadsPage: Self.loadsPage)
             .ignoresSafeArea(edges: .bottom)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .privacyMask()
     }
 

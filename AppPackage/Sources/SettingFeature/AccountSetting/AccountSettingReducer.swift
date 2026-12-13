@@ -7,7 +7,6 @@ import CookieClient
 import Foundation
 import HapticsClient
 import Resources
-import UIKit
 
 @Reducer
 public struct AccountSettingReducer: Sendable {

@@ -1,7 +1,9 @@
+#if canImport(UIKit)
 import AppModels
 import AppTools
 import OSLogExt
 import SwiftUI
+import UIKit
 import WebKit
 
 private let logger = Logger(category: .init(describing: WebView.self))
@@ -91,3 +93,17 @@ final class EmbeddedWebviewController: UIViewController {
         view = webview
     }
 }
+#else
+import Foundation
+import SwiftUI
+
+/// Mac sign-in is built in Phase 26: until then the view is empty and never reports a completed login, so no cookie is
+/// stored from it (D-13, D-22).
+struct WebView: View {
+    init(url: URL, loginDoneAction: (() -> Void)? = nil) {}
+
+    var body: some View {
+        EmptyView()
+    }
+}
+#endif

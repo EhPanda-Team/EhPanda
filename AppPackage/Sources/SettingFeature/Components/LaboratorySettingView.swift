@@ -23,12 +23,12 @@ struct LaboratorySettingView: View {
                     .listRowInsets(.bottom, 18)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.laboratory)
         // Pushed from the Setting root, whose designed mode is `inlineLarge`, an automatic title resolves to the
         // inline one, and while a launch route builds the stack the mode is not settled yet, so it flips between
         // captures. Laboratory is a short page whose title is its heading: it always shows the large title.
-        .toolbarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(.platformLarge)
         .onChange(of: setting.bypassSNIFiltering) { _, newValue in
             store.send(.bypassSNIFilteringChanged(newValue))
         }
@@ -132,10 +132,10 @@ struct LaboratoryOptionRow: View {
             .resizable()
             .scaledToFit()
             .frame(width: tile * Self.glyphRatio, height: tile * Self.glyphRatio)
-            .foregroundStyle(Self.isVision ? Color.white : Color(.systemPurple))
+            .foregroundStyle(Self.isVision ? Color.white : Color(system: .purple))
             .frame(width: tile, height: tile)
             .background(
-                Self.isVision ? Color(.systemPurple) : Color(.systemPurple).opacity(0.15),
+                Self.isVision ? Color(system: .purple) : Color(system: .purple).opacity(0.15),
                 in: .rect(cornerRadius: tile * Self.cornerRatio)
             )
             .accessibilityHidden(true)

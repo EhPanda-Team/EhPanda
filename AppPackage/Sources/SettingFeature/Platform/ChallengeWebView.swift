@@ -1,6 +1,8 @@
+#if canImport(UIKit)
 import AppModels
 import OSLogExt
 import SwiftUI
+import UIKit
 import WebKit
 
 private let logger = Logger(category: .init(describing: ChallengeWebView.self))
@@ -234,3 +236,17 @@ final class ChallengeWebViewController: UIViewController, WKHTTPCookieStoreObser
         onClearance(.init(cookieValue: clearanceCookie.value, userAgent: userAgent))
     }
 }
+#else
+import AppModels
+import SwiftUI
+
+/// The challenge page on the Mac is built in Phase 26: until then the view is empty and never reports a clearance, so
+/// no clearance is ever attached to a request from it (D-13, D-22).
+struct ChallengeWebView: View {
+    init(url: URL, onClearance: @escaping (CloudflareClearance) -> Void) {}
+
+    var body: some View {
+        EmptyView()
+    }
+}
+#endif

@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -49,8 +50,8 @@ struct BlockedUsersView: View {
         // filled list sits on the grouped grey. Drawing the grouped background behind the list keeps the screen the
         // same colour when the last name goes (C-12 switches in place).
         .scrollContentBackground(.hidden)
-        .background(Color(uiColor: .systemGroupedBackground))
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .background(Color(system: .groupedBackground))
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.RLocalizable.blockedUsers)
     }
 

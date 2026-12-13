@@ -51,7 +51,7 @@ struct AboutView: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.ehPanda)
         .toolbar {
             ToolbarItem(placement: .largeSubtitle) {

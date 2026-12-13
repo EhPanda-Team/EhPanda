@@ -81,7 +81,7 @@ struct AppearanceSettingView: View {
                 )
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.appearance)
         .onChange(of: setting.preferredColorScheme) { _, newValue in
             store.send(.preferredColorSchemeChanged(newValue))
@@ -111,7 +111,7 @@ struct AppIconView: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.appIcon)
     }
 }
@@ -137,8 +137,8 @@ private struct AppIconRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 20) {
-                UIImage(named: filename, in: .main, with: nil)
-                    .map(Image.init(uiImage:))?
+                PlatformImage(named: filename, in: .main)
+                    .map(Image.init(platformImage:))?
                     .resizable()
                     .scaledToFit()
                     .frame(width: 60, height: 60)
