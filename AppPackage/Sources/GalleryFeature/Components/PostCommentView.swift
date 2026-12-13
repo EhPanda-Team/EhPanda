@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 import ComposableArchitecture
 import SwiftUI
 
@@ -43,7 +44,7 @@ struct PostCommentView: View {
         NavigationStack {
             TextEditor(text: $content)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
                 .focused($isTextEditorFocused)
                 .accessibilityLabel(.accessibilityComment)
                 .padding()

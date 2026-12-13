@@ -144,7 +144,7 @@ struct HeaderSection: View {
                         .contentShape(.circle)
                         .accessibilityHidden(true)
                 }
-                .buttonStyle(.glass(.regular.interactive()))
+                .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.circle)
                 .interactiveHover(.highlight, in: .circle)
                 .overlay {
@@ -188,7 +188,7 @@ struct HeaderSection: View {
                 } label: {
                     downloadIconLabel
                 }
-                .buttonStyle(.glass(.regular.interactive()))
+                .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.circle)
                 .interactiveHover(.highlight, in: .circle)
                 .animation(downloadPreparationAnimation, value: showsMetadataPreparation)
@@ -196,7 +196,7 @@ struct HeaderSection: View {
                 Button(action: downloadAction) {
                     downloadIconLabel
                 }
-                .buttonStyle(.glass(.regular.interactive()))
+                .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.circle)
                 .interactiveHover(.highlight, in: .circle)
             }
@@ -236,7 +236,7 @@ struct HeaderSection: View {
         }
         .interactiveHover(.highlight, in: .circle)
         // Only the visible one of the pair lights: the other is drawn at zero opacity in the same place.
-        .hoverEffectDisabled(galleryDetail.isFavorited)
+        .platformHoverEffectDisabled(galleryDetail.isFavorited)
         .animation(.default) {
             $0.visible(!galleryDetail.isFavorited)
         }
@@ -252,12 +252,12 @@ struct HeaderSection: View {
             .accessibilityLabel(.accessibilityRemoveFromFavorites)
             .accessibilityAddTraits(.isSelected)
             .interactiveHover(.highlight, in: .circle)
-            .hoverEffectDisabled(!galleryDetail.isFavorited)
+            .platformHoverEffectDisabled(!galleryDetail.isFavorited)
             .animation(.default) {
                 $0.visible(galleryDetail.isFavorited)
             }
         }
-        .buttonStyle(.glass(.regular.interactive()))
+        .platformGlassButtonStyle(.regular.interactive())
         .buttonBorderShape(.circle)
         .tint(.accentColor)
         .disabled(!didLogin)
@@ -270,7 +270,7 @@ struct HeaderSection: View {
                 .foregroundStyle(.white)
                 .frame(width: actionIconButtonSize, height: actionIconButtonSize)
         }
-        .buttonStyle(.glassProminent)
+        .platformGlassProminentButtonStyle()
         .buttonBorderShape(.circle)
         .interactiveHover(.highlight, in: .circle)
         .overlay {

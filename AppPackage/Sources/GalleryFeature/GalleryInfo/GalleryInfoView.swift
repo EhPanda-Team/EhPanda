@@ -132,7 +132,7 @@ struct GalleryInfoView: View {
             .accessibilityLabel(info.title)
             .accessibilityValue(info.accessibilityValue ?? valueText(for: info))
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.metadataGalleryInfo)
     }

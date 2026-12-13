@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 public import ComposableArchitecture
 import Resources
 import SFSafeSymbols
@@ -55,7 +56,7 @@ public struct FolderManagerView: View {
                         )
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .overlay(content: { stateOverlay })
             .animation(listAnimation, value: store.folders)
             .animation(listAnimation, value: store.editingField)
@@ -126,7 +127,7 @@ public struct FolderManagerView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button {
                     store.send(.setEditingField(.newFolder))
                 } label: {

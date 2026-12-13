@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: ToolBar
 extension GalleryView {
     func toolbar() -> some ToolbarContent {
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             Button {
                 store.send(.archivesButtonTapped)
             } label: {

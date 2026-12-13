@@ -179,7 +179,7 @@ struct CommentButton: View {
             .background(backgroundColor)
             .clipShape(shape)
         }
-        .glassEffect(.clear.interactive(), in: shape)
+        .platformGlassEffect(.clear.interactive(), in: shape)
         .interactiveHover(.highlight, in: shape)
     }
 }

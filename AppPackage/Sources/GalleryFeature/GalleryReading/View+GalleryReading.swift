@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 public import ComposableArchitecture
 import ReadingFeature
 public import SwiftUI
@@ -16,7 +17,7 @@ private struct GalleryReadingPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(item: $store.scope(\.$reader, action: \.reader)) { store in
+            .platformFullScreenCover(item: $store.scope(\.$reader, action: \.reader)) { store in
                 ReadingView(store: store)
                     .privacyMask()
             }

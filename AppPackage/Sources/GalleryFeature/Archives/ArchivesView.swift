@@ -52,7 +52,7 @@ struct ArchivesView: View {
                         $0.visible(error != nil && store.hathArchives.isEmpty)
                     }
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
                 .toast(
                     $store.scope(\.$toast, action: \.toast),
                     bottomInset: dynamicTypeSize.isAccessibilitySize ? 0 : pinnedFooterHeight
@@ -94,7 +94,7 @@ struct ArchivesView: View {
         }
         .scrollIndicators(.hidden)
         .frame(maxHeight: .infinity, alignment: .top)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .safeAreaBar(edge: .bottom, spacing: 8) {
             VStack {
                 funds
@@ -102,7 +102,7 @@ struct ArchivesView: View {
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .platformScrollEdgeEffect(.soft, for: .bottom)
     }
 
     /// Above the threshold the pinned footer is given up: it grows with the text until it owns the
@@ -318,7 +318,7 @@ private struct HathArchiveGrid: View {
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(borderColor, lineWidth: 1)
             }
-            .glassEffect(.clear, in: .rect(cornerRadius: 10))
+            .platformGlassEffect(.clear, in: .rect(cornerRadius: 10))
     }
 
     /// A card frozen at 150 × 100 does not clip the three lines that outgrow it — it draws them
@@ -425,7 +425,7 @@ private struct DownloadBannerStyle: ButtonStyle {
                 $0.background(isDimmed ? Color.accentColor.opacity(0.5) : Color.accentColor)
             }
             .clipShape(.rect(cornerRadius: 30))
-            .glassEffect(.regular.interactive())
+            .platformGlassEffect(.regular.interactive())
             .interactiveHover(.highlight, in: .capsule)
     }
 }

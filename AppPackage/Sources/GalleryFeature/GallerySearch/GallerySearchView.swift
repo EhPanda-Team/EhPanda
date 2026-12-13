@@ -52,7 +52,7 @@ struct GallerySearchView: View {
             FiltersView(store: store)
                 .privacyMask()
         }
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer)
+        .searchable(text: $store.keyword, placement: .platformDrawer)
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -67,7 +67,7 @@ struct GallerySearchView: View {
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             GalleryLayoutPicker(scope: .search)
             FiltersButton {
                 store.send(.filtersButtonTapped)

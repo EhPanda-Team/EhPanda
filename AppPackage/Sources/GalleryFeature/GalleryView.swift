@@ -218,7 +218,7 @@ private extension GalleryView {
             .padding(.top, 25)
         }
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .revealed(store.galleryDetail != nil)
         .overlay {
             LoadingView()
@@ -277,7 +277,7 @@ private extension GalleryView {
 
     private func primaryModalModifiers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
         content()
-            .fullScreenCover(
+            .platformFullScreenCover(
                 item: $store.scope(\.$destination, action: \.destination).reading,
                 onDismiss: {
                     isReaderOnScreen = false
@@ -321,7 +321,7 @@ private extension GalleryView {
             }
             .sheet(item: $store.destination.share, id: \.absoluteString) { url in
                 ActivityView(activityItems: [url.wrappedValue])
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .platformScrollEdgeEffect(.soft, for: .top)
                     .privacyMask()
             }
     }
@@ -363,7 +363,7 @@ private extension GalleryView {
                 Button(.RLocalizable.retry) {
                     store.send(.fetchGalleryDetail)
                 }
-                .buttonStyle(.glass)
+                .platformGlassButtonStyle()
                 .buttonBorderShape(.capsule)
                 .interactiveHover(.highlight, in: .capsule)
             }

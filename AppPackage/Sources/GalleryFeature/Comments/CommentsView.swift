@@ -95,7 +95,7 @@ struct CommentsView: View {
             ReportFormView(store: store)
                 .privacyMask()
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .animation(.default, value: store.scrollRowOpacity)
         .toolbar(content: toolbar)
@@ -224,7 +224,7 @@ struct CommentsView: View {
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             Button {
                 store.send(.presentPostComment(commentID: ""))
             } label: {

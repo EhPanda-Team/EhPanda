@@ -58,7 +58,7 @@ struct PreviewsView: View {
             .padding(.horizontal)
             .padding(.bottom)
         }
-        .fullScreenCover(
+        .platformFullScreenCover(
             item: $store.scope(\.$destination, action: \.destination).reading
         ) { store in
             ReadingView(store: store)
@@ -72,7 +72,7 @@ struct PreviewsView: View {
                 store.send(.fetchPreviewURLs(page))
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.previews)
     }
 }

@@ -35,7 +35,7 @@ struct TorrentsView: View {
                     }
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .overlay {
                 LoadingView()
                     .animation(.default) {
@@ -53,7 +53,7 @@ struct TorrentsView: View {
             }
             .sheet(item: $store.destination.share, id: \.absoluteString) { url in
                 ActivityView(activityItems: [url.wrappedValue])
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .platformScrollEdgeEffect(.soft, for: .top)
                     .privacyMask()
             }
             .toast($store.scope(\.$toast, action: \.toast))
