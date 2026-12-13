@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 public import ComposableArchitecture
 import Resources
 public import SwiftUI
@@ -29,7 +30,7 @@ public struct MyTagEditorView: View {
                     removeSection
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(store.isAdding ? .RLocalizable.myTagsAddTag : .myTagsEditTag)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -69,7 +70,7 @@ public struct MyTagEditorView: View {
                         Text(.myTagsTag)
                     }
                     .multilineTextAlignment(.trailing)
-                    .textInputAutocapitalization(.never)
+                    .platformTextInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .submitLabel(.done)
                     .onSubmit {
@@ -141,7 +142,7 @@ public struct MyTagEditorView: View {
                     }
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .keyboardType(.numbersAndPunctuation)
+                    .platformKeyboardType(.numbersAndPunctuation)
                     .autocorrectionDisabled(true)
                     .submitLabel(.done)
                     .accessibilityLabel(.myTagsWeight)

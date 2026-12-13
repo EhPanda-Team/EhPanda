@@ -1,4 +1,5 @@
 public import AppModels
+import AppTools
 public import SwiftUI
 
 /// A colour as the site keeps it, for a tag and for a tag set's default: a hex field and the system colour well, 12
@@ -77,8 +78,8 @@ public struct HexColorField: View {
                 }
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .keyboardType(.asciiCapable)
-                .textInputAutocapitalization(.never)
+                .platformKeyboardType(.asciiCapable)
+                .platformTextInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
                 .submitLabel(.done)
                 .accessibilityLabel(.myTagsHexColor)

@@ -480,6 +480,7 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.appComponents),
             .module(.appModels),
+            .module(.appTools),
             .module(.myTagsClient),
             .module(.resources),
             .module(.tagTranslationFeature),
