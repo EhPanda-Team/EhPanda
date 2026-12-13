@@ -1,6 +1,6 @@
 #if os(macOS)
 public import AppKit
-public import ComposableArchitecture
+import ComposableArchitecture
 
 /// The Mac application delegate: the same store and launch sequence as the UIKit delegate. The window, the menu and
 /// the download session hand-off are wired in Phase 26 (D-13, D-22).

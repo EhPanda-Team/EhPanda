@@ -1,5 +1,5 @@
 #if canImport(UIKit)
-public import ComposableArchitecture
+import ComposableArchitecture
 import DownloadClient
 public import UIKit
 
