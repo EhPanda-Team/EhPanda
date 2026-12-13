@@ -1,6 +1,7 @@
+public import AppTools
 public import Foundation
 import SDWebImage
-public import UIKit
+public import SwiftUI
 import UniformTypeIdentifiers
 
 private enum ImageDataSignature {
@@ -100,11 +101,11 @@ extension Data {
         return nil
     }
 
-    public var decodedImage: UIImage? {
+    public var decodedImage: PlatformImage? {
         if isAnimatedImageData, let animatedImage = SDAnimatedImage(data: self) {
             return animatedImage
         }
-        return UIImage(data: self)
+        return PlatformImage(imageData: self)
     }
 
     private func hasBytes(_ bytes: [UInt8], at offset: Int) -> Bool {
@@ -218,30 +219,5 @@ extension Data {
     private static func bigEndianUInt32(_ bytes: RawSpan, offset: Int) -> UInt32 {
         guard offset >= 0, offset + 4 <= bytes.byteCount else { return 0 }
         return bytes.load(fromByteOffset: offset, as: UInt32.self, .bigEndian)
-    }
-}
-
-extension UIImage {
-    public var hasAnimatedFrames: Bool {
-        sd_isAnimated
-    }
-
-    public var animatedSourceData: Data? {
-        // Prefer the original downloaded bytes so GIF/APNG/WebP keep their source format.
-        if let data = (self as? any SDAnimatedImageProvider)?.animatedImageData {
-            return data
-        }
-
-        // `sd_imageData()` can preserve animated formats that SDWebImage knows how to export.
-        if let data = sd_imageData(), data.animatedImagePasteboardType != nil {
-            return data
-        }
-
-        guard hasAnimatedFrames else {
-            return nil
-        }
-
-        // Last resort for generated animated UIImages that no longer carry source bytes.
-        return sd_imageData(as: .webP, compressionQuality: 1, firstFrameOnly: false)
     }
 }

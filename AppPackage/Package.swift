@@ -403,6 +403,7 @@ let targets: [PackageDescription.Target] = [
         module: .clipboardClient,
         dependencies: [
             .module(.animatedImageFeature),
+            .module(.appTools),
             .targetDependency(.composableArchitecture)
         ]
     ),
@@ -550,6 +551,7 @@ let targets: [PackageDescription.Target] = [
     .target(
         module: .animatedImageFeature,
         dependencies: [
+            .module(.appTools),
             .targetDependency(.sdWebImageSwiftUI)
         ]
     ),
