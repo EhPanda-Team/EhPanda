@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 milestone_name: New Platforms & Requested Features
 status: planning
-last_updated: "2026-12-12T15:51:08.215Z"
+last_updated: "2026-12-13T00:57:38Z"
 last_activity: 2026-12-13
 progress:
-  total_phases: 0
+  total_phases: 14
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -1295,17 +1295,19 @@ The review iPad has the final app; Phase 17 remains unchanged. See
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-09)
+See: .planning/PROJECT.md (updated 2026-12-13)
 
 **Core value:** The load-bearing paths must keep working: reliably fetch, parse, read, and download galleries from E-Hentai / ExHentai.
-**Current focus:** Planning next milestone
+**Current focus:** Phase 21: Platform Foundation (milestone New Platforms & Requested Features)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: none
-Status: Defining requirements
-Last activity: 2026-12-13: milestone New Platforms & Requested Features started
+Phase: 21 (Platform Foundation), the first of 14 phases (21 to 34) in milestone New Platforms & Requested Features
+Plan: not planned yet
+Status: Ready to plan (roadmap awaits owner approval)
+Last activity: 2026-12-13: roadmap created (Phases 21 to 34, 115 of 115 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Historical round-2 status snapshots
@@ -2300,6 +2302,9 @@ None yet.
 
 [Issues that affect future work]
 
+- Settled for Phase 24 (Favorites Actions), owner decision: a single-row Remove from Favorites (FAV-05, FAV-06) asks for no confirmation; only removing several at once asks first.
+- Settled for Phase 23 (Reader Improvements), owner decision: if a review rejects the private-API volume hook (READER-12, READER-13), volume-button paging is removed from every build, not from one flavor, unless the owner later decides to split the code.
+- External blocker for Phase 32 (Mac Distribution): the Developer ID Application certificate, created by the account holder, is needed for MACDIST-01 and MACDIST-04. Until then the release job is prepared with ad-hoc signing and a dry-run flag.
 - Closed 2026-11-22 (from Phase 8 UAT): the dead legacy haptic code (`isLegacyTapticEngine`, `generateLegacyFeedback`) was already removed with all of its call sites in `222530629` (2026-07-14); a search of `App`, `AppPackage`, `ShareExtension` and `EhPandaUITests` finds neither name.
 - Closed 2026-11-22 (from Phase 11 UAT, G-11-7; owner decision: fix now): the `lastAutoFetchCount` latch itself was already gone (`24017c18b`, 2026-10-15); both layouts now fetch when the last gallery becomes visible. What was left was the same failure one level down: list requests rebuilt their cursor from the last gallery on screen, so a page of galleries already listed changed nothing, no scroll could ask again, and asking again fetched the same page. Now `PageNumber.nextCursor` holds the site's own `next` value (Favorites' whole `gid-timestamp`), every fetch-more request sends it, and the six list reducers share one rule: a page that adds nothing fetches on at once only when `PageNumber.advances(from:)` (the site's paging moved and has more), so a repeating cursor cannot loop. Fixed on the way: an empty first page dropped its cursor, so its chained fetch did nothing; and Toplists, a numbered pager, never went past page 1 because `hasNextPage()` read only the cursor pager's flag (since 2022). Tests: `GalleryPagingTests`, `PaginationContinuationTests`, `GridPaginationTests`, three parser cases, and `GalleryLayoutUITests` `testListLoadsPastARepeatedPage`/`testGridLoadsPastARepeatedPage`, which drive a stubbed repeated Favorites page through both `listDisplayMode` values (old code would stop there: its rebuilt cursor gets a 404 from the stub). FeatureTests for eight targets and 12 layout and Library UI tests pass. Not done: no device check against the live site.
 - Standing verification item (from Phase 11 UAT, G-11-7): every future UAT touching gallery list pagination must exercise BOTH `Setting.listDisplayMode` values, `detail` and `thumbnail`. The two modes render through structurally different layouts with different fetch-more triggers, and `detail` being the default masked the thumbnail path historically and masked this regression in reverse. Testing one mode proves nothing about the other.
@@ -2423,6 +2428,7 @@ None yet.
 - Phase 19 added: Visual Regression & Marketing Export: the snapshot, CI gate, preview and 384 work from the original Phase 18 (moved there from Phase 17)
 - Phase 20 added: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks: the original Phase 18's distribution, release-mechanics and device-check work, ending with the analytics revision (ANALYTICS-02)
 - Phase 18.1 inserted after Phase 18: Native report form: EhPanda's own report form for comments (owner decision); the site's report page stays as the fallback. Planned 2026-11-06 (5 plans); no gallery reports (owner decision)
+- Roadmap created (2026-12-13) for milestone New Platforms & Requested Features: Phases 21 to 34 (Platform Foundation; Gallery Detail Copy & iPad Tag Search; Reader Improvements; Favorites Actions; In-App Filters for Site Lists; Mac App Shell; Mac Reader, Commands & Pointer; Selecting Several Galleries; Image Search; Image Limit; Site Profile Copy; Mac Distribution; visionOS App; More Languages), 115 of 115 requirements mapped, numbering continues from Phase 20. Awaits owner approval.
 
 Continuation corrections (2026-09-16): W-13's earlier `pid=61210` crash/loading-error claim is withdrawn; lifecycle evidence identifies `pid=61450` as the explicit relaunch and the saved `w13-showall.png` as normal Detail. Its prior Reader return used VoiceOver off and is not a valid pass. W-22 v3 provenance is invalid because source was restored during execution; v3b completed with exit 0 in 39.433 seconds and restored five temporary files byte-exactly, with only the cold S2 AX5 second row confirmed so far. W-29 remains a read-only proposal targeting the first Frontpage gallery and profile Picker. W-35 has an approved, unimplemented title-focus probe; runtime and the W-8 idle check remain open.
 
@@ -2526,9 +2532,11 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:51:44Z
-Stopped at: Milestone v3.0.0 completed and archived (2026-12-09); next /gsd-new-milestone
+Last session: 2026-12-13T00:57:38Z
+Stopped at: Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval
 Resume file: None
+
+Earlier stop (2026-12-08T17:51:44Z): Milestone v3.0.0 completed and archived (2026-12-09).
 
 Earlier stop (2026-10-13T10:50:00Z, historical): 17-06 revision re-shot, 16/16 captured (`.capture/17-06-t-native-*`); superseded by the owner's 2026-11-02 approval of the 192-image website set.
 
@@ -2649,4 +2657,5 @@ See `quick/261101-website-review/TITLE-PREFERENCE-20261102.md`. Owner review rem
 
 ## Operator Next Steps
 
-- Start the next milestone with /gsd-new-milestone
+- Review and approve `.planning/ROADMAP.md` (Phases 21 to 34) and the traceability in `.planning/REQUIREMENTS.md`
+- Then start Phase 21 with /gsd-discuss-phase 21 or /gsd-plan-phase 21

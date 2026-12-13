@@ -77,7 +77,7 @@
   - There is no pixel baseline for visionOS in this milestone; UI test screenshots are kept as artifacts only.
   - A headset check happens only if a device becomes available.
 - [ ] **VISION-08**: User can download an unsigned visionOS `.ipa` from the GitHub release, built from the same commit, marketing version and build number as the other platforms.
-- [ ] **VISION-09**: User can add a separate AltStore-format source for the visionOS app, which lists only the visionOS `.ipa`, and the existing iOS source is unchanged.
+- [ ] **VISION-09**: User can install the visionOS app from its own entry in the existing EhPanda source, next to the iOS entry. The entry has its own bundle identifier (a source holds one app per identifier), and its name and description make it unmistakable on an iPhone that it is for Vision Pro only. The iOS entry is unchanged.
   - Install through the source is checked on the platform's sideloading path only if a device is available.
 
 ### READER - Reader improvements
@@ -280,7 +280,122 @@ These came out of research and are not settled by the notes:
 
 ## Traceability
 
-Filled by the roadmapper.
+Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none is unmapped and none is mapped twice.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| PLAT-01 | Phase 21 | Pending |
+| PLAT-02 | Phase 21 | Pending |
+| PLAT-03 | Phase 21 | Pending |
+| MAC-01 | Phase 26 | Pending |
+| MAC-02 | Phase 26 | Pending |
+| MAC-03 | Phase 26 | Pending |
+| MAC-04 | Phase 26 | Pending |
+| MAC-05 | Phase 26 | Pending |
+| MAC-06 | Phase 27 | Pending |
+| MAC-07 | Phase 27 | Pending |
+| MAC-08 | Phase 27 | Pending |
+| MAC-09 | Phase 27 | Pending |
+| MAC-10 | Phase 26 | Pending |
+| MAC-11 | Phase 27 | Pending |
+| MAC-12 | Phase 26 | Pending |
+| MAC-13 | Phase 26 | Pending |
+| MAC-14 | Phase 26 | Pending |
+| MAC-15 | Phase 26 | Pending |
+| MAC-16 | Phase 27 | Pending |
+| MACDIST-01 | Phase 32 | Pending |
+| MACDIST-02 | Phase 32 | Pending |
+| MACDIST-03 | Phase 32 | Pending |
+| MACDIST-04 | Phase 32 | Pending |
+| MACDIST-05 | Phase 32 | Pending |
+| VISION-01 | Phase 33 | Pending |
+| VISION-02 | Phase 33 | Pending |
+| VISION-03 | Phase 33 | Pending |
+| VISION-04 | Phase 33 | Pending |
+| VISION-05 | Phase 33 | Pending |
+| VISION-06 | Phase 33 | Pending |
+| VISION-07 | Phase 33 | Pending |
+| VISION-08 | Phase 33 | Pending |
+| VISION-09 | Phase 33 | Pending |
+| READER-01 | Phase 23 | Pending |
+| READER-02 | Phase 23 | Pending |
+| READER-03 | Phase 23 | Pending |
+| READER-04 | Phase 23 | Pending |
+| READER-05 | Phase 23 | Pending |
+| READER-06 | Phase 23 | Pending |
+| READER-07 | Phase 23 | Pending |
+| READER-08 | Phase 23 | Pending |
+| READER-09 | Phase 23 | Pending |
+| READER-10 | Phase 23 | Pending |
+| READER-11 | Phase 23 | Pending |
+| READER-12 | Phase 23 | Pending |
+| READER-13 | Phase 23 | Pending |
+| DETAIL-01 | Phase 22 | Pending |
+| DETAIL-02 | Phase 22 | Pending |
+| DETAIL-03 | Phase 22 | Pending |
+| DETAIL-04 | Phase 22 | Pending |
+| DETAIL-05 | Phase 22 | Pending |
+| DETAIL-06 | Phase 22 | Pending |
+| FAV-01 | Phase 24 | Pending |
+| FAV-02 | Phase 24 | Pending |
+| FAV-03 | Phase 24 | Pending |
+| FAV-04 | Phase 24 | Pending |
+| FAV-05 | Phase 24 | Pending |
+| FAV-06 | Phase 24 | Pending |
+| FAV-07 | Phase 24 | Pending |
+| FAV-08 | Phase 24 | Pending |
+| FAV-09 | Phase 24 | Pending |
+| FAV-10 | Phase 24 | Pending |
+| FAV-11 | Phase 24 | Pending |
+| SELECT-01 | Phase 28 | Pending |
+| SELECT-02 | Phase 28 | Pending |
+| SELECT-03 | Phase 28 | Pending |
+| SELECT-04 | Phase 28 | Pending |
+| SELECT-05 | Phase 28 | Pending |
+| SELECT-06 | Phase 28 | Pending |
+| SELECT-07 | Phase 28 | Pending |
+| FILTER-01 | Phase 25 | Pending |
+| FILTER-02 | Phase 25 | Pending |
+| FILTER-03 | Phase 25 | Pending |
+| FILTER-04 | Phase 25 | Pending |
+| FILTER-05 | Phase 25 | Pending |
+| FILTER-06 | Phase 25 | Pending |
+| FILTER-07 | Phase 25 | Pending |
+| FILTER-08 | Phase 25 | Pending |
+| FILTER-09 | Phase 25 | Pending |
+| FILTER-10 | Phase 25 | Pending |
+| FILTER-11 | Phase 25 | Pending |
+| FILTER-12 | Phase 25 | Pending |
+| ISEARCH-01 | Phase 29 | Pending |
+| ISEARCH-02 | Phase 29 | Pending |
+| ISEARCH-03 | Phase 29 | Pending |
+| ISEARCH-04 | Phase 29 | Pending |
+| ISEARCH-05 | Phase 29 | Pending |
+| ISEARCH-06 | Phase 29 | Pending |
+| ISEARCH-07 | Phase 29 | Pending |
+| ISEARCH-08 | Phase 29 | Pending |
+| ISEARCH-09 | Phase 29 | Pending |
+| LIMIT-01 | Phase 30 | Pending |
+| LIMIT-02 | Phase 30 | Pending |
+| LIMIT-03 | Phase 30 | Pending |
+| LIMIT-04 | Phase 30 | Pending |
+| LIMIT-05 | Phase 30 | Pending |
+| LIMIT-06 | Phase 30 | Pending |
+| LIMIT-07 | Phase 30 | Pending |
+| LIMIT-08 | Phase 30 | Pending |
+| LIMIT-09 | Phase 30 | Pending |
+| LIMIT-10 | Phase 30 | Pending |
+| LIMIT-11 | Phase 30 | Pending |
+| PROFILE-01 | Phase 31 | Pending |
+| PROFILE-02 | Phase 31 | Pending |
+| PROFILE-03 | Phase 31 | Pending |
+| PROFILE-04 | Phase 31 | Pending |
+| LOCALE-01 | Phase 34 | Pending |
+| LOCALE-02 | Phase 34 | Pending |
+| LOCALE-03 | Phase 34 | Pending |
+| LOCALE-04 | Phase 34 | Pending |
+| LOCALE-05 | Phase 34 | Pending |
+| LOCALE-06 | Phase 34 | Pending |
+| LOCALE-07 | Phase 34 | Pending |
+| LOCALE-08 | Phase 34 | Pending |
+| LOCALE-09 | Phase 34 | Pending |
