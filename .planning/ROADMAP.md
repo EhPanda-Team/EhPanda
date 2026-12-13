@@ -101,27 +101,27 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 21-05-PLAN.md - Neutral haptic API and the no-op haptics and continued-processing values off iOS
-- [ ] 21-06-PLAN.md - Animated images and the pasteboard on PlatformImage, with a real AppKit pasteboard
-- [ ] 21-07-PLAN.md - Application and device clients, the style setting and the rating tint on the vocabulary
+- [x] 21-05-PLAN.md - Neutral haptic API and the no-op haptics and continued-processing values off iOS
+- [x] 21-06-PLAN.md - Animated images and the pasteboard on PlatformImage, with a real AppKit pasteboard
+- [x] 21-07-PLAN.md - Application and device clients, the style setting and the rating tint on the vocabulary
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 21-08-PLAN.md - Image and library clients on PlatformImage
-- [ ] 21-09-PLAN.md - Live Text translation seam on visionOS and the Live Text font and drawing twins
-- [ ] 21-10-PLAN.md - Reading settings and date seek on the wrappers
+- [x] 21-08-PLAN.md - Image and library clients on PlatformImage
+- [x] 21-09-PLAN.md - Live Text translation seam on visionOS and the Live Text font and drawing twins
+- [x] 21-10-PLAN.md - Reading settings and date seek on the wrappers
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 21-11-PLAN.md - AppComponents views on the image and color vocabulary
+- [x] 21-11-PLAN.md - AppComponents views on the image and color vocabulary
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 21-12-PLAN.md - AppComponents representables and font measurement into Platform with neutral APIs
+- [x] 21-12-PLAN.md - AppComponents representables and font measurement into Platform with neutral APIs
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
-- [ ] 21-13-PLAN.md - Remaining AppComponents files on the wrappers; AppComponents green
+- [x] 21-13-PLAN.md - Remaining AppComponents files on the wrappers; AppComponents green
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
@@ -470,7 +470,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 18.1. Native report form (INSERTED) | v3.0.0 | 5/5 | Complete | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
-| 21. Platform Foundation | New Platforms & Requested Features | 4/29 | In Progress | - |
+| 21. Platform Foundation | New Platforms & Requested Features | 13/29 | In Progress | - |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |

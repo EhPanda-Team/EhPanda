@@ -9,8 +9,8 @@ progress:
   total_phases: 14
   completed_phases: 0
   total_plans: 29
-  completed_plans: 4
-  percent: 14
+  completed_plans: 13
+  percent: 45
 ---
 
 # Project State
@@ -32,7 +32,25 @@ progress:
   AppToolsTests and AppModelsTests 252 passed.
 - **21-04 complete** (`38b996d2b`, `590d96e6d`, `8b6c0acf6`; `21-04-SUMMARY.md`): scroll-edge, glass, toolbar, presentation and
   text-input wrappers, the hover helper's macOS branch, and the policy text naming the wrapper. `AppTools` passes the gate
-  on macOS and the visionOS Simulator; `lint_check.py` exit 0. Next: wave 4 (21-05 onward).
+  on macOS and the visionOS Simulator; `lint_check.py` exit 0.
+- **21-05 complete** (`c440ae1f7`, `a4981ba83`; `21-05-SUMMARY.md`): `HapticImpact` and `HapticNotification`; the iOS haptic
+  generators and the continued-processing scheduler sit behind `Platform/`, with a no-op and a refusing scheduler on
+  macOS and visionOS.
+- **21-06 complete** (`eed87fa9d`, `9ac953dec`; `21-06-SUMMARY.md`): animated images and the pasteboard on `PlatformImage`,
+  with a real AppKit pasteboard.
+- **21-07 complete** (`67aa9f21b`, `c84574caf`, `1d0de4657`; `21-07-SUMMARY.md`): `ApplicationClient` UIKit and AppKit
+  values on `InterfaceStyle`, `DeviceClient` live value behind `Platform`, `UserRatingTint` on `Color(light:dark:)`.
+- **21-08 complete** (`4f7a418e4`, `1dd2e12e4`; `21-08-SUMMARY.md`): `ImageClient` and `LibraryClient` on `PlatformImage`.
+- **21-09 complete** (`4dc63ddec`, `45e6c3cd4`; `21-09-SUMMARY.md`): translation off behind the client on visionOS, layout
+  font and preview drawing behind `Platform`.
+- **21-10 complete** (`8655ded77`, `7a52c150a`; `21-10-SUMMARY.md`): `ReadingSettingFeature` and `DateSeekFeature` on the wrappers.
+- **21-11 complete** (`6d6940926`, `6b1de8c1e`; `21-11-SUMMARY.md`): ten `AppComponents` files on the vocabulary and wrappers.
+- **21-12 complete** (`86f32424c`, `65d19153e`, `c5641ff29`; `21-12-SUMMARY.md`): representables and font measurement in
+  `AppComponents/Platform`, neutral `TitleWidowGuard` API.
+- **21-13 complete** (`0ee492669`, `7f899829a`, `b096df8fb`; `21-13-SUMMARY.md`): `AppComponents` green on macOS and the
+  visionOS Simulator; `ParserFeature` needed a module-level `XMLElement` alias on macOS (not in the research). FeatureTests
+  on the iPhone: 2705 passed, 0 failed, 145 skipped; `lint_check.py` exit 0. Whole-app gate now macOS 82/87 failures
+  (baseline 221/226), visionOS 97/97 (baseline 115/120). Next: wave 9 (21-14 onward).
 - PLAT-01, PLAT-02 and PLAT-03 stay Pending: every one is declared by later plans of the phase.
 
 ## Phase 20 executing — 2026-11-09
