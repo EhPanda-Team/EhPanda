@@ -2,7 +2,9 @@ import AppModels
 import AppTools
 import LiveTextTranslation
 import SwiftUI
+#if !os(visionOS)
 import Translation
+#endif
 
 struct LiveTextView: View {
     private let liveTextGroups: [LiveTextGroup]
@@ -128,11 +130,14 @@ struct LiveTextView: View {
         }
         // The system's translation of the tapped group. One state decides whether it is showing, so a
         // second tap while it is cannot present it again.
+        #if !os(visionOS)
+        // visionOS has no system translation popover; Phase 33 decides its reader (D-22).
         .translationPresentation(
             isPresented: $translation.isPresented,
             text: translation.text,
             attachmentAnchor: .rect(.rect(translation.anchor))
         )
+        #endif
         .onGeometryChange(for: CGSize.self, of: \.size) {
             size = $0
         }

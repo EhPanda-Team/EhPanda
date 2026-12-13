@@ -375,7 +375,7 @@ struct ImageContainer: View {
 
 // Renders a reader page from bytes loaded through the owned ImageClient fetch
 // (DataCache → cookied URLSession), routing animated bytes to SDWebImage and
-// still bytes to UIImage so the engine decides by content, not URL extension.
+// still bytes to PlatformImage so the engine decides by content, not URL extension.
 private struct ByteRoutedReaderImage<Placeholder: View>: View {
     private static var progressUnitCount: Int64 { 10_000 }
 
@@ -428,7 +428,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
         case .animated(let data):
             AnimatedImage(data: data, isAnimating: .constant(isActive)).resizable()
         case .still(let image):
-            Image(uiImage: image).resizable()
+            Image(platformImage: image).resizable()
         }
     }
 
@@ -446,7 +446,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
         // nil asset; it is not a load failure, so report neither success nor failure.
         guard !Task.isCancelled else { return }
         // An image without a pixel to draw is no page either.
-        guard let asset, let pixelSize = asset.image.pixelSize else {
+        guard let asset, let pixelSize = asset.image.readerPixelSize else {
             onFailed()
             return
         }
@@ -461,16 +461,17 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
 private struct LoadedReaderImage {
     enum Representation {
         case animated(Data)
-        case still(UIImage)
+        case still(PlatformImage)
     }
 
     let representation: Representation
     let pixelSize: PagePixelSize
 }
 
-private extension UIImage {
-    /// The image's size in pixels as it is drawn, its orientation applied, or `nil` when it has no pixel.
-    var pixelSize: PagePixelSize? {
+private extension PlatformImage {
+    /// The image's size in pixels as it is drawn, its orientation applied, or `nil` when it has no pixel. Named apart
+    /// from `PlatformImage.pixelSize`, the plain `CGSize`, which a call site could otherwise pick on macOS.
+    var readerPixelSize: PagePixelSize? {
         PagePixelSize(width: Int((size.width * scale).rounded()), height: Int((size.height * scale).rounded()))
     }
 }

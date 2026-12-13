@@ -104,7 +104,7 @@ where PageView: View, G: Gesture {
             .coordinateSpace(.advancedListContent)
         }
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .scrollPosition($position, anchor: .center)
         .onScrollPhaseChange { _, newValue in
             scrollPhase = newValue

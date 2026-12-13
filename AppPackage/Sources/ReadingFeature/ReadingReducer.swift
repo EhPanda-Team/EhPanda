@@ -34,7 +34,7 @@ public struct ReadingReducer: Sendable {
             }
         }
         case data(Data)
-        case image(UIImage)
+        case image(PlatformImage)
     }
 
     public enum ImageAction: Sendable {

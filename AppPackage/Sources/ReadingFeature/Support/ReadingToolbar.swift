@@ -22,7 +22,7 @@ struct ReadingToolbar: ToolbarContent {
     let retryAllFailedImagesAction: () -> Void
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .platformTopBarLeading) {
             Button(action: dismissAction) {
                 Label(.close, systemSymbol: .xmark)
             }
@@ -33,7 +33,7 @@ struct ReadingToolbar: ToolbarContent {
         // the leading edge. Here, at high priority, it stays and the automatic-priority actions overflow instead.
         // The toolbar is handed the title rather than a view of its own reading the page: in a toolbar item, such a
         // view was measured (2026-11-03, iOS 27) to keep showing a page after the reader had left it.
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .platformTopBarLeading) {
             Text(title)
                 .font(.headline)
                 // The leading slot proposes less width than the text needs, which would wrap the digits.
@@ -45,11 +45,11 @@ struct ReadingToolbar: ToolbarContent {
                 .padding(.horizontal, 12)
                 // Match the native toolbar glass height while allowing taller content to grow.
                 .frame(minHeight: 44)
-                .glassEffect(.regular)
+                .platformGlassEffect(.regular)
         }
         .sharedBackgroundVisibility(.hidden)
         .visibilityPriority(.high)
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             Button {
                 enablesLiveText.toggle()
             } label: {
@@ -69,7 +69,7 @@ struct ReadingToolbar: ToolbarContent {
             .accessibilityAddTraits(enablesLiveText ? .isSelected : [])
         }
         if isLandscape {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .platformTopBarTrailing) {
                 Menu {
                     Toggle(isOn: $setting.usesHorizontalDualPages) {
                         Text(.dualPageMode)
@@ -85,10 +85,10 @@ struct ReadingToolbar: ToolbarContent {
                 .disabled(forcesVerticalReading)
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             AutoPlayMenu(handler: autoPlayHandler)
         }
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             Button(action: retryAllFailedImagesAction) {
                 Label(.retryAllFailedImages, systemSymbol: .exclamationmarkArrowTrianglehead2ClockwiseRotate90)
             }

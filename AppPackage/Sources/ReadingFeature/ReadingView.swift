@@ -51,7 +51,7 @@ public struct ReadingView: View {
     }
 
     private var backgroundColor: Color {
-        colorScheme == .light ? Color(uiColor: .systemGray4) : Color(uiColor: .systemGray6)
+        colorScheme == .light ? Color(system: .gray4) : Color(system: .gray6)
     }
 
     private var isLandscape: Bool {
@@ -70,16 +70,16 @@ public struct ReadingView: View {
     public var body: some View {
         NavigationStack {
             content
-                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+                .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
                 // The bottom edge softens only under the shown control panel; a hidden panel
                 // leaves the page edge to edge.
-                .scrollEdgeEffectHidden(!store.showsPanel, for: .bottom)
+                .platformScrollEdgeEffectHidden(!store.showsPanel, for: .bottom)
                 .toolbar(content: readingToolbar)
                 .toolbarTitleDisplayMode(.inline)
-                .toolbarMinimizationBehavior(.never, for: .navigationBar)
-                .toolbarVisibility(store.showsPanel ? .visible : .hidden, for: .navigationBar)
-                .toolbarVisibility(store.showsPanel ? .visible : .hidden, for: .statusBar)
-                .toolbarBackground(.hidden, for: .navigationBar)
+                .platformNavigationBarMinimizationBehavior(.never)
+                .platformNavigationBarVisibility(store.showsPanel ? .visible : .hidden)
+                .platformStatusBarVisibility(store.showsPanel ? .visible : .hidden)
+                .platformNavigationBarBackground(.hidden)
                 // Outside captures, the home indicator follows the controls like the status bar.
                 // The system still answers a swipe from the edge when its indicator is hidden.
                 .persistentSystemOverlays(systemOverlayVisibility)
@@ -121,7 +121,7 @@ public struct ReadingView: View {
         }
         .sheet(item: $store.destination.share, id: \.id) { shareItemBox in
             ActivityView(activityItems: [shareItemBox.wrappedValue.associatedValue])
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
                 .privacyMask()
         }
         // The control panel is an overlay, outside the safe area the toast stands on, so while it shows the toast
@@ -500,7 +500,7 @@ extension ReadingView {
         guard let data = localImageData(at: imageURL),
               !data.isAnimatedImageData,
               let image = data.decodedImage,
-              let cgImage = image.cgImage
+              let cgImage = image.cgImageValue
         else {
             logger.debug("analyzeImageForLiveText local image not found, page: \(page, privacy: .public)")
             return
@@ -519,7 +519,7 @@ extension ReadingView {
         guard let data = await dataCache.data(forKeys: cacheKeys),
               !data.isAnimatedImageData,
               let image = data.decodedImage,
-              let cgImage = image.cgImage
+              let cgImage = image.cgImageValue
         else {
             logger.debug("analyzeImageForLiveText image not found, page: \(page, privacy: .public)")
             return
@@ -607,7 +607,7 @@ private struct HorizontalPager<PageView: View>: View {
         }
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .scrollPosition(id: $scrollPositionID)
         .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.5) { positions in
             shownPosition = positions.count == 1 ? positions.first : nil
@@ -691,7 +691,7 @@ public extension EnvironmentValues {
 #Preview("Loaded") {
     NavigationStack {
         Color.clear
-            .fullScreenCover(isPresented: .constant(true)) {
+            .platformFullScreenCover(isPresented: .constant(true)) {
                 ReadingView(
                     store: .init(initialState: .init(gallery: .preview), reducer: ReadingReducer.init)
                 )
