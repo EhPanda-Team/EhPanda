@@ -1313,7 +1313,7 @@ let targets: [PackageDescription.Target] = [
 let package = Package(
     name: "AppPackage",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27), .visionOS(.v27)],
     products: targets
         .filter({
             !$0.isTest
