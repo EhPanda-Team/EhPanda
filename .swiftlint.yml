@@ -435,3 +435,28 @@ custom_rules:
     # `excluded` matches file paths, not source text. Test files are out of scope for now.
     excluded:
       - ".*/[^/]*Tests\\.swift$"
+
+  # Bans UIKit and AppKit in a shared module (Phase 21 D-08, D-09): the platform differences are reached through the
+  # neutral vocabulary, and the code that names a platform type sits in a `Platform` directory or on this list.
+  uikit_boundary:
+    name: "UIKit Boundary"
+    regex: '\bimport\s+(?:UIKit|AppKit|BackgroundTasks)\b|\bUI(?!Test|Bindable\b|Binding\b)[A-Z]\w*|\bNS(?:Image|Color|Pasteboard|Font|Application|Window|View|Screen|Workspace)\b|\b(?:Color|Image)\(\s*(?:ui|ns)(?:Color|Image)\s*:|\bBG(?:Task|ContinuedProcessing)\w*'
+    message: "UIKit and AppKit stay out of shared modules. Use the neutral vocabulary (PlatformImage, Color(system:), InterfaceStyle, HapticsClient, ClipboardClient, ApplicationClient), or move the platform code into a Platform directory or an allow-listed iOS-only file (D-08)."
+    # `excluded` matches file paths, not source text.
+    excluded:
+      # Both twins of one vocabulary value or live client (UIKit and AppKit), and iOS-only code with its non-iOS twin
+      # beside it: a regex cannot see `#if`, so such code lives in its own file in a `Platform` directory.
+      - ".*/Sources/[^/]+/(?:[^/]+/)*Platform/.*"
+      # The app shell must name the platform delegate adaptor.
+      - ".*/App/EhPandaApp\\.swift$"
+      # iOS-only targets and test code (tests run on iOS only until MAC-16 and VISION-07).
+      - ".*/ShareExtension/.*"
+      - ".*/AppPackage/Tests/.*"
+      - ".*/EhPandaUITests/.*"
+      # Test-only, iOS-only modules (UIKit render-server capture and measurement).
+      - ".*/Sources/(?:VisualSnapshotSupport|CatalogTextSupport|TestingSupport)/.*"
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    severity: error
