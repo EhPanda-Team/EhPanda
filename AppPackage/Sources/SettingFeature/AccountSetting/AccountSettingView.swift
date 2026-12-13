@@ -53,7 +53,7 @@ struct AccountSettingView: View {
                 copyAction: { store.send(.copyCookies($0)) }
             )
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.account)
     }
@@ -251,7 +251,7 @@ private struct CookieRow: View {
                     .submitLabel(.done)
                     .autocorrectionDisabled(true)
                     .multilineTextAlignment(.trailing)
-                    .textInputAutocapitalization(.none)
+                    .platformTextInputAutocapitalization(nil)
 
                 validityGlyph
             }
@@ -265,7 +265,7 @@ private struct CookieRow: View {
 
                 TextField(cookieState.value.placeholder, text: $cookieState.editingText, axis: .vertical)
                     .autocorrectionDisabled(true)
-                    .textInputAutocapitalization(.none)
+                    .platformTextInputAutocapitalization(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

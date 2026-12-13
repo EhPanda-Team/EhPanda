@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import ComposableArchitecture
 import Resources
 import Sharing
@@ -56,7 +57,7 @@ struct EhSettingView: View {
         .sheet(item: $store.browserURL.sending(\.browserChanged), id: \.absoluteString) { url in
             SiteSessionPageSheet(url: url.wrappedValue)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.hostSettings(galleryHost.rawValue))
     }
     // MARK: Form
@@ -103,7 +104,7 @@ struct EhSettingView: View {
                 MultiplePageViewerSection(ehSetting: ehSetting, updatingOptions: store.updatingOptions)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
     }
 }
 

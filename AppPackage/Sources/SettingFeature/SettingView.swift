@@ -42,13 +42,13 @@ public struct SettingView: View {
                 }
                 .padding(.vertical, 40).padding(.horizontal)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(.RLocalizable.setting)
             .toolbarTitleDisplayMode(designedTitleDisplayMode)
         } destination: { pathStore in
             destination(pathStore)
         }
-        .scrollEdgeEffectStyle(softBottomEdge ? .soft : .automatic, for: .bottom)
+        .platformScrollEdgeEffect(softBottomEdge ? .soft : .automatic, for: .bottom)
         .contentMargins(.bottom, softBottomEdge ? Self.softBottomEdgeClearance : 0, for: .scrollContent)
     }
 
@@ -126,7 +126,7 @@ private struct SettingRow: View {
     private let tapAction: (SettingReducer.RootScreen) -> Void
 
     private var color: Color {
-        colorScheme == .light ? Color(uiColor: .darkGray) : Color(uiColor: .lightGray)
+        colorScheme == .light ? Color(system: .darkGray) : Color(system: .lightGray)
     }
 
     init(rowType: SettingReducer.RootScreen, tapAction: @escaping (SettingReducer.RootScreen) -> Void) {

@@ -27,12 +27,15 @@ struct MyTagsView: View {
 
     var body: some View {
         content
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .toolbar(content: toolbar)
             // Select mode hides the tab bar and the back button and takes the inline title (J-2, P-13 of quick
             // 261126-wzj).
+            #if !os(macOS)
+            // The Mac sidebar has no tab bar to hide; Phase 26 designs Mac navigation and Phase 28 its selection.
             .toolbar(store.isSelecting ? .hidden : .automatic, for: .tabBar)
-            .navigationBarBackButtonHidden(store.isSelecting)
+            #endif
+            .platformNavigationBarBackButtonHidden(store.isSelecting)
             .toast($store.scope(\.$toast, action: \.toast))
             .sheet(item: $store.scope(\.$destination, action: \.destination).editor) { store in
                 MyTagEditorView(store: store)
@@ -83,7 +86,7 @@ struct MyTagsView: View {
     @ToolbarContentBuilder
     private func toolbar() -> some ToolbarContent {
         if store.isSelecting {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .platformTopBarLeading) {
                 Button(store.areAllTagsSelected ? .myTagsDeselectAll : .myTagsSelectAll) {
                     store.send(store.areAllTagsSelected ? .deselectAllTapped : .selectAllTapped)
                 }
@@ -98,7 +101,7 @@ struct MyTagsView: View {
                 // J-6.
                 .disabled(store.isChangingSelectedTags)
             }
-            ToolbarItem(placement: .bottomBar) {
+            ToolbarItem(placement: .platformBottomBar) {
                 // While its move is on its way a progress view takes Move's place and reads its label; a failed
                 // move's alert shows on Move once it is back (J-8, J-3 of quick 261126-wzj).
                 if store.selectedTagsRequest == .move {
@@ -108,8 +111,8 @@ struct MyTagsView: View {
                     moveMenu
                 }
             }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
+            ToolbarSpacer(.flexible, placement: .platformBottomBar)
+            ToolbarItem(placement: .platformBottomBar) {
                 // While its delete is on its way a progress view takes Delete's place and reads its label; the
                 // confirmation's own Delete started it, and a failed delete's alert shows on Delete once it is back
                 // (J-8, J-4 of quick 261126-wzj).
@@ -243,8 +246,11 @@ struct MyTagsView: View {
             }
         }
         // A List, not a Form, which takes no selection; edit mode is select mode's own (P-7 of quick 261126-wzj).
-        .listStyle(.insetGrouped)
+        .platformInsetGroupedListStyle()
+        #if !os(macOS)
+        // A Mac list has no edit mode; Phase 28 designs Mac selection (D-25).
         .environment(\.editMode, .constant(store.isSelecting ? .active : .inactive))
+        #endif
         .refreshable {
             await store.send(.refresh).finish()
         }
@@ -327,7 +333,7 @@ struct MyTagsView: View {
             Button(.RLocalizable.myTagsAddTag) {
                 store.send(.addTagTapped)
             }
-            .buttonStyle(.glass(.regular.tint(.init(.systemGray5))))
+            .platformGlassButtonStyle(.regular.tint(Color(system: .gray5)))
             .interactiveHover(.highlight, in: .capsule)
             .padding()
         }

@@ -41,11 +41,11 @@ struct LoginView: View {
     // MARK: LoginView
     var body: some View {
         formLayer
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .background {
                 Group {
-                    WaveForm(color: Color(uiColor: .systemGray2).opacity(0.2), amplify: 100, isReversed: true)
-                    WaveForm(color: Color(uiColor: .systemGray).opacity(0.2), amplify: 120, isReversed: false)
+                    WaveForm(color: Color(system: .gray2).opacity(0.2), amplify: 100, isReversed: true)
+                    WaveForm(color: Color(system: .gray).opacity(0.2), amplify: 120, isReversed: false)
                 }
                 .visualEffect { content, proxy in
                     content.offset(y: proxy.size.height * 0.3)
@@ -61,7 +61,7 @@ struct LoginView: View {
                     store.send(.loginDone(.success(nil)))
                 }
                 .ignoresSafeArea(edges: .bottom)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
                 .privacyMask()
             }
             // The Cloudflare wall. It carries no explanatory chrome on purpose: an auto-passing
@@ -73,7 +73,7 @@ struct LoginView: View {
                     ChallengeWebView(url: url.wrappedValue) { clearance in
                         store.send(.challengeClearanceCaptured(clearance))
                     }
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .platformScrollEdgeEffect(.soft, for: .top)
                     // The page runs top to bottom under a background-less bar, so the cancel control
                     // floats on its own glass over the challenge instead of sitting on an opaque strip.
                     // Cloudflare's interstitial is vertically centred with generous padding, so nothing
@@ -81,7 +81,7 @@ struct LoginView: View {
                     // area: an inset there (a sensor housing, a vertical bar) is no landscape-only
                     // edge case, and the challenge's checkbox must stay reachable beside it.
                     .ignoresSafeArea(edges: .vertical)
-                    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                    .platformNavigationBarBackgroundVisibility(.hidden)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(role: .cancel, action: { store.send(.cancelChallenge) })
@@ -127,7 +127,7 @@ struct LoginView: View {
             ScrollView(.vertical) {
                 form
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             // The 30 pt the button already puts between itself and the fields, so a scrolled form
             // opens and closes on the same rhythm it keeps inside.
             .contentMargins(.vertical, 30, for: .scrollContent)
@@ -170,7 +170,7 @@ struct LoginView: View {
             }
             .font(.title)
             .foregroundStyle(store.loginButtonColor)
-            .glassEffect(.regular.tint(.init(.systemGray6)).interactive(), in: .circle)
+            .platformGlassEffect(.regular.tint(Color(system: .gray6)).interactive(), in: .circle)
             .clipShape(.circle)
             .interactiveHover(.highlight, in: .circle)
             .disabled(store.loginButtonDisabled)
@@ -181,7 +181,7 @@ struct LoginView: View {
 
     // MARK: Toolbar
     private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             Button {
                 store.send(.presentWebView(Defaults.URL.webLogin))
             } label: {
@@ -228,11 +228,11 @@ private struct LoginTextField: View {
             .focused(focusedField.projectedValue, equals: isPassword ? .password : .username)
             .textContentType(isPassword ? .password : .username)
             .submitLabel(isPassword ? .done : .next)
-            .textInputAutocapitalization(.none)
+            .platformTextInputAutocapitalization(nil)
             .autocorrectionDisabled(true)
-            .keyboardType(isPassword ? .asciiCapable : .default)
+            .platformKeyboardType(isPassword ? .asciiCapable : .default)
             .padding(10)
-            .glassEffect(.regular.tint(Color(uiColor: .systemGray6)), in: .rect(cornerRadius: 8))
+            .platformGlassEffect(.regular.tint(Color(system: .gray6)), in: .rect(cornerRadius: 8))
         }
     }
 }

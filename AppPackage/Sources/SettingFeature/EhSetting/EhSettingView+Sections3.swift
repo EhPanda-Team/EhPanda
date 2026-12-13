@@ -355,7 +355,7 @@ struct ExcludedUploadersSection: View {
     var body: some View {
         Section {
             TextEditor(text: $draft)
-                .textInputAutocapitalization(.none)
+                .platformTextInputAutocapitalization(nil)
                 // This editor intentionally occupies 30% of the container height rather than
                 // merely capping its height, giving the multi-line input a stable editing area.
                 .containerRelativeFrame(.vertical) { height, _ in height * 0.3 }
