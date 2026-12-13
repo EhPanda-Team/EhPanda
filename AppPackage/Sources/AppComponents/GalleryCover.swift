@@ -1,3 +1,4 @@
+import AppTools
 public import Kingfisher
 public import SwiftUI
 
@@ -30,7 +31,7 @@ public struct GalleryCover: View {
     public var body: some View {
         KFImage(url)
             .placeholder {
-                Color(uiColor: .systemGray5)
+                Color(system: .gray5)
                     .overlay { ProgressView() }
                     .aspectRatio(size.height > 0 ? size.width / size.height : GalleryCoverStyle.aspectRatio,
                                  contentMode: .fill)
@@ -41,7 +42,7 @@ public struct GalleryCover: View {
             .aspectRatio(contentMode: contentMode)
             .frame(width: size.width, height: size.height)
             // In dark grouped lists, secondarySystemBackground matches the cell itself.
-            .background(Color(uiColor: colorScheme == .dark ? .systemGray5 : .secondarySystemBackground))
+            .background(Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground))
             .clipShape(Self.clipShape)
     }
 }

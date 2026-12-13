@@ -5,7 +5,6 @@ import ParserFeature
 import SFSafeSymbols
 import Sharing
 public import SwiftUI
-public import UIKit
 
 public struct PrivacyMaskModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

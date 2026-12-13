@@ -1,4 +1,5 @@
 import AppModels
+import AppTools
 public import SwiftUI
 
 public struct Placeholder: View {
@@ -11,7 +12,7 @@ public struct Placeholder: View {
     public var body: some View {
         switch style {
         case .activity(let ratio, let cornerRadius):
-            Color(uiColor: .systemGray5)
+            Color(system: .gray5)
                 .overlay {
                     ProgressView()
                 }

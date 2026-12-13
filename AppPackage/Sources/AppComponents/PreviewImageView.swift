@@ -47,7 +47,7 @@ private struct LocalPreviewImageView<Placeholder: View>: View {
     private let maxPixelSize: CGFloat
     private let placeholder: Placeholder
 
-    @State private var thumbnail: UIImage?
+    @State private var thumbnail: PlatformImage?
 
     init(
         fileURL: URL,
@@ -80,7 +80,7 @@ private struct LocalPreviewImageView<Placeholder: View>: View {
     var body: some View {
         Group {
             if let thumbnail {
-                Image(uiImage: thumbnail)
+                Image(platformImage: thumbnail)
                     .resizable()
                     .scaledToFit()
                     .clipShape(.rect(cornerRadius: 5))
@@ -127,7 +127,7 @@ private struct LocalPreviewImageView<Placeholder: View>: View {
 
 private enum LocalPreviewThumbnailGenerator {
     @concurrent
-    static func make(fileURL: URL, maxPixelSize: CGFloat) async -> UIImage? {
+    static func make(fileURL: URL, maxPixelSize: CGFloat) async -> PlatformImage? {
         guard !Task.isCancelled,
               let imageSource = CGImageSourceCreateWithURL(fileURL as CFURL, nil) else {
             return nil
@@ -149,7 +149,7 @@ private enum LocalPreviewThumbnailGenerator {
             return nil
         }
 
-        return UIImage(cgImage: imageRef)
+        return PlatformImage(platformCGImage: imageRef)
     }
 }
 
@@ -157,13 +157,13 @@ private enum LocalPreviewThumbnailGenerator {
 private final class LocalPreviewThumbnailCache {
     static let shared = LocalPreviewThumbnailCache()
 
-    private let cache = NSCache<NSString, UIImage>()
+    private let cache = NSCache<NSString, PlatformImage>()
 
-    func image(forKey key: String) -> UIImage? {
+    func image(forKey key: String) -> PlatformImage? {
         cache.object(forKey: key as NSString)
     }
 
-    func store(_ image: UIImage, forKey key: String) {
+    func store(_ image: PlatformImage, forKey key: String) {
         cache.setObject(image, forKey: key as NSString)
     }
 }

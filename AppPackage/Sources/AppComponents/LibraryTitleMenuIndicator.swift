@@ -1,3 +1,4 @@
+import AppTools
 import SFSafeSymbols
 import SwiftUI
 
@@ -10,7 +11,7 @@ struct LibraryTitleMenuIndicator: View {
             .font(.system(size: chevronSize, weight: .bold))
             .foregroundStyle(.secondary)
             .frame(width: diameter, height: diameter)
-            .background(Color(uiColor: .secondarySystemFill), in: .circle)
+            .background(Color(system: .secondaryFill), in: .circle)
             .accessibilityHidden(true)
     }
 }
