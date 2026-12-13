@@ -169,7 +169,10 @@ struct HeaderSection: View {
                                     systemSymbol: .folderBadgePlus
                                 )
                             }
+                            #if !os(macOS)
+                            // A Mac menu has no dismiss behavior to keep open; Phase 26 designs Mac menus.
                             .menuActionDismissBehavior(.disabled)
+                            #endif
                         }
                     }
                     Section {

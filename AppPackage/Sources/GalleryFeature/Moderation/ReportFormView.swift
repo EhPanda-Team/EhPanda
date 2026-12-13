@@ -396,11 +396,17 @@ private struct ReportCloseToolbar: ToolbarContent {
     let action: () -> Void
 
     var body: some ToolbarContent {
+        // The axis behavior is an iOS 27.1 API; macOS and visionOS 27 have none of it, and Phase 26 and Phase 33 decide
+        // their sheet toolbars.
+        #if os(iOS)
         if #available(iOS 27.1, *) {
             closeItem.axisBehavior(.horizontalOnly)
         } else {
             closeItem
         }
+        #else
+        closeItem
+        #endif
     }
 
     private var closeItem: some ToolbarContent {

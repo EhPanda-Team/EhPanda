@@ -784,7 +784,10 @@ struct CommentsSection: View {
             let actions = moderationActions(for: comment)
             GalleryView.CommentCell(comment: comment, backgroundColor: backgroundColor, moderation: actions)
                 .accessibilityIdentifier(AccessibilityIdentifiers.commentCard(id: comment.commentID))
+                #if !os(macOS)
+                // A Mac context menu draws no preview; Phase 26 designs Mac menus.
                 .contentShape(.contextMenuPreview, .rect(cornerRadius: CommentCardMetrics.cornerRadius))
+                #endif
                 .contextMenu {
                     CommentModerationButtons(actions: actions)
                 }
