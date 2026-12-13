@@ -1,4 +1,5 @@
 public import AppModels
+import AppTools
 public import ComposableArchitecture
 import Resources
 public import SwiftUI
@@ -293,7 +294,7 @@ private struct AppAlertViewModifier<Action>: ViewModifier {
             actions: { store in
                 if let textField = store.textField, let text {
                     TextField(String(state: textField.placeholder), text: text)
-                        .keyboardType(textField.keyboard == .numberPad ? .numberPad : .default)
+                        .platformKeyboardType(textField.keyboard == .numberPad ? .numberPad : .default)
                         .focused($isFieldFocused)
                         // D-02 exception candidate: the field isn't in the responder chain the
                         // instant it appears, so a synchronous focus is dropped; the hop to the

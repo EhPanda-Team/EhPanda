@@ -79,7 +79,7 @@ public struct ErrorInfoView: View {
                 }
             }
             .accessibilityIdentifier(AccessibilityIdentifiers.errorInfoView)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(.error)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
