@@ -138,7 +138,7 @@ private struct AppIconRow: View {
         Button(action: action) {
             HStack(spacing: 20) {
                 UIImage(named: filename, in: .main, with: nil)
-                    .map(Image.init)?
+                    .map(Image.init(uiImage:))?
                     .resizable()
                     .scaledToFit()
                     .frame(width: 60, height: 60)

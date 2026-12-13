@@ -1,6 +1,5 @@
 public import Foundation
 public import SwiftUI
-public import UIKit
 
 // MARK: Encodable
 extension Encodable {
@@ -12,14 +11,6 @@ extension Encodable {
             // is nil, and every caller already handles that nil.
             return nil
         }
-    }
-}
-
-// MARK: UIApplication
-extension UIApplication {
-    @MainActor
-    public func endEditing() {
-        sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -103,48 +94,6 @@ extension String {
     }
     public func caseInsensitiveEqualsTo(_ other: String) -> Bool {
         caseInsensitiveContains(other) && count == other.count
-    }
-}
-
-// MARK: UIImage
-extension UIImage {
-    public func cropping(to rect: CGRect) -> UIImage? {
-        let scaledRect = CGRect(
-            x: rect.origin.x * scale,
-            y: rect.origin.y * scale,
-            width: rect.size.width * scale,
-            height: rect.size.height * scale
-        )
-
-        guard let cgImage = cgImage?.cropping(to: scaledRect) else { return nil }
-        return UIImage(cgImage: cgImage, scale: scale, orientation: imageOrientation)
-    }
-
-    public func cropping(size: CGSize, offset: CGSize) -> UIImage? {
-        let origin = CGPoint(x: offset.width, y: offset.height)
-        let rect = CGRect(origin: origin, size: size)
-        return cropping(to: rect)
-    }
-
-    public func withRoundedCorners(radius: CGFloat) -> UIImage? {
-        let maxRadius = min(size.width, size.height) / 2
-
-        let cornerRadius: CGFloat
-        if radius > 0 && radius <= maxRadius {
-            cornerRadius = radius
-        } else {
-            cornerRadius = maxRadius
-        }
-
-        UIGraphicsBeginImageContextWithOptions(size, false, scale)
-
-        let rect = CGRect(origin: .zero, size: size)
-        UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).addClip()
-        draw(in: rect)
-
-        let image = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        return image
     }
 }
 

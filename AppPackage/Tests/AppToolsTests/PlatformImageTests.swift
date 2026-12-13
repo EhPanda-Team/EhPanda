@@ -1,0 +1,94 @@
+import AppTools
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+
+/// The neutral image vocabulary: what shared code reads and draws through `PlatformImage` on every platform.
+struct PlatformImageTests {
+    private static func bitmap(width: Int, height: Int) throws -> CGImage {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return try #require(context.makeImage())
+    }
+
+    private static func pngData(width: Int, height: Int) throws -> Data {
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try bitmap(width: width, height: height), nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    /// The alpha of the pixel at a column and row of the image's bitmap, row 0 at the top.
+    private static func alpha(of image: CGImage, column: Int, row: Int) throws -> UInt8 {
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let drawn = pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return context != nil
+        }
+        #expect(drawn)
+        return pixels[(row * image.width + column) * 4 + 3]
+    }
+
+    @Test
+    func imageDataDecodesToAnImageOfThePixelSize() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 8, height: 6)))
+        #expect(image.pixelSize == CGSize(width: 8, height: 6))
+    }
+
+    @Test
+    func bytesThatAreNotAnImageGiveNoImage() {
+        #expect(PlatformImage(imageData: Data("not an image".utf8)) == nil)
+    }
+
+    @Test
+    func theBitmapIsReadBackThroughTheNeutralMember() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 8, height: 6)))
+        let bitmap = try #require(image.cgImageValue)
+        #expect((bitmap.width, bitmap.height) == (8, 6))
+    }
+
+    @Test
+    func anImageMadeFromABitmapKeepsItsPixels() throws {
+        let image = PlatformImage(platformCGImage: try Self.bitmap(width: 5, height: 7))
+        #expect(image.pixelSize == CGSize(width: 5, height: 7))
+        #expect(image.cgImageValue?.width == 5)
+    }
+
+    @Test
+    func aCropHasTheRequestedSize() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 20, height: 10)))
+        let crop = try #require(image.cropping(size: CGSize(width: 8, height: 4), offset: CGSize(width: 2, height: 1)))
+        #expect(crop.pixelSize == CGSize(width: 8, height: 4))
+    }
+
+    @Test
+    func aCropOutsideTheImageGivesNoImage() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 20, height: 10)))
+        #expect(image.cropping(size: CGSize(width: 4, height: 4), offset: CGSize(width: 100, height: 100)) == nil)
+    }
+
+    @Test
+    func roundedCornersMakeTheCornerPixelsTransparentAndKeepTheCenter() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 24, height: 24)))
+        let rounded = try #require(image.withRoundedCorners(radius: 10))
+        let bitmap = try #require(rounded.cgImageValue)
+        #expect(rounded.pixelSize == image.pixelSize)
+        for (column, row) in [(0, 0), (23, 0), (0, 23), (23, 23)] {
+            #expect(try Self.alpha(of: bitmap, column: column, row: row) == 0)
+        }
+        #expect(try Self.alpha(of: bitmap, column: 12, row: 12) == 255)
+    }
+}
