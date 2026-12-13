@@ -88,16 +88,16 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 Plans:
 **Wave 1**
 
-- [ ] 21-01-PLAN.md - Package and app target opened to macOS and visionOS, share extension kept iOS-only, iOS parity baseline recorded (tests, lint, PR checks, release archives, visual gates)
+- [x] 21-01-PLAN.md - Package and app target opened to macOS and visionOS, share extension kept iOS-only, iOS parity baseline recorded (tests, lint, PR checks, release archives, visual gates)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 21-02-PLAN.md - The gate's build script, its tests and the red baseline on macOS and visionOS
-- [ ] 21-03-PLAN.md - AppTools vocabulary: image, color, system colors, interface style, cache triggers, device idiom
+- [x] 21-02-PLAN.md - The gate's build script, its tests and the red baseline on macOS and visionOS
+- [x] 21-03-PLAN.md - AppTools vocabulary: image, color, system colors, interface style, cache triggers, device idiom
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 21-04-PLAN.md - AppTools wrapper modifiers, the hover helper's macOS branch and the scroll-edge policy text; AppTools green
+- [x] 21-04-PLAN.md - AppTools wrapper modifiers, the hover helper's macOS branch and the scroll-edge policy text; AppTools green
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -470,7 +470,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 18.1. Native report form (INSERTED) | v3.0.0 | 5/5 | Complete | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
-| 21. Platform Foundation | New Platforms & Requested Features | 0/29 | Not started | - |
+| 21. Platform Foundation | New Platforms & Requested Features | 4/29 | In Progress | - |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |

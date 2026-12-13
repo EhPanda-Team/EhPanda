@@ -2,20 +2,38 @@
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 milestone_name: New Platforms & Requested Features
-status: planning
+status: executing
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
 progress:
   total_phases: 14
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 29
+  completed_plans: 4
+  percent: 14
 ---
 
 # Project State
 
 **Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; product lead decision): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (product lead decision: the current icon is kept). Product lead decision answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. Owner decision (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead decision; owner decision).
+
+## Phase 21 executing - 2026-12-13
+
+- **21-01 complete** (`fa13b63b6`, `c1766bdaa`; `21-01-SUMMARY.md`): the package opens to macOS 27 and visionOS 27, the one app
+  target resolves to the macOS and visionOS SDKs with ShareExtension kept on iOS, and all four unsigned iOS archives keep
+  their shape. The iOS parity baseline is recorded (FeatureTests, lint, UI tests, scripts, both snapshot matrices). Matrix
+  errors that exist before any Swift change: iPhone 6 (comments caret, two page heights), iPad 2 error and 1 timeout
+  (comments caret, reader slider settle). The iPad simulator needs the Full Screen Apps pin and one reboot first.
+- **21-02 complete** (`99c131183`; `21-02-SUMMARY.md`): `Scripts/lint/platform_build_check.py` and its tests (59 script tests
+  pass). Green on `Resources` for both platforms; red baseline on today's tree: macOS 22 root errors, visionOS 22, matching
+  the research.
+- **21-03 complete** (`9311bf69e`, `b8b551bab`, `4be4797d4`; `21-03-SUMMARY.md`): `PlatformImage`, `Color(system:)`,
+  `Color(platformColor:)`, `Color(light:dark:)`, `SystemColor`, `InterfaceStyle`; AppTools UIKit code is in `Platform/`.
+  AppToolsTests and AppModelsTests 252 passed.
+- **21-04 complete** (`38b996d2b`, `590d96e6d`, `8b6c0acf6`; `21-04-SUMMARY.md`): scroll-edge, glass, toolbar, presentation and
+  text-input wrappers, the hover helper's macOS branch, and the policy text naming the wrapper. `AppTools` passes the gate
+  on macOS and the visionOS Simulator; `lint_check.py` exit 0. Next: wave 4 (21-05 onward).
+- PLAT-01, PLAT-02 and PLAT-03 stay Pending: every one is declared by later plans of the phase.
 
 ## Phase 20 executing — 2026-11-09
 
