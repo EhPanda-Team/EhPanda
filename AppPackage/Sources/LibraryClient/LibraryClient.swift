@@ -1,6 +1,6 @@
 import AnimatedImageFeature
 import AppModels
-import AppTools
+public import AppTools
 import ComposableArchitecture
 public import Dependencies
 public import Foundation
@@ -13,23 +13,23 @@ public import SwiftUI
 public struct LibraryClient: Sendable {
     public let initializeWebImage: @Sendable () -> Void
     public let removeAllCachedImages: @Sendable () async -> Void
-    public let cachedImage: @Sendable (String) async -> UIImage?
+    public let cachedImage: @Sendable (String) async -> PlatformImage?
     public let cachedImageData: @Sendable (String) async -> Data?
     public let removeCachedImage: @Sendable (String) async -> Void
     /// Whether any of the app's image caches holds `key`: Kingfisher's, SDWebImage's or the
     /// reader's own byte cache.
     public let isCached: @Sendable (String) -> Bool
-    public let analyzeImageColors: @Sendable (UIImage) async -> [Color]?
+    public let analyzeImageColors: @Sendable (PlatformImage) async -> [Color]?
     public let calculateWebImageDiskCacheSize: @Sendable () async -> UInt?
 
     public init(
         initializeWebImage: @escaping @Sendable () -> Void,
         removeAllCachedImages: @escaping @Sendable () async -> Void,
-        cachedImage: @escaping @Sendable (String) async -> UIImage?,
+        cachedImage: @escaping @Sendable (String) async -> PlatformImage?,
         cachedImageData: @escaping @Sendable (String) async -> Data?,
         removeCachedImage: @escaping @Sendable (String) async -> Void,
         isCached: @escaping @Sendable (String) -> Bool,
-        analyzeImageColors: @escaping @Sendable (UIImage) async -> [Color]?,
+        analyzeImageColors: @escaping @Sendable (PlatformImage) async -> [Color]?,
         calculateWebImageDiskCacheSize: @escaping @Sendable () async -> UInt?
     ) {
         self.initializeWebImage = initializeWebImage
@@ -125,7 +125,7 @@ extension LibraryClient {
                     || dataCache.containsData(forKey: key)
             },
             analyzeImageColors: { image in
-                image.cgImage.flatMap { cgImage in
+                image.cgImageValue.flatMap { cgImage in
                     ImageColors.colors(from: cgImage, quality: .lowest).map { colors in
                         [colors.primary, colors.secondary, colors.detail, colors.background]
                     }
@@ -157,7 +157,7 @@ extension LibraryClient {
     }
 }
 
-private func kingfisherCachedImage(forKey key: String) async -> UIImage? {
+private func kingfisherCachedImage(forKey key: String) async -> PlatformImage? {
     if let image = KingfisherManager.shared.cache
         .retrieveImageInMemoryCache(forKey: key) {
         return image
@@ -196,7 +196,7 @@ private func kingfisherCachedImageData(forKey key: String) async -> Data? {
     }
 }
 
-private func sdWebImageCachedImage(forKey key: String) async -> UIImage? {
+private func sdWebImageCachedImage(forKey key: String) async -> PlatformImage? {
     if let image = SDImageCache.shared.imageFromCache(forKey: key) {
         return image
     }
