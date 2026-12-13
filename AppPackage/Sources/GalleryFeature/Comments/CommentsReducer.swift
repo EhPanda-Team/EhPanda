@@ -8,7 +8,6 @@ public import Foundation
 import HapticsClient
 public import NetworkingFeature
 public import Sharing
-import UIKit
 
 @Reducer
 public struct CommentsReducer: Sendable {

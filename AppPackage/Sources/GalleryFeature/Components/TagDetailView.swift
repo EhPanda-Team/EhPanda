@@ -1,6 +1,8 @@
 import AppComponents
+import ApplicationClient
 import AppModels
 import AppTools
+import ComposableArchitecture
 import Kingfisher
 import Resources
 import SwiftUI
@@ -28,7 +30,7 @@ struct TagDetailView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(detail.title.emojisRipped)
         }
     }
@@ -96,6 +98,8 @@ private struct ImagesSection: View {
 }
 
 private struct LinksSection: View {
+    @Dependency(\.applicationClient) private var applicationClient
+
     private let links: [URL]
 
     init(links: [URL]) {
@@ -113,7 +117,7 @@ private struct LinksSection: View {
                 VStack(alignment: .leading) {
                     ForEach(links, id: \.self) { url in
                         Button {
-                            UIApplication.shared.open(url, options: [:])
+                            applicationClient.openURL(url)
                         } label: {
                             Text(url.absoluteString)
                                 .multilineTextAlignment(.leading)

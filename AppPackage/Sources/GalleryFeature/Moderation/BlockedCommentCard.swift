@@ -54,8 +54,8 @@ struct BlockedCommentCard: View {
 /// plain buttons on their own capsule, the same size and type as the list's pills (C-8, rev 1.1): white in light, and
 /// in dark `systemGray3` with a 1pt `systemGray` edge, which meets 3:1 against the card.
 private struct BlockedCommentCardPill: View {
-    private static let fill = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray3 : .white })
-    private static let stroke = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray : .clear })
+    private static let fill = Color(light: .white, dark: Color(system: .gray3))
+    private static let stroke = Color(light: .clear, dark: Color(system: .gray))
 
     let title: LocalizedStringResource
     let action: () -> Void

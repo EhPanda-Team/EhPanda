@@ -461,7 +461,7 @@ extension TagsSection {
         let translateAction: (String) -> TagTranslationLookup
 
         private var reversedPrimary: Color { colorScheme == .light ? .white : .black }
-        private var backgroundColor: Color { Color(uiColor: .systemGray5) }
+        private var backgroundColor: Color { Color(system: .gray5) }
         private var padding: EdgeInsets { .init(top: 5, leading: 14, bottom: 5, trailing: 14) }
 
         /// The namespace chip is a whole tag-sized block sitting in front of the cloud of its
@@ -497,7 +497,7 @@ extension TagsSection {
                 .font(.subheadline.bold())
                 .foregroundStyle(reversedPrimary)
                 .padding(padding)
-                .background(Color(uiColor: .systemGray))
+                .background(Color(system: .gray))
                 .clipShape(.rect(cornerRadius: 5))
         }
 
@@ -721,7 +721,7 @@ struct CommentsSection: View {
     /// Votes on the comment with the ID, `1` up or `-1` down; the same vote again withdraws it.
     let voteAction: (_ commentID: String, _ vote: Int) -> Void
 
-    private var backgroundColor: Color { Color(uiColor: .systemGray5) }
+    private var backgroundColor: Color { Color(system: .gray5) }
     private var moderation: CommentModerationReducer.State { moderationStore.state }
 
     private func moderationAction(_ action: CommentModerationReducer.Action) {

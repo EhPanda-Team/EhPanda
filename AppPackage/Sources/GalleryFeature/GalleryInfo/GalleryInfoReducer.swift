@@ -3,7 +3,6 @@ public import AppModels
 import ClipboardClient
 public import ComposableArchitecture
 import HapticsClient
-import UIKit
 
 @Reducer
 public struct GalleryInfoReducer: Sendable {

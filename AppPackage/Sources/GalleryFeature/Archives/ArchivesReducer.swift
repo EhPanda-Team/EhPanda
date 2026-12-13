@@ -9,7 +9,6 @@ import HapticsClient
 public import NetworkingFeature
 import Resources
 public import Sharing
-import UIKit
 
 @Reducer
 public struct ArchivesReducer: Sendable {

@@ -6,7 +6,6 @@ import Foundation
 import GalleryClient
 import HapticsClient
 import NetworkingFeature
-import UIKit
 
 // MARK: - Fetch & Gallery Ops Action Handlers
 extension GalleryReducer {

@@ -8,7 +8,7 @@ struct PreviewThumbnail: View {
     let url: URL?
 
     var body: some View {
-        Color(uiColor: colorScheme == .dark ? .systemGray5 : .secondarySystemBackground)
+        Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground)
             .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
             .overlay {
                 PreviewImageView(originalURL: url)

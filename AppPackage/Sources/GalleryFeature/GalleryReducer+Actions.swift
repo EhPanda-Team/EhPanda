@@ -6,7 +6,6 @@ import Foundation
 import HapticsClient
 import ReadingFeature
 import Sharing
-import UIKit
 
 // MARK: - Navigation & UI Action Handlers
 extension GalleryReducer {

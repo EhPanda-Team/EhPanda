@@ -132,9 +132,9 @@ struct ReportFormView: View {
                 TextField(text: $store.email, prompt: Text(.reportEmailPlaceholder)) {
                     Text(.reportEmail)
                 }
-                .keyboardType(.emailAddress)
+                .platformKeyboardType(.emailAddress)
                 .textContentType(.emailAddress)
-                .textInputAutocapitalization(.never)
+                .platformTextInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.next)
                 .focused($focus, equals: .email)
@@ -164,7 +164,7 @@ struct ReportFormView: View {
         }
         .formStyle(.grouped)
         .disabled(store.phase == .sending)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .animation(reduceMotion ? nil : .default, value: store.reason != nil)
         .animation(reduceMotion ? nil : .default, value: store.emailInvalid)
         .onChange(of: store.emailInvalid) { _, isInvalid in
@@ -293,14 +293,14 @@ private struct CentredState<Content: View>: View {
 
     var body: some View {
         ZStack {
-            Color(.systemGroupedBackground)
+            Color(system: .groupedBackground)
                 .ignoresSafeArea()
             ScrollView {
                 content
                     .frame(maxWidth: .infinity, minHeight: visibleHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: {
                 visibleHeight = $1
             }
@@ -328,7 +328,7 @@ private struct ReportPrimaryButton: View {
                 // The labels swap in place so the bar never jumps (C-13).
                 .transaction { $0.animation = nil }
         }
-        .buttonStyle(.glassProminent)
+        .platformGlassProminentButtonStyle()
         .interactiveHover(.highlight, in: .capsule)
         .controlSize(.large)
         .tint(.accentColor)
@@ -355,7 +355,7 @@ private struct ReportPrimaryButton: View {
         }
     }
 
-    private static let onAccentLabel = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white })
+    private static let onAccentLabel = Color(light: .white, dark: .black)
 }
 
 /// The failed alert (C-13 Failed), drawn like `appAlert` but with Retry as the alert's default button: it is the
@@ -404,7 +404,7 @@ private struct ReportCloseToolbar: ToolbarContent {
     }
 
     private var closeItem: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .platformTopBarLeading) {
             Button(role: .close, action: action)
                 .disabled(isDisabled)
         }

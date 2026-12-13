@@ -9,7 +9,6 @@ import Foundation
 import HapticsClient
 import ReadingFeature
 import Resources
-import UIKit
 
 // MARK: - Download Action Handlers
 extension GalleryReducer {
