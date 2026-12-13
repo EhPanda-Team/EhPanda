@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 public import SwiftUI
 public import UIKit
 
@@ -33,6 +34,8 @@ public struct WindowDeviceObservation: UIViewRepresentable {
             registerForTraitChanges([UITraitUserInterfaceIdiom.self]) { (view: DeviceView, _: UITraitCollection) in
                 view.reportState()
             }
+            // The hinge interaction needs iOS 27.1, and visionOS 27.0 has none of it.
+            #if os(iOS)
             if #available(iOS 27.1, *) {
                 addInteraction(UIHingeInteraction { [weak self] _, update in
                     // A nil hinge also marks removal from the observing hierarchy, not a different device.
@@ -46,6 +49,7 @@ public struct WindowDeviceObservation: UIViewRepresentable {
                     reportState()
                 })
             }
+            #endif
         }
 
         @available(*, unavailable)
@@ -67,3 +71,16 @@ public struct WindowDeviceObservation: UIViewRepresentable {
         }
     }
 }
+#else
+public import SwiftUI
+
+/// The Mac window has no foldable device to observe, and Phase 26 owns window behavior (D-13, D-22): until then the
+/// view reports nothing, so a caller keeps the device value it started with.
+public struct WindowDeviceObservation: View {
+    public init(changed: @escaping (WindowDevice) -> Void) {}
+
+    public var body: some View {
+        EmptyView()
+    }
+}
+#endif

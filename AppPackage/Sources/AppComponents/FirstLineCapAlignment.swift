@@ -1,6 +1,5 @@
 public import SFSafeSymbols
 public import SwiftUI
-import UIKit
 
 extension View {
     /// Puts the top of this glyph level with the top of the capital letters of the first line of text beside it.
@@ -56,127 +55,10 @@ private struct FirstLineCapTopAlignedModifier: ViewModifier {
     var baselineOffsetFromTop: CGFloat { capHeight + glyphTopPadding }
 
     init(style: Font.TextStyle, symbols: [SFSymbol], glyphStyle: Font.TextStyle, dynamicTypeSize: DynamicTypeSize) {
-        let traits = UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.contentSizeCategory)
-        capHeight = UIFont.preferredFont(forTextStyle: style.uiTextStyle, compatibleWith: traits).capHeight
-        let glyphFont = UIFont.preferredFont(forTextStyle: glyphStyle.uiTextStyle, compatibleWith: traits)
-        glyphTopPadding = SymbolInk.topPadding(of: symbols, pointSize: glyphFont.pointSize)
-    }
-}
-
-/// Measures the padding an SF Symbol leaves above what it draws.
-enum SymbolInk {
-    /// An alpha at or above this counts as the circle's edge: the visible edge, not its faint anti-aliased fringe.
-    private static let edgeAlpha: UInt8 = 128
-    /// The scale the symbol is rendered at, high enough for a measure finer than a device pixel.
-    private static let renderScale: CGFloat = 12
-
-    private struct Key: Hashable {
-        let symbol: SFSymbol
-        let pointSize: CGFloat
-    }
-
-    @MainActor private static var cache: [Key: CGFloat] = [:]
-
-    /// The padding, in points, between the frame of the stack of `symbols` (centred on one another, as in a
-    /// `ZStack`, the frame as tall as the tallest) and the topmost row any of them draws. The most padding of the
-    /// symbols, so the lowest drawn edge is the one lined up. 0 for a symbol that cannot be rendered.
-    @MainActor static func topPadding(of symbols: [SFSymbol], pointSize: CGFloat) -> CGFloat {
-        let sizes = symbols.compactMap({ imageHeight(of: $0, pointSize: pointSize) })
-        guard let frameHeight = sizes.max() else { return 0 }
-        let paddings = symbols.compactMap { symbol -> CGFloat? in
-            guard let height = imageHeight(of: symbol, pointSize: pointSize),
-                  let padding = inkPadding(of: symbol, pointSize: pointSize) else { return nil }
-            return (frameHeight - height) / 2 + padding
-        }
-        return paddings.max() ?? 0
-    }
-
-    private static func configuration(pointSize: CGFloat) -> UIImage.SymbolConfiguration {
-        UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular, scale: .large)
-    }
-
-    private static func image(of symbol: SFSymbol, pointSize: CGFloat) -> UIImage? {
-        UIImage(systemSymbol: symbol, withConfiguration: configuration(pointSize: pointSize))
-    }
-
-    private static func imageHeight(of symbol: SFSymbol, pointSize: CGFloat) -> CGFloat? {
-        image(of: symbol, pointSize: pointSize)?.size.height
-    }
-
-    /// The padding of one symbol inside its own image frame, found by drawing it and taking its first row whose
-    /// alpha reaches `edgeAlpha`.
-    @MainActor private static func inkPadding(of symbol: SFSymbol, pointSize: CGFloat) -> CGFloat? {
-        let key = Key(symbol: symbol, pointSize: pointSize)
-        if let cached = cache[key] { return cached }
-        guard let image = image(of: symbol, pointSize: pointSize),
-              let padding = firstOpaqueRow(of: image).map({ CGFloat($0) / renderScale }) else { return nil }
-        cache[key] = padding
-        return padding
-    }
-
-    private static func firstOpaqueRow(of image: UIImage) -> Int? {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = renderScale
-        format.opaque = false
-        format.preferredRange = .standard
-        let rendered = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
-            image.withTintColor(.black, renderingMode: .alwaysOriginal).draw(at: .zero)
-        }
-        guard let cgImage = rendered.cgImage else { return nil }
-        let width = cgImage.width
-        let height = cgImage.height
-        var alpha = [UInt8](repeating: 0, count: width * height)
-        let drew = alpha.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-                bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
-            ) else { return false }
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drew else { return nil }
-        return (0..<height).first(where: { row in
-            alpha[row * width..<(row + 1) * width].contains(where: { $0 >= edgeAlpha })
-        })
-    }
-}
-
-private extension DynamicTypeSize {
-    var contentSizeCategory: UIContentSizeCategory {
-        switch self {
-        case .xSmall: .extraSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .extraLarge
-        case .xxLarge: .extraExtraLarge
-        case .xxxLarge: .extraExtraExtraLarge
-        case .accessibility1: .accessibilityMedium
-        case .accessibility2: .accessibilityLarge
-        case .accessibility3: .accessibilityExtraLarge
-        case .accessibility4: .accessibilityExtraExtraLarge
-        case .accessibility5: .accessibilityExtraExtraExtraLarge
-        @unknown default: .large
-        }
-    }
-}
-
-private extension Font.TextStyle {
-    var uiTextStyle: UIFont.TextStyle {
-        switch self {
-        case .largeTitle: .largeTitle
-        case .title: .title1
-        case .title2: .title2
-        case .title3: .title3
-        case .headline: .headline
-        case .subheadline: .subheadline
-        case .callout: .callout
-        case .footnote: .footnote
-        case .caption: .caption1
-        case .caption2: .caption2
-        case .body: .body
-        @unknown default: .body
-        }
+        capHeight = firstLineCapHeight(of: style, dynamicTypeSize: dynamicTypeSize)
+        glyphTopPadding = SymbolInk.topPadding(
+            of: symbols,
+            pointSize: firstLineGlyphPointSize(of: glyphStyle, dynamicTypeSize: dynamicTypeSize)
+        )
     }
 }
