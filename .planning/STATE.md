@@ -3,14 +3,14 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 milestone_name: New Platforms & Requested Features
 status: executing
-last_updated: "2026-12-13"
-last_activity: 2026-12-13
+last_updated: "2026-12-14"
+last_activity: 2026-12-14
 progress:
   total_phases: 14
   completed_phases: 0
   total_plans: 29
-  completed_plans: 13
-  percent: 45
+  completed_plans: 28
+  percent: 97
 ---
 
 # Project State
@@ -51,6 +51,39 @@ progress:
   visionOS Simulator; `ParserFeature` needed a module-level `XMLElement` alias on macOS (not in the research). FeatureTests
   on the iPhone: 2705 passed, 0 failed, 145 skipped; `lint_check.py` exit 0. Whole-app gate now macOS 82/87 failures
   (baseline 221/226), visionOS 97/97 (baseline 115/120). Next: wave 9 (21-14 onward).
+- **21-14 complete** (`e68d48437`; `21-14-SUMMARY.md`): the toast and the gallery list cells on `platformGlassEffect`,
+  `Color(system:)` and `platformScrollEdgeEffect`; new `platformHoverEffectDisabled` wrapper for the four hover gates.
+- **21-15 complete** (`e38bf3224`; `21-15-SUMMARY.md`): `FiltersFeature` and `QuickSearchFeature` on the scroll edge, toolbar and
+  text-input wrappers; the quick search edit state keeps `EditMode` on iOS and visionOS.
+- **21-16 complete** (`611c34059`; `21-16-SUMMARY.md`): `MyTagEditor` keyboards, capitalization and scroll edge through the wrappers.
+- **21-17 complete** (`e606fea7a`, `eb5f15063`; `21-17-SUMMARY.md`): the reader on `PlatformImage`, `Color(system:)` and the
+  wrappers; the Live Text translation popover is compiled out on visionOS.
+- **21-18 complete** (`2ed7a822e`; `21-18-SUMMARY.md`): seven gallery reducers drop an unused UIKit import, tag links open through
+  `ApplicationClient`, gallery colors and the report form on the vocabulary and wrappers.
+- **21-19 complete** (`df7e60139`; `21-19-SUMMARY.md`): the challenge and login web views in `SettingFeature/Platform` with an
+  empty twin off UIKit, the settings reducers import no UIKit, ten settings views on the vocabulary and wrappers.
+- **21-20 complete** (`ec2a03042`, `5078ace5e`; `21-20-SUMMARY.md`): all `GalleryFeature` views on the scroll edge, glass, toolbar,
+  search drawer, reader cover and overflow menu wrappers; the macOS-only gaps sit behind single-site conditionals.
+- **21-21 complete** (`1cc857e97`; `21-21-SUMMARY.md`): the Home pane sheet and its placement mapping in `HomeFeature/Platform`
+  with an empty presenter off iOS, `HomePane` a neutral enum, Home colors and section glass on the vocabulary.
+- **21-22 complete** (`225f267b2`, `66968cd5e`; `21-22-SUMMARY.md`): the application delegate has a UIKit and an AppKit twin over
+  one launch helper, the Debug capture support names UIKit only under `Platform`, `EhPandaApp` picks the adaptor per platform.
+- **21-23 complete** (`f8e8f2445`; `21-23-SUMMARY.md`): the remaining Home views on the wrappers; `HomeFeature` builds on macOS
+  and visionOS with no warning.
+- **21-24 complete** (`9f29c675e`; `21-24-SUMMARY.md`): the Recently Viewed scroll anchor in `SearchFeature/Platform`; Search,
+  Favorites and Downloads on the wrappers.
+- **21-25 complete** (`607489482`, `4dafb6b77`; `21-25-SUMMARY.md`): account, site settings, settings root, sign-in and My Tags
+  views on the vocabulary and wrappers with three documented single-site conditionals; `SettingFeature` builds with no warning.
+- **21-26 complete** (`0acf0b4ee`, `c2b6c4dfb`, `9e6f09fff`; `21-26-SUMMARY.md`): the last `AppFeature` views on the vocabulary
+  and wrappers, the Sentry options only UIKit platforms have behind one conditional. The whole app builds on macOS and the
+  visionOS Simulator with no warning, and every iOS run of the 21-01 baseline gives the same result.
+- **21-27 complete** (`baec084f8`, `bccdc46c6`; `21-27-SUMMARY.md`): the `uikit_boundary` SwiftLint rule (error, six allow-list
+  entries), `Scripts/lint/test_uikit_boundary.py` (9 tests) and the "Platform boundary" text in `AGENTS.md`; a probe file
+  outside `Platform` fails the gate on both platforms.
+- **21-28 complete** (`7a1ff099e`; `21-28-SUMMARY.md`): the D-15 advisory report over 134 scenarios lists no changed picture
+  between the commit before the phase and its last code commit (3 within tolerance, all run-to-run noise; unrecorded keys are
+  the same on base and head). Waves 9 to 15 are complete: whole-app gate macOS 0/0 and visionOS 0/0 (baseline 221/226 and
+  115/120); FeatureTests iPhone 2705 passed and iPad 2710 passed, 0 failed; advisory 0 changed pictures. Next: 21-29.
 - PLAT-01, PLAT-02 and PLAT-03 stay Pending: every one is declared by later plans of the phase.
 
 ## Phase 20 executing — 2026-11-09
