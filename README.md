@@ -17,7 +17,7 @@
 
 ## Installation
 1. Download the IPA file from [Releases](https://github.com/EhPanda-Team/EhPanda/releases).
-2. Install it on your device with a tool like [AltStore](https://altstore.io).
+2. Install it on your device with a tool like [AltStore](https://altstore.io), or 1-click sideload from macOS/Windows with [BeamIPA](https://beamipa.app/install?repo=EhPanda-Team/EhPanda).
 
 <sub>Requires iOS / iPadOS 27.0 or later.</sub>
 
