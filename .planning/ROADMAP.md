@@ -393,6 +393,7 @@ Plans:
 - External blocker: MACDIST-01 and MACDIST-04 need the Developer ID Application certificate, which the account holder creates; until then the job is prepared with ad-hoc signing and a dry-run flag.
 - Spike first (MACDIST-04): Sparkle as a transitive binary framework in a sandboxed app signed by the Developer ID export, and whether the existing App Store Connect key can call the notary service. If the sandboxed path fails, MAC-15's unsandboxed fallback goes back for an owner decision.
 - Placed late so the certificate can be created meanwhile; it can run any time after Phase 27.
+- Website step: the website's Download page offers the Mac download, going live with the release that ships it. This phase hands the website the lowest supported macOS version, the DMG's file name and where it is hosted (the GitHub release asset URL pattern), and the appcast URL.
 
 **Plans**: TBD
 **UI hint**: yes
@@ -415,6 +416,7 @@ Plans:
 - The visionOS compile has not reached the upper feature modules yet; expect more platform gaps once Phase 21's gate covers them.
 - A headset check, and an install through the source on the platform's sideloading path, happen only if a device becomes available. VISION-04 is a signed-in check.
 - Owner decision: no separate source. The visionOS build is a second entry in the existing source, and visitors pick the right one themselves. Because a source holds one app per bundle identifier, the visionOS build gets its own identifier. The entry's name and description use approved copy.
+- Website step: the website's Download page offers the Vision Pro entry next to the iPhone and iPad one, going live with the release that ships it. This phase hands the website the lowest supported visionOS version, the source URL and entry name, and the install tools for the headset (an on-device sideloader that reads AltStore-format sources, and SideStore's visionOS port, confirmed when the phase runs).
 
 **Plans**: TBD
 **UI hint**: yes
