@@ -52,7 +52,7 @@ public struct ChoiceCard: View {
             content
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 15))
+                .background(Color(system: .secondaryGroupedBackground), in: .rect(cornerRadius: 15))
                 .overlay {
                     if isSelected {
                         RoundedRectangle(cornerRadius: 15)
@@ -139,7 +139,7 @@ public struct ChoiceCard: View {
             .foregroundStyle(.primary)
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(Capsule().fill(Color(.tertiarySystemFill)))
+            .background(Capsule().fill(Color(system: .tertiaryFill)))
     }
 }
 
@@ -168,7 +168,7 @@ private struct ChoiceCardPreviewList: View {
             }
             .padding(24)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color(system: .groupedBackground))
     }
 }
 

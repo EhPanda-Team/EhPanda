@@ -24,7 +24,7 @@ public struct FirstLaunchContinueButton: View {
                 .frame(maxWidth: .infinity)
                 .foregroundStyle(isEnabled ? Self.onAccentLabel : Color.secondary)
         }
-        .buttonStyle(.glassProminent)
+        .platformGlassProminentButtonStyle()
         .interactiveHover(.highlight, in: .capsule)
         .controlSize(.large)
         .tint(.accentColor)
@@ -32,7 +32,7 @@ public struct FirstLaunchContinueButton: View {
     }
 
     /// The label colour on the accent fill: white in light mode, black in dark mode.
-    private static let onAccentLabel = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white })
+    private static let onAccentLabel = Color(light: .white, dark: .black)
 }
 
 #Preview("Light") {
@@ -42,7 +42,7 @@ public struct FirstLaunchContinueButton: View {
             .disabled(true)
     }
     .padding(24)
-    .background(Color(.systemGroupedBackground))
+    .background(Color(system: .groupedBackground))
 }
 
 #Preview("Dark") {
@@ -52,13 +52,13 @@ public struct FirstLaunchContinueButton: View {
             .disabled(true)
     }
     .padding(24)
-    .background(Color(.systemGroupedBackground))
+    .background(Color(system: .groupedBackground))
     .preferredColorScheme(.dark)
 }
 
 #Preview("AX5") {
     FirstLaunchContinueButton {}
         .padding(24)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(system: .groupedBackground))
         .environment(\.dynamicTypeSize, .accessibility5)
 }

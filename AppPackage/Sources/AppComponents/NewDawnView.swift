@@ -19,9 +19,9 @@ public struct NewDawnView: View {
 
     private var gradientColors: [Color] {
         if colorScheme == .light {
-            return [Color(uiColor: .systemTeal), Color(uiColor: .systemIndigo)]
+            return [Color(system: .teal), Color(system: .indigo)]
         } else {
-            return [Color(uiColor: .systemGray5), Color(uiColor: .systemGray2)]
+            return [Color(system: .gray5), Color(system: .gray2)]
         }
     }
 
@@ -87,7 +87,7 @@ public struct NewDawnView: View {
                 .padding()
                 .frame(maxWidth: .infinity, minHeight: max(0, containerHeight - scrollTopMargin))
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .contentMargins(.top, scrollTopMargin, for: .scrollContent)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)

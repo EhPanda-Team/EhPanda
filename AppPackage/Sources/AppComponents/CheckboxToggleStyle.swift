@@ -43,7 +43,7 @@ private struct CheckboxCard: View {
             content
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 15))
+                .background(Color(system: .secondaryGroupedBackground), in: .rect(cornerRadius: 15))
                 .contentShape(.rect(cornerRadius: 15))
         }
         .buttonStyle(.plain)
@@ -100,7 +100,7 @@ private struct CheckboxCard: View {
     .toggleStyle(CheckboxToggleStyle())
     .padding(24)
     .frame(maxHeight: .infinity)
-    .background(Color(.systemGroupedBackground))
+    .background(Color(system: .groupedBackground))
 }
 
 #Preview("Dark, ticked") {
@@ -111,7 +111,7 @@ private struct CheckboxCard: View {
     .toggleStyle(CheckboxToggleStyle())
     .padding(24)
     .frame(maxHeight: .infinity)
-    .background(Color(.systemGroupedBackground))
+    .background(Color(system: .groupedBackground))
     .preferredColorScheme(.dark)
 }
 
@@ -124,6 +124,6 @@ private struct CheckboxCard: View {
         .toggleStyle(CheckboxToggleStyle())
         .padding(24)
     }
-    .background(Color(.systemGroupedBackground))
+    .background(Color(system: .groupedBackground))
     .environment(\.dynamicTypeSize, .accessibility5)
 }

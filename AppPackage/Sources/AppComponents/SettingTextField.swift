@@ -1,3 +1,4 @@
+import AppTools
 public import SwiftUI
 
 public struct SettingTextField: View {
@@ -12,7 +13,7 @@ public struct SettingTextField: View {
 
     private var color: Color {
         if let background = background { return background }
-        return colorScheme == .light ? Color(uiColor: .systemGray6) : Color(uiColor: .systemGray3)
+        return colorScheme == .light ? Color(system: .gray6) : Color(system: .gray3)
     }
     private var prompt: Text? {
         guard let text = promptText else { return nil }
@@ -40,8 +41,8 @@ public struct SettingTextField: View {
         }
         .labelsHidden()
         .accessibilityLabel(title)
-        .keyboardType(.numbersAndPunctuation)
-        .textInputAutocapitalization(.none)
+        .platformKeyboardType(.numbersAndPunctuation)
+        .platformTextInputAutocapitalization(.none)
         .multilineTextAlignment(alignment)
         .autocorrectionDisabled(true)
         .background(color)
