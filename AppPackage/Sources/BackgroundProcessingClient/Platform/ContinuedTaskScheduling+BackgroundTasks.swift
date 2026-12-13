@@ -19,12 +19,12 @@ extension ContinuedTaskScheduling {
         //
         // The constraint that binds is UNIQUENESS, not repetition: a handler can never be
         // unregistered and a second registration of one identifier kills the app. That is why the
-        // store keeps its identifier rather than re-deriving one per session — re-deriving met the
+        // store keeps its identifier rather than re-deriving one per session; re-deriving met the
         // same rule while leaving one permanent handler behind per download burst (G-15-31).
         //
         // The design is device-proven rather than merely unfalsified: 15-UAT.md test 1 reads
         // `result: pass` on physical iOS 26 hardware, with pages continuing to land well past the
-        // deleted 60-second grace window — an outcome reachable only if this post-launch
+        // deleted 60-second grace window, an outcome reachable only if this post-launch
         // registration was honoured and the system actually launched the task. That record covers
         // registration and launch; no device run has yet exercised a reused identifier's second
         // submission, so it must not be read as evidence for that.
