@@ -1,7 +1,6 @@
 #if DEBUG
 import Foundation
 import Synchronization
-import UIKit
 
 /// A capture's exact replay: it answers only the URLs its validated fixture lists, with each
 /// file's recorded media type and verified bytes, and records every request it cannot answer, so
@@ -309,27 +308,6 @@ final class UITestStubURLProtocol: URLProtocol {
         </script></body></html>
         """
         return Data(page.utf8)
-    }
-
-    /// A numbered page for the reader: a soft colour with the page number large on it, so a loaded page can be told
-    /// from a loading one and from any other page.
-    static func pageImage(number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let hue = CGFloat((number * 37) % 100) / 100
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 320, weight: .bold),
-            .foregroundColor: UIColor.black.withAlphaComponent(0.55)
-        ]
-        return UIGraphicsImageRenderer(size: size).pngData { context in
-            UIColor(hue: hue, saturation: 0.25, brightness: 0.95, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            let text = "\(number)" as NSString
-            let textSize = text.size(withAttributes: attributes)
-            text.draw(
-                at: CGPoint(x: (size.width - textSize.width) / 2, y: (size.height - textSize.height) / 2),
-                withAttributes: attributes
-            )
-        }
     }
 
     private func loadFixture(url: URL, fixtureDirectory: URL?) {

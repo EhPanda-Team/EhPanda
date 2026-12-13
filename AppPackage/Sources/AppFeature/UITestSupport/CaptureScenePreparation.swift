@@ -20,7 +20,6 @@ import ReadingFeature
 import SDWebImage
 import Sharing
 import Synchronization
-import UIKit
 import UserDefaultsClient
 
 /// The device family a capture scene's settings are laid out for.
@@ -28,8 +27,8 @@ enum CaptureDeviceFamily: Equatable, Sendable {
     case phone
     case pad
 
-    init(_ idiom: UIUserInterfaceIdiom) {
-        self = idiom == .pad ? .pad : .phone
+    init(_ deviceType: DeviceType) {
+        self = deviceType == .pad ? .pad : .phone
     }
 }
 
