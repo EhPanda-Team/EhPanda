@@ -1,6 +1,17 @@
 public import SwiftUI
+#if !os(visionOS)
 import Translation
+#endif
 
+#if os(visionOS)
+public extension View {
+    /// visionOS lacks the Translation session API, so the view is returned unchanged and nothing is translated;
+    /// Phase 33 decides the visionOS reader (D-22).
+    func liveTextTranslations(for translator: LiveTextTranslator) -> some View {
+        self
+    }
+}
+#else
 public extension View {
     /// Translates with one SwiftUI-owned session, including any required model downloads.
     /// The batch call owns the prompt and its cancellation; the session never crosses isolation regions.
@@ -49,3 +60,4 @@ public extension View {
         }
     }
 }
+#endif

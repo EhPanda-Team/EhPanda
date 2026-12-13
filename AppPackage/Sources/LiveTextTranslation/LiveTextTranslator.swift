@@ -4,7 +4,9 @@ import Dependencies
 public import Foundation
 public import Observation
 import OSLogExt
+#if !os(visionOS)
 import Translation
+#endif
 
 private let logger = Logger(category: .init(describing: LiveTextTranslator.self))
 
@@ -22,9 +24,11 @@ public final class LiveTextTranslator {
 
     /// Work for the session owned by `View.liveTextTranslations(for:)`, never the session itself.
     private(set) var session: LiveTextTranslationWork?
+    #if !os(visionOS)
     var configuration: TranslationSession.Configuration? {
         session == nil ? nil : lastConfiguration
     }
+    #endif
 
     private enum PageState {
         case inProgress
@@ -40,7 +44,11 @@ public final class LiveTextTranslator {
     @ObservationIgnored private var pending: PendingTranslation?
     @ObservationIgnored private var layouts = [Int: Task<Void, Never>]()
     @ObservationIgnored private var requests: AsyncStream<LiveTextTranslationBatch>.Continuation?
+    // visionOS lacks the Translation session API, so no session configuration exists there; Phase 33 decides the
+    // visionOS reader (D-22).
+    #if !os(visionOS)
     @ObservationIgnored private var lastConfiguration: TranslationSession.Configuration?
+    #endif
     @ObservationIgnored private var deferredPairs = Set<LiveTextLanguagePair>()
     @ObservationIgnored private var reportedFailures = Set<LiveTextTranslationFailure.Kind>()
     @ObservationIgnored @Dependency(\.liveTextTranslationClient) private var client
@@ -232,6 +240,7 @@ public final class LiveTextTranslator {
             }
             if session?.pair != pair {
                 requests?.finish()
+                #if !os(visionOS)
                 var configuration = lastConfiguration ?? TranslationSession.Configuration()
                 configuration.source = pair.source
                 configuration.target = pair.target
@@ -239,6 +248,7 @@ public final class LiveTextTranslator {
                 // still replaces the old session even when its languages have not changed.
                 configuration.invalidate()
                 lastConfiguration = configuration
+                #endif
                 let stream = AsyncStream<LiveTextTranslationBatch>.makeStream()
                 requests = stream.continuation
                 session = LiveTextTranslationWork(id: UUID(), pair: pair, requests: stream.stream)

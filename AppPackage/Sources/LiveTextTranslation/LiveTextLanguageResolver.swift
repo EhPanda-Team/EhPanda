@@ -1,6 +1,8 @@
 public import Foundation
 import NaturalLanguage
+#if !os(visionOS)
 import Translation
+#endif
 
 /// The language a page is translated from and the one it is translated into.
 public struct LiveTextLanguagePair: Hashable, Sendable {
