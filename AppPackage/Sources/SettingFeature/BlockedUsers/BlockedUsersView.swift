@@ -101,7 +101,8 @@ private struct BlockedUsersEmptyTitle: View {
 
     private var guardedTitle: String {
         TitleWidowGuard.guarded(
-            title, width: availableWidth, font: TitleWidowGuard.boldFont(.title3, at: dynamicTypeSize)
+            title, width: availableWidth, textStyle: .title3, bold: true,
+            dynamicTypeSize: dynamicTypeSize
         )
     }
 }

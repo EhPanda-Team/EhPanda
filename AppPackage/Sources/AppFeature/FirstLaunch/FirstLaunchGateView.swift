@@ -136,7 +136,8 @@ struct FirstLaunchTitle: View {
 
     private var guardedTitle: String {
         TitleWidowGuard.guarded(
-            title, width: availableWidth, font: TitleWidowGuard.boldFont(.title1, at: dynamicTypeSize)
+            title, width: availableWidth, textStyle: .title, bold: true,
+            dynamicTypeSize: dynamicTypeSize
         )
     }
 }

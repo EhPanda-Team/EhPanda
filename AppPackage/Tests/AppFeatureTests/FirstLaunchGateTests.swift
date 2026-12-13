@@ -1,5 +1,5 @@
 import AnalyticsClient
-import AppComponents
+@testable import AppComponents
 @testable import AppFeature
 import AppLaunchAutomationClient
 import ApplicationClient
@@ -821,18 +821,24 @@ struct TitleWidowGuardTests {
 
     @Test
     func aTitleNotYetLaidOutIsLeftAsWritten() {
-        let font = TitleWidowGuard.boldFont(.title3, at: .large)
         let title = "You haven't blocked anyone."
-        #expect(TitleWidowGuard.guarded(title, width: 0, font: font) == title)
+        #expect(
+            TitleWidowGuard.guarded(title, width: 0, textStyle: .title3, bold: true, dynamicTypeSize: .large) == title
+        )
     }
 
     @Test
     func aWidthMeasuresThePairInTheGivenFont() {
-        let font = TitleWidowGuard.boldFont(.title3, at: .large)
-        let pairWidth = ceil(("blocked\(noBreakSpace)anyone." as NSString).size(withAttributes: [.font: font]).width)
+        let pairWidth = ceil(titleWidowGuardWidth(
+            of: "blocked\(noBreakSpace)anyone.", textStyle: .title3, bold: true, dynamicTypeSize: .large
+        ))
         let title = "You haven't blocked anyone."
-        let joined = TitleWidowGuard.guarded(title, width: pairWidth, font: font)
-        let left = TitleWidowGuard.guarded(title, width: pairWidth - 1, font: font)
+        let joined = TitleWidowGuard.guarded(
+            title, width: pairWidth, textStyle: .title3, bold: true, dynamicTypeSize: .large
+        )
+        let left = TitleWidowGuard.guarded(
+            title, width: pairWidth - 1, textStyle: .title3, bold: true, dynamicTypeSize: .large
+        )
         // The suite runs in English, so the language check lets the pair through.
         #expect(joined == "You haven't blocked\(noBreakSpace)anyone.")
         #expect(left == title)

@@ -1,7 +1,6 @@
 public import CoreGraphics
 import Foundation
 public import SwiftUI
-public import UIKit
 
 /// Keeps a title's last line from holding a single word (UI-SPEC C-3, lead decision).
 ///
@@ -27,21 +26,22 @@ public enum TitleWidowGuard {
         return String(title[..<pairStart]) + pair
     }
 
-    /// `title` guarded for a line `width` points wide, measured in `font`, in the language the app's strings resolved
-    /// to. A width of zero, before the title has been laid out, returns `title` unchanged.
-    public static func guarded(_ title: String, width: CGFloat, font: UIFont) -> String {
+    /// `title` guarded for a line `width` points wide, measured in the preferred font of `textStyle` at
+    /// `dynamicTypeSize` (bold when `bold` is set, the twin of `Font.<style>.bold()`), in the language the app's
+    /// strings resolved to. A width of zero, before the title has been laid out, returns `title` unchanged.
+    public static func guarded(
+        _ title: String,
+        width: CGFloat,
+        textStyle: Font.TextStyle,
+        bold: Bool,
+        dynamicTypeSize: DynamicTypeSize
+    ) -> String {
         guard width > 0 else { return title }
         return guarded(title, languageCode: ResolvedAppLanguage.code) { unit in
-            ceil((unit as NSString).size(withAttributes: [.font: font]).width) <= width
+            ceil(titleWidowGuardWidth(
+                of: unit, textStyle: textStyle, bold: bold, dynamicTypeSize: dynamicTypeSize
+            )) <= width
         }
-    }
-
-    /// The UIKit twin of `Font.<style>.bold()` at `size`, for measuring a title in the font it is drawn in.
-    public static func boldFont(_ style: UIFont.TextStyle, at size: DynamicTypeSize) -> UIFont {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
-        guard let bold = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font }
-        return UIFont(descriptor: bold, size: 0)
     }
 }
 
