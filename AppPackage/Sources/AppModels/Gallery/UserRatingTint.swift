@@ -1,5 +1,5 @@
+import AppTools
 public import SwiftUI
-import UIKit
 
 /// The colour the site draws the signed-in user's own rating in, named by the star class it puts on the rating
 /// (`irr`, `irg`, `irb`). A gallery the user has not rated has none and its stars are the plain average.
@@ -15,35 +15,34 @@ extension UserRatingTint {
     /// light-mode row (`.green` is about 2.2:1), so light mode takes darker values; dark mode takes the system's dark
     /// ones.
     public var color: Color {
-        Color(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark ? darkColor : lightColor
-        })
+        Color(light: lightColor, dark: darkColor)
     }
 
-    private var lightColor: UIColor {
+    private var lightColor: Color {
         switch self {
-        case .red: UIColor(hex: 0xD7_00_15)
-        case .green: UIColor(hex: 0x24_8A_3D)
-        case .blue: UIColor(hex: 0x00_40_DD)
+        case .red: Color(hex: 0xD7_00_15)
+        case .green: Color(hex: 0x24_8A_3D)
+        case .blue: Color(hex: 0x00_40_DD)
         }
     }
 
-    private var darkColor: UIColor {
+    private var darkColor: Color {
         switch self {
-        case .red: UIColor(hex: 0xFF_45_3A)
-        case .green: UIColor(hex: 0x30_D1_58)
-        case .blue: UIColor(hex: 0x0A_84_FF)
+        case .red: Color(hex: 0xFF_45_3A)
+        case .green: Color(hex: 0x30_D1_58)
+        case .blue: Color(hex: 0x0A_84_FF)
         }
     }
 }
 
-private extension UIColor {
-    convenience init(hex: Int) {
+private extension Color {
+    init(hex: Int) {
         self.init(
-            red: CGFloat((hex >> 16) & 0xFF) / 255,
-            green: CGFloat((hex >> 8) & 0xFF) / 255,
-            blue: CGFloat(hex & 0xFF) / 255,
-            alpha: 1
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: 1
         )
     }
 }
