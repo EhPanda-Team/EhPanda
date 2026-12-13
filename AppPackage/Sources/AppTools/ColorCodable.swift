@@ -1,40 +1,11 @@
 public import SwiftUI
-#if os(iOS)
-import UIKit
-#elseif os(watchOS)
-import WatchKit
-#elseif os(macOS)
-import AppKit
-#endif
 
-private extension Color {
-    #if os(macOS)
-    typealias SystemColor = NSColor
-    #else
-    typealias SystemColor = UIColor
-    #endif
-
-    struct RGBA {
-        let red: CGFloat
-        let green: CGFloat
-        let blue: CGFloat
-        let alpha: CGFloat
-    }
-
-    var colorComponents: RGBA? {
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-
-        #if os(macOS)
-        SystemColor(self).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        #else
-        guard SystemColor(self).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
-        #endif
-
-        return RGBA(red: red, green: green, blue: blue, alpha: alpha)
-    }
+/// A color's sRGB components. `Color.colorComponents` reads them through the platform color (`Platform/`).
+struct RGBA {
+    let red: CGFloat
+    let green: CGFloat
+    let blue: CGFloat
+    let alpha: CGFloat
 }
 
 extension Color: @retroactive Codable {
