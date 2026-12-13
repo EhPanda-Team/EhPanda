@@ -87,9 +87,9 @@ public struct DateSeekPickerView: View {
                     Button(role: .cancel, action: dismiss.callAsFunction)
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(.RLocalizable.dateSeek)
-            .toolbarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.platformLarge)
         }
     }
 }
@@ -125,7 +125,7 @@ private struct SeekButton: View {
             .padding(.horizontal, 8)
         }
         .buttonBorderShape(.buttonBorder)
-        .buttonStyle(.glass(.clear))
+        .platformGlassButtonStyle(.clear)
         .interactiveHover(.highlight, in: ButtonBorderShape.buttonBorder)
     }
 }

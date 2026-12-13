@@ -2,7 +2,6 @@ public import AppModels
 public import ComposableArchitecture
 public import Foundation
 import HapticsClient
-import UIKit
 
 /// A headless, reusable feature for the "Date seek" control.
 ///
