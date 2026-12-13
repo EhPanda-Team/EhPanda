@@ -143,7 +143,7 @@ public struct GalleryList: View {
             noticeUnmeasured = noticeBottom == nil
         }
         .refreshable { fetchAction?() }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .onChange(of: galleries.map(\.id), initial: true) { previousIDs, ids in
             scrollPosition.wrappedValue = GalleryScrollAnchor.retaining(
                 scrollPosition.wrappedValue, previousIDs: previousIDs, currentIDs: ids
@@ -324,7 +324,7 @@ private struct DetailList: View {
                     FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
                         .cellRowHover()
                         // The footer hides its retry button by opacity, and a hidden control does not light.
-                        .hoverEffectDisabled(!footerLoadingState.is(\.failed))
+                        .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
                 }
             }
         }
@@ -396,12 +396,12 @@ private struct GridList: View {
                 FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
                     .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
                     // The footer hides its retry button by opacity, and a hidden control does not light.
-                    .hoverEffectDisabled(!footerLoadingState.is(\.failed))
+                    .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
                     // In line with the tiles, whose corners the highlight shares.
                     .padding(.horizontal)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .scrollPosition(id: $scrollPositionID, anchor: .top)
     }
 

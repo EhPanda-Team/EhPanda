@@ -62,6 +62,18 @@ extension View {
     }
 }
 
+extension View {
+    /// `.hoverEffectDisabled(_:)` on iOS and visionOS, which a hover helper or a row hover on the same view then
+    /// honors; the view unchanged on macOS, where no helper draws a hover (D-16, Phase 26).
+    public func platformHoverEffectDisabled(_ disabled: Bool = true) -> some View {
+        #if os(macOS)
+        self
+        #else
+        hoverEffectDisabled(disabled)
+        #endif
+    }
+}
+
 private struct InteractiveHoverModifier<HoverShape: Shape>: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
 

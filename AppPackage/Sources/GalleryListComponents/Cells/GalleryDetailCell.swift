@@ -81,7 +81,7 @@ private struct GalleryDetailCellContent: View {
     }
 
     private var tagColor: Color {
-        colorScheme == .light ? Color(uiColor: .systemGray5) : Color(uiColor: .systemGray4)
+        colorScheme == .light ? Color(system: .gray5) : Color(system: .gray4)
     }
 
     var body: some View {

@@ -73,7 +73,7 @@ private struct ToastViewModifier: ViewModifier {
                         }
                     }
                     .accessibilitySortPriority(-1)
-                    .glassEffect(.regular, in: .capsule)
+                    .platformGlassEffect(.regular, in: .capsule)
                     .id(id)
                     .padding(.horizontal)
                     .padding(.bottom)

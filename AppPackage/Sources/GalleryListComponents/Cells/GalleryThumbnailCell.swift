@@ -46,10 +46,10 @@ public struct GalleryThumbnailCell: View {
     }
 
     private var backgroundColor: Color {
-        Color(uiColor: colorScheme == .dark ? .systemGray5 : .secondarySystemBackground)
+        Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground)
     }
     private var tagColor: Color {
-        colorScheme == .light ? Color(uiColor: .systemGray5) : Color(uiColor: .systemGray4)
+        colorScheme == .light ? Color(system: .gray5) : Color(system: .gray4)
     }
 
     public var body: some View {
