@@ -36,11 +36,16 @@ public struct QuickSearchReducer: Sendable {
         var pendingDeletion: SavedSearch.ID?
         public var focusedField: FocusField?
         public var editingSavedSearch: SavedSearch = .empty
+        #if os(macOS)
+        // A Mac list has no `EditMode`; the flag is stored as it is. Phase 26 designs Mac list editing (D-13, D-25).
+        public var isListEditing = false
+        #else
         public var listEditMode: EditMode = .inactive
         public var isListEditing: Bool {
             get { listEditMode == .active }
             set { listEditMode = newValue ? .active : .inactive }
         }
+        #endif
 
         @Shared(.savedSearches) public var savedSearches: [SavedSearch]
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator

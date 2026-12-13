@@ -133,9 +133,11 @@ public struct QuickSearchView: View {
             }
             .animation(listAnimation, value: store.savedSearches)
             .synchronize($store.focusedField, $focusedField)
+            #if !os(macOS)
             .environment(\.editMode, $store.listEditMode)
-            .animation(listAnimation, value: store.listEditMode)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            #endif
+            .animation(listAnimation, value: store.isListEditing)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .toolbar(content: toolbar)
             .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }
             .navigationTitle(.RLocalizable.quickSearch)
@@ -147,7 +149,7 @@ public struct QuickSearchView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .cancel, action: dismiss.callAsFunction)
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button {
                     store.send(.newSavedSearchButtonTapped)
                 } label: {
@@ -221,7 +223,7 @@ extension QuickSearchView {
                     }
                     .accessibilityLabel(.searchTerms)
                     .autocorrectionDisabled(true)
-                    .textInputAutocapitalization(.never)
+                    .platformTextInputAutocapitalization(.never)
                     .focused(focusedField, equals: .content)
                     // The field's text is left as typed (`.multilineField`): rewriting it while a Chinese or
                     // Japanese composition is open would break the composition.
@@ -234,7 +236,7 @@ extension QuickSearchView {
                     )
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .toolbar(content: toolbar)
             .onSubmit(of: .text, onTextFieldSubmitted)
             .navigationTitle(title)
@@ -251,7 +253,7 @@ extension QuickSearchView {
         }
 
         private func toolbar() -> some ToolbarContent {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button(role: .confirm, action: confirmAction)
             }
         }
