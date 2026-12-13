@@ -1,3 +1,4 @@
+import AppTools
 import Resources
 public import SwiftUI
 
@@ -14,10 +15,18 @@ public struct LibraryNavigationTitle: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .navigationTitle(menu == nil ? title : String(localized: .RLocalizable.library))
+            // visionOS has no navigation subtitle; Phase 33 designs the Library title there.
+            #if !os(visionOS)
             .navigationSubtitle(menu.map({ String(localized: $0.sourceTitle) }) ?? "")
-            .toolbarTitleDisplayMode(menu == nil ? .inlineLarge : .inline)
+            #endif
+            .toolbarTitleDisplayMode(menu == nil ? .platformInlineLarge : .inline)
+            // The browser role and the title toolbar slot exist on iOS only; Phase 26 (Mac) and Phase 33 (visionOS)
+            // design the Library title there.
+            #if os(iOS)
             .toolbarRole(menu == nil ? .automatic : .browser)
-            .toolbarMinimizationBehavior(menu == nil ? .automatic : .never, for: .navigationBar)
+            #endif
+            .platformNavigationBarMinimizationBehavior(menu == nil ? .automatic : .never)
+            #if os(iOS)
             .toolbar {
                 if let menu {
                     ToolbarItem(placement: .title) {
@@ -25,5 +34,6 @@ public struct LibraryNavigationTitle: ViewModifier {
                     }
                 }
             }
+            #endif
     }
 }
