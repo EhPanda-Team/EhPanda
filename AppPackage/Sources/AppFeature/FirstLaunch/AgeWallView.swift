@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
 import Resources
@@ -40,7 +41,8 @@ struct AgeWallView: View {
                 Toggle(isOn: $store.isDeclarationTicked) {
                     Text(.RLocalizable.ageWallDeclaration)
                 }
-                .toggleStyle(CheckboxToggleStyle())
+                // Named by module: SwiftUI has a checkbox toggle style of its own on macOS.
+                .toggleStyle(AppComponents.CheckboxToggleStyle())
                 .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchDeclaration)
                 .padding(.top, 32)
                 if dynamicTypeSize.isAccessibilitySize {
@@ -75,9 +77,9 @@ struct AgeWallView: View {
 
     /// The app's own icon, decorative: 80pt, or 120pt at accessibility sizes.
     @ViewBuilder private var appIcon: some View {
-        if let icon = UIImage(named: "AppIcon_Default", in: .main, with: nil) {
+        if let icon = PlatformImage(named: "AppIcon_Default", in: .main) {
             let side: CGFloat = dynamicTypeSize.isAccessibilitySize ? 120 : 80
-            Image(uiImage: icon)
+            Image(platformImage: icon)
                 .resizable()
                 .scaledToFit()
                 .frame(width: side, height: side)

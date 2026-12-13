@@ -34,7 +34,7 @@ struct LibraryView: View {
                 )
             }
         }
-        .scrollEdgeEffectStyle(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+        .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
         .onVisibleViewportChange { store.send(.viewportChanged($0)) }
         .background {
             WindowDeviceObservation { store.send(.deviceChanged($0)) }
@@ -59,7 +59,7 @@ private struct LibrarySidebarView: View {
                 selection: store.selection, favoritesStore: favoritesStore,
                 downloadsStore: downloadsStore, showsCategoryControls: false, libraryTitleMenu: nil
             )
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
         }
         .navigationSplitViewStyle(.balanced)
         .ignoresSafeArea(.container, edges: .top)
@@ -89,7 +89,7 @@ private struct LibraryDetailView: View {
             } description: {
                 Text(.RLocalizable.librarySelectionPrompt)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
         }
     }
 }
@@ -157,7 +157,7 @@ private struct LibraryCategoriesList: View {
         .listStyle(.sidebar)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { listWidth = $0 }
         .navigationTitle(.RLocalizable.library)
-        .toolbarTitleDisplayMode(.inlineLarge)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .toolbarTitleDisplayMode(.platformInlineLarge)
+        .platformScrollEdgeEffect(.soft, for: .top)
     }
 }

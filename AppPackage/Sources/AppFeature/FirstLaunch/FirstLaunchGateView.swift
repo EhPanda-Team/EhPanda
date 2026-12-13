@@ -1,4 +1,5 @@
 import AppComponents
+import AppTools
 import ComposableArchitecture
 import Foundation
 import SwiftUI
@@ -33,7 +34,7 @@ struct FirstLaunchGateView: View {
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: store.step)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(system: .groupedBackground))
         .onChange(of: store.step, initial: true) { _, step in
             focusedTitle = step
         }
@@ -86,14 +87,14 @@ struct FirstLaunchPage<Content: View, Bottom: View>: View {
             .column()
         }
         .accessibilityIdentifier(identifier)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .safeAreaBar(edge: .bottom) {
             bottom
                 .padding(.top, 8)
                 .padding(.bottom, 16)
                 .column()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color(system: .groupedBackground))
     }
 }
 

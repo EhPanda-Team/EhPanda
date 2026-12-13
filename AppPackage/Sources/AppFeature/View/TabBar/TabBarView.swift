@@ -26,11 +26,17 @@ struct TabBarView: View {
 
     var body: some View {
         Group {
+            #if os(iOS)
             if #available(iOS 27.1, *) {
                 tabs.toolbarVerticalCompressionBehavior(.prefersToolbarItems)
             } else {
                 tabs
             }
+            #else
+            // The compression behavior is an iOS 27.1 API; the Mac sidebar comes with Phase 26 and visionOS with
+            // Phase 33.
+            tabs
+            #endif
         }
         .privacyMask()
         .sheet(item: $store.presentationState.destination.newDawn) { greeting in
