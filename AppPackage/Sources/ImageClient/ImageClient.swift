@@ -8,11 +8,11 @@ public import SwiftUI
 
 public struct ImageClient: Sendable {
     public struct ImageAsset: Sendable {
-        public let image: UIImage
+        public let image: PlatformImage
         public let data: Data
 
         /// Render / export routing for this asset: `true` → SDWebImage (animated),
-        /// `false` → Kingfisher / `UIImage` (still). Decided from the actual bytes, not the
+        /// `false` → Kingfisher / `PlatformImage` (still). Decided from the actual bytes, not the
         /// request URL. See `Data.isAnimatedImageData`.
         public var isAnimated: Bool {
             data.isAnimatedImageData || image.hasAnimatedFrames
