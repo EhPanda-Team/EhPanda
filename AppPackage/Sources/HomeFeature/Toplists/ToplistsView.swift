@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import ComposableArchitecture
 import GalleryFeature
 import GalleryListComponents
@@ -36,14 +37,14 @@ struct ToplistsView: View {
             }
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer, prompt: .filter)
+        .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .appAlert($store.scope(\.$alert, action: \.alert), text: $store.jumpPageIndex)
         .toolbar(content: toolbar)
         .navigationTitle(navigationTitle)
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .toplists)
             Menu {
                 Picker(selection: $store.type.sending(\.setToplistsType)) {

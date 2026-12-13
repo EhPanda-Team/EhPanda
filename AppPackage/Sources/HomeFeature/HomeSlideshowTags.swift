@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import Sharing
 import SwiftUI
 import TagTranslationFeature
@@ -11,7 +12,7 @@ struct HomeSlideshowTags: View {
     let gallery: Gallery
 
     var body: some View {
-        GlassEffectContainer(spacing: 0) {
+        PlatformGlassEffectContainer(spacing: 0) {
             TagCloudView(data: gallery.homeSlideshowTags) { tag in
                 let translation = tagTranslator.lookup(
                     word: tag.id, returnOriginal: !setting.translateTags
@@ -21,7 +22,7 @@ struct HomeSlideshowTags: View {
                     padding: .init(top: 4, leading: 8, bottom: 4, trailing: 8),
                     textColor: colorScheme == .dark ? .primary : .secondary, backgroundColor: .clear
                 )
-                .glassEffect(.regular, in: .rect(cornerRadius: 6))
+                .platformGlassEffect(.regular, in: .rect(cornerRadius: 6))
             }
         }
         .accessibilityIdentifier("home_slideshow_tags")

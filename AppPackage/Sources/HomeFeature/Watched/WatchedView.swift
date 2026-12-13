@@ -49,7 +49,7 @@ struct WatchedView: View {
             )
             .privacyMask()
         }
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer)
+        .searchable(text: $store.keyword, placement: .platformDrawer)
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -85,20 +85,20 @@ struct WatchedView: View {
         } else {
             NotLoginView(action: { store.send(.onNotLoginViewButtonTapped) })
                 .transition(.opacity)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
         }
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .watched)
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
         }
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))
             }

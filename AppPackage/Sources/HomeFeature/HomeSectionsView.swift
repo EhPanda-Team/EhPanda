@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
 import SwiftUI
@@ -27,7 +28,7 @@ struct HomeSectionsView: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: .top)
         .onVisibleViewportChange { viewport = $0 }
         .accessibilityIdentifier(identifier)
     }

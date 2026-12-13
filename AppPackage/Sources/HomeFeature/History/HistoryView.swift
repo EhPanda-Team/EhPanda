@@ -38,13 +38,13 @@ struct HistoryView: View {
             downloadBadges: store.downloadBadges
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer, prompt: .filter)
+        .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .toolbar(content: toolbar)
         .navigationTitle(.history)
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .history)
             Button {
                 store.send(.clearHistoryButtonTapped)

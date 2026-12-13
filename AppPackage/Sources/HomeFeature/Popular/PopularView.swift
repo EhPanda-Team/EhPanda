@@ -37,13 +37,13 @@ struct PopularView: View {
             FiltersView(store: store)
                 .privacyMask()
         }
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer, prompt: .filter)
+        .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .toolbar(content: toolbar)
         .navigationTitle(.popular)
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .popular)
             FiltersButton {
                 store.send(.filtersButtonTapped)

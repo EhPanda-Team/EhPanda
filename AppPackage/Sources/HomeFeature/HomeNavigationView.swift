@@ -61,7 +61,7 @@ struct HomePrimaryNavigationView: View {
                     )
                 }
             }
-            .toolbarTitleDisplayMode(hidesTitle ? .inline : .inlineLarge)
+            .toolbarTitleDisplayMode(hidesTitle ? .inline : .platformInlineLarge)
             .navigationTitle(.RLocalizable.home)
             .toolbar(removing: hidesTitle ? .title : nil)
             .toolbar {
@@ -85,7 +85,7 @@ struct HomePrimaryNavigationView: View {
                 galleryDestination(store)
             }
         }
-        .scrollEdgeEffectStyle(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+        .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
     }
 
 }
@@ -97,17 +97,17 @@ struct HomeToplistsNavigationView: View {
     var body: some View {
         NavigationStack {
             HomeSectionsView(store: store, pane: .right)
-                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbarTitleDisplayMode(.platformInlineLarge)
                 .navigationTitle(.toplists)
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .platformTopBarTrailing) {
                         Button(.showAll) { store.send(.sectionTapped(.toplists)) }
                     }
                     HomeReloadToolbarItem(store: store)
                 }
                 .refreshable { await store.send(.fetchAllToplistsGalleries).finish() }
         }
-        .scrollEdgeEffectStyle(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+        .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
     }
 }
 
@@ -116,7 +116,7 @@ private struct HomeReloadToolbarItem: ToolbarContent {
     var store: StoreOf<HomeReducer>
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             Button {
                 store.send(.fetchAllGalleries)
             } label: {

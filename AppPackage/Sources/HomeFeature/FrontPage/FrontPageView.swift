@@ -52,7 +52,7 @@ struct FrontPageView: View {
             )
             .privacyMask()
         }
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer, prompt: .filter)
+        .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .onChange(of: store.galleries.isEmpty) { oldEmpty, newEmpty in
             guard oldEmpty, !newEmpty, let firstGallery = store.filteredGalleries.first else { return }
             focusedGalleryID = firstGallery.id
@@ -62,7 +62,7 @@ struct FrontPageView: View {
     }
 
     private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .frontPage)
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))

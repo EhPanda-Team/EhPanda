@@ -7,7 +7,6 @@ import GalleryClient
 public import GalleryFeature
 import HapticsClient
 import Resources
-import UIKit
 
 @Reducer
 public struct ToplistsReducer: Sendable {
