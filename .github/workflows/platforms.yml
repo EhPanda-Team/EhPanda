@@ -1,0 +1,75 @@
+name: Platforms
+# Builds the package and the app for macOS and for the visionOS Simulator, and fails on a build error or on a compiler
+# warning in this repository's code (Scripts/lint/platform_build_check.py: Debug, unsigned, the `AppFeature` and
+# `EhPanda` schemes; a warning inside a fetched third-party package is listed and allowed). It builds only: no test
+# runs on either platform. Each job first checks that the runner image has the SDK of its platform, so a missing SDK
+# cannot read as a pass.
+#
+# It runs on every push to every branch, like Test and Lint, so the head commit of a pull request from a branch of
+# this repository is already built by its push run. A pull request from a fork has no push run in this repository, and
+# the pull request that dependencies.yml opens with the workflow token has none either, so those two also run it on
+# the `pull_request` event; any other pull request from a branch of this repository skips the jobs there rather than
+# build the same commit twice. A maintainer still approves a run that comes from a fork. The token is read-only and the
+# workflow uses no secret, so code from a fork builds with nothing to steal.
+#
+# The jobs honor no skip request written in a commit message: a required check that a message can skip would let a
+# change past the gate. The workflow also has no filter on the paths a change touches and no group that cancels an
+# earlier run, because either would leave a required check waiting for a run that never reports.
+#
+# The names of the two jobs are the names of the required checks that the `develop` and `main` rulesets list. They must
+# not change: renaming a job leaves the required check waiting for a run that never reports.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+env:
+  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # built, linted and tested with locally and the one Scripts/visual/regression-environment.json pins (`toolchain`),
+  # so a hosted run and a local run use the same compiler and SDKs.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+jobs:
+  BuildMacOS:
+    name: Build macOS
+    runs-on: xcode-27
+    timeout-minutes: 90
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build the package and the app for macOS
+        run: python3 Scripts/lint/platform_build_check.py --platform macos --output "$RUNNER_TEMP/platforms"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: platforms-macos-logs
+          path: |
+            ${{ runner.temp }}/platforms/*.log
+            ${{ runner.temp }}/platforms/*.txt
+          if-no-files-found: ignore
+  BuildVisionOS:
+    name: Build visionOS
+    runs-on: xcode-27
+    timeout-minutes: 90
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build the package and the app for the visionOS Simulator
+        run: python3 Scripts/lint/platform_build_check.py --platform visionos --output "$RUNNER_TEMP/platforms"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: platforms-visionos-logs
+          path: |
+            ${{ runner.temp }}/platforms/*.log
+            ${{ runner.temp }}/platforms/*.txt
+          if-no-files-found: ignore

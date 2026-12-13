@@ -1,0 +1,130 @@
+"""The Platforms workflow's shape (Phase 21 D-04 to D-07, D-17, D-18, D-20, D-26): two jobs named `Build macOS` and
+`Build visionOS` that the rulesets name as required checks, run on every push, on dispatch and on the pull requests
+of forks and of the dependency update, honor no commit-message skip, and carry no filter and no cancelling group.
+
+The YAML is read with the loader of `test_workflows.py` (Ruby's standard library), which reads the `on:` key as `true`.
+"""
+
+import pathlib
+import re
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from test_workflows import RUBY, WORKFLOWS, code, load, step_named  # noqa: E402
+
+PATH = WORKFLOWS / "platforms.yml"
+
+# D-20: every push and dispatch builds; a pull request builds only when it comes from a fork or is the dependency update.
+CONDITION = ("${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != "
+             "github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}")
+
+JOBS = {"Build macOS": "macos", "Build visionOS": "visionos"}
+
+
+def jobs_by_name(document):
+    return {job["name"]: job for job in document["jobs"].values()}
+
+
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class PlatformsWorkflowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = PATH.read_text(encoding="utf-8")
+        cls.document = load(PATH)
+        cls.jobs = jobs_by_name(cls.document)
+
+    def triggers(self):
+        return self.document.get("on", self.document.get(True, self.document.get("true")))
+
+    def test_the_workflow_is_named_platforms(self):
+        self.assertEqual(self.document["name"], "Platforms")
+
+    def test_it_runs_on_every_branch_push_on_dispatch_and_on_pull_requests_and_nothing_else(self):
+        self.assertEqual(self.triggers(),
+                         {"push": {"branches": ["**"]}, "workflow_dispatch": None, "pull_request": None})
+
+    def test_a_pull_request_never_uses_the_target_event_with_secrets(self):
+        self.assertNotIn("pull_request_target", self.text)
+        self.assertNotIn("secrets.", self.text)
+        self.assertEqual(self.document["permissions"], {"contents": "read"})
+
+    def test_the_job_names_are_the_required_check_names(self):
+        self.assertEqual(sorted(self.jobs), ["Build macOS", "Build visionOS"])
+        self.assertEqual(len(self.document["jobs"]), 2)
+        names = re.findall(r"(?m)^ +name: (Build (?:macOS|visionOS))$", self.text)
+        self.assertEqual(names, ["Build macOS", "Build visionOS"])
+
+    def test_each_job_has_the_condition_of_the_dependency_pull_request_rule(self):
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertEqual(job["if"], CONDITION)
+
+    def test_no_condition_and_no_step_reads_a_commit_message(self):
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertNotRegex(job["if"], r"(?i)skip|message|head_commit|contains\(")
+                for step in job["steps"]:
+                    for text in (step.get("if", ""), step.get("run", "")):
+                        self.assertNotRegex(text, r"(?i)skip|message|head_commit")
+
+    def test_the_file_has_no_skip_marker_no_commit_message_field_no_filter_and_no_group(self):
+        # The whole file is read, comments included, so a comment cannot quote what the workflow must not honor.
+        for pattern in (r"\[skip", r"head_commit", r"commits\.", r"(?i)paths(-ignore)?\s*:", r"(?i)branches-ignore\s*:",
+                        r"(?i)tags(-ignore)?\s*:", r"(?i)concurrency\s*:", r"(?i)cancel-in-progress", r"continue-on-error"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, self.text))
+
+    def test_the_toolchain_is_pinned_for_the_whole_run_and_not_in_a_job(self):
+        self.assertEqual(self.document["env"], {"DEVELOPER_DIR": "/Applications/Xcode_27.2.app/Contents/Developer"})
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertNotIn("env", job)
+
+    def test_each_job_runs_on_the_hosted_runner_with_a_timeout(self):
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertEqual(job["runs-on"], "xcode-27")
+                self.assertEqual(job["timeout-minutes"], 90)
+
+    def test_each_job_runs_the_build_check_for_its_platform(self):
+        for name, platform in JOBS.items():
+            with self.subTest(job=name):
+                commands = [code(step["run"]).strip() for step in self.jobs[name]["steps"] if "run" in step]
+                build = f'python3 Scripts/lint/platform_build_check.py --platform {platform} --output "$RUNNER_TEMP/platforms"'
+                self.assertIn(build, commands)
+                other = next(value for value in JOBS.values() if value != platform)
+                self.assertFalse([command for command in commands if f"--platform {other}" in command])
+
+    def test_each_job_checks_out_shows_the_xcode_version_then_builds_then_uploads_the_logs(self):
+        for name in JOBS:
+            with self.subTest(job=name):
+                steps = self.jobs[name]["steps"]
+                self.assertEqual(steps[0]["uses"], "actions/checkout@v7")
+                self.assertEqual(steps[1]["run"], "xcodebuild -version")
+                self.assertIn("platform_build_check.py", steps[2]["run"])
+                self.assertEqual(len(steps), 4)
+
+    def test_the_logs_are_uploaded_even_when_the_build_fails(self):
+        for name, platform in JOBS.items():
+            with self.subTest(job=name):
+                step = step_named(self.jobs[name], "Upload logs")
+                self.assertEqual(step["if"], "always()")
+                self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+                self.assertEqual(step["with"]["name"], f"platforms-{platform}-logs")
+                self.assertIn("${{ runner.temp }}/platforms/*.log", step["with"]["path"])
+
+    def test_the_build_is_the_only_gate_and_runs_no_tests(self):
+        for pattern in (r"xcodebuild\s+test", r"-testPlan", r"unittest", r"simctl"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, code(self.text)))
+
+    def test_the_header_says_the_names_must_not_change(self):
+        header = " ".join(line.lstrip("# ") for line in self.text.splitlines() if line.startswith("#"))
+        self.assertIn("must not change", header)
+        self.assertIn("required checks", header)
+
+
+if __name__ == "__main__":
+    unittest.main()
