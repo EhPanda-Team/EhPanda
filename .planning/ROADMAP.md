@@ -84,7 +84,84 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - The macOS compile of the upper feature modules is estimated, not proven, and the visionOS compile stopped at `ReadingFeature` and `HomeFeature` during research, so the gate must cover `GalleryFeature`, `SearchFeature`, `FavoritesFeature`, `DownloadsFeature` and `AppFeature`.
 - Every later phase runs this gate; new features use the vocabulary instead of direct UIKit calls in shared modules (PLAT-03).
 
-**Plans**: TBD
+**Plans**: 29 plans
+Plans:
+**Wave 1**
+
+- [ ] 21-01-PLAN.md - Package and app target opened to macOS and visionOS, share extension kept iOS-only, iOS parity baseline recorded (tests, lint, PR checks, release archives, visual gates)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 21-02-PLAN.md - The gate's build script, its tests and the red baseline on macOS and visionOS
+- [ ] 21-03-PLAN.md - AppTools vocabulary: image, color, system colors, interface style, cache triggers, device idiom
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 21-04-PLAN.md - AppTools wrapper modifiers, the hover helper's macOS branch and the scroll-edge policy text; AppTools green
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 21-05-PLAN.md - Neutral haptic API and the no-op haptics and continued-processing values off iOS
+- [ ] 21-06-PLAN.md - Animated images and the pasteboard on PlatformImage, with a real AppKit pasteboard
+- [ ] 21-07-PLAN.md - Application and device clients, the style setting and the rating tint on the vocabulary
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 21-08-PLAN.md - Image and library clients on PlatformImage
+- [ ] 21-09-PLAN.md - Live Text translation seam on visionOS and the Live Text font and drawing twins
+- [ ] 21-10-PLAN.md - Reading settings and date seek on the wrappers
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 21-11-PLAN.md - AppComponents views on the image and color vocabulary
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 21-12-PLAN.md - AppComponents representables and font measurement into Platform with neutral APIs
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 21-13-PLAN.md - Remaining AppComponents files on the wrappers; AppComponents green
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
+- [ ] 21-14-PLAN.md - Toast and gallery list components green
+- [ ] 21-15-PLAN.md - Filters and quick search green
+- [ ] 21-16-PLAN.md - Tag editor green
+
+**Wave 10** *(blocked on Wave 9 completion)*
+
+- [ ] 21-17-PLAN.md - Reader on the vocabulary and wrappers; ReadingFeature green
+- [ ] 21-18-PLAN.md - Gallery reducers, tag links, colors and moderation views
+- [ ] 21-19-PLAN.md - Settings web views into Platform, the settings reducers and ten settings views
+
+**Wave 11** *(blocked on Wave 10 completion)*
+
+- [ ] 21-20-PLAN.md - Gallery views on the wrappers; GalleryFeature green
+- [ ] 21-21-PLAN.md - Home pane sheet into Platform and the Home colors
+- [ ] 21-22-PLAN.md - Debug capture support and the app delegate twins behind Platform
+
+**Wave 12** *(blocked on Wave 11 completion)*
+
+- [ ] 21-23-PLAN.md - Remaining Home views; HomeFeature green
+- [ ] 21-24-PLAN.md - Search, Favorites and Downloads green
+- [ ] 21-25-PLAN.md - Remaining settings views; SettingFeature green
+
+**Wave 13** *(blocked on Wave 12 completion)*
+
+- [ ] 21-26-PLAN.md - Last AppFeature views, the whole app green on macOS and visionOS, iOS parity against the baseline (tests, lint, PR checks, release archives, visual gates)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+
+- [ ] 21-27-PLAN.md - The uikit_boundary SwiftLint rule, its test and the AGENTS.md rule
+
+**Wave 15** *(blocked on Wave 14 completion)*
+
+- [ ] 21-28-PLAN.md - The D-15 advisory report over every scenario
+
+**Wave 16** *(blocked on Wave 15 completion)*
+
+- [ ] 21-29-PLAN.md - The Platforms workflow, the first hosted run with hosted test parity, the D-21 observation, the check-name hand-over, the owner's ruleset and signed marketplace steps, and the simulator cleanup
 
 ### Phase 22: Gallery Detail Copy & iPad Tag Search
 
@@ -393,7 +470,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 18.1. Native report form (INSERTED) | v3.0.0 | 5/5 | Complete | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
-| 21. Platform Foundation | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 21. Platform Foundation | New Platforms & Requested Features | 0/29 | Not started | - |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |

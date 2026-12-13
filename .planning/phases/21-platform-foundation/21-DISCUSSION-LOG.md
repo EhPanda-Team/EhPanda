@@ -82,6 +82,18 @@ Three follow-up points from writing the context were decided without the owner:
 - **`[skip test]`:** the gate does not honor `[skip test]` or any commit-message skip; a required check must not be skippable by a message. Recorded as D-18.
 - **Roadmap:** the roadmap is approved; STATE.md's status for Phase 21 reads "Ready to plan".
 
+At planning (2026-12-13), the research's open points were decided without the owner:
+
+- **Package products (research open question 1):** the `products` list stays; the iOS test targets link `VisualSnapshotSupport` and `CatalogTextSupport` as products and the gate never builds them. D-02's removal sentence is withdrawn. Recorded as D-19.
+- **Dependency-update PRs (open question 2, part b):** option A, the job condition also accepts the head branch `update-dependencies`, so the approved `pull_request` run of that PR builds. D-17's wording updated. Recorded as D-20.
+- **Same-named check runs (open question 2, part a):** one real PR is observed before the owner edits the rulesets; the check names are handed over only after it. Recorded as D-21.
+- **Fonts, representables, `AppDelegate`, Translation on visionOS (open question 3):** neutral public APIs with the platform code in each module's `Platform/`, as the research proposes. Recorded as D-22.
+- **macOS twin values of the system grays:** included, with a Wave 0 test on iOS that resolves every case against its UIKit constant in light and dark. Recorded as D-23.
+- **`UITestSupport` (open question 4):** the UIKit code moves into `UITestSupport/Platform/` under `#if DEBUG && os(iOS)`, the call-site API stays with a non-iOS stub, and the idiom is read through `DeviceClient`. Recorded as D-24.
+- **Wrapper modifiers versus call-site `#if`:** wrappers in `AppTools` with a `platform` prefix, `#if` only for single sites and `EditMode`; the scroll-edge policy text names the wrapper in the plan that adds it. Recorded as D-25.
+- **One gate job or two, the job names, the script:** two jobs, `Build macOS` and `Build visionOS`, in `platforms.yml`, both running `Scripts/lint/platform_build_check.py`, which also proves each module in every plan. Recorded as D-26.
+- **Still open, reported and not worked around:** the repository's setting for approving a first-time contributor's workflow run could not be read (HTTP 403 with a `hint: GitHub access to` line naming the repository); the hosted build time is unknown until the first run; `actionlint` is not installed on the planning machine.
+
 ---
 
 ## Planner's Discretion
