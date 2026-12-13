@@ -38,7 +38,7 @@ public struct DownloadsView: View {
             action: \.path
         ) {
             downloadsList
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
                 .overlay {
                     emptyStateView
                         .padding(.horizontal, 24)
@@ -46,7 +46,7 @@ public struct DownloadsView: View {
                             $0.visible(showsEmptyState)
                         }
                 }
-                .searchable(text: $store.keyword, placement: .navigationBarDrawer)
+                .searchable(text: $store.keyword, placement: .platformDrawer)
                 .sheet(
                     item: $store.scope(\.$destination, action: \.destination).inspector,
                     onDismiss: restoreInspectorFocus
@@ -62,7 +62,7 @@ public struct DownloadsView: View {
                     FolderManagerView(store: folderStore)
                         .privacyMask()
                 }
-                .fullScreenCover(
+                .platformFullScreenCover(
                     item: $store.scope(\.$destination, action: \.destination).reading
                 ) { store in
                     ReadingView(store: store)
@@ -135,7 +135,7 @@ private extension DownloadsView {
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
             }
             .scrollPosition(id: $store.visibleGalleryID, anchor: .top)
         }
@@ -179,7 +179,7 @@ private extension DownloadsView {
                     store.keyword = ""
                     store.folderFilter = .all
                 }
-                .buttonStyle(.glass(.regular.tint(.init(.systemGray5))))
+                .platformGlassButtonStyle(.regular.tint(Color(system: .gray5)))
                 .interactiveHover(.highlight, in: .capsule)
                 .padding()
             }
@@ -187,7 +187,7 @@ private extension DownloadsView {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .downloads)
                 .disabled(hasArmedConfirmation)
             Menu {

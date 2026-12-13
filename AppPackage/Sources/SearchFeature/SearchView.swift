@@ -66,7 +66,7 @@ struct SearchView: View {
             )
             .privacyMask()
         }
-        .searchable(text: $store.keyword, placement: .navigationBarDrawer)
+        .searchable(text: $store.keyword, placement: .platformDrawer)
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -81,15 +81,15 @@ struct SearchView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .search)
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
         }
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))
             }

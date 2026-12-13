@@ -39,7 +39,7 @@ public struct SearchRootView: View {
                 )
             }
             .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .onGeometryChange(for: CGFloat.self, of: \.size.height) {
                 containerHeight = $0
             }
@@ -61,7 +61,7 @@ public struct SearchRootView: View {
                 }
                 .privacyMask()
             }
-            .searchable(text: $store.keyword, placement: .navigationBarDrawer(displayMode: .always))
+            .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
             .searchSuggestions {
                 TagSuggestionView(
                     keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -72,7 +72,7 @@ public struct SearchRootView: View {
                 store.send(.pushSearch)
             }
             .toolbar(content: toolbar)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbarTitleDisplayMode(.platformInlineLarge)
             .navigationTitle(.RLocalizable.search)
         } destination: { store in
             switch store.case {
@@ -82,16 +82,16 @@ public struct SearchRootView: View {
                 galleryDestination(store)
             }
         }
-        .scrollEdgeEffectStyle(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+        .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }

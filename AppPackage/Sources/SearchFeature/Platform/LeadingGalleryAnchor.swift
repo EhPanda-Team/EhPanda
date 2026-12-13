@@ -1,6 +1,5 @@
 import AppModels
 import SwiftUI
-import UIKit
 
 /// What the Recently Viewed row remembers between updates. It is read when the galleries change and never drawn, so it
 /// is a plain object: a width kept in `@State` would redraw the row.
@@ -8,6 +7,9 @@ import UIKit
     var cardWidth: CGFloat = 0
     fileprivate var galleryIDs: [Gallery.ID] = []
 }
+
+#if canImport(UIKit)
+import UIKit
 
 /// Keeps the cards of Recently Viewed where they are when a gallery is added before them.
 ///
@@ -61,3 +63,16 @@ private extension UIView {
         return nil
     }
 }
+#else
+/// The Mac row keeps its plain scroll position until Phase 26 gives it a scroll anchor (D-13, D-22).
+struct LeadingGalleryAnchor: View {
+    let keeper: LeadingGalleryKeeper
+    let galleryIDs: [Gallery.ID]
+    let spacing: CGFloat
+    let inset: CGFloat
+
+    var body: some View {
+        EmptyView()
+    }
+}
+#endif

@@ -64,7 +64,7 @@ public struct FavoritesView: View {
                 .privacyMask()
             }
             .galleryReading(store.scope(\.reading, action: \.reading))
-            .searchable(text: $store.keyword, placement: .navigationBarDrawer)
+            .searchable(text: $store.keyword, placement: .platformDrawer)
             .searchSuggestions {
                 TagSuggestionView(
                     keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -109,7 +109,7 @@ public struct FavoritesView: View {
         } else {
             NotLoginView(action: { store.send(.onNotLoginViewButtonTapped) })
                 .transition(.opacity)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
         }
     }
 
@@ -125,10 +125,10 @@ public struct FavoritesView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .favorites)
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
                 Picker(selection: $store.sortOrder.sending(\.selectSortOrder)) {
                     ForEach(FavoritesSortOrder.allCases) { order in
@@ -143,7 +143,7 @@ public struct FavoritesView: View {
                     .symbolRenderingMode(.hierarchical)
             }
         }
-        ToolbarOverflowMenu {
+        PlatformToolbarOverflowMenu {
             if showsCategoryControls {
                 Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
                     ForEach(-1..<10, id: \.self) { index in

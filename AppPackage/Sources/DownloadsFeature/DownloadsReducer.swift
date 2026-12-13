@@ -10,7 +10,6 @@ import HapticsClient
 public import IdentifiedCollections
 public import ReadingFeature
 import Resources
-import UIKit
 
 /// The downloads list.
 ///
