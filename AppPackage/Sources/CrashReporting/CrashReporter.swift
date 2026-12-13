@@ -100,18 +100,24 @@ public enum CrashReporter {
         options.enableFileManagerSwizzling = false
         options.maxBreadcrumbs = 0
         options.maxFeatureFlags = 0
+        #if os(iOS) || os(visionOS)
+        // The SDK has screenshot and view hierarchy options only where it has a UIKit window to read.
         options.attachScreenshot = false
         options.attachViewHierarchy = false
+        #endif
 
         // No tracing or profiling instrumentation.
         options.enableAutoPerformanceTracing = false
         options.enableNetworkTracking = false
         options.enableFileIOTracing = false
         options.enableCoreDataTracing = false
+        #if os(iOS) || os(visionOS)
+        // UIKit-only instrumentation: the SDK declares these options on iOS and visionOS alone.
         options.enableUIViewControllerTracing = false
         options.enableUserInteractionTracing = false
         options.enablePreWarmedAppStartTracing = false
         options.enableStandaloneAppStartTracing = false
+        #endif
         options.enableTimeToFullDisplayTracing = false
         options.enableGraphQLOperationTracking = false
         options.enablePersistingTracesWhenCrashing = false
@@ -127,8 +133,11 @@ public enum CrashReporter {
         options.enableMetricKit = false
         options.enableMetricKitRawPayload = false
         options.enableScopePersistence = false
+        #if os(iOS) || os(visionOS)
+        // Session replay records a UIKit window, so only those platforms have the option.
         options.sessionReplay.sessionSampleRate = 0
         options.sessionReplay.onErrorSampleRate = 0
+        #endif
         options.experimental.metrickit.enabledDiagnosticReports = []
         options.experimental.metrickit.enabledMetricReports = []
 
