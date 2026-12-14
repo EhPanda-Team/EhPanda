@@ -84,7 +84,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - The macOS compile of the upper feature modules is estimated, not proven, and the visionOS compile stopped at `ReadingFeature` and `HomeFeature` during research, so the gate must cover `GalleryFeature`, `SearchFeature`, `FavoritesFeature`, `DownloadsFeature` and `AppFeature`.
 - Every later phase runs this gate; new features use the vocabulary instead of direct UIKit calls in shared modules (PLAT-03).
 
-**Plans**: 28/29 plans executed
+**Plans**: 29/29 plans executed
 Plans:
 **Wave 1**
 
@@ -161,7 +161,7 @@ Plans:
 
 **Wave 16** *(blocked on Wave 15 completion)*
 
-- [ ] 21-29-PLAN.md - The Platforms workflow, the first hosted run with hosted test parity, the D-21 observation, the check-name hand-over, the owner's ruleset and signed marketplace steps, and the simulator cleanup
+- [x] 21-29-PLAN.md - The Platforms workflow, the first hosted run with hosted test parity, the D-21 observation, the check-name hand-over, the owner's ruleset and signed marketplace steps, and the simulator cleanup
 
 ### Phase 22: Gallery Detail Copy & iPad Tag Search
 
@@ -470,7 +470,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 18.1. Native report form (INSERTED) | v3.0.0 | 5/5 | Complete | 2026-11-07 |
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
-| 21. Platform Foundation | New Platforms & Requested Features | 28/29 | In Progress | - |
+| 21. Platform Foundation | New Platforms & Requested Features | 29/29 | In Progress | - |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |

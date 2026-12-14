@@ -1,16 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
-milestone_name: New Platforms & Requested Features
+current_phase: 21
+current_phase_name: Platform Foundation
 status: executing
-last_updated: "2026-12-14"
-last_activity: 2026-12-14
+stopped_at: "Completed 21-29-PLAN.md (29 of 29 plans of phase 21 summarized). Next: verify phase 21 and close it (phase complete 21), then Phase 22"
+last_updated: "2026-12-14T08:53:37.799Z"
+last_activity: "2026-12-14: 21-29 complete (pull request #487 green, rulesets applied)"
+state_head: 40d73bb5cda7907d3b5e71c893fa4ca2f421c87c
 progress:
   total_phases: 14
   completed_phases: 0
   total_plans: 29
   completed_plans: 28
-  percent: 97
+milestone_name: New Platforms & Requested Features
 ---
 
 # Project State
@@ -1380,7 +1383,7 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 Phase: 21 (Platform Foundation), the first of 14 phases (21 to 34) in milestone New Platforms & Requested Features
 Plan: not planned yet
 Status: Ready to plan
-Last activity: 2026-12-13: Phase 21 context gathered (`phases/21-platform-foundation/21-CONTEXT.md`, D-01 to D-18); earlier the same day, roadmap created (Phases 21 to 34, 115 of 115 requirements mapped)
+Last activity: 2026-12-14: 21-29 complete (pull request #487 green, rulesets applied)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -2352,6 +2355,7 @@ Recent decisions affecting current work:
 - [Phase 20]: 20-12: the 3.0 analytics vocabulary is signed off (OQ-E): FirstLaunch.completed, Analytics.levelChanged, Moderation.reportOutcome (outcome only, no reason), Moderation.posterBlocked, Moderation.posterUnblocked, Moderation.blockedCommentShown, Moderation.postingWarningAnswered, all at Basic; App.distributionChannel is a default parameter at Basic and Full; App.installed is the install count (OI-4 A); SC8 reads "nothing is sent before a level is chosen". — product lead decision; owner decision; Research §10.
 - [Phase 19]: 19-01: iPadOS 27 refuses in-process orientation changes (UISceneErrorDomain 101), so an iPad matrix process captures the one orientation its device was turned to before launch (EHPANDA_SNAPSHOT_ORIENTATIONS); iPhone turns in process. iPad units double to 36, shard units become 54. The block confirmation is reached through the row's own accessibility action, which needs the app accessibility runtime on; iPad pins need Full Screen Apps. — Research section 3 leaves the rotation mechanism to the developer; XCUIDevice is not authorized in an app-hosted test.
 - [Phase 19]: 19-30: dialogs are opened by steps after growth; cannot-cover:popover is a classification; the posting warning keeps its keyboard still: stage
+- [Phase 21-29]: 21-29 complete: Build macOS and Build visionOS are green on every push and pull request run of #487 (head 40d73bb5c), UI tests run 49230489507 green, rulesets 27032783 and 822192 require both checks (owner, 2026-12-14). Replaces the 21-29 partly done entry above. Next: verify and close phase 21, then Phase 22.
 
 ### Phase 16 transition decisions (2026-09-23)
 
@@ -2607,9 +2611,9 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-13
-Stopped at: Phase 21 context gathered
-Resume file: .planning/phases/21-platform-foundation/21-CONTEXT.md
+Last session: 2026-12-14T08:53:15.185Z
+Stopped at: Completed 21-29-PLAN.md (29 of 29 plans of phase 21 summarized). Next: verify phase 21 and close it (phase complete 21), then Phase 22
+Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
 
