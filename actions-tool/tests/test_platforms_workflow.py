@@ -105,6 +105,15 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 self.assertIn("platform_build_check.py", steps[2]["run"])
                 self.assertEqual(len(steps), 4)
 
+    def test_each_checkout_keeps_no_token(self):
+        # The jobs never push, and the build runs package plugins and macros, so no token stays in the checkout's git
+        # configuration.
+        for name in JOBS:
+            with self.subTest(job=name):
+                first = self.jobs[name]["steps"][0]
+                self.assertEqual(first["uses"], "actions/checkout@v7")
+                self.assertEqual(first["with"], {"persist-credentials": False})
+
     def test_the_logs_are_uploaded_even_when_the_build_fails(self):
         for name, platform in JOBS.items():
             with self.subTest(job=name):

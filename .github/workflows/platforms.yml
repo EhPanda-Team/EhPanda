@@ -38,6 +38,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The jobs never push, and the build runs package plugins and macros, so no token stays in the checkout's
+          # git configuration.
+          persist-credentials: false
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Build the package and the app for macOS
@@ -58,6 +62,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Build the package and the app for the visionOS Simulator
