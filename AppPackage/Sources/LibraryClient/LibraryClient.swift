@@ -6,7 +6,7 @@ public import Dependencies
 public import Foundation
 import ImageColors
 import Kingfisher
-public import SDWebImage
+import SDWebImage
 import SDWebImageWebPCoder
 public import SwiftUI
 
@@ -160,11 +160,12 @@ extension LibraryClient {
 private func kingfisherCachedImage(forKey key: String) async -> PlatformImage? {
     if let image = KingfisherManager.shared.cache
         .retrieveImageInMemoryCache(forKey: key) {
-        return image
+        return PlatformImage(native: image)
     }
 
     do {
-        return try await KingfisherManager.shared.cache.retrieveImage(forKey: key).image
+        let result = try await KingfisherManager.shared.cache.retrieveImage(forKey: key)
+        return result.image.map({ PlatformImage(native: $0) })
     } catch {
         // An unreadable cache entry is a miss; callers can try the other cache or the network.
         return nil
@@ -198,7 +199,7 @@ private func kingfisherCachedImageData(forKey key: String) async -> Data? {
 
 private func sdWebImageCachedImage(forKey key: String) async -> PlatformImage? {
     if let image = SDImageCache.shared.imageFromCache(forKey: key) {
-        return image
+        return PlatformImage(native: image)
     }
 
     guard let data = await sdWebImageCachedImageData(forKey: key) else {
@@ -209,7 +210,7 @@ private func sdWebImageCachedImage(forKey key: String) async -> PlatformImage? {
 
 private func sdWebImageCachedImageData(forKey key: String) async -> Data? {
     if let image = SDImageCache.shared.imageFromMemoryCache(forKey: key),
-       let data = image.animatedSourceData ?? image.sd_imageData() {
+       let data = PlatformImage(native: image).animatedSourceData ?? image.sd_imageData() {
         return data
     }
 

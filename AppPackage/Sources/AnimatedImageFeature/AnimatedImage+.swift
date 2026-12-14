@@ -1,7 +1,6 @@
 public import AppTools
 public import Foundation
 import SDWebImage
-public import SwiftUI
 import UniformTypeIdentifiers
 
 private enum ImageDataSignature {
@@ -103,7 +102,7 @@ extension Data {
 
     public var decodedImage: PlatformImage? {
         if isAnimatedImageData, let animatedImage = SDAnimatedImage(data: self) {
-            return animatedImage
+            return PlatformImage(native: animatedImage)
         }
         return PlatformImage(imageData: self)
     }

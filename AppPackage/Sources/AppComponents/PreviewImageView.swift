@@ -157,13 +157,22 @@ private enum LocalPreviewThumbnailGenerator {
 private final class LocalPreviewThumbnailCache {
     static let shared = LocalPreviewThumbnailCache()
 
-    private let cache = NSCache<NSString, PlatformImage>()
+    /// `NSCache` holds objects, and `PlatformImage` is a value, so each entry is boxed.
+    private final class Entry {
+        let image: PlatformImage
+
+        init(_ image: PlatformImage) {
+            self.image = image
+        }
+    }
+
+    private let cache = NSCache<NSString, Entry>()
 
     func image(forKey key: String) -> PlatformImage? {
-        cache.object(forKey: key as NSString)
+        cache.object(forKey: key as NSString)?.image
     }
 
     func store(_ image: PlatformImage, forKey key: String) {
-        cache.setObject(image, forKey: key as NSString)
+        cache.setObject(Entry(image), forKey: key as NSString)
     }
 }

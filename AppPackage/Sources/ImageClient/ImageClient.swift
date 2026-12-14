@@ -4,7 +4,7 @@ public import AppTools
 import ComposableArchitecture
 public import Dependencies
 public import Photos
-public import SwiftUI
+import SwiftUI
 
 public struct ImageClient: Sendable {
     public struct ImageAsset: Sendable {

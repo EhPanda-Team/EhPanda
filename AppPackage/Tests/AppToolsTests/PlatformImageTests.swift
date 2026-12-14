@@ -77,6 +77,15 @@ struct PlatformImageTests {
     }
 
     @Test
+    func theNativeBridgeHoldsTheSameImageObject() throws {
+        let image = try #require(PlatformImage(imageData: Self.pngData(width: 8, height: 6)))
+        let rebuilt = PlatformImage(native: image.native)
+        #expect(rebuilt.native === image.native)
+        #expect(rebuilt == image)
+        #expect(rebuilt.pixelSize == CGSize(width: 8, height: 6))
+    }
+
+    @Test
     func imageDataDecodesToAnImageOfThePixelSize() throws {
         let image = try #require(PlatformImage(imageData: Self.pngData(width: 8, height: 6)))
         #expect(image.pixelSize == CGSize(width: 8, height: 6))

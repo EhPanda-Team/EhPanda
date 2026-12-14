@@ -2,36 +2,55 @@ public import CoreGraphics
 public import Foundation
 public import SwiftUI
 #if canImport(UIKit)
-public import UIKit
+import UIKit
 
-/// The platform's bitmap image: `UIImage` on iOS and visionOS, `NSImage` on macOS. Shared code names this alias and
-/// reaches the image through the members below, which do not reuse a UIKit name: `cgImage`, `size`, `scale` and
-/// `init(data:)` mean something else (or nothing) on the other platform's type.
-public typealias PlatformImage = UIImage
+/// The platform's bitmap image: a value that holds a `UIImage` on iOS and visionOS and an `NSImage` on macOS. Shared
+/// code names this type and reaches the image through the members below, which do not reuse a UIKit name: `cgImage`,
+/// `size`, `scale` and `init(data:)` mean something else (or nothing) on the other platform's type. The platform image
+/// itself is reachable inside the package only (`init(native:)`, `native`), so no public declaration names it.
+public struct PlatformImage: Sendable, Equatable {
+    package typealias Native = UIImage
 
-extension PlatformImage {
+    package let native: Native
+
+    package init(native: Native) {
+        self.native = native
+    }
+
+    public static func == (lhs: PlatformImage, rhs: PlatformImage) -> Bool {
+        lhs.native == rhs.native
+    }
+
+    /// The size in points.
+    package var size: CGSize { native.size }
+
     /// The image a file's bytes decode to, nil when they are not an image.
-    public convenience init?(imageData: Data) {
-        self.init(data: imageData)
+    public init?(imageData: Data) {
+        guard let image = Native(data: imageData) else { return nil }
+        self.init(native: image)
     }
 
     /// The image of a bitmap, at the bitmap's own pixel size.
-    public convenience init(platformCGImage: CGImage) {
-        self.init(cgImage: platformCGImage)
+    public init(platformCGImage: CGImage) {
+        self.init(native: Native(cgImage: platformCGImage))
     }
 
     /// The image named in a bundle's asset catalog.
-    public convenience init?(named name: String, in bundle: Bundle) {
-        self.init(named: name, in: bundle, with: nil)
+    public init?(named name: String, in bundle: Bundle) {
+        guard let image = Native(named: name, in: bundle, with: nil) else { return nil }
+        self.init(native: image)
     }
 
     /// The bitmap behind the image, nil for an image that has none (a vector or symbol image).
-    public var cgImageValue: CGImage? { cgImage }
+    public var cgImageValue: CGImage? { native.cgImage }
 
     /// The size in pixels, not points.
-    public var pixelSize: CGSize { CGSize(width: size.width * scale, height: size.height * scale) }
+    public var pixelSize: CGSize {
+        CGSize(width: native.size.width * native.scale, height: native.size.height * native.scale)
+    }
 
     public func cropping(to rect: CGRect) -> PlatformImage? {
+        let scale = native.scale
         let scaledRect = CGRect(
             x: rect.origin.x * scale,
             y: rect.origin.y * scale,
@@ -39,8 +58,8 @@ extension PlatformImage {
             height: rect.size.height * scale
         )
 
-        guard let cgImage = cgImage?.cropping(to: scaledRect) else { return nil }
-        return PlatformImage(cgImage: cgImage, scale: scale, orientation: imageOrientation)
+        guard let cgImage = native.cgImage?.cropping(to: scaledRect) else { return nil }
+        return PlatformImage(native: Native(cgImage: cgImage, scale: scale, orientation: native.imageOrientation))
     }
 
     public func cropping(size: CGSize, offset: CGSize) -> PlatformImage? {
@@ -50,6 +69,7 @@ extension PlatformImage {
     }
 
     public func withRoundedCorners(radius: CGFloat) -> PlatformImage? {
+        let size = native.size
         let maxRadius = min(size.width, size.height) / 2
 
         let cornerRadius: CGFloat
@@ -59,47 +79,65 @@ extension PlatformImage {
             cornerRadius = maxRadius
         }
 
-        UIGraphicsBeginImageContextWithOptions(size, false, scale)
+        UIGraphicsBeginImageContextWithOptions(size, false, native.scale)
 
         let rect = CGRect(origin: .zero, size: size)
         UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).addClip()
-        draw(in: rect)
+        native.draw(in: rect)
 
         let image = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
-        return image
+        return image.map({ PlatformImage(native: $0) })
     }
 }
 
 extension Image {
     public init(platformImage: PlatformImage) {
-        self.init(uiImage: platformImage)
+        self.init(uiImage: platformImage.native)
     }
 }
 #elseif canImport(AppKit)
-public import AppKit
+import AppKit
 
-public typealias PlatformImage = NSImage
+/// The platform's bitmap image: a value that holds an `NSImage` on macOS (a `UIImage` on iOS and visionOS). The
+/// platform image itself is reachable inside the package only (`init(native:)`, `native`).
+public struct PlatformImage: Sendable, Equatable {
+    package typealias Native = NSImage
 
-extension PlatformImage {
-    public convenience init?(imageData: Data) {
-        self.init(data: imageData)
+    package let native: Native
+
+    package init(native: Native) {
+        self.native = native
+    }
+
+    public static func == (lhs: PlatformImage, rhs: PlatformImage) -> Bool {
+        lhs.native == rhs.native
+    }
+
+    /// The size in points.
+    package var size: CGSize { native.size }
+
+    public init?(imageData: Data) {
+        guard let image = Native(data: imageData) else { return nil }
+        self.init(native: image)
     }
 
     /// The image of a bitmap, one point per pixel (AppKit takes the size from the caller).
-    public convenience init(platformCGImage: CGImage) {
-        self.init(cgImage: platformCGImage, size: NSSize(width: platformCGImage.width, height: platformCGImage.height))
+    public init(platformCGImage: CGImage) {
+        self.init(native: Native(
+            cgImage: platformCGImage, size: NSSize(width: platformCGImage.width, height: platformCGImage.height)
+        ))
     }
 
     /// The image named in a bundle's asset catalog, as its best bitmap at the catalog's point size.
-    public convenience init?(named name: String, in bundle: Bundle) {
+    public init?(named name: String, in bundle: Bundle) {
         guard let found = bundle.image(forResource: NSImage.Name(name)),
-              let bitmap = found.cgImageValue else { return nil }
-        self.init(cgImage: bitmap, size: found.size)
+              let bitmap = PlatformImage(native: found).cgImageValue else { return nil }
+        self.init(native: Native(cgImage: bitmap, size: found.size))
     }
 
     public var cgImageValue: CGImage? {
-        cgImage(forProposedRect: nil, context: nil, hints: nil)
+        native.cgImage(forProposedRect: nil, context: nil, hints: nil)
     }
 
     /// The size in pixels, not points: the size of the bitmap the image draws, else its size.
@@ -108,14 +146,14 @@ extension PlatformImage {
     /// `NSCGImageSnapshotRep`, whose pixel size is the point size times the backing scale of the display, not the
     /// width of the bitmap, so it changes with the screen the process runs on.
     public var pixelSize: CGSize {
-        guard let bitmap = cgImageValue else { return size }
+        guard let bitmap = cgImageValue else { return native.size }
         return CGSize(width: bitmap.width, height: bitmap.height)
     }
 
     /// Points to pixels, the `scale` a UIKit image carries: the bitmap's width over the image's width in points.
     private var pixelsPerPoint: CGFloat {
-        guard size.width > 0, let bitmap = cgImageValue else { return 1 }
-        return CGFloat(bitmap.width) / size.width
+        guard native.size.width > 0, let bitmap = cgImageValue else { return 1 }
+        return CGFloat(bitmap.width) / native.size.width
     }
 
     public func cropping(to rect: CGRect) -> PlatformImage? {
@@ -129,7 +167,7 @@ extension PlatformImage {
 
         guard let cropped = cgImageValue?.cropping(to: scaledRect) else { return nil }
         let pointSize = NSSize(width: CGFloat(cropped.width) / scale, height: CGFloat(cropped.height) / scale)
-        return PlatformImage(cgImage: cropped, size: pointSize)
+        return PlatformImage(native: Native(cgImage: cropped, size: pointSize))
     }
 
     public func cropping(size: CGSize, offset: CGSize) -> PlatformImage? {
@@ -141,6 +179,7 @@ extension PlatformImage {
     /// The image with its corners cut by `radius` points, drawn into a bitmap of the source bitmap's own pixel size
     /// (a lazily drawn `NSImage` would render at the backing scale of the display instead).
     public func withRoundedCorners(radius: CGFloat) -> PlatformImage? {
+        let size = native.size
         guard let bitmap = cgImageValue, size.width > 0 else { return nil }
         let scale = CGFloat(bitmap.width) / size.width
         let maxRadius = min(size.width, size.height) / 2
@@ -165,13 +204,13 @@ extension PlatformImage {
         context.addPath(path)
         context.clip()
         context.draw(bitmap, in: rect)
-        return context.makeImage().map({ PlatformImage(cgImage: $0, size: size) })
+        return context.makeImage().map({ PlatformImage(native: Native(cgImage: $0, size: size)) })
     }
 }
 
 extension Image {
     public init(platformImage: PlatformImage) {
-        self.init(nsImage: platformImage)
+        self.init(nsImage: platformImage.native)
     }
 }
 #endif

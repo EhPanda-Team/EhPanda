@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import AnimatedImageFeature
+import AppTools
 import UIKit
 
 extension ClipboardClient {
@@ -24,11 +25,11 @@ extension ClipboardClient {
                        let pasteboardType = data.animatedImagePasteboardType {
                         UIPasteboard.general.setData(data, forPasteboardType: pasteboardType)
                     } else {
-                        UIPasteboard.general.image = image
+                        UIPasteboard.general.image = image.native
                     }
                 }
             } else {
-                UIPasteboard.general.image = image
+                UIPasteboard.general.image = image.native
             }
         },
         saveImageData: { data in
@@ -39,7 +40,7 @@ extension ClipboardClient {
             guard let image = data.decodedImage else {
                 return false
             }
-            UIPasteboard.general.image = image
+            UIPasteboard.general.image = image.native
             return true
         }
     )

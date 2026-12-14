@@ -30,7 +30,7 @@ public struct ReadingReducer: Sendable {
             case .data(let data):
                 return data
             case .image(let image):
-                return image
+                return image.native
             }
         }
         case data(Data)

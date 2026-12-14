@@ -168,73 +168,75 @@ extension ProgressViewStyle where Self == PlainLinearProgressViewStyle {
 }
 
 // MARK: Image Modifier
-public struct CornersModifier: ImageModifier {
+package struct CornersModifier: ImageModifier {
     let radius: CGFloat?
 
-    public init(radius: CGFloat? = nil) {
+    package init(radius: CGFloat? = nil) {
         self.radius = radius
     }
 
-    public func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
+    package func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
         if let radius = radius {
-            return image.withRoundedCorners(radius: radius) ?? image
+            return PlatformImage(native: image).withRoundedCorners(radius: radius)?.native ?? image
         } else {
             return image
         }
     }
 }
 
-public struct OffsetModifier: ImageModifier {
+package struct OffsetModifier: ImageModifier {
     private let size: CGSize?
     private let offset: CGSize?
 
-    public init(size: CGSize?, offset: CGSize?) {
+    package init(size: CGSize?, offset: CGSize?) {
         self.size = size
         self.offset = offset
     }
 
-    public func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
+    package func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
         guard let size = size, let offset = offset
         else { return image }
 
-        return image.cropping(size: size, offset: offset) ?? image
+        return PlatformImage(native: image).cropping(size: size, offset: offset)?.native ?? image
     }
 }
 
-public struct RoundedOffsetModifier: ImageModifier {
+package struct RoundedOffsetModifier: ImageModifier {
     private let size: CGSize?
     private let offset: CGSize?
 
-    public init(size: CGSize?, offset: CGSize?) {
+    package init(size: CGSize?, offset: CGSize?) {
         self.size = size
         self.offset = offset
     }
 
-    public func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
+    package func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
+        let platformImage = PlatformImage(native: image)
         guard let size = size, let offset = offset,
-              let croppedImg = image.cropping(size: size, offset: offset),
+              let croppedImg = platformImage.cropping(size: size, offset: offset),
               let roundedCroppedImg = croppedImg.withRoundedCorners(radius: 5)
-        else { return image.withRoundedCorners(radius: 5) ?? image }
+        else { return platformImage.withRoundedCorners(radius: 5)?.native ?? image }
 
-        return roundedCroppedImg
+        return roundedCroppedImg.native
     }
 }
 
-public struct WebtoonModifier: ImageModifier {
+package struct WebtoonModifier: ImageModifier {
     private let minAspect: CGFloat
     private let idealAspect: CGFloat
 
-    public init(minAspect: CGFloat, idealAspect: CGFloat) {
+    package init(minAspect: CGFloat, idealAspect: CGFloat) {
         self.minAspect = minAspect
         self.idealAspect = idealAspect
     }
 
-    public func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
-        let width = image.size.width
-        let height = image.size.height
+    package func modify(_ image: KFCrossPlatformImage) -> KFCrossPlatformImage {
+        let platformImage = PlatformImage(native: image)
+        let width = platformImage.size.width
+        let height = platformImage.size.height
         let idealHeight = width / idealAspect
         guard width / height < minAspect else { return image }
-        return image.cropping(size: CGSize(width: width, height: idealHeight), offset: .zero) ?? image
+        return platformImage.cropping(size: CGSize(width: width, height: idealHeight), offset: .zero)?.native ?? image
     }
 }
 

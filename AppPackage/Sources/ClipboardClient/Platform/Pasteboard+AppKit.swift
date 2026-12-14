@@ -54,7 +54,7 @@ extension ClipboardClient {
 private func writeImage(_ image: PlatformImage) {
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
-    pasteboard.writeObjects([image])
+    pasteboard.writeObjects([image.native])
 }
 
 private func writeData(_ data: Data, pasteboardType: String) {

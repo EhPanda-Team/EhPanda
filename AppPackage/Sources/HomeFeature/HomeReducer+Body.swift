@@ -1,5 +1,6 @@
 import AnalyticsClient
 import AppModels
+import AppTools
 import ComposableArchitecture
 import DeviceClient
 import GalleryFeature
@@ -293,7 +294,7 @@ extension HomeReducer {
             case .analyzeImageColors(let gid, let result):
                 guard !state.rawCardColors.keys.contains(gid) else { return .none }
                 return .run { send in
-                    let colors = await libraryClient.analyzeImageColors(result.image)
+                    let colors = await libraryClient.analyzeImageColors(PlatformImage(native: result.image))
                     await send(.analyzeImageColorsDone(gid: gid, colors: colors))
                 }
 

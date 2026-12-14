@@ -461,17 +461,20 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
 private struct LoadedReaderImage {
     enum Representation {
         case animated(Data)
-        case still(PlatformImage)
+        case still(AppTools.PlatformImage)
     }
 
     let representation: Representation
     let pixelSize: PagePixelSize
 }
 
-private extension PlatformImage {
+private extension AppTools.PlatformImage {
     /// The image's size in pixels as it is drawn, its orientation applied, or `nil` when it has no pixel. Named apart
     /// from `PlatformImage.pixelSize`, the plain `CGSize`, which a call site could otherwise pick on macOS.
     var readerPixelSize: PagePixelSize? {
-        PagePixelSize(width: Int((size.width * scale).rounded()), height: Int((size.height * scale).rounded()))
+        PagePixelSize(
+            width: Int((native.size.width * native.scale).rounded()),
+            height: Int((native.size.height * native.scale).rounded())
+        )
     }
 }
