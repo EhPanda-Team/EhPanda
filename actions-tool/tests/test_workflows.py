@@ -2687,6 +2687,101 @@ class DependencyChangesTests(unittest.TestCase):
         self.assertLess(self.steps.index(self.describe), self.steps.index(create[0]))
 
 
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class RequiredChecksDispatchTests(unittest.TestCase):
+    """The dependency pull request gets the required checks (T-21-56).
+
+    The workflow token starts no run for the pull request it opens, so a small job dispatches `platforms.yml` on the
+    pull request's branch, the one event that token may start. The job holds only `actions: write`, checks nothing out
+    and runs no repository code, and takes the branch from the action's output through `env`.
+    """
+
+    # The contexts both rulesets require (`develop branch` and `main branch`, read with `gh api`).
+    REQUIRED_CHECKS = {"Build macOS", "Build visionOS"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.path = WORKFLOWS / "dependencies.yml"
+        cls.text = cls.path.read_text(encoding="utf-8")
+        cls.document = load(cls.path)
+        cls.job = cls.document["jobs"]["RequiredChecks"]
+        cls.step = cls.job["steps"][0]
+
+    def test_the_job_is_named_and_runs_on_the_hosted_linux_runner(self):
+        self.assertEqual(self.job["name"], "Start the required checks")
+        self.assertEqual(self.job["runs-on"], "ubuntu-latest")
+        self.assertEqual(self.job["timeout-minutes"], 10)
+        self.assertEqual(sorted(self.document["jobs"]), ["RequiredChecks", "dependencies"])
+
+    def test_the_job_holds_only_the_permission_to_dispatch(self):
+        self.assertEqual(self.job["permissions"], {"actions": "write"})
+
+    def test_the_other_job_and_the_workflow_grant_no_actions_permission(self):
+        self.assertEqual(self.document["permissions"], {"contents": "write", "pull-requests": "write"})
+        self.assertNotIn("permissions", self.document["jobs"]["dependencies"])
+
+    def test_it_waits_for_the_pull_request_and_runs_only_when_one_was_created_or_updated(self):
+        self.assertEqual(self.job["needs"], "dependencies")
+        outputs = self.document["jobs"]["dependencies"]["outputs"]
+        self.assertEqual(outputs["operation"], "${{ steps.pull-request.outputs.pull-request-operation }}")
+        self.assertEqual(outputs["branch"], "${{ steps.pull-request.outputs.pull-request-branch }}")
+        condition = re.sub(r"\s+", " ", self.job["if"]).strip()
+        self.assertEqual(condition, "needs.dependencies.outputs.operation == 'created' || "
+                                    "needs.dependencies.outputs.operation == 'updated'")
+        self.assertEqual(self.document["jobs"]["dependencies"]["steps"][-1]["id"], "pull-request")
+
+    def test_the_job_checks_nothing_out_and_runs_no_repository_code(self):
+        self.assertEqual(len(self.job["steps"]), 1)
+        self.assertNotIn("uses", self.step)
+        self.assertNotIn("actions/checkout", prose(json.dumps(self.job)))
+        self.assertNotIn("working-directory", self.step)
+        lines = code(self.step["run"])
+        for pattern in (r"\bpython3?\b", r"\bswift\b", r"\bxcodebuild\b", r"\./", r"\bsource\b", r"\bmake\b"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, lines))
+
+    def test_the_step_dispatches_platforms_on_the_branch_taken_from_env(self):
+        self.assertEqual(self.step["env"], {"GH_TOKEN": "${{ github.token }}",
+                                            "BRANCH": "${{ needs.dependencies.outputs.branch }}"})
+        lines = code(self.step["run"])
+        self.assertIn("set -euo pipefail", lines)
+        self.assertIn('gh workflow run platforms.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"', lines)
+        self.assertIn('[ -z "$BRANCH" ]', lines)
+        self.assertLess(lines.index('[ -z "$BRANCH" ]'), lines.index("gh workflow run"))
+        # No expression is interpolated into the script, so no output can become shell text.
+        self.assertNotIn("${{", self.step["run"])
+        self.assertEqual(len(re.findall(r"\bgh\s+workflow\s+run\b", self.text)), 1)
+
+    def test_every_workflow_it_dispatches_accepts_a_dispatch(self):
+        dispatched = re.findall(r"\bgh\s+workflow\s+run\s+(\S+)", code(self.step["run"]))
+        self.assertEqual(dispatched, ["platforms.yml"])
+        for name in dispatched:
+            with self.subTest(workflow=name):
+                document = load(WORKFLOWS / name)
+                triggers = document.get("on", document.get(True, document.get("true")))
+                self.assertIn("workflow_dispatch", triggers)
+
+    def test_the_dispatched_workflow_reports_exactly_the_required_checks(self):
+        document = load(WORKFLOWS / "platforms.yml")
+        names = {job["name"] for job in document["jobs"].values()}
+        self.assertEqual(names, self.REQUIRED_CHECKS)
+        self.assertEqual(len(document["jobs"]), len(self.REQUIRED_CHECKS))
+
+    def test_the_workflow_names_no_secret(self):
+        self.assertNotIn("secrets.", self.text)
+        for token in re.findall(r"\$\{\{\s*([^}]*?)\s*\}\}", self.text):
+            with self.subTest(expression=token):
+                self.assertNotIn("secrets", token)
+
+    def test_a_comment_says_why_the_dispatch_is_needed(self):
+        above = self.text.split("  RequiredChecks:")[0].splitlines()
+        comment = prose("\n".join(line for line in above[-12:] if line.lstrip().startswith("#")))
+        self.assertIn("starts no run", comment)
+        self.assertIn("Build macOS", comment)
+        self.assertIn("Build visionOS", comment)
+        self.assertIn("workflow_dispatch", comment)
+
+
 class NoTestRetryTests(unittest.TestCase):
     """No workflow asks xcodebuild to run a test a second time. A test that passes on its retry is a flaky test, and
     the retry hides it: until 2026-11-16 the UI test plans ran a failing test up to three times and the screenshot
