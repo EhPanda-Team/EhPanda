@@ -64,7 +64,7 @@ private extension UIView {
     }
 }
 #else
-/// The Mac row keeps its plain scroll position until Phase 26 gives it a scroll anchor (D-13, D-22).
+/// The macOS row keeps its plain scroll position until Phase 26 gives it a scroll anchor (D-13, D-22).
 struct LeadingGalleryAnchor: View {
     let keeper: LeadingGalleryKeeper
     let galleryIDs: [Gallery.ID]

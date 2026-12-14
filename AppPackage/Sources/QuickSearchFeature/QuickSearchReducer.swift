@@ -37,7 +37,8 @@ public struct QuickSearchReducer: Sendable {
         public var focusedField: FocusField?
         public var editingSavedSearch: SavedSearch = .empty
         #if os(macOS)
-        // A Mac list has no `EditMode`; the flag is stored as it is. Phase 26 designs Mac list editing (D-13, D-25).
+        // A macOS list has no `EditMode`; the flag is stored as it is.
+        // Phase 26 designs macOS list editing (D-13, D-25).
         public var isListEditing = false
         /// The value the list's animation follows: the flag, the one thing that changes here.
         public var listEditAnimationValue: Bool { isListEditing }

@@ -59,8 +59,8 @@ private func draw(_ lettering: LiveTextPreviewLettering, in context: CGContext) 
     context.restoreGState()
 }
 #else
-// The Mac reader previews come with Phase 26 (D-13): until then the preview page has no drawing here, so the failable
-// preview initializer fails and the previews show nothing on the Mac.
+// The macOS reader previews come with Phase 26 (D-13): until then the preview page has no drawing here, so the failable
+// preview initializer fails and the previews show nothing on macOS.
 func drawLiveTextPreviewPage(size: CGSize, letterings: [LiveTextPreviewLettering]) -> CGImage? {
     nil
 }

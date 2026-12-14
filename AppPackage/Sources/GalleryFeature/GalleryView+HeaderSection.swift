@@ -170,7 +170,7 @@ struct HeaderSection: View {
                                 )
                             }
                             #if !os(macOS)
-                            // A Mac menu has no dismiss behavior to keep open; Phase 26 designs Mac menus.
+                            // A macOS menu has no dismiss behavior to keep open; Phase 26 designs macOS menus.
                             .menuActionDismissBehavior(.disabled)
                             #endif
                         }

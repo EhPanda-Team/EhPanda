@@ -240,7 +240,7 @@ final class ChallengeWebViewController: UIViewController, WKHTTPCookieStoreObser
 import AppModels
 import SwiftUI
 
-/// The challenge page on the Mac is built in Phase 26: until then the view is empty and never reports a clearance, so
+/// The challenge page on macOS is built in Phase 26: until then the view is empty and never reports a clearance, so
 /// no clearance is ever attached to a request from it (D-13, D-22).
 struct ChallengeWebView: View {
     init(url: URL, onClearance: @escaping (CloudflareClearance) -> Void) {}

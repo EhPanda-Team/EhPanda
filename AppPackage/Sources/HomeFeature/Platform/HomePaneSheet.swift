@@ -140,8 +140,8 @@ struct HomePaneSheet<Item: Identifiable, Sheet: View>: UIViewControllerRepresent
 import ComposableArchitecture
 import SwiftUI
 
-/// Gallery pages open beside Home in a Mac window in Phase 26, and visionOS is decided in Phase 33, so until then this
-/// presenter shows nothing and never presents the item (D-13, D-22).
+/// Gallery pages open beside Home in a macOS window in Phase 26, and visionOS is decided in Phase 33, so until then
+/// this presenter shows nothing and never presents the item (D-13, D-22).
 struct HomePaneSheet<Item: Identifiable, Sheet: View>: View {
     let item: UIBinding<Item?>
     let viewport: CGSize

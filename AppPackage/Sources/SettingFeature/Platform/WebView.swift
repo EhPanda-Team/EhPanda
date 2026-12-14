@@ -97,8 +97,8 @@ final class EmbeddedWebviewController: UIViewController {
 import Foundation
 import SwiftUI
 
-/// Mac sign-in is built in Phase 26: until then the view is empty and never reports a completed login, so no cookie is
-/// stored from it (D-13, D-22).
+/// macOS sign-in is built in Phase 26: until then the view is empty and never reports a completed login, so no
+/// cookie is stored from it (D-13, D-22).
 struct WebView: View {
     init(url: URL, loginDoneAction: (() -> Void)? = nil) {}
 

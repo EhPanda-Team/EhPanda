@@ -32,7 +32,7 @@ struct MyTagsView: View {
             // Select mode hides the tab bar and the back button and takes the inline title (J-2, P-13 of quick
             // 261126-wzj).
             #if !os(macOS)
-            // The Mac sidebar has no tab bar to hide; Phase 26 designs Mac navigation and Phase 28 its selection.
+            // The macOS sidebar has no tab bar to hide; Phase 26 designs macOS navigation and Phase 28 its selection.
             .toolbar(store.isSelecting ? .hidden : .automatic, for: .tabBar)
             #endif
             .platformNavigationBarBackButtonHidden(store.isSelecting)
@@ -251,7 +251,7 @@ struct MyTagsView: View {
         // A List, not a Form, which takes no selection; edit mode is select mode's own (P-7 of quick 261126-wzj).
         .platformInsetGroupedListStyle()
         #if !os(macOS)
-        // A Mac list has no edit mode; Phase 28 designs Mac selection (D-25).
+        // A macOS list has no edit mode; Phase 28 designs macOS selection (D-25).
         .environment(\.editMode, .constant(store.isSelecting ? .active : .inactive))
         #endif
         .refreshable {
