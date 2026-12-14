@@ -109,6 +109,7 @@
 		A6844C242F780C8700BBF6E5 /* Exceptions for "App" folder in "EhPanda" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Info-macOS.plist,
 				Info.plist,
 			);
 			target = ABC3C7532593696C00E0C11B /* EhPanda */;
@@ -911,6 +912,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = App/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "App/Info-macOS.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -946,6 +948,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = App/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "App/Info-macOS.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

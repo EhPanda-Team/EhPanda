@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import app_storage_isolation
+import bundle_keys
 import lint_check
 import public_api_check
 from lint_check import Finding
@@ -188,7 +189,7 @@ class GuardTests(unittest.TestCase):
 
     PLANS = ['FeatureTests', 'UITests']
 
-    def run_main(self, builds, api=(), guard_error=None):
+    def run_main(self, builds, api=(), guard_error=None, bundle=(), bundle_error=None):
         calls = []
 
         def fake_build(plan, output, destination, cloned_packages):
@@ -205,6 +206,9 @@ class GuardTests(unittest.TestCase):
                 mock.patch.object(
                     public_api_check, 'run', return_value=list(api), side_effect=guard_error
                 ) as self.guard, \
+                mock.patch.object(
+                    bundle_keys, 'run', return_value=list(bundle), side_effect=bundle_error
+                ) as self.bundle, \
                 mock.patch('builtins.print') as printed:
             status = lint_check.main(['--output', directory])
             self.directory = Path(directory).resolve()
@@ -216,6 +220,30 @@ class GuardTests(unittest.TestCase):
         self.assertEqual((status, calls), (0, self.PLANS))
         self.guard.assert_called_once_with('ios', self.directory / 'derived-data', self.directory, None)
         self.assertIn('no public declaration of a shared module that names a UIKit type', text)
+
+    def test_the_bundle_check_runs_once_for_ios_on_the_derived_data_of_the_run_after_the_builds(self):
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True})
+        self.assertEqual(status, 0)
+        self.bundle.assert_called_once_with('ios', self.directory / 'derived-data')
+        self.assertIn('and no wrong key in the built Info.plist', text)
+
+    def test_a_bundle_finding_fails_the_gate_and_is_printed(self):
+        finding = bundle_keys.BundleFinding('ios', 'UIBackgroundModes is missing')
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, bundle=[finding])
+        self.assertEqual(status, 1)
+        self.assertIn('error: iOS bundle: UIBackgroundModes is missing', text)
+        self.assertIn('1 finding(s): each one fails the gate.', text)
+
+    def test_a_failed_build_skips_the_bundle_check_and_says_so(self):
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': False})
+        self.assertEqual(status, 1)
+        self.bundle.assert_not_called()
+        self.assertIn('The bundle key check did not run: a build failed', text)
+
+    def test_an_error_inside_the_bundle_check_is_a_finding_and_not_a_traceback(self):
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, bundle_error=OSError('no space'))
+        self.assertEqual(status, 1)
+        self.assertIn("Bundle key check: internal error OSError('no space')", text)
 
     def test_a_guard_finding_fails_the_gate_and_is_printed_with_its_declaration(self):
         finding = public_api_check.ApiFinding('AppTools', 'PlatformImage', 'struct', 'UIImage')

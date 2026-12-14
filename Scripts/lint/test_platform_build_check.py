@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+import bundle_keys
 import lint_check
 import platform_build_check
 import public_api_check
@@ -78,9 +79,10 @@ class CommandTests(unittest.TestCase):
 
 class RunTests(unittest.TestCase):
     """Runs `main` with the build replaced by a canned one that writes the given log and returns the given status, and
-    the public API guard replaced by one that returns `api` (its calls are in `self.guard`)."""
+    the public API guard and the bundle key check replaced by ones that return `api` and `bundle` (their calls are in
+    `self.guard` and `self.bundle`)."""
 
-    def run_main(self, arguments, outcomes, environment=None, api=()):
+    def run_main(self, arguments, outcomes, environment=None, api=(), bundle=()):
         built = []
 
         def fake_run(command, **options):
@@ -94,6 +96,7 @@ class RunTests(unittest.TestCase):
                 mock.patch.object(platform_build_check, 'installed_sdks', return_value=VISION_SDKS), \
                 mock.patch.object(platform_build_check.subprocess, 'run', side_effect=fake_run), \
                 mock.patch.object(public_api_check, 'run', return_value=list(api)) as self.guard, \
+                mock.patch.object(bundle_keys, 'run', return_value=list(bundle)) as self.bundle, \
                 mock.patch.dict(os.environ, environment or {}), \
                 mock.patch('builtins.print') as printed:
             status = platform_build_check.main([*arguments, '--output', directory])
@@ -260,6 +263,70 @@ class RunTests(unittest.TestCase):
             findings = platform_build_check.api_findings('macos', Path(directory), Path(directory))
         self.assertEqual(len(findings), 1)
         self.assertIn("Guard: internal error OSError('no space')", findings[0])
+
+    def test_the_bundle_check_runs_once_after_the_app_builds_on_the_derived_data_of_the_run(self):
+        outcomes = {'AppFeature': ('', 0), 'EhPanda': ('', 0)}
+        status, _, _, text = self.run_main(['--platform', 'macos'], outcomes)
+        self.assertEqual(status, 0)
+        self.bundle.assert_called_once_with('macos', self.directory / 'derived-data')
+        self.assertIn('The built Info.plist of macOS has the right iOS-only keys.', text)
+
+    def test_the_bundle_check_reads_the_derived_data_the_gate_was_given(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.run_main(
+                ['--platform', 'visionos', '--scheme', 'EhPanda', '--derived-data', folder], {'EhPanda': ('', 0)}
+            )
+            self.bundle.assert_called_once_with('visionos', Path(folder).resolve())
+
+    def test_a_bundle_finding_fails_the_run_and_is_printed_after_the_guard_report(self):
+        finding = bundle_keys.BundleFinding('macos', 'UIBackgroundModes is present and must not be')
+        status, _, _, text = self.run_main(
+            ['--platform', 'macos', '--scheme', 'EhPanda'], {'EhPanda': ('', 0)}, bundle=[finding]
+        )
+        self.assertEqual(status, 1)
+        self.assertIn('macOS bundle: UIBackgroundModes is present and must not be', text)
+        self.assertIn('1 problem(s) with the keys of the built Info.plist:', text)
+        self.assertLess(text.index('No public declaration'), text.index('macOS bundle: UIBackgroundModes'))
+        self.assertNotIn('has the right iOS-only keys', text)
+
+    def test_a_bundle_finding_is_annotated_under_github_actions_and_listed_in_the_step_summary(self):
+        finding = bundle_keys.BundleFinding('visionos', 'UIFileSharingEnabled is missing')
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.md'
+            _, _, _, text = self.run_main(
+                ['--platform', 'visionos', '--scheme', 'EhPanda'], {'EhPanda': ('', 0)},
+                {'GITHUB_ACTIONS': 'true', 'GITHUB_STEP_SUMMARY': str(summary)}, bundle=[finding]
+            )
+            written = summary.read_text()
+        self.assertIn('::error::visionOS bundle: UIFileSharingEnabled is missing', text)
+        self.assertIn('#### Bundle keys', written)
+        self.assertIn('visionOS bundle: UIFileSharingEnabled is missing', written)
+
+    def test_a_failed_app_build_skips_the_bundle_check_and_says_so(self):
+        status, _, _, text = self.run_main(
+            ['--platform', 'macos', '--scheme', 'EhPanda'], {'EhPanda': ('', 65)}
+        )
+        self.assertEqual(status, 1)
+        self.bundle.assert_not_called()
+        self.assertIn('The bundle key check did not run: the EhPanda build failed', text)
+
+    def test_a_failed_package_build_does_not_skip_the_bundle_check_of_a_good_app_build(self):
+        outcomes = {'AppFeature': ('', 65), 'EhPanda': ('', 0)}
+        status, _, _, _ = self.run_main(['--platform', 'macos'], outcomes)
+        self.assertEqual(status, 1)
+        self.bundle.assert_called_once()
+
+    def test_a_run_without_the_app_scheme_does_not_run_the_bundle_check(self):
+        status, _, _, text = self.run_main(['--platform', 'macos', '--scheme', 'AppTools'], {'AppTools': ('', 0)})
+        self.assertEqual(status, 0)
+        self.bundle.assert_not_called()
+        self.assertNotIn('bundle key check', text)
+
+    def test_an_error_inside_the_bundle_check_is_a_finding_and_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(bundle_keys, 'run', side_effect=OSError('no space')):
+            findings = platform_build_check.bundle_findings('macos', Path(directory))
+        self.assertEqual(findings, ["Bundle key check: internal error OSError('no space')"])
 
 
 class BuildStatusTests(unittest.TestCase):

@@ -31,7 +31,10 @@ After the builds and the lint, and only when every build succeeded, it runs the 
 (`public_api_check.py`) on the iOS Simulator products of the run: each public declaration of a shared module that names
 a UIKit type is an error finding, printed with its module and declaration, and the guard writes
 `<output>/public-api-ios.txt`. A failed build skips the guard and says so, because the products it reads are not all
-there; the failed build is a finding of its own.
+there; the failed build is a finding of its own. In the same place it runs the bundle key check (`bundle_keys.py`)
+on the iOS Simulator app: `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`, `UIBackgroundModes` and
+`NSPhotoLibraryAddUsageDescription` must be there with the values of `App/Info.plist`, and no bundled copy of
+`Info-macOS.plist` may be. Each problem is an error finding.
 
 Everything found is printed as `path:line:column: severity: message`, once each, and the exit status is 1 when
 anything fails. A build that fails, a module without a `.swiftlint.yml`, and a SwiftLint run that ends without a
@@ -221,6 +224,18 @@ def api_findings(derived_data, output, cloned_packages=None):
     return {Finding('', 0, 0, 'error', str(item)) for item in items}
 
 
+def bundle_key_findings(derived_data):
+    """The bundle key check on the iOS Simulator app of this run, as error findings. An error inside the check is a
+    finding, never a traceback."""
+    # Imported here: the check imports the guard, which imports this module for the repository root.
+    import bundle_keys
+    try:
+        items = bundle_keys.run('ios', derived_data)
+    except Exception as error:  # an internal error is a finding, never a traceback
+        items = [f'Bundle key check: internal error {error!r}']
+    return {Finding('', 0, 0, 'error', str(item)) for item in items}
+
+
 def swiftlint_binary(packages):
     """The SwiftLint binary of the plug-in's artifact bundle, among the build's packages."""
     matches = sorted(packages.glob('artifacts/**/SwiftLintBinary.artifactbundle/macos/swiftlint'))
@@ -291,7 +306,8 @@ def summary(failing, allowed=()):
     else:
         lines = [
             'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
-            'the app-storage isolation rule, and no public declaration of a shared module that names a UIKit type.'
+            'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
+            'and no wrong key in the built Info.plist.'
         ]
     if allowed:
         lines += ['', f'{len(allowed)} warning(s) inside third-party packages, allowed.', ''] + table(allowed)
@@ -332,8 +348,11 @@ def main(argv: Optional[list] = None):
     if built:
         print('Checking the public API of the shared modules.', flush=True)
         found |= api_findings(output / 'derived-data', output, arguments.cloned_packages)
+        print('Checking the keys of the built Info.plist.', flush=True)
+        found |= bundle_key_findings(output / 'derived-data')
     else:
         print('The public API guard did not run: a build failed, so the build products it reads are not all there.')
+        print('The bundle key check did not run: a build failed, so the app it reads is not there.')
 
     failing, allowed = judged(found, packages, ROOT)
     for item in failing:

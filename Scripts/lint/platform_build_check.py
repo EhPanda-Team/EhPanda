@@ -20,6 +20,11 @@ build products of the run, with the same derived data and output folders: it wri
 printed after the build report, with its module, and fails the run. A failed build skips the guard and says so, because
 the products it reads are not all there; the failed build fails the run on its own.
 
+After a successful build of the `EhPanda` scheme it also runs the bundle key check (`bundle_keys.py`) on the built
+app: the macOS Info.plist carries none of the four iOS-only keys, the visionOS one carries them with the values of
+`App/Info.plist`, and no bundle contains `Info-macOS.plist`. Its findings are printed after the guard's and fail the
+run; a failed `EhPanda` build skips it and says so.
+
 Before any build it checks that the SDK of the platform is installed (`xcodebuild -showsdks` lists `macosx` or
 `xrsimulator`), and ends with a named error when it is not, so a missing SDK cannot read as a pass. A build needs the
 SDK only, not a simulator runtime.
@@ -45,6 +50,7 @@ import subprocess
 import sys
 from typing import NamedTuple, Optional
 
+import bundle_keys
 import lint_check
 import public_api_check
 from lint_check import Finding
@@ -52,6 +58,8 @@ from lint_check import Finding
 ROOT = lint_check.ROOT
 PROJECT = lint_check.PROJECT
 SCHEMES = ('AppFeature', 'EhPanda')
+# The scheme whose build is the app, the one the bundle key check reads.
+APP_SCHEME = 'EhPanda'
 SOURCES = 'AppPackage/Sources'
 # The line a module prints for each module it imports that did not build.
 UNRESOLVED = re.compile(r"Unable to resolve module dependency: '(?P<module>[^']+)'")
@@ -139,6 +147,15 @@ def api_findings(platform_key, derived_data, output, cloned_packages=None):
         return [str(public_api_check.Unreadable('Guard', f'internal error {error!r}'))]
 
 
+def bundle_findings(platform_key, derived_data):
+    """The bundle key check on the built app of this run. Returns its findings, as lines. An error inside the check
+    is a finding, never a traceback."""
+    try:
+        return [str(item) for item in bundle_keys.run(platform_key, derived_data)]
+    except Exception as error:  # an internal error is a finding, never a traceback
+        return [f'Bundle key check: internal error {error!r}']
+
+
 def local_modules(root):
     """The names of the modules of this repository's package."""
     return {path.name for path in (root / SOURCES).iterdir() if path.is_dir()}
@@ -187,13 +204,25 @@ def api_report(platform_key, api):
     return '\n'.join([f'{len(api)} public declaration(s) of a shared module name a platform type:', *api])
 
 
-def step_summary(target, roots, cascade, allowed, api_text=''):
+def bundle_report(platform_key, bundle):
+    """The text of the bundle key check: its findings, or the line that says it found none. `bundle` is the list of
+    findings, or None when the check did not run because the `EhPanda` build failed."""
+    if bundle is None:
+        return 'The bundle key check did not run: the EhPanda build failed, so there is no built app to read.'
+    if not bundle:
+        return bundle_keys.none_message(platform_key)
+    return '\n'.join([f'{len(bundle)} problem(s) with the keys of the built Info.plist:', *bundle])
+
+
+def step_summary(target, roots, cascade, allowed, api_text='', bundle_text=''):
     """The job summary: a heading naming the platform, then the findings."""
     text = f'### Build {target.name}\n\n{lint_check.summary(roots, allowed)}'
     if cascade:
         text += f'\n{cascade} line(s) that only follow from the errors above left out.\n'
     if api_text:
         text += f'\n#### Public API\n\n{api_text}\n'
+    if bundle_text:
+        text += f'\n#### Bundle keys\n\n{bundle_text}\n'
     return text
 
 
@@ -231,11 +260,14 @@ def main(argv: Optional[list] = None):
     packages = arguments.cloned_packages or derived_data / 'SourcePackages'
     found = set()
     built = True
+    app_built = None
     for scheme in arguments.scheme or SCHEMES:
         print(f'Building the {scheme} scheme for {target.name}.', flush=True)
         scheme_found, succeeded = build(target, scheme, output, derived_data, arguments.cloned_packages)
         found |= scheme_found
         built = built and succeeded
+        if scheme == APP_SCHEME:
+            app_built = succeeded
 
     failing, allowed = lint_check.judged(found, packages, ROOT)
     roots, cascade = split_cascade(failing, local_modules(ROOT))
@@ -250,10 +282,21 @@ def main(argv: Optional[list] = None):
     print(api_text)
     if api and os.environ.get('GITHUB_ACTIONS') == 'true':
         print('\n'.join(f'::error::{item}' for item in api))
+    bundle, bundle_text = [], ''
+    if app_built is not None:
+        if app_built:
+            print(f'Checking the keys of the built Info.plist for {target.name}.', flush=True)
+            bundle = bundle_findings(arguments.platform, derived_data)
+        else:
+            bundle = None
+        bundle_text = bundle_report(arguments.platform, bundle)
+        print(bundle_text)
+        if bundle and os.environ.get('GITHUB_ACTIONS') == 'true':
+            print('\n'.join(f'::error::{item}' for item in bundle))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
-            stream.write(step_summary(target, roots, cascade, allowed, api_text))
-    return 1 if failing or api else 0
+            stream.write(step_summary(target, roots, cascade, allowed, api_text, bundle_text))
+    return 1 if failing or api or bundle else 0
 
 
 if __name__ == '__main__':

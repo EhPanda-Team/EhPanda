@@ -54,7 +54,15 @@ extension ImageClient {
         )
     }
 
-    public static func saveImageDataToPhotoLibrary(_ data: Data) async -> Bool {
+    /// Saves image bytes to the photo library, and reports whether it worked.
+    ///
+    /// PhotoKit ends a process that asks for add access without a purpose string, so a bundle without
+    /// `NSPhotoLibraryAddUsageDescription` (the macOS app's Info.plist has none) returns `false` before PhotoKit is
+    /// touched, and the caller shows its save-failed notification.
+    public static func saveImageDataToPhotoLibrary(_ data: Data, bundle: Bundle = .main) async -> Bool {
+        guard bundle.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil else {
+            return false
+        }
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 let request = PHAssetCreationRequest.forAsset()
