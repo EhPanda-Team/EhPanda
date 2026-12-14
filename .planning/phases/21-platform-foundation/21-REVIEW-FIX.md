@@ -1,76 +1,92 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-14T19:45:00+08:00
+fixed_at: 2026-12-15T04:22:00+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 1
-findings_in_scope: 4
-fixed: 4
+iteration: 2
+findings_in_scope: 6
+fixed: 5
 skipped: 0
 status: all_fixed
 ---
 
 # Phase 21: Code Review Fix Report
 
-**Fixed at:** 2026-12-14T19:45:00+08:00
-**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit d9d2121de)
-**Iteration:** 1
+**Fixed at:** 2026-12-15T04:22:00+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit ead546f8f, iteration 2)
+**Iteration:** 2
 
 **Summary:**
-- Findings in scope: 4 (WR-01, WR-02, WR-03 and IN-03)
-- Fixed: 4
+- Findings in scope: 6 (WR-01, IN-01, IN-02, IN-03, IN-04, IN-05)
+- Fixed: 5 (WR-01, IN-01, IN-03, IN-04 and the test half of IN-05)
+- No code change on purpose: IN-02 (MAC-16 runs the macOS tests later) and the plist half of IN-05 (Phases 26 and 32 own the macOS bundle)
 - Skipped: 0
-- Left as they are on purpose: IN-01 (Phase 26 and Phase 33 build the macOS and visionOS share sheets and web views) and IN-02 (Phase 26 decides the cache policy). Both are recorded in the review so the later phases pick them up; neither is a defect of this phase.
 
-Every fix is one signed commit, each with a test that failed before the fix and passes after it. Verification ran in the isolated worktree `.airbuild/worktree/ph21-close`, not the main checkout.
+Every fix is one signed commit. Where the behavior is testable, the test fails without the fix and passes with it, except IN-03 (see below: on iOS the number does not change, so its tests pass before and after, which is what the finding asks for). Work ran in the isolated worktree `.airbuild/worktree/ph21-fix2`, on a branch cut at `56e2fff54`.
 
 ## Fixed Issues
 
-### WR-01: the macOS symbol-ink measure always returned 0
+### WR-01: the platform gates' step summary opened with the iOS lint gate's clean sentence
 
-**Files modified:** `AppPackage/Sources/AppComponents/Platform/FirstLineCapMetrics.swift`, `AppPackage/Package.swift`, `AppPackage/Tests/FeatureTests.xctestplan`, `AppPackage/Tests/AppComponentsTests/FirstLineCapMetricsTests.swift`, `AppPackage/Tests/AppComponentsTests/.swiftlint.yml`
-**Commit:** 374aa70d6
-**Applied fix:** The AppKit `SymbolInk.firstOpaqueRow` draws into a premultiplied RGBA sRGB context (as the review suggested) and `firstRow(reaching:in:)` takes the alpha afterwards, as it does for the UIKit twin. Nothing tested this code on any platform, so `AppComponentsTests` is a new test target (package, the `FeatureTests` plan, its own `.swiftlint.yml`). Its tests assert a positive padding for five symbols at 11, 17 and 28 pt, that the padding grows with the point size, that a stack has at least the largest padding of its symbols, and that the glyph guide sits the padding below the cap height.
-**Evidence:** On a retina macOS host the four tests failed before the fix (padding 0, 18 issues) and pass after it. The padding of `circle`, `checkmark.circle.fill`, `xmark.circle`, `heart.fill` at 17 pt is 2.08 pt on macOS, `star.fill`, `arrow.up`, `arrow.down` and `tray.fill` 2.0 pt; the iOS Simulator measures 2.0 pt for all of them (the two differ by at most one of the 12 render rows, 0.083 pt), so the macOS bitmap is not flipped. The tests also pass on the iOS Simulator.
+**Files modified:** `Scripts/lint/lint_check.py`, `Scripts/lint/platform_build_check.py`, `Scripts/lint/test_lint_check.py`, `Scripts/lint/test_platform_build_check.py`
+**Commit:** 219edbd1b
+**Applied fix:** `lint_check.summary` takes the clean sentence as a parameter (`clean`, the lint gate's own sentence stays the default as `lint_check.CLEAN`). The platform gate passes `clean_line(target)`: "No compiler warning or error in repository code for macOS." (or visionOS), the sentence its console report already printed, because that is all the `Build macOS` and `Build visionOS` build step checks. SwiftLint and the app-storage isolation rule run in the lint gate, and the public API guard and the bundle key check have their own sections of the summary. A failing run shows the findings table and no clean sentence.
+**Evidence:** New tests in `test_platform_build_check.py`: the summary of a clean macOS and visionOS run starts with the platform's own line and has no "SwiftLint", "isolation rule", "public declaration" or "Info.plist" above the `Public API` section; a failing guard run has no "no public declaration" and no "no wrong key" anywhere (the sentence sat above the finding before); a failing build lists its findings and no clean sentence; the allowed third-party warnings still follow the clean line. `test_lint_check.py` pins the lint gate's full sentence and the `clean` parameter. Against the old `platform_build_check.py` and `lint_check.py`, four of the new tests fail (the clean-run, failing-guard, allowed-warnings and `clean` parameter tests) and the failing-build test passes (it is a regression guard); with the fix all pass.
 **Status:** fixed
 
-### WR-02: macOS `PlatformImage.pixelSize` and cropping used the display backing scale
-
-**Files modified:** `AppPackage/Sources/AppTools/Platform/PlatformImage.swift`, `AppPackage/Tests/AppToolsTests/PlatformImageTests.swift`, `AppPackage/Tests/AppToolsTests/PlatformColorTests.swift`
-**Commit:** e28e2db57
-**Applied fix:** `pixelSize` and the points-to-pixels factor are read off the bitmap itself (`cgImageValue`), and `withRoundedCorners` draws into a bitmap of the source's own pixel size, keeping the source's RGB color space and falling back to sRGB for any other model. `PlatformColorTests`, which imports UIKit, is wrapped in `#if canImport(UIKit)` so `AppToolsTests` compiles on macOS. Two tests are added: a crop of a bitmap-made image takes the requested region (a red half and a blue half show which pixels the crop took), and rounded corners of a bitmap-made image keep the bitmap's pixels.
-**Evidence:** On a retina macOS host five of the nine `PlatformImageTests` failed before the fix (including both new ones) and all pass after it, as do the 58 tests of `AppToolsTests`. The 65 tests of the iOS Simulator run, `PlatformImageTests` among them, pass.
-**Status:** fixed
-
-### WR-03: the quick-search list animation no longer followed `EditMode.transient` on iOS
-
-**Files modified:** `AppPackage/Sources/QuickSearchFeature/QuickSearchReducer.swift`, `AppPackage/Sources/QuickSearchFeature/QuickSearchView.swift`, `AppPackage/Tests/QuickSearchFeatureTests/QuickSearchListEditingTests.swift`
-**Commit:** 3916ba750
-**Applied fix:** The state names `listEditAnimationValue`: the whole `EditMode` on every platform that has one (the trigger iOS had before the phase), the `isListEditing` flag on macOS. The view reads that one value, so no platform branch is left in the view, and the macOS and visionOS builds still compile through it. Tests show the value tells all three modes apart and changes when a row's swipe actions open while `isListEditing` stays false.
-**Evidence:** The tests pass on the iOS Simulator (10 tests of `QuickSearchFeatureTests`). The tests could not exist before the fix (the property is new); the old trigger, `isListEditing`, reads false in `.transient`, which the second test pins.
-**Status:** fixed
-
-### IN-03: the `uikit_boundary` regex missed most AppKit types SwiftUI re-exports
+### IN-01: `uikit_boundary` was a deny-list of AppKit names
 
 **Files modified:** `.swiftlint.yml`, `Scripts/lint/test_uikit_boundary.py`
-**Commit:** dbc79fada
-**Applied fix:** The `NS` prefixes now run on through the type name (`\w*`) and `Hosting`, `Event`, `Cursor`, `Menu`, `Alert`, `BezierPath`, `OpenPanel`, `SavePanel`, `TextView`, `TextField`, `Button`, `Toolbar` and `Responder` are added, plus the `NSApp` global. `NSViewRepresentable`, `NSViewControllerRepresentable`, `NSHostingView`, `NSHostingController`, `NSApplicationDelegateAdaptor` and the rest match. `test_uikit_boundary.py` gains a `MUST_MATCH` sample for each name and Foundation samples (`NSTextCheckingResult`, `NSRange`, `NSPredicate`, `NSNumber`) in `MUST_NOT_MATCH`.
-**Evidence:** The rule's test fails with 18 subtests against the old regex and passes with the new one. A scan of every tracked Swift file outside the rule's allow-list finds no hit in the sources, the app shell or the tests; the only hits are four evidence probes under `.planning/quick/`, which no target builds, and which the old regex matched in the same way. `lint_check.py` result is in the gates below.
+**Commit:** eae79b5b2
+**Applied fix:** The rule bans `\bNS[A-Z]\w*` except an allow list, a negative lookahead of whole names: `NSAttributedString`, `NSCache`, `NSCocoaErrorDomain`, `NSData`, `NSDataDetector`, `NSError`, `NSFileAccessIntent`, `NSFileCoordinator`, `NSHTTPCookieManagerCookiesChanged`, `NSHomeDirectory`, `NSLocalizedDescriptionKey`, `NSLock`, `NSMutableURLRequest`, `NSNull`, `NSNumber`, `NSObject`, `NSObjectProtocol`, `NSPredicate`, `NSRange`, `NSString`, `NSTextCheckingResult`, `NSURLErrorDomain`, `NSUserCancelledError`. All are Foundation. The list is what the broadened rule found in the tree (22 names, run through SwiftLint with the repository config) plus `NSLock`, which the existing `MUST_NOT_MATCH` sample uses. The old name list and the separate `NSApp` alternative are gone (the new pattern covers them).
+**Evidence:** `test_uikit_boundary.py` keeps every old sample, adds a sample for each AppKit name the review lists (`NSScrollView`, `NSTableView`, `NSCollectionView`, `NSStackView`, `NSBitmapImageRep`, `NSGraphicsContext`, `NSAppearance`, `NSSharingService`, `NSVisualEffectView`, `NSPopover`, `NSPanel`, `NSSlider`, `NSControl`, `NSDocument`, `NSStatusBar`, `NSTrackingArea`, `NSAnimationContext`, `NSTouchBar`, `NSSplitView`, `NSTextAttachment`), samples that a longer name beginning with an allowed one (`NSDataAsset`, `NSStringDrawingContext`) is still banned, and an SDK check: the test extracts the macOS SDK's own AppKit symbol graph (as the public API guard does) and asserts that no allowed name is an AppKit name and that every top-level `NS` name AppKit declares (the graph has 804 top-level names that begin with `NS`) is banned by the regex. Against the old regex these tests fail (all the new AppKit samples, the whole-name test, and the SDK test lists the missed AppKit names); with the fix all 13 pass. SwiftLint with the repository config over every module and the root paths (`lint_check.lint`, the SwiftLint binary of the plug-in): 0 findings before and after the change, so the rule adds no violation to today's tree. A planted `NSScrollView()` in a shared module is reported by the new rule and a planted `NSString()` is not.
 **Status:** fixed
+
+### IN-03: `readerPixelSize` read a representation-based scale, with a stale comment
+
+**Files modified:** `AppPackage/Sources/ReadingFeature/ReadingViewComponents.swift`, `AppPackage/Tests/AppToolsTests/PlatformImageTests.swift`, `AppPackage/Tests/ReadingFeatureTests/ReaderPixelSizeTests.swift`
+**Commit:** 2efbbb72a
+**Applied fix:** `readerPixelSize` is `PagePixelSize(width: Int(pixelSize.width.rounded()), height: Int(pixelSize.height.rounded()))` over `PlatformImage.pixelSize`, the one source, and the comment is deleted. The extension is internal instead of private so `ReadingFeatureTests` can reach it.
+**iOS check, before changing anything:** on iOS `PlatformImage.pixelSize` is `native.size * native.scale`, which is exactly what `readerPixelSize` computed, and `UIImage.size` has the EXIF orientation applied. So the iOS value is identical for a rotated image (both round the same product), and no fix to `PlatformImage` was needed.
+**Evidence:** a JPEG written with EXIF orientation 6 (24 by 16 pixels, shown 16 by 24) decodes to `pixelSize` 16 by 24 (`PlatformImageTests.theOrientationOfAnImageIsAppliedToItsPixelSize`), and `ReaderPixelSizeTests` pins the reader's size for an upright JPEG, the rotated JPEG (16 by 24) and an image made from a bitmap. I ran `AppToolsTests` and `ReaderPixelSizeTests` on the iOS Simulator against the previous formula (made internal for the run) and they passed, then the whole `AppToolsTests` and `ReadingFeatureTests` against the new code and they passed: so these tests do not fail without the fix, because on iOS the behavior is the same by design; they pin that it stays so. **The macOS case was run:** `AppToolsTests` on the macOS host (SwiftPM testing helper) passed with the rotated-JPEG test, so a macOS `NSImage` made from the same data also reports 16 by 24; `PlatformImage` needed no change there. `ReaderPixelSizeTests` itself is not run on macOS (`ReadingFeatureTests` has iOS-only dependencies); it needs MAC-16.
+**Status:** fixed
+
+### IN-04: AGENTS.md "Platform boundary" did not name the public API guard
+
+**Files modified:** `AGENTS.md`
+**Commit:** 1c98cd9ed
+**Applied fix:** one sentence at the end of the paragraph, shorter than the suggestion: a public declaration of a shared module never names a UIKit or AppKit type (the public API guard, `Scripts/lint/public_api_check.py`, fails `Build macOS`, `Build visionOS` and the lint gate on it); use the neutral vocabulary or `package` access, as `PlatformImage.native` does. Nothing else in the file changed.
+**Status:** fixed
+
+### IN-05: the guard's hard-coded deployment version (test half)
+
+**Files modified:** `Scripts/lint/test_public_api_check.py`
+**Commit:** c18ed0475
+**Applied fix:** `PlatformTableTests.test_the_deployment_version_is_the_floor_of_every_platform_in_package_swift` reads the `platforms:` list of `AppPackage/Package.swift` and asserts the floor of iOS, macOS and visionOS each equals `public_api_check.DEPLOYMENT`.
+**Evidence:** with `DEPLOYMENT` set to `27.1` the test fails for all three platforms; with `27.0` it passes.
+**The other half stays as it is:** trimming `App/Info-macOS.plist` (the iOS-only keys the bundle check does not look at) is for Phases 26 and 32, which build the real macOS bundle and own the scene, icon and background decisions. No change here.
+**Status:** fixed (test half); plist half deferred to Phases 26 and 32
+
+### IN-02: the tests added for the macOS fixes run on no gate
+
+**Files modified:** none
+**Applied fix:** none, as the review says: running them on macOS belongs to MAC-16. Recorded for the phase verification: the macOS results of `FirstLineCapMetricsTests`, `PlatformImageTests` and the macOS leg of `QuickSearchListEditingTests` from iteration 1, and the macOS results of this iteration (`PlatformImageTests` including the rotated-JPEG test), are one-time local evidence. When MAC-16 lands, run `AppToolsTests` and `AppComponentsTests` in `Build macOS`.
+**Status:** no code change on purpose
 
 ## Gates
 
-Run on HEAD of the worktree (the four fix commits and `1db33f78d`, which gives `AppComponentsTests` the app-storage isolation the lint gate asks for), packages shared from one clone.
+Run on HEAD of the worktree after the last code commit, packages from a clone of an earlier derived-data package folder, own derived data under `.capture/fix2/` (deleted after the run).
 
-- `Scripts/lint/lint_check.py`: exit 0 (the app-storage isolation rule, every test plan built, no violation).
-- `Scripts/lint/platform_build_check.py --platform macos`: exit 0, "No compiler warning or error in repository code for macOS" (`AppFeature` and `EhPanda` schemes).
-- `Scripts/lint/platform_build_check.py --platform visionos`: exit 0, "No compiler warning or error in repository code for visionOS" (`AppFeature` and `EhPanda` schemes).
-- Package unit tests on the iOS Simulator `EhPanda iPhone Air`, `xcodebuild test -scheme AppPackage-Package -only-testing:AppComponentsTests -only-testing:AppToolsTests -only-testing:QuickSearchFeatureTests`: `** TEST SUCCEEDED **`; `AppToolsTests` 65 tests in 10 suites (`PlatformImageTests` among them), `AppComponentsTests` 4 tests in 1 suite, `QuickSearchFeatureTests` 10 tests in 2 suites (`QuickSearchListEditingTests` among them), all passed.
-- macOS host: `swift build --target AppToolsTests` / `AppComponentsTests`, then each test bundle run with SwiftPM's testing helper (`swift test` itself builds every test target, among them iOS-only ones, and stops at `CatalogTextSupport`): `AppToolsTests` 58 tests in 9 suites passed, `AppComponentsTests` 4 tests in 1 suite passed.
-- `python3 -m unittest Scripts.lint.test_uikit_boundary`: 9 tests pass.
-- No UI test and no snapshot matrix was run. No temporary probe test is left in the worktree.
+- `python3 -m unittest discover -s Scripts/lint -p 'test_*.py'`: 168 tests, 0 failures.
+- SwiftLint with the repository config over every module and the root paths (the run `lint_check.py` makes, with the plug-in's binary): 0 findings.
+- `Scripts/lint/app_storage_isolation.py check`: 0 breaks (`ReaderPixelSizeTests` carries the trait).
+- iOS Simulator `EhPanda iPhone Air`, `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan FeatureTests -only-testing:AppToolsTests -only-testing:ReadingFeatureTests`: `** TEST SUCCEEDED **`, no failed case.
+- `Scripts/lint/platform_build_check.py --platform macos` (`AppFeature` and `EhPanda` schemes): exit 0, "No compiler warning or error in repository code for macOS", the guard and the bundle key check clean.
+- Public API guard on the iOS products of the test build: "No public declaration of a shared module names a UIKit type on iOS" (0 findings).
+- macOS host: `AppToolsTests` built with `swift build --target AppToolsTests` and run with SwiftPM's testing helper (60 tests in 9 suites passed, the rotated-JPEG test among them).
+- Not run: `Scripts/lint/lint_check.py` end to end (it builds every test plan), the visionOS platform gate (nothing touched changes visionOS compilation beyond what the macOS gate compiles: one internal extension and Swift tests), UI tests and snapshot matrices.
 
 ---
 
-_Fixed: 2026-12-14T19:45:00+08:00_
+_Fixed: 2026-12-15T04:22:00+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
-_Iteration: 1_
+_Iteration: 2_
