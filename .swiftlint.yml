@@ -438,9 +438,11 @@ custom_rules:
 
   # Bans UIKit and AppKit in a shared module (Phase 21 D-08, D-09): the platform differences are reached through the
   # neutral vocabulary, and the code that names a platform type sits in a `Platform` directory or on this list.
+  # Every `NS` name is banned except the Foundation names the shared code uses (the lookahead of the regex: add a name
+  # there only when it is a Foundation type, which `test_uikit_boundary.py` checks against the SDK's AppKit graph).
   uikit_boundary:
     name: "UIKit Boundary"
-    regex: '\bimport\s+(?:UIKit|AppKit|BackgroundTasks)\b|\bUI(?!Test|Bindable\b|Binding\b)[A-Z]\w*|\bNS(?:Image|Color|Pasteboard|Font|Application|Window|View|Screen|Workspace|Hosting|Event|Cursor|Menu|Alert|BezierPath|OpenPanel|SavePanel|TextView|TextField|Button|Toolbar|Responder)\w*|\bNSApp\b|\b(?:Color|Image)\(\s*(?:ui|ns)(?:Color|Image)\s*:|\bBG(?:Task|ContinuedProcessing)\w*'
+    regex: '\bimport\s+(?:UIKit|AppKit|BackgroundTasks)\b|\bUI(?!Test|Bindable\b|Binding\b)[A-Z]\w*|\bNS(?!(?:AttributedString|Cache|CocoaErrorDomain|Data|DataDetector|Error|FileAccessIntent|FileCoordinator|HTTPCookieManagerCookiesChanged|HomeDirectory|LocalizedDescriptionKey|Lock|MutableURLRequest|Null|Number|Object|ObjectProtocol|Predicate|Range|String|TextCheckingResult|URLErrorDomain|UserCancelledError)\b)[A-Z]\w*|\b(?:Color|Image)\(\s*(?:ui|ns)(?:Color|Image)\s*:|\bBG(?:Task|ContinuedProcessing)\w*'
     message: "UIKit and AppKit stay out of shared modules. Use the neutral vocabulary (PlatformImage, Color(system:), InterfaceStyle, HapticsClient, ClipboardClient, ApplicationClient), or move the platform code into a Platform directory or an allow-listed iOS-only file (D-08)."
     # `excluded` matches file paths, not source text.
     excluded:
