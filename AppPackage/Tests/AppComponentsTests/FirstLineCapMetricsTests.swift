@@ -1,6 +1,7 @@
 import SFSafeSymbols
 import SwiftUI
 import Testing
+import TestingSupport
 
 @testable import AppComponents
 
@@ -8,6 +9,7 @@ import Testing
 /// Symbol leaves above what it draws is found by drawing it, and a drawing that comes back empty reads as no padding
 /// at all, which lines the image frame up instead of the circle.
 @MainActor
+@Suite(.isolatedAppStorage)
 struct FirstLineCapMetricsTests {
     /// The symbols the first-line alignment is used with (`ChoiceCard`, the age wall's checkbox card).
     private nonisolated static let symbols: [SFSymbol] = [

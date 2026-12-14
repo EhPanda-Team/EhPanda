@@ -987,6 +987,7 @@ let targets: [PackageDescription.Target] = [
         module: .appComponentsTests,
         dependencies: [
             .module(.appComponents),
+            .module(.testingSupport),
             .targetDependency(.sfSafeSymbols)
         ]
     ),
