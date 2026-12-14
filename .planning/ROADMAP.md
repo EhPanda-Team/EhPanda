@@ -270,6 +270,7 @@ Plans:
 - Spike: MAC-05 starts with SwiftUI's web view; a native representable is the fallback.
 - MAC-15 ships sandboxed here. Its fallback (unsandboxed, with one file-location seam that namespaces under the bundle identifier) depends on the Sparkle sandbox spike in Phase 32 and is an owner decision at that point.
 - Signed-in check for MAC-05. The share extension stays iOS-only; the Mac app has none.
+- Phase 21 review, iteration 2, IN-05 (macOS half): trim `App/Info-macOS.plist` of the keys that describe nothing on macOS (background task identifiers, scene manifest, launch screen, orientations, alternate icons).
 
 **Plans**: TBD
 **UI hint**: yes
@@ -291,6 +292,7 @@ Plans:
 
 - Spike: the first stage presents the reader over the main window; a separate reader window ships only if its spike (one app store, one window per gallery) passes (MAC-06).
 - MAC-08 also lists Check for Updates; that menu item comes with the updater in Phase 32 (MACDIST-03) and is verified there.
+- Phase 21 review, iteration 2, IN-02: run `AppToolsTests` and `AppComponentsTests` in `Build macOS` (the macOS results so far are one-time local runs), and carry the one-time results of `FirstLineCapMetricsTests`, `PlatformImageTests` and the macOS leg of `QuickSearchListEditingTests` into this phase's verification.
 
 **Plans**: TBD
 **UI hint**: yes
