@@ -17,12 +17,46 @@ struct PlatformImageTests {
         return try #require(context.makeImage())
     }
 
+    /// A bitmap whose left half is red and right half blue, so a crop shows which region it took.
+    private static func splitBitmap(width: Int, height: Int) throws -> CGImage {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: width / 2, y: 0, width: width - width / 2, height: height))
+        return try #require(context.makeImage())
+    }
+
     private static func pngData(width: Int, height: Int) throws -> Data {
         let data = NSMutableData()
         let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, try bitmap(width: width, height: height), nil)
         #expect(CGImageDestinationFinalize(destination))
         return data as Data
+    }
+
+    /// Whether the pixel at a column and row of the image's bitmap is mostly red or mostly blue (the bitmap's colour
+    /// space may shift a byte by a few steps), row 0 at the top.
+    private static func hue(of image: CGImage, column: Int, row: Int) throws -> String {
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let drawn = pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return context != nil
+        }
+        #expect(drawn)
+        let start = (row * image.width + column) * 4
+        let (red, blue) = (pixels[start], pixels[start + 2])
+        return red > 200 && blue < 50 ? "red" : blue > 200 && red < 50 ? "blue" : "neither"
     }
 
     /// The alpha of the pixel at a column and row of the image's bitmap, row 0 at the top.
@@ -75,6 +109,18 @@ struct PlatformImageTests {
     }
 
     @Test
+    func aCropOfAnImageMadeFromABitmapTakesTheRequestedRegion() throws {
+        // The red half is columns 0 to 3, the blue half columns 4 to 7: a crop of columns 2 to 5 holds both.
+        let image = PlatformImage(platformCGImage: try Self.splitBitmap(width: 8, height: 4))
+        let crop = try #require(image.cropping(to: CGRect(x: 2, y: 1, width: 4, height: 2)))
+        #expect(crop.pixelSize == CGSize(width: 4, height: 2))
+        let bitmap = try #require(crop.cgImageValue)
+        #expect((bitmap.width, bitmap.height) == (4, 2))
+        let columns = try (0..<4).map({ try Self.hue(of: bitmap, column: $0, row: 1) })
+        #expect(columns == ["red", "red", "blue", "blue"])
+    }
+
+    @Test
     func aCropOutsideTheImageGivesNoImage() throws {
         let image = try #require(PlatformImage(imageData: Self.pngData(width: 20, height: 10)))
         #expect(image.cropping(size: CGSize(width: 4, height: 4), offset: CGSize(width: 100, height: 100)) == nil)
@@ -89,6 +135,17 @@ struct PlatformImageTests {
         for (column, row) in [(0, 0), (23, 0), (0, 23), (23, 23)] {
             #expect(try Self.alpha(of: bitmap, column: column, row: row) == 0)
         }
+        #expect(try Self.alpha(of: bitmap, column: 12, row: 12) == 255)
+    }
+
+    @Test
+    func roundedCornersOfAnImageMadeFromABitmapKeepItsPixels() throws {
+        let image = PlatformImage(platformCGImage: try Self.bitmap(width: 24, height: 24))
+        let rounded = try #require(image.withRoundedCorners(radius: 10))
+        let bitmap = try #require(rounded.cgImageValue)
+        #expect((bitmap.width, bitmap.height) == (24, 24))
+        #expect(rounded.pixelSize == CGSize(width: 24, height: 24))
+        #expect(try Self.alpha(of: bitmap, column: 0, row: 0) == 0)
         #expect(try Self.alpha(of: bitmap, column: 12, row: 12) == 255)
     }
 }

@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 import Testing
 import UIKit
@@ -118,3 +119,4 @@ struct PlatformColorTests {
         #expect(Components(red: 0.25, green: 0.5, blue: 0.75, alpha: 1).isClose(to: components))
     }
 }
+#endif

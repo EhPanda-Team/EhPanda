@@ -102,18 +102,20 @@ extension PlatformImage {
         cgImage(forProposedRect: nil, context: nil, hints: nil)
     }
 
-    /// The size in pixels, not points: the largest bitmap the image holds, else its size.
+    /// The size in pixels, not points: the size of the bitmap the image draws, else its size.
+    ///
+    /// Read off the bitmap itself, never off a representation: an image made from a bitmap has one
+    /// `NSCGImageSnapshotRep`, whose pixel size is the point size times the backing scale of the display, not the
+    /// width of the bitmap, so it changes with the screen the process runs on.
     public var pixelSize: CGSize {
-        let bitmaps = representations.filter({ $0.pixelsWide > 0 && $0.pixelsHigh > 0 })
-        guard let largest = bitmaps.max(by: { $0.pixelsWide * $0.pixelsHigh < $1.pixelsWide * $1.pixelsHigh }) else {
-            return size
-        }
-        return CGSize(width: largest.pixelsWide, height: largest.pixelsHigh)
+        guard let bitmap = cgImageValue else { return size }
+        return CGSize(width: bitmap.width, height: bitmap.height)
     }
 
-    /// Points to pixels, the `scale` a UIKit image carries.
+    /// Points to pixels, the `scale` a UIKit image carries: the bitmap's width over the image's width in points.
     private var pixelsPerPoint: CGFloat {
-        size.width > 0 ? pixelSize.width / size.width : 1
+        guard size.width > 0, let bitmap = cgImageValue else { return 1 }
+        return CGFloat(bitmap.width) / size.width
     }
 
     public func cropping(to rect: CGRect) -> PlatformImage? {
@@ -136,26 +138,34 @@ extension PlatformImage {
         return cropping(to: rect)
     }
 
+    /// The image with its corners cut by `radius` points, drawn into a bitmap of the source bitmap's own pixel size
+    /// (a lazily drawn `NSImage` would render at the backing scale of the display instead).
     public func withRoundedCorners(radius: CGFloat) -> PlatformImage? {
-        guard let bitmap = cgImageValue else { return nil }
-        let size = self.size
+        guard let bitmap = cgImageValue, size.width > 0 else { return nil }
+        let scale = CGFloat(bitmap.width) / size.width
         let maxRadius = min(size.width, size.height) / 2
 
         let cornerRadius: CGFloat
         if radius > 0 && radius <= maxRadius {
-            cornerRadius = radius
+            cornerRadius = radius * scale
         } else {
-            cornerRadius = maxRadius
+            cornerRadius = maxRadius * scale
         }
 
-        return PlatformImage(size: size, flipped: false) { rect in
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            let path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
-            context.addPath(path)
-            context.clip()
-            context.draw(bitmap, in: rect)
-            return true
-        }
+        let space = bitmap.colorSpace.flatMap({ $0.model == .rgb ? $0 : nil })
+            ?? CGColorSpace(name: CGColorSpace.sRGB)
+        guard let space,
+              let context = CGContext(
+                data: nil, width: bitmap.width, height: bitmap.height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height)
+        let path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+        context.addPath(path)
+        context.clip()
+        context.draw(bitmap, in: rect)
+        return context.makeImage().map({ PlatformImage(cgImage: $0, size: size) })
     }
 }
 
