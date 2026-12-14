@@ -103,28 +103,29 @@ final class LandscapePaneUITests: XCTestCase {
         addTeardownBlock { app.terminate() }
         try app.launchStubbed(extraEnvironment: ["EHPANDA_AUTOMATION_TAB": "home"])
         let carousel = app.requireElement(AccessibilityIdentifiers.homeCarousel, matching: .scrollView)
-        let landscapeCard = try centeredSlideshowCard(in: carousel, width: landscapeCardWidth)
-        let initialLabel = landscapeCard.label
-        let initialHeight = landscapeCard.frame.height
-        let visible = carousel.buttons.allElementsBoundByIndex.map(\.frame).filter {
-            $0.intersects(carousel.frame) && $0.width > 0
+        let landscape = try centeredSlideshowCard(in: carousel, width: landscapeCardWidth)
+        let initialLabel = landscape.card.label
+        let initialHeight = landscape.card.frame.height
+        let carouselFrame = landscape.slideshow.frame
+        let visible = landscape.slideshow.cards.map(\.frame).filter {
+            $0.intersects(carouselFrame) && $0.width > 0
         }
         XCTAssertTrue(visible.contains {
-            $0.midX < carousel.frame.midX && $0.maxX > carousel.frame.minX + 100
+            $0.midX < carouselFrame.midX && $0.maxX > carouselFrame.minX + 100
         })
         XCTAssertTrue(visible.contains {
-            $0.midX > carousel.frame.midX && $0.minX < carousel.frame.maxX - 100
+            $0.midX > carouselFrame.midX && $0.minX < carouselFrame.maxX - 100
         })
-        let landscape = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        landscape.name = "Selected A landscape slideshow with neighboring cards"
-        landscape.lifetime = .keepAlways
-        add(landscape)
+        let landscapeShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        landscapeShot.name = "Selected A landscape slideshow with neighboring cards"
+        landscapeShot.lifetime = .keepAlways
+        add(landscapeShot)
 
         XCUIDevice.shared.orientation = .portrait
         assertSingleHomePane(in: app, landscape: false)
         let portraitCard = try centeredSlideshowCard(in: carousel, width: app.windows.firstMatch.frame.width * 0.9)
-        XCTAssertEqual(portraitCard.label, initialLabel)
-        XCTAssertEqual(portraitCard.frame.height, initialHeight, accuracy: 1)
+        XCTAssertEqual(portraitCard.card.label, initialLabel)
+        XCTAssertEqual(portraitCard.card.frame.height, initialHeight, accuracy: 1)
         let portrait = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         portrait.name = "Selected A preserves portrait slideshow"
         portrait.lifetime = .keepAlways
@@ -132,26 +133,61 @@ final class LandscapePaneUITests: XCTestCase {
 
         XCUIDevice.shared.orientation = .landscapeLeft
         assertSingleHomePane(in: app)
-        XCTAssertEqual(try centeredSlideshowCard(in: carousel, width: landscapeCardWidth).label, initialLabel)
+        XCTAssertEqual(try centeredSlideshowCard(in: carousel, width: landscapeCardWidth).card.label, initialLabel)
         carousel.swipeLeft()
         let nextCard = try centeredSlideshowCard(in: carousel, width: landscapeCardWidth)
-        XCTAssertNotEqual(nextCard.label, initialLabel)
+        XCTAssertNotEqual(nextCard.card.label, initialLabel)
         carousel.swipeRight()
-        XCTAssertEqual(try centeredSlideshowCard(in: carousel, width: landscapeCardWidth).label, initialLabel)
+        XCTAssertEqual(try centeredSlideshowCard(in: carousel, width: landscapeCardWidth).card.label, initialLabel)
     }
 
-    private func centeredSlideshowCard(in carousel: XCUIElement, width: CGFloat) throws -> XCUIElement {
-        let centered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            carousel.buttons.allElementsBoundByIndex.contains {
-                let frame = $0.frame
-                return !frame.isEmpty && abs(frame.midX - carousel.frame.midX) < 1 && abs(frame.width - width) < 1
+    private struct SlideshowCard {
+        let label: String
+        let frame: CGRect
+    }
+
+    private struct Slideshow {
+        let frame: CGRect
+        let cards: [SlideshowCard]
+    }
+
+    /// The carousel's frame and its cards' labels and frames, from one snapshot. A hierarchy that changes between
+    /// the reads of an element-by-element query makes XCTest record a failure, and on a loaded runner each of those
+    /// reads takes seconds. A snapshot that cannot be taken reads as nothing yet, so the caller's wait tries again.
+    private func slideshow(of carousel: XCUIElement) -> Slideshow? {
+        let snapshot: any XCUIElementSnapshot
+        do {
+            snapshot = try carousel.snapshot()
+        } catch {
+            return nil
+        }
+        func buttons(in element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            element.children.flatMap { child in
+                (child.elementType == .button ? [child] : []) + buttons(in: child)
             }
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [centered], timeout: 10), .completed)
-        return try XCTUnwrap(carousel.buttons.allElementsBoundByIndex.first {
-            let frame = $0.frame
-            return !frame.isEmpty && abs(frame.midX - carousel.frame.midX) < 1 && abs(frame.width - width) < 1
-        })
+        }
+        return Slideshow(
+            frame: snapshot.frame,
+            cards: buttons(in: snapshot).map({ SlideshowCard(label: $0.label, frame: $0.frame) })
+        )
+    }
+
+    /// The card centred in the carousel, with the reading it was found in. Polled for up to the time the hosted
+    /// runner needs to settle a screen: a loaded runner takes seconds to read the carousel once.
+    private func centeredSlideshowCard(
+        in carousel: XCUIElement, width: CGFloat
+    ) throws -> (card: SlideshowCard, slideshow: Slideshow) {
+        var found: (card: SlideshowCard, slideshow: Slideshow)?
+        let centered = Polling.wait(timeout: Polling.settleTimeout) {
+            guard let slideshow = slideshow(of: carousel) else { return false }
+            let card = slideshow.cards.first {
+                !$0.frame.isEmpty && abs($0.frame.midX - slideshow.frame.midX) < 1 && abs($0.frame.width - width) < 1
+            }
+            found = card.map({ ($0, slideshow) })
+            return card != nil
+        }
+        XCTAssertTrue(centered, "No slideshow card of width \(width) is centred in the carousel.")
+        return try XCTUnwrap(found)
     }
 
     func testHomePreservesOriginalTitlesAndSectionLayout() throws {
