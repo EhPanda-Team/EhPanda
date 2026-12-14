@@ -11,6 +11,15 @@ public struct PagePixelSize: Hashable, Sendable {
         self.width = width
         self.height = height
     }
+
+    /// The size of a decoded image whose pixel size is `pixelSize`, each side rounded to a whole pixel; `nil` when a
+    /// side is not a finite number, does not fit an `Int` or rounds to less than one. It never traps, whatever size a
+    /// decoder reports.
+    public init?(rounding pixelSize: CGSize) {
+        guard let width = Int(exactly: pixelSize.width.rounded()),
+              let height = Int(exactly: pixelSize.height.rounded()) else { return nil }
+        self.init(width: width, height: height)
+    }
 }
 
 extension PagePixelSize {

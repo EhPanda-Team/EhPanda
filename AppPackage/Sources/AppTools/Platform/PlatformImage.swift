@@ -117,8 +117,11 @@ public struct PlatformImage: Sendable, Equatable {
     /// The size in points.
     package var size: CGSize { native.size }
 
+    /// The image a file's bytes decode to, nil when they are not a bitmap image. `NSImage(data:)` also decodes SVG, PDF
+    /// and other vector formats, which `UIImage(data:)` refuses: such an image has no pixels, it draws at any size its
+    /// file declares, so it is no image here either.
     public init?(imageData: Data) {
-        guard let image = Native(data: imageData) else { return nil }
+        guard let image = Native(data: imageData), image.holdsOnlyBitmaps else { return nil }
         self.init(native: image)
     }
 
@@ -205,6 +208,13 @@ public struct PlatformImage: Sendable, Equatable {
         context.clip()
         context.draw(bitmap, in: rect)
         return context.makeImage().map({ PlatformImage(native: Native(cgImage: $0, size: size)) })
+    }
+}
+
+private extension NSImage {
+    /// Whether the image has a representation and every one is a bitmap.
+    var holdsOnlyBitmaps: Bool {
+        !representations.isEmpty && representations.allSatisfy({ $0 is NSBitmapImageRep })
     }
 }
 

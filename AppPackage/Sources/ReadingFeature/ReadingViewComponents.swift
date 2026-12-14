@@ -470,6 +470,6 @@ private struct LoadedReaderImage {
 
 extension AppTools.PlatformImage {
     var readerPixelSize: PagePixelSize? {
-        PagePixelSize(width: Int(pixelSize.width.rounded()), height: Int(pixelSize.height.rounded()))
+        PagePixelSize(rounding: pixelSize)
     }
 }

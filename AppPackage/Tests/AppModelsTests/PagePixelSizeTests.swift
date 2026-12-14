@@ -1,4 +1,5 @@
 import AppModels
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -57,5 +58,27 @@ struct PagePixelSizeTests {
 
         #expect(PagePixelSize(fileIdentifierIn: url) == nil)
         #expect(PagePixelSize(width: 1280, height: 0) == nil)
+    }
+
+    @Test
+    func aDecodedSizeIsRoundedToWholePixels() {
+        #expect(PagePixelSize(rounding: CGSize(width: 24, height: 16)) == PagePixelSize(width: 24, height: 16))
+        #expect(PagePixelSize(rounding: CGSize(width: 23.6, height: 16.4)) == PagePixelSize(width: 24, height: 16))
+    }
+
+    // A size a decoder can report for hostile bytes (a vector file declaring `width="1e20"`) is no page, not a trap.
+    @Test(arguments: [
+        CGSize(width: 1e20, height: 10),
+        CGSize(width: 10, height: 1e300),
+        CGSize(width: 9.3e18, height: 10),
+        CGSize(width: CGFloat.infinity, height: 10),
+        CGSize(width: 10, height: -CGFloat.infinity),
+        CGSize(width: CGFloat.nan, height: 10),
+        CGSize(width: 0.4, height: 10),
+        CGSize(width: -5, height: 10),
+        CGSize.zero
+    ])
+    func aSizeThatIsNotAPageGivesNoSize(size: CGSize) {
+        #expect(PagePixelSize(rounding: size) == nil)
     }
 }

@@ -109,6 +109,51 @@ struct PlatformImageTests {
         #expect(image.pixelSize == CGSize(width: 16, height: 24))
     }
 
+    /// A one-page PDF of `width` by `height` points, made by Core Graphics.
+    private static func pdfData(width: Double, height: Double) throws -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: width, height: height)
+        let consumer = try #require(CGDataConsumer(data: data))
+        let context = try #require(CGContext(consumer: consumer, mediaBox: &box, nil))
+        context.beginPDFPage(nil)
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(box)
+        context.endPDFPage()
+        context.closePDF()
+        return data as Data
+    }
+
+    private static func svgData(width: String) -> Data {
+        Data("""
+        <svg xmlns="http://www.w3.org/2000/svg" width="\(width)" height="10">\
+        <rect width="10" height="10" fill="red"/></svg>
+        """.utf8)
+    }
+
+    // A reader page is a bitmap: a vector file (macOS decodes these through `NSImage(data:)`, iOS does not) has no
+    // pixels to count and draws at any size it declares, so it gives no image on either platform.
+    @Test(arguments: ["300", "1e20", "1e300"])
+    func anSVGGivesNoImage(width: String) {
+        #expect(PlatformImage(imageData: Self.svgData(width: width)) == nil)
+    }
+
+    @Test
+    func aPDFPageGivesNoImage() throws {
+        #expect(PlatformImage(imageData: try Self.pdfData(width: 200, height: 100)) == nil)
+    }
+
+    @Test
+    func everyBitmapFormatStillDecodes() throws {
+        for type in ["public.png", "public.jpeg", "com.compuserve.gif", "public.tiff", "com.microsoft.bmp"] {
+            let data = NSMutableData()
+            let destination = try #require(CGImageDestinationCreateWithData(data, type as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, try Self.bitmap(width: 20, height: 12), nil)
+            #expect(CGImageDestinationFinalize(destination))
+            let image = try #require(PlatformImage(imageData: data as Data), "\(type)")
+            #expect(image.pixelSize == CGSize(width: 20, height: 12), "\(type)")
+        }
+    }
+
     @Test
     func bytesThatAreNotAnImageGiveNoImage() {
         #expect(PlatformImage(imageData: Data("not an image".utf8)) == nil)
