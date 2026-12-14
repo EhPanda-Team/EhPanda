@@ -143,8 +143,8 @@ class RegexTests(unittest.TestCase):
 
 
 class AllowListTests(unittest.TestCase):
-    def test_there_are_six_entries(self):
-        self.assertEqual(len(excluded()), 6)
+    def test_there_are_seven_entries(self):
+        self.assertEqual(len(excluded()), 7)
 
     def test_every_entry_compiles_and_names_a_path_that_exists(self):
         for entry in excluded():
@@ -177,7 +177,7 @@ class AllowListTests(unittest.TestCase):
 
     def test_the_shell_tests_and_test_only_modules_are_allowed(self):
         patterns = [re.compile(entry) for entry in excluded()]
-        for path in ('/r/App/EhPandaApp.swift', '/r/ShareExtension/ShareViewController.swift',
+        for path in ('/r/App/EhPandaApp.swift', '/r/App/AppDelegate.swift', '/r/ShareExtension/ShareViewController.swift',
                      '/r/AppPackage/Tests/AppToolsTests/PlatformColorTests.swift',
                      '/r/EhPandaUITests/SomeTests.swift', '/r/AppPackage/Sources/VisualSnapshotSupport/A.swift',
                      '/r/AppPackage/Sources/CatalogTextSupport/A.swift', '/r/AppPackage/Sources/TestingSupport/A.swift'):

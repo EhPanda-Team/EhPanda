@@ -12,19 +12,19 @@ public struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    private let appDelegate: AppDelegate
+    private let launch: AppLaunch
 
-    public init(appDelegate: AppDelegate) {
-        self.appDelegate = appDelegate
+    public init(launch: AppLaunch) {
+        self.launch = launch
     }
 
     public var body: some View {
         content
             .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: isFirstLaunchComplete)
-            .captureDiagnostics(store: appDelegate.store)
+            .captureDiagnostics(store: launch.store)
     }
 
-    private var store: StoreOf<AppReducer> { appDelegate.store }
+    private var store: StoreOf<AppReducer> { launch.store }
 
     private var isFirstLaunchComplete: Bool {
         store.firstLaunch.step == .complete

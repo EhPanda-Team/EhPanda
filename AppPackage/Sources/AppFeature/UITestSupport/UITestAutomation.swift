@@ -56,7 +56,7 @@ public enum UITestAutomation {
     /// inspector's row does the same from inside the sheet.
     ///
     /// Note the one cost: installing the override reads `$0.downloadClient`, which creates the live
-    /// `DownloadClient` inside `AppDelegate.init` — earlier than it would otherwise be built. That
+    /// `DownloadClient` inside `AppLaunch.init`, earlier than it would otherwise be built. That
     /// happens in DEBUG only, and only when this key is set.
     enum PauseRefusal: String, Sendable {
         case notFound

@@ -10,7 +10,7 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            RootView(appDelegate: appDelegate)
+            RootView(launch: appDelegate.launch)
         }
     }
 }

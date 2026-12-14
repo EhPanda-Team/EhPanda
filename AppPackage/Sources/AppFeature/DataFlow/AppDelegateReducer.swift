@@ -45,13 +45,16 @@ struct AppDelegateReducer {
 // MARK: Launch
 
 /// The launch work every platform's application delegate shares: the store it hands the root view and the first steps
-/// after launch. The delegates only forward to it (D-22).
-enum AppLaunch {
-    @MainActor static func makeStore() -> StoreOf<AppReducer> {
+/// after launch. The app shell's delegates only forward to it (D-22), so no public declaration of this module names
+/// a UIKit or AppKit application type.
+@MainActor public final class AppLaunch {
+    let store: StoreOf<AppReducer>
+
+    public init() {
         #if DEBUG
         let configuration = UITestAutomation.prepare(environment: ProcessInfo.processInfo.environment)
         #endif
-        return Store(initialState: .init(), reducer: AppReducer.init) { dependencies in
+        store = Store(initialState: .init(), reducer: AppReducer.init) { dependencies in
             #if DEBUG
             if let configuration, configuration.shouldUseVisualTestHost {
                 UITestAutomation.configureVisualTestHost(
@@ -62,7 +65,7 @@ enum AppLaunch {
         }
     }
 
-    @MainActor static func finishLaunching(store: StoreOf<AppReducer>) {
+    public func finishLaunching() {
         // Crash reporting starts first, so that a crash anywhere later in launch is still caught. It neither
         // waits for nor depends on the analytics choice, because crash reports are not analytics data. The
         // start rule itself refuses Debug builds, test hosts and builds without a DSN.
@@ -70,5 +73,14 @@ enum AppLaunch {
         if !AppInfo.isTesting {
             store.send(.appDelegate(.onLaunchFinish))
         }
+    }
+
+    /// The system woke the app for events of a background download session: keep its completion handler until the
+    /// session has delivered them.
+    public static func handleEventsForBackgroundURLSession(
+        _ identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        DownloadBackgroundSessionEvents.setCompletionHandler(completionHandler, for: identifier)
     }
 }

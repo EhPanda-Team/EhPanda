@@ -449,6 +449,8 @@ custom_rules:
       - ".*/Sources/[^/]+/(?:[^/]+/)*Platform/.*"
       # The app shell must name the platform delegate adaptor.
       - ".*/App/EhPandaApp\\.swift$"
+      # The shell's delegate names the platform application types.
+      - ".*/App/AppDelegate\\.swift$"
       # iOS-only targets and test code (tests run on iOS only until MAC-16 and VISION-07).
       - ".*/ShareExtension/.*"
       - ".*/AppPackage/Tests/.*"
