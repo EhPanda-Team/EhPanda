@@ -468,13 +468,8 @@ private struct LoadedReaderImage {
     let pixelSize: PagePixelSize
 }
 
-private extension AppTools.PlatformImage {
-    /// The image's size in pixels as it is drawn, its orientation applied, or `nil` when it has no pixel. Named apart
-    /// from `PlatformImage.pixelSize`, the plain `CGSize`, which a call site could otherwise pick on macOS.
+extension AppTools.PlatformImage {
     var readerPixelSize: PagePixelSize? {
-        PagePixelSize(
-            width: Int((native.size.width * native.scale).rounded()),
-            height: Int((native.size.height * native.scale).rounded())
-        )
+        PagePixelSize(width: Int(pixelSize.width.rounded()), height: Int(pixelSize.height.rounded()))
     }
 }

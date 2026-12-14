@@ -39,6 +39,17 @@ struct PlatformImageTests {
         return data as Data
     }
 
+    /// A JPEG of `width` by `height` pixels whose EXIF orientation says it is shown turned a quarter (orientation 6,
+    /// "right"): the file's bitmap is `width` wide, the picture it shows is `height` wide.
+    private static func rotatedJPEGData(width: Int, height: Int) throws -> Data {
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
+        let properties = [kCGImagePropertyOrientation: 6] as CFDictionary
+        CGImageDestinationAddImage(destination, try bitmap(width: width, height: height), properties)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
     /// Whether the pixel at a column and row of the image's bitmap is mostly red or mostly blue (the bitmap's colour
     /// space may shift a byte by a few steps), row 0 at the top.
     private static func hue(of image: CGImage, column: Int, row: Int) throws -> String {
@@ -89,6 +100,13 @@ struct PlatformImageTests {
     func imageDataDecodesToAnImageOfThePixelSize() throws {
         let image = try #require(PlatformImage(imageData: Self.pngData(width: 8, height: 6)))
         #expect(image.pixelSize == CGSize(width: 8, height: 6))
+    }
+
+    @Test
+    func theOrientationOfAnImageIsAppliedToItsPixelSize() throws {
+        // The file holds 24 by 16 pixels and shows them turned a quarter: a reader lays the page out at 16 by 24.
+        let image = try #require(PlatformImage(imageData: Self.rotatedJPEGData(width: 24, height: 16)))
+        #expect(image.pixelSize == CGSize(width: 16, height: 24))
     }
 
     @Test
