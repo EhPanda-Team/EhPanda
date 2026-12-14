@@ -82,7 +82,7 @@ private final class DeviceView: UIView {
 #else
 public import SwiftUI
 
-/// The Mac window has no foldable device to observe, and Phase 26 owns window behavior (D-13, D-22): until then the
+/// The macOS window has no foldable device to observe, and Phase 26 owns window behavior (D-13, D-22): until then the
 /// view reports nothing, so a caller keeps the device value it started with.
 public struct WindowDeviceObservation: View {
     public init(changed: @escaping (WindowDevice) -> Void) {}

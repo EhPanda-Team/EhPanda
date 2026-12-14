@@ -26,7 +26,7 @@ private struct ActivityViewRepresentable: UIViewControllerRepresentable {
 import Foundation
 public import SwiftUI
 
-/// Phase 26 designs Mac sharing (D-16, D-22). Until then the view offers a plain share link over the URL items it is
+/// Phase 26 designs macOS sharing (D-16, D-22). Until then the view offers a plain share link over the URL items it is
 /// given, and nothing when any item is not a URL, because a share link can only carry what it can transfer.
 public struct ActivityView: View {
     private var activityItems: [Any]

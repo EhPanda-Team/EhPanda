@@ -18,9 +18,9 @@ func titleWidowGuardWidth(
 #elseif canImport(AppKit)
 import AppKit
 
-/// The width of `text` on one line in the preferred font of `textStyle`, bold when `bold` is set. A Mac text style has
-/// no Dynamic Type size to follow, so `dynamicTypeSize` does not change the measure; Phase 26 designs how Mac text
-/// scales (D-13, D-22).
+/// The width of `text` on one line in the preferred font of `textStyle`, bold when `bold` is set. A macOS text style
+/// has no Dynamic Type size to follow, so `dynamicTypeSize` does not change the measure; Phase 26 designs how macOS
+/// text scales (D-13, D-22).
 func titleWidowGuardWidth(
     of text: String, textStyle: Font.TextStyle, bold: Bool, dynamicTypeSize: DynamicTypeSize
 ) -> CGFloat {

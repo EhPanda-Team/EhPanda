@@ -113,8 +113,8 @@ final class SessionWebViewController: UIViewController {
 public import Foundation
 public import SwiftUI
 
-/// The Mac session sheet is filled with Phase 26: until then the view is empty and loads nothing, so no cookie is ever
-/// written and no page is requested (D-13, D-22).
+/// The macOS session sheet is filled with Phase 26: until then the view is empty and loads nothing, so no cookie is
+/// ever written and no page is requested (D-13, D-22).
 public struct SessionWebView: View {
     /// - Parameters:
     ///   - url: The page to open.

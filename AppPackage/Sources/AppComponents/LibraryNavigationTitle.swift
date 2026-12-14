@@ -20,7 +20,7 @@ public struct LibraryNavigationTitle: ViewModifier {
             .navigationSubtitle(menu.map({ String(localized: $0.sourceTitle) }) ?? "")
             #endif
             .toolbarTitleDisplayMode(menu == nil ? .platformInlineLarge : .inline)
-            // The browser role and the title toolbar slot exist on iOS only; Phase 26 (Mac) and Phase 33 (visionOS)
+            // The browser role and the title toolbar slot exist on iOS only; Phase 26 (macOS) and Phase 33 (visionOS)
             // design the Library title there.
             #if os(iOS)
             .toolbarRole(menu == nil ? .automatic : .browser)

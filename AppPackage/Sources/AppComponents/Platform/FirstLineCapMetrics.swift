@@ -128,8 +128,8 @@ extension Font.TextStyle {
 #elseif canImport(AppKit)
 import AppKit
 
-// A Mac text style has no Dynamic Type size to follow, so `dynamicTypeSize` does not change the measure here; Phase 26
-// designs how Mac text scales (D-13, D-22).
+// A macOS text style has no Dynamic Type size to follow, so `dynamicTypeSize` does not change the measure here;
+// Phase 26 designs how macOS text scales (D-13, D-22).
 func firstLineCapHeight(of style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
     NSFont.preferredFont(forTextStyle: style.appKitTextStyle, options: [:]).capHeight
 }
