@@ -84,6 +84,12 @@ progress:
   between the commit before the phase and its last code commit (3 within tolerance, all run-to-run noise; unrecorded keys are
   the same on base and head). Waves 9 to 15 are complete: whole-app gate macOS 0/0 and visionOS 0/0 (baseline 221/226 and
   115/120); FeatureTests iPhone 2705 passed and iPad 2710 passed, 0 failed; advisory 0 changed pictures. Next: 21-29.
+- **21-29 partly done** (`18c0780b8`, `7e6fb54e3`; `21-29-SUMMARY.md`, status partial): the Platforms workflow is pushed with pull request #487; both
+  Build jobs pass on the hosted runner (16 and 17 minutes), Test and Lint pass, the signed marketplace run 49176853830 passes. One UI
+  tests shard (`iphone 2 of 3`) failed in its Spotlight step on the runner; its rerun is requested. Option C is adopted (owner's answer
+  2026-12-14): neither Platforms job has a condition, so every pull request builds; the first option-C run on the pull request is pending.
+  Then the owner adds `Build macOS` and `Build visionOS` to the `develop` and `main` rulesets (Task 6). The four phase simulators are kept as
+  the documented defaults. Next: the option-C run, then close 21-29.
 - PLAT-01, PLAT-02 and PLAT-03 stay Pending: every one is declared by later plans of the phase.
 
 ## Phase 20 executing — 2026-11-09
