@@ -2,7 +2,7 @@ public import SwiftUI
 
 // Toolbar and navigation symbols that exist on one platform only. Each iOS branch is the same modifier or placement
 // the call sites wrote before; the other platforms take a neutral form until their phases design the look (D-16:
-// Phase 26 and 27 for the Mac, Phase 33 for visionOS).
+// Phase 26 and 27 for macOS, Phase 33 for visionOS).
 
 extension ToolbarItemPlacement {
     /// `.topBarLeading`; on macOS `.navigation`.

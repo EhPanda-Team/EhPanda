@@ -26,8 +26,8 @@ struct SystemColorValue: Equatable {
 
 extension SystemColor {
     /// The light and dark sRGB values of the colors AppKit has no constant for: the numbered grays, the backgrounds
-    /// and the fills. They are the iOS values (D-23), so a Mac draws the same gray as an iPhone; a test on iOS
-    /// resolves the UIKit constant of every entry and compares it with these numbers.
+    /// and the fills. They are the iOS values (D-23), so the macOS app draws the same gray as the iPhone app; a test
+    /// on iOS resolves the UIKit constant of every entry and compares it with these numbers.
     static let table: [SystemColor: (light: SystemColorValue, dark: SystemColorValue)] = [
         .gray: (SystemColorValue(142, 142, 147), SystemColorValue(142, 142, 147)),
         .gray2: (SystemColorValue(174, 174, 178), SystemColorValue(99, 99, 102)),

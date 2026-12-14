@@ -14,7 +14,7 @@ enum DataCachePurgeTriggers {
 import AppKit
 
 /// macOS sends no memory warning and has no background state like iOS's, so the app resigning active stands for
-/// leaving. Phase 26 decides the Mac cache policy (D-13); until then this is the closest documented trigger.
+/// leaving. Phase 26 decides the macOS cache policy (D-13); until then this is the closest documented trigger.
 enum DataCachePurgeTriggers {
     static var memoryWarning: Notification.Name? { nil }
 

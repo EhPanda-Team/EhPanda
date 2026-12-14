@@ -1,6 +1,6 @@
 public import SwiftUI
 
-// The one home of every pointer hover in the app (iPad, iPhone Duo, the app run on a Mac as an iPad app).
+// The one home of every pointer hover in the app (iPad, iPhone Duo, the iPad app run on macOS).
 //
 // The rules, which the call sites rely on:
 // - Only the system effects draw a hover: `contentShape(.hoverEffect, …)`, `hoverEffect(_:)` and
@@ -8,8 +8,8 @@ public import SwiftUI
 //   nothing here fills, animates or observes the pointer itself.
 // - Nothing here asks for the idiom, the device or a size class. Hover follows the input: wherever iOS sends a
 //   pointer, the same code lights up.
-// - On macOS every helper draws nothing: the system gives a Mac pointer no iPad-style hover, and the Mac pointer look
-//   is designed with the Mac app (D-16, Phase 26). The view's layout and hit testing are unchanged there.
+// - On macOS every helper draws nothing: the system gives a macOS pointer no iPad-style hover, and the macOS pointer
+//   look is designed with the macOS app (D-16, Phase 26). The view's layout and hit testing are unchanged there.
 
 /// The system pointer effect a control draws while a pointer is over it.
 public enum InteractiveHoverEffect: Sendable {
