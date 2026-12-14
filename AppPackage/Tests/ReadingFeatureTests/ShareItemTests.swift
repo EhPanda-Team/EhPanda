@@ -4,9 +4,11 @@ import Foundation
 import ImageIO
 @testable import ReadingFeature
 import Testing
+import TestingSupport
 
 /// The share sheet takes what `associatedValue` returns, so it must be the platform image itself, not the
 /// `PlatformImage` value that holds it.
+@Suite(.isolatedAppStorage)
 struct ShareItemTests {
     private static func pngData() throws -> Data {
         let context = try #require(CGContext(
