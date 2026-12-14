@@ -3,7 +3,7 @@ import AppKit
 import AppTools
 
 extension ApplicationClient {
-    /// The Mac has no per-app page in a Settings URL the shared code can open; Phase 26 designs where the Mac app
+    /// macOS has no per-app page in a Settings URL the shared code can open; Phase 26 designs where the macOS app
     /// sends the user (D-13).
     static let settingsURL: URL? = nil
 
@@ -16,7 +16,7 @@ extension ApplicationClient {
             // with the window and scene work of Phase 26 (D-13).
         },
         alternateIconName: {
-            // Alternate app icons are an iOS feature; the Mac has none (D-12).
+            // Alternate app icons are an iOS feature; macOS has none (D-12).
             nil
         },
         setAlternateIconName: { _ in

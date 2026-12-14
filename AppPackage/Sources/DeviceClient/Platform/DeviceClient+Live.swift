@@ -25,7 +25,7 @@ extension DeviceClient {
                 .first(where: { $0.activationState == .foregroundActive })
                 .flatMap({ InterfaceOrientation($0.effectiveGeometry.interfaceOrientation) })
             #else
-            // A Mac window and a visionOS window have no interface orientation to report. Phase 26 (Mac) or
+            // A macOS window and a visionOS window have no interface orientation to report. Phase 26 (macOS) or
             // Phase 33 (visionOS) decides whether analytics needs a substitute value (D-13).
             nil
             #endif

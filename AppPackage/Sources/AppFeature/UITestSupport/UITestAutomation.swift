@@ -496,8 +496,8 @@ public enum UITestAutomation {
         return configuration
     }
 
-    /// A path a launch key names. A leading `~/` is the app's own home, for a launch from a Mac onto a device, where
-    /// the app's container path is not known to the launcher.
+    /// A path a launch key names. A leading `~/` is the app's own home, for a launch from a macOS host onto a
+    /// device, where the app's container path is not known to the launcher.
     private static func fileURL(forLaunchPath path: String) -> URL {
         guard path.hasPrefix("~/") else { return URL(filePath: path) }
         return URL(filePath: NSHomeDirectory()).appending(path: String(path.dropFirst(2)))

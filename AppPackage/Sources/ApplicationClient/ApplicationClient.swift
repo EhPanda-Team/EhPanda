@@ -30,7 +30,7 @@ extension ApplicationClient {
         }
     }
     /// Opens the log folder in the Files app. The `shareddocuments://` scheme exists only on the iOS family, and
-    /// Phase 26 decides the Mac log folder action, so on macOS this opens nothing useful until then (D-13).
+    /// Phase 26 decides the macOS log folder action, so on macOS this opens nothing useful until then (D-13).
     @MainActor
     public func openFileApp() {
         let dirPath = FileUtil.logsDirectoryURL.path(percentEncoded: false)

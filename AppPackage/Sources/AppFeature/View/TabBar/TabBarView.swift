@@ -33,7 +33,7 @@ struct TabBarView: View {
                 tabs
             }
             #else
-            // The compression behavior is an iOS 27.1 API; the Mac sidebar comes with Phase 26 and visionOS with
+            // The compression behavior is an iOS 27.1 API; the macOS sidebar comes with Phase 26 and visionOS with
             // Phase 33.
             tabs
             #endif

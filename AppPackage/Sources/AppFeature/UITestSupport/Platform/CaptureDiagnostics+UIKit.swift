@@ -195,7 +195,7 @@ import SwiftUI
 // MARK: Anchor
 
 /// The invisible element that carries ``CaptureDiagnostics`` to UI tests. Capture runs only in the iOS UI tests; the
-/// Mac test plans come with Phase 27, so off iOS the anchor shows nothing (D-24).
+/// macOS test plans come with Phase 27, so off iOS the anchor shows nothing (D-24).
 struct CaptureDiagnosticsAnchor: View {
     let store: StoreOf<AppReducer>
     let capture: InstalledCapture

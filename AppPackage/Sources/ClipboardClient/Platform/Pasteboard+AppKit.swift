@@ -3,7 +3,7 @@ import AnimatedImageFeature
 import AppKit
 import AppTools
 
-// Phase 26 decides when the Mac app reads the pasteboard: a programmatic read may prompt the user on macOS, so this
+// Phase 26 decides when the macOS app reads the pasteboard: a programmatic read may prompt the user on macOS, so this
 // value only answers the calls the shared code makes today and adds no new read of its own.
 extension ClipboardClient {
     public static let live: Self = .init(

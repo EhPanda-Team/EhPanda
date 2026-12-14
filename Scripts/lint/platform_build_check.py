@@ -118,7 +118,7 @@ def build_command(target, scheme, derived_data, cloned_packages=None):
     if cloned_packages:
         command += ['-clonedSourcePackagesDirPath', str(cloned_packages)]
     # A generic destination builds every architecture; the host's alone compiles every file once. A build with no
-    # team cannot sign the Mac app, and nothing here is signed.
+    # team cannot sign the macOS app, and nothing here is signed.
     command += [f'ARCHS={platform.machine()}', 'CODE_SIGNING_ALLOWED=NO']
     return command
 
