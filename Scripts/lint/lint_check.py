@@ -292,8 +292,16 @@ def annotate(found):
     ]
 
 
-def summary(failing, allowed=()):
-    """The findings as Markdown, for the job's summary: what fails the gate first, then what it allows."""
+CLEAN = (
+    'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
+    'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
+    'and no wrong key in the built Info.plist.'
+)
+
+
+def summary(failing, allowed=(), clean=CLEAN):
+    """The findings as Markdown, for the job's summary: what fails the gate first, then what it allows. `clean` is
+    the sentence of a run without a finding: it says what this gate checked, the lint gate's by default."""
     def table(found):
         rows = ['| Where | Severity | Message |', '| --- | --- | --- |']
         for item in found:
@@ -304,11 +312,7 @@ def summary(failing, allowed=()):
     if failing:
         lines = [f'{len(failing)} finding(s): each one fails the gate.', ''] + table(failing)
     else:
-        lines = [
-            'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
-            'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
-            'and no wrong key in the built Info.plist.'
-        ]
+        lines = [clean]
     if allowed:
         lines += ['', f'{len(allowed)} warning(s) inside third-party packages, allowed.', ''] + table(allowed)
     return '\n'.join(lines) + '\n'

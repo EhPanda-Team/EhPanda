@@ -185,6 +185,63 @@ class RunTests(unittest.TestCase):
         self.assertIn('### Build visionOS', text)
         self.assertIn('App/EhPandaApp.swift:3', text)
 
+    def test_the_step_summary_of_a_clean_run_says_what_the_platform_gate_checked(self):
+        outcomes = {'AppFeature': ('', 0), 'EhPanda': ('', 0)}
+        for platform_key, name in (('macos', 'macOS'), ('visionos', 'visionOS')):
+            with self.subTest(platform=name), tempfile.TemporaryDirectory() as directory:
+                summary = Path(directory) / 'summary.md'
+                self.run_main(['--platform', platform_key], outcomes, {'GITHUB_STEP_SUMMARY': str(summary)})
+                text = summary.read_text()
+            self.assertTrue(text.startswith(
+                f'### Build {name}\n\nNo compiler warning or error in repository code for {name}.\n'
+            ))
+            # Neither gate runs SwiftLint or the app-storage isolation rule, and the guard and the bundle check have a
+            # section of their own: the lint gate's sentence about all of them must not lead the summary.
+            head = text[:text.index('#### Public API')]
+            for lint_gate_claim in ('SwiftLint', 'isolation rule', 'public declaration', 'Info.plist'):
+                self.assertNotIn(lint_gate_claim, head)
+
+    def test_the_step_summary_of_a_failing_guard_run_has_no_clean_public_api_sentence_above_the_findings(self):
+        finding = public_api_check.ApiFinding('AppTools', 'PlatformImage', 'struct', 'UIImage')
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.md'
+            self.run_main(
+                ['--platform', 'visionos', '--scheme', 'AppTools'], {'AppTools': ('', 0)},
+                {'GITHUB_STEP_SUMMARY': str(summary)}, api=[finding]
+            )
+            text = summary.read_text()
+        self.assertIn('AppTools: PlatformImage (struct) names UIImage', text)
+        self.assertNotIn('no public declaration', text.lower())
+        self.assertNotIn('no wrong key', text.lower())
+        self.assertNotIn('SwiftLint', text)
+
+    def test_the_step_summary_of_a_failing_build_lists_the_findings_and_no_clean_sentence(self):
+        log = f'{ROOT}/App/EhPandaApp.swift:3:1: error: broken\n'
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.md'
+            self.run_main(
+                ['--platform', 'macos', '--scheme', 'EhPanda'], {'EhPanda': (log, 65)},
+                {'GITHUB_STEP_SUMMARY': str(summary)}
+            )
+            text = summary.read_text()
+        self.assertIn('2 finding(s): each one fails the gate.', text)  # the error and the failed build
+        self.assertIn('App/EhPandaApp.swift:3', text)
+        self.assertNotIn('No compiler warning or error', text)
+
+    def test_the_step_summary_keeps_the_allowed_third_party_warnings_after_the_clean_line(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as packages:
+            summary = Path(directory) / 'summary.md'
+            line = f'{Path(packages).resolve()}/checkouts/Kanna/Kanna.swift:12:9: warning: never mutated'
+            self.run_main(
+                ['--platform', 'macos', '--scheme', 'AppTools', '--cloned-packages', packages],
+                {'AppTools': (line + '\n', 0)}, {'GITHUB_STEP_SUMMARY': str(summary)}
+            )
+            text = summary.read_text()
+        self.assertLess(
+            text.index('No compiler warning or error in repository code for macOS.'),
+            text.index('1 warning(s) inside third-party packages, allowed.')
+        )
+
     def test_annotations_are_printed_under_github_actions_for_the_roots(self):
         log = f'{ROOT}/App/EhPandaApp.swift:3:1: error: broken\n'
         _, _, _, text = self.run_main(

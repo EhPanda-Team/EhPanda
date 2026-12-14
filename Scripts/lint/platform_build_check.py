@@ -178,6 +178,12 @@ def split_cascade(failing, modules):
     return roots, len(failing) - len(roots)
 
 
+def clean_line(target):
+    """The sentence of a build without a finding. It says only what the build step checked: the guard and the bundle
+    check report apart, and SwiftLint and the app-storage isolation rule run in the lint gate, not here."""
+    return f'No compiler warning or error in repository code for {target.name}.'
+
+
 def report(target, roots, cascade, allowed):
     """The text of the run: the roots, the cascade count and the third-party warnings."""
     lines = [str(item) for item in roots]
@@ -186,8 +192,7 @@ def report(target, roots, cascade, allowed):
             f'{cascade} line(s) left out that only follow from the errors above (a module of this package that did '
             'not build: unresolved module dependencies, scanning failures, missing module files).'
         )
-    lines.append(lint_check.summary(roots).splitlines()[0] if roots else
-                 f'No compiler warning or error in repository code for {target.name}.')
+    lines.append(lint_check.summary(roots).splitlines()[0] if roots else clean_line(target))
     if allowed:
         lines.append(f'{len(allowed)} warning(s) inside third-party packages, allowed:')
         lines += [str(item) for item in allowed]
@@ -216,7 +221,7 @@ def bundle_report(platform_key, bundle):
 
 def step_summary(target, roots, cascade, allowed, api_text='', bundle_text=''):
     """The job summary: a heading naming the platform, then the findings."""
-    text = f'### Build {target.name}\n\n{lint_check.summary(roots, allowed)}'
+    text = f'### Build {target.name}\n\n{lint_check.summary(roots, allowed, clean_line(target))}'
     if cascade:
         text += f'\n{cascade} line(s) that only follow from the errors above left out.\n'
     if api_text:

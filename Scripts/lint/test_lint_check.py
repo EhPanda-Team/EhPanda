@@ -138,6 +138,15 @@ class ReportTests(unittest.TestCase):
     def test_no_finding_says_so(self):
         self.assertIn('No compiler warning or error', lint_check.summary([]))
 
+    def test_the_lint_gate_keeps_its_own_clean_sentence_and_a_caller_can_give_another(self):
+        self.assertEqual(lint_check.summary([]), (
+            'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
+            'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
+            'and no wrong key in the built Info.plist.\n'
+        ))
+        self.assertEqual(lint_check.summary([], clean='Nothing found.'), 'Nothing found.\n')
+        self.assertNotIn('Nothing found.', lint_check.summary(self.FINDINGS, clean='Nothing found.'))
+
     def test_the_summary_lists_the_allowed_warnings_apart_from_the_failing_ones(self):
         ours = Finding('App/EhPandaApp.swift', 3, 1, 'warning', 'never mutated')
         theirs = Finding('/build/SourcePackages/checkouts/Kanna/Kanna.swift', 12, 9, 'warning', 'never used')
