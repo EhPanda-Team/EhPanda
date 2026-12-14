@@ -270,7 +270,7 @@ Plans:
 - Spike: MAC-05 starts with SwiftUI's web view; a native representable is the fallback.
 - MAC-15 ships sandboxed here. Its fallback (unsandboxed, with one file-location seam that namespaces under the bundle identifier) depends on the Sparkle sandbox spike in Phase 32 and is an owner decision at that point.
 - Signed-in check for MAC-05. The share extension stays iOS-only; the Mac app has none.
-- Phase 21 review, iteration 2, IN-05 (macOS half): trim `App/Info-macOS.plist` of the keys that describe nothing on macOS (background task identifiers, scene manifest, launch screen, orientations, alternate icons).
+- Phase 21 review, iteration 2, IN-05 (macOS half): trim `App/Info-macOS.plist` of the keys that describe nothing on macOS (background task identifiers, scene manifest, launch screen, orientations, alternate icons, `LSRequiresIPhoneOS`, `UIRequiredDeviceCapabilities`, `CADisableMinimumFrameDurationOnPhone`, `UIApplicationSupportsIndirectInputEvents`).
 
 **Plans**: TBD
 **UI hint**: yes
