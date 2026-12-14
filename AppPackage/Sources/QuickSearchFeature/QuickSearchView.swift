@@ -136,7 +136,7 @@ public struct QuickSearchView: View {
             #if !os(macOS)
             .environment(\.editMode, $store.listEditMode)
             #endif
-            .animation(listAnimation, value: store.isListEditing)
+            .animation(listAnimation, value: store.listEditAnimationValue)
             .platformScrollEdgeEffect(.soft, for: .top)
             .toolbar(content: toolbar)
             .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }

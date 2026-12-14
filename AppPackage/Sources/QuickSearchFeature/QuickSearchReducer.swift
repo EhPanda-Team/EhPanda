@@ -39,12 +39,17 @@ public struct QuickSearchReducer: Sendable {
         #if os(macOS)
         // A Mac list has no `EditMode`; the flag is stored as it is. Phase 26 designs Mac list editing (D-13, D-25).
         public var isListEditing = false
+        /// The value the list's animation follows: the flag, the one thing that changes here.
+        public var listEditAnimationValue: Bool { isListEditing }
         #else
         public var listEditMode: EditMode = .inactive
         public var isListEditing: Bool {
             get { listEditMode == .active }
             set { listEditMode = newValue ? .active : .inactive }
         }
+        /// The value the list's animation follows: the whole `EditMode`, not just whether it is `.active`, so the
+        /// `.transient` mode (a row's swipe actions are open) animates as well.
+        public var listEditAnimationValue: EditMode { listEditMode }
         #endif
 
         @Shared(.savedSearches) public var savedSearches: [SavedSearch]
