@@ -9,6 +9,7 @@ from unittest import mock
 
 import lint_check
 import platform_build_check
+import public_api_check
 from lint_check import Finding
 from platform_build_check import PLATFORMS
 
@@ -76,9 +77,10 @@ class CommandTests(unittest.TestCase):
 
 
 class RunTests(unittest.TestCase):
-    """Runs `main` with the build replaced by a canned one that writes the given log and returns the given status."""
+    """Runs `main` with the build replaced by a canned one that writes the given log and returns the given status, and
+    the public API guard replaced by one that returns `api` (its calls are in `self.guard`)."""
 
-    def run_main(self, arguments, outcomes, environment=None):
+    def run_main(self, arguments, outcomes, environment=None, api=()):
         built = []
 
         def fake_run(command, **options):
@@ -91,10 +93,12 @@ class RunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, \
                 mock.patch.object(platform_build_check, 'installed_sdks', return_value=VISION_SDKS), \
                 mock.patch.object(platform_build_check.subprocess, 'run', side_effect=fake_run), \
+                mock.patch.object(public_api_check, 'run', return_value=list(api)) as self.guard, \
                 mock.patch.dict(os.environ, environment or {}), \
                 mock.patch('builtins.print') as printed:
             status = platform_build_check.main([*arguments, '--output', directory])
             logs = sorted(path.name for path in Path(directory).glob('build-*.log'))
+            self.directory = Path(directory).resolve()
         text = '\n'.join(str(call.args[0]) for call in printed.call_args_list if call.args)
         return status, built, logs, text
 
@@ -184,6 +188,98 @@ class RunTests(unittest.TestCase):
             ['--platform', 'macos', '--scheme', 'EhPanda'], {'EhPanda': (log, 65)}, {'GITHUB_ACTIONS': 'true'}
         )
         self.assertIn('::error file=App/EhPandaApp.swift,line=3,col=1::broken', text)
+
+    def test_the_guard_runs_once_after_the_builds_on_the_products_of_the_run(self):
+        outcomes = {'AppFeature': ('', 0), 'EhPanda': ('', 0)}
+        status, built, _, text = self.run_main(['--platform', 'macos'], outcomes)
+        self.assertEqual((status, built), (0, ['AppFeature', 'EhPanda']))
+        self.guard.assert_called_once_with('macos', self.directory / 'derived-data', self.directory, None)
+        self.assertIn('No public declaration of a shared module names an AppKit type on macOS.', text)
+
+    def test_the_guard_reads_the_derived_data_and_the_packages_the_gate_was_given(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as packages:
+            self.run_main(
+                ['--platform', 'visionos', '--scheme', 'AppTools', '--derived-data', folder,
+                 '--cloned-packages', packages],
+                {'AppTools': ('', 0)}
+            )
+            self.guard.assert_called_once_with(
+                'visionos', Path(folder).resolve(), self.directory, Path(packages)
+            )
+
+    def test_a_guard_finding_fails_the_run_and_is_printed_after_the_build_report_with_its_declaration(self):
+        finding = public_api_check.ApiFinding('AppTools', 'PlatformImage', 'struct', 'UIImage')
+        status, _, _, text = self.run_main(
+            ['--platform', 'visionos', '--scheme', 'AppTools'], {'AppTools': ('', 0)}, api=[finding]
+        )
+        self.assertEqual(status, 1)
+        self.assertIn('AppTools: PlatformImage (struct) names UIImage', text)
+        self.assertIn('1 public declaration(s) of a shared module name a platform type:', text)
+        self.assertLess(text.index('No compiler warning or error'), text.index('AppTools: PlatformImage'))
+        self.assertNotIn('No public declaration', text)
+
+    def test_a_guard_finding_is_annotated_under_github_actions_and_listed_in_the_step_summary(self):
+        finding = public_api_check.ApiFinding('AppTools', 'PlatformImage', 'struct', 'UIImage')
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.md'
+            _, _, _, text = self.run_main(
+                ['--platform', 'visionos', '--scheme', 'AppTools'], {'AppTools': ('', 0)},
+                {'GITHUB_ACTIONS': 'true', 'GITHUB_STEP_SUMMARY': str(summary)}, api=[finding]
+            )
+            written = summary.read_text()
+        self.assertIn('::error::AppTools: PlatformImage (struct) names UIImage', text)
+        self.assertIn('#### Public API', written)
+        self.assertIn('AppTools: PlatformImage (struct) names UIImage', written)
+
+    def test_a_failed_build_skips_the_guard_and_says_so(self):
+        status, _, _, text = self.run_main(
+            ['--platform', 'macos', '--scheme', 'AppTools'], {'AppTools': ('', 65)}
+        )
+        self.assertEqual(status, 1)
+        self.guard.assert_not_called()
+        self.assertIn('The public API guard did not run: a build failed', text)
+        self.assertNotIn('No public declaration', text)
+
+    def test_one_failed_build_among_several_skips_the_guard(self):
+        outcomes = {'AppFeature': ('', 65), 'EhPanda': ('', 0)}
+        status, built, _, text = self.run_main(['--platform', 'macos'], outcomes)
+        self.assertEqual((status, built), (1, ['AppFeature', 'EhPanda']))
+        self.guard.assert_not_called()
+        self.assertIn('The public API guard did not run', text)
+
+    def test_a_clean_guard_does_not_hide_a_repository_warning(self):
+        log = f'{ROOT}/AppPackage/Sources/AppTools/Extensions.swift:9:1: warning: never used\n'
+        status, _, _, text = self.run_main(['--platform', 'macos', '--scheme', 'AppTools'], {'AppTools': (log, 0)})
+        self.assertEqual(status, 1)
+        self.guard.assert_called_once()
+        self.assertIn('No public declaration of a shared module names an AppKit type on macOS.', text)
+
+    def test_an_error_inside_the_guard_is_a_finding_and_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(public_api_check, 'run', side_effect=OSError('no space')):
+            findings = platform_build_check.api_findings('macos', Path(directory), Path(directory))
+        self.assertEqual(len(findings), 1)
+        self.assertIn("Guard: internal error OSError('no space')", findings[0])
+
+
+class BuildStatusTests(unittest.TestCase):
+    def build(self, status):
+        def fake_run(command, **options):
+            options['stdout'].write('')
+            return subprocess.CompletedProcess(command, status)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(platform_build_check.subprocess, 'run', side_effect=fake_run):
+            return platform_build_check.build(MACOS, 'AppTools', Path(directory), Path(directory) / 'dd')
+
+    def test_a_build_says_whether_it_succeeded_beside_its_findings(self):
+        self.assertEqual(self.build(0), (set(), True))
+
+    def test_a_failed_build_is_a_finding_and_says_it_did_not_succeed(self):
+        found, succeeded = self.build(65)
+        self.assertFalse(succeeded)
+        self.assertEqual(len(found), 1)
+        self.assertIn('failed with status 65', str(next(iter(found))))
 
 
 class CascadeTests(unittest.TestCase):

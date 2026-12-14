@@ -2,8 +2,9 @@ name: Platforms
 # Builds the package and the app for macOS and for the visionOS Simulator, and fails on a build error or on a compiler
 # warning in this repository's code (Scripts/lint/platform_build_check.py: Debug, unsigned, the `AppFeature` and
 # `EhPanda` schemes; a warning inside a fetched third-party package is listed and allowed). It builds only: no test
-# runs on either platform. Each job first checks that the runner image has the SDK of its platform, so a missing SDK
-# cannot read as a pass.
+# runs on either platform. After the builds, the same script checks that no public declaration of a shared module names
+# a UIKit or AppKit type (Scripts/lint/public_api_check.py, read from the build products). Each job first checks that
+# the runner image has the SDK of its platform, so a missing SDK cannot read as a pass.
 #
 # It runs on every push to every branch and on every pull request, with no condition on either job. A pull request from
 # a branch of this repository is therefore built twice, once by the push run and once by the `pull_request` run, on

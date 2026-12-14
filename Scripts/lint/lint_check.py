@@ -27,6 +27,12 @@ repository's to fix. Where the warning is decides, not who defined it. A depreca
 diagnostic a library's macro emits, points at the file of this repository that triggers it, and fails the gate. So
 does a warning that names no file, whose origin the output does not tell. Allowed warnings are still printed.
 
+After the builds and the lint, and only when every build succeeded, it runs the public API guard
+(`public_api_check.py`) on the iOS Simulator products of the run: each public declaration of a shared module that names
+a UIKit type is an error finding, printed with its module and declaration, and the guard writes
+`<output>/public-api-ios.txt`. A failed build skips the guard and says so, because the products it reads are not all
+there; the failed build is a finding of its own.
+
 Everything found is printed as `path:line:column: severity: message`, once each, and the exit status is 1 when
 anything fails. A build that fails, a module without a `.swiftlint.yml`, and a SwiftLint run that ends without a
 result count as findings too, so the gate cannot pass by not having looked. The logs stay in the output directory.
@@ -200,7 +206,19 @@ def build(plan, output, destination, cloned_packages):
     if status != 0:
         message = f'The build of the {plan} plan failed with status {status} ({log.name}).'
         found.add(Finding('', 0, 0, 'error', message))
-    return found
+    return found, status == 0
+
+
+def api_findings(derived_data, output, cloned_packages=None):
+    """The public API guard on the iOS Simulator products of this run, as error findings. An error inside the guard
+    is a finding, never a traceback, as in the guard's own command line."""
+    # Imported here: the guard imports this module for the repository root and the build environment.
+    import public_api_check
+    try:
+        items = public_api_check.run('ios', derived_data, output, cloned_packages)
+    except Exception as error:  # an internal error is a finding, never a traceback
+        items = [public_api_check.Unreadable('Guard', f'internal error {error!r}')]
+    return {Finding('', 0, 0, 'error', str(item)) for item in items}
 
 
 def swiftlint_binary(packages):
@@ -272,8 +290,8 @@ def summary(failing, allowed=()):
         lines = [f'{len(failing)} finding(s): each one fails the gate.', ''] + table(failing)
     else:
         lines = [
-            'No compiler warning or error, no SwiftLint violation in any target of this repository, and no break of '
-            'the app-storage isolation rule.'
+            'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
+            'the app-storage isolation rule, and no public declaration of a shared module that names a UIKit type.'
         ]
     if allowed:
         lines += ['', f'{len(allowed)} warning(s) inside third-party packages, allowed.', ''] + table(allowed)
@@ -299,15 +317,23 @@ def main(argv: Optional[list] = None):
     packages = arguments.cloned_packages or output / 'derived-data' / 'SourcePackages'
     print('Checking the app-storage isolation rule.', flush=True)
     found = app_storage_findings(ROOT)
+    built = True
     for plan in scheme_test_plans(ROOT / PROJECT / 'xcshareddata' / 'xcschemes' / f'{SCHEME}.xcscheme'):
         print(f'Building the {plan} plan.', flush=True)
-        found |= build(plan, output, arguments.destination, arguments.cloned_packages)
+        plan_found, succeeded = build(plan, output, arguments.destination, arguments.cloned_packages)
+        found |= plan_found
+        built = built and succeeded
     binary = swiftlint_binary(packages)
     if binary:
         print('Running SwiftLint over every module.', flush=True)
         found |= lint(binary, output)
     else:
         found.add(Finding('', 0, 0, 'error', "SwiftLint's binary is not among the build's packages."))
+    if built:
+        print('Checking the public API of the shared modules.', flush=True)
+        found |= api_findings(output / 'derived-data', output, arguments.cloned_packages)
+    else:
+        print('The public API guard did not run: a build failed, so the build products it reads are not all there.')
 
     failing, allowed = judged(found, packages, ROOT)
     for item in failing:

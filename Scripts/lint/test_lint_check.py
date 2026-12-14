@@ -7,6 +7,7 @@ from unittest import mock
 
 import app_storage_isolation
 import lint_check
+import public_api_check
 from lint_check import Finding
 
 ROOT = lint_check.ROOT
@@ -160,6 +161,80 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(
             lint_check.build_environment(environment), {'PATH': '/usr/bin', 'DEVELOPER_DIR': developer}
         )
+
+
+class BuildStatusTests(unittest.TestCase):
+    def build(self, status):
+        def fake_run(command, **options):
+            options['stdout'].write('')
+            return subprocess.CompletedProcess(command, status)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(lint_check.subprocess, 'run', side_effect=fake_run):
+            return lint_check.build('FeatureTests', Path(directory), 'generic/platform=iOS Simulator', None)
+
+    def test_a_build_says_whether_it_succeeded_beside_its_findings(self):
+        self.assertEqual(self.build(0), (set(), True))
+
+    def test_a_failed_build_is_a_finding_and_says_it_did_not_succeed(self):
+        found, succeeded = self.build(65)
+        self.assertFalse(succeeded)
+        self.assertEqual(len(found), 1)
+        self.assertIn('failed with status 65', str(next(iter(found))))
+
+
+class GuardTests(unittest.TestCase):
+    """Runs `main` with the builds, SwiftLint and the public API guard replaced, to see how the gate wires the guard."""
+
+    PLANS = ['FeatureTests', 'UITests']
+
+    def run_main(self, builds, api=(), guard_error=None):
+        calls = []
+
+        def fake_build(plan, output, destination, cloned_packages):
+            calls.append(plan)
+            failure = Finding('', 0, 0, 'error', f'The build of the {plan} plan failed with status 65.')
+            return (set(), True) if builds[plan] else ({failure}, False)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(lint_check, 'app_storage_findings', return_value=set()), \
+                mock.patch.object(lint_check, 'scheme_test_plans', return_value=self.PLANS), \
+                mock.patch.object(lint_check, 'build', side_effect=fake_build), \
+                mock.patch.object(lint_check, 'swiftlint_binary', return_value=Path('/swiftlint')), \
+                mock.patch.object(lint_check, 'lint', return_value=set()), \
+                mock.patch.object(
+                    public_api_check, 'run', return_value=list(api), side_effect=guard_error
+                ) as self.guard, \
+                mock.patch('builtins.print') as printed:
+            status = lint_check.main(['--output', directory])
+            self.directory = Path(directory).resolve()
+        text = '\n'.join(str(call.args[0]) for call in printed.call_args_list if call.args)
+        return status, calls, text
+
+    def test_the_guard_runs_once_for_ios_on_the_derived_data_of_the_run_after_the_builds(self):
+        status, calls, text = self.run_main({'FeatureTests': True, 'UITests': True})
+        self.assertEqual((status, calls), (0, self.PLANS))
+        self.guard.assert_called_once_with('ios', self.directory / 'derived-data', self.directory, None)
+        self.assertIn('no public declaration of a shared module that names a UIKit type', text)
+
+    def test_a_guard_finding_fails_the_gate_and_is_printed_with_its_declaration(self):
+        finding = public_api_check.ApiFinding('AppTools', 'PlatformImage', 'struct', 'UIImage')
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, api=[finding])
+        self.assertEqual(status, 1)
+        self.assertIn('error: AppTools: PlatformImage (struct) names UIImage', text)
+        self.assertIn('1 finding(s): each one fails the gate.', text)
+
+    def test_a_failed_build_skips_the_guard_and_says_so(self):
+        status, calls, text = self.run_main({'FeatureTests': True, 'UITests': False})
+        self.assertEqual((status, calls), (1, self.PLANS))
+        self.assertIn('The build of the UITests plan failed with status 65.', text)
+        self.guard.assert_not_called()
+        self.assertIn('The public API guard did not run: a build failed', text)
+
+    def test_an_error_inside_the_guard_is_a_finding_and_not_a_traceback(self):
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, guard_error=OSError('no space'))
+        self.assertEqual(status, 1)
+        self.assertIn("Guard: internal error OSError('no space')", text)
 
 
 class CoverageTests(unittest.TestCase):

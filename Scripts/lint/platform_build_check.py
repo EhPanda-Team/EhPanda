@@ -9,9 +9,16 @@ app) in the Debug configuration, unsigned, for `generic/platform=macOS` or `gene
 Debug matters: the `#if DEBUG` code of the modules is part of the gate, as it is of the iOS lint gate. This is a build
 only: no test runs on either platform.
 
-Passing means every build succeeds and the judgment of `lint_check.py` finds nothing: a compiler warning or error in
-this repository's code fails, and a warning inside a package the build fetched is allowed and printed. The same
-functions judge it (`lint_check.findings` and `lint_check.judged`), not a second reading of the log.
+Passing means every build succeeds, the judgment of `lint_check.py` finds nothing, and no public declaration of a
+shared module names a UIKit or AppKit type. A compiler warning or error in this repository's code fails, and a warning
+inside a package the build fetched is allowed and printed. The same functions judge it (`lint_check.findings` and
+`lint_check.judged`), not a second reading of the log.
+
+After the builds, and only when every one of them succeeded, it runs the public API guard (`public_api_check.py`) on the
+build products of the run, with the same derived data and output folders: it writes
+`<output>/public-api-<platform>.txt`, and each public declaration that names a UIKit type (an AppKit type on macOS) is
+printed after the build report, with its module, and fails the run. A failed build skips the guard and says so, because
+the products it reads are not all there; the failed build fails the run on its own.
 
 Before any build it checks that the SDK of the platform is installed (`xcodebuild -showsdks` lists `macosx` or
 `xrsimulator`), and ends with a named error when it is not, so a missing SDK cannot read as a pass. A build needs the
@@ -39,6 +46,7 @@ import sys
 from typing import NamedTuple, Optional
 
 import lint_check
+import public_api_check
 from lint_check import Finding
 
 ROOT = lint_check.ROOT
@@ -108,7 +116,7 @@ def build_command(target, scheme, derived_data, cloned_packages=None):
 
 
 def build(target, scheme, output, derived_data, cloned_packages=None):
-    """Builds one scheme into `<output>/build-<scheme>.log`. Returns the build's findings."""
+    """Builds one scheme into `<output>/build-<scheme>.log`. Returns the build's findings and whether it succeeded."""
     log = output / f'build-{scheme}.log'
     with log.open('w') as stream:
         status = subprocess.run(
@@ -119,7 +127,16 @@ def build(target, scheme, output, derived_data, cloned_packages=None):
     if status != 0:
         message = f'The {target.name} build of the {scheme} scheme failed with status {status} ({log.name}).'
         found.add(Finding('', 0, 0, 'error', message))
-    return found
+    return found, status == 0
+
+
+def api_findings(platform_key, derived_data, output, cloned_packages=None):
+    """The public API guard on the build products of this run. Returns its findings, as lines. An error inside the
+    guard is a finding, never a traceback, as in the guard's own command line."""
+    try:
+        return [str(item) for item in public_api_check.run(platform_key, derived_data, output, cloned_packages)]
+    except Exception as error:  # an internal error is a finding, never a traceback
+        return [str(public_api_check.Unreadable('Guard', f'internal error {error!r}'))]
 
 
 def local_modules(root):
@@ -160,11 +177,23 @@ def report(target, roots, cascade, allowed):
     return '\n'.join(lines)
 
 
-def step_summary(target, roots, cascade, allowed):
+def api_report(platform_key, api):
+    """The text of the guard's part of the run: its findings, or the line that says it found none. `api` is the list
+    of findings, or None when the guard did not run because a build failed."""
+    if api is None:
+        return 'The public API guard did not run: a build failed, so the build products it reads are not all there.'
+    if not api:
+        return public_api_check.none_message(platform_key)
+    return '\n'.join([f'{len(api)} public declaration(s) of a shared module name a platform type:', *api])
+
+
+def step_summary(target, roots, cascade, allowed, api_text=''):
     """The job summary: a heading naming the platform, then the findings."""
     text = f'### Build {target.name}\n\n{lint_check.summary(roots, allowed)}'
     if cascade:
         text += f'\n{cascade} line(s) that only follow from the errors above left out.\n'
+    if api_text:
+        text += f'\n#### Public API\n\n{api_text}\n'
     return text
 
 
@@ -201,19 +230,30 @@ def main(argv: Optional[list] = None):
     # Where the build keeps the packages it fetched: their checkouts and binary artifacts.
     packages = arguments.cloned_packages or derived_data / 'SourcePackages'
     found = set()
+    built = True
     for scheme in arguments.scheme or SCHEMES:
         print(f'Building the {scheme} scheme for {target.name}.', flush=True)
-        found |= build(target, scheme, output, derived_data, arguments.cloned_packages)
+        scheme_found, succeeded = build(target, scheme, output, derived_data, arguments.cloned_packages)
+        found |= scheme_found
+        built = built and succeeded
 
     failing, allowed = lint_check.judged(found, packages, ROOT)
     roots, cascade = split_cascade(failing, local_modules(ROOT))
     print(report(target, roots, cascade, allowed))
     if os.environ.get('GITHUB_ACTIONS') == 'true':
         print('\n'.join(lint_check.annotate(roots)))
+    api = None
+    if built:
+        print(f'Checking the public API of the shared modules for {target.name}.', flush=True)
+        api = api_findings(arguments.platform, derived_data, output, arguments.cloned_packages)
+    api_text = api_report(arguments.platform, api)
+    print(api_text)
+    if api and os.environ.get('GITHUB_ACTIONS') == 'true':
+        print('\n'.join(f'::error::{item}' for item in api))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
-            stream.write(step_summary(target, roots, cascade, allowed))
-    return 1 if failing else 0
+            stream.write(step_summary(target, roots, cascade, allowed, api_text))
+    return 1 if failing or api else 0
 
 
 if __name__ == '__main__':

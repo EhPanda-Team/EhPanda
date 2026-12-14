@@ -124,6 +124,11 @@ class PlatformsWorkflowTests(unittest.TestCase):
         self.assertIn("must not change", header)
         self.assertIn("required checks", header)
 
+    def test_the_header_names_the_public_api_guard_the_build_step_runs(self):
+        header = " ".join(line.lstrip("# ") for line in self.text.splitlines() if line.startswith("#"))
+        self.assertIn("Scripts/lint/public_api_check.py", header)
+        self.assertIn("UIKit or AppKit type", header)
+
 
 if __name__ == "__main__":
     unittest.main()
