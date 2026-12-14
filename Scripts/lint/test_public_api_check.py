@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -296,6 +297,17 @@ class PlatformTableTests(unittest.TestCase):
         self.assertTrue(macos.module_maps.endswith('GeneratedModuleMaps'))
         self.assertTrue(ios.module_maps.endswith('GeneratedModuleMaps-iphonesimulator'))
         self.assertTrue(visionos.module_maps.endswith('GeneratedModuleMaps-xrsimulator'))
+
+    def test_the_deployment_version_is_the_floor_of_every_platform_in_package_swift(self):
+        manifest = (ROOT / 'AppPackage' / 'Package.swift').read_text()
+        platforms = re.search(r'^    platforms: \[(.*)\],$', manifest, re.MULTILINE)
+        self.assertIsNotNone(platforms, 'Package.swift has no one-line `platforms:` list')
+        floors = dict(re.findall(r'\.(iOS|macOS|visionOS)\(\.v(\d+(?:_\d+)?)\)', platforms[1]))
+        self.assertEqual(sorted(floors), ['iOS', 'macOS', 'visionOS'])
+        for system, floor in floors.items():
+            version = floor.replace('_', '.') if '_' in floor else f'{floor}.0'
+            with self.subTest(platform=system):
+                self.assertEqual(public_api_check.DEPLOYMENT, version)
 
     def test_the_extraction_command_carries_the_recipe(self):
         command = public_api_check.extract_command(
