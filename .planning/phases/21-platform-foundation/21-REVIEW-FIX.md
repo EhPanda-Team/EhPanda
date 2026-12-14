@@ -1,10 +1,10 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-15T05:40:00+08:00
+fixed_at: 2026-12-15T07:10:00+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 3
-findings_in_scope: 4
-fixed: 4
+iteration: 4
+findings_in_scope: 2
+fixed: 2
 skipped: 0
 status: all_fixed
 ---
@@ -157,3 +157,53 @@ Every code fix is one signed commit; IN-02 and this record share the last commit
 _Fixed: 2026-12-15T05:40:00+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
 _Iteration: 3_
+
+---
+
+# Iteration 4
+
+**Fixed at:** 2026-12-15T07:10:00+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit a8f21768e, iteration 4), and the security run `21-SECURITY.md` (commit 3aa9cec92) for T-21-71
+**Iteration:** 4
+
+**Summary:**
+- Findings in scope: 2 (T-21-71, the security run's finding, which the orchestrator ruled to fix in code; IN-01 of the review)
+- Fixed: 2
+- Skipped: 0
+
+## Fixed Issues
+
+### T-21-71: Kingfisher decoded vector images on macOS (security run 4)
+
+**Files modified:** `AppPackage/Sources/LibraryClient/KingfisherDecoding.swift` (new), `AppPackage/Sources/LibraryClient/LibraryClient.swift`, `AppPackage/Sources/AppTools/Platform/PlatformImage.swift`, `AppPackage/Sources/HomeFeature/HomeReducer+Body.swift`, `AppPackage/Sources/AppFeature/DataFlow/AppDelegateReducer.swift`, `AppPackage/Package.swift`, `AppPackage/Tests/FeatureTests.xctestplan`, `AppPackage/Tests/LibraryClientTests/` (new target), `AppPackage/Tests/AppToolsTests/PlatformImageTests.swift`
+**Commit:** ab887927d
+**Applied fix:**
+- One rule, one check. `PlatformImage(decoded:)` (package access) is the bitmap check of T-21-70 (`holdsOnlyBitmaps`), now shared by `PlatformImage(imageData:)` on macOS. On iOS and visionOS it is `init(native:)` itself.
+- `KingfisherDecoding.options` is a processor and a cache serializer that wrap Kingfisher's default ones and refuse an image `PlatformImage(decoded:)` refuses. On macOS they are `KingfisherManager.shared.defaultOptions`; on iOS and visionOS the list is empty.
+- `LibraryClient.installImageDecodingRules()` sets it once (a `static let`, thread-safe). `AppLaunch.init` calls it before the first view, because a `KFImage` copies the default options when it is made and `initializeWebImage` runs later as an effect; `initializeWebImage` calls it too.
+- Every `KFImage` site starts from the default options (`KF.Builder` and the SwiftUI image context both read `KingfisherManager.shared.defaultOptions`), and none sets a processor, serializer or cache of its own: `ViewModifiers.defaultModifier` and `commentDefaultModifier` add only an image modifier, a fade and a placeholder; `PreviewImageView`, `GalleryCover`, `GalleryThumbnailCell`, `TagDetailView`, `TagCloudView` and `TagSuggestionView` add a modifier, placeholder or `onSuccess`. So nothing is replaced and nothing needed composing.
+- The second way in: `kingfisherCachedImage` (two returns) and the Home cover colors (`.analyzeImageColors`) now use `PlatformImage(decoded:)`, so a non-bitmap image gives nil and no colors, and nothing is redrawn. The two cache lookups in `LibraryClient` also pass the default options.
+- A new test target `LibraryClientTests` (in `Package.swift`, `FeatureTests.xctestplan`, with its `.swiftlint.yml`) holds the Kingfisher tests.
+**iOS and visionOS decision, from evidence:** on the iOS Simulator the same retrieval, with no option installed, throws a Kingfisher processing error for the SVG (300, `1e20`, `1e300`) and the PDF page, and loads PNG, JPEG, TIFF, BMP, GIF (still and three frames), WebP and an EXIF-6 JPEG at the right size. So Kingfisher's iOS decode (`UIImage(data:scale:)`) already refuses these bytes, and the options are left out there: iOS and visionOS behaviour is unchanged. visionOS shares the UIKit code and compiles it in the gate; it was not run.
+**Cache keys:** the processor has the empty identifier of Kingfisher's default processor, so every cache key stays as it was. A non-empty identifier would append `@<identifier>` to the key and the app's own lookups by plain key (`isCached`, `removeImage`, `cachedImage`, the capture preparation's stored covers) would miss. On iOS nothing is installed, so no image already in a user's disk cache is invalidated or downloaded again; macOS has no cache yet (the app has not shipped there).
+**Evidence:**
+- Format probe on the macOS host (`NSImage(data:)` representation): PNG, JPEG, GIF, TIFF, BMP, HEIC, WebP give only `NSBitmapImageRep`; SVG and PDF give a vector representation (see T-21-70).
+- macOS host (SwiftPM testing helper), `LibraryClientTests`: 6 tests passed (SVG 300, `1e20`, `1e300` and a 2000 by 1000 pt PDF page are refused with no trap; PNG, JPEG, TIFF, BMP and GIF load at 20 by 12; a three-frame GIF and a 1 by 1 WebP load; an EXIF-6 JPEG of 24 by 16 loads at 16 by 24). `AppToolsTests`: 66 tests passed (3 new: an SVG and a PDF page from a decoder are refused by `PlatformImage(decoded:)`, a bitmap is kept).
+- Scratch copy without the bitmap check in `PlatformImage(decoded:)`: the AppTools decoder tests and the T-21-70 tests fail (SVG, PDF), and the Kingfisher run traps (exit 133) at the `1e20` SVG. Scratch copy with `defaultOptions = []` in `installImageDecodingRules`: the Kingfisher run traps (exit 133) at the `1e20` SVG, the same trap the security run found.
+- iOS Simulator `EhPanda iPhone Air`: `AppToolsTests`, `LibraryClientTests`, `HomeFeatureTests` and the `AppFeatureTests` LibraryClient suites: 170 passed, 0 failed, 0 skipped.
+- Gates: SwiftLint over the tree 0 findings; `Scripts/lint` on Python 3.10 168 tests, 0 failures; `platform_build_check.py` for macOS and visionOS exit 0 (no compiler warning, public API guard and bundle keys clean).
+**Not covered:** `ViewModifiers` (rounded corners, crop) still wrap images with `PlatformImage(native:)`; they only ever see images that went through the processor, so they are unchanged. The SDWebImage path (`sdWebImageCachedImage`) is a separate decoder and was not in the finding.
+**Status:** fixed
+
+### IN-01 (review iteration 4): the Phase 26 Info.plist note listed the key groups as if complete
+
+**Files modified:** `.planning/ROADMAP.md` (that one line)
+**Commit:** 12e86b6e3
+**Applied fix:** the line now also names `LSRequiresIPhoneOS`, `UIRequiredDeviceCapabilities`, `CADisableMinimumFrameDurationOnPhone` and, found while checking the plist against the iOS one, `UIApplicationSupportsIndirectInputEvents`.
+**Status:** fixed
+
+---
+
+_Fixed: 2026-12-15T07:10:00+08:00_
+_Fixer: the code fixer (gsd-code-fixer)_
+_Iteration: 4_
