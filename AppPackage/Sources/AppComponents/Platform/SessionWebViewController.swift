@@ -1,7 +1,7 @@
 #if canImport(UIKit)
 import AutomationIdentifiers
 public import SwiftUI
-public import UIKit
+import UIKit
 import WebKit
 
 /// A web page shown with the app's own sign-in for one site, and nothing else (research §5.2, A-5; P-11).
@@ -17,7 +17,7 @@ import WebKit
 ///
 /// The app's other web view (`WebView` in SettingFeature) uses WebKit's default persistent store, which the app never
 /// writes and logout never clears, so it must not be used for a page that needs the app's session.
-public struct SessionWebView: UIViewControllerRepresentable {
+public struct SessionWebView: View {
     private let url: URL
     private let cookies: [HTTPCookie]
     private let loadsPage: Bool
@@ -33,22 +33,30 @@ public struct SessionWebView: UIViewControllerRepresentable {
         self.loadsPage = loadsPage
     }
 
+    public var body: some View {
+        SessionWebViewRepresentable(url: url, cookies: cookies, loadsPage: loadsPage)
+    }
+}
+
+private struct SessionWebViewRepresentable: UIViewControllerRepresentable {
+    let url: URL
+    let cookies: [HTTPCookie]
+    let loadsPage: Bool
+
     // `Self.Context` is spelled out because AppModels also vends a `Context` type.
-    public func makeUIViewController(context: Self.Context) -> SessionWebViewController {
+    func makeUIViewController(context: Self.Context) -> SessionWebViewController {
         SessionWebViewController(url: url, cookies: cookies, loadsPage: loadsPage)
     }
 
-    public func updateUIViewController(_ uiViewController: SessionWebViewController, context: Self.Context) {}
+    func updateUIViewController(_ uiViewController: SessionWebViewController, context: Self.Context) {}
 
-    public static func dismantleUIViewController(
-        _ uiViewController: SessionWebViewController, coordinator: Coordinator
-    ) {
+    static func dismantleUIViewController(_ uiViewController: SessionWebViewController, coordinator: Coordinator) {
         uiViewController.cancelSeeding()
     }
 }
 
 /// Owns the session web view and its private data store.
-public final class SessionWebViewController: UIViewController {
+final class SessionWebViewController: UIViewController {
     private let url: URL
     private let cookies: [HTTPCookie]
     private let loadsPage: Bool
@@ -84,11 +92,11 @@ public final class SessionWebViewController: UIViewController {
         return configuration
     }
 
-    override public func loadView() {
+    override func loadView() {
         view = webView
     }
 
-    override public func viewDidLoad() {
+    override func viewDidLoad() {
         super.viewDidLoad()
         let target = WebKitSessionTarget(webView: webView, cookieStore: cookieStore)
         seedTask = Task { [cookies, url, loadsPage] in

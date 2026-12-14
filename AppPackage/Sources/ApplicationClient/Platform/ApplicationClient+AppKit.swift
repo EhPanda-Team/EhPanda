@@ -12,7 +12,7 @@ extension ApplicationClient {
             NSWorkspace.shared.open(url)
         },
         hideKeyboard: {
-            // A Mac window has no on-screen keyboard to dismiss; what ending text editing means there is decided
+            // A macOS window has no on-screen keyboard to dismiss; what ending text editing means there is decided
             // with the window and scene work of Phase 26 (D-13).
         },
         alternateIconName: {

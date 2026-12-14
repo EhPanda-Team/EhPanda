@@ -1,17 +1,26 @@
 #if canImport(UIKit)
 public import SwiftUI
 
-public struct ActivityView: UIViewControllerRepresentable {
+public struct ActivityView: View {
     private var activityItems: [Any]
 
     public init(activityItems: [Any]) {
         self.activityItems = activityItems
     }
 
-    public func makeUIViewController(context: Self.Context) -> UIActivityViewController {
+    public var body: some View {
+        ActivityViewRepresentable(activityItems: activityItems)
+    }
+}
+
+private struct ActivityViewRepresentable: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Self.Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
     }
-    public func updateUIViewController(_ uiViewController: UIActivityViewController, context: Self.Context) {}
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Self.Context) {}
 }
 #else
 import Foundation

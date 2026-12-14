@@ -69,4 +69,11 @@ private func interfaceStyleWindow() -> UIWindow? {
         .last
     return keyWindow ?? anyWindow
 }
+
+private extension UIApplication {
+    @MainActor
+    func endEditing() {
+        sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
 #endif

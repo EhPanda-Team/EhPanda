@@ -1,12 +1,12 @@
 public import SwiftUI
 #if canImport(UIKit)
-public import UIKit
+import UIKit
 
 /// The platform's color: `UIColor` on iOS and visionOS, `NSColor` on macOS.
-public typealias PlatformColor = UIColor
+package typealias PlatformColor = UIColor
 
 extension Color {
-    public init(platformColor: PlatformColor) {
+    package init(platformColor: PlatformColor) {
         self.init(uiColor: platformColor)
     }
 
@@ -57,12 +57,12 @@ extension SystemColor {
     }
 }
 #elseif canImport(AppKit)
-public import AppKit
+import AppKit
 
-public typealias PlatformColor = NSColor
+package typealias PlatformColor = NSColor
 
 extension Color {
-    public init(platformColor: PlatformColor) {
+    package init(platformColor: PlatformColor) {
         self.init(nsColor: platformColor)
     }
 
