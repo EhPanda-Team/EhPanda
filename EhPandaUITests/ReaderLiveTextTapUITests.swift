@@ -28,7 +28,7 @@ final class ReaderLiveTextTapUITests: XCTestCase {
         liveText.tap()
 
         // A page has the frame this looks for only once its image has loaded, which takes seconds on a loaded runner,
-        // so the lookup is polled.
+        // so the lookup is polled. Each lookup reads one snapshot, as the hierarchy changes while Live Text starts.
         var foundCenter: CGPoint?
         let pageLoaded = Polling.wait(timeout: 120) {
             foundCenter = pageCenter(in: app)
@@ -73,28 +73,54 @@ final class ReaderLiveTextTapUITests: XCTestCase {
         CGVector(dx: point.x / window.frame.width, dy: point.y / window.frame.height)
     }
 
-    /// The frames of the reader's page elements: the page's width is the window's until the page is zoomed.
-    private func pageFrames(in app: XCUIApplication) -> [CGRect] {
-        let reader = app.descendants(matching: .any)
-            .matching(identifier: AccessibilityIdentifiers.readingView).firstMatch
-        let window = app.descendants(matching: .window).firstMatch.frame
-        let frames = reader.scrollViews.firstMatch.descendants(matching: .other).allElementsBoundByIndex
-            .map(\.frame)
-        return frames.filter({ abs($0.height - $0.width * 1.5) < 1 && $0.width >= window.width })
+    /// The window's frame and the frames of the reader's page elements, from one snapshot: the page's width is the
+    /// window's until the page is zoomed. The reader's hierarchy changes while Live Text starts (the floating bar
+    /// leaves), and a query that is resolved once per element, as `allElementsBoundByIndex` does, can find fewer
+    /// elements than it counted, which XCTest records as a failure. One snapshot is one consistent reading of it. A
+    /// snapshot that cannot be taken reads as no page, so the caller's wait tries again.
+    private func pageReading(in app: XCUIApplication) -> (window: CGRect, pages: [CGRect]) {
+        let snapshot: any XCUIElementSnapshot
+        do {
+            snapshot = try app.snapshot()
+        } catch {
+            return (.zero, [])
+        }
+        func firstDescendant(
+            of element: any XCUIElementSnapshot, where matches: (any XCUIElementSnapshot) -> Bool
+        ) -> (any XCUIElementSnapshot)? {
+            for child in element.children {
+                if matches(child) { return child }
+                if let found = firstDescendant(of: child, where: matches) { return found }
+            }
+            return nil
+        }
+        func others(in element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            element.children.flatMap { child in
+                (child.elementType == .other ? [child] : []) + others(in: child)
+            }
+        }
+        let readingView = AccessibilityIdentifiers.readingView
+        guard let window = firstDescendant(of: snapshot, where: { $0.elementType == .window })?.frame,
+              let reader = firstDescendant(of: snapshot, where: { $0.identifier == readingView }),
+              let scrollView = firstDescendant(of: reader, where: { $0.elementType == .scrollView })
+        else { return (.zero, []) }
+        let pages = others(in: scrollView).map(\.frame)
+            .filter({ abs($0.height - $0.width * 1.5) < 1 && $0.width >= window.width })
+        return (window, pages)
     }
 
     /// The centre of the page the screen's centre line crosses first, in window points.
     private func pageCenter(in app: XCUIApplication) -> CGPoint? {
-        let window = app.descendants(matching: .window).firstMatch.frame
-        return pageFrames(in: app)
+        let reading = pageReading(in: app)
+        return reading.pages
             .map({ CGPoint(x: $0.midX, y: $0.midY) })
-            .first(where: { window.contains($0) })
+            .first(where: { reading.window.contains($0) })
     }
 
     private func pageWidth(in app: XCUIApplication, exceeds width: CGFloat, equals: Bool = false) -> XCTestExpectation {
         XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in
-                let widest = self.pageFrames(in: app).map(\.width).max() ?? 0
+                let widest = self.pageReading(in: app).pages.map(\.width).max() ?? 0
                 return equals ? widest == width : widest > width
             },
             object: nil
