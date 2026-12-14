@@ -1,194 +1,108 @@
 ---
 phase: 21-platform-foundation
-reviewed: 2026-12-15T03:45:00+08:00
+reviewed: 2026-12-15T04:35:00+08:00
 depth: deep
-iteration: 2
-files_reviewed: 81
+iteration: 3
+files_reviewed: 11
 files_reviewed_list:
-  - .github/workflows/dependencies.yml
-  - .github/workflows/platforms.yml
   - .swiftlint.yml
   - AGENTS.md
-  - App/AppDelegate.swift
-  - App/EhPandaApp.swift
-  - App/Info-macOS.plist
-  - AppPackage/Package.swift
-  - AppPackage/Sources/AnimatedImageFeature/AnimatedImage+.swift
-  - AppPackage/Sources/AnimatedImageFeature/Platform/AnimatedImage+PlatformImage.swift
-  - AppPackage/Sources/AppComponents/LibraryNavigationTitle.swift
-  - AppPackage/Sources/AppComponents/Platform/ActivityView.swift
-  - AppPackage/Sources/AppComponents/Platform/FirstLineCapMetrics.swift
-  - AppPackage/Sources/AppComponents/Platform/SessionWebViewController.swift
-  - AppPackage/Sources/AppComponents/Platform/TitleWidowGuardFont.swift
-  - AppPackage/Sources/AppComponents/Platform/WindowDeviceObservation.swift
-  - AppPackage/Sources/AppComponents/PlatformToolbarOverflowMenu.swift
-  - AppPackage/Sources/AppComponents/PreviewImageView.swift
-  - AppPackage/Sources/AppComponents/ViewModifiers.swift
-  - AppPackage/Sources/AppFeature/DataFlow/AppDelegateReducer.swift
-  - AppPackage/Sources/AppFeature/Platform/AppDelegate+AppKit.swift
-  - AppPackage/Sources/AppFeature/Platform/AppDelegate+UIKit.swift
-  - AppPackage/Sources/AppFeature/RootView.swift
-  - AppPackage/Sources/AppFeature/UITestSupport/Platform/CaptureDiagnostics+UIKit.swift
-  - AppPackage/Sources/AppFeature/UITestSupport/UITestAutomation.swift
-  - AppPackage/Sources/AppFeature/View/TabBar/TabBarView.swift
-  - AppPackage/Sources/AppTools/InteractiveHover.swift
-  - AppPackage/Sources/AppTools/Platform/DataCachePurgeTriggers.swift
-  - AppPackage/Sources/AppTools/Platform/DeviceType+UIKit.swift
-  - AppPackage/Sources/AppTools/Platform/EndEditing+UIKit.swift
-  - AppPackage/Sources/AppTools/Platform/PlatformColor.swift
-  - AppPackage/Sources/AppTools/Platform/PlatformImage.swift
-  - AppPackage/Sources/AppTools/SystemColor.swift
-  - AppPackage/Sources/AppTools/View+PlatformToolbar.swift
-  - AppPackage/Sources/ApplicationClient/ApplicationClient.swift
-  - AppPackage/Sources/ApplicationClient/ExternalLink.swift
-  - AppPackage/Sources/ApplicationClient/Platform/ApplicationClient+AppKit.swift
-  - AppPackage/Sources/ApplicationClient/Platform/ApplicationClient+UIKit.swift
-  - AppPackage/Sources/ClipboardClient/Platform/Pasteboard+AppKit.swift
-  - AppPackage/Sources/ClipboardClient/Platform/Pasteboard+UIKit.swift
-  - AppPackage/Sources/DeviceClient/Platform/DeviceClient+Live.swift
-  - AppPackage/Sources/GalleryFeature/Comments/CommentsReducer.swift
-  - AppPackage/Sources/GalleryFeature/Components/TagDetailView.swift
-  - AppPackage/Sources/GalleryFeature/GalleryView+HeaderSection.swift
-  - AppPackage/Sources/GalleryFeature/GalleryView+Subviews.swift
-  - AppPackage/Sources/HomeFeature/HomeReducer+Body.swift
-  - AppPackage/Sources/HomeFeature/Platform/HomePaneSheet.swift
-  - AppPackage/Sources/ImageClient/ImageClient.swift
-  - AppPackage/Sources/LibraryClient/LibraryClient.swift
-  - AppPackage/Sources/LiveTextTranslation/Platform/LiveTextPreviewDrawing+UIKit.swift
-  - AppPackage/Sources/QuickSearchFeature/QuickSearchReducer.swift
-  - AppPackage/Sources/QuickSearchFeature/QuickSearchView.swift
-  - AppPackage/Sources/ReadingFeature/ReadingReducer.swift
   - AppPackage/Sources/ReadingFeature/ReadingViewComponents.swift
-  - AppPackage/Sources/SearchFeature/Platform/LeadingGalleryAnchor.swift
-  - AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift
-  - AppPackage/Sources/SettingFeature/Platform/ChallengeWebView.swift
-  - AppPackage/Sources/SettingFeature/Platform/WebView.swift
-  - AppPackage/Tests/AppComponentsTests/.swiftlint.yml
-  - AppPackage/Tests/AppComponentsTests/FirstLineCapMetricsTests.swift
-  - AppPackage/Tests/AppFeatureTests/AppLaunchTests.swift
-  - AppPackage/Tests/AppToolsTests/PlatformColorTests.swift
   - AppPackage/Tests/AppToolsTests/PlatformImageTests.swift
-  - AppPackage/Tests/FeatureTests.xctestplan
-  - AppPackage/Tests/GalleryFeatureTests/ExternalLinkTests.swift
-  - AppPackage/Tests/ImageClientTests/ImageClientTests.swift
-  - AppPackage/Tests/ImageClientTests/PhotoLibraryPurposeTests.swift
-  - AppPackage/Tests/QuickSearchFeatureTests/QuickSearchListEditingTests.swift
-  - AppPackage/Tests/ReadingFeatureTests/ShareItemTests.swift
-  - EhPanda.xcodeproj/project.pbxproj
-  - Scripts/lint/bundle_keys.py
+  - AppPackage/Tests/ReadingFeatureTests/ReaderPixelSizeTests.swift
   - Scripts/lint/lint_check.py
   - Scripts/lint/platform_build_check.py
-  - Scripts/lint/public_api_check.py
-  - Scripts/lint/test_bundle_keys.py
   - Scripts/lint/test_lint_check.py
   - Scripts/lint/test_platform_build_check.py
   - Scripts/lint/test_public_api_check.py
   - Scripts/lint/test_uikit_boundary.py
-  - actions-tool/tests/test_platforms_workflow.py
-  - actions-tool/tests/test_workflows.py
 findings:
   critical: 0
-  warning: 1
-  info: 5
-  total: 6
-  necessity: 0
+  warning: 0
+  info: 3
+  total: 3
+  necessity: 1
 status: issues_found
 ---
 
-# Phase 21: Code Review Report (iteration 2, the gap closure)
+# Phase 21: Code Review Report (iteration 3, the fixes of iteration 2)
 
-**Reviewed:** 2026-12-15T03:45:00+08:00
+**Reviewed:** 2026-12-15T04:35:00+08:00
 **Depth:** deep
-**Files Reviewed:** 81 (the code of `git diff d9d2121de HEAD -- . ':!.planning'`: the five review fix commits and plans 21-30 to 21-40; plan 21-41 changes no code)
+**Files Reviewed:** 11 (the code of `git diff 12542563b f9c99a4b7 -- . ':!.planning'`: the five fix commits `354c36e08`, `e3806cd83`, `19a431bf8`, `930b18701`, `c0a324a7b`; the sixth commit, `f9c99a4b7`, is the fix report and was read as well)
 **Status:** issues_found
 
 ## Summary
 
-The gap closure does what it promises. I found no critical issue and no change of iPhone or iPad behavior other than the intended link refusal of 21-35. One warning (a contradictory CI step summary on the platform gates) and five info items remain; none touches runtime behavior.
+The five fixes land at the root cause and I found no defect in them: no critical issue, no warning, three info items. None touches runtime behavior; one is a rule entry that is not needed, two are errors or thin spots in the written record.
 
 What I checked, and how:
 
-- **Public API guard and its wiring (21-30, 21-34).** I read `public_api_check.py` in full against the symbol-graph model: the platform types are read from the SDK's own UIKit or AppKit graph plus the SwiftUI `UI*` and `NS*` symbols, identity is the precise identifier (so a lookalike name is not a hit), aliases are followed across modules and through chains, an unreadable module, SDK graph or alias target is a finding of its own, and an internal error is a finding rather than a traceback. The two gates call it only after every build succeeded, with the same derived data and output folders, and a failed build skips it with a printed reason while the build failure fails the run on its own. `build()` now returns `(findings, succeeded)` and no other caller exists. I ran the whole `Scripts/lint` suite: 158 tests pass, including the compiled probe.
-- **Neutral surface (21-31 to 21-33).** On iOS every wrapper keeps its old body: `ActivityView`, `SessionWebView` and `WindowDeviceObservation` are now plain `View` structs whose `body` is the old representable with the old `make`, `update` and `dismantle` code moved unchanged and no modifier added. `PlatformImage` is a struct holding the `UIImage`, and every call site reaches it through `native`; the moved Kingfisher modifiers, the Library cache reads, the pasteboard writes and the share item keep the same object. `AppDelegate` moved into `App/AppDelegate.swift` with the same launch order. `PlatformColor` and the four Kingfisher modifiers are `package`.
-- **Link allow-list (21-35).** `ExternalLink.isAllowed` accepts only `http` and `https` with a non-empty host, scheme case-insensitive, and `openURL` is internal, so the compiler forces every feature through `openExternalLink`. The only page-content links are the comment `LinkedText` (routed through `handleCommentLink`) and the tag links (`LinksSection`); the parser puts no `.link` attribute on comment text, so the gallery comment card has no tappable link that could use the system handler. The remaining `Link(destination:)` uses (about and privacy rows) take fixed or localized URLs. A bare `mailto:` or custom-scheme link in a comment now does nothing without feedback; that is the recorded intent.
-- **macOS Info plist, bundle keys, Photos guard (21-36).** `App/Info-macOS.plist` equals `App/Info.plist` minus exactly the four keys and one comment (diffed after `plutil` normalization). Both EhPanda configurations carry `INFOPLIST_FILE[sdk=macosx*]`, and the file is in the folder's `membershipExceptions`. In the earlier macOS products the built `Contents/Info.plist` has none of the four keys and no `LSRequiresIPhoneOS`; the iOS products still carry all four. The Photos guard returns false before PhotoKit when the bundle lacks the purpose string; iOS and visionOS bundles have it.
-- **Dependency workflow (21-37).** The new job holds only `actions: write`, has one step with no `uses`, takes the branch through `env`, never interpolates an expression into the script, and `platforms.yml` has `workflow_dispatch` and exactly the two required job names. Both Platforms checkouts set `persist-credentials: false`. The runtime effect (the PR showing both checks) is not provable offline; the plan records it as a hosted follow-up.
-- **Comment-only plans (21-38 to 21-40).** The commits change no non-comment line (checked per commit), no platform name written as the bare short form is left in sources, tests, scripts, workflows or AGENTS.md, and the AGENTS.md scroll-edge clause is true now (no `scrollEdgeEffectStyle` call site is left outside `AppTools`).
+- **WR-01.** `lint_check.summary(failing, allowed, clean=CLEAN)` takes the clean sentence, `platform_build_check.clean_line(target)` is the sentence of the two platform gates and `report()` shares it, and the lint gate still calls `summary(failing, allowed)` and so keeps its own sentence (pinned word for word by a new test). I rendered `step_summary` for macOS: "### Build macOS", then "No compiler warning or error in repository code for macOS.", then the guard and bundle sections; the same for visionOS through `target.name`. I ran the four new test files against the code of `12542563b` in a clean export of that tree: the clean-run test (both platforms), the failing-guard test, the allowed-warnings test and the `clean` parameter test fail there, and the failing-build test passes there (a regression guard, as the fixer says). All pass on the new code.
+- **IN-01.** I read the regex, ran SwiftLint over the tree and the planted samples, ran the whole `Scripts/lint` suite on Python 3.10 and mutated the allow list (details below).
+- **IN-03.** On iOS and visionOS `PlatformImage.pixelSize` is `CGSize(width: native.size.width * native.scale, height: native.size.height * native.scale)` (`PlatformImage.swift:48`), and the old `readerPixelSize` was `Int((native.size.width * native.scale).rounded())` and the same for the height. The new one is `Int(pixelSize.width.rounded())`: the same product, rounded the same way, into the same failable `PagePixelSize` (nil for a side under 1). No orientation handling was ever in either formula: both read `UIImage.size`, which UIKit already gives with the EXIF orientation applied. So the iOS value is identical by construction, EXIF included. Nothing else reads `readerPixelSize` (one call site, `ReadingViewComponents.swift:449`).
+- **IN-05.** `test_the_deployment_version_is_the_floor_of_every_platform_in_package_swift` reads the one-line `platforms:` list of `AppPackage/Package.swift` (`.iOS(.v27), .macOS(.v27), .visionOS(.v27)`), maps `.v27` to `27.0` and `.v26_1` to `26.1`, and compares each of the three to `public_api_check.DEPLOYMENT`. It fails closed when the list is not on one line. With `DEPLOYMENT = '27.1'` it fails for all three platforms (I ran it), with `'27.0'` it passes.
+- **IN-04.** The one added sentence of `AGENTS.md` is accurate against `public_api_check.py` and `PlatformImage.native` (`package`), and nothing else in the file changed.
+- **Hygiene.** The added lines of the five code commits and of the fix report carry no em dash, no private identifier, no home path, no short form of macOS and no timezone note; the commit scan prints nothing for `12542563b..f9c99a4b7`; the six commits are signed (`G`) and dated `+08:00`.
 
-I did not run any xcodebuild or Swift test, so the macOS and visionOS behavior below rests on reading plus the plans' recorded gate runs and the macOS products the plans left in `.capture`.
+Own runs (the worktree, no xcodebuild):
 
-## Disposition of the iteration-1 findings
+- `python3.10 -m unittest discover -s Scripts/lint -p 'test_*.py'`: 168 tests, 0 failures, with the macOS SDK present so the three `SdkTests` ran (they skip without `xcrun`).
+- SwiftLint 0.65.1 (the version pinned in `Package.resolved`) with the repository config over every module and the root paths, through `lint_check.lint`: 0 findings. As a control, a planted shared module with `NSString()`, `NSScrollView()`, `NSAttributedString()` and `NSBox()` is flagged on exactly the `NSScrollView` and `NSBox` lines.
 
-| Id | Iteration-1 finding | Disposition | Evidence |
+### IN-01 in detail (the allow list)
+
+- **Every name is Foundation and every name but one is in use.** The 23 names are `NSAttributedString`, `NSCache`, `NSCocoaErrorDomain`, `NSData`, `NSDataDetector`, `NSError`, `NSFileAccessIntent`, `NSFileCoordinator`, `NSHTTPCookieManagerCookiesChanged`, `NSHomeDirectory`, `NSLocalizedDescriptionKey`, `NSLock`, `NSMutableURLRequest`, `NSNull`, `NSNumber`, `NSObject`, `NSObjectProtocol`, `NSPredicate`, `NSRange`, `NSString`, `NSTextCheckingResult`, `NSURLErrorDomain`, `NSUserCancelledError`. I grepped each in `App` and `AppPackage/Sources` outside `Platform` directories and comment lines: 22 have a real use in a rule-scanned file (for example `DataCache.swift:52`, `LinkedText.swift:8`, `FileClient.swift:138`, `CookieClient.swift:61`, `DownloadClient+ResponseValidationHelpers.swift:361-382`). `NSLock` has none (IN-01 below).
+- **Whole-name matching.** The lookahead ends in `\b`, so a longer name that begins with an allowed one is still banned: `NSDataAsset`, `NSStringDrawingContext`, `NSRangeSpecifier`, and `NSDataDetector` is tried after `NSData` by backtracking inside the alternation. The shipped test covers each allowed name with an appended suffix.
+- **It still catches the AppKit names a shared module could reach.** All 20 names of the iteration-2 review match (`NSScrollView` ... `NSTextAttachment`), the old samples (`NSImage`, `NSPasteboard`, `NSApp`, `NSHostingView`, `NSViewRepresentable`, `NSApplicationDelegateAdaptor`, ...) match, and so does every other `NS` name that is not on the list, SwiftUI's and UIKit's included. I extracted the macOS SDK's AppKit symbol graph as the guard does: 803 top-level names begin with `NS[A-Z]`, and the regex bans all 803. Besides those the graph holds only the `Preview` macros and `NS_USER_ACTIVITY_SUPPORTED`, a Boolean constant that no `NS[A-Z]` pattern reaches and no code needs.
+- **The AppKit test really fails if an AppKit name enters the allow list.** I copied `.swiftlint.yml` and `Scripts/lint` to a scratch tree and added `ScrollView`, then `Box`, to the lookahead: `test_no_allowed_name_is_an_appkit_name` and `test_every_appkit_name_is_banned` both fail with the name in the diff (`['NSBox'] != []`), and for a name that has a sample (`NSScrollView`, `NSSlider`) the sample test fails as well. Run against the old regex and the old rule file the new tests fail too (all 20 AppKit samples, the three whole-name samples, the allow-list test, both SDK tests).
+- **Limits of the SDK test, not defects.** It reads AppKit's own graph, so it cannot see an `NS` name that only UIKit or SwiftUI declares (a UIKit-only name added to the list would pass the test), nor the C functions and constants of AppKit that the graph does not carry (`NSBeep` and `NSAppKitVersionNumber` are not in it). The rule itself bans all of them; only a wrong edit of the list could let one through, and the comment above the rule says what may be added.
+
+### IN-03: what pins the iOS value
+
+Three tests pin it on iOS, where `PlatformImage` is a `UIImage` and the test run is the `FeatureTests` plan: `PlatformImageTests.theOrientationOfAnImageIsAppliedToItsPixelSize` (an EXIF-6 JPEG of 24 by 16 pixels reads 16 by 24), and in `ReaderPixelSizeTests` an upright JPEG (24 by 16), the rotated JPEG (the page is 16 wide and 24 tall) and an image made from a bitmap (9 by 5). A regression that took the size from the bitmap (`cgImage.width`) instead of the orientation-applied size, or dropped the rounding or the failable size, would fail them. What they do not cover is a scale other than 1: `PlatformImage(imageData:)` decodes at scale 1, and every reader image comes through `data.decodedImage` (`ImageClient.swift:94`), so the reader never sees another scale. For a refactor whose old and new formulas are the same product, three real pins on the observable result (orientation, upright, bitmap) are enough; a scale-2 case would be pinning a state the reader cannot produce. The fixer is right that the tests pass with both formulas, so they do not prove the refactor, they guard its result. I did not run them on a simulator (the logic is identical and the fix report records the iOS run).
+
+## Disposition of the iteration-2 findings
+
+| Id | Iteration-2 finding | Disposition | Evidence |
 |---|---|---|---|
-| WR-01 | macOS symbol-ink measure always returned 0 | Fixed at the root cause | `FirstLineCapMetrics.swift:191-212`: the symbol is drawn into a premultiplied RGBA sRGB context and `firstRow(reaching:in:)` takes the alpha, as the UIKit twin does. The test is real only on a macOS host (see IN-02). |
-| WR-02 | macOS `PlatformImage.pixelSize`, cropping and rounding used the display scale | Fixed at the root cause | `PlatformImage.swift:148-203`: `pixelSize`, `pixelsPerPoint` and `withRoundedCorners` read and draw the bitmap itself. One caller still reads a representation-based scale (IN-03). |
-| WR-03 | quick-search animation stopped following `EditMode.transient` on iOS | Fixed at the root cause | `QuickSearchReducer.swift:39-55` and `QuickSearchView.swift:139`: the state names `listEditAnimationValue`, the whole `EditMode` on iOS and visionOS, the flag on macOS. No other `EditMode` animation trigger exists. The test pins the iOS trigger and would not compile without the property. |
-| IN-01 | macOS and visionOS stubs present nothing; three share sheets are empty | Deferred on purpose (Phases 26 and 33), unchanged and still accurate | The stubs only changed wording. |
-| IN-02 | macOS cache purge on every app deactivation | Deferred on purpose (Phase 26), unchanged | Only the platform wording changed. |
-| IN-03 | `uikit_boundary` regex misses most AppKit types | Fixed as suggested, but the rule is still a deny-list | The listed prefixes now run through the type name and 13 names were added (`.swiftlint.yml:443`). Names outside the list still pass (IN-01 below). |
-
-## Warnings
-
-### WR-01: the platform gates' step summary says "no public declaration" and "no SwiftLint violation" above a list of public declarations
-
-**File:** `Scripts/lint/platform_build_check.py:217-226` (with `Scripts/lint/lint_check.py:295-312`)
-**Issue:** `step_summary` opens with `lint_check.summary(roots, allowed)`. When the build has no warning, that returns the clean sentence of the iOS lint gate, which 21-34 and 21-36 extended to: "No compiler warning or error, no SwiftLint violation in any target of this repository, no break of the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, and no wrong key in the built Info.plist." The platform gates (`Build macOS`, `Build visionOS`) run neither SwiftLint nor the isolation rule, name AppKit on macOS, and append the guard and bundle sections below that sentence. I rendered `step_summary` for macOS with one guard finding: the job summary reads "no public declaration ... names a UIKit type" followed by "#### Public API: 3 public declaration(s) ... name a platform type". On a failing run the page that people read first contradicts the finding under it, and on a passing macOS run it claims checks that did not run. The console report (`report()`) is correct; only the step summary is wrong. `test_platform_build_check.py:221` pins the order of the two texts, so it asserts the contradiction instead of catching it.
-**Fix:** Give the platform gate its own clean line, as `report()` already does, and keep the iOS sentence for the iOS gate:
-
-```python
-def step_summary(target, roots, cascade, allowed, api_text='', bundle_text=''):
-    clean = f'No compiler warning or error in repository code for {target.name}.'
-    head = lint_check.summary(roots, allowed) if roots else clean
-    ...
-```
-
-(or add a `clean` parameter to `lint_check.summary` and pass the platform sentence). Add a test that renders the summary with a guard finding and asserts the text does not contain "no public declaration".
+| WR-01 | the platform gates' step summary said "no public declaration" and "no SwiftLint violation" above the guard's findings | Fixed at the root cause | `lint_check.py:295-316` (the `clean` parameter, `CLEAN` as its default), `platform_build_check.py:181-185,224`. Four of the five new tests fail on the old code; the lint gate keeps its sentence, pinned by `test_lint_check.py:141`. |
+| IN-01 | `uikit_boundary` was a deny-list of AppKit names | Fixed at the root cause, with one entry too many (IN-01 below) | `.swiftlint.yml:445`: every `NS` name is banned except 23 Foundation names; the tests (13) fail on the old regex and on a mutated allow list. |
+| IN-02 | the tests of the macOS fixes run on no gate | Rightly no change | Running them on macOS is MAC-16 (`REQUIREMENTS.md:53`, Phase 27); `21-VERIFICATION.md:131` states that native macOS runs do not exist by design. The one-time local results are written down in `21-REVIEW-FIX.md` only (IN-03 below). |
+| IN-03 | `readerPixelSize` read a representation-based scale; stale comment | Fixed at the root cause | `ReadingViewComponents.swift:471-475`: one source, `PlatformImage.pixelSize`; the comment is gone. The iOS value is identical by construction; the macOS case was run by the fixer (60 `AppToolsTests` on the host). |
+| IN-04 | AGENTS.md did not name the public API guard | Fixed | One sentence, accurate; the rest of the paragraph and file unchanged. |
+| IN-05 | the bundle keeps iOS-only keys; the guard hard-codes the version | Test half fixed; plist half rightly no change | The test reads `AppPackage/Package.swift`, not a copy of its value. The plist trim belongs to Phases 26 and 32 (they build the real macOS bundle); that pointer is thin (IN-03 below). |
 
 ## Info
 
-### IN-01: `uikit_boundary` is still a deny-list of AppKit names; many common ones pass
+### IN-01: `NSLock` is on the allow list and nothing uses it
 
-**File:** `.swiftlint.yml:443`
-**Issue:** The iteration-1 fix lengthened the list, but the rule still matches only the named prefixes. I ran the shipped regex over common AppKit types: `NSScrollView`, `NSTableView`, `NSCollectionView`, `NSStackView`, `NSBitmapImageRep`, `NSGraphicsContext`, `NSAppearance`, `NSSharingService`, `NSVisualEffectView`, `NSPopover`, `NSPanel`, `NSSlider`, `NSControl`, `NSDocument`, `NSStatusBar`, `NSTrackingArea`, `NSAnimationContext`, `NSTouchBar`, `NSSplitView` and `NSTextAttachment` do not match (`NSImageRep`, `NSColorSpace`, `NSFontManager` and `NSWorkspace` do, through the `\w*` tail). SwiftUI re-exports AppKit on macOS, so a shared file naming one of them inside `#if os(macOS)` needs no import and passes both the rule and the macOS build. No such use exists today (a scan of the shared sources finds none), and the public API guard catches the public forms, so this is a gap for internal code only.
-**Fix:** Either extend the list again, or stop listing: ban `\bNS[A-Z]\w*` and keep an allow list of the Foundation names the shared code uses (`NSRange`, `NSNumber`, `NSPredicate`, `NSString`, `NSAttributedString`, `NSTextCheckingResult`, `NSCache`, `NSLock`, ...), with the `test_uikit_boundary.py` samples as they are. The guard already reads the SDK's AppKit symbol list; the rule can be checked against that list in a test.
+**File:** `.swiftlint.yml:445`, `Scripts/lint/test_uikit_boundary.py:145`
+**Category:** necessity (generality without instantiation, Info: it rests on judgment)
+**Issue:** The allow list is meant to be the Foundation names the shared code uses. `NSLock` is the one entry with no use: no Swift file of `App` or `AppPackage/Sources` names it outside a comment, and the fix record says why it is there ("an existing sample must stay non-matching"): the sample `'let lock = NSLock()'` in `MUST_NOT_MATCH` was written for the iteration-1 deny-list, where a Foundation name simply did not match. Nothing is lost by dropping the entry: the repository bans the type outright (`no_nslock`, `.swiftlint.yml:302`, "use Mutex"), so a future `NSLock` is a violation of that rule already, and with the entry removed it would be reported by `uikit_boundary` as well, with a message about UIKit that does not fit. Keeping it makes the list read as if a lock were an accepted shared-module name, against the other rule. A reader asking "is each name really in use?" gets a "no" for one of 23.
+**Fix:** Remove `Lock|` from the lookahead and the `'let lock = NSLock()'` line from `MUST_NOT_MATCH` (the allow-list test and the SDK tests need no change; the count of names stays above its floor of 20). If the owner wants a deliberate "a lock is fine for this rule" statement, keep it and say so in the comment above the rule instead.
 
-### IN-02: the tests added for the macOS fixes run on no gate, and on iOS they pass without the fix
+### IN-02: `21-REVIEW-FIX.md` names five commits that are not in the phase branch
 
-**File:** `AppPackage/Tests/AppComponentsTests/FirstLineCapMetricsTests.swift`, `AppPackage/Tests/AppToolsTests/PlatformImageTests.swift:120-131,149-158`
-**Issue:** WR-01 and WR-02 of iteration 1 were AppKit-only defects. The tests that pin them execute only on a macOS host (the fix report says they failed there before the fix and pass after it), but the only place they run in CI is the `FeatureTests` plan on the iOS Simulator, where the UIKit branch is under test and the tests pass with or without the fix. The platform gates build, and running tests on macOS belongs to MAC-16, so this is the recorded scope, not a defect of the closure. The consequence is that the next change to the AppKit `SymbolInk` or `PlatformImage` can reintroduce the old bug with every gate green. The same holds for the macOS leg of `QuickSearchListEditingTests`.
-**Fix:** No code change for the phase. Record in the phase verification that these three macOS results are one-time local evidence. When MAC-16 lands, run `AppToolsTests` and `AppComponentsTests` in `Build macOS`; they need no simulator and compile today.
+**File:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md` (the `Commit:` lines of WR-01, IN-01, IN-03, IN-04, IN-05)
+**Issue:** The record cites `219edbd1b`, `eae79b5b2`, `2efbbb72a`, `1c98cd9ed` and `c18ed0475` (the fixer's report also names the record's own commit, `8dcb40b70`). They are the commits of the fixer's side branch before it was applied to `gsd/phase-21-close`; `git merge-base --is-ancestor <hash> HEAD` fails for each, no branch contains them, and they will go with the next garbage collection. The commits in the branch are `354c36e08` (WR-01), `e3806cd83` (IN-01), `19a431bf8` (IN-04), `930b18701` (IN-05) and `c0a324a7b` (IN-03), with the record at `f9c99a4b7`. A later reader who follows a `Commit:` line to see a fix finds nothing.
+**Fix:** In the five `Commit:` lines, replace the hashes by the ones above (the diff of this record against its own source is the only change). No code changes.
 
-### IN-03: `readerPixelSize` still reads a representation-based scale on macOS, and its comment is stale
+### IN-03: the two "tracked elsewhere" deferrals are tracked in review documents only
 
-**File:** `AppPackage/Sources/ReadingFeature/ReadingViewComponents.swift:471-479`
-**Issue:** After WR-02 `PlatformImage.pixelSize` is the bitmap's size on every platform. `readerPixelSize` still multiplies `native.size` by `native.scale`. On iOS that is the same number as `pixelSize`; on macOS `scale` is SDWebImage's `NSImage.scale` category, computed from the best representation's `pixelsWide / size.width`, which is the display-dependent quantity WR-02 removed from `PlatformImage` (it is right for images decoded from data, wrong for an image built from a bitmap). The comment above it ("Named apart from `PlatformImage.pixelSize`, the plain `CGSize`, which a call site could otherwise pick on macOS") describes the state before the fix. No macOS reader exists yet (Phase 26), so nothing is wrong on screen.
-**Fix:** Have the reader use the one source: `PagePixelSize(width: Int(pixelSize.width.rounded()), height: Int(pixelSize.height.rounded()))`, delete the comment, and check once on a macOS host that an EXIF-rotated JPEG gives the size the reader needs (UIKit's `size` has the orientation applied; a bitmap's width and height do not). I did not run that macOS case.
-
-### IN-04: AGENTS.md "Platform boundary" does not name the public API guard
-
-**File:** `AGENTS.md` (the "Platform boundary" paragraph)
-**Issue:** The paragraph says the platform checks fail a change that does not compile. Since 21-34 they also fail a change that makes a public declaration of a shared module name a UIKit or AppKit type, and since 21-31 to 21-33 the platform images and colors are reachable inside the package only (`PlatformImage.native`, `PlatformColor` are `package`). A contributor learns that from a red check, not from the rules.
-**Fix:** Add one sentence: "A public declaration of a shared module never names a UIKit or AppKit type (`Scripts/lint/public_api_check.py` fails `Build macOS`, `Build visionOS` and the lint gate on it); use the neutral vocabulary or `package` access, and reach the platform image through `PlatformImage.native` inside the package only."
-
-### IN-05: the macOS bundle keeps the other iOS-only keys, and the guard hard-codes the deployment version
-
-**File:** `App/Info-macOS.plist:5-8,132-170`, `Scripts/lint/public_api_check.py:56`
-**Issue:** Two small carry-overs, neither a defect now.
-- The macOS plist drops the four keys of T-21-55 and keeps `BGTaskSchedulerPermittedIdentifiers`, `CADisableMinimumFrameDurationOnPhone`, `UIApplicationSceneManifest`, `UILaunchScreen`, `UIRequiredDeviceCapabilities` (`armv7`), the orientation keys, the alternate icon dictionaries and `UIApplicationSupportsIndirectInputEvents`. The products of the plan's macOS build show Xcode removes only `LSRequiresIPhoneOS` and adds `LSMinimumSystemVersion` 27.0. Background tasks and alternate icons are explicit no-ops on macOS (D-12), so the identifiers and icon tables describe nothing there. The bundle key check does not look at them.
-- `DEPLOYMENT = '27.0'` in the guard repeats the floor of `Package.swift`. If the floor moves, the extraction targets a version the products were not built for and fails, which is a finding (the guard fails closed), but the cause is not obvious from the message.
-**Fix:** Trim the macOS plist when Phase 26 and 32 build the real macOS bundle (they own the scene, icon and background decisions), and have `test_public_api_check.py` assert that `DEPLOYMENT` equals the `.v<N>` of `AppPackage/Package.swift`'s `platforms`.
+**File:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md` (IN-02 and IN-05 sections), `.planning/ROADMAP.md` (Phase 26, Phase 32 notes)
+**Issue:** The no-change dispositions are right, but their pointers are thin. IN-02 is tracked through MAC-16 (`REQUIREMENTS.md:53`, mapped to Phase 27), which is a real home for "run `AppToolsTests` and `AppComponentsTests` on macOS"; but the fix record says the one-time macOS results are "recorded for the phase verification", and `21-VERIFICATION.md` (line 131, unchanged by the fixes) still only says that native macOS runs do not exist, with no mention of the local one-time runs. The plist half of IN-05 (drop the iOS-only keys `BGTaskSchedulerPermittedIdentifiers`, `UIApplicationSceneManifest`, `UILaunchScreen`, the orientation keys, the alternate icon dictionaries from `App/Info-macOS.plist`) is named nowhere outside the review and fix documents; Phase 26's goal and notes in the ROADMAP do not mention the bundle's plist, and Phase 32 is about distribution. Whoever plans Phase 26 finds it only by reading this phase's review.
+**Fix:** The orchestrator's call, no code: add one line to the Phase 26 notes (or its context) saying the macOS plist is trimmed there ("keys of the iOS bundle that describe nothing on macOS: background task identifiers, scene manifest, launch screen, orientations, alternate icons"), and one line to the verification's macOS paragraph pointing at the REVIEW-FIX evidence. ROADMAP.md is not edited by this review.
 
 ## Not checked
 
-- No xcodebuild, simulator or Swift test run (the brief). The macOS and visionOS claims rest on reading and on the recorded gate runs.
-- `lint_check.py` end to end has not run with the guard and the bundle check wired in: 21-34 and 21-36 state that only mocked tests and `dd-ios` products prove it. The first hosted lint run is the proof.
-- The dependency workflow's dispatch cannot be proven offline: it needs a hosted run in which `Start the required checks` dispatches `Platforms` on `update-dependencies` and the pull request then shows `Build macOS` and `Build visionOS`.
-- Launching the macOS app (the plist, the delegate) is Phase 26; only the build is evidenced.
+- No xcodebuild, simulator or Swift test run in this review. The iOS result of `AppToolsTests` and `ReadingFeatureTests`, the macOS host run of `AppToolsTests` and the macOS gate run rest on the fix report; the logic of IN-03 is checked by reading.
+- `lint_check.py` end to end (it builds every test plan) and the visionOS gate were not run, as in the fix report: nothing in the five commits changes what compiles on visionOS beyond one internal extension and Swift tests, but I did not build it.
+- The hosted effect of WR-01 (the step summary page of a real `Build macOS` / `Build visionOS` run) is not provable offline; the rendered text and the tests are the evidence.
 
 ---
 
-_Reviewed: 2026-12-15T03:45:00+08:00_
+_Reviewed: 2026-12-15T04:35:00+08:00_
 _Reviewer: the code reviewer (gsd-code-reviewer)_
 _Depth: deep_
-_Iteration: 2_
+_Iteration: 3_
