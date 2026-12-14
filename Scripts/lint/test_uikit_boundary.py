@@ -136,13 +136,14 @@ class RegexTests(unittest.TestCase):
         'let asset = NSDataAsset(name: "a")',
         'let context = NSStringDrawingContext()',
         'let range: NSRangeSpecifier',
+        # Not allowed here either: `no_nslock` bans the type, and a shared module has no use for it.
+        'let lock = NSLock()',
     ]
     MUST_NOT_MATCH = [
         'UITestAutomation.prepare()',
         'UITestStubURLProtocol.configure(replay: replay)',
         '@UIBindable var store = store',
         'let item: UIBinding<Item?>',
-        'let lock = NSLock()',
         'let cache = NSCache<NSString, NSData>()',
         'let text = NSAttributedString(string: "a")',
         'let match: NSTextCheckingResult',
