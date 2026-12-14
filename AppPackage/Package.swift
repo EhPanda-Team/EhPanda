@@ -133,6 +133,7 @@ enum Module: String {
     case visualSnapshotSupport = "VisualSnapshotSupport"
 
     // Test targets
+    case appComponentsTests = "AppComponentsTests"
     case appFeatureTests = "AppFeatureTests"
     case appToolsTests = "AppToolsTests"
     case homeFeatureTests = "HomeFeatureTests"
@@ -980,6 +981,13 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.kingfisher),
             .targetDependency(.sdWebImageSwiftUI),
             .targetDependency(.sharing)
+        ]
+    ),
+    .testTarget(
+        module: .appComponentsTests,
+        dependencies: [
+            .module(.appComponents),
+            .targetDependency(.sfSafeSymbols)
         ]
     ),
     .testTarget(

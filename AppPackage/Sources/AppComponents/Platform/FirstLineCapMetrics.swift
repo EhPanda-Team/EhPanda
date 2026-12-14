@@ -185,15 +185,17 @@ enum SymbolInk {
         return padding
     }
 
-    /// The symbol drawn into an alpha-only bitmap at `renderScale`, its first row from the top that reaches
-    /// `edgeAlpha`.
+    /// The symbol drawn into an RGBA bitmap at `renderScale`, its first row from the top that reaches `edgeAlpha`.
+    /// The bitmap carries color: AppKit draws a symbol image into a color context only, and nothing into an
+    /// alpha-only one, so `firstRow(reaching:in:)` does the reduction to alpha afterwards, as it does for UIKit.
     private static func firstOpaqueRow(of image: NSImage) -> Int? {
         let width = Int((image.size.width * renderScale).rounded(.up))
         let height = Int((image.size.height * renderScale).rounded(.up))
         guard width > 0, height > 0,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
               )
         else { return nil }
         let graphics = NSGraphicsContext(cgContext: context, flipped: false)

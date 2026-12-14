@@ -23,6 +23,14 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
+        "identifier": "AppComponentsTests",
+        "name": "AppComponentsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
         "identifier": "AppFeatureTests",
         "name": "AppFeatureTests"
       },
