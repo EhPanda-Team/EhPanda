@@ -27,7 +27,15 @@ final class ReaderLiveTextTapUITests: XCTestCase {
         XCTAssertTrue(liveText.waitForExistence(timeout: 30), "The reader did not show its panel.")
         liveText.tap()
 
-        let center = try XCTUnwrap(pageCenter(in: app), "No page is centred on the screen.")
+        // A page has the frame this looks for only once its image has loaded, which takes seconds on a loaded runner,
+        // so the lookup is polled.
+        var foundCenter: CGPoint?
+        let pageLoaded = Polling.wait(timeout: 120) {
+            foundCenter = pageCenter(in: app)
+            return foundCenter != nil
+        }
+        XCTAssertTrue(pageLoaded, "No page is centred on the screen.")
+        let center = try XCTUnwrap(foundCenter)
         let group = window.coordinate(withNormalizedOffset: normalized(center, in: window))
         let awayPoint = CGPoint(x: center.x / 2, y: center.y)
         let away = window.coordinate(withNormalizedOffset: normalized(awayPoint, in: window))
