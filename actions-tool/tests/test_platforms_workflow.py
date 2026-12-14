@@ -1,6 +1,7 @@
 """The Platforms workflow's shape (Phase 21 D-04 to D-07, D-17, D-18, D-20, D-26): two jobs named `Build macOS` and
-`Build visionOS` that the rulesets name as required checks, run on every push, on dispatch and on the pull requests
-of forks and of the dependency update, honor no commit-message skip, and carry no filter and no cancelling group.
+`Build visionOS` that the rulesets name as required checks, run on every push, on dispatch and on every pull request
+(Phase 21 option C: no job condition, so no copy of a job is ever skipped), honor no commit-message skip, and carry no
+filter and no cancelling group.
 
 The YAML is read with the loader of `test_workflows.py` (Ruby's standard library), which reads the `on:` key as `true`.
 """
@@ -15,10 +16,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from test_workflows import RUBY, WORKFLOWS, code, load, step_named  # noqa: E402
 
 PATH = WORKFLOWS / "platforms.yml"
-
-# D-20: every push and dispatch builds; a pull request builds only when it comes from a fork or is the dependency update.
-CONDITION = ("${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != "
-             "github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}")
 
 JOBS = {"Build macOS": "macos", "Build visionOS": "visionos"}
 
@@ -56,15 +53,17 @@ class PlatformsWorkflowTests(unittest.TestCase):
         names = re.findall(r"(?m)^ +name: (Build (?:macOS|visionOS))$", self.text)
         self.assertEqual(names, ["Build macOS", "Build visionOS"])
 
-    def test_each_job_has_the_condition_of_the_dependency_pull_request_rule(self):
+    def test_no_job_has_a_condition_so_every_pull_request_builds(self):
+        # Option C: a job that its condition skips reports "Success" for a required check, so none may carry one.
         for name, job in self.jobs.items():
             with self.subTest(job=name):
-                self.assertEqual(job["if"], CONDITION)
+                self.assertNotIn("if", job)
+        self.assertNotIn("github.event_name", self.text)
+        self.assertNotIn("update-dependencies", self.text)
 
-    def test_no_condition_and_no_step_reads_a_commit_message(self):
+    def test_no_step_reads_a_commit_message(self):
         for name, job in self.jobs.items():
             with self.subTest(job=name):
-                self.assertNotRegex(job["if"], r"(?i)skip|message|head_commit|contains\(")
                 for step in job["steps"]:
                     for text in (step.get("if", ""), step.get("run", "")):
                         self.assertNotRegex(text, r"(?i)skip|message|head_commit")

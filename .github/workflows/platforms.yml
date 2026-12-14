@@ -5,11 +5,10 @@ name: Platforms
 # runs on either platform. Each job first checks that the runner image has the SDK of its platform, so a missing SDK
 # cannot read as a pass.
 #
-# It runs on every push to every branch, like Test and Lint, so the head commit of a pull request from a branch of
-# this repository is already built by its push run. A pull request from a fork has no push run in this repository, and
-# the pull request that dependencies.yml opens with the workflow token has none either, so those two also run it on
-# the `pull_request` event; any other pull request from a branch of this repository skips the jobs there rather than
-# build the same commit twice. A maintainer still approves a run that comes from a fork. The token is read-only and the
+# It runs on every push to every branch and on every pull request, with no condition on either job. A pull request from
+# a branch of this repository is therefore built twice, once by the push run and once by the `pull_request` run, on
+# purpose: GitHub reports a job that its condition skipped as a success, so a skipped copy would count as passing for a
+# required check. A run that comes from a fork still needs a maintainer's approval. The token is read-only and the
 # workflow uses no secret, so code from a fork builds with nothing to steal.
 #
 # The jobs honor no skip request written in a commit message: a required check that a message can skip would let a
@@ -35,7 +34,6 @@ jobs:
     name: Build macOS
     runs-on: xcode-27
     timeout-minutes: 90
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -56,7 +54,6 @@ jobs:
     name: Build visionOS
     runs-on: xcode-27
     timeout-minutes: 90
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref == 'update-dependencies' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
