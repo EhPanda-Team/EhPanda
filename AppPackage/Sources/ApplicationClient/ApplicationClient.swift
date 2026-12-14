@@ -3,7 +3,7 @@ public import ComposableArchitecture
 public import Foundation
 
 public struct ApplicationClient: Sendable {
-    public let openURL: @MainActor @Sendable (URL) -> Void
+    let openURL: @MainActor @Sendable (URL) -> Void
     public let hideKeyboard: @Sendable () async -> Void
     public let alternateIconName: @MainActor @Sendable () -> String?
     public let setAlternateIconName: @MainActor @Sendable (String?) async -> Bool
@@ -11,6 +11,16 @@ public struct ApplicationClient: Sendable {
 }
 
 extension ApplicationClient {
+    /// Opens a link that comes from page content, such as a comment link or a tag link, only when
+    /// `ExternalLink.isAllowed` accepts it, and returns whether it did. This is the one entry point features have
+    /// for such links: `openURL` is internal, so the compiler enforces it (T-21-54).
+    @MainActor
+    @discardableResult
+    public func openExternalLink(_ url: URL) -> Bool {
+        guard ExternalLink.isAllowed(url) else { return false }
+        openURL(url)
+        return true
+    }
     /// Opens the app's page in the system Settings, where the platform has one. Each `Platform` twin supplies
     /// `settingsURL`.
     @MainActor

@@ -117,7 +117,7 @@ private struct LinksSection: View {
                 VStack(alignment: .leading) {
                     ForEach(links, id: \.self) { url in
                         Button {
-                            applicationClient.openURL(url)
+                            applicationClient.openExternalLink(url)
                         } label: {
                             Text(url.absoluteString)
                                 .multilineTextAlignment(.leading)

@@ -202,7 +202,7 @@ public struct CommentsReducer: Sendable {
 
             case .handleCommentLink(let url):
                 guard let route = GalleryURLParser.parse(url) else {
-                    return .run(operation: { _ in await applicationClient.openURL(url) })
+                    return .run(operation: { _ in await applicationClient.openExternalLink(url) })
                 }
                 // Always fetch the linked gallery so the pushed detail is seeded from it (no cache).
                 return .send(.fetchGallery(url: route.url, isGalleryImageURL: route.isGalleryImageURL))

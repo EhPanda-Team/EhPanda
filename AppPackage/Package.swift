@@ -1108,6 +1108,7 @@ let targets: [PackageDescription.Target] = [
         module: .galleryFeatureTests,
         dependencies: [
             .module(.analyticsClient),
+            .module(.applicationClient),
             .module(.appModels),
             .module(.galleryFeature),
             .module(.hapticsClient),
