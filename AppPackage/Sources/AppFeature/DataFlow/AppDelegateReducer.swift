@@ -51,6 +51,8 @@ struct AppDelegateReducer {
     let store: StoreOf<AppReducer>
 
     public init() {
+        // Before the first view: a `KFImage` copies the image library's default options when it is made.
+        LibraryClient.installImageDecodingRules()
         #if DEBUG
         let configuration = UITestAutomation.prepare(environment: ProcessInfo.processInfo.environment)
         #endif

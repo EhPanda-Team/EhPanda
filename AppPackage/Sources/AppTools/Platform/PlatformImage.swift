@@ -30,6 +30,12 @@ public struct PlatformImage: Sendable, Equatable {
         self.init(native: image)
     }
 
+    /// The image a decoder made from bytes a server sent, nil when it is not a bitmap. Every `UIImage` a decoder makes
+    /// from file bytes is one, so this is `init(native:)` here; the macOS twin refuses a vector image.
+    package init?(decoded native: Native) {
+        self.init(native: native)
+    }
+
     /// The image of a bitmap, at the bitmap's own pixel size.
     public init(platformCGImage: CGImage) {
         self.init(native: Native(cgImage: platformCGImage))
@@ -121,8 +127,16 @@ public struct PlatformImage: Sendable, Equatable {
     /// and other vector formats, which `UIImage(data:)` refuses: such an image has no pixels, it draws at any size its
     /// file declares, so it is no image here either.
     public init?(imageData: Data) {
-        guard let image = Native(data: imageData), image.holdsOnlyBitmaps else { return nil }
-        self.init(native: image)
+        guard let image = Native(data: imageData) else { return nil }
+        self.init(decoded: image)
+    }
+
+    /// The image a decoder made from bytes a server sent, nil unless every representation is a bitmap (see
+    /// `init(imageData:)`). An image library that decodes with `NSImage(data:)` hands over vector images too, and a
+    /// vector image has no pixel size: its size is declared by the file, and reading its bitmap draws it at that size.
+    package init?(decoded native: Native) {
+        guard native.holdsOnlyBitmaps else { return nil }
+        self.init(native: native)
     }
 
     /// The image of a bitmap, one point per pixel (AppKit takes the size from the caller).

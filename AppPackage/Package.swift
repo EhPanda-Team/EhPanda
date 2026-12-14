@@ -147,6 +147,7 @@ enum Module: String {
     case cookieClientTests = "CookieClientTests"
     case imageClientTests = "ImageClientTests"
     case imageColorsTests = "ImageColorsTests"
+    case libraryClientTests = "LibraryClientTests"
     case liveTextTranslationTests = "LiveTextTranslationTests"
     case markdownExtTests = "MarkdownExtTests"
     case tagTranslationFeatureTests = "TagTranslationFeatureTests"
@@ -1160,6 +1161,14 @@ let targets: [PackageDescription.Target] = [
             .module(.appTools),
             .module(.appModels),
             .module(.testingSupport)
+        ]
+    ),
+    .testTarget(
+        module: .libraryClientTests,
+        dependencies: [
+            .module(.libraryClient),
+            .module(.appTools),
+            .targetDependency(.kingfisher)
         ]
     ),
     .testTarget(

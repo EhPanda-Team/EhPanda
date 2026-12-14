@@ -3,6 +3,11 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Testing
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// The neutral image vocabulary: what shared code reads and draws through `PlatformImage` on every platform.
 struct PlatformImageTests {
@@ -152,6 +157,28 @@ struct PlatformImageTests {
             let image = try #require(PlatformImage(imageData: data as Data), "\(type)")
             #expect(image.pixelSize == CGSize(width: 20, height: 12), "\(type)")
         }
+    }
+
+    // An image a decoder library made from a server's bytes: the native image of a vector file (macOS decodes one with
+    // `NSImage(data:)`, iOS has none) is no image here either, and the one of a bitmap is.
+    @Test(arguments: ["300", "1e20"])
+    func aVectorImageFromADecoderIsRefused(width: String) {
+        let native = PlatformImage.Native(data: Self.svgData(width: width))
+        #expect(native.flatMap({ PlatformImage(decoded: $0) }) == nil)
+    }
+
+    @Test
+    func aPDFPageFromADecoderIsRefused() throws {
+        let native = PlatformImage.Native(data: try Self.pdfData(width: 200, height: 100))
+        #expect(native.flatMap({ PlatformImage(decoded: $0) }) == nil)
+    }
+
+    @Test
+    func aBitmapFromADecoderIsKept() throws {
+        let native = try #require(PlatformImage.Native(data: Self.pngData(width: 8, height: 6)))
+        let image = try #require(PlatformImage(decoded: native))
+        #expect(image.native === native)
+        #expect(image.pixelSize == CGSize(width: 8, height: 6))
     }
 
     @Test

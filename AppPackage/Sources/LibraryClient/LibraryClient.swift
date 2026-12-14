@@ -53,6 +53,17 @@ private let sdWebImageDiskSizeLimit: UInt = 128 * 1024 * 1024
 extension LibraryClient {
     public static let live = live(configuringImageSessions: { _ in })
 
+    /// Gives every `KFImage` the decoding rules of `KingfisherDecoding` (a bitmap and nothing else), once. A view
+    /// copies `KingfisherManager.shared.defaultOptions` when it is made, so the app calls this before its first view
+    /// and `initializeWebImage` calls it too.
+    public static func installImageDecodingRules() {
+        _ = imageDecodingRulesInstalled
+    }
+
+    private static let imageDecodingRulesInstalled: Void = {
+        KingfisherManager.shared.defaultOptions = KingfisherDecoding.options
+    }()
+
     /// The live client, whose `initializeWebImage` passes both image downloaders' session
     /// configuration through `configuringImageSessions` before either downloader uses it.
     ///
@@ -63,6 +74,7 @@ extension LibraryClient {
     ) -> Self {
         .init(
             initializeWebImage: {
+                LibraryClient.installImageDecodingRules()
                 let config = KingfisherManager.shared.downloader.sessionConfiguration
                 config.httpCookieStorage = HTTPCookieStorage.shared
                 configuringImageSessions(config)
@@ -160,12 +172,14 @@ extension LibraryClient {
 private func kingfisherCachedImage(forKey key: String) async -> PlatformImage? {
     if let image = KingfisherManager.shared.cache
         .retrieveImageInMemoryCache(forKey: key) {
-        return PlatformImage(native: image)
+        return PlatformImage(decoded: image)
     }
 
     do {
-        let result = try await KingfisherManager.shared.cache.retrieveImage(forKey: key)
-        return result.image.map({ PlatformImage(native: $0) })
+        let result = try await KingfisherManager.shared.cache.retrieveImage(
+            forKey: key, options: KingfisherManager.shared.defaultOptions
+        )
+        return result.image.flatMap({ PlatformImage(decoded: $0) })
     } catch {
         // An unreadable cache entry is a miss; callers can try the other cache or the network.
         return nil
@@ -189,7 +203,9 @@ private func kingfisherCachedImageData(forKey key: String) async -> Data? {
     }
 
     do {
-        let result = try await KingfisherManager.shared.cache.retrieveImage(forKey: key)
+        let result = try await KingfisherManager.shared.cache.retrieveImage(
+            forKey: key, options: KingfisherManager.shared.defaultOptions
+        )
         return result.image?.kf.data(format: .unknown)
     } catch {
         // An unreadable cache entry is a miss; callers can try the other cache or the network.

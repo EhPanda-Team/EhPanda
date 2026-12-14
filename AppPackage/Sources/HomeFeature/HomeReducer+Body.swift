@@ -293,8 +293,10 @@ extension HomeReducer {
 
             case .analyzeImageColors(let gid, let result):
                 guard !state.rawCardColors.keys.contains(gid) else { return .none }
+                // An image that is not a bitmap has no colors to read, and reading them would draw it.
+                guard let image = PlatformImage(decoded: result.image) else { return .none }
                 return .run { send in
-                    let colors = await libraryClient.analyzeImageColors(PlatformImage(native: result.image))
+                    let colors = await libraryClient.analyzeImageColors(image)
                     await send(.analyzeImageColorsDone(gid: gid, colors: colors))
                 }
 

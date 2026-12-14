@@ -143,6 +143,14 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
+        "identifier": "LibraryClientTests",
+        "name": "LibraryClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
         "identifier": "LiveTextTranslationTests",
         "name": "LiveTextTranslationTests"
       },
