@@ -805,6 +805,9 @@ struct MyTagsReducerTests {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
         var state = MyTagsReducer.State()
+        // A cache nothing reloads: the app-storage-backed `user` can be reloaded from the suite while a test runs, and
+        // what it stores leaves out `isDeletable`, which the delete guard and the delete tests read.
+        state.$user = Shared(value: User())
         state.$user.withLock({ $0.myTags = myTags })
         if credentials {
             state.apiuid = 1234567

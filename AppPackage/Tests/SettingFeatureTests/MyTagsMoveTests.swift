@@ -288,6 +288,9 @@ struct MyTagsMoveTests {
         var myTagsClient = MyTagsClient.unimplemented
         client(&myTagsClient)
         var state = MyTagsReducer.State()
+        // A cache nothing reloads: the app-storage-backed `user` can be reloaded from the suite while a test runs, and
+        // what it stores leaves out `listedTagCount`, which the Move menu's counts are read from.
+        state.$user = Shared(value: User())
         state.$user.withLock({ $0.myTags = myTags })
         state.isSelecting = isSelecting
         state.selectedTagIDs = selectedTagIDs
