@@ -1,10 +1,10 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-15T08:35:00+08:00
+fixed_at: 2026-12-15T11:00:00+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 5
-findings_in_scope: 2
-fixed: 2
+iteration: 6
+findings_in_scope: 1
+fixed: 1
 skipped: 0
 status: all_fixed
 ---
@@ -251,3 +251,44 @@ _Iteration: 4_
 _Fixed: 2026-12-15T08:35:00+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
 _Iteration: 5_
+
+---
+
+# Iteration 6
+
+**Fixed at:** 2026-12-15T11:00:00+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit ee47e0289, iteration 6)
+**Iteration:** 6
+
+**Summary:**
+- Findings in scope: 1 (IN-01, test hygiene)
+- Fixed: 1 (tests only; no source file changed)
+- Skipped: 0
+
+## Fixed Issues
+
+### IN-01: the Kingfisher decoding tests left their cache folders in the temp directory
+
+**Files modified:** `AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift`
+**Commit:** f9568dadb
+**Applied fix:** `isolatedCache()` is replaced by `withIsolatedCache { cache, key in ... }`, an async helper generic over the result. It makes the cache and its folder, runs the body, and removes the folder when the body returns or throws; a folder that cannot be removed is recorded as a test issue (no `try?`). `retrieve` and the three disk tests go through it. No assertion changed.
+**Evidence:**
+- macOS host (SwiftPM testing helper): `LibraryClientTests` 14 tests passed. The temp folder held 153 `kingfisher-decoding-*` folders before the run and 153 after: the run left none. The 153 old ones are in the host's temp directory (`$TMPDIR` of the user session, `/var/folders/.../T/`); this fix does not delete them.
+- iOS Simulator `EhPanda iPhone Air`: `LibraryClientTests` 14 passed, 0 failed. The count of such folders under the simulator device folders and the test clones was 0 before and 0 after; that count says little (earlier simulator runs left none that were found either, so a test clone's data is probably removed with the clone), so the host count is the evidence.
+- SwiftLint 0.65.1 with `--strict` on the changed file: 0 findings; over the tree: 0 findings.
+**Status:** fixed
+
+## Gates
+
+- SwiftLint over the tree (plug-in binary, repository config): 0 findings; `--strict` on the test directory: 0.
+- Not run: `lint_check.py` end to end, the platform gates (no source file changed), UI tests and snapshot matrices.
+
+## Addendum: a flaky test made deterministic (requested by the orchestrator)
+
+`SettingReducerTests.defaultProfileCreationUsesOriginatingHostAfterSharedHostChanges` ended with `skipInFlightEffects(strict: false)` because the effect it starts built an `EhProfileRequest` with no injectable session; the offline network guard failed it on its own schedule, so a hosted run scored it Expected Failure and a local run Passed (2,704 against 2,705 passed). The effect now asks the site through the existing `EhSettingClient` dependency (`performProfileAction` takes an optional profile number so the create request keeps sending no `profile_set`), the test stubs it, drives the store to its end with `finish()`, and asserts the request (host `.ehentai`, action `.create`, name `EhPanda`, no profile number) as well as the received `.createDefaultEhProfile(.ehentai)`. Its commit follows this record: `test(21): the default profile test waits for its request instead of skipping it`.
+
+---
+
+_Fixed: 2026-12-15T11:00:00+08:00_
+_Fixer: the code fixer (gsd-code-fixer)_
+_Iteration: 6_
