@@ -68,25 +68,33 @@ struct MyTagsReducerTests {
     @MainActor
     @Test
     func aFailedReadShowsTheError() async {
+        let gate = Gate()
         let store = makeStore(myTags: nil) {
-            $0.fetchMyTags = { (_: GalleryHost) async throws(AppError) -> MyTagsResponse in throw .networkingFailed }
+            $0.fetchMyTags = { (_: GalleryHost) async throws(AppError) -> MyTagsResponse in
+                await gate.wait()
+                throw .networkingFailed
+            }
         }
 
         await store.send(.fetchMyTags) {
             $0.loadingState = .loading
         }
+        gate.open()
         await store.receive(\.fetchMyTagsDone.failure) {
             $0.loadingState = .failed(.networkingFailed)
         }
+        await store.finish()
     }
 
     @MainActor
     @Test
     func choosingATagSetKeepsTheChoiceAndReadsThatSet() async {
+        let gate = Gate()
         let calls = LockIsolated<[String]>([])
         let read = MyTagSet(id: 2, name: "Fixture Picks", isEnabled: true, color: Self.green, tags: [Self.glasses])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.fetchTagSet = { (host: GalleryHost, tagSetID: Int) async throws(AppError) in
+                await gate.wait()
                 calls.withValue({ $0.append("\(host.rawValue) \(tagSetID)") })
                 return Self.page(read)
             }
@@ -96,6 +104,7 @@ struct MyTagsReducerTests {
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2], selectedTagSetID: 2) })
             $0.loadingState = .loading
         }
+        gate.open()
         await store.receive(\.fetchTagSetDone.success) {
             $0.loadingState = .idle
             $0.apiuid = 1234567
@@ -103,6 +112,7 @@ struct MyTagsReducerTests {
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, read], selectedTagSetID: 2) })
         }
         await store.send(.tagSetSelected(2))
+        await store.finish()
         #expect(calls.value == ["E-Hentai 2"])
     }
 
@@ -125,10 +135,12 @@ struct MyTagsReducerTests {
     @MainActor
     @Test
     func turningATagSetOffSendsItAtOnceAndTakesThePage() async {
+        let gate = Gate()
         let calls = LockIsolated<[String]>([])
         let off = MyTagSet(id: 1, name: "Tagset #1", isEnabled: false, color: nil, tags: [Self.glasses])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.updateTagSet = { (host, tagSetID, isEnabled, color) async throws(AppError) in
+                await gate.wait()
                 calls.withValue({ $0.append("\(host.rawValue) \(tagSetID) \(isEnabled) \(color?.hex ?? "")") })
                 return Self.page(off)
             }
@@ -138,20 +150,24 @@ struct MyTagsReducerTests {
             $0.confirmedTagSet = Self.set1
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: [off, Self.set2]) })
         }
+        gate.open()
         await store.receive(\.updateTagSetDone) {
             $0.confirmedTagSet = nil
             $0.apiuid = 1234567
             $0.apikey = "0123456789abcdef"
         }
+        await store.finish()
         #expect(calls.value == ["E-Hentai 1 false "])
     }
 
     @MainActor
     @Test
     func aFailedTagSetChangePutsTheSetBackWithTheAlertOnItsControl() async {
+        let gate = Gate()
         let off = MyTagSet(id: 1, name: "Tagset #1", isEnabled: false, color: nil, tags: [Self.glasses])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.updateTagSet = { (_: GalleryHost, _: Int, _: Bool, _: SiteColor?) async throws(AppError) -> MyTagsPage in
+                await gate.wait()
                 throw .networkingFailed
             }
         }
@@ -160,12 +176,14 @@ struct MyTagsReducerTests {
             $0.confirmedTagSet = Self.set1
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: [off, Self.set2]) })
         }
+        gate.open()
         await store.receive(\.updateTagSetDone) {
             $0.confirmedTagSet = nil
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: [Self.set1, Self.set2]) })
             $0.alertSource = .enabled
             $0.alert = .failure(title: .RLocalizable.myTagsSaveFailed, message: AppError.networkingFailed.alertText)
         }
+        await store.finish()
     }
 
     @MainActor
@@ -360,9 +378,11 @@ struct MyTagsReducerTests {
     @MainActor
     @Test
     func aNameIsPostedAndTheNewSetIsChosenAndRead() async {
+        let gate = Gate()
         let calls = LockIsolated<[String]>([])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.createTagSet = { (host: GalleryHost, name: String, shownTagSet: MyTagSet) async throws(AppError) in
+                await gate.wait()
                 calls.withValue({ $0.append("create \(host.rawValue) [\(name)] \(shownTagSet.id)") })
                 return Self.page(Self.set1, tagSetIDs: [1, 2, 3])
             }
@@ -375,7 +395,7 @@ struct MyTagsReducerTests {
         // is checked at the end, as the presenting test does.
         store.exhaustivity = .off
 
-        await create("  Fixture Holds \n", in: store)
+        await create("  Fixture Holds \n", in: store, releasing: gate)
         await store.receive(\.createTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -390,18 +410,22 @@ struct MyTagsReducerTests {
         )
         #expect(store.state.selectedTagSet == Self.set3)
         #expect(calls.value == ["create E-Hentai [Fixture Holds] 1", "read E-Hentai 3"])
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aRefusedCreateShowsTheSitesReasonOnTheRowAndChoosesNothing() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.createTagSet = { (_: GalleryHost, _: String, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.set1, message: Self.createRefusal)
+                await gate.wait()
+                return Self.page(Self.set1, message: Self.createRefusal)
             }
         }
 
-        await create("Fixture Holds", in: store)
+        await create("Fixture Holds", in: store, releasing: gate)
         await store.receive(\.createTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -410,18 +434,22 @@ struct MyTagsReducerTests {
             $0.alert = .failure(title: .myTagsCreateTagSetFailed, message: Self.createRefusal)
         }
         #expect(store.state.user.myTags?.selectedTagSetID == nil)
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aCreateWhoseAnswerListsNoNewSetShowsTheUnknownError() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.createTagSet = { (_: GalleryHost, _: String, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.set1)
+                await gate.wait()
+                return Self.page(Self.set1)
             }
         }
 
-        await create("Fixture Holds", in: store)
+        await create("Fixture Holds", in: store, releasing: gate)
         await store.receive(\.createTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -430,35 +458,43 @@ struct MyTagsReducerTests {
             $0.alert = .failure(title: .myTagsCreateTagSetFailed, message: AppError.unknown.alertText)
         }
         #expect(store.state.user.myTags?.selectedTagSetID == nil)
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aFailedCreateShowsTheErrorOnTheRowAndChoosesNothing() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.createTagSet = { (_: GalleryHost, _: String, _: MyTagSet) async throws(AppError) -> MyTagsPage in
+                await gate.wait()
                 throw .networkingFailed
             }
         }
 
-        await create("Fixture Holds", in: store)
+        await create("Fixture Holds", in: store, releasing: gate)
         await store.receive(\.createTagSetDone) {
             $0.isChangingTagSets = false
             $0.alertSource = .newTagSet
             $0.alert = .failure(title: .myTagsCreateTagSetFailed, message: AppError.networkingFailed.alertText)
         }
         #expect(store.state.user.myTags?.selectedTagSetID == nil)
+
+        await store.finish()
     }
 
     // Two new ids mean a set was also made elsewhere meanwhile: none is chosen, and every set is read again.
     @MainActor
     @Test
     func aCreateWhoseAnswerListsTwoNewSetsReadsEverySetAgain() async {
+        let gate = Gate()
         let set4 = MyTagSet(id: 4, name: "Fixture Extras", isEnabled: false, color: nil, tags: [])
         let everySet = MyTags(tagSets: [Self.set1, Self.set2, Self.set3, set4])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.set2])) {
             $0.createTagSet = { (_: GalleryHost, _: String, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.set1, tagSetIDs: [1, 2, 3, 4])
+                await gate.wait()
+                return Self.page(Self.set1, tagSetIDs: [1, 2, 3, 4])
             }
             $0.fetchMyTags = { (_: GalleryHost) async throws(AppError) in
                 MyTagsResponse(myTags: everySet, apiuid: 1234567, apikey: "0123456789abcdef")
@@ -468,7 +504,7 @@ struct MyTagsReducerTests {
         // is checked at the end, as the presenting test does.
         store.exhaustivity = .off
 
-        await create("Fixture Holds", in: store)
+        await create("Fixture Holds", in: store, releasing: gate)
         await store.receive(\.createTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -481,6 +517,8 @@ struct MyTagsReducerTests {
             $0.loadingState = .idle
         }
         #expect(store.state.user.myTags == everySet)
+
+        await store.finish()
     }
 
     @MainActor
@@ -558,15 +596,17 @@ struct MyTagsReducerTests {
     @MainActor
     @Test
     func aConfirmedDeleteChoosesTheFirstSetTheAnswerShows() async {
+        let gate = Gate()
         let calls = LockIsolated<[String]>([])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (host: GalleryHost, tagSet: MyTagSet) async throws(AppError) in
+                await gate.wait()
                 calls.withValue({ $0.append("delete \(host.rawValue) \(tagSet.id)") })
                 return Self.page(Self.set1, tagSetIDs: [1])
             }
         }
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -575,14 +615,18 @@ struct MyTagsReducerTests {
         }
         #expect(!store.state.canDeleteTagSet)
         #expect(calls.value == ["delete E-Hentai 2"])
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aConfirmedDeleteReadsTheFirstSetWhenTheAnswerShowsAnother() async {
+        let gate = Gate()
         let calls = LockIsolated<[String]>([])
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2, Self.set3], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (host: GalleryHost, tagSet: MyTagSet) async throws(AppError) in
+                await gate.wait()
                 calls.withValue({ $0.append("delete \(host.rawValue) \(tagSet.id)") })
                 return Self.page(Self.set3, tagSetIDs: [1, 3])
             }
@@ -595,7 +639,7 @@ struct MyTagsReducerTests {
         // is checked at the end, as the presenting test does.
         store.exhaustivity = .off
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -607,18 +651,22 @@ struct MyTagsReducerTests {
         }
         #expect(store.state.user.myTags == MyTags(tagSets: [Self.set1, Self.set3], selectedTagSetID: 1))
         #expect(calls.value == ["delete E-Hentai 2", "read E-Hentai 1"])
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (_: GalleryHost, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.offeredSet2, message: Self.deleteRefusal)
+                await gate.wait()
+                return Self.page(Self.offeredSet2, message: Self.deleteRefusal)
             }
         }
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -629,6 +677,8 @@ struct MyTagsReducerTests {
         #expect(store.state.user.myTags == MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2))
         #expect(store.state.canDeleteTagSet)
         #expect(store.state.showsDeleteTagSetRow)
+
+        await store.finish()
     }
 
     // A refusal whose answer no longer offers deleting the set still shows on the row (U-2a): the row stays, disabled
@@ -636,13 +686,15 @@ struct MyTagsReducerTests {
     @MainActor
     @Test
     func aRefusalThatWithdrawsTheOfferKeepsTheRowUntilItsAlertIsDismissed() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (_: GalleryHost, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.set2, message: Self.deleteRefusal)
+                await gate.wait()
+                return Self.page(Self.set2, message: Self.deleteRefusal)
             }
         }
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -658,18 +710,22 @@ struct MyTagsReducerTests {
             $0.alert = nil
         }
         #expect(!store.state.showsDeleteTagSetRow)
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aDeleteWhoseAnswerStillListsTheSetShowsTheUnknownError() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (_: GalleryHost, _: MyTagSet) async throws(AppError) in
-                Self.page(Self.set1)
+                await gate.wait()
+                return Self.page(Self.set1)
             }
         }
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.apiuid = 1234567
@@ -678,24 +734,30 @@ struct MyTagsReducerTests {
             $0.alert = .failure(title: .myTagsDeleteTagSetFailed, message: AppError.unknown.alertText)
         }
         #expect(store.state.user.myTags?.selectedTagSetID == 2)
+
+        await store.finish()
     }
 
     @MainActor
     @Test
     func aFailedDeleteShowsTheErrorOnTheRowAndKeepsTheSet() async {
+        let gate = Gate()
         let store = makeStore(myTags: MyTags(tagSets: [Self.set1, Self.offeredSet2], selectedTagSetID: 2)) {
             $0.deleteTagSet = { (_: GalleryHost, _: MyTagSet) async throws(AppError) -> MyTagsPage in
+                await gate.wait()
                 throw .networkingFailed
             }
         }
 
-        await confirmDelete(of: 2, in: store)
+        await confirmDelete(of: 2, in: store, releasing: gate)
         await store.receive(\.deleteTagSetDone) {
             $0.isChangingTagSets = false
             $0.alertSource = .deleteTagSet
             $0.alert = .failure(title: .myTagsDeleteTagSetFailed, message: AppError.networkingFailed.alertText)
         }
         #expect(store.state.user.myTags?.selectedTagSetID == 2)
+
+        await store.finish()
     }
 
     // One flag holds both rows while a create or a delete is on its way (U-4); a create and a delete both raise it
@@ -756,9 +818,10 @@ struct MyTagsReducerTests {
         }
     }
 
-    /// Opens New Tag Set, types `name` and taps Create, asserting each step; `name` is not blank.
+    /// Opens New Tag Set, types `name` and taps Create, asserting each step, the create request in flight among them,
+    /// then lets that request answer; `name` is not blank.
     @MainActor
-    private func create(_ name: String, in store: TestStoreOf<MyTagsReducer>) async {
+    private func create(_ name: String, in store: TestStoreOf<MyTagsReducer>, releasing gate: Gate) async {
         await store.send(.newTagSetTapped) {
             $0.newTagSetAlert = Self.newTagSetAlert
         }
@@ -769,6 +832,7 @@ struct MyTagsReducerTests {
             $0.newTagSetAlert = nil
             $0.isChangingTagSets = true
         }
+        gate.open()
     }
 
     /// The New Tag Set alert as N-2 and N-3 specify it.
@@ -795,9 +859,12 @@ struct MyTagsReducerTests {
         )
     }
 
-    /// Taps Delete Tag Set on the shown set `tagSetID` and confirms, asserting each step; the set's page offers it.
+    /// Taps Delete Tag Set on the shown set `tagSetID` and confirms, asserting each step, the delete request in flight
+    /// among them, then lets that request answer; the set's page offers it.
     @MainActor
-    private func confirmDelete(of tagSetID: Int, in store: TestStoreOf<MyTagsReducer>) async {
+    private func confirmDelete(
+        of tagSetID: Int, in store: TestStoreOf<MyTagsReducer>, releasing gate: Gate
+    ) async {
         await store.send(.deleteTagSetTapped) {
             $0.deleteTagSetDialog = Self.deleteTagSetDialog(for: tagSetID)
         }
@@ -805,6 +872,7 @@ struct MyTagsReducerTests {
             $0.deleteTagSetDialog = nil
             $0.isChangingTagSets = true
         }
+        gate.open()
     }
 
     /// The Delete Tag Set confirmation as U-3 specifies it, opened for the set `tagSetID`.
@@ -829,5 +897,25 @@ struct MyTagsReducerTests {
         MyTagsPage(
             tagSet: tagSet, tagSetIDs: tagSetIDs, apiuid: 1234567, apikey: "0123456789abcdef", message: message
         )
+    }
+}
+
+/// A request held until the test lets it answer, so the state while it is in flight can be asserted before its answer
+/// arrives. The request calls `wait()`; the test calls `open()` once, after the step that asserts the in-flight state.
+private struct Gate: Sendable {
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() {
+        (stream, continuation) = AsyncStream<Void>.makeStream()
+    }
+
+    func wait() async {
+        for await _ in stream { return }
+    }
+
+    func open() {
+        continuation.yield()
+        continuation.finish()
     }
 }
