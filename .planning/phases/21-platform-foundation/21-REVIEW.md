@@ -1,19 +1,20 @@
 ---
 phase: 21-platform-foundation
-reviewed: 2026-12-15T13:34:31+08:00
+reviewed: 2026-12-15T13:54:10+08:00
 depth: standard
-iteration: 8
-files_reviewed: 2
+iteration: 9
+files_reviewed: 3
 files_reviewed_list:
   - .planning/phases/21-platform-foundation/21-REVIEW-FIX.md
   - AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift
+  - AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift
 findings:
   critical: 0
-  warning: 1
-  info: 1
-  total: 2
+  warning: 0
+  info: 0
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
 # Phase 21: Code Review Report (iteration 5, the fixes of iteration 4)
@@ -240,3 +241,51 @@ _Reviewed: 2026-12-15T13:34:31+08:00_
 _Reviewer: the code reviewer (gsd-code-reviewer)_
 _Depth: standard_
 _Iteration: 8_
+
+---
+
+# Iteration 9 (the My Tags test cache fix)
+
+**Reviewed:** 2026-12-15T13:54:10+08:00
+**Depth:** standard
+**Files Reviewed:** 3 (`git diff edf0070e9 b4c8dd63c`: the test commit `137565855`, three added lines in each of `MyTagsReducerTests.swift` and `MyTagsMoveTests.swift`, and the record `b4c8dd63c`, `21-REVIEW-FIX.md`; no production file changed)
+**Status:** clean
+
+## Summary
+
+WR-01 of iteration 8 is fixed and IN-01 is fixed. I found no defect. The one line, `state.$user = Shared(value: User())` in both `makeStore` helpers, gives the tests a reference that has no storage key behind it, the reducer reads and writes that same reference, and the fixer's mutation pair is a sound proof for the six delete tests. No assertion changed.
+
+What I checked, and how:
+
+- **The replacement really detaches the cache (swift-sharing 2.10.1 and TCA 1.26.2, as pinned in `AppPackage/Package.resolved`; I read the pinned checkouts).** `Shared.projectedValue` has a non-mutating setter that does `reference.touch()` and `reference = newValue.reference` (`Shared.swift:218-226`), and `Shared.reference` is stored in a `Box` class (`:24-28`, `:361-396`), so the assignment changes the reference inside the box that every copy of the state's `Shared` holds. `TestStore` copies the `State` value, not the box, so the reducer's state, `store.state` and the closures of `send` all read the one in-memory `_BoxReference`. The old `_PersistentReference` for the key is only held weakly by `PersistentReferences` (`PersistentReferences.swift:14-17`, `:33-42`), so once the box lets go of it nothing of the test is attached to the app-storage key: a reload of the key changes a reference the test no longer holds. The suite's own tests in swift-sharing do the same assignment (`SharedTests.swift:123`, `:139`).
+- **Nothing re-attaches the key during a test.** `@Shared(.user)` and `@SharedReader(.user)` appear in the sources only as state or view properties of the Setting, My Tags, editor, Gallery, Favorites and list-cell features and the UI-test automation; `MyTagsReducer` reads it only through `state.user` and `state.$user.withLock` (no `@Shared` or `@SharedReader` inside its body or in `MyTagsClient`, `cookieClient`). `MyTagsReducer.State.init` itself still makes the app-storage share, but `makeStore` replaces it before anything is written or read, so what that first share does is discarded. The one place the reducer makes another `@Shared(.user)` is `MyTagEditorReducer.State` (`MyTagsReducer.swift:373`, `:380`, two tests: `MyTagsReducerTests` around lines 226 and 243). It is a separate share of the editor's own state, attached to app storage; the host's reference is not touched by it, and those tests assert only the editor's mode, name, set id and colour, none of which reads the user's cache.
+- **The mutation pair is a sound proof for the delete tests.** The reload mutation (the stored `user` written with a changed value, then a yield) is my own iteration-8 mutation; it reproduced the failure with certainty, and the control (one `Shared(value:)` line removed, 6 of 6 fail) shows it bites in the place the fixer put it, at the start of `confirmDelete`, where all six tests take it. With the line, 6 of 6 pass. A reload before the replacement is harmless (the replaced reference is discarded), and one after it cannot reach the new reference, so the pair covers the whole window. The 20-iteration run (81 cases, 1,760 repetitions, no load) is described honestly as consistent with the fix and not as its proof.
+- **The three `MyTagsMoveTests` are right to be included.** They read `MyTagSet.tagCount`, which is `listedTagCount ?? tags.count`, and `listedTagCount` is outside `CodingKeys` like `isDeletable`: the Move menu's targets are asserted as `[1, 0]` and `[6, 2]` (`MyTagsMoveTests.swift:63`, `:72`) and the other two tests feed pages with `tagCounts: [1: 1, 2: 3]` (`:82`, `:88`, `:132`). A reload would turn those counts into the stored tag counts. They have no mutation of their own (the pair ran on the six delete tests only); the argument is the same mechanism, and I accept it.
+- **No other suite is exposed the same way.** `isDeletable` and `listedTagCount` are set or read only in `MyTagsReducerTests` and `MyTagsMoveTests` (and in `AppModelsTests/MyTagsTests`, which makes no shared share). `MyTagsSelectTests` and `MyTagsDeleteTagsTests` pass `tagCounts` with the default `[:]` and never assert `isDeletable`, `listedTagCount` or `tagCount`; `moveTargets` is asserted only in the Move suite. Of the models behind `.user`, `User`, `MyTags` and `MyTag` have no `CodingKeys` and every stored property of them is coded; `MyTagSet` is the only one with fields outside its keys, and those two are the fields above. The Gallery, Download and Setting presentation tests that put `myTags` in the cache use none of them.
+- **The tests assert what they did.** `git diff 137565855~1 137565855 -- AppPackage/Tests` is six added lines, three each (a two-line comment and the assignment) before the existing `withLock`; no line is removed or changed. The 15 gates, every `store.finish()`, and every existing assertion are untouched; no `skipInFlightEffects`, `withExpectedIssue` or `strict: false` is added.
+- **IN-01 (the record) is fixed.** The iteration-7 entry of `21-REVIEW-FIX.md` opens with a note that gives the cause as the reload (`isDeletable` is not stored, so the delete guard started no effect), says that in TCA 1.26.2 a `send` compares against the state only sent actions set, that the gate of `2e378c303` is harmless and was not the fix, that its own evidence (the mutation that opened the gate at once did not fail in 30 iterations) already pointed to it, and that the message of `2e378c303` states the same wrong cause and cannot be changed. The heading of that entry changed and the body is kept as written, as the note says. The iteration-8 entry lists the two commits (`137565855` for WR-01, "this record's commit" for IN-01, the style of the iteration-6 and iteration-7 entries); `fixed_at` 13:50:08+08:00 lies between `137565855` (13:49:34) and `b4c8dd63c` (13:50:11), the "source review" is `edf0070e9`, and the frontmatter says iteration 8, two findings in scope, two fixed. The iteration-7 times (`2e378c303` 12:14:17, `62a56b5a9` 12:15:08, `fixed_at` 12:14:43) are unchanged and still agree with the commits. The record's gate line says honestly that no run under load was made.
+- **Hygiene.** The added lines of the commits have no em dash, private identifier, agent name, home path or timezone note, and say "macOS" where they name the platform; both commits are `G` and `+08:00`.
+
+One nit, not a finding: the iteration-8 cause is stated as a fact, while the natural trigger (a late change notification of the test's own write) was never caught, only the forced reload (the failure text matches it in every part, and the pair proves the fix against it).
+
+Own runs: none. The evidence (the library source, the diff, the mutation pair and the 20-iteration run of the fixer, my own iteration-8 reproduction) leaves no doubt that needs a rerun.
+
+## Not checked
+
+- A reload mutation on the three Move tests (the pair covers the six delete tests; the Move tests rest on the same mechanism).
+- The natural reload rate, and a run under CPU load after the fix (the fixer made none; the previous reviewer's loaded run was before the fix).
+- macOS and visionOS builds and tests (no production file changed), `lint_check.py` end to end, UI tests, snapshot matrices.
+
+## Disposition of the iteration-8 findings
+
+| Id | Iteration-8 finding | Disposition | Evidence |
+|---|---|---|---|
+| WR-01 | the My Tags delete tests still fail when the shared cache is reloaded from app storage | Fixed | the two `makeStore` helpers replace the cache with an in-memory share; the library source shows no path back to the key; the mutation pair is 6 of 6 against 0 of 6 |
+| IN-01 | the iteration-7 record and commit message give the wrong cause | Fixed (record); the commit message cannot change and the note says so | `21-REVIEW-FIX.md` iteration-7 note and iteration-8 entry |
+
+---
+
+_Reviewed: 2026-12-15T13:54:10+08:00_
+_Reviewer: the code reviewer (gsd-code-reviewer)_
+_Depth: standard_
+_Iteration: 9_
