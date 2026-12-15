@@ -1,17 +1,23 @@
 ---
 phase: 21-platform-foundation
-reviewed: 2026-12-15T08:40:00+08:00
+reviewed: 2026-12-15T10:25:00+08:00
 depth: standard
-iteration: 6
-files_reviewed: 2
+iteration: 7
+files_reviewed: 8
 files_reviewed_list:
   - .planning/phases/21-platform-foundation/21-REVIEW-FIX.md
+  - AppPackage/Sources/EhSettingClient/EhSettingClient.swift
+  - AppPackage/Sources/SettingFeature/SettingReducer+Body.swift
+  - AppPackage/Sources/SettingFeature/SettingReducer.swift
   - AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift
+  - AppPackage/Tests/SettingFeatureTests/EhSettingReducerTests.swift
+  - AppPackage/Tests/SettingFeatureTests/SettingReducerTests.swift
+  - AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift
 findings:
   critical: 0
-  warning: 0
+  warning: 1
   info: 1
-  total: 1
+  total: 2
   necessity: 0
 status: issues_found
 ---
@@ -124,3 +130,54 @@ _Reviewed: 2026-12-15T08:40:00+08:00_
 _Reviewer: the code reviewer (gsd-code-reviewer)_
 _Depth: standard_
 _Iteration: 6_
+
+---
+
+# Iteration 7 (the cache cleanup and the default profile test)
+
+**Reviewed:** 2026-12-15T10:25:00+08:00
+**Depth:** standard
+**Files Reviewed:** 8 (`git diff ee47e0289 60aaed673`: `f9568dadb` the cache cleanup, `f5b199b9e` the iteration-6 record, `60aaed673` the default profile effect and its test; `MyTagsReducerTests.swift` is outside the delta and is listed because the run of the touched target failed in it, see WR-01)
+**Status:** issues_found
+
+## Summary
+
+Both changes are right and the delta's own tests are deterministic. Two items: a test of the same target, outside the delta, that fails one run in ten (WR-01), and a record that says "no source file changed" for a commit that changes three (IN-01).
+
+What I checked, and how:
+
+- **The production change is neutral for users.** `createDefaultEhProfile` used to build `EhProfileRequest(host:, action: .create, name: "EhPanda")` and call `.response()`; it now calls `ehSettingClient.performProfileAction(host, .create, "EhPanda", nil)`, whose live closure is `EhProfileRequest(host:, action:, name:, set:).response()`. The request type and its defaults are the same (`urlSession` defaults to `.shared` in both), `set` is nil as before (the request adds `profile_set` only for a non-nil value, so a create sends none), and the host is the argument the effect was started with, so the routing after a shared host change is unchanged. The only other caller of `performProfileAction` is `EhSettingReducer.performAction`, which passes its `Int` set (promoted to `Int?`) with the action and name it had; the one other user of the `set` type is the test double `ProfileCall`, now `Int?`. The dependency's live value is `.live`; its test value is `unimplemented`, and the only tests that reach `createDefaultEhProfile` are the two lines of `SettingReducerTests` (`fetchEhProfileIndexDone` is not sent anywhere else), so no other test newly hits an unimplemented client. The changed comment on the client is accurate.
+- **The default profile test is exhaustive and deterministic.** It stubs `performProfileAction`, which records `ProfileRequest(host:action:name:set:)` in a `LockIsolated` array and answers `.empty` at once; it receives `createDefaultEhProfile(.ehentai)` after the shared host was set to `.exhentai`, then `await store.finish()` (the effect ends when the stub returns, and the effect sends nothing back), then asserts the single request with host `.ehentai`, action `.create`, name `EhPanda`, set nil. The assertion runs after the effect has finished, so the array is complete when it is read. There is no `skipInFlightEffects`, no `withExpectedIssue` and no `strict: false` in the touched test file or in `LibraryClientTests`. My run: 10 of 10 iterations passed.
+- **The cleanup cannot delete outside its folder, and a failure is recorded.** `withIsolatedCache` builds `directory` as the temporary directory plus a fresh `kingfisher-decoding-<UUID>` component and removes exactly that URL with `removeItem(at:)`, after the body returned or threw; the cache the body gets is made over that directory, so everything it writes (the cache's own sub-folder, the stored files) is below it. A removal error is `Issue.record(...)` (no `try?`), and the body's result or error is returned afterwards. If `ImageCache` itself cannot be made, the removal also reports "no such folder" on top of the original error: noise on a path that already fails, not a defect. The disk tests that write wait for the write (`.waitForCache`) or write synchronously (`diskStorage.store`), so no write is pending when the folder goes; the memory-only retrievals write nothing. My iOS run: all 22 `KingfisherDecodingTests` cases passed in each of 10 iterations (220 of 220), and the host's temporary folder holds no `kingfisher-decoding-*` folder now.
+- **Gates and hygiene.** SwiftLint 0.65.1 over the tree (`lint_check.lint`): 0 findings. No private identifier, agent name, home path, em dash or timezone note in the added lines of the three commits; the commit scan prints nothing; the three commits are `G` and dated `+08:00`, the project's convention.
+
+Own run (iOS Simulator `EhPanda iPhone Air`, `FeatureTests` plan, `-only-testing:SettingFeatureTests -only-testing:LibraryClientTests -test-iterations 10`, HEAD `60aaed673`, under the shared lock): 209 of 211 test results passed and 1 failed (result summary); the failure is the test of WR-01, in one of the ten iterations. Everything else passed in every iteration, including every test of the delta.
+
+## Warning
+
+### WR-01: `MyTagsReducerTests.aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` fails one run in ten
+
+**File:** `AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift:614` (with the helper `confirmDelete`, line 800)
+**Issue:** Outside the delta (the file and `MyTagsReducer` are unchanged by this phase: the test is as of the Reducer-suffix refactor of 2026-11-30, and the phase touched one line pair of `MyTagsView`), but it is in the target the run was asked for and it is the same kind of defect the default profile test had. In iteration 8 of 10 the second `send` of `confirmDelete` failed with "A state change does not match expectation": the test expected `isChangingTagSets: true` and the state already had `false`; then the `receive(\.deleteTagSetDone)` found no action to receive, and the three `#expect`s after it failed (the set was still in the state with `isDeletable: false`, so `canDeleteTagSet` and `showsDeleteTagSetRow` were false). The stubbed `deleteTagSet` answers at once with nothing to hold it, so on a busy host the effect finishes and its action is applied before the test's assertion of the intermediate state: the test races its own effect. Nothing about the delta is involved (`MyTagsReducer` does not use `EhSettingClient`). The failure text is kept in the run's result data (`/tmp/ehp-ph21close/rev7/tests.json`).
+**Fix:** The same remedy as the profile test: have the stub wait for the test (the repository's `ProfileCall` / held-answer pattern of `EhSettingReducerTests`: an `AsyncStream` the test yields to), so the in-flight state is asserted while the effect is held and the answer is released before `receive`. The neighbouring tests that use `confirmDelete` (for example `aRefusalThatWithdrawsTheOfferKeepsTheRowUntilItsAlertIsDismissed`) have the same shape and are likely to share the race; run the whole `MyTagsReducerTests` with `-test-iterations` after the fix.
+
+## Info
+
+### IN-01: the iteration-6 record says no source file changed, and dates itself after its own commit
+
+**File:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md` (iteration 6: summary, addendum, frontmatter)
+**Issue:** The summary says "Fixed: 1 (tests only; no source file changed)" and the frontmatter has `findings_in_scope: 1`, but `60aaed673` (which the addendum describes) changes three production files: `EhSettingClient.swift` (the `set` type and the doc comment), `SettingReducer.swift` (the new dependency) and `SettingReducer+Body.swift` (the effect). The addendum describes the change correctly, names no commit hash (it says the commit "follows this record"; the hash is `60aaed673`) and does not list the source files. The commit is typed `test(21)` although it changes behaviour-carrying code; that cannot be changed now, but the record can say so. `fixed_at` is `11:00:00+08:00` while the record's commit is at 10:09 and the work ended before 10:20.
+**Fix:** Correct the iteration-6 summary line to "tests, and three source files for the default profile effect (the addendum)", add the hash `60aaed673` and the three source files to the addendum, and use the time of the work for `fixed_at`.
+
+## Not checked
+
+- The visionOS and macOS platform gates and the macOS host tests: no source change in this delta touches a platform branch, and I ran none. `SettingReducer` and `EhSettingClient` compile for all three platforms through the shared code only, but I did not build them.
+- `lint_check.py` end to end, UI tests and snapshot matrices.
+- Whether WR-01 reproduces on the code before this phase: I did not run it there; the test and the reducer are unchanged by the phase, so it is expected to.
+
+---
+
+_Reviewed: 2026-12-15T10:25:00+08:00_
+_Reviewer: the code reviewer (gsd-code-reviewer)_
+_Depth: standard_
+_Iteration: 7_
