@@ -11,11 +11,25 @@ import Testing
 // Each case goes through the retrieval a `KFImage` runs after a download (the default options the app installs, the
 // processor, then the cache), with the bytes given by a data provider and a cache of the test's own.
 struct KingfisherDecodingTests {
-    /// A cache of the test's own, and the key its image is cached under.
-    private static func isolatedCache() throws -> (cache: ImageCache, key: String) {
+    /// Runs `body` with a cache of the test's own and the key its image is cached under. The cache's folder is made
+    /// here and removed when `body` ends, whether it returns or throws; one that cannot be removed is a test issue.
+    private static func withIsolatedCache<Value>(
+        _ body: (_ cache: ImageCache, _ key: String) async throws -> Value
+    ) async throws -> Value {
         let key = "kingfisher-decoding-\(UUID().uuidString)"
         let directory = FileManager.default.temporaryDirectory.appending(path: key, directoryHint: .isDirectory)
-        return (try ImageCache(name: key, cacheDirectoryURL: directory), key)
+        let outcome: Result<Value, any Error>
+        do {
+            outcome = .success(try await body(try ImageCache(name: key, cacheDirectoryURL: directory), key))
+        } catch {
+            outcome = .failure(error)
+        }
+        do {
+            try FileManager.default.removeItem(at: directory)
+        } catch {
+            Issue.record("the cache folder \(key) could not be removed: \(error)")
+        }
+        return try outcome.get()
     }
 
     /// The options a `KFImage` starts from, parsed: what its processor and cache serializer are.
@@ -26,11 +40,12 @@ struct KingfisherDecodingTests {
 
     private static func retrieve(_ data: Data) async throws -> RetrieveImageResult {
         LibraryClient.installImageDecodingRules()
-        let (cache, key) = try isolatedCache()
-        return try await KingfisherManager.shared.retrieveImage(
-            with: .provider(RawImageDataProvider(data: data, cacheKey: key)),
-            options: KingfisherManager.shared.defaultOptions + [.targetCache(cache), .cacheMemoryOnly]
-        )
+        return try await withIsolatedCache { cache, key in
+            try await KingfisherManager.shared.retrieveImage(
+                with: .provider(RawImageDataProvider(data: data, cacheKey: key)),
+                options: KingfisherManager.shared.defaultOptions + [.targetCache(cache), .cacheMemoryOnly]
+            )
+        }
     }
 
     private static func encoded(_ type: String, width: Int, height: Int, frames: Int = 1, orientation: Int = 1) throws
@@ -149,30 +164,33 @@ struct KingfisherDecodingTests {
     @Test
     func aVectorFileAlreadyOnDiskIsNotServed() async throws {
         LibraryClient.installImageDecodingRules()
-        let (cache, key) = try Self.isolatedCache()
-        try cache.diskStorage.store(value: Self.svgData(width: "300"), forKey: key)
         let png = try Self.encoded("public.png", width: 20, height: 12)
-        let outcome = await Result<RetrieveImageResult, any Error> {
-            try await KingfisherManager.shared.retrieveImage(
-                with: .provider(RawImageDataProvider(data: png, cacheKey: key)),
-                options: KingfisherManager.shared.defaultOptions + [.targetCache(cache)]
-            )
-        }
-        if case .success(let result) = outcome {
-            Issue.record("a vector file on disk was served (\(result.cacheType))")
+        try await Self.withIsolatedCache { cache, key in
+            try cache.diskStorage.store(value: Self.svgData(width: "300"), forKey: key)
+            let outcome = await Result<RetrieveImageResult, any Error> {
+                try await KingfisherManager.shared.retrieveImage(
+                    with: .provider(RawImageDataProvider(data: png, cacheKey: key)),
+                    options: KingfisherManager.shared.defaultOptions + [.targetCache(cache)]
+                )
+            }
+            if case .success(let result) = outcome {
+                Issue.record("a vector file on disk was served (\(result.cacheType))")
+            }
         }
     }
 
     @Test
     func aBitmapAlreadyOnDiskIsServed() async throws {
         LibraryClient.installImageDecodingRules()
-        let (cache, key) = try Self.isolatedCache()
-        try cache.diskStorage.store(value: Self.encoded("public.png", width: 20, height: 12), forKey: key)
-        let result = try await KingfisherManager.shared.retrieveImage(
-            with: .provider(RawImageDataProvider(data: Self.svgData(width: "300"), cacheKey: key)),
-            options: KingfisherManager.shared.defaultOptions + [.targetCache(cache)]
-        )
-        #expect(result.cacheType == .disk)
+        let png = try Self.encoded("public.png", width: 20, height: 12)
+        try await Self.withIsolatedCache { cache, key in
+            try cache.diskStorage.store(value: png, forKey: key)
+            let result = try await KingfisherManager.shared.retrieveImage(
+                with: .provider(RawImageDataProvider(data: Self.svgData(width: "300"), cacheKey: key)),
+                options: KingfisherManager.shared.defaultOptions + [.targetCache(cache)]
+            )
+            #expect(result.cacheType == .disk)
+        }
     }
 
     // The app looks images up by their plain key (`isCached`, `removeImage`, `cachedImage`), so the processor has the
@@ -187,15 +205,16 @@ struct KingfisherDecodingTests {
     @Test
     func aCachedImageIsFoundByItsPlainKey() async throws {
         LibraryClient.installImageDecodingRules()
-        let (cache, key) = try Self.isolatedCache()
         let png = try Self.encoded("public.png", width: 20, height: 12)
-        _ = try await KingfisherManager.shared.retrieveImage(
-            with: .provider(RawImageDataProvider(data: png, cacheKey: key)),
-            options: KingfisherManager.shared.defaultOptions + [.targetCache(cache), .waitForCache]
-        )
-        #expect(cache.isCached(forKey: key))
-        #expect(cache.retrieveImageInMemoryCache(forKey: key) != nil)
-        #expect(cache.diskStorage.isCached(forKey: key))
+        try await Self.withIsolatedCache { cache, key in
+            _ = try await KingfisherManager.shared.retrieveImage(
+                with: .provider(RawImageDataProvider(data: png, cacheKey: key)),
+                options: KingfisherManager.shared.defaultOptions + [.targetCache(cache), .waitForCache]
+            )
+            #expect(cache.isCached(forKey: key))
+            #expect(cache.retrieveImageInMemoryCache(forKey: key) != nil)
+            #expect(cache.diskStorage.isCached(forKey: key))
+        }
     }
 }
 
