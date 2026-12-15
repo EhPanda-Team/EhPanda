@@ -1,8 +1,8 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-15T07:10:00+08:00
+fixed_at: 2026-12-15T08:35:00+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 4
+iteration: 5
 findings_in_scope: 2
 fixed: 2
 skipped: 0
@@ -207,3 +207,47 @@ _Iteration: 3_
 _Fixed: 2026-12-15T07:10:00+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
 _Iteration: 4_
+
+---
+
+# Iteration 5
+
+**Fixed at:** 2026-12-15T08:35:00+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit 81019dabe, iteration 5); security run 5 (`85b6be568`) closed T-21-71 and raised nothing for code
+**Iteration:** 5
+
+**Summary:**
+- Findings in scope: 2 (IN-01, IN-02, both test gaps of the T-21-71 fix)
+- Fixed: 2 (one commit, tests only; no source file changed)
+- Skipped: 0
+
+## Fixed Issues
+
+### IN-01: no test reached the cache serializer's bitmap check
+
+**Files modified:** `AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift`
+**Commit:** 1cf2554e5
+**Applied fix:** tests read the processor and the cache serializer from the options a `KFImage` starts from (`KingfisherParsedOptionsInfo(KingfisherManager.shared.defaultOptions)`) and assert that each returns nil for an SVG (300 and `1e20`) and a PDF page, and a non-nil image for a PNG; and a test that stores an SVG on disk under the plain key and retrieves it with the default options asserts it is not served, while a PNG stored the same way is served from the disk cache. The direct tests fail with a nil check, not a crash; the disk test uses the 300-wide SVG, so without the check it records an issue instead of trapping in the cache cost.
+**Evidence:** scratch copy without the serializer's check: 4 issues (the PDF test, both SVG widths of the serializer test, the disk test), no crash. With the check: `LibraryClientTests` 14 tests pass on the macOS host.
+**Status:** fixed
+
+### IN-02: nothing pinned the processor's empty identifier
+
+**Files modified:** `AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift`
+**Commit:** 1cf2554e5
+**Applied fix:** one test pins the installed processor's identifier to `DefaultImageProcessor.default.identifier` and to the empty string, and one retrieves an image with the default options (waiting for the cache) and asserts `isCached(forKey:)`, the memory cache and the disk storage all find it under the plain key.
+**Evidence:** scratch copy with the identifier `"app.bitmap-only"`: 7 issues (both identifier expectations, the three plain-key lookups, the bitmap-on-disk test and the vector-on-disk test, which now look under another key). With the empty identifier all pass.
+**Status:** fixed
+
+## Gates
+
+- macOS host (SwiftPM testing helper, mutex): `LibraryClientTests` 14 tests passed; `PlatformImageTests` 17 passed.
+- iOS Simulator `EhPanda iPhone Air`: `AppToolsTests` and `LibraryClientTests` 87 passed, 0 failed, 0 skipped (the new tests pass on iOS, where the option list is empty and Kingfisher's own defaults apply).
+- SwiftLint 0.65.1 over the tree (plug-in binary, repository config): 0 findings. `Scripts/lint` on Python 3.10: 168 tests, 0 failures; app-storage isolation check: 0 breaks.
+- Not run: `lint_check.py` end to end, the platform gates (no source file changed since iteration 4's gates), UI tests and snapshot matrices.
+
+---
+
+_Fixed: 2026-12-15T08:35:00+08:00_
+_Fixer: the code fixer (gsd-code-fixer)_
+_Iteration: 5_
