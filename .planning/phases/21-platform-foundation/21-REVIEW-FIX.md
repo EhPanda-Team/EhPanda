@@ -1,10 +1,10 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-15T11:00:00+08:00
+fixed_at: 2026-12-15T12:14:43+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 6
-findings_in_scope: 1
-fixed: 1
+iteration: 7
+findings_in_scope: 2
+fixed: 2
 skipped: 0
 status: all_fixed
 ---
@@ -256,14 +256,15 @@ _Iteration: 5_
 
 # Iteration 6
 
-**Fixed at:** 2026-12-15T11:00:00+08:00
+**Fixed at:** 2026-12-15T10:10:04+08:00
 **Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit ee47e0289, iteration 6)
 **Iteration:** 6
 
 **Summary:**
-- Findings in scope: 1 (IN-01, test hygiene)
-- Fixed: 1 (tests only; no source file changed)
+- Findings in scope: 2 (IN-01, test hygiene; and the flaky default profile test, which the orchestrator asked to fix)
+- Fixed: 2
 - Skipped: 0
+- IN-01 changed a test file only. The default profile test needed a small production seam: `60aaed673` changed three production files (`EhSettingClient.swift`, `SettingReducer.swift`, `SettingReducer+Body.swift`) and two test files.
 
 ## Fixed Issues
 
@@ -281,14 +282,60 @@ _Iteration: 5_
 ## Gates
 
 - SwiftLint over the tree (plug-in binary, repository config): 0 findings; `--strict` on the test directory: 0.
-- Not run: `lint_check.py` end to end, the platform gates (no source file changed), UI tests and snapshot matrices.
+- Not run: `lint_check.py` end to end, the platform gates (the production change of `60aaed673` was compiled for iOS only, not for macOS or visionOS), UI tests and snapshot matrices.
 
-## Addendum: a flaky test made deterministic (requested by the orchestrator)
+### The default profile test was nondeterministic (the orchestrator's request)
 
-`SettingReducerTests.defaultProfileCreationUsesOriginatingHostAfterSharedHostChanges` ended with `skipInFlightEffects(strict: false)` because the effect it starts built an `EhProfileRequest` with no injectable session; the offline network guard failed it on its own schedule, so a hosted run scored it Expected Failure and a local run Passed (2,704 against 2,705 passed). The effect now asks the site through the existing `EhSettingClient` dependency (`performProfileAction` takes an optional profile number so the create request keeps sending no `profile_set`), the test stubs it, drives the store to its end with `finish()`, and asserts the request (host `.ehentai`, action `.create`, name `EhPanda`, no profile number) as well as the received `.createDefaultEhProfile(.ehentai)`. Its commit follows this record: `test(21): the default profile test waits for its request instead of skipping it`.
+**Files modified:** `AppPackage/Sources/EhSettingClient/EhSettingClient.swift`, `AppPackage/Sources/SettingFeature/SettingReducer.swift`, `AppPackage/Sources/SettingFeature/SettingReducer+Body.swift`, `AppPackage/Tests/SettingFeatureTests/EhSettingReducerTests.swift`, `AppPackage/Tests/SettingFeatureTests/SettingReducerTests.swift`
+**Commit:** 60aaed673
+**Applied fix:** `SettingReducerTests.defaultProfileCreationUsesOriginatingHostAfterSharedHostChanges` ended with `skipInFlightEffects(strict: false)` because the effect it starts built an `EhProfileRequest` with no injectable session; the offline network guard failed it on its own schedule, so a hosted run scored it Expected Failure and a local run Passed (2,704 against 2,705 passed). The effect now asks the site through the existing `EhSettingClient` dependency (`performProfileAction` takes an optional profile number so the create request keeps sending no `profile_set`), the test stubs it, drives the store to its end with `finish()`, and asserts the request (host `.ehentai`, action `.create`, name `EhPanda`, no profile number) as well as the received `.createDefaultEhProfile(.ehentai)`.
+**Evidence:** on the iOS Simulator, `-test-iterations 20` over `SettingReducerTests`: 20 repetitions of the test, all Passed, 0 expected failures; `SettingFeatureTests` once: 269 passed, 0 failed (and `SettingPresentationTests.pushingAccountLoadsCookies()`, an older deliberate expected failure); with the routing sent to `.exhentai` the test fails on the received action and on the request.
+**Status:** fixed
 
 ---
 
-_Fixed: 2026-12-15T11:00:00+08:00_
+_Fixed: 2026-12-15T10:10:04+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
 _Iteration: 6_
+
+---
+
+# Iteration 7
+
+**Fixed at:** 2026-12-15T12:14:43+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit bc8744549, iteration 7)
+**Iteration:** 7
+
+**Summary:**
+- Findings in scope: 2 (WR-01, a flaky My Tags test; IN-01, the iteration-6 record)
+- Fixed: 2 (WR-01 in a test file only, no production file; IN-01 in this record)
+- Skipped: 0
+
+## Fixed Issues
+
+### WR-01: `MyTagsReducerTests.aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` raced its own effect
+
+**Files modified:** `AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift`
+**Commit:** 2e378c303
+**Applied fix:** the stub answered at once, so the effect's action could be applied before the test asserted that the delete was in flight (`isChangingTagSets == true`), and the test then received nothing. The test file now has a `Gate`: the stub waits on it, the test opens it after the step that asserts the in-flight state, and the test ends with `await store.finish()` (no `skipInFlightEffects`, `withExpectedIssue` or `strict: false`). The shared helpers `create(_:in:releasing:)` and `confirmDelete(of:in:releasing:)` take the gate and open it after their last assertion.
+**Same shape, fixed in the same commit (15 tests):** the six delete tests that use `confirmDelete` (`aConfirmedDeleteChoosesTheFirstSetTheAnswerShows`, `aConfirmedDeleteReadsTheFirstSetWhenTheAnswerShowsAnother`, `aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet`, `aRefusalThatWithdrawsTheOfferKeepsTheRowUntilItsAlertIsDismissed`, `aDeleteWhoseAnswerStillListsTheSetShowsTheUnknownError`, `aFailedDeleteShowsTheErrorOnTheRowAndKeepsTheSet`); the five create tests that use `create` (`aNameIsPostedAndTheNewSetIsChosenAndRead`, `aRefusedCreateShowsTheSitesReasonOnTheRowAndChoosesNothing`, `aCreateWhoseAnswerListsNoNewSetShowsTheUnknownError`, `aFailedCreateShowsTheErrorOnTheRowAndChoosesNothing`, `aCreateWhoseAnswerListsTwoNewSetsReadsEverySetAgain`); and four that assert a state their own answer resets (`aFailedReadShowsTheError`, `choosingATagSetKeepsTheChoiceAndReadsThatSet`, `turningATagSetOffSendsItAtOnceAndTakesThePage`, `aFailedTagSetChangePutsTheSetBackWithTheAlertOnItsControl`). Left as they are: `aDefaultColourWaitsForTheLastChangeAndIsSentOnce` (its answer waits on a test clock the test advances), the tests that assert no in-flight state, and the ones with exhaustivity off and no such assertion.
+**Evidence:** iOS Simulator, `-test-iterations 30` over the nine My Tags suites of `SettingFeatureTests`: 81 test cases passed, 0 failed, and every repetition of every case Passed (30 of 30). Mutation, the stub answering at once again (`Gate.wait()` returning immediately): 30 iterations of `MyTagsReducerTests` also passed (32 cases with 30 repetitions each), so the mutation did not make the race fail. The race is load dependent (the reviewer saw it once in ten runs); the gate removes it by construction, and this run does not show it failing without the gate. SwiftLint over the tree and `--strict` on the test directory: 0 findings.
+**Status:** fixed
+
+### IN-01: the iteration-6 record said no source file changed
+
+**Files modified:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md`
+**Commit:** this record's commit
+**Applied fix:** the iteration-6 summary now says that `60aaed673` changed three production files (`EhSettingClient.swift`, `SettingReducer.swift`, `SettingReducer+Body.swift`) and two test files, names the commit and files in a section of its own, counts two findings in scope (IN-01 and the default profile test), and its time (`10:10:04+08:00`) is that of the last commit of the iteration instead of a later one.
+**Status:** fixed
+
+## Gates
+
+- SwiftLint 0.65.1 over the tree: 0 findings; `--strict` on `AppPackage/Tests/SettingFeatureTests`: 0.
+- Not run: the macOS and visionOS platform gates (no production file changed in this iteration), `lint_check.py` end to end, UI tests and snapshot matrices.
+
+---
+
+_Fixed: 2026-12-15T12:14:43+08:00_
+_Fixer: the code fixer (gsd-code-fixer)_
+_Iteration: 7_
