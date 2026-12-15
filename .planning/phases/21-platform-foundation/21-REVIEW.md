@@ -1,27 +1,17 @@
 ---
 phase: 21-platform-foundation
-reviewed: 2026-12-15T07:45:00+08:00
+reviewed: 2026-12-15T08:40:00+08:00
 depth: standard
-iteration: 5
-files_reviewed: 12
+iteration: 6
+files_reviewed: 2
 files_reviewed_list:
-  - .planning/ROADMAP.md
   - .planning/phases/21-platform-foundation/21-REVIEW-FIX.md
-  - AppPackage/Package.swift
-  - AppPackage/Sources/AppFeature/DataFlow/AppDelegateReducer.swift
-  - AppPackage/Sources/AppTools/Platform/PlatformImage.swift
-  - AppPackage/Sources/HomeFeature/HomeReducer+Body.swift
-  - AppPackage/Sources/LibraryClient/KingfisherDecoding.swift
-  - AppPackage/Sources/LibraryClient/LibraryClient.swift
-  - AppPackage/Tests/AppToolsTests/PlatformImageTests.swift
-  - AppPackage/Tests/FeatureTests.xctestplan
-  - AppPackage/Tests/LibraryClientTests/.swiftlint.yml
   - AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift
 findings:
   critical: 0
   warning: 0
-  info: 2
-  total: 2
+  info: 1
+  total: 1
   necessity: 0
 status: issues_found
 ---
@@ -91,3 +81,46 @@ _Reviewed: 2026-12-15T07:45:00+08:00_
 _Reviewer: the code reviewer (gsd-code-reviewer)_
 _Depth: standard_
 _Iteration: 5_
+
+---
+
+# Iteration 6 (the tests of iteration 5)
+
+**Reviewed:** 2026-12-15T08:40:00+08:00
+**Depth:** standard
+**Files Reviewed:** 2 (`git diff 81019dabe 0d4993bb6`: the test commit `1cf2554e5`, which takes `KingfisherDecodingTests.swift` from 6 tests to 14, and the record `0d4993bb6`; no source file changed)
+**Status:** issues_found
+
+## Summary
+
+The eight new tests pin what iteration 5 found unpinned (IN-01 the cache serializer, IN-02 the empty processor identifier). Each fails when its guard is removed, none depends on another, and the record says what the commit did. One info item: the tests leave their cache directories behind.
+
+What I checked, and how:
+
+- **The tests name the right guards.** `theInstalledProcessorRefusesAnSVG`, `theInstalledProcessorRefusesAPDFPageAndKeepsABitmap`, `theInstalledCacheSerializerRefusesAnSVGItReadsBack` and `theInstalledCacheSerializerRefusesAPDFPageAndKeepsABitmap` read the processor and the serializer from `KingfisherParsedOptionsInfo(KingfisherManager.shared.defaultOptions)`, the options a `KFImage` starts from, after `installImageDecodingRules()`; so they test the installed objects, not a copy. Each pairs the refusal (SVG 300 and `1e20`, a PDF page) with a PNG that must pass, so a guard that refuses everything fails too. `aVectorFileAlreadyOnDiskIsNotServed` and `aBitmapAlreadyOnDiskIsServed` are a pair on the same flow (a file stored under the plain key, retrieved through a provider source with the default options): the bitmap must come back as `.disk`, the vector file must not come back at all, so the vector test cannot pass because the disk plumbing is broken. `theProcessorHasTheDefaultProcessorsIdentifier` and `aCachedImageIsFoundByItsPlainKey` pin the identifier and its effect (`isCached(forKey:)`, the memory cache, the disk storage, all under the plain key, after `.waitForCache` so the disk write is done).
+- **The mutation evidence is consistent with the tests, so I did not rerun it.** Serializer check removed: 4 issues, which are exactly the PDF serializer test (1), the SVG serializer test (2 widths) and the vector-on-disk test (1), and no crash: the direct cases only decode the bytes (`NSImage(data:)` of the `1e20` SVG does not trap, I probed it in iteration 4; the trap is in the cache cost on store), and the disk case uses the 300-wide SVG so that a served image is recorded as an issue before any cost is computed. Identifier changed: 7 issues, which are the two identifier expectations, the three plain-key lookups, the bitmap-on-disk test (the file is no longer found) and the vector-on-disk test (the entry is not found, the provider answers, so it records "served": the red direction, not a vacuous pass). The processor tests have no recorded mutation; with the processor check removed, `process` returns an image for the SVG and the PDF, so the nil expectations fail cleanly, and the older retrieval tests already trap there (my iteration-5 run). The tests I wrote in iteration 5 (1e20 on disk) trap without the serializer check; the 300-wide variant gives the same coverage with a clean failure, as the fix report says.
+- **Deterministic.** No timing, network or ordering: the bytes are generated in the test, the cache is the test's own, the only global read is `KingfisherManager.shared.defaultOptions`, set once by a `static let` that every test calls first, so parallel tests cannot see it half set. The vector-on-disk test asserts "not served" and relies on Kingfisher reporting `imageNotExisting` for an entry its serializer refuses (no fall-back to the provider); the bitmap twin would not catch a Kingfisher that starts to fall back, but the vector test would then record an issue, which is the safe direction. Both run on iOS (the option list is empty and Kingfisher's own defaults refuse the same bytes), as the fixer measured.
+- **The record.** `21-REVIEW-FIX.md` iteration 5 names the right review (`81019dabe`), the two findings with the one test commit and the record's own, "no source file changed", the 14 tests, the mutation counts above, the gates and what was not run; the frontmatter moved to iteration 5. The SwiftLint and Python numbers match mine from iteration 5 (the tree has no source change since).
+
+Own runs: none. A verifier runs the builds and tests in the same worktree; I read the diff, the fix report and the record, the Kingfisher sources from iteration 5, and the temporary directory.
+
+## Info
+
+### IN-01: the tests leave a cache directory in the temporary folder for every cache they make
+
+**File:** `AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift` (`isolatedCache()` and its callers)
+**Category:** test hygiene (Info)
+**Issue:** `isolatedCache()` makes `<tmp>/kingfisher-decoding-<UUID>` and an `ImageCache` over it; `ImageCache(name:cacheDirectoryURL:)` creates the directory at once, and nothing removes it. The isolation itself is right (a unique key and directory per test, so no state leaks between tests or runs), but every run adds one directory per cache even for the memory-only retrievals, and the new tests add files: the three disk tests (`aVectorFileAlreadyOnDiskIsNotServed`, `aBitmapAlreadyOnDiskIsServed`, `aCachedImageIsFoundByItsPlainKey`) write a PNG or SVG each. I counted 153 such directories (11 files, 44 KB) in this host's temporary folder after the runs of the last two iterations. It is small, the system clears the temporary folder, and a hosted runner starts clean, so it is housekeeping and not a failure; the first six tests already did this before iteration 5.
+**Fix:** Have `isolatedCache()` hand back a way to remove the directory, or wrap the tests in a helper that makes the cache, runs the body and removes the directory afterwards (`defer { try? FileManager.default.removeItem(at: directory) }`), after `.waitForCache` where a write is pending.
+
+## Not checked
+
+- No build or test run by me in this iteration (the verifier's job); the mutation numbers rest on the fix report and are consistent with the test code as read. The processor-check mutation against the new direct processor tests was not run.
+- iOS Simulator, the platform gates and `lint_check.py` end to end, as in the fix record.
+
+---
+
+_Reviewed: 2026-12-15T08:40:00+08:00_
+_Reviewer: the code reviewer (gsd-code-reviewer)_
+_Depth: standard_
+_Iteration: 6_
