@@ -1,8 +1,8 @@
 ---
 phase: 21-platform-foundation
-fixed_at: 2026-12-15T12:14:43+08:00
+fixed_at: 2026-12-15T13:50:08+08:00
 review_path: .planning/phases/21-platform-foundation/21-REVIEW.md
-iteration: 7
+iteration: 8
 findings_in_scope: 2
 fixed: 2
 skipped: 0
@@ -313,7 +313,9 @@ _Iteration: 6_
 
 ## Fixed Issues
 
-### WR-01: `MyTagsReducerTests.aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` raced its own effect
+### WR-01: `MyTagsReducerTests.aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` failed one run in ten
+
+**Corrected in iteration 8 (IN-01 of that review).** The cause and the fix below are wrong, and the claim that the gate removes the failure "by construction" does not hold; the entry is kept as it was written, apart from this note and the heading, and the fix of this finding is WR-01 of iteration 8. The answer could not be applied early: in TCA 1.26.2 a `send` compares its closure against the state that only sent actions set, and an effect's action waits in the received actions until `receive` takes it. The failure was the cache being reloaded: the tests' `@Shared(.user)` is backed by app storage, `isDeletable` is not stored, so a reload from the suite gave sets that offer no delete, the reducer's delete guard started no effect, and the test found no `isChangingTagSets` and no `deleteTagSetDone`. The gate of `2e378c303` is harmless and stays, and it was not the fix. The message of `2e378c303` states the same wrong cause and cannot be changed; this note is the correction. Its own evidence already hinted at it: the mutation that opened the gate at once did not fail in 30 iterations, as it could not for this cause.
 
 **Files modified:** `AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift`
 **Commit:** 2e378c303
@@ -339,3 +341,52 @@ _Iteration: 6_
 _Fixed: 2026-12-15T12:14:43+08:00_
 _Fixer: the code fixer (gsd-code-fixer)_
 _Iteration: 7_
+
+---
+
+# Iteration 8
+
+**Fixed at:** 2026-12-15T13:50:08+08:00
+**Source review:** `.planning/phases/21-platform-foundation/21-REVIEW.md` (commit edf0070e9, iteration 8)
+**Iteration:** 8
+
+**Summary:**
+- Findings in scope: 2 (WR-01, the My Tags delete tests still failing when the shared cache is reloaded; IN-01, the iteration-7 record)
+- Fixed: 2 (WR-01 in two test files, no production file; IN-01 in this record)
+- Skipped: 0
+
+## Fixed Issues
+
+### WR-01: the My Tags tests used a cache that app storage can reload
+
+**Files modified:** `AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift`, `AppPackage/Tests/SettingFeatureTests/MyTagsMoveTests.swift`
+**Commit:** 137565855
+**Cause:** `MyTagsReducer.State.user` is `@Shared(.user)`, an app-storage-backed share. The tests wrote their sets into it, and a reload of that share from the suite decodes the stored value, which leaves out `MyTagSet.isDeletable` and `listedTagCount` (`CodingKeys` in `MyTags.swift`). Sets read back that way offer no delete, so the reducer's delete guard (`tagSet.isDeletable`) started no effect: the second `send` of `confirmDelete` found `isChangingTagSets` false and `receive(\.deleteTagSetDone)` found nothing, which is the failure text of iteration 7. It is not an early answer (see the correction in iteration 7).
+**Applied fix:** the `makeStore` of `MyTagsReducerTests` and of `MyTagsMoveTests` replaces the share before it writes the sets: `state.$user = Shared(value: User())`, then the existing `withLock`. An in-memory share has no storage to reload from. The reducer and the model's coding are untouched. The project had no earlier use of `Shared(value:)` in its tests; TCA's `Shared.projectedValue` has a setter and Sharing's own tests use `Shared(value:)` the same way.
+**Tests that rely on a field the stored `user` drops, and got the treatment (through `makeStore`):**
+- `isDeletable`, all in `MyTagsReducerTests`: the six `confirmDelete` tests (`aConfirmedDeleteChoosesTheFirstSetTheAnswerShows`, `aConfirmedDeleteReadsTheFirstSetWhenTheAnswerShowsAnother`, `aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet`, `aRefusalThatWithdrawsTheOfferKeepsTheRowUntilItsAlertIsDismissed`, `aDeleteWhoseAnswerStillListsTheSetShowsTheUnknownError`, `aFailedDeleteShowsTheErrorOnTheRowAndKeepsTheSet`), and the four that read it without `confirmDelete` (`theDeleteRowShowsOnlyWhileTheShownSetsPageOffersIt`, `theDeleteRowOpensTheConfirmationAndCancelSendsNothing`, `aDeleteWhileACreateOrADeleteIsOnItsWaySendsNothing`, `aDeleteOfASetNotShownOrNotOfferedSendsNothing`).
+- `listedTagCount`, in `MyTagsMoveTests`: `theMoveMenuListsEveryOtherSetWithTheCountItsPickerListed`, `aMoveSendsTheSelectedTagsInThePagesOrderAndEndsSelectMode` and `aFailedReadOfTheTargetSetAfterAMoveChangesNothing`, which read or compare the counts a page's picker listed. The review named only `isDeletable`; this one is the same exposure.
+**Checked and left alone:** the other seven My Tags suites (`MyTagsDeleteTagsTests`, `MyTagsInFlightTests`, `MyTagsLaunchFetchTests`, `MyTagsRenameTests`, `MyTagsSelectTests`, `MyTagsSessionTests`, `MyTagsShowGalleriesTests`) and the Gallery, Download and Setting presentation tests that touch My Tags: none sets or reads `isDeletable` or `listedTagCount` (their pages list no tag counts), so a reload leaves what they assert unchanged. The 15 gates of `2e378c303` stay.
+**Evidence (iOS Simulator `EhPanda iPhone Air`, `FeatureTests` plan, under the shared lock; results read with `xcresulttool`):**
+- The reviewer's reload mutation (the stored `user` value written with one trailing space, then a 50-step yield, at the start of `confirmDelete`, so all six tests take it): with the fix, the six `confirmDelete` tests Passed (6 of 6). The control, the same mutation with the one `Shared(value:)` line taken out: the six Failed (0 passed, 6 failed). The mutation was a temporary local change and is not in any commit.
+- `-test-iterations 20` over the nine My Tags suites: 81 test cases Passed, 0 failed, 0 expected failures; 1,760 repetition results, all Passed (77 cases show 20 of 20, the 4 parameterized containers carry the repetitions on their arguments). This run had no CPU load, and the failure it addresses came once in ten runs before; the 20 of 20 is consistent with the fix and is not the proof of it. The mutation pair above is.
+- `SettingFeatureTests` once: 196 Passed, 1 expected failure (`SettingPresentationTests.pushingAccountLoadsCookies()`, deliberate and older), 0 failed, 197 cases.
+**Status:** fixed
+
+### IN-01: the iteration-7 record gave a cause the failure text contradicts
+
+**Files modified:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md`
+**Commit:** this record's commit
+**Applied fix:** the iteration-7 entry carries a note that names the actual cause (the reload, not an early answer: in TCA 1.26.2 a `send` compares against the state only sent actions set), says the gate was not the fix and does not remove the failure, points to this iteration for the fix, and says that the message of `2e378c303` cannot be changed.
+**Status:** fixed
+
+## Gates
+
+- SwiftLint 0.65.1 on the two touched files, `--strict`: 0 findings.
+- Not run: the macOS and visionOS platform gates (no production file changed), `lint_check.py` end to end, UI tests and snapshot matrices. A run under CPU load was not made.
+
+---
+
+_Fixed: 2026-12-15T13:50:08+08:00_
+_Fixer: the code fixer (gsd-code-fixer)_
+_Iteration: 8_
