@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
+import EhSettingClient
 import FileClient
 import Foundation
 import GalleryFeature
@@ -125,12 +126,7 @@ extension SettingReducer {
             case .createDefaultEhProfile(let host):
                 return .run { _ in
                     do throws(AppError) {
-                        _ = try await EhProfileRequest(
-                            host: host,
-                            action: .create,
-                            name: "EhPanda"
-                        )
-                        .response()
+                        _ = try await ehSettingClient.performProfileAction(host, .create, "EhPanda", nil)
                     } catch {
                         return
                     }

@@ -3,6 +3,7 @@ public import AppModels
 public import ComposableArchitecture
 import CookieClient
 import DFClient
+import EhSettingClient
 import FileClient
 public import Foundation
 import HapticsClient
@@ -125,6 +126,7 @@ public struct SettingReducer: Sendable {
     @Dependency(\.cookieClient) var cookieClient
     @Dependency(\.fileClient) var fileClient
     @Dependency(\.dfClient) var dfClient
+    @Dependency(\.ehSettingClient) var ehSettingClient
     @Dependency(\.myTagsClient) var myTagsClient
 
     public init() {}

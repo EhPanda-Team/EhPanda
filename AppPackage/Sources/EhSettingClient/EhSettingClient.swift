@@ -7,8 +7,7 @@ import NetworkingFeature
 /// A reducer that builds its request inside an effect leaves a test no way to choose the outcome. Through this
 /// dependency a test states each answer, and the unimplemented test value reports any request a test did not stub.
 ///
-/// `live` builds exactly the requests the reducer built before. The EhPanda profile request in
-/// `SettingReducer+Body.swift` is not part of this client.
+/// `live` builds exactly the requests the reducer built before.
 public struct EhSettingClient: Sendable {
     /// The site's settings page: the page's first load, and the refetch after a save that failed.
     public var fetchSettings: @Sendable (
@@ -19,12 +18,13 @@ public struct EhSettingClient: Sendable {
         _ host: GalleryHost,
         _ ehSetting: EhSetting
     ) async throws(AppError) -> EhSetting
-    /// Creates, renames, deletes or selects a profile and answers the site's settings page after the action.
+    /// Creates, renames, deletes or selects a profile and answers the site's settings page after the action. `set` is
+    /// the profile to select, and nil when the action does not name one.
     public var performProfileAction: @Sendable (
         _ host: GalleryHost,
         _ action: EhProfileAction?,
         _ name: String?,
-        _ set: Int
+        _ set: Int?
     ) async throws(AppError) -> EhSetting
 }
 
@@ -53,7 +53,7 @@ extension EhSettingClient {
         host: GalleryHost,
         action: EhProfileAction?,
         name: String?,
-        set: Int
+        set: Int?
     ) async throws(AppError) -> EhSetting {
         try await EhProfileRequest(host: host, action: action, name: name, set: set).response()
     }

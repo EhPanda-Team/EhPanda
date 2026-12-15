@@ -2,6 +2,7 @@ import AnalyticsClient
 import AppModels
 import ComposableArchitecture
 import CookieClient
+import EhSettingClient
 import Foundation
 @testable import SettingFeature
 import Sharing
@@ -32,27 +33,44 @@ struct SettingReducerTests {
     @MainActor
     @Test
     func defaultProfileCreationUsesOriginatingHostAfterSharedHostChanges() async {
-        let store = makeStore(cookieClient: .noop)
+        let requests = LockIsolated<[ProfileRequest]>([])
+        var ehSettingClient = EhSettingClient.unimplemented
+        ehSettingClient.performProfileAction = { (host, action, name, set) async throws(AppError) -> EhSetting in
+            requests.withValue({ $0.append(ProfileRequest(host: host, action: action, name: name, set: set)) })
+            return .empty
+        }
+        let store = makeStore(cookieClient: .noop, ehSettingClient: ehSettingClient)
         let response = VerifyEhProfileResponse(profileValue: nil, isProfileNotFound: true)
         store.state.$setting.withLock({ $0.galleryHost = .exhentai })
 
         await store.send(.fetchEhProfileIndexDone(host: .ehentai, result: .success(response)))
         await store.receive(\.createDefaultEhProfile, .ehentai)
-        // The received action is the whole assertion; the effect it starts is `EhProfileRequest`,
-        // which has no injectable session. The test network guard fails it offline at once, but
-        // whether it has finished by the time this line runs still depends on scheduling. `strict`
-        // would turn that into the assertion. Cancelling without requiring a survivor keeps the
-        // case about the host it routed to.
-        await store.skipInFlightEffects(strict: false)
+        // The effect asks the site, through the stubbed client, to create the default profile; it answers at once
+        // and sends nothing back, so finishing the store ends it.
+        await store.finish()
+
+        #expect(requests.value == [ProfileRequest(host: .ehentai, action: .create, name: "EhPanda", set: nil)])
+    }
+
+    /// One profile request as the site received it.
+    private struct ProfileRequest: Equatable, Sendable {
+        let host: GalleryHost
+        let action: EhProfileAction?
+        let name: String?
+        let set: Int?
     }
 
     @MainActor
-    private func makeStore(cookieClient: CookieClient) -> TestStoreOf<SettingReducer> {
+    private func makeStore(
+        cookieClient: CookieClient,
+        ehSettingClient: EhSettingClient = .unimplemented
+    ) -> TestStoreOf<SettingReducer> {
         let state = SettingReducer.State()
         state.$setting.withLock({ $0.galleryHost = .ehentai })
         return TestStore(initialState: state, reducer: SettingReducer.init) {
             $0.analyticsClient = .noop
             $0.cookieClient = cookieClient
+            $0.ehSettingClient = ehSettingClient
         }
     }
 }

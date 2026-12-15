@@ -467,7 +467,7 @@ struct EhSettingReducerTests {
 private struct ProfileCall: Equatable, Sendable {
     let action: EhProfileAction?
     let name: String?
-    let set: Int
+    let set: Int?
 }
 
 /// The answers a test holds back, one stream per expected request.
