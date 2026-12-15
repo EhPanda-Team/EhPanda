@@ -107,6 +107,76 @@
       "number": "20",
       "name": "3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks",
       "status": "complete"
+    },
+    {
+      "number": "21",
+      "name": "Platform Foundation",
+      "status": "complete"
+    },
+    {
+      "number": "22",
+      "name": "Gallery Detail Copy & iPad Tag Search",
+      "status": "pending"
+    },
+    {
+      "number": "23",
+      "name": "Reader Improvements",
+      "status": "pending"
+    },
+    {
+      "number": "24",
+      "name": "Favorites Actions",
+      "status": "pending"
+    },
+    {
+      "number": "25",
+      "name": "In-App Filters for Site Lists",
+      "status": "pending"
+    },
+    {
+      "number": "26",
+      "name": "Mac App Shell",
+      "status": "pending"
+    },
+    {
+      "number": "27",
+      "name": "Mac Reader, Commands & Pointer",
+      "status": "pending"
+    },
+    {
+      "number": "28",
+      "name": "Selecting Several Galleries",
+      "status": "pending"
+    },
+    {
+      "number": "29",
+      "name": "Image Search",
+      "status": "pending"
+    },
+    {
+      "number": "30",
+      "name": "Image Limit",
+      "status": "pending"
+    },
+    {
+      "number": "31",
+      "name": "Site Profile Copy",
+      "status": "pending"
+    },
+    {
+      "number": "32",
+      "name": "Mac Distribution",
+      "status": "pending"
+    },
+    {
+      "number": "33",
+      "name": "visionOS App",
+      "status": "pending"
+    },
+    {
+      "number": "34",
+      "name": "More Languages",
+      "status": "pending"
     }
   ],
   "next": {
@@ -114,5 +184,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-12T15:51:08.239Z"
+  "updated_at": "2026-12-15T05:58:44.477Z"
 }

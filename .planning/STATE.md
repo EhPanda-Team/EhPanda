@@ -1,13 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
-current_phase: 21
-current_phase_name: Platform Foundation
+current_phase: 22
+current_phase_name: Gallery Detail Copy & iPad Tag Search
 status: executing
-stopped_at: "Completed 21-29-PLAN.md (29 of 29 plans of phase 21 summarized). Next: verify phase 21 and close it (phase complete 21), then Phase 22"
-last_updated: "2026-12-14T08:53:37.799Z"
-last_activity: "2026-12-14: 21-29 complete (pull request #487 green, rulesets applied)"
-state_head: 40d73bb5cda7907d3b5e71c893fa4ca2f421c87c
+stopped_at: Phase 21 complete, ready to plan Phase 22
+last_updated: "2026-12-15T05:58:44.421Z"
+last_activity: 2026-12-15
+last_activity_desc: Phase 21 complete, transitioned to Phase 22
+state_head: 235b8071d701e6b00ab66ed8ae0353bc61df0e66
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1380,10 +1381,10 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 ## Current Position
 
-Phase: 21 (Platform Foundation), the first of 14 phases (21 to 34) in milestone New Platforms & Requested Features
-Plan: not planned yet
+Phase: 22 of 14 (Gallery Detail Copy & iPad Tag Search)
+Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-14: 21-29 complete (pull request #487 green, rulesets applied)
+Last activity: 2026-12-15 — Phase 21 complete, transitioned to Phase 22
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -1438,7 +1439,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 330
+- Total plans completed: 371
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1463,6 +1464,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | 18 | 12 | - | - |
 | 20 | 15 | - | - |
 | 19 | 46 | - | - |
+| 21 | 41 | - | - |
 
 **Recent Trend:**
 
@@ -2612,7 +2614,7 @@ listed here):
 ## Session Continuity
 
 Last session: 2026-12-14T08:53:15.185Z
-Stopped at: Completed 21-29-PLAN.md (29 of 29 plans of phase 21 summarized). Next: verify phase 21 and close it (phase complete 21), then Phase 22
+Stopped at: Phase 21 complete, ready to plan Phase 22
 Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.

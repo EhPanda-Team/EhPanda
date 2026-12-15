@@ -11,12 +11,12 @@
 
 ### PLAT - Platform foundation
 
-- [ ] **PLAT-01**: iOS and iPadOS users see no change in behavior or appearance after the package is made to build for macOS and visionOS.
+- [x] **PLAT-01**: iOS and iPadOS users see no change in behavior or appearance after the package is made to build for macOS and visionOS.
   - The existing unit, UI and visual-regression gates pass unchanged on iOS and iPadOS.
-- [ ] **PLAT-02**: Every pull request is checked by CI builds of the package and the app for macOS and for the visionOS Simulator.
+- [x] **PLAT-02**: Every pull request is checked by CI builds of the package and the app for macOS and for the visionOS Simulator.
   - A change that adds UIKit-only code to a shared module fails the matching build.
   - Whether the CI runner image has the visionOS platform installed is checked first.
-- [ ] **PLAT-03**: The shared modules reach the platform differences (image, color, haptic style, interface style, pasteboard, background processing, app and device values) through one neutral vocabulary instead of direct UIKit types.
+- [x] **PLAT-03**: The shared modules reach the platform differences (image, color, haptic style, interface style, pasteboard, background processing, app and device values) through one neutral vocabulary instead of direct UIKit types.
   - New features in this milestone use the vocabulary, not new direct UIKit calls, in shared modules.
 
 ### MAC - Native macOS app
@@ -284,9 +284,9 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PLAT-01 | Phase 21 | Pending |
-| PLAT-02 | Phase 21 | Pending |
-| PLAT-03 | Phase 21 | Pending |
+| PLAT-01 | Phase 21 | Complete |
+| PLAT-02 | Phase 21 | Complete |
+| PLAT-03 | Phase 21 | Complete |
 | MAC-01 | Phase 26 | Pending |
 | MAC-02 | Phase 26 | Pending |
 | MAC-03 | Phase 26 | Pending |
