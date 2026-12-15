@@ -1,17 +1,11 @@
 ---
 phase: 21-platform-foundation
-reviewed: 2026-12-15T10:25:00+08:00
+reviewed: 2026-12-15T13:34:31+08:00
 depth: standard
-iteration: 7
-files_reviewed: 8
+iteration: 8
+files_reviewed: 2
 files_reviewed_list:
   - .planning/phases/21-platform-foundation/21-REVIEW-FIX.md
-  - AppPackage/Sources/EhSettingClient/EhSettingClient.swift
-  - AppPackage/Sources/SettingFeature/SettingReducer+Body.swift
-  - AppPackage/Sources/SettingFeature/SettingReducer.swift
-  - AppPackage/Tests/LibraryClientTests/KingfisherDecodingTests.swift
-  - AppPackage/Tests/SettingFeatureTests/EhSettingReducerTests.swift
-  - AppPackage/Tests/SettingFeatureTests/SettingReducerTests.swift
   - AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift
 findings:
   critical: 0
@@ -181,3 +175,68 @@ _Reviewed: 2026-12-15T10:25:00+08:00_
 _Reviewer: the code reviewer (gsd-code-reviewer)_
 _Depth: standard_
 _Iteration: 7_
+
+---
+
+# Iteration 8 (the My Tags test gate)
+
+**Reviewed:** 2026-12-15T13:34:31+08:00
+**Depth:** standard
+**Files Reviewed:** 2 (`git diff bc8744549 62a56b5a9`: the test commit `2e378c303`, which touches `MyTagsReducerTests.swift`, and the record `62a56b5a9`; no production file changed)
+**Status:** issues_found
+
+## Summary
+
+The gate is correct code and does what its comment says: in the 15 tests the stub cannot answer before the test opens it, and a test that forgets to open it fails after a second instead of hanging. But it does not remove the failure of iteration 7. My iteration-7 diagnosis of that failure (the answer is applied before the test asserts the request is in flight) was wrong, and the fix followed it. The failure text I recorded shows a different cause, and a scratch mutation reproduces that failure with the gate in place (WR-01). One info item: the record and the commit message state the wrong cause (IN-01).
+
+What I checked, and how:
+
+- **The iteration-7 failure was not an early answer.** The failing step was the second `send` of `confirmDelete`: expected `isChangingTagSets: true`, actual `false`, then `receive(\.deleteTagSetDone)` found no action, then the cache read back with set 2 `isDeletable: false`. In TCA 1.26.2 a `send` compares its closure against `TestReducer.state` (`TestStore.swift:950`), which only a sent action sets (`:2383`); an effect's action is only appended to `receivedActions` (`:2387`) until `receive` takes it. So an answer that landed early cannot turn `isChangingTagSets` back to `false` in that comparison, and cannot make `receive` find nothing. What does both is the reducer's delete guard returning `.none` (`MyTagsReducer.swift:588-589`: `tagSet.isDeletable`): no effect is started, so there is nothing to receive and `isChangingTagSets` is never raised. `isDeletable` is never stored (`MyTags.swift:147`, `CodingKeys` at `:160`), so anything that decodes the stored `user` into the live shared reference clears it. See WR-01 for the reproduction.
+- **Ordering is enforced.** `Gate.wait()` suspends on an `AsyncStream<Void>` that only `open()` feeds, so the stub cannot return before the test opens it. `open()` comes after the step that asserts the in-flight state: at the end of `create(_:in:releasing:)` (line 835) and `confirmDelete(of:in:releasing:)` (line 875), and inline after the `send` in the four other tests (lines 82, 107, 153, 179). I probed the helper alone (standalone program, `swiftc -swift-version 6`): a waiter is held until `open()`; `open()` before `wait()` returns at once; two waiters are both released; repeated `wait()` and `open()` return; a cancelled waiter returns; a gate that is never opened holds its waiter (it does not return by itself). Struct of two `Sendable` members, compiled under Swift 6 with no diagnostic, and the package built in the iOS run.
+- **A test that forgets to open fails; it does not hang.** Scratch export of `62a56b5a9`, iOS Simulator, under the shared lock: `aFailedDeleteShowsTheErrorOnTheRowAndKeepsTheSet` and `aFailedCreateShowsTheErrorOnTheRowAndChoosesNothing` with the helper given a different gate than the stub's. Each failed in 2 s with four issues (`Expected to receive an action, but received none after 1.0 seconds`, `didn't get one`, `Expected effects to finish, but there are still effects in-flight after 1.0 seconds`, `An effect returned for this action is still running`), and the run ended normally. The unmutated `aConfirmedDeleteChoosesTheFirstSetTheAnswerShows` passed in the same run.
+- **No shared state between tests.** `Gate` is a file-private struct made per test (`let gate = Gate()`), with no static; no other `Gate` exists in the packages.
+- **The changed tests' endings.** All 15 end in `await store.finish()`. None has `skipInFlightEffects`, `withExpectedIssue` or `strict: false`. The file still has one `skipInFlightEffects(strict: false)`, in `theAccountRowPushesThePageWhichReads` (line 334): not one of the 15 and not touched by the commit.
+- **Other tests of the same shape.** Nineteen tests in five other suites keep an answer-at-once stub with a `send` that asserts an in-flight flag (`MyTagsMoveTests` 6, `MyTagsDeleteTagsTests` 4, `MyTagsRenameTests` 5, `MyTagsSessionTests` 3, `MyTagsSelectTests` 1; found by a script over `@Test` bodies, a sample read by hand), and `aDefaultColourWaitsForTheLastChangeAndIsSentOnce` waits on its test clock. By the brief's test they "keep the shape", but the shape is not what failed: none of them has failed in the runs I know of (my iteration-7 run, the fixer's 30 iterations, 20 iterations under load below), and by the source above an early answer cannot fail a `send`. I do not count them as a finding.
+- **The run the previous reviewer made.** HEAD `62a56b5a9`, iOS Simulator, nine My Tags suites, `-test-iterations 20` with 16 CPU-burning processes (result bundle read with `xcresulttool`): 81 test cases Passed, 0 failed, 0 expected failures; 77 cases show 20 of 20 repetitions Passed and the 4 parameterized containers show none (1,760 results in all). `aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` is 20 of 20. This is consistent with a fix and does not show one: the unfixed rate was 1 in 10 for the whole target and the fixer's mutation also passed 30 of 30.
+- **IN-01 of iteration 7 (the iteration-6 record): fixed.** The summary says `60aaed673` changed three production files (`EhSettingClient.swift`, `SettingReducer.swift`, `SettingReducer+Body.swift`) and two test files; `git show --stat 60aaed673` lists exactly those five. The default profile test has its own section with the hash and the evidence, findings in scope are 2, the platform-gates line says the change was compiled for iOS only, and `Fixed at 10:10:04+08:00` is the commit time of `60aaed673`, the last commit of the iteration (the record's first commit, `f5b199b9e`, is 10:09:15; the record is now amended). The iteration-7 entry's `fixed_at` 12:14:43 lies between its two commits (12:14:17, 12:15:08). Two nits, no finding: the section of the default profile test is a `###` under `## Gates`, and the iteration-7 evidence line says every repetition of every case Passed (30 of 30) where 4 parameterized containers have no repetition.
+- **Hygiene.** The added lines have no em dash, private identifier, agent name, home path or timezone note; the commit scan prints nothing for the range; both commits are `G` and `+08:00`.
+
+Own runs: the standalone `Gate` probe; a scratch export of `62a56b5a9` (`git archive`, so the worktree was not touched) with the mutations M1 and M2 below, `build-for-testing` and `test-without-building` of four test cases on the iOS Simulator `EhPanda iPhone Air`, `FeatureTests` plan, under the shared lock. I did not run the nine suites again (`-test-iterations 10`): the evidence above and the reproduction below settle the question. The derived data, the cloned packages and the scratch export are deleted; the mutated diff and the two result dumps are in `/tmp/ehp-ph21close/rev8b/`.
+
+## Warning
+
+### WR-01: the My Tags delete tests still fail when the shared My Tags cache is reloaded from app storage; the gate does not touch that
+
+**File:** `AppPackage/Tests/SettingFeatureTests/MyTagsReducerTests.swift:797-820` (`makeStore`), `:865-877` (`confirmDelete`) and the six tests that call it (`:598-761`)
+**Issue:** The cache the tests build is the app's `@Shared(.user)`, which is app-storage backed, and `makeStore` writes the test's sets into it (`:808`). `MyTagSet.isDeletable` is not stored, so a decode of the stored value (what the app-storage key does when it reloads its live reference from the suite on a change notification that was not its own write; the `IsolatedAppStorageTrait` note of quick 261123-bcj describes the reload) gives sets that offer nothing. `MyTagsReducer` then refuses the delete (`:588-589`) and the test fails exactly as it did in iteration 7. Reproduction with the gate in place: in a scratch copy of `62a56b5a9`, `aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` writes the stored `user` value with one trailing space to its suite between `makeStore` and `confirmDelete` (the reload is then certain) and checks `canDeleteTagSet`. It fails with the five issues of the iteration-7 run and my own probe: `canDeleteTagSet` false (the probe), `A state change does not match expectation` in the second `send` of `confirmDelete` (`isChangingTagSets` expected `true`, actual `false`), `Expected to receive an action matching case path, but didn't get one` for `deleteTagSetDone`, and the three expectations after it (the cache holds set 2 with `isDeletable: false`, `canDeleteTagSet` and `showsDeleteTagSetRow` false). The unmutated `aConfirmedDeleteChoosesTheFirstSetTheAnswerShows` passed in the same run. A first variant that wrote the same bytes did not fail: the reload needs a changed stored value or a late notification, so the natural trigger is a delayed change notification for the test's own write, which I did not catch; the failure text matches it in every part.
+The gate cannot help: the reload lands before the second `send`, while the gate is still closed, and the fixer's mutation (the gate opened at once) could not fail for the same reason (30 of 30). The six tests that read the cache's `isDeletable` through `confirmDelete` are the exposed ones; the other tests' sets keep their stored fields through a reload.
+**Fix:** Give these tests a cache that nothing reloads. For example, in `makeStore` replace the app-storage reference before writing: `state.$user = Shared(value: User())` (`Shared.projectedValue` has a non-mutating setter), then `state.$user.withLock({ $0.myTags = myTags })`; the tests assert no persistence, and the suite keeps `.isolatedAppStorage` for `setting`. I did not compile this; if it does not suit the reducer's `@Shared(.user)`, any way that makes `isDeletable` survive (reading a page into the cache after the reload, or building the cache inside the store's dependency scope with an in-memory key) is as good. Check it with the mutation above kept in the test for the run (the write must not change the outcome), then `-test-iterations 20` of `MyTagsReducerTests` under load. The 15 gates can stay: they are harmless and they hold the answer until the in-flight step is asserted, but they are not the fix.
+
+## Info
+
+### IN-01: the iteration-7 record and the commit message give a cause that the failure text contradicts, and claim the race is removed
+
+**File:** `.planning/phases/21-platform-foundation/21-REVIEW-FIX.md` (iteration 7, WR-01: "Applied fix" and "Evidence")
+**Issue:** The record says the effect's action "could be applied before the test asserted that the delete was in flight ... and the test then received nothing", that the gate "removes it by construction", and its own evidence says the mutation (the gate opened at once) did not make the test fail. The failure text (see the first bullet above and WR-01) shows the delete guard refusing for want of `isDeletable`, so neither the cause nor the claim holds. The commit message of `2e378c303` has the same sentence and cannot be changed; the record can.
+**Fix:** In the iteration-8 fix record state the actual cause and the fix of WR-01, say that the gate of `2e378c303` does not address it, and mark WR-01 of iteration 7 as fixed only when the reproduction above passes.
+
+## Not checked
+
+- Whether the natural reload (a late notification of the test's own write) happens at the rate seen in iteration 7: I reproduced the failure by a write that forces it, not by catching the notification; I did not run the pre-gate commit under the mutation.
+- That the suggested `makeStore` change compiles and ends the flake: not tried.
+- Whether an answer that lands early can fail a `send` that compares the shared cache in its closure (the four gated tests that do, and the ungated Move, Rename and Select tests that do): no failure seen in the four runs I know of (10, 30, 30 and 20 repetitions), and I did not build a case.
+- macOS and visionOS builds and tests (no production file changed), `lint_check.py` end to end, UI tests, snapshot matrices.
+
+## Disposition of the iteration-7 findings
+
+| Id | Iteration-7 finding | Disposition | Evidence |
+|---|---|---|---|
+| WR-01 | `aRefusedDeleteShowsTheSitesReasonOnTheRowAndKeepsTheSet` fails one run in ten | Not fixed: the gate (15 tests) is sound but the failing mechanism is the shared cache's reload, and my diagnosis of an early answer was wrong | WR-01 above: the failure reproduces with the gate; the unfixed failure text and TCA's `send` agree |
+| IN-01 | the iteration-6 record said no source file changed | Fixed | `21-REVIEW-FIX.md` iteration 6 names `60aaed673` and its five files; times consistent with the commits |
+
+---
+
+_Reviewed: 2026-12-15T13:34:31+08:00_
+_Reviewer: the code reviewer (gsd-code-reviewer)_
+_Depth: standard_
+_Iteration: 8_
