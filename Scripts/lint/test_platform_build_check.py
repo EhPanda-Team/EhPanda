@@ -18,14 +18,14 @@ ROOT = lint_check.ROOT
 MACOS = PLATFORMS['macos']
 VISIONOS = PLATFORMS['visionos']
 SDKS = '''iOS SDKs:
-\tiOS 27.2                      \t-sdk iphoneos27.2
+\tiOS 27.3                      \t-sdk iphoneos27.3
 
 macOS SDKs:
-\tmacOS 27.2                    \t-sdk macosx27.2
+\tmacOS 27.3                    \t-sdk macosx27.3
 '''
 VISION_SDKS = SDKS + '''
 visionOS Simulator SDKs:
-\tSimulator - visionOS 27.2     \t-sdk xrsimulator27.2
+\tSimulator - visionOS 27.3     \t-sdk xrsimulator27.3
 '''
 
 
@@ -36,7 +36,7 @@ class SdkTests(unittest.TestCase):
 
     def test_a_listing_without_the_sdk_does_not_have_it(self):
         self.assertFalse(platform_build_check.has_sdk(VISIONOS, SDKS))
-        self.assertFalse(platform_build_check.has_sdk(MACOS, 'iOS SDKs:\n\tiOS 27.2\t-sdk iphoneos27.2\n'))
+        self.assertFalse(platform_build_check.has_sdk(MACOS, 'iOS SDKs:\n\tiOS 27.3\t-sdk iphoneos27.3\n'))
         self.assertFalse(platform_build_check.has_sdk(MACOS, ''))
 
     def test_a_missing_sdk_ends_the_run_with_a_named_error_before_any_build(self):

@@ -84,9 +84,9 @@ concurrency:
   cancel-in-progress: true
 env:
   SCHEME_NAME: 'EhPanda'
-  # The Xcode pinned in Scripts/visual/regression-environment.json (`toolchain`): Xcode 27.2 (27B52), selected
-  # explicitly because the image's default is 27.1. The helper below makes the simulator the pin names (iOS 27.2).
-  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # The Xcode pinned in Scripts/visual/regression-environment.json (`toolchain`): Xcode 27.3 (27C47), selected
+  # explicitly because the image's default is 27.1. The helper below makes the simulator the pin names (iOS 27.3).
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 jobs:
   build:
     runs-on: xcode-27
@@ -135,7 +135,7 @@ jobs:
           retry_on: error
           max_attempts: 10
           timeout_minutes: 999
-          command: xcodebuild -downloadPlatform iOS
+          command: xcodebuild -downloadPlatform iOS -buildVersion 27.3
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Build for testing
@@ -223,7 +223,7 @@ jobs:
           retry_on: error
           max_attempts: 10
           timeout_minutes: 999
-          command: xcodebuild -downloadPlatform iOS
+          command: xcodebuild -downloadPlatform iOS -buildVersion 27.3
       - name: Download the test products
         uses: actions/download-artifact@v8
         with:

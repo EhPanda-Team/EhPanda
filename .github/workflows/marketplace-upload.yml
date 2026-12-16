@@ -72,11 +72,11 @@ env:
   # What's New comes from the release's notes file, as the release's own notes do (owner decision, 2026-11-26).
   RELEASE_NOTES_TOOL_PATH: './actions-tool/release_notes.py'
   RELEASE_NOTES_DIR: './ReleaseNotes'
-  # Xcode 27.2 (27B52), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
+  # Xcode 27.3 (27C47), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
   # built, linted and tested with and the one Scripts/visual/regression-environment.json pins (`toolchain`); the
   # release is built with the same compiler and SDK as every test run (owner decision, 2026-12-02). This job used to be
   # part of deploy.yml and took the choice from its environment; a called workflow does not, so it sets it itself.
-  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 
 jobs:
   AltStorePAL:
@@ -192,7 +192,7 @@ jobs:
           retry_on: error
           max_attempts: 10
           timeout_minutes: 999
-          command: xcodebuild -downloadPlatform iOS
+          command: xcodebuild -downloadPlatform iOS -buildVersion 27.3
       - name: Show Xcode version
         if: ${{ inputs.build == '' }}
         run: xcodebuild -version
