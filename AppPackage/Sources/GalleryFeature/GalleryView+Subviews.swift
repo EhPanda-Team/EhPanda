@@ -409,6 +409,7 @@ struct TagsSection: View {
     let showsImages: Bool
     /// The account's cached My Tags, whose tags carry their symbol (design approved 2026-11-22).
     let myTags: MyTags?
+    let galleryHost: GalleryHost
     let voteTagAction: (String, Int) -> Void
     /// Add to My Tags: the tag's full `namespace:tag`.
     let addToMyTagsAction: (String) -> Void
@@ -421,19 +422,22 @@ struct TagsSection: View {
     let navigateSearchAction: (String, TagNamespace?) -> Void
     let navigateTagDetailAction: (TagDetail) -> Void
     let translateAction: (String) -> TagTranslationLookup
+    let copyTextAction: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading) {
             ForEach(tags) { tag in
                 TagRow(
                     tag: tag, showsImages: showsImages, myTags: myTags,
+                    galleryHost: galleryHost,
                     voteTagAction: voteTagAction,
                     addToMyTagsAction: addToMyTagsAction,
                     editInMyTagsAction: editInMyTagsAction,
                     removeFromMyTagsAction: removeFromMyTagsAction,
                     navigateSearchAction: navigateSearchAction,
                     navigateTagDetailAction: navigateTagDetailAction,
-                    translateAction: translateAction
+                    translateAction: translateAction,
+                    copyTextAction: copyTextAction
                 )
             }
         }
@@ -450,6 +454,7 @@ extension TagsSection {
         let tag: GalleryTag
         let showsImages: Bool
         let myTags: MyTags?
+        let galleryHost: GalleryHost
         let voteTagAction: (String, Int) -> Void
         let addToMyTagsAction: (String) -> Void
         let editInMyTagsAction: (Int) -> Void
@@ -459,6 +464,7 @@ extension TagsSection {
         let navigateSearchAction: (String, TagNamespace?) -> Void
         let navigateTagDetailAction: (TagDetail) -> Void
         let translateAction: (String) -> TagTranslationLookup
+        let copyTextAction: (String) -> Void
 
         private var reversedPrimary: Color { colorScheme == .light ? .white : .black }
         private var backgroundColor: Color { Color(system: .gray5) }
@@ -523,35 +529,131 @@ extension TagsSection {
                 )
             }
             .interactiveHover(.highlight, in: .rect(cornerRadius: 5))
+            #if !os(macOS)
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: 5))
+            #endif
             .contextMenu {
-                tagContextMenu(content: content, translation: translation)
+                tagMenuContent(content: content, translation: translation, forAccessibilityActions: false)
             }
             // SwiftUI surfaces swipe actions, but not context-menu items, as VoiceOver custom
-            // actions (16-CONTRAST-AUDIT, `CONTEXTMENU=not-exposed`), so the builder that fills the
-            // menu also fills the Actions rotor: an action can never exist without its menu item.
+            // actions (16-CONTRAST-AUDIT, `CONTEXTMENU=not-exposed`), and hands them to UIKit in
+            // reverse declaration order. One builder drives both surfaces so the Actions rotor
+            // matches menu order, uses flattened full names, and omits disabled items.
             .accessibilityActions {
-                tagContextMenu(content: content, translation: translation)
+                tagMenuContent(content: content, translation: translation, forAccessibilityActions: true)
+            }
+        }
+
+        private func copiedTranslation(for translation: TagTranslation?) -> String? {
+            guard let translation else { return nil }
+            let raw = (translation.valuePlainText ?? translation.value)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !raw.isEmpty else { return nil }
+            let chipText = (showsImages ? translation.displayValue : translation.displayValue.emojisRipped)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return chipText.isEmpty ? nil : chipText
+        }
+
+        @ContentBuilder
+        private func tagMenuContent(
+            content: GalleryTag.Content,
+            translation: TagTranslation?,
+            forAccessibilityActions: Bool
+        ) -> some View {
+            let translationText = copiedTranslation(for: translation)
+            if forAccessibilityActions {
+                tagCopyButtons(
+                    content: content, copiedTranslation: translationText,
+                    useFullNames: true, omitDisabled: true, isReversed: true
+                )
+                if didLogin {
+                    if let tagSet = myTags?.selectedTagSet {
+                        myTagsItem(content: content, tagSet: tagSet, isReversed: true)
+                    }
+                    tagVoteButtons(content: content, isReversed: true)
+                }
+                if let detail = translation?.detail {
+                    menuButton(.RLocalizable.detail, symbol: .richtextPage) { navigateTagDetailAction(detail) }
+                }
+            } else {
+                let hasLeadingItems = translation?.detail != nil || didLogin
+                if let detail = translation?.detail {
+                    menuButton(.RLocalizable.detail, symbol: .richtextPage) { navigateTagDetailAction(detail) }
+                }
+                if didLogin {
+                    tagVoteButtons(content: content, isReversed: false)
+                    if let tagSet = myTags?.selectedTagSet {
+                        Divider()
+                        myTagsItem(content: content, tagSet: tagSet, isReversed: false)
+                    }
+                }
+                if hasLeadingItems {
+                    Divider()
+                    Menu {
+                        tagCopyButtons(
+                            content: content, copiedTranslation: translationText,
+                            useFullNames: false, omitDisabled: false, isReversed: false
+                        )
+                    } label: {
+                        Label(.copyMenu, systemSymbol: .documentOnDocument)
+                    }
+                } else {
+                    tagCopyButtons(
+                        content: content, copiedTranslation: translationText,
+                        useFullNames: true, omitDisabled: false, isReversed: false
+                    )
+                }
             }
         }
 
         @ContentBuilder
-        private func tagContextMenu(
+        private func tagCopyButtons(
             content: GalleryTag.Content,
-            translation: TagTranslation?
+            copiedTranslation: String?,
+            useFullNames: Bool,
+            omitDisabled: Bool,
+            isReversed: Bool
         ) -> some View {
-            if let detail = translation?.detail {
-                Button {
-                    navigateTagDetailAction(detail)
-                } label: {
-                    Label(.RLocalizable.detail, systemSymbol: .richtextPage)
-                }
+            let originalName = content.originalName
+            let searchLink = URLUtil
+                .tagPage(host: galleryHost, rawNamespace: content.rawNamespace, text: content.text)
+                .absoluteString
+            let originalLabel: LocalizedStringResource = useFullNames
+                ? .accessibilityCopyOriginalName : .copyOriginalName
+            let translationLabel: LocalizedStringResource = useFullNames
+                ? .accessibilityCopyTranslation : .copyTranslation
+            let linkLabel: LocalizedStringResource = useFullNames
+                ? .accessibilityCopySearchLink : .copySearchLink
+            if isReversed {
+                menuButton(linkLabel, symbol: .link) { copyTextAction(searchLink) }
+                copyTranslationButton(translationLabel, value: copiedTranslation, omitDisabled: omitDisabled)
+                menuButton(originalLabel, symbol: .textformat) { copyTextAction(originalName) }
+            } else {
+                menuButton(originalLabel, symbol: .textformat) { copyTextAction(originalName) }
+                copyTranslationButton(translationLabel, value: copiedTranslation, omitDisabled: omitDisabled)
+                menuButton(linkLabel, symbol: .link) { copyTextAction(searchLink) }
             }
-            if didLogin {
-                tagVoteButtons(content: content)
-                if let tagSet = myTags?.selectedTagSet {
-                    Divider()
-                    myTagsItem(content: content, tagSet: tagSet)
-                }
+        }
+
+        @ContentBuilder
+        private func copyTranslationButton(
+            _ title: LocalizedStringResource, value: String?, omitDisabled: Bool
+        ) -> some View {
+            if let value {
+                menuButton(title, symbol: .characterBubble) { copyTextAction(value) }
+            } else if !omitDisabled {
+                menuButton(title, symbol: .characterBubble) {}.disabled(true)
+            }
+        }
+
+        private func menuButton(
+            _ title: LocalizedStringResource,
+            role: ButtonRole? = nil,
+            symbol: SFSymbol,
+            action: @escaping () -> Void
+        ) -> some View {
+            Button(role: role, action: action) {
+                Label(title, systemSymbol: symbol)
             }
         }
 
@@ -560,51 +662,38 @@ extension TagsSection {
         /// at once and is last, as on the My Tags page's own menu; otherwise Add to My Tags, which opens Add Tag with
         /// the tag filled in.
         @ContentBuilder
-        private func myTagsItem(content: GalleryTag.Content, tagSet: MyTagSet) -> some View {
+        private func myTagsItem(content: GalleryTag.Content, tagSet: MyTagSet, isReversed: Bool) -> some View {
             let name = content.myTagsName
             if let myTag = tagSet.tags.first(where: { $0.name == name }) {
-                Button {
-                    editInMyTagsAction(myTag.id)
-                } label: {
-                    Label(.myTagsEditInMyTags, systemSymbol: .squareAndPencil)
-                }
-                Button(role: .destructive) {
-                    removeFromMyTagsAction(myTag.id)
-                } label: {
-                    Label(.RLocalizable.myTagsRemoveFromMyTags, systemSymbol: .tagSlash)
+                if isReversed {
+                    menuButton(.RLocalizable.myTagsRemoveFromMyTags, role: .destructive, symbol: .tagSlash) {
+                        removeFromMyTagsAction(myTag.id)
+                    }
+                    menuButton(.myTagsEditInMyTags, symbol: .squareAndPencil) { editInMyTagsAction(myTag.id) }
+                } else {
+                    menuButton(.myTagsEditInMyTags, symbol: .squareAndPencil) { editInMyTagsAction(myTag.id) }
+                    menuButton(.RLocalizable.myTagsRemoveFromMyTags, role: .destructive, symbol: .tagSlash) {
+                        removeFromMyTagsAction(myTag.id)
+                    }
                 }
             } else {
-                Button {
-                    addToMyTagsAction(name)
-                } label: {
-                    Label(.myTagsAddToMyTags, systemSymbol: .tag)
-                }
+                menuButton(.myTagsAddToMyTags, symbol: .tag) { addToMyTagsAction(name) }
             }
         }
 
         @ContentBuilder
-        private func tagVoteButtons(content: GalleryTag.Content) -> some View {
+        private func tagVoteButtons(content: GalleryTag.Content, isReversed: Bool) -> some View {
             if content.isVotedUp || content.isVotedDown {
-                Button {
+                // The slashed outline thumb of the vote it undoes, as a comment's Withdraw Vote has.
+                menuButton(.withdrawVote, symbol: CommentVoteSlot.withdrawSymbol(isVotedUp: content.isVotedUp)) {
                     voteTagAction(content.voteKeyword(tag: tag), content.isVotedUp ? -1 : 1)
-                } label: {
-                    // The slashed outline thumb of the vote it undoes, as a comment's Withdraw Vote has.
-                    Label(
-                        .withdrawVote,
-                        systemSymbol: CommentVoteSlot.withdrawSymbol(isVotedUp: content.isVotedUp)
-                    )
                 }
+            } else if isReversed {
+                menuButton(.voteDown, symbol: .handThumbsdown) { voteTagAction(content.voteKeyword(tag: tag), -1) }
+                menuButton(.voteUp, symbol: .handThumbsup) { voteTagAction(content.voteKeyword(tag: tag), 1) }
             } else {
-                Button {
-                    voteTagAction(content.voteKeyword(tag: tag), 1)
-                } label: {
-                    Label(.voteUp, systemSymbol: .handThumbsup)
-                }
-                Button {
-                    voteTagAction(content.voteKeyword(tag: tag), -1)
-                } label: {
-                    Label(.voteDown, systemSymbol: .handThumbsdown)
-                }
+                menuButton(.voteUp, symbol: .handThumbsup) { voteTagAction(content.voteKeyword(tag: tag), 1) }
+                menuButton(.voteDown, symbol: .handThumbsdown) { voteTagAction(content.voteKeyword(tag: tag), -1) }
             }
         }
     }
@@ -628,13 +717,15 @@ extension TagsSection {
             ],
             showsImages: false,
             myTags: nil,
+            galleryHost: .ehentai,
             voteTagAction: { _, _ in },
             addToMyTagsAction: { _ in },
             editInMyTagsAction: { _ in },
             removeFromMyTagsAction: { _ in },
             navigateSearchAction: { _, _ in },
             navigateTagDetailAction: { _ in },
-            translateAction: { .init(text: $0, translation: nil) }
+            translateAction: { .init(text: $0, translation: nil) },
+            copyTextAction: { _ in }
         )
     }
 }

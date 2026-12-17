@@ -120,7 +120,8 @@ private extension GalleryView {
                             let keyword = "uploader:" + "\"\(uploader)\""
                             store.send(.delegate(.pushGallerySearch(keyword)))
                         }
-                    }
+                    },
+                    copyTextAction: { store.send(.copyText($0)) }
                 )
                 .padding(.horizontal)
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -157,7 +158,7 @@ private extension GalleryView {
                 if !store.galleryTags.isEmpty {
                     TagsSection(
                         tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
-                        myTags: store.user.myTags,
+                        myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
                         voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
                         addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
                         editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
@@ -166,7 +167,8 @@ private extension GalleryView {
                         navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
                         translateAction: {
                             store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
-                        }
+                        },
+                        copyTextAction: { store.send(.copyText($0)) }
                     )
                     .padding(.horizontal)
                 }

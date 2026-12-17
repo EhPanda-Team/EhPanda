@@ -40,6 +40,7 @@ struct HeaderSection: View {
     let navigateReadingAction: () -> Void
     let readButtonFocus: AccessibilityFocusState<Bool>.Binding
     let navigateUploaderAction: () -> Void
+    let copyTextAction: (String) -> Void
 
     // 32pt at default (.large); scales on the same metric as the symbol it holds, so the glass
     // circle grows exactly as fast as the glyph inside it. A fixed size here let the symbol outgrow
@@ -82,6 +83,15 @@ struct HeaderSection: View {
         titledGallery.title = galleryDetail.title
         titledGallery.jpnTitle = galleryDetail.jpnTitle
         return titledGallery.displayTitle(prefersJapanese: displayJapaneseTitle)
+    }
+    private var originalTitle: String {
+        galleryDetail.title.isEmpty ? gallery.title : galleryDetail.title
+    }
+    private var japaneseTitle: String? {
+        let candidate = (galleryDetail.jpnTitle ?? gallery.jpnTitle)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let candidate, !candidate.isEmpty else { return nil }
+        return candidate
     }
     private var showsMetadataPreparation: Bool { isPreparingDownload && downloadBadge == nil }
     /// Whether the download glyph turns while the gallery's metadata is being prepared. Spinning is
@@ -440,6 +450,15 @@ struct HeaderSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .interactiveHover(.highlight, in: HoverTextButtonShape())
+            #if !os(macOS)
+            .contentShape(.contextMenuPreview, HoverTextButtonShape())
+            #endif
+            .contextMenu {
+                titleCopyMenu(forAccessibilityActions: false)
+            }
+            .accessibilityActions {
+                titleCopyMenu(forAccessibilityActions: true)
+            }
 
             Button(gallery.uploader ?? "", action: navigateUploaderAction)
                 .interactiveHover(.highlight, in: HoverTextCapsule())
@@ -450,6 +469,38 @@ struct HeaderSection: View {
                 .frame(maxHeight: .infinity, alignment: .top)
 
             bottomActionRow
+        }
+    }
+
+    @ContentBuilder
+    private func titleCopyMenu(forAccessibilityActions: Bool) -> some View {
+        if forAccessibilityActions {
+            if let japaneseTitle {
+                Button {
+                    copyTextAction(japaneseTitle)
+                } label: {
+                    Label(.copyJapaneseTitle, systemSymbol: .documentOnDocument)
+                }
+            }
+            Button {
+                copyTextAction(originalTitle)
+            } label: {
+                Label(.copyOriginalTitle, systemSymbol: .documentOnDocument)
+            }
+        } else {
+            Button {
+                copyTextAction(originalTitle)
+            } label: {
+                Label(.copyOriginalTitle, systemSymbol: .documentOnDocument)
+            }
+            Button {
+                if let japaneseTitle {
+                    copyTextAction(japaneseTitle)
+                }
+            } label: {
+                Label(.copyJapaneseTitle, systemSymbol: .documentOnDocument)
+            }
+            .disabled(japaneseTitle == nil)
         }
     }
 
@@ -601,7 +652,8 @@ struct DownloadRingDashes: Shape {
         isReaderOnScreen: false,
         navigateReadingAction: {},
         readButtonFocus: readButtonFocus,
-        navigateUploaderAction: {}
+        navigateUploaderAction: {},
+        copyTextAction: { _ in }
     )
     .padding(.horizontal)
 }
