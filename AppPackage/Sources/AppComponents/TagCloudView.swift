@@ -69,9 +69,9 @@ public struct TagCloudCell: View {
     }
 
     /// The label. A tag in My Tags carries its state's symbol, Bold like the label, inside the same `Text`, so the
-    /// symbol wraps and truncates with it: `eye` watched, `eye.slash` hidden, `tag` otherwise, in the tag's colour as
-    /// the user picked it, else the label's. The chip keeps its own colours. VoiceOver reads the label and then a
-    /// watched or hidden tag's state, never the symbol (port of PR 462 item 10, design approved 2026-11-22).
+    /// symbol wraps and truncates with it: `eye` watched, `eye.slash` hidden, `tag` otherwise, in the chip's
+    /// monochrome label ink (`textColor`) rather than a custom tag colour. The chip keeps its own colours. VoiceOver
+    /// reads the label and then a watched or hidden tag's state, never the symbol (port of PR 462 item 10).
     @ContentBuilder private var label: some View {
         let title = showsImages ? text : text.emojisRipped
         if let myTag {
@@ -87,9 +87,7 @@ public struct TagCloudCell: View {
     }
 
     private static func symbol(of myTag: MyTagHighlight) -> Text {
-        let symbol = Text(Image(systemSymbol: myTag.kind.symbol))
-        guard let color = myTag.color else { return symbol }
-        return symbol.foregroundStyle(color.color)
+        Text(Image(systemSymbol: myTag.kind.symbol))
     }
 
     /// `symbol` and `label` in one `Text`, a space apart. The key is built from its interpolation in code: the literal
