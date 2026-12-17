@@ -57,7 +57,7 @@ struct TabBarView: View {
             item: $store.scope(\.presentationState.$gallery, action: \.presentation.gallery),
             onDismiss: { store.send(.presentation(.galleryDismissalCompleted)) }
         ) { galleryStore in
-            GallerySheetView(store: galleryStore)
+            GallerySheetView(store: galleryStore, resizesForSearch: true)
             .privacyMask()
         }
         .onChange(of: scenePhase) { _, newValue in

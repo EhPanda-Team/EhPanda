@@ -6,10 +6,16 @@ public import SwiftUI
 public struct GallerySheetView: View {
     @Bindable private var store: StoreOf<GallerySheetReducer>
     private let showsCloseButton: Bool
+    private let resizesForSearch: Bool
 
-    public init(store: StoreOf<GallerySheetReducer>, showsCloseButton: Bool = false) {
+    public init(
+        store: StoreOf<GallerySheetReducer>,
+        showsCloseButton: Bool = false,
+        resizesForSearch: Bool = false
+    ) {
         self.store = store
         self.showsCloseButton = showsCloseButton
+        self.resizesForSearch = resizesForSearch
     }
 
     public var body: some View {
@@ -22,5 +28,12 @@ public struct GallerySheetView: View {
             galleryDestination(store)
         }
         .platformScrollEdgeEffect(.soft, for: .top)
+        .background {
+            if resizesForSearch {
+                GallerySheetSizingBridge(wantsLarge: store.containsSearch)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
