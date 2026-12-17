@@ -42,7 +42,8 @@ struct HeaderSectionDownloadLabelTests {
                 isReaderOnScreen: false,
                 navigateReadingAction: {},
                 readButtonFocus: $readFocus,
-                navigateUploaderAction: {}
+                navigateUploaderAction: {},
+                copyTextAction: { _ in }
             )
         }
     }

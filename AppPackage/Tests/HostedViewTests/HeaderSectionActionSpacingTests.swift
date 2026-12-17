@@ -47,7 +47,8 @@ struct HeaderSectionActionSpacingTests {
                 isReaderOnScreen: false,
                 navigateReadingAction: {},
                 readButtonFocus: $readFocus,
-                navigateUploaderAction: {}
+                navigateUploaderAction: {},
+                copyTextAction: { _ in }
             )
         }
     }
