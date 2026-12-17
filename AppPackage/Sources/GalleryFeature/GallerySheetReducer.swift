@@ -13,6 +13,11 @@ public struct GallerySheetReducer {
             self.gallery = gallery
         }
 
+        /// Whether any tag/uploader/similar search screen sits in the sheet's navigation stack (DETAIL-06, D-11).
+        public var containsSearch: Bool {
+            path.contains(where: { $0.is(\.gallerySearch) })
+        }
+
         public var readingFlushAction: Action? {
             if let (id, action) = path.topReadingFlush {
                 return .path(.element(id: id, action: action))

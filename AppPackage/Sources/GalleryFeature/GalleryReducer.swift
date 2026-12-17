@@ -3,6 +3,7 @@ public import AppComponents
 import AppLaunchAutomationClient
 public import AppModels
 public import AppTools
+import ClipboardClient
 public import ComposableArchitecture
 import CookieClient
 import DownloadClient
@@ -201,6 +202,7 @@ public struct GalleryReducer: Sendable {
         case onPresented
         case toggleShowFullTitle
         case toggleShowUserRating
+        case copyText(String)
         case setPostCommentFocused(Bool)
         case updateRating(DragGesture.Value)
         case confirmRating(DragGesture.Value)
@@ -265,6 +267,7 @@ public struct GalleryReducer: Sendable {
     // dependency this reducer vends is declared internal for exactly that reason; the analytics
     // emission sites live in `navigationReducer` and `downloadReducer`, both in other files.
     @Dependency(\.analyticsClient) var analyticsClient
+    @Dependency(\.clipboardClient) var clipboardClient
     @Dependency(\.downloadClient) var downloadClient
     @Dependency(\.galleryClient) var galleryClient
     @Dependency(\.hapticsClient) var hapticsClient

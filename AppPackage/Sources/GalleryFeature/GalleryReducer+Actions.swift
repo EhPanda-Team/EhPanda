@@ -1,6 +1,8 @@
 import AnalyticsClient
+import AppComponents
 import AppModels
 import AppTools
+import ClipboardClient
 import ComposableArchitecture
 import Foundation
 import HapticsClient
@@ -158,6 +160,13 @@ extension GalleryReducer {
             case .toggleShowUserRating:
                 state.showsUserRating.toggle()
                 return .run(operation: { _ in await hapticsClient.generateFeedback(.soft) })
+
+            case .copyText(let text):
+                state.toast = .copiedToClipboardSucceeded
+                return .merge(
+                    .run(operation: { _ in clipboardClient.saveText(text) }),
+                    .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
+                )
 
             case .setPostCommentFocused(let isFocused):
                 state.postCommentFocused = isFocused
