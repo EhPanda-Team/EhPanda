@@ -66,14 +66,14 @@ status: complete
 
 ## Outcome
 
-- **Task 1 (`245db9358`):**
+- **Task 1 (`586a62ca6`):**
   - Added `AppPackage/Sources/GalleryFeature/Platform/GallerySheetSizingBridge.swift` guarded with `#if os(iOS)` (and an `#else` `EmptyView` twin for macOS and visionOS). The bridge hosts a transparent, non-interactive `UIViewController`, walks `parent` to find the owning `UISheetPresentationController`, gates eligibility on `sheet.presentingViewController.traitCollection.horizontalSizeClass == .regular`, and observes `UITraitHorizontalSizeClass` changes on the presenter (unregistered on removal from parent and dismantle).
   - Applies `sheet.prefersPageSizing = targetLarge` directly before the first visible frame when `hasAppliedInitialState` is `false` (so a sheet presented with a search already in its stack opens at page size without a visible grow).
   - Grows immediately with `sheet.animateChanges { sheet.prefersPageSizing = true }` alongside the push transition.
   - On shrink triggered by popping the last `.gallerySearch`, locates the backing `UINavigationController` without touching `.delegate` and waits for `transitionCoordinator.animate(alongsideTransition: nil)` completion (with a single zero-delay `DispatchQueue.main.async` handoff if SwiftUI commits before UIKit starts the pop transaction), guarded by a `shrinkGeneration` counter and `!context.isCancelled && appliedLarge && !wantsLarge && isRegularHost`. When a host drops to compact width, clears `prefersPageSizing = false` directly.
   - Updated `AppPackage/Sources/GalleryFeature/GallerySheetView.swift` to add `resizesForSearch: Bool = false` and attach `GallerySheetSizingBridge(wantsLarge: store.containsSearch)` inside `.background` of the single `NavigationStack`.
   - Updated `AppPackage/Sources/AppFeature/View/TabBar/TabBarView.swift` to pass `resizesForSearch: true` to the app-level `GallerySheetView`, keeping `.privacyMask()` wrapping it. `HomeFeature` (`HomeSheetView` and `HomePaneSheet`) was not modified.
-- **Task 2 (`deccf0f41`):**
+- **Task 2 (`a27609ff9`):**
   - Added `EhPandaUITests/GallerySheetResizePadUITests.swift` with `testGallerySheetGrowsForTagSearchStaysAcrossNestedPushAndShrinksAfterBack()` and `testDetailSearchGridAtAccessibilitySizeKeepsPinnedNavBarAndCellLayout()`, and registered both in `UITests-iPad.xctestplan` in alphabetical order with zero retries.
 - **Task 3 (this commit):**
   - Executed the full `UITests-iPad` plan, targeted `FeatureTests`, `NoTestRetryTests`, macOS and visionOS `platform_build_check.py`, `lint_check.py` (including `public_api_check.py` and `bundle_keys.py`), and the D-17 iPad simulator verification checklist below.
