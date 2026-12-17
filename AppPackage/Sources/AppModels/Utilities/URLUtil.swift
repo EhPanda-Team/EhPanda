@@ -150,6 +150,32 @@ public struct URLUtil {
     }
 
     // Misc
+    /// Returns the active host's `/tag/` URL matching live gallery page `href` encoding (D-04).
+    public static func tagPage(host: GalleryHost, rawNamespace: String, text: String) -> URL {
+        let encoded = rawNamespace.isEmpty
+            ? phpURLEncoded(text)
+            : "\(phpURLEncoded(rawNamespace)):\(phpURLEncoded(text))"
+        return URL(string: "\(host.url.absoluteString)tag/\(encoded)")
+            ?? host.url.appending(path: "tag")
+    }
+
+    private static func phpURLEncoded(_ value: String) -> String {
+        var result = ""
+        result.reserveCapacity(value.utf8.count)
+        for byte in value.utf8 {
+            switch byte {
+            case 0x30...0x39, 0x41...0x5A, 0x61...0x7A, 0x2D, 0x2E, 0x5F:
+                result.append(Character(UnicodeScalar(byte)))
+            case 0x20:
+                result.append("+")
+            default:
+                let hex = String(byte, radix: 16, uppercase: true)
+                result.append(byte < 0x10 ? "%0\(hex)" : "%\(hex)")
+            }
+        }
+        return result
+    }
+
     public static func detailPage(url: URL, pageNum: Int) -> URL {
         url.appending(queryItems: [.letterP: String(pageNum)])
     }

@@ -96,6 +96,10 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
         public func serachKeyword(tag: GalleryTag) -> String {
             GalleryTag.searchKeyword(rawNamespace: tag.rawNamespace, text: text)
         }
+        /// The full `namespace:name` string (bare `name` for temporary or empty namespaces) for copying (D-02).
+        public var originalName: String {
+            GalleryTag.originalName(rawNamespace: rawNamespace, text: text)
+        }
 
         public let rawNamespace: String
         public let text: String
@@ -120,6 +124,12 @@ public struct GalleryTag: Codable, Equatable, Hashable, Identifiable, Sendable {
         let keyword = text.contains(" ") ? "\"\(text)$\"" : "\(text)$"
         let namespace = tagNamespace?.abbreviation ?? tagNamespace?.rawValue ?? rawNamespace.lowercased()
         return tagNamespace == .temp ? keyword : [namespace, keyword].joined(separator: ":")
+    }
+
+    /// Returns `namespace:name` for standard namespaces and bare `name` for temporary or empty namespaces (D-02).
+    public static func originalName(rawNamespace: String, text: String) -> String {
+        let tagNamespace = TagNamespace(rawValue: rawNamespace)
+        return (tagNamespace == .temp || rawNamespace.isEmpty) ? text : "\(rawNamespace):\(text)"
     }
 
     public let rawNamespace: String
