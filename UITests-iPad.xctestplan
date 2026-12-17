@@ -25,6 +25,8 @@
       "selectedTests": [
         "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
+        "GallerySheetResizePadUITests/testDetailSearchGridAtAccessibilitySizeKeepsPinnedNavBarAndCellLayout()",
+        "GallerySheetResizePadUITests/testGallerySheetGrowsForTagSearchStaysAcrossNestedPushAndShrinksAfterBack()",
         "LandscapePaneUITests/testHomePreservesOriginalTitlesAndSectionLayout()",
         "LandscapePaneUITests/testPadHomeKeepsSinglePaneAcrossRotationAndTextSizes()",
         "LandscapePaneUITests/testReaderControlsMoveAndKeepTheirSideAfterRotation()",
