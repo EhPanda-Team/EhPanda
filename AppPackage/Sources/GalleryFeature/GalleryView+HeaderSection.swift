@@ -88,8 +88,8 @@ struct HeaderSection: View {
         galleryDetail.title.isEmpty ? gallery.title : galleryDetail.title
     }
     private var japaneseTitle: String? {
-        let candidate = (galleryDetail.jpnTitle ?? gallery.jpnTitle)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = galleryDetail.title.isEmpty ? gallery.jpnTitle : galleryDetail.jpnTitle
+        let candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let candidate, !candidate.isEmpty else { return nil }
         return candidate
     }

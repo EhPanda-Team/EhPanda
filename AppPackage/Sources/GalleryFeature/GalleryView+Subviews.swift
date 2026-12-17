@@ -546,6 +546,9 @@ extension TagsSection {
 
         private func copiedTranslation(for translation: TagTranslation?) -> String? {
             guard let translation else { return nil }
+            if translation.valueImageURL != nil && translation.valuePlainText == nil {
+                return nil
+            }
             let raw = (translation.valuePlainText ?? translation.value)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !raw.isEmpty else { return nil }

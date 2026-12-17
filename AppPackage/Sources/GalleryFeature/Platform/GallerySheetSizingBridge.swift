@@ -24,6 +24,12 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
         private var hasAppliedInitialState = false
         private var shrinkGeneration: UInt64 = 0
         private var pendingShrinkGeneration: UInt64?
+        // When an interactive pop is cancelled while `wantsLarge` is still `false`, suppress immediate
+        // fallback shrinks on subsequent `update(wantsLarge: false)` re-renders until either `wantsLarge`
+        // returns to `true` (SwiftUI restores `path`) or a different non-nil transition coordinator starts
+        // (e.g. a real Back tap). Track the cancelled coordinator so a re-entrant callback cannot re-attach.
+        private var shrinkSuppressedAfterCancel = false
+        private weak var cancelledCoordinator: (any UIViewControllerTransitionCoordinator)?
         private weak var observedPresenter: UIViewController?
         private var traitRegistration: (any UITraitChangeRegistration)?
 
@@ -70,22 +76,35 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             traitRegistration = nil
             shrinkGeneration &+= 1
             pendingShrinkGeneration = nil
+            shrinkSuppressedAfterCancel = false
+            cancelledCoordinator = nil
         }
 
         private func syncSheetSizing() {
-            guard let (sheetController, sheet) = sheetContext() else { return }
-            let presenter = sheet.presentingViewController
+            guard let context = sheetContext() else { return }
+            let sheetController = context.controller
+            let sheet = context.sheet
+            let presenter = context.presenter
             observePresenterIfNeeded(presenter)
+            guard !sheetController.isBeingDismissed else { return }
 
-            let isRegularHost = presenter.traitCollection.horizontalSizeClass == .regular
-            let targetLarge = wantsLarge && isRegularHost
+            if wantsLarge {
+                shrinkSuppressedAfterCancel = false
+                cancelledCoordinator = nil
+            }
 
+            let horizontalSizeClass = presenter.traitCollection.horizontalSizeClass
             if !hasAppliedInitialState {
+                guard horizontalSizeClass != .unspecified else { return }
+                let targetLarge = wantsLarge && horizontalSizeClass == .regular
                 sheet.prefersPageSizing = targetLarge
                 appliedLarge = targetLarge
                 hasAppliedInitialState = true
                 return
             }
+
+            let isRegularHost = horizontalSizeClass == .regular
+            let targetLarge = wantsLarge && isRegularHost
 
             if targetLarge {
                 shrinkGeneration &+= 1
@@ -103,6 +122,8 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             if !isRegularHost {
                 shrinkGeneration &+= 1
                 pendingShrinkGeneration = nil
+                shrinkSuppressedAfterCancel = false
+                cancelledCoordinator = nil
                 appliedLarge = false
                 sheet.prefersPageSizing = false
                 return
@@ -119,7 +140,9 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             sheet: UISheetPresentationController,
             generation: UInt64
         ) {
-            if let coordinator = firstNavigationController(in: sheetController)?.transitionCoordinator {
+            if let coordinator = activeTransitionCoordinator(in: sheetController) {
+                shrinkSuppressedAfterCancel = false
+                cancelledCoordinator = nil
                 attachShrinkCompletion(to: coordinator, sheet: sheet, generation: generation)
                 return
             }
@@ -129,8 +152,16 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             DispatchQueue.main.async { [weak self, weak sheetController, weak sheet] in
                 guard let self, let sheetController, let sheet else { return }
                 guard self.shrinkGeneration == generation else { return }
-                if let coordinator = self.firstNavigationController(in: sheetController)?.transitionCoordinator {
+                guard !sheet.presentedViewController.isBeingDismissed else {
+                    self.pendingShrinkGeneration = nil
+                    return
+                }
+                if let coordinator = self.activeTransitionCoordinator(in: sheetController) {
+                    self.shrinkSuppressedAfterCancel = false
+                    self.cancelledCoordinator = nil
                     self.attachShrinkCompletion(to: coordinator, sheet: sheet, generation: generation)
+                } else if self.shrinkSuppressedAfterCancel {
+                    self.pendingShrinkGeneration = nil
                 } else {
                     self.finishShrinkIfStillNeeded(sheet: sheet, generation: generation, wasCancelled: false)
                 }
@@ -142,12 +173,13 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             sheet: UISheetPresentationController,
             generation: UInt64
         ) {
-            coordinator.animate(alongsideTransition: nil) { [weak self, weak sheet] context in
+            coordinator.animate(alongsideTransition: nil) { [weak self, weak sheet, weak coordinator] context in
                 guard let self, let sheet else { return }
                 self.finishShrinkIfStillNeeded(
                     sheet: sheet,
                     generation: generation,
-                    wasCancelled: context.isCancelled
+                    wasCancelled: context.isCancelled,
+                    coordinator: coordinator
                 )
             }
         }
@@ -155,12 +187,25 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
         private func finishShrinkIfStillNeeded(
             sheet: UISheetPresentationController,
             generation: UInt64,
-            wasCancelled: Bool
+            wasCancelled: Bool,
+            coordinator: (any UIViewControllerTransitionCoordinator)? = nil
         ) {
             guard shrinkGeneration == generation else { return }
             pendingShrinkGeneration = nil
-            let isRegularHost = sheet.presentingViewController.traitCollection.horizontalSizeClass == .regular
-            guard !wasCancelled, appliedLarge, !wantsLarge, isRegularHost else { return }
+            if wasCancelled {
+                shrinkGeneration &+= 1
+                shrinkSuppressedAfterCancel = true
+                cancelledCoordinator = coordinator
+                return
+            }
+            let presented = sheet.presentedViewController
+            guard !presented.isBeingDismissed,
+                  let presenter = presented.presentingViewController
+            else { return }
+            let isRegularHost = presenter.traitCollection.horizontalSizeClass == .regular
+            guard appliedLarge, !wantsLarge, isRegularHost else { return }
+            shrinkSuppressedAfterCancel = false
+            cancelledCoordinator = nil
             appliedLarge = false
             sheet.animateChanges {
                 sheet.prefersPageSizing = false
@@ -180,11 +225,27 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             }
         }
 
-        private func sheetContext() -> (controller: UIViewController, sheet: UISheetPresentationController)? {
+        private func activeTransitionCoordinator(
+            in sheetController: UIViewController
+        ) -> (any UIViewControllerTransitionCoordinator)? {
+            guard let coordinator = firstNavigationController(in: sheetController)?.transitionCoordinator,
+                  coordinator !== cancelledCoordinator
+            else { return nil }
+            return coordinator
+        }
+
+        private func sheetContext() -> SheetContext? {
             var current: UIViewController? = self
             while let controller = current {
-                if let sheet = controller.sheetPresentationController {
-                    return (controller, sheet)
+                if let presenter = controller.presentingViewController,
+                   presenter.presentedViewController === controller,
+                   let sheet = controller.activePresentationController as? UISheetPresentationController
+                {
+                    return SheetContext(
+                        controller: sheet.presentedViewController,
+                        sheet: sheet,
+                        presenter: presenter
+                    )
                 }
                 current = controller.parent
             }
@@ -203,6 +264,11 @@ struct GallerySheetSizingBridge: UIViewControllerRepresentable {
             return nil
         }
     }
+}
+private struct SheetContext {
+    let controller: UIViewController
+    let sheet: UISheetPresentationController
+    let presenter: UIViewController
 }
 #else
 import SwiftUI

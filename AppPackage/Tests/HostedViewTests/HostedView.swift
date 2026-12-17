@@ -76,7 +76,7 @@ enum HostedView {
 
     /// The host app's foreground scene. The app may still be launching when the first test starts, so the main run
     /// loop is turned until the scene is active, for at most `timeout` seconds.
-    private static func foregroundScene(timeout: TimeInterval = 30) throws -> UIWindowScene {
+    static func foregroundScene(timeout: TimeInterval = 30) throws -> UIWindowScene {
         let deadline = Date(timeIntervalSinceNow: timeout)
         while activeScene == nil, Date() < deadline {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))

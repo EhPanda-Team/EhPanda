@@ -193,6 +193,43 @@ struct GalleryCopyAccessibilityActionsTests {
         #expect(actions == ["Copy Original Title"])
     }
 
+    @Test
+    func headerTitleDoesNotFallBackToStaleGalleryJapaneseTitleAfterDetailLoads() throws {
+        var gallery = Gallery.preview
+        gallery.jpnTitle = "古いタイトル"
+
+        var detail = GalleryDetail.preview
+        detail.title = "Loaded English Title"
+        detail.jpnTitle = nil
+
+        let actions = try Self.headerTitleActionNames(
+            gallery: gallery,
+            galleryDetail: detail,
+            displayJapaneseTitle: false,
+            displayedTitle: "Loaded English Title"
+        )
+
+        #expect(actions == ["Copy Original Title"])
+    }
+
+    @Test
+    func imageOnlyMarkdownTranslationOmitsCopyTranslation() throws {
+        let translation = TagTranslation(
+            namespace: .female,
+            key: "icon-tag",
+            value: "![icon](https://example.com/icon.png)"
+        )
+        let actions = try Self.tagActionNames(
+            isLoggedIn: false,
+            rawNamespace: "female",
+            text: "icon-tag",
+            translation: translation,
+            myTags: nil
+        )
+
+        #expect(actions == ["Details", "Copy Original Name", "Copy Search Link"])
+    }
+
     private static func tagActionNames(
         isLoggedIn: Bool,
         rawNamespace: String,
