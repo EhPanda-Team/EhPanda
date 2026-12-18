@@ -783,14 +783,14 @@
   },
   "kind" : "appshot-pin",
   "runtime" : {
-    "buildVersion" : "24B8117",
-    "identifier" : "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
-    "version" : "27.2"
+    "buildVersion" : "24C64",
+    "identifier" : "com.apple.CoreSimulator.SimRuntime.iOS-27-3",
+    "version" : "27.3"
   },
   "schemaVersion" : 1,
   "toolchain" : {
-    "sdkVersion" : "27.2",
-    "swift" : "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
-    "xcode" : "Xcode 27.2\nBuild version 27B52"
+    "sdkVersion" : "27.3",
+    "swift" : "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "xcode" : "Xcode 27.3\nBuild version 27C47"
   }
 }
