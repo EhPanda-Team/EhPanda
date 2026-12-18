@@ -103,6 +103,7 @@ public struct ReadingReducer: Sendable {
 
         public var showsPanel = false
         public var showsSliderPreview = false
+        public var suppressesNextDismissHaptic = false
 
         // `gallery` is required (no `.empty` default) so every pushing context is forced to seed it:
         // a blank gallery has a `nil` galleryURL and a random-UUID gid, which bricks remote reading
@@ -273,6 +274,7 @@ public struct ReadingReducer: Sendable {
         case webtoonReadingPreferenceChanged
 
         case toggleShowsPanel
+        case willDismissBySwipeClose
         case onPerformDismiss
         case onPresented
 

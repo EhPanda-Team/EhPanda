@@ -5,6 +5,7 @@ import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
 import Dependencies
+import HapticsClient
 import LiveTextTranslation
 import Observation
 import OSLogExt
@@ -22,6 +23,7 @@ private let logger = Logger(category: .init(describing: ReadingView.self))
 
 public struct ReadingView: View {
     @Dependency(\.dataCache) private var dataCache
+    @Dependency(\.hapticsClient) private var hapticsClient
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -39,6 +41,7 @@ public struct ReadingView: View {
     @State private var liveTextHandler = LiveTextHandler()
     @State private var autoPlayHandler = AutoPlayHandler()
     @State var gestureHandler = GestureHandler()
+    @State var closeSwipeController = CloseSwipeController()
     @State private var deviceState: WindowDevice?
     @State private var pagerSeed = PagerSeed()
     @State private var lowerPanelHeight: CGFloat = 0
@@ -69,6 +72,10 @@ public struct ReadingView: View {
         Self.effectiveStripWidthFraction(readingSetting: store.readingSetting, isLandscape: isLandscape)
     }
 
+    private var closeSwipeMode: CloseSwipeMode {
+        store.readingSetting.readingDirection == .vertical ? .verticalEdgeInward : .horizontalSwipeDown
+    }
+
     private var systemOverlayVisibility: Visibility {
         #if DEBUG
         if let captureSystemOverlayVisibility {
@@ -97,6 +104,9 @@ public struct ReadingView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingView)
+        .accessibilityAction(.escape) {
+            store.send(.onPerformDismiss)
+        }
         .background {
             WindowDeviceObservation { state in
                 deviceState = state
@@ -278,6 +288,31 @@ public struct ReadingView: View {
         }
         .onChange(of: effectiveStripWidthFraction, initial: true) { _, newValue in
             gestureHandler.contentWidthFraction = Double(newValue)
+        }
+        .onChange(of: gestureHandler.scale == 1, initial: true) { _, isUnzoomed in
+            closeSwipeController.configure(hapticsClient: hapticsClient) {
+                store.send(.willDismissBySwipeClose)
+                store.send(.onPerformDismiss)
+            }
+            if !isUnzoomed {
+                closeSwipeController.cancel()
+            }
+        }
+        .closeSwipeGesture(
+            controller: closeSwipeController,
+            mode: closeSwipeMode,
+            context: CloseSwipeGestureContext(
+                isZoomed: gestureHandler.scale > 1,
+                isLiveTextActive: liveTextHandler.enablesLiveText,
+                isDestinationPresented: store.destination != nil,
+                showsPanel: store.showsPanel,
+                lowerPanelHeight: lowerPanelHeight,
+                cancelToken: closeSwipeController.cancelToken
+            )
+        )
+        .overlay {
+            SwipeCloseBubbleView(controller: closeSwipeController)
+                .ignoresSafeArea()
         }
     }
 

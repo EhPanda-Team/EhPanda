@@ -33,6 +33,7 @@ extension ReadingView {
     var magnificationGesture: some Gesture {
         MagnifyGesture()
             .onChanged { value in
+                closeSwipeController.cancel()
                 gestureHandler.onMagnifyGestureChanged(
                     value: value.magnification,
                     anchor: value.startAnchor,

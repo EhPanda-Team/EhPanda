@@ -86,13 +86,21 @@ extension ReadingReducer {
                 state.showsPanel.toggle()
                 return .none
 
+            case .willDismissBySwipeClose:
+                state.suppressesNextDismissHaptic = true
+                return .none
+
             case .onPerformDismiss:
                 // Flush synchronously here — this runs before the parent nils the presentation and
                 // cancels the pending debounce, so the last page swiped-to isn't lost on a normal close.
                 flushReadingProgress(state)
-                let haptics = Effect<Action>.run(operation: { _ in
-                    await hapticsClient.generateFeedback(.light)
-                })
+                let suppressHaptic = state.suppressesNextDismissHaptic
+                state.suppressesNextDismissHaptic = false
+                let haptics: Effect<Action> = suppressHaptic
+                    ? .none
+                    : .run(operation: { _ in
+                        await hapticsClient.generateFeedback(.light)
+                    })
                 // One end-of-session signal rather than a start/end pair: a start without a matching
                 // end is unanalyzable, the vendor bills per signal, and this synchronous teardown seam
                 // is the one place both the visited-page count and the elapsed time are still known.
