@@ -36,8 +36,9 @@ name: AltStore PAL upload
 # PAL source's marketplaceID), kept at repository level because the Publish job of publish-pal.yml, which runs in no
 # environment, reads it too. The archive also reads the repository secrets TELEMETRYDECK_APP_ID, TELEMETRYDECK_SALT and
 # SENTRY_DSN (crash reporting), and its dSYM upload the repository secret SENTRY_AUTH_TOKEN and the repository variables
-# SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes the repository secrets with `secrets: inherit`;
-# the environment's secrets come from the job's `environment`.
+# SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes each of these eleven secrets by name, and no
+# other: a called workflow sees an environment secret only when its caller passes it, and the job's `environment` then
+# supplies the environment's value.
 #
 # Nothing here creates an App ID, certificate, profile or key: signing is manual with the profiles above, and
 # actions-tool/asc.py refuses every endpoint outside its allow-list (D-07). The .ipa's parts go only to the storage URLs
@@ -53,6 +54,29 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      APP_STORE_CONNECT_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_PRIVATE_KEY:
+        required: false
+      DISTRIBUTION_CERTIFICATE:
+        required: false
+      DISTRIBUTION_CERTIFICATE_PASSWORD:
+        required: false
+      PROVISIONING_PROFILE_APP:
+        required: false
+      PROVISIONING_PROFILE_SHARE_EXTENSION:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      TELEMETRYDECK_APP_ID:
+        required: false
+      TELEMETRYDECK_SALT:
+        required: false
+      SENTRY_DSN:
+        required: false
+      SENTRY_AUTH_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       submit:

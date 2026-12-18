@@ -11,7 +11,8 @@ name: Deploy
 # `AltStorePAL` calls marketplace-upload.yml, which builds the AltStore PAL flavor (DIST-18-03) from the same commit
 # with the release's version and build number (D-26), uploads it to App Store Connect and submits it for notarization
 # (`submit: true`; owner decisions, 2026-11-26). marketplace-upload.yml lists its environment (`app-marketplace`,
-# D-07) and secrets; it receives the repository secrets through `secrets: inherit`.
+# D-07) and secrets; it receives those secrets by name and no others, so the deploy key and the announcement secrets
+# never reach a workflow that runs the dependencies' build-time code.
 # The release's tag names the commit it was built from, and the source update commit is not tagged: the tag is created
 # once, on `github.sha`, and never moved (D-27).
 on:
@@ -394,4 +395,15 @@ jobs:
     uses: ./.github/workflows/marketplace-upload.yml
     with:
       submit: true
-    secrets: inherit
+    secrets:
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      DISTRIBUTION_CERTIFICATE: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
+      DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+      PROVISIONING_PROFILE_APP: ${{ secrets.PROVISIONING_PROFILE_APP }}
+      PROVISIONING_PROFILE_SHARE_EXTENSION: ${{ secrets.PROVISIONING_PROFILE_SHARE_EXTENSION }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
+      TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}

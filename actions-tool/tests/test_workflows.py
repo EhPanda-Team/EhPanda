@@ -857,7 +857,8 @@ PAL_SECRETS = ["APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "DIS
                "DISTRIBUTION_CERTIFICATE_PASSWORD", "PROVISIONING_PROFILE_APP", "PROVISIONING_PROFILE_SHARE_EXTENSION",
                "APPLE_TEAM_ID"]
 PAL_VARIABLES = ["ALTSTORE_PAL_MARKETPLACE_ID"]
-# The repository secrets the archive and the dSYM upload read (deploy.yml passes them with `secrets: inherit`).
+# The repository secrets the archive and the dSYM upload read. deploy.yml passes these and PAL_SECRETS by name, and no
+# other secret.
 PAL_REPOSITORY_SECRETS = ["TELEMETRYDECK_APP_ID", "TELEMETRYDECK_SALT", "SENTRY_DSN", "SENTRY_AUTH_TOKEN"]
 PAL_UPLOAD_STEPS = [
     "Checkout",
@@ -948,7 +949,9 @@ class PalUploadJobTests(unittest.TestCase):
         # (owner decisions, 2026-11-26), and for a hand dispatch only, `build` (owner decision, 2026-11-30). No push
         # starts it, and deploy.yml's call has no `build`.
         self.assertEqual(triggers, {
-            "workflow_call": {"inputs": {"submit": PAL_SUBMIT_INPUT}},
+            "workflow_call": {"inputs": {"submit": PAL_SUBMIT_INPUT},
+                              "secrets": {name: {"required": False}
+                                          for name in PAL_SECRETS + PAL_REPOSITORY_SECRETS}},
             "workflow_dispatch": {"inputs": {"submit": PAL_SUBMIT_INPUT, "build": PAL_BUILD_INPUT}}})
         text = code(self.text)
         for word in ("push", "pull_request", "schedule", "release", "workflow_run"):
@@ -961,7 +964,9 @@ class PalUploadJobTests(unittest.TestCase):
             "permissions": {"contents": "read"},
             "uses": "./.github/workflows/marketplace-upload.yml",
             "with": {"submit": True},
-            "secrets": "inherit",
+            # By name: the deploy key and the announcement secrets stay in deploy.yml. An environment secret reaches a
+            # called workflow only when the caller passes it, so PAL_SECRETS are passed too.
+            "secrets": {name: f"${{{{ secrets.{name} }}}}" for name in PAL_SECRETS + PAL_REPOSITORY_SECRETS},
         })
 
     def test_it_runs_in_the_protected_environment(self):
