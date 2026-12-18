@@ -22,8 +22,8 @@ struct ReadingSettingVolumeButtonTests {
     private static let appearanceTitle = "Appearance"
     private static let toggleTitle = "Turn Pages with Volume Buttons"
     private static let footerText =
-        "Applies only in the reader: press volume down for the next page "
-        + "and volume up for the previous page."
+        "Applies only in the reader: press volume up for the next page "
+        + "and volume down for the previous page."
 
     private static func read(
         setting: Setting = Setting(),

@@ -18,7 +18,7 @@ extension ReadingReducer {
                     return .none
                 }
                 state.manualTurnCount &+= 1
-                let offset = event == .volumeDown ? 1 : -1
+                let offset = event == .volumeUp ? 1 : -1
                 let currentPage = state.position.displayedPage
                 let targetPage = PageHandler().page(
                     turningFrom: currentPage,

@@ -124,7 +124,7 @@ struct VolumeButtonPagingTests {
         ReadingDirection.rightToLeft,
         ReadingDirection.vertical
     ])
-    func volumeDownAdvancesAndVolumeUpGoesBackInEveryDirection(direction: ReadingDirection) async {
+    func volumeUpAdvancesAndVolumeDownGoesBackInEveryDirection(direction: ReadingDirection) async {
         let probe = VolumeButtonProbe()
         let setting = Setting(readingDirection: direction, turnsPagesWithVolumeButtons: true)
         let store = Self.makeStore(setting: setting, startPage: 3, client: probe.makeClient())
@@ -133,12 +133,12 @@ struct VolumeButtonPagingTests {
         await Task.yield()
         #expect(probe.subscribeCount == 1)
 
-        await store.send(.onVolumeButtonPressed(.volumeDown)) {
+        await store.send(.onVolumeButtonPressed(.volumeUp)) {
             $0.manualTurnCount = 1
         }
         await store.receive(\.turn, 4)
 
-        await store.send(.onVolumeButtonPressed(.volumeUp)) {
+        await store.send(.onVolumeButtonPressed(.volumeDown)) {
             $0.manualTurnCount = 2
         }
         await store.receive(\.turn, 3)
@@ -168,25 +168,25 @@ struct VolumeButtonPagingTests {
         await store.send(.onPresented)
         await Task.yield()
 
-        // First page boundary: volume up is a silent no-op while still incrementing manualTurnCount.
-        await store.send(.onVolumeButtonPressed(.volumeUp)) {
+        // First page boundary: volume down is a silent no-op while still incrementing manualTurnCount.
+        await store.send(.onVolumeButtonPressed(.volumeDown)) {
             $0.manualTurnCount = 1
         }
         #expect(store.state.position.displayedPage == 1)
 
         // Cover (1) -> first spread (2) -> next spread (4) -> final page (5).
-        await store.send(.onVolumeButtonPressed(.volumeDown)) {
+        await store.send(.onVolumeButtonPressed(.volumeUp)) {
             $0.manualTurnCount = 2
         }
         await store.receive(\.turn, 2)
 
-        await store.send(.onVolumeButtonPressed(.volumeDown)) {
+        await store.send(.onVolumeButtonPressed(.volumeUp)) {
             $0.manualTurnCount = 3
         }
         await store.receive(\.turn, 5)
 
-        // Final boundary: volume down is a silent no-op.
-        await store.send(.onVolumeButtonPressed(.volumeDown)) {
+        // Final boundary: volume up is a silent no-op.
+        await store.send(.onVolumeButtonPressed(.volumeUp)) {
             $0.manualTurnCount = 4
         }
         #expect(store.state.position.displayedPage == 5)
@@ -208,11 +208,11 @@ struct VolumeButtonPagingTests {
         )
 
         await store.send(.onPresented)
-        await store.send(.onVolumeButtonPressed(.volumeDown))
+        await store.send(.onVolumeButtonPressed(.volumeUp))
         await store.receive(\.turn, 3)
         #expect(store.state.showsPanel == initialShowsPanel)
 
-        await store.send(.onVolumeButtonPressed(.volumeUp))
+        await store.send(.onVolumeButtonPressed(.volumeDown))
         await store.receive(\.turn, 2)
         #expect(store.state.showsPanel == initialShowsPanel)
 
