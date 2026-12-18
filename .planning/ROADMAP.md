@@ -222,7 +222,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 23-04-PLAN.md - Swipe-to-close liquid bubble, haptics, and accessibility (`READER-05`..`READER-11`)
+- [ ] 23-04-PLAN.md - Swipe-to-close liquid bubble, haptics, and accessibility (`READER-05`..`READER-11`) *(paused at Task 3 checkpoint: dark-mode armed bubble contrast failure + physical iPhone verification)*
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
