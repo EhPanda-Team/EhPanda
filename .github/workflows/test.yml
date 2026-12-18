@@ -36,6 +36,10 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
+# The job only checks out, builds, tests and uploads its result bundles: the token reads the repository and nothing
+# else.
+permissions:
+  contents: read
 env:
   SCHEME_NAME: 'EhPanda'
   # Xcode 27.3 (27C47), selected explicitly: the image's default Xcode is 27.1. It is the toolchain the project is
@@ -50,6 +54,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
+          # checkout's git configuration.
+          persist-credentials: false
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4
         with:

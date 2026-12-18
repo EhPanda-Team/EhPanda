@@ -17,6 +17,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The job runs on pull requests and pushes nothing, so no token stays in the checkout's git configuration.
+          persist-credentials: false
       - name: Test the release tooling
         run: python3 -m unittest discover -s actions-tool/tests -v
       - name: Check this release's notes

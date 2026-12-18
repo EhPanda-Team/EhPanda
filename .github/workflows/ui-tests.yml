@@ -96,6 +96,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
+          # checkout's git configuration.
+          persist-credentials: false
       # Spotlight indexes what a job writes, the products, the simulator's data and the result bundles among it, on
       # a runner whose 3 processors read 0% idle: indexing is work the tests wait behind and nothing here uses it.
       # It is turned off before anything is unpacked. Only a volume that `mdutil` says it cannot index is let
@@ -197,6 +201,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
+          # checkout's git configuration.
+          persist-credentials: false
       # Spotlight indexes what a job writes, the products, the simulator's data and the result bundles among it, on
       # a runner whose 3 processors read 0% idle: indexing is work the tests wait behind and nothing here uses it.
       # It is turned off before anything is unpacked. Only a volume that `mdutil` says it cannot index is let

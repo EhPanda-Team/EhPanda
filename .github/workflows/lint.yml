@@ -33,6 +33,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Nothing in this job pushes, so no token stays in the checkout's git configuration.
+          persist-credentials: false
       # Every directory that holds a `test_*.py` is found here, not listed: a test file or a directory added later
       # runs without anyone naming it. A listed set of files once left 250 tests of Scripts/visual running nowhere,
       # like the 27 of Scripts/live-check.
