@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # The job runs on pull requests and pushes nothing, so no token stays in the checkout's git configuration.
           persist-credentials: false

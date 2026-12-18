@@ -95,7 +95,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
           # checkout's git configuration.
@@ -134,7 +134,7 @@ jobs:
             python3 Scripts/ui-tests/shards.py table --shards 3
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -156,7 +156,7 @@ jobs:
           done
           tar -C "$RUNNER_TEMP/DerivedData/Build" -cf "$RUNNER_TEMP/products.tar" Products
       - name: Upload the test products
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ui-tests-products
           path: ${{ runner.temp }}/products.tar
@@ -200,7 +200,7 @@ jobs:
             accounting: --expect UITests-iPad.xctestplan
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
           # checkout's git configuration.
@@ -226,14 +226,14 @@ jobs:
           echo "Spotlight indexing now:"
           mdutil -a -s
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
           timeout_minutes: 999
           command: xcodebuild -downloadPlatform iOS -buildVersion 27.3
       - name: Download the test products
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: ui-tests-products
           path: ${{ runner.temp }}
@@ -621,7 +621,7 @@ jobs:
       # Whatever ended the run, a cancelled or timed out one too: its log is the only account of where it stopped.
       - name: Upload the logs and results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ui-tests-${{ matrix.family }}-${{ matrix.shard }}
           path: |

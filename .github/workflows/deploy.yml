@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         # Main's rule only lets deploy keys past (GitHub refuses GitHub Actions on that list), so check out with
         # the repository's deploy key: the push of the AltStore and SideStore sources below then goes through.
         with:
@@ -120,7 +120,7 @@ jobs:
           bash "$RELEASE_TAG_SCRIPT_PATH" release "$version" "$GITHUB_SHA"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -168,7 +168,7 @@ jobs:
           SENTRY_URL: ${{ vars.SENTRY_URL }}
         run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$ARCHIVE_PATH"
       - name: Keep the dSYMs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: EhPanda-dSYMs
           path: ${{ env.ARCHIVE_PATH }}/dSYMs
@@ -243,7 +243,7 @@ jobs:
           [[ "$RELEASE_VERSION" == "$RELEASE_TAG_VERSION" ]] || { echo "::error::The build is version '$RELEASE_VERSION' but the release tag was checked for '$RELEASE_TAG_VERSION'."; exit 1; }
       - name: Release to GitHub
         id: release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.0.6
         with:
          fail_on_unmatched_files: true
          files: |
@@ -347,7 +347,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Post release notes

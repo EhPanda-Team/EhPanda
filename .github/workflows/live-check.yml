@@ -37,12 +37,12 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # The job reaches gh only through the run step's GH_TOKEN; do not leave a token in .git/config.
           persist-credentials: false
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -57,7 +57,7 @@ jobs:
       # Never the result bundle or the log: a failing request's URL is in both, and the repository is public (D-22).
       - name: Upload the results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: live-check-results
           path: |

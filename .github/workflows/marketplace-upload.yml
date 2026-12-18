@@ -128,7 +128,7 @@ jobs:
       PAL_EXPORT_PATH: '/tmp/action-builds/EhPanda-AltStorePAL-export'
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Check the reuse request
@@ -211,7 +211,7 @@ jobs:
         run: bash "$SIGNING_SCRIPT_PATH" teardown
       - name: Install iOS 27 Platform
         if: ${{ inputs.build == '' }}
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -321,7 +321,7 @@ jobs:
         run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$PAL_ARCHIVE_PATH"
       - name: Keep the dSYMs
         if: ${{ inputs.build == '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: EhPanda-AltStorePAL-dSYMs
           path: ${{ env.PAL_ARCHIVE_PATH }}/dSYMs
@@ -439,7 +439,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the call record
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: asc-call-record-${{ steps.version.outputs.version }}-upload
           path: ${{ runner.temp }}/asc-calls.jsonl

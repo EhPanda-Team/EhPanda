@@ -19,7 +19,7 @@ jobs:
       operation: ${{ steps.pull-request.outputs.pull-request-operation }}
       branch: ${{ steps.pull-request.outputs.pull-request-branch }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: develop
           # The job runs package manifests; the pull-request step below authenticates with its own token input.
@@ -54,7 +54,7 @@ jobs:
       - name: Create Pull Request
         id: pull-request
         if: steps.resolution.outputs.dependenciesChanged == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@v8.1.4
         with:
           token: ${{ github.token }}
           branch: 'update-dependencies'

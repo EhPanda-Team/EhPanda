@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from test_workflows import RUBY, WORKFLOWS, code, load, step_named  # noqa: E402
+from test_workflows import RUBY, WORKFLOWS, action_major, code, load, step_named  # noqa: E402
 
 PATH = WORKFLOWS / "platforms.yml"
 
@@ -100,7 +100,7 @@ class PlatformsWorkflowTests(unittest.TestCase):
         for name in JOBS:
             with self.subTest(job=name):
                 steps = self.jobs[name]["steps"]
-                self.assertEqual(steps[0]["uses"], "actions/checkout@v7")
+                self.assertEqual(action_major(steps[0]["uses"]), "actions/checkout@v7")
                 # The visionOS job first downloads the visionOS platform, which the image does not carry with Xcode 27.3.
                 offset = 2 if name == "Build visionOS" else 1
                 self.assertEqual(steps[offset]["run"], "xcodebuild -version")
@@ -111,7 +111,7 @@ class PlatformsWorkflowTests(unittest.TestCase):
         macos = [step for step in self.jobs["Build macOS"]["steps"] if "downloadPlatform" in str(step)]
         self.assertEqual(macos, [])
         step = self.jobs["Build visionOS"]["steps"][1]
-        self.assertEqual(step["uses"], "nick-fields/retry@v4")
+        self.assertEqual(action_major(step["uses"]), "nick-fields/retry@v4")
         self.assertEqual(step["with"]["command"], "xcodebuild -downloadPlatform visionOS -buildVersion 27.3")
 
     def test_each_checkout_keeps_no_token(self):
@@ -120,7 +120,7 @@ class PlatformsWorkflowTests(unittest.TestCase):
         for name in JOBS:
             with self.subTest(job=name):
                 first = self.jobs[name]["steps"][0]
-                self.assertEqual(first["uses"], "actions/checkout@v7")
+                self.assertEqual(action_major(first["uses"]), "actions/checkout@v7")
                 self.assertEqual(first["with"], {"persist-credentials": False})
 
     def test_the_logs_are_uploaded_even_when_the_build_fails(self):
@@ -128,7 +128,7 @@ class PlatformsWorkflowTests(unittest.TestCase):
             with self.subTest(job=name):
                 step = step_named(self.jobs[name], "Upload logs")
                 self.assertEqual(step["if"], "always()")
-                self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+                self.assertEqual(action_major(step["uses"]), "actions/upload-artifact@v7")
                 self.assertEqual(step["with"]["name"], f"platforms-{platform}-logs")
                 self.assertIn("${{ runner.temp }}/platforms/*.log", step["with"]["path"])
 

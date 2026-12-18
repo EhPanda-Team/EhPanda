@@ -74,7 +74,7 @@ jobs:
       # checkout carries the repository's deploy key and the source commit is pushed with it. The key could push to
       # main too: the guard above, which stops a run on main before this step, is what keeps a beta off main.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ssh-key: ${{ secrets.DEPLOY_KEY }}
       - name: Modify git config
@@ -126,7 +126,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "This beta is released as $tag."
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -194,7 +194,7 @@ jobs:
           SENTRY_URL: ${{ vars.SENTRY_URL }}
         run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$ARCHIVE_PATH"
       - name: Keep the dSYMs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: EhPanda-Beta-dSYMs
           path: ${{ env.ARCHIVE_PATH }}/dSYMs
@@ -250,7 +250,7 @@ jobs:
           echo "BETA_RELEASE_BODY_PATH=$body_path" >> "$GITHUB_ENV"
       - name: Release to GitHub
         id: release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.0.6
         with:
          prerelease: true
          fail_on_unmatched_files: true

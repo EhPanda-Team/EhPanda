@@ -55,10 +55,16 @@ RELEASE_USES = {("deploy.yml", "AltStorePAL"): "./.github/workflows/marketplace-
 # words "measure" and "measurement" stay in comments and workflow names, and never set the mode or pass the flag.
 MEASURING_MODE = re.compile(r'MODE="?measure|mode=measure|measure-heights')
 
-# The third-party actions the workflows use, each at the major it is pinned to. A new action, or a version bump that
-# misses this list, fails here, so a change is a decision and never a side effect.
+# The third-party actions the workflows use, each at its major version. A workflow names the exact release of that
+# major that .github/workflows/actions.lock records (`@v7.0.1`), and the lockfile holds its commit. A new action, or a
+# major bump that misses this list, fails here, so a change is a decision and never a side effect.
 ALLOWED_ACTIONS = ("actions/checkout@v7", "actions/download-artifact@v8", "actions/upload-artifact@v7",
                    "nick-fields/retry@v4", "peter-evans/create-pull-request@v8", "softprops/action-gh-release@v3")
+
+
+def action_major(ref):
+    """`owner/action@v7.0.1` as `owner/action@v7`: the list above names majors, a workflow names a release of one."""
+    return re.sub(r"^([^@]+@v\d+)(?:\.\d+){0,2}$", r"\1", ref)
 
 
 def selects_the_measuring_mode(text):
@@ -1892,7 +1898,7 @@ class CrashReportingWorkflowTests(unittest.TestCase):
             names = [step.get("name") for step in steps(job)]
             self.assertEqual(names.index("Keep the dSYMs"), names.index("Upload dSYMs") + 1)
             step = step_named(job, "Keep the dSYMs")
-            self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+            self.assertEqual(action_major(step["uses"]), "actions/upload-artifact@v7")
             self.assertEqual(step["with"], {"name": artifact, "path": f"${{{{ env.{archive} }}}}/dSYMs"})
 
     def test_the_script_is_named_by_the_workflow_env_and_exists(self):
@@ -1980,7 +1986,8 @@ class TagOperationTests(unittest.TestCase):
 
 
 class ActionPinTests(unittest.TestCase):
-    """Owner decision: every action is pinned to its major version tag (`@v8`), never a commit hash."""
+    """Owner decision: every action is named by a version tag, never a commit hash. The tag is the exact release of the
+    major (`@v8.0.2`) that .github/workflows/actions.lock records with its commit."""
 
     def test_every_action_is_pinned_to_a_major_version(self):
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
@@ -1988,7 +1995,7 @@ class ActionPinTests(unittest.TestCase):
                 if ref.startswith("./"):
                     continue
                 with self.subTest(workflow=path.name, uses=ref):
-                    self.assertRegex(ref, r"^[\w.-]+/[\w./-]+@v\d+$")
+                    self.assertRegex(ref, r"^[\w.-]+/[\w./-]+@v\d+(\.\d+){0,2}$")
 
     def test_only_the_actions_already_in_use(self):
         """Every action a workflow uses is on the list, and every entry of the list is used at that major."""
@@ -2001,10 +2008,10 @@ class ActionPinTests(unittest.TestCase):
         self.assertTrue(used)
         for ref in sorted(used):
             with self.subTest(used=ref):
-                self.assertIn(ref, ALLOWED_ACTIONS)
+                self.assertIn(action_major(ref), ALLOWED_ACTIONS)
         used_majors = {}
         for ref in used:
-            name, _, major = ref.partition("@")
+            name, _, major = action_major(ref).partition("@")
             used_majors.setdefault(name, set()).add(major)
         for entry in ALLOWED_ACTIONS:
             name, _, major = entry.partition("@")

@@ -53,13 +53,13 @@ jobs:
     timeout-minutes: 210
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # Nothing in this job pushes, and the build runs package plugins and macros, so no token stays in the
           # checkout's git configuration.
           persist-credentials: false
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -147,14 +147,14 @@ jobs:
       - name: Upload test results
         if: always()
         timeout-minutes: 15
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: feature-test-results
           path: ${{ runner.temp }}/FeatureTests.xcresult
           if-no-files-found: ignore
       - name: Upload rerun test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: feature-test-rerun-results
           path: |

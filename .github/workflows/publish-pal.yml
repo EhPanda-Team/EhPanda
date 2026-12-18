@@ -70,7 +70,7 @@ jobs:
     steps:
       # First, so that the key's removal below always finds its script. This job pushes nothing.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Refuse to run off main
@@ -127,7 +127,7 @@ jobs:
         run: bash "$SIGNING_SCRIPT_PATH" teardown
       - name: Upload the call record
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: asc-call-record-${{ steps.version.outputs.version }}-publish
           path: ${{ runner.temp }}/asc-calls.jsonl
@@ -178,7 +178,7 @@ jobs:
             exit 1
           fi
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         # Main's ruleset lets only deploy keys past and refuses the job's token, so the checkout carries the
         # repository's deploy key, as deploy.yml's Deploy job does: pal_publish.py pushes AltStorePAL.json to main
         # through it.

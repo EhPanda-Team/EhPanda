@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # The job reaches gh only through its step's GH_TOKEN, so no token stays in the checkout's git configuration.
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
             echo "- Runner group: ${group:-unknown}"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Install iOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -75,7 +75,7 @@ jobs:
           fi
       - name: Upload the probe result
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: runner-probe
           path: ${{ runner.temp }}/probe/probe.json

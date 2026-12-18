@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           # The jobs never push, and the build runs package plugins and macros, so no token stays in the checkout's
           # git configuration.
@@ -48,7 +48,7 @@ jobs:
         run: python3 Scripts/lint/platform_build_check.py --platform macos --output "$RUNNER_TEMP/platforms"
       - name: Upload logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: platforms-macos-logs
           path: |
@@ -61,13 +61,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       # The image installs Xcode 27.3 without the simulator platforms, so the visionOS Simulator SDK is downloaded
       # first. The macOS SDK comes with Xcode.
       - name: Install visionOS 27 Platform
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@v4.0.0
         with:
           retry_on: error
           max_attempts: 10
@@ -79,7 +79,7 @@ jobs:
         run: python3 Scripts/lint/platform_build_check.py --platform visionos --output "$RUNNER_TEMP/platforms"
       - name: Upload logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: platforms-visionos-logs
           path: |
