@@ -222,11 +222,11 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 23-04-PLAN.md - Swipe-to-close liquid bubble, haptics, and accessibility (`READER-05`..`READER-11`) *(paused at Task 3 checkpoint: dark-mode armed bubble contrast failure + physical iPhone verification)*
+- [ ] 23-04-PLAN.md - Swipe-to-close liquid bubble, haptics, and accessibility (`READER-05`..`READER-11`) *(paused at Task 3 checkpoint: physical test iPhone haptics/gesture verification pending; dark-mode armed bubble contrast resolved in `737de7a69`)*
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 23-05-PLAN.md - Volume-button paging and isolated `VolumeButtonClient` (`READER-12`, `READER-13`)
+- [ ] 23-05-PLAN.md - Volume-button paging and isolated `VolumeButtonClient` (`READER-12`, `READER-13`) *(automated code & Device MCP checks passed; 6 physical-only Task 5 checks pending owner verification)*
 
 ### Phase 24: Favorites Actions
 
