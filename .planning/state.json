@@ -116,7 +116,7 @@
     {
       "number": "22",
       "name": "Gallery Detail Copy & iPad Tag Search",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "23",
@@ -180,9 +180,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-resume-work",
-    "label": "Resume work",
-    "reason": "Work is paused — pick up where you left off"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 3 of 14 · executing"
   },
-  "updated_at": "2026-12-15T05:58:44.477Z"
+  "updated_at": "2026-12-18T02:25:33.210Z"
 }

@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
-current_phase: 22
-current_phase_name: Gallery Detail Copy & iPad Tag Search
+current_phase: 23
+current_phase_name: Reader Improvements
 status: executing
-stopped_at: Phase 22 context gathered
-last_updated: "2026-12-15T08:16:53.825Z"
-last_activity: 2026-12-15
-last_activity_desc: Phase 21 complete, transitioned to Phase 22
-state_head: 90185afc9368952d798ef8bf51fa85bc7ac000f4
+stopped_at: Phase 22 complete, ready to plan Phase 23
+last_updated: "2026-12-18T02:25:33.122Z"
+last_activity: 2026-12-18
+last_activity_desc: Phase 22 complete, transitioned to Phase 23
+state_head: 31b905b2483f486095e5a1a5765766a773f8d0c8
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1381,10 +1381,10 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 ## Current Position
 
-Phase: 22 of 14 (Gallery Detail Copy & iPad Tag Search)
+Phase: 23 of 14 (Reader Improvements)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-15 — Phase 21 complete, transitioned to Phase 22
+Last activity: 2026-12-18 — Phase 22 complete, transitioned to Phase 23
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -1439,7 +1439,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 371
+- Total plans completed: 374
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1465,6 +1465,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | 20 | 15 | - | - |
 | 19 | 46 | - | - |
 | 21 | 41 | - | - |
+| 22 | 3 | - | - |
 
 **Recent Trend:**
 
@@ -2614,7 +2615,7 @@ listed here):
 ## Session Continuity
 
 Last session: 2026-12-15T08:16:53.729Z
-Stopped at: Phase 22 context gathered
+Stopped at: Phase 22 complete, ready to plan Phase 23
 Resume file: .planning/phases/22-gallery-detail-copy-ipad-tag-search/22-CONTEXT.md
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.

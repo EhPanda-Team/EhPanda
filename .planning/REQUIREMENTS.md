@@ -109,15 +109,15 @@
 
 ### DETAIL - Gallery detail
 
-- [ ] **DETAIL-01**: User can long-press a tag in gallery details and choose Copy, a submenu with three items: the original tag name, the translation, and the URL that starts that tag's search.
+- [x] **DETAIL-01**: User can long-press a tag in gallery details and choose Copy, a submenu with three items: the original tag name, the translation, and the URL that starts that tag's search.
   - The URL uses the current host (E-Hentai or ExHentai); the translation item is unavailable when the tag has no translation.
-- [ ] **DETAIL-02**: User sees the existing tag menu items (Detail, votes, My Tags actions) unchanged, with the Copy submenu added as one entry.
+- [x] **DETAIL-02**: User sees the existing tag menu items (Detail, votes, My Tags actions) unchanged, with the Copy submenu added as one entry.
   - No Search, Block or Hide item and no original-name header are added.
-- [ ] **DETAIL-03**: User gets a confirmation toast after each Copy, and VoiceOver users get the same items as actions.
-- [ ] **DETAIL-04**: User can long-press the gallery title to choose Copy Original Title or Copy Japanese Title, as two plain items without a submenu.
+- [x] **DETAIL-03**: User gets a confirmation toast after each Copy, and VoiceOver users get the same items as actions.
+- [x] **DETAIL-04**: User can long-press the gallery title to choose Copy Original Title or Copy Japanese Title, as two plain items without a submenu.
   - The original title is the full site title, not the shortened or setting-dependent display title.
-- [ ] **DETAIL-05**: User sees Copy Japanese Title disabled when the gallery has no Japanese title, and tapping the title still expands and collapses it.
-- [ ] **DETAIL-06**: User on iPad sees the gallery sheet grow to the large size while a tag search is pushed inside it, and shrink again after Back.
+- [x] **DETAIL-05**: User sees Copy Japanese Title disabled when the gallery has no Japanese title, and tapping the title still expands and collapses it.
+- [x] **DETAIL-06**: User on iPad sees the gallery sheet grow to the large size while a tag search is pushed inside it, and shrink again after Back.
   - Growth starts when the first search enters the path; shrink happens after the Back transition ends, with no flicker and no empty strip at the sheet edge; rotation and place in the list are kept.
   - The way the sheet closes is unchanged. If the sheet cannot resize smoothly, the alternative (full-screen search over the card with its own Back and Close) goes back for a decision rather than being assumed.
   - Gated on the sheet's own size class, not the device idiom; compact width is unchanged.
@@ -330,12 +330,12 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | READER-11 | Phase 23 | Pending |
 | READER-12 | Phase 23 | Pending |
 | READER-13 | Phase 23 | Pending |
-| DETAIL-01 | Phase 22 | Pending |
-| DETAIL-02 | Phase 22 | Pending |
-| DETAIL-03 | Phase 22 | Pending |
-| DETAIL-04 | Phase 22 | Pending |
-| DETAIL-05 | Phase 22 | Pending |
-| DETAIL-06 | Phase 22 | Pending |
+| DETAIL-01 | Phase 22 | Complete |
+| DETAIL-02 | Phase 22 | Complete |
+| DETAIL-03 | Phase 22 | Complete |
+| DETAIL-04 | Phase 22 | Complete |
+| DETAIL-05 | Phase 22 | Complete |
+| DETAIL-06 | Phase 22 | Complete |
 | FAV-01 | Phase 24 | Pending |
 | FAV-02 | Phase 24 | Pending |
 | FAV-03 | Phase 24 | Pending |

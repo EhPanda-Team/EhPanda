@@ -50,7 +50,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - Decimal phases (21.1, 21.2): urgent insertions (marked with INSERTED)
 
 - [x] **Phase 21: Platform Foundation** - The package and app build for macOS and the visionOS Simulator in CI, shared code reaches platform differences through one neutral vocabulary, and iOS and iPadOS are unchanged (completed 2026-12-15)
-- [ ] **Phase 22: Gallery Detail Copy & iPad Tag Search** - Copy tag names, translations, search URLs and titles from a gallery page; the iPad gallery sheet grows while a tag search is pushed
+- [x] **Phase 22: Gallery Detail Copy & iPad Tag Search** - Copy tag names, translations, search URLs and titles from a gallery page; the iPad gallery sheet grows while a tag search is pushed (completed 2026-12-18)
 - [ ] **Phase 23: Reader Improvements** - Thumbnail opens recorded in history, edge animations play, a landscape page width for vertical reading, swipe to close with the bubble, and volume-button paging
 - [ ] **Phase 24: Favorites Actions** - Add, move and remove favorites from the heart menu and from any row or grid cell, keeping the favorite note
 - [ ] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination
@@ -475,7 +475,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 19. Visual Regression & Daily Live-Parsing Check | v3.0.0 | 46/46 | Complete | 2026-12-08 |
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
 | 21. Platform Foundation | New Platforms & Requested Features | 41/41 | Complete    | 2026-12-15 |
-| 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
 | 23. Reader Improvements | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/TBD | Not started | - |

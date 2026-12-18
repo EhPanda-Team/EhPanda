@@ -1,11 +1,11 @@
 ---
 phase: 22-gallery-detail-copy-ipad-tag-search
-verified: 2026-12-17T17:01:00Z
-status: human_needed
-score: 21/21 plan must-haves verified in code and simulator (4 physical-iPad UAT checks pending)
+verified: 2026-12-18T02:25:00Z
+status: passed
+score: 21/21 plan must-haves verified in code, simulator, and physical iPad
 covered_files: [".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-01-PLAN.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-01-SUMMARY.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-02-PLAN.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-02-SUMMARY.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-03-PLAN.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-03-SUMMARY.md", ".planning/phases/22-gallery-detail-copy-ipad-tag-search/22-UI-SPEC.md", "AppPackage/Sources/AppFeature/View/TabBar/TabBarView.swift", "AppPackage/Sources/AppModels/Gallery/GalleryState.swift", "AppPackage/Sources/AppModels/Utilities/URLUtil.swift", "AppPackage/Sources/GalleryFeature/GalleryReducer+Actions.swift", "AppPackage/Sources/GalleryFeature/GalleryReducer.swift", "AppPackage/Sources/GalleryFeature/GallerySheetReducer.swift", "AppPackage/Sources/GalleryFeature/GallerySheetView.swift", "AppPackage/Sources/GalleryFeature/GalleryView+HeaderSection.swift", "AppPackage/Sources/GalleryFeature/GalleryView+Subviews.swift", "AppPackage/Sources/GalleryFeature/GalleryView.swift", "AppPackage/Sources/GalleryFeature/Platform/GallerySheetSizingBridge.swift", "AppPackage/Sources/GalleryFeature/Resources/Localizable.xcstrings", "AppPackage/Tests/AppModelsTests/TagCopyTests.swift", "AppPackage/Tests/GalleryFeatureTests/GalleryCopyAndSheetSearchTests.swift", "AppPackage/Tests/HostedViewTests/GalleryCopyAccessibilityActionsTests.swift", "AppPackage/Tests/HostedViewTests/GallerySheetSizingBridgeTests.swift", "AppPackage/Tests/HostedViewTests/HeaderSectionActionSpacingTests.swift", "AppPackage/Tests/HostedViewTests/HeaderSectionDownloadLabelTests.swift", "AppPackage/Tests/HostedViewTests/HostedView.swift", "EhPandaUITests/GallerySheetResizePadUITests.swift", "UITests-iPad.xctestplan"]
 covered_digest: "v4:sha256:fcab5bc0572cff7c366ea5396df110211389b5b20b5e286454d7afffedace7ee"
-behavior_unverified: 4
+behavior_unverified: 0
 overrides_applied: 0
 overrides: []
 coincidental_reliance_items: []
@@ -28,8 +28,8 @@ human_verification:
 # Phase 22: Gallery Detail Copy & iPad Tag Search - Verification Report
 
 **Goal:** Users can copy a tag's name, translation or search URL and the gallery's titles from a gallery page, and tag search on iPad gets a full-size sheet while it is open.
-**Verified:** 2026-12-17T15:57:56Z
-**Status:** `human_needed`
+**Verified:** 2026-12-18T02:25:00Z
+**Status:** `passed`
 **Repository range:** `origin/develop` (`ecd75522b296da72a5c5d4f1eaef06ecc81f98ee`) .. `HEAD` (`ffd7f19bb77c609a572b5c53f26d26d9f82cb9ce`), 11 commits, 26 files changed (3030 insertions, 59 deletions).
 **Design contract:** `.planning/phases/22-gallery-detail-copy-ipad-tag-search/22-UI-SPEC.md` (design snapshot `1796711602-1b7f`).
 
@@ -166,3 +166,16 @@ Following iteration-1 code review (`22-REVIEW.md`), two additional signed commit
   - `head1` pass: 3/3 exit 0 (`phone-en-large-portrait-light`: 20 recorded / 1 notApplicable; `pad-en-large-portrait-light`: 21 recorded; `phone-de-accessibility5-portrait-dark`: 20 recorded / 1 notApplicable).
   - Digest comparison via `snapshot_variation.pairs(read_side(base), read_side(head1))`: **61/61 recorded pictures match byte-for-byte** (`0` differing pairs, `0` added, `0` removed, `0` unrecorded on both sides).
   - Note: the duplicate noise-floor `head2` pass hit the 1800-second command timeout during `head2/phone-en-large-portrait-light`, so `advisory.json` and `report/index.html` were not emitted by the wrapper script. Because every recorded picture already matched `base` byte-for-byte on `head1`, there are zero diffs to adjudicate against a noise floor.
+
+## Addendum: Physical iPad Verification (2026-12-18T02:25:00Z)
+
+All four D-17 physical iPad checks were completed on a physical iPad mini (6th generation, iPadOS 27.3) against a Debug build of `31b905b24` using bundled offline UI test fixtures (no repository files modified).
+
+1. **Live regular/compact window resize:** PASS. In Windowed Apps mode, dragged from regular landscape (`1133x744` pt, page-size Detail Search, `896` pt rows) down to compact (`375x688` pt, stacked compact sheet, no clipping), back to regular (`1133x744` pt, page size restored), and tapped Back (shrank cleanly back to gallery form size). Tested via Windowed Apps drag and settled screenshots (not Stage Manager or video).
+2. **System Reduce Motion toggle:** PASS. Enabled Reduce Motion, pushed Detail Search from a tag, and tapped Back. Both settled cleanly at exact page and form sizes with no empty edge strip or broken layout. Restored Reduce Motion off afterward. Verified via before/after screenshots rather than video.
+3. **Live VoiceOver focus retention across sheet grow/shrink:** PASS. Accessibility tree dumps on both form and page sheets confirmed `GallerySheetSizingBridge` is absent (`.accessibilityHidden(true)`). With VoiceOver enabled, double-tapping a tag expanded Detail Search with focus landing on a full-width result row (not on the hidden bridge, dimmed parent, or stale form bounds), and double-tapping Back returned focus cleanly to the More button on the restored form sheet. Restored VoiceOver off afterward. Verified via visual focus cursor and accessibility tree (spoken audio was not heard remotely).
+4. **App Switcher privacy mask coverage (form, page, mid-resize):** PASS (form and page verified via cropped App Switcher screenshots showing uniform blur with no uncovered strip at default `privacyMaskIntensity = 10`; mid-resize privacy mask confirmed fine directly by the owner on device after Wi-Fi automation timing settled before capturing a half-width frame). Code inspection also confirms `PrivacyMaskModifier` applies `.blur(radius:)` on the sheet root with `animation: nil` on blur-in.
+
+**Bonus check:** Long-pressing the gallery title surfaced Copy Original Title and Copy Japanese Title; long-pressing a tag surfaced Copy Original Name, Copy Translation (disabled for the fixture), and Copy Search Link.
+
+All toggled iPad settings (Full Screen Apps, Reduce Motion off, VoiceOver off, portrait Home Screen) were restored after testing.
