@@ -206,7 +206,8 @@ private final class VolumeButtonSession {
     private var isInterrupted = false
     private var isTerminated = false
     private var restoreTask: Task<Void, Never>?
-    private var interruptionObserver: (any NSObjectProtocol)?
+    private var inactiveObserver: (any NSObjectProtocol)?
+    private var resumptionObserver: (any NSObjectProtocol)?
 
     init(continuation: AsyncStream<VolumeButtonEvent>.Continuation) {
         self.continuation = continuation
@@ -219,14 +220,22 @@ private final class VolumeButtonSession {
             return
         }
         symbols = resolved
-        interruptionObserver = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification,
+        inactiveObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.didBecomeInactiveNotification,
             object: nil,
             queue: .main
-        ) { [weak self] notification in
-            let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+        ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.handleInterruption(rawType: rawType)
+                self?.handleSessionBecameInactive()
+            }
+        }
+        resumptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.resumptionRecommendationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleResumptionRecommendation()
             }
         }
         if !activateHook() {
@@ -237,9 +246,13 @@ private final class VolumeButtonSession {
     func stop() {
         guard !isTerminated else { return }
         isTerminated = true
-        if let observer = interruptionObserver {
+        if let observer = inactiveObserver {
             NotificationCenter.default.removeObserver(observer)
-            interruptionObserver = nil
+            inactiveObserver = nil
+        }
+        if let observer = resumptionObserver {
+            NotificationCenter.default.removeObserver(observer)
+            resumptionObserver = nil
         }
         deactivateHook()
     }
@@ -311,6 +324,7 @@ private final class VolumeButtonSession {
         volumeSlider = nil
 
         if isAudioSessionActive {
+            isHookActive = false
             do {
                 try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             } catch {
@@ -362,23 +376,16 @@ private final class VolumeButtonSession {
         slider.setValue(target, animated: false)
     }
 
-    private func handleInterruption(rawType: UInt?) {
-        guard !isTerminated,
-              let rawType,
-              let type = AVAudioSession.InterruptionType(rawValue: rawType)
-        else {
-            return
-        }
-        switch type {
-        case .began:
-            isInterrupted = true
-            deactivateHook()
-        case .ended:
-            isInterrupted = false
-            activateHook()
-        @unknown default:
-            break
-        }
+    private func handleSessionBecameInactive() {
+        guard !isTerminated, isHookActive else { return }
+        isInterrupted = true
+        deactivateHook()
+    }
+
+    private func handleResumptionRecommendation() {
+        guard !isTerminated, isInterrupted else { return }
+        isInterrupted = false
+        activateHook()
     }
 
     private static func activeWindow() -> UIWindow? {
