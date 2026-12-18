@@ -172,6 +172,10 @@ struct SwipeCloseBubbleView: View {
         return increasedContrast || reducedTransparency
     }
 
+    private var armedGlassTint: Color {
+        colorScheme == .dark ? Self.highContrastAccent : .accentColor
+    }
+
     var body: some View {
         let activeSnapshot = controller.popSnapshot ?? controller.snapshot
         ZStack(alignment: .topLeading) {
@@ -305,7 +309,7 @@ struct SwipeCloseBubbleView: View {
             }
         } else if isArmed {
             Color.clear
-                .platformGlassEffect(.regular.tint(.accentColor), in: .circle)
+                .platformGlassEffect(.regular.tint(armedGlassTint), in: .circle)
                 .shadow(color: shadowColor(isArmed: true), radius: 10, y: 2)
         } else {
             Color.clear
@@ -328,7 +332,7 @@ struct SwipeCloseBubbleView: View {
             }
         } else if isArmed {
             Color.clear
-                .platformGlassEffect(.regular.tint(.accentColor), in: shape)
+                .platformGlassEffect(.regular.tint(armedGlassTint), in: shape)
                 .shadow(color: shadowColor(isArmed: true), radius: 10, y: 2)
         } else {
             Color.clear
