@@ -74,6 +74,7 @@ where PageView: View, G: Gesture {
     private let settleAction: (Int?, Int) -> Void
     private let activePageID: Int?
     private let animatablePagesChangeAction: ((Set<Int>) -> Void)?
+    private let pageWidthFraction: CGFloat
     private let content: (Element) -> PageView
 
     /// Builds the list on `placement`'s page, which is the page whose id the element has.
@@ -84,6 +85,7 @@ where PageView: View, G: Gesture {
         settleAction: @escaping (Int?, Int) -> Void,
         activePageID: Int? = nil,
         animatablePagesChangeAction: ((Set<Int>) -> Void)? = nil,
+        pageWidthFraction: CGFloat = 1,
         @ContentBuilder content: @escaping (Element) -> PageView
     ) where Data.Index == Int, Data.Element == Element {
         self.command = command
@@ -96,6 +98,7 @@ where PageView: View, G: Gesture {
         self.settleAction = settleAction
         self.activePageID = activePageID
         self.animatablePagesChangeAction = animatablePagesChangeAction
+        self.pageWidthFraction = pageWidthFraction
         self.content = content
         _position = State(initialValue: ScrollPosition(id: placement.page, anchor: .top))
         _positionedID = State(initialValue: placement.page)
@@ -105,9 +108,12 @@ where PageView: View, G: Gesture {
         ScrollView {
             LazyVStack(spacing: spacing) {
                 ForEach(data, id: id) { index in
-                    content(index)
-                        .modifier(AboveScreenHeightLock(isPositioned: index[keyPath: id] == positionedID))
-                        .gesture(gesture)
+                    NarrowedStripRow(fraction: pageWidthFraction) {
+                        content(index)
+                    }
+                    .contentShape(.rect)
+                    .modifier(AboveScreenHeightLock(isPositioned: index[keyPath: id] == positionedID))
+                    .gesture(gesture)
                 }
             }
             .scrollTargetLayout()
@@ -141,6 +147,13 @@ where PageView: View, G: Gesture {
         .onScrollGeometryChange(for: CGFloat.self, of: \.containerSize.width) { oldValue, newValue in
             guard oldValue != newValue, let positionedID else { return }
             position.scrollTo(id: positionedID, anchor: .top)
+        }
+        .onChange(of: pageWidthFraction) { oldValue, newValue in
+            guard oldValue != newValue,
+                  let targetID = positionedID ?? position.viewID(type: Int.self)
+            else { return }
+            positionedID = targetID
+            position.scrollTo(id: targetID, anchor: .top)
         }
         .onScrollTargetVisibilityChange(
             idType: Int.self,
@@ -331,5 +344,33 @@ private enum ScreenZone: Equatable {
         } else {
             .topOnOrBelow
         }
+    }
+}
+
+private struct NarrowedStripRow: Layout {
+    let fraction: CGFloat
+
+    private var clampedFraction: CGFloat {
+        min(max(fraction, 0.4), 1)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        guard let width = proposal.width, width.isFinite, width > 0 else {
+            return subview.sizeThatFits(proposal)
+        }
+        let childSize = subview.sizeThatFits(
+            ProposedViewSize(width: width * clampedFraction, height: proposal.height)
+        )
+        return CGSize(width: width, height: childSize.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        let offeredWidth = bounds.width > 0 ? bounds.width * clampedFraction : proposal.width
+        let childProposal = ProposedViewSize(width: offeredWidth, height: bounds.height)
+        let childSize = subview.sizeThatFits(childProposal)
+        let originX = bounds.minX + (bounds.width - childSize.width) / 2
+        subview.place(at: CGPoint(x: originX, y: bounds.minY), proposal: childProposal)
     }
 }

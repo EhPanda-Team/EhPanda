@@ -237,6 +237,29 @@ struct PageActions: View {
     }
 }
 
+struct RelativeWidthLayout: Layout {
+    let fraction: CGFloat
+
+    func proposedWidth(for offeredWidth: CGFloat?) -> CGFloat? {
+        offeredWidth.map({ $0.isFinite ? max($0, 0) * fraction : $0 })
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let childProposal = ProposedViewSize(width: proposedWidth(for: proposal.width), height: proposal.height)
+        return subview.sizeThatFits(childProposal)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        let childProposal = ProposedViewSize(width: bounds.width, height: bounds.height)
+        let childSize = subview.sizeThatFits(childProposal)
+        let originX = bounds.minX + (bounds.width - childSize.width) / 2
+        let originY = bounds.minY + (bounds.height - childSize.height) / 2
+        subview.place(at: CGPoint(x: originX, y: originY), proposal: childProposal)
+    }
+}
+
 // MARK: ImageContainer
 struct ImageContainer: View {
     private let index: Int
@@ -295,11 +318,10 @@ struct ImageContainer: View {
                 pageNumber
 
                 if let progress {
-                    ProgressView(progress)
-                        .progressViewStyle(.plainLinear)
-                        .containerRelativeFrame(.horizontal) { width, _ in
-                            width * (slot == .pager(isDualPage: true) ? 0.25 : 0.5)
-                        }
+                    RelativeWidthLayout(fraction: 0.5) {
+                        ProgressView(progress)
+                            .progressViewStyle(.plainLinear)
+                    }
                 } else {
                     ProgressView()
                 }

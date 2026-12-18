@@ -9,16 +9,42 @@ final class GestureHandler {
     var scaleAnchor: UnitPoint = .center
     var scale: Double = 1
     var offset: CGSize = .zero
+    var contentWidthFraction: Double = 1 {
+        didSet {
+            correctOffset()
+        }
+    }
     @ObservationIgnored
     private var baseScale: Double = 1
     @ObservationIgnored
     private var newOffset: CGSize = .zero
 
+    private var clampedContentWidthFraction: Double {
+        let lower = Double(Setting.landscapePageWidthRange.lowerBound) / 100
+        let upper = Double(Setting.landscapePageWidthRange.upperBound) / 100
+        return min(max(contentWidthFraction, lower), upper)
+    }
+
     func edgeWidth(xAxis: Double) -> Double {
-        let marginW = containerSize.width * (scale - 1) / 2
-        let leadingMargin = scaleAnchor.x / 0.5 * marginW
-        let trailingMargin = (1 - scaleAnchor.x) / 0.5 * marginW
-        return min(max(xAxis, -trailingMargin), leadingMargin)
+        let width = containerSize.width
+        guard width > 0 else { return 0 }
+        let fraction = clampedContentWidthFraction
+        if fraction >= 1 {
+            let marginW = width * (scale - 1) / 2
+            let leadingMargin = scaleAnchor.x / 0.5 * marginW
+            let trailingMargin = (1 - scaleAnchor.x) / 0.5 * marginW
+            return min(max(xAxis, -trailingMargin), leadingMargin)
+        }
+        let contentWidth = width * fraction
+        let left0 = (width - contentWidth) / 2
+        let right0 = (width + contentWidth) / 2
+        let anchorX = scaleAnchor.x * width
+        let leftScaled = anchorX + (left0 - anchorX) * scale
+        let rightScaled = anchorX + (right0 - anchorX) * scale
+        if contentWidth * scale <= width {
+            return (width - (leftScaled + rightScaled)) / 2
+        }
+        return min(max(xAxis, width - rightScaled), -leftScaled)
     }
     func edgeHeight(yAxis: Double) -> Double {
         let marginH = containerSize.height * (scale - 1) / 2
@@ -31,7 +57,14 @@ final class GestureHandler {
         offset.height = edgeHeight(yAxis: offset.height)
     }
     func correctScaleAnchor(point: CGPoint) {
-        let xAxis = min(1, max(0, point.x / containerSize.width))
+        guard containerSize.width > 0, containerSize.height > 0 else {
+            scaleAnchor = .center
+            return
+        }
+        let fraction = clampedContentWidthFraction
+        let minX = (1 - fraction) / 2
+        let maxX = (1 + fraction) / 2
+        let xAxis = min(maxX, max(minX, point.x / containerSize.width))
         let yAxis = min(1, max(0, point.y / containerSize.height))
         scaleAnchor = .init(x: xAxis, y: yAxis)
     }

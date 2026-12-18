@@ -59,6 +59,16 @@ public struct ReadingView: View {
         gestureHandler.containerSize.width > gestureHandler.containerSize.height
     }
 
+    static func effectiveStripWidthFraction(readingSetting: Setting, isLandscape: Bool) -> CGFloat {
+        readingSetting.readingDirection == .vertical && isLandscape
+            ? CGFloat(readingSetting.landscapePageWidthFraction)
+            : 1
+    }
+
+    private var effectiveStripWidthFraction: CGFloat {
+        Self.effectiveStripWidthFraction(readingSetting: store.readingSetting, isLandscape: isLandscape)
+    }
+
     private var systemOverlayVisibility: Visibility {
         #if DEBUG
         if let captureSystemOverlayVisibility {
@@ -266,6 +276,9 @@ public struct ReadingView: View {
             gestureHandler.containerSize = size
             updateReadingLayout()
         }
+        .onChange(of: effectiveStripWidthFraction, initial: true) { _, newValue in
+            gestureHandler.contentWidthFraction = Double(newValue)
+        }
     }
 
     private func updateReadingLayout() {
@@ -299,6 +312,7 @@ public struct ReadingView: View {
                     settleAction: reportSettle,
                     activePageID: activeStackIndex(for: store.readingSetting),
                     animatablePagesChangeAction: { verticalAnimatablePages = $0 },
+                    pageWidthFraction: effectiveStripWidthFraction,
                     content: imageStack
                 )
                 .scrollDisabled(gestureHandler.scale != 1)
