@@ -102,7 +102,7 @@
   - *Device check.*
 - [ ] **READER-11**: User of VoiceOver, Voice Control or Switch Control can close the reader with the escape action or the X button, and with Reduce Motion on sees a size cue without the morph or pop animation.
 - [ ] **READER-12**: User can turn on "Turn pages with volume buttons" in Reading settings; it is off by default.
-  - With it on, volume down goes to the next page and volume up to the previous page in every reading direction, in the reader only.
+  - With it on, volume up goes to the next page and volume down to the previous page in every reading direction, in the reader only.
 - [ ] **READER-13**: User keeps normal volume behavior: the volume is restored after a press, the volume buttons work normally outside the reader and after closing it, and if the hook stops working the reader fails silently. *Device check.*
   - The phase tests the silent switch, wired and Bluetooth headphones, battery on long reads, VoiceOver on, and a call or sheet over the reader. The hook is isolated in an iOS-only module.
   - Spike result is already recorded (private button hook plus private HUD hide, volume restored about half a second later).

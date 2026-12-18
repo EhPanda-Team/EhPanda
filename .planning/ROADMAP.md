@@ -194,7 +194,7 @@ Plans:
   2. User can set the page width as a percentage of the screen for vertical reading in landscape in Reading settings (100 percent means no limit), applied live and saved, with the page centered, taps in the side bands still turning pages or toggling the panel, and zoom and pan using the narrowed width; the setting is hidden for horizontal directions and a note says when it takes effect.
   3. User can close the reader by swiping down in the horizontal paging modes or in from the left or right edge in vertical mode: a liquid bubble with an xmark grows toward the threshold, pops on release there and the reader closes; dragging back shrinks it away and cancels, any number of times in one touch; the swipe cannot start while zoomed in, a second finger or pinch cancels it, and each bubble event has its haptic.
   4. User of VoiceOver, Voice Control or Switch Control can close the reader with the escape action or the X button, and with Reduce Motion on sees a size cue without the morph or pop animation.
-  5. User can turn on "Turn pages with volume buttons" in Reading settings (off by default): volume down goes to the next page and volume up to the previous page in every reading direction, in the reader only; the volume is restored after a press, the buttons work normally outside the reader and after closing it, and a broken hook fails silently.
+  5. User can turn on "Turn pages with volume buttons" in Reading settings (off by default): volume up goes to the next page and volume down to the previous page in every reading direction, in the reader only; the volume is restored after a press, the buttons work normally outside the reader and after closing it, and a broken hook fails silently.
 
 **Notes**:
 
