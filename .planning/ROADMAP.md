@@ -218,7 +218,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 23-03-PLAN.md - Landscape vertical page width (`READER-03`, `READER-04`)
+- [x] 23-03-PLAN.md - Landscape vertical page width (`READER-03`, `READER-04`)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -498,7 +498,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 20. 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks | v3.0.0 | 15/15 | Complete | 2026-12-05 |
 | 21. Platform Foundation | New Platforms & Requested Features | 41/41 | Complete    | 2026-12-15 |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
-| 23. Reader Improvements | New Platforms & Requested Features | 2/5 | In Progress | - |
+| 23. Reader Improvements | New Platforms & Requested Features | 3/5 | In Progress | - |
 | 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |

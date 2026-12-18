@@ -4,11 +4,11 @@ milestone: new-platforms-and-requested-features
 current_phase: 23
 current_phase_name: Reader Improvements
 status: executing
-stopped_at: Phase 22 complete, ready to plan Phase 23
-last_updated: "2026-12-18T02:25:33.122Z"
+stopped_at: Plan 23-03 complete, ready for 23-04
+last_updated: "2026-12-18T06:55:55.000Z"
 last_activity: 2026-12-18
-last_activity_desc: Phase 22 complete, transitioned to Phase 23
-state_head: 31b905b2483f486095e5a1a5765766a773f8d0c8
+last_activity_desc: Completed plan 23-03 (landscape vertical page width, READER-03/04)
+state_head: 49d6f93b48989ca26f76dc574895a235378ae4a5
 progress:
   total_phases: 14
   completed_phases: 0
@@ -20,6 +20,10 @@ milestone_name: New Platforms & Requested Features
 # Project State
 
 **Phase 20 planned** (2026-11-09) on `feature/gsd-phase-20`, in parallel with Phase 19 (owner decision; product lead decision): `20-CONTEXT.md`, `20-RESEARCH.md`, 14 plans following the fixed order (D-14), and `20-VALIDATION.md`; OQ-1 resolved by D-22 (product lead decision: the current icon is kept). Product lead decision answered OQ-G, OQ-C and OQ-D (D-23 to D-25): 20-07, 20-09 and 20-12 start in wave 1, so the phase runs in 8 waves; the PAL `developerName` is "EhPanda Team"; the copywriter writes a PAL-specific subtitle and description, approved by the owner at the listing step with the first screenshot's caption. Owner decision (D-26): 3.0 ships on GitHub and AltStore Classic first, with ehpanda.app going live at that release, and the AltStore PAL submission follows. So 20-08 moves to wave 8 after 20-14, OQ-A is answered (20-10's set) and OQ-B is moot. Open before or during execution: OQ-E and OQ-F (20-RESEARCH.md). OQ-E answered at 20-12 (product lead decision; owner decision).
+
+## Phase 23 executing - 2026-12-18
+
+- **23-03 complete** (`f4828b7de`, `94be3cc38`, `49d6f93b4`; `23-03-SUMMARY.md`): persisted optional `Setting.landscapePageWidthPreference` (40...100, step 5, default 100, `schemaVersion` 2), added conditional `LandscapePageWidthRow` slider and `Appearance` footer with verbatim 6-locale strings in `ReadingSettingView`, and applied centered vertical landscape narrowing (`NarrowedStripRow`), live top re-alignment, `RelativeWidthLayout` progress bar clamping, and `contentWidthFraction`-aware `GestureHandler` zoom/pan clamping (`READER-03`, `READER-04`). Verified: `check_catalogs.py` 0 problems (1162 keys), 433 iOS tests passed (0 failed, including `ReaderListPositionTests` 19 passed untouched), macOS/visionOS `platform_build_check.py` clean for `ReadingSettingFeature` and `ReadingFeature`, `lint_check.py` exit 0, and iPhone AX5 screenshots inspected directly in `en` and `de`. Next: Wave 4 (`23-04`).
 
 ## Phase 21 executing - 2026-12-13
 
