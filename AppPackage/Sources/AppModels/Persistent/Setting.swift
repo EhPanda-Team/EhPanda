@@ -21,6 +21,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         readingDirection: ReadingDirection = .vertical,
         readingOrientation: ReadingOrientationPreferences = .init(),
         alwaysReadsWebtoonsVertically: Bool = false,
+        turnsPagesWithVolumeButtons: Bool = false,
         prefetchLimit: Int = 10,
         enableDualPageMode: Bool = false,
         exceptCover: Bool = false,
@@ -47,6 +48,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         self.readingDirection = readingDirection
         self.readingOrientation = readingOrientation
         self.alwaysReadsWebtoonsVertically = alwaysReadsWebtoonsVertically
+        self.turnsPagesWithVolumeButtons = turnsPagesWithVolumeButtons
         self.prefetchLimit = prefetchLimit
         self.enableDualPageMode = enableDualPageMode
         self.exceptCover = exceptCover
@@ -123,6 +125,9 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         webtoonVerticalReadingPreference = try container.decodeIfPresent(
             Bool.self, forKey: .webtoonVerticalReadingPreference
         )
+        volumeButtonPagingPreference = try container.decodeIfPresent(
+            Bool.self, forKey: .volumeButtonPagingPreference
+        )
         landscapePageWidthPreference = try container.decodeIfPresent(
             Int.self, forKey: .landscapePageWidthPreference
         )
@@ -153,6 +158,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         case contentDividerHeight, maximumScaleFactor, doubleTapScaleFactor, downloadThreadLimit
         case downloadAllowCellular, downloadAutoRetryFailedPages, ageDeclarationVersion, analyticsLevel
         case bypassSNIFiltering, webtoonVerticalReadingPreference, landscapePageWidthPreference
+        case volumeButtonPagingPreference
     }
     // A self-validating field: it rejects a newer/downgrade blob on decode (see `SchemaVersion`), which
     // fails the whole decode so Sharing resets to the key default. Synthesized Codable is otherwise
@@ -208,6 +214,15 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
     public var alwaysReadsWebtoonsVertically: Bool {
         get { webtoonVerticalReadingPreference ?? false }
         set { webtoonVerticalReadingPreference = newValue }
+    }
+
+    // Optional storage keeps settings written before volume-button paging decodable; an absent value reads as off.
+    private var volumeButtonPagingPreference: Bool?
+
+    /// Turns reader pages with the hardware volume buttons while the reader is active. Off by default.
+    public var turnsPagesWithVolumeButtons: Bool {
+        get { volumeButtonPagingPreference ?? false }
+        set { volumeButtonPagingPreference = newValue }
     }
 
     /// Whether a gallery is read vertically whatever `readingDirection` says: the user reads webtoons vertically and

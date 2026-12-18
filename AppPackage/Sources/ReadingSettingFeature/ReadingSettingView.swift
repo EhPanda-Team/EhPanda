@@ -117,6 +117,17 @@ public struct ReadingSettingView: View {
                     Text(.landscapePageWidthDescription)
                 }
             }
+            if store.showsVolumeButtonPaging {
+                Section {
+                    Toggle(
+                        .turnPagesWithVolumeButtons,
+                        isOn: Binding(store.sharedSetting.turnsPagesWithVolumeButtons)
+                    )
+                    .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+                } footer: {
+                    Text(.turnPagesWithVolumeButtonsDescription)
+                }
+            }
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.reading)

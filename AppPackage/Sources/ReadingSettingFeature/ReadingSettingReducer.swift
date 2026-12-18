@@ -1,6 +1,7 @@
 public import AppModels
 public import ComposableArchitecture
 public import Sharing
+import VolumeButtonClient
 
 // A state-only reducer for the reading-setting editor. It carries `@Shared(.setting)` and vends the
 // shared projection (`sharedSetting`) so `ReadingSettingView` binds through its own store instead of
@@ -17,6 +18,7 @@ public struct ReadingSettingReducer: Sendable {
         /// Whether the gallery open in the reader is a webtoon. The reader sets it as it presents the editor and
         /// keeps it current while the editor is open, should the verdict land then.
         public var galleryIsWebtoon: Bool
+        public var showsVolumeButtonPaging: Bool
         public var sharedSetting: Shared<Setting> { $setting }
 
         /// Whether the direction picker is locked: the open gallery is read vertically whatever it says (D-02,
@@ -25,8 +27,10 @@ public struct ReadingSettingReducer: Sendable {
             setting.forcesVerticalReading(galleryIsWebtoon: galleryIsWebtoon)
         }
 
-        public init(galleryIsWebtoon: Bool = false) {
+        public init(galleryIsWebtoon: Bool = false, showsVolumeButtonPaging: Bool? = nil) {
             self.galleryIsWebtoon = galleryIsWebtoon
+            self.showsVolumeButtonPaging = showsVolumeButtonPaging
+                ?? Dependency(\.volumeButtonClient).wrappedValue.isAvailable()
         }
     }
 

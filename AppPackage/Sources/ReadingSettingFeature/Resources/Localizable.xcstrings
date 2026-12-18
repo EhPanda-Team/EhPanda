@@ -834,6 +834,88 @@
           }
         }
       }
+    },
+    "turn_pages_with_volume_buttons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Pages with Volume Buttons"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Lautstärketasten blättern"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量ボタンでページをめくる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음량 버튼으로 페이지 넘기기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用音量键翻页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用音量鍵翻頁"
+          }
+        }
+      }
+    },
+    "turn_pages_with_volume_buttons_description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies only in the reader: press volume down for the next page and volume up for the previous page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt nur beim Lesen einer Galerie: Mit der Leiser-Taste blätterst du zur nächsten Seite, mit der Lauter-Taste zur vorherigen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リーダー内でのみ有効で、音量を下げるボタンで次のページに進み、上げるボタンで前のページに戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰어에서만 작동하며, 음량 낮추기 버튼을 누르면 다음 페이지, 음량 높이기 버튼을 누르면 이전 페이지로 이동합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在阅读器内生效，按音量减键翻到下一页，按音量加键返回上一页。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅在閱讀器內有作用，按下調低音量鍵前往下一頁，按下調高音量鍵回到上一頁。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
