@@ -125,6 +125,7 @@ enum Module: String {
     case systemNotification = "SystemNotification"
     case tagTranslationFeature = "TagTranslationFeature"
     case userDefaultsClient = "UserDefaultsClient"
+    case volumeButtonClient = "VolumeButtonClient"
 
     // Test support
     case catalogTextSupport = "CatalogTextSupport"
@@ -161,6 +162,7 @@ enum Module: String {
     case liveCheckTests = "LiveCheckTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
+    case volumeButtonClientTests = "VolumeButtonClientTests"
 }
 
 extension Module {
@@ -518,6 +520,12 @@ let targets: [PackageDescription.Target] = [
         ]
     ),
     .target(
+        module: .volumeButtonClient,
+        dependencies: [
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    .target(
         module: .appComponents,
         dependencies: [
             .module(.sfSafeSymbolsExt),
@@ -663,6 +671,7 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.resources),
+            .module(.volumeButtonClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
         ],
@@ -877,6 +886,7 @@ let targets: [PackageDescription.Target] = [
             .module(.resources),
             .module(.animatedImageFeature),
             .module(.systemNotification),
+            .module(.volumeButtonClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.kingfisher),
             .targetDependency(.sdWebImageSwiftUI),
@@ -1224,6 +1234,7 @@ let targets: [PackageDescription.Target] = [
             .module(.readingSettingFeature),
             .module(.downloadClient),
             .module(.hapticsClient),
+            .module(.volumeButtonClient),
             .targetDependency(.sharing)
         ]
     ),
@@ -1308,6 +1319,12 @@ let targets: [PackageDescription.Target] = [
         module: .catalogTextTests,
         dependencies: [
             .module(.catalogTextSupport)
+        ]
+    ),
+    .testTarget(
+        module: .volumeButtonClientTests,
+        dependencies: [
+            .module(.volumeButtonClient)
         ]
     ),
     .liveCheckTestTarget(
