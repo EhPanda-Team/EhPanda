@@ -116,11 +116,13 @@ extension ReadingReducer {
             // `gallery`, so it was always this value.
             case .onPresented:
                 let gid = state.gallery.id
+                let openDate = date.now
+                recordGalleryOpen(state, at: openDate)
                 // Session tracking starts here and emits nothing: the signal is sent once at
                 // dismissal, where both facts are known. Seed the visited set with the page the
                 // reader opens on, which a resumed session makes non-zero. The per-kind error
                 // de-duplication starts here too, so each presentation counts its errors afresh.
-                state.sessionStartDate = date.now
+                state.sessionStartDate = openDate
                 state.surfacedErrorKinds = []
                 state.visitedPages = [state.readingProgress]
                 // The reducer owns the first fetch. A page's own `.onAppear` is the only other

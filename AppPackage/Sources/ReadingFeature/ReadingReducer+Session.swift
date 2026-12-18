@@ -94,6 +94,17 @@ extension ReadingReducer {
         _ = state.position.turn(to: state.landingPage(of: page), pageCount: pageCount)
     }
 
+    /// Records that the gallery was opened in the reader: moves its history entry to the front,
+    /// stamps `lastOpenDate`, backfills an empty token, and preserves any saved reading progress
+    /// (including a page written right before opening from a thumbnail) and webtoon verdict.
+    func recordGalleryOpen(_ state: State, at openDate: Date) {
+        guard state.gallery.id.isValidGID else { return }
+        @Shared(.galleryHistory) var galleryHistory
+        $galleryHistory.withLock {
+            $0.recordGalleryOpen(gid: state.gallery.id, token: state.gallery.token, date: openDate)
+        }
+    }
+
     /// Persists the committed page into the shared browsing history. Called from the debounced
     /// `.flushReadingProgress` and — crucially — synchronously on reader dismissal (`.onPerformDismiss`),
     /// which runs in this child reducer before the parent nils the presentation and cancels the pending
