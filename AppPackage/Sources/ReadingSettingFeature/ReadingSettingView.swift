@@ -15,6 +15,10 @@ public struct ReadingSettingView: View {
         self.store = store
     }
 
+    private var showsLandscapePageWidth: Bool {
+        store.setting.readingDirection == .vertical || store.locksDirection
+    }
+
     public var body: some View {
         Form {
             Section {
@@ -77,7 +81,7 @@ public struct ReadingSettingView: View {
             } footer: {
                 Text(.automaticLayoutDescription)
             }
-            Section(.readingAppearance) {
+            Section {
                 Picker(
                     .pageSpacing,
                     selection: Binding(store.sharedSetting.contentDividerHeight)
@@ -89,7 +93,11 @@ public struct ReadingSettingView: View {
                 .pickerStyle(.menu)
                 .cellRowHover()
                 // Page spacing applies to the vertical strip, which a webtoon read vertically uses too.
-                .disabled(store.setting.readingDirection != .vertical && !store.locksDirection)
+                .disabled(!showsLandscapePageWidth)
+
+                if showsLandscapePageWidth {
+                    LandscapePageWidthRow(percentage: Binding(store.sharedSetting.landscapePageWidth))
+                }
 
                 ScaleFactorRow(
                     scaleFactor: Binding(store.sharedSetting.maximumScaleFactor),
@@ -102,10 +110,94 @@ public struct ReadingSettingView: View {
                     labelContent: .doubleTapZoom,
                     minFactor: 1.5, maxFactor: 5
                 )
+            } header: {
+                Text(.readingAppearance)
+            } footer: {
+                if showsLandscapePageWidth {
+                    Text(.landscapePageWidthDescription)
+                }
             }
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.reading)
+    }
+}
+
+private struct LandscapePageWidthRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Binding private var percentage: Int
+
+    private static let minPercentage = Setting.landscapePageWidthRange.lowerBound
+    private static let maxPercentage = Setting.landscapePageWidthRange.upperBound
+    private static let sliderRange = Double(minPercentage)...Double(maxPercentage)
+    private static let sliderStep = Double(Setting.landscapePageWidthStep)
+
+    init(percentage: Binding<Int>) {
+        _percentage = percentage
+    }
+
+    var body: some View {
+        VStack {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack {
+                    Text(.landscapePageWidth)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Text(percentage, format: .percent)
+                        .foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            } else {
+                HStack {
+                    Text(.landscapePageWidth)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Text(percentage, format: .percent).foregroundStyle(.tint)
+                }
+            }
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack {
+                    Text(Self.minPercentage, format: .percent)
+                        .fontWeight(.medium)
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
+
+                    Slider(value: $percentage.sliderValue, in: Self.sliderRange, step: Self.sliderStep)
+                        .interactiveHover(.highlight, in: SliderHoverShape())
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(.landscapePageWidth)
+                        .accessibilityValue(.accessibilityPercentage(value: percentage))
+
+                    Text(Self.maxPercentage, format: .percent)
+                        .fontWeight(.medium)
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
+            } else {
+                Slider(
+                    value: $percentage.sliderValue, in: Self.sliderRange, step: Self.sliderStep,
+                    label: EmptyView.init,
+                    minimumValueLabel: {
+                        Text(Self.minPercentage, format: .percent)
+                            .fontWeight(.medium)
+                            .font(.callout)
+                            .accessibilityHidden(true)
+                    },
+                    maximumValueLabel: {
+                        Text(Self.maxPercentage, format: .percent)
+                            .fontWeight(.medium)
+                            .font(.callout)
+                            .accessibilityHidden(true)
+                    }
+                )
+                .interactiveHover(.highlight, in: SliderHoverShape())
+                .accessibilityLabel(.landscapePageWidth)
+                .accessibilityValue(.accessibilityPercentage(value: percentage))
+            }
+        }
+        .padding(.vertical, 10)
     }
 }
 
@@ -198,6 +290,13 @@ private struct ScaleFactorRow: View {
 private extension Double {
     func roundedString() -> String {
         formatted(.number.precision(.fractionLength(1)).grouping(.never))
+    }
+}
+
+private extension Int {
+    var sliderValue: Double {
+        get { Double(self) }
+        set { self = Int(newValue.rounded()) }
     }
 }
 
