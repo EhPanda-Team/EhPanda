@@ -80,12 +80,12 @@ class Platform(NamedTuple):
 PLATFORMS = {
     'macos': Platform(
         'macOS', 'generic/platform=macOS', re.compile(r'-sdk macosx\d'),
-        'The runner image has no macOS SDK (macosx): select an image with Xcode 27.2.'
+        'The runner image has no macOS SDK (macosx): select an image with Xcode 27.3.'
     ),
     'visionos': Platform(
         'visionOS', 'generic/platform=visionOS Simulator', re.compile(r'-sdk xrsimulator\d'),
-        'The runner image has no visionOS Simulator SDK (xrsimulator): select an image with Xcode 27.2\'s visionOS '
-        'platform, or add `xcodebuild -downloadPlatform visionOS` as lint.yml does for iOS.'
+        'The runner image has no visionOS Simulator SDK (xrsimulator): select an image with Xcode 27.3\'s visionOS '
+        'platform, or download it with `xcodebuild -downloadPlatform visionOS -buildVersion 27.3` as platforms.yml does.'
     )
 }
 

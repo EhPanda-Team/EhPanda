@@ -7,7 +7,7 @@
     "testPlan": "AppshotCapture",
     "captureTest": "EhPandaUITests/AppshotCaptureUITests/testCapture"
   },
-  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-3",
   "devices": {
     "iphone": {
       "simulator": "EhPanda Appshot iPhone Air",

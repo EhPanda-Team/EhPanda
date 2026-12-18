@@ -76,7 +76,7 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 self.assertIsNone(re.search(pattern, self.text))
 
     def test_the_toolchain_is_pinned_for_the_whole_run_and_not_in_a_job(self):
-        self.assertEqual(self.document["env"], {"DEVELOPER_DIR": "/Applications/Xcode_27.2.app/Contents/Developer"})
+        self.assertEqual(self.document["env"], {"DEVELOPER_DIR": "/Applications/Xcode_27.3.app/Contents/Developer"})
         for name, job in self.jobs.items():
             with self.subTest(job=name):
                 self.assertNotIn("env", job)
@@ -101,9 +101,18 @@ class PlatformsWorkflowTests(unittest.TestCase):
             with self.subTest(job=name):
                 steps = self.jobs[name]["steps"]
                 self.assertEqual(steps[0]["uses"], "actions/checkout@v7")
-                self.assertEqual(steps[1]["run"], "xcodebuild -version")
-                self.assertIn("platform_build_check.py", steps[2]["run"])
-                self.assertEqual(len(steps), 4)
+                # The visionOS job first downloads the visionOS platform, which the image does not carry with Xcode 27.3.
+                offset = 2 if name == "Build visionOS" else 1
+                self.assertEqual(steps[offset]["run"], "xcodebuild -version")
+                self.assertIn("platform_build_check.py", steps[offset + 1]["run"])
+                self.assertEqual(len(steps), offset + 3)
+
+    def test_only_the_visionos_job_downloads_a_platform_and_it_downloads_the_xcode_27_3_one(self):
+        macos = [step for step in self.jobs["Build macOS"]["steps"] if "downloadPlatform" in str(step)]
+        self.assertEqual(macos, [])
+        step = self.jobs["Build visionOS"]["steps"][1]
+        self.assertEqual(step["uses"], "nick-fields/retry@v4")
+        self.assertEqual(step["with"]["command"], "xcodebuild -downloadPlatform visionOS -buildVersion 27.3")
 
     def test_each_checkout_keeps_no_token(self):
         # The jobs never push, and the build runs package plugins and macros, so no token stays in the checkout's git
