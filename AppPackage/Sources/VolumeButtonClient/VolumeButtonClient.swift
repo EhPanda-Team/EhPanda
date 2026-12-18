@@ -24,7 +24,12 @@ public struct VolumeButtonClient: Sendable {
 public enum VolumeButtonClientKey: DependencyKey {
     public static let liveValue = VolumeButtonClient.live
     public static let previewValue = VolumeButtonClient.noop
-    public static let testValue = VolumeButtonClient.unimplemented
+    // `ReadingSettingReducer.State.init` reads `isAvailable()` in unrelated unit and snapshot tests,
+    // so report unavailable by default while keeping `events` unimplemented unless explicitly stubbed.
+    public static let testValue = VolumeButtonClient(
+        isAvailable: { false },
+        events: VolumeButtonClient.unimplemented.events
+    )
 }
 
 extension DependencyValues {
