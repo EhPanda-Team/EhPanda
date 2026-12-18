@@ -42,6 +42,7 @@ public struct ReadingView: View {
     @State private var deviceState: WindowDevice?
     @State private var pagerSeed = PagerSeed()
     @State private var lowerPanelHeight: CGFloat = 0
+    @State private var verticalAnimatablePages = Set<Int>()
     private let pageHandler = PageHandler()
 
     // The reader opens on the resume page the reducer computed in `State.init`: the first pager is
@@ -296,6 +297,8 @@ public struct ReadingView: View {
                     gesture: SimultaneousGesture(magnificationGesture, tapGesture),
                     phaseChangeAction: reportPhaseChange,
                     settleAction: reportSettle,
+                    activePageID: activeStackIndex(for: store.readingSetting),
+                    animatablePagesChangeAction: { verticalAnimatablePages = $0 },
                     content: imageStack
                 )
                 .scrollDisabled(gestureHandler.scale != 1)
@@ -371,6 +374,9 @@ public struct ReadingView: View {
             ) {
                 store.send(.pagerRebuilt)
             }
+            .onChange(of: store.position.placement.generation) {
+                verticalAnimatablePages = []
+            }
             .onChange(of: store.showsSliderPreview) {
                 autoPlayHandler.policy = .off
             }
@@ -406,15 +412,14 @@ public struct ReadingView: View {
         let slot: PageSlot = setting.readingDirection == .vertical
             ? .strip
             : .pager(isDualPage: setting.enableDualPageMode && isLandscape)
-        let dataSource = store.state.containerDataSource(setting: setting, isLandscape: isLandscape)
-        let activePosition = pageHandler.mapToPager(
-            index: store.position.displayedPage, setting: setting, isLandscape: isLandscape
-        )
-        let activeStackIndex = dataSource.indices.contains(activePosition) ? dataSource[activePosition] : nil
+        let activeStackIndex = activeStackIndex(for: setting)
+        let isActive = setting.readingDirection == .vertical
+            ? index == activeStackIndex || verticalAnimatablePages.contains(index)
+            : index == activeStackIndex
         HorizontalImageStack(
             index: index,
             slot: slot,
-            isActive: index == activeStackIndex,
+            isActive: isActive,
             backgroundColor: backgroundColor,
             config: imageStackConfig,
             imageURLs: store.displayImageURLs,
@@ -435,6 +440,14 @@ public struct ReadingView: View {
             saveImageAction: { store.send(.saveImage($0)) },
             shareImageAction: { store.send(.shareImage($0)) }
         )
+    }
+
+    private func activeStackIndex(for setting: Setting) -> Int? {
+        let dataSource = store.state.containerDataSource(setting: setting, isLandscape: isLandscape)
+        let activePosition = pageHandler.mapToPager(
+            index: store.position.displayedPage, setting: setting, isLandscape: isLandscape
+        )
+        return dataSource.indices.contains(activePosition) ? dataSource[activePosition] : nil
     }
 }
 

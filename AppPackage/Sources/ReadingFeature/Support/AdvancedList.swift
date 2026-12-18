@@ -55,6 +55,9 @@ where PageView: View, G: Gesture {
     /// above the screen, whose image loaded while it was locked, brought back by a finger scroll until it passes under
     /// the center with its top still above the screen, keeps its height until its top shows.
     @State private var positionedID: Int?
+    @State private var visibleTargetIDs = [Int]()
+    @State private var scrollEdges = StripAnimationVisibility.ScrollEdges.none
+    @State private var reportedAnimatablePages = Set<Int>()
 
     /// The latest command for the pager (`ReaderPosition.issued`). The list carries out each command once, and only a
     /// command for its own generation.
@@ -69,6 +72,8 @@ where PageView: View, G: Gesture {
     private let phaseChangeAction: (PagerMotion, Int) -> Void
     /// Reports the page the list shows at rest, with the generation.
     private let settleAction: (Int?, Int) -> Void
+    private let activePageID: Int?
+    private let animatablePagesChangeAction: ((Set<Int>) -> Void)?
     private let content: (Element) -> PageView
 
     /// Builds the list on `placement`'s page, which is the page whose id the element has.
@@ -77,6 +82,8 @@ where PageView: View, G: Gesture {
         id: KeyPath<Element, Int>, spacing: CGFloat, gesture: G,
         phaseChangeAction: @escaping (PagerMotion, Int) -> Void,
         settleAction: @escaping (Int?, Int) -> Void,
+        activePageID: Int? = nil,
+        animatablePagesChangeAction: ((Set<Int>) -> Void)? = nil,
         @ContentBuilder content: @escaping (Element) -> PageView
     ) where Data.Index == Int, Data.Element == Element {
         self.command = command
@@ -87,6 +94,8 @@ where PageView: View, G: Gesture {
         self.gesture = gesture
         self.phaseChangeAction = phaseChangeAction
         self.settleAction = settleAction
+        self.activePageID = activePageID
+        self.animatablePagesChangeAction = animatablePagesChangeAction
         self.content = content
         _position = State(initialValue: ScrollPosition(id: placement.page, anchor: .top))
         _positionedID = State(initialValue: placement.page)
@@ -121,6 +130,9 @@ where PageView: View, G: Gesture {
             if scrollPhase == .idle {
                 reportPosition(newValue)
             }
+            if activePageID == nil {
+                reportAnimatablePages()
+            }
         }
         .onChange(of: command) { _, command in
             guard let command = command?.command, command.generation == generation else { return }
@@ -130,6 +142,39 @@ where PageView: View, G: Gesture {
             guard oldValue != newValue, let positionedID else { return }
             position.scrollTo(id: positionedID, anchor: .top)
         }
+        .onScrollTargetVisibilityChange(
+            idType: Int.self,
+            threshold: Double(StripAnimationVisibility.visibilityThreshold)
+        ) { visibleIDs in
+            guard animatablePagesChangeAction != nil else { return }
+            visibleTargetIDs = visibleIDs
+            reportAnimatablePages()
+        }
+        .onScrollGeometryChange(
+            for: StripAnimationVisibility.ScrollEdges.self,
+            of: StripAnimationVisibility.edges(from:)
+        ) { _, newValue in
+            guard animatablePagesChangeAction != nil else { return }
+            scrollEdges = newValue
+            reportAnimatablePages()
+        }
+        .onChange(of: activePageID) { _, _ in
+            reportAnimatablePages()
+        }
+    }
+
+    private func reportAnimatablePages() {
+        guard let animatablePagesChangeAction else { return }
+        let next = StripAnimationVisibility.animatablePages(
+            visiblePages: visibleTargetIDs,
+            firstPage: data.first?[keyPath: id],
+            lastPage: data.last?[keyPath: id],
+            activePage: activePageID ?? position.viewID(type: Int.self),
+            edges: scrollEdges
+        )
+        guard next != reportedAnimatablePages else { return }
+        reportedAnimatablePages = next
+        animatablePagesChangeAction(next)
     }
 
     /// Reports the page the position names as the page the list shows at rest.
