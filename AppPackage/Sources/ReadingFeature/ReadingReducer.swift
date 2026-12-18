@@ -14,6 +14,7 @@ public import NetworkingFeature
 public import ReadingSettingFeature
 public import Sharing
 public import SwiftUI
+public import VolumeButtonClient
 
 @Reducer
 public struct ReadingReducer: Sendable {
@@ -104,6 +105,17 @@ public struct ReadingReducer: Sendable {
         public var showsPanel = false
         public var showsSliderPreview = false
         public var suppressesNextDismissHaptic = false
+        var isReaderPresented = false
+        var isSceneActive = true
+        var manualTurnCount = 0
+
+        var shouldObserveVolumeButtons: Bool {
+            isReaderPresented
+                && setting.turnsPagesWithVolumeButtons
+                && isSceneActive
+                && destination == nil
+                && sliderScrub == nil
+        }
 
         // `gallery` is required (no `.empty` default) so every pushing context is forced to seed it:
         // a blank gallery has a `nil` galleryURL and a random-UUID gid, which bricks remote reading
@@ -277,6 +289,9 @@ public struct ReadingReducer: Sendable {
         case willDismissBySwipeClose
         case onPerformDismiss
         case onPresented
+        case onScenePhaseChanged(Bool)
+        case onVolumeButtonPressed(VolumeButtonEvent)
+        case refreshVolumeButtonObservation
 
         case onWebImageRetry(Int)
         case onWebImageSucceeded(Int, pixelSize: PagePixelSize)
@@ -342,6 +357,7 @@ public struct ReadingReducer: Sendable {
     @Dependency(\.hapticsClient) var hapticsClient
     @Dependency(\.cookieClient) var cookieClient
     @Dependency(\.imageClient) var imageClient
+    @Dependency(\.volumeButtonClient) var volumeButtonClient
     @Dependency(\.date) var date
     @Dependency(\.continuousClock) var clock
 

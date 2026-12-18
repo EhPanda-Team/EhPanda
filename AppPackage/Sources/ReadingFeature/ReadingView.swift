@@ -26,6 +26,7 @@ public struct ReadingView: View {
     @Dependency(\.hapticsClient) private var hapticsClient
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #if DEBUG
     @Environment(\.captureSystemOverlayVisibility) private var captureSystemOverlayVisibility
@@ -118,6 +119,15 @@ public struct ReadingView: View {
         }
         .onChange(of: store.setting.alwaysReadsWebtoonsVertically) {
             store.send(.webtoonReadingPreferenceChanged)
+        }
+        .onChange(of: store.setting.turnsPagesWithVolumeButtons) {
+            store.send(.refreshVolumeButtonObservation)
+        }
+        .onChange(of: scenePhase, initial: true) {
+            store.send(.onScenePhaseChanged(scenePhase == .active))
+        }
+        .onChange(of: store.manualTurnCount) {
+            autoPlayHandler.policy = .off
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).readingSetting

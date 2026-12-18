@@ -25,17 +25,23 @@ enum ReadingCancelID {
     case refetchNormalImageURLs
     case fetchMPVKeys
     case fetchMPVImageURL
+    case observeVolumeButtons
 }
 
 // MARK: - Reducer Body
 extension ReadingReducer {
     @ReducerBuilder<State, Action>
     func makeBody() -> some Reducer<State, Action> {
-        BindingReducer()
-            .onChange(of: \.showsSliderPreview) { _, _ in
-                .run(operation: { _ in await hapticsClient.generateFeedback(.soft) })
-            }
-        mainReducer
+        CombineReducers {
+            BindingReducer()
+                .onChange(of: \.showsSliderPreview) { _, _ in
+                    .run(operation: { _ in await hapticsClient.generateFeedback(.soft) })
+                }
+            mainReducer
+        }
+        .onChange(of: \.shouldObserveVolumeButtons) { _, state in
+            volumeButtonObservationEffect(shouldObserve: state.shouldObserveVolumeButtons)
+        }
     }
 
     var mainReducer: some ReducerOf<Self> {
@@ -46,6 +52,7 @@ extension ReadingReducer {
             positionReducer
             imageFetchReducer
             webtoonReducer
+            volumeButtonsReducer
         }
         .haptics(
             unwrapping: \.destination,
@@ -91,6 +98,8 @@ extension ReadingReducer {
                 return .none
 
             case .onPerformDismiss:
+                state.isReaderPresented = false
+                let cancelVolumeButtons: Effect<Action> = .cancel(id: ReadingCancelID.observeVolumeButtons)
                 // Flush synchronously here — this runs before the parent nils the presentation and
                 // cancels the pending debounce, so the last page swiped-to isn't lost on a normal close.
                 flushReadingProgress(state)
@@ -108,12 +117,15 @@ extension ReadingReducer {
                 // pair, which transmits an exact rounded second count that D-08 forbids.
                 // A reader torn down without ever being presented has no start instant and emits
                 // nothing, rather than reporting a zero-duration session that never happened.
-                guard let sessionStartDate = state.sessionStartDate else { return haptics }
+                guard let sessionStartDate = state.sessionStartDate else {
+                    return .merge(haptics, cancelVolumeButtons)
+                }
                 let elapsed = date.now.timeIntervalSince(sessionStartDate)
                 let pagesRead = CountBucket(count: state.visitedPages.count)
                 let duration = DurationBucket(seconds: elapsed)
                 return .merge(
                     haptics,
+                    cancelVolumeButtons,
                     .run(operation: { _ in
                         analyticsClient.send(.readingSessionEnded(pagesRead: pagesRead, duration: duration))
                     })
@@ -123,6 +135,7 @@ extension ReadingReducer {
             // destination. The gid used to arrive from the view; every construction site seeds
             // `gallery`, so it was always this value.
             case .onPresented:
+                state.isReaderPresented = true
                 let gid = state.gallery.id
                 let openDate = date.now
                 recordGalleryOpen(state, at: openDate)
