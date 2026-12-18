@@ -180,7 +180,7 @@ private struct CloseSwipeGestureHost: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard context.isEnabled, touch.type == .direct else { return false }
+            guard context.isEnabled, !controller.isPopping, touch.type == .direct else { return false }
             if Self.hitsExcludedControl(touch.view) {
                 return false
             }

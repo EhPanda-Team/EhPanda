@@ -138,9 +138,4 @@ final class GestureHandler {
         }
     }
 
-    func onControlPanelDismissGestureEnded(value: DragGesture.Value, dismissAction: @escaping () -> Void) {
-        if value.predictedEndTranslation.height > 30 {
-            dismissAction()
-        }
-    }
 }

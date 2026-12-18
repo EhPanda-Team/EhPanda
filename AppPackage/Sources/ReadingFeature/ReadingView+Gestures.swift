@@ -53,13 +53,6 @@ extension ReadingView {
             .onChanged(gestureHandler.onDragGestureChanged)
             .onEnded(gestureHandler.onDragGestureEnded)
     }
-    var controlPanelDismissGesture: some Gesture {
-        DragGesture().onEnded {
-            gestureHandler.onControlPanelDismissGestureEnded(
-                value: $0, dismissAction: { store.send(.onPerformDismiss) }
-            )
-        }
-    }
 
     // The assistive zoom (VoiceOver's zoom rotor, Voice Control's "zoom in / out") is the reader's
     // double tap, which already toggles between 1 and `doubleTapScaleFactor` at a point. The

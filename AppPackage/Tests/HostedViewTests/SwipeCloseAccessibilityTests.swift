@@ -182,23 +182,118 @@ struct SwipeCloseAccessibilityTests {
             let view = ReadingView(store: store.scope(\.reading, action: \.reading))
                 .environment(\.locale, Locale(identifier: "en_US"))
 
-            let result = try AccessibilityElements.read(of: view, size: Self.viewport) { elements -> (
-                hasClose: Bool,
+            let result = try AccessibilityElements.read(of: view, size: Self.viewport) { elements, root -> (
+                closeFrames: [CGRect],
                 escaped: Bool
             ) in
-                let hasClose = elements.contains(where: { element in
-                    element.isAccessibilityElement && element.accessibilityLabel == "Close"
-                })
+                let space = try #require(root.window?.screen.coordinateSpace)
+                let closeFrames = elements
+                    .filter({ element in
+                        element.isAccessibilityElement && element.accessibilityLabel == "Close"
+                    })
+                    .map({ space.convert($0.accessibilityFrame, to: root) })
                 let escaped = elements.reversed().contains(where: { element in
                     element.accessibilityPerformEscape()
                 })
-                return (hasClose: hasClose, escaped: escaped)
+                return (closeFrames: closeFrames, escaped: escaped)
             }
 
-            #expect(result.hasClose, "Expected visible Close button to stay accessible")
+            #expect(!result.closeFrames.isEmpty, "Expected toolbar Close button to stay accessible")
+            #expect(
+                result.closeFrames.allSatisfy({ $0.maxY < 160 }),
+                "Expected Close button only in the upper toolbar, not the lower panel: \(result.closeFrames)"
+            )
             #expect(result.escaped, "Expected ReadingView root to handle accessibility escape action")
             #expect(store.dismissed, "Expected accessibility escape to send .onPerformDismiss")
         }
+    }
+
+    @Test
+    func popFramesExposeZeroAccessibilityElements() throws {
+        let frames: [Double] = [0, 60, 105, 150, 195, 245, 295, 340]
+        for elapsedMs in frames {
+            for reducedMotion in [false, true] {
+                let controller = CloseSwipeController(initialSnapshot: Self.horizontalArmed)
+                let view = ZStack {
+                    Color.clear
+                    SwipeCloseBubbleView(
+                        controller: controller,
+                        overrides: SwipeCloseAppearanceOverrides(
+                            reducedMotion: reducedMotion,
+                            popElapsedMs: elapsedMs
+                        )
+                    )
+                }
+                .frame(width: Self.viewport.width, height: Self.viewport.height)
+
+                let exposedCount = try AccessibilityElements.read(of: view, size: Self.viewport) { elements, root in
+                    elements.filter({ element in
+                        element !== root && element.isAccessibilityElement
+                    }).count
+                }
+                #expect(exposedCount == 0, "Expected zero accessibility elements at \(elapsedMs) ms")
+            }
+        }
+    }
+
+    private struct PanelSnapshot: Sendable {
+        let closeCount: Int
+        let sliderMaxY: CGFloat
+        let sliderValue: String?
+    }
+
+    @Test
+    func controlPanelHasNoCloseButtonAndExpandsPreviewUpward() throws {
+        let collapsed = ControlPanel(
+            showsPanel: .constant(true),
+            showsSliderPreview: .constant(false),
+            sliderValue: .constant(5),
+            isReversed: false,
+            containerSize: Self.viewport,
+            usesHalfWidth: false,
+            range: 1...8,
+            previewURLs: [:],
+            fetchPreviewURLsAction: { _ in }
+        )
+        .frame(width: Self.viewport.width, height: Self.viewport.height)
+        .environment(\.locale, Locale(identifier: "en_US"))
+
+        let collapsedInfo = try AccessibilityElements.read(of: collapsed, size: Self.viewport) { elements, root in
+            let space = try #require(root.window?.screen.coordinateSpace)
+            let closeCount = elements.filter({
+                $0.isAccessibilityElement && $0.accessibilityLabel == "Close"
+            }).count
+            let slider = try #require(elements.first(where: {
+                $0.isAccessibilityElement && $0.accessibilityLabel == "Page"
+            }))
+            let frame = space.convert(slider.accessibilityFrame, to: root)
+            return PanelSnapshot(closeCount: closeCount, sliderMaxY: frame.maxY, sliderValue: slider.accessibilityValue)
+        }
+        #expect(collapsedInfo.closeCount == 0)
+        #expect(collapsedInfo.sliderValue == "5 of 8")
+
+        let expanded = ControlPanel(
+            showsPanel: .constant(true),
+            showsSliderPreview: .constant(true),
+            sliderValue: .constant(5),
+            isReversed: false,
+            containerSize: Self.viewport,
+            usesHalfWidth: false,
+            range: 1...8,
+            previewURLs: [:],
+            fetchPreviewURLsAction: { _ in }
+        )
+        .frame(width: Self.viewport.width, height: Self.viewport.height)
+        .environment(\.locale, Locale(identifier: "en_US"))
+
+        let expandedSliderMaxY = try AccessibilityElements.read(of: expanded, size: Self.viewport) { elements, root in
+            let space = try #require(root.window?.screen.coordinateSpace)
+            let slider = try #require(elements.first(where: {
+                $0.isAccessibilityElement && $0.accessibilityLabel == "Page"
+            }))
+            return space.convert(slider.accessibilityFrame, to: root).maxY
+        }
+        #expect(abs(expandedSliderMaxY - collapsedInfo.sliderMaxY) < 1.5)
     }
 
     @Test

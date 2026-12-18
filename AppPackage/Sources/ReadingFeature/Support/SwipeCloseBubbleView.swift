@@ -4,11 +4,12 @@ import Observation
 import SFSafeSymbols
 import SwiftUI
 
-/// Optional accessibility overrides used by hosted tests and previews (production always reads the environment).
+/// Optional accessibility and pop-timeline overrides used by hosted tests and previews.
 struct SwipeCloseAppearanceOverrides: Equatable, Sendable {
     var reducedMotion: Bool?
     var reducedTransparency: Bool?
     var increasedContrast: Bool?
+    var popElapsedMs: Double?
 
     static let none = SwipeCloseAppearanceOverrides()
 }
@@ -19,6 +20,7 @@ struct SwipeCloseAppearanceOverrides: Equatable, Sendable {
 final class CloseSwipeController {
     private(set) var snapshot: CloseSwipeSnapshot
     private(set) var popSnapshot: CloseSwipeSnapshot?
+    private(set) var popStartDate: Date?
     private(set) var isPopping = false
     private(set) var cancelToken = 0
 
@@ -27,11 +29,17 @@ final class CloseSwipeController {
     @ObservationIgnored
     private var machine: CloseSwipeStateMachine
     @ObservationIgnored
+    private let clock: any Clock<Duration>
+    @ObservationIgnored
     private var popTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var popHapticTask: Task<Void, Never>?
     @ObservationIgnored
     private var hapticsClient: HapticsClient?
     @ObservationIgnored
-    private var onDismiss: (() -> Void)?
+    private var onSaveProgress: (() -> Void)?
+    @ObservationIgnored
+    private var onDismiss: ((Bool) -> Void)?
 
     var isAxisLocked: Bool {
         machine.isAxisLocked
@@ -39,18 +47,26 @@ final class CloseSwipeController {
 
     init(
         configuration: CloseSwipeConfiguration = .init(),
-        initialSnapshot: CloseSwipeSnapshot = .hidden
+        initialSnapshot: CloseSwipeSnapshot = .hidden,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.machine = CloseSwipeStateMachine(configuration: configuration)
         self.snapshot = initialSnapshot
+        self.clock = clock
     }
 
     isolated deinit {
         popTask?.cancel()
+        popHapticTask?.cancel()
     }
 
-    func configure(hapticsClient: HapticsClient, onDismiss: @escaping () -> Void) {
+    func configure(
+        hapticsClient: HapticsClient,
+        onSaveProgress: @escaping () -> Void = {},
+        onDismiss: @escaping (_ animated: Bool) -> Void
+    ) {
         self.hapticsClient = hapticsClient
+        self.onSaveProgress = onSaveProgress
         self.onDismiss = onDismiss
     }
 
@@ -91,10 +107,16 @@ final class CloseSwipeController {
         guard !isPopping else { return }
         let lastSnapshot = machine.snapshot
         let result = machine.end()
-        emit(result.haptics)
         snapshot = machine.snapshot
         if result.shouldDismiss {
-            triggerPop(from: lastSnapshot)
+            let deferPopHaptic = !prefersReducedMotion && result.haptics.contains(.pops)
+            let immediateHaptics = deferPopHaptic
+                ? result.haptics.filter({ $0 != .pops })
+                : result.haptics
+            emit(immediateHaptics)
+            triggerPop(from: lastSnapshot, emitDelayedPopHaptic: deferPopHaptic)
+        } else {
+            emit(result.haptics)
         }
     }
 
@@ -107,6 +129,19 @@ final class CloseSwipeController {
         if wasActive {
             cancelToken &+= 1
         }
+    }
+
+    /// Cancels an in-flight pop and dismisses immediately without animation when the scene leaves `.active`.
+    func cancelPopForInactiveScene() {
+        guard isPopping else { return }
+        popHapticTask?.cancel()
+        popHapticTask = nil
+        popTask?.cancel()
+        popTask = nil
+        popSnapshot = nil
+        popStartDate = nil
+        isPopping = false
+        onDismiss?(false)
     }
 
     /// Cancels an active close swipe when the gesture recognizer itself is cancelled or fails.
@@ -124,21 +159,44 @@ final class CloseSwipeController {
         }
     }
 
-    private func triggerPop(from lastSnapshot: CloseSwipeSnapshot) {
+    private func triggerPop(from lastSnapshot: CloseSwipeSnapshot, emitDelayedPopHaptic: Bool) {
         popSnapshot = lastSnapshot
+        popStartDate = Date()
         isPopping = true
+        // Save progress immediately at 0 ms before sleeping for the rupture animation.
+        onSaveProgress?()
+        popHapticTask?.cancel()
         popTask?.cancel()
-        let durationMs = prefersReducedMotion ? 120 : 160
+        let sleepClock = clock
+        if emitDelayedPopHaptic {
+            let delayMs = Int(SwipeClosePopMath.hapticDelayMs)
+            popHapticTask = Task { [weak self] in
+                do {
+                    try await sleepClock.sleep(for: .milliseconds(delayMs))
+                } catch {
+                    return
+                }
+                guard let self, self.isPopping else { return }
+                self.emit([.pops])
+            }
+        }
+        let durationMs = prefersReducedMotion
+            ? Int(SwipeClosePopMath.reducedMotionDurationMs)
+            : Int(SwipeClosePopMath.totalDurationMs)
         popTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .milliseconds(durationMs))
+                try await sleepClock.sleep(for: .milliseconds(durationMs))
             } catch {
                 return
             }
-            guard let self else { return }
-            self.onDismiss?()
+            guard let self, self.isPopping else { return }
+            self.popHapticTask?.cancel()
+            self.popHapticTask = nil
+            self.popTask = nil
             self.popSnapshot = nil
+            self.popStartDate = nil
             self.isPopping = false
+            self.onDismiss?(true)
         }
     }
 }
@@ -154,7 +212,6 @@ struct SwipeCloseBubbleView: View {
     var overrides: SwipeCloseAppearanceOverrides = .none
 
     @State private var containerSize: CGSize = .zero
-    @State private var popProgress: CGFloat = 0
 
     // High-contrast solid armed accent fallback (#669d34 light, #4f7f22 dark).
     private static let highContrastAccent = Color(
@@ -193,24 +250,28 @@ struct SwipeCloseBubbleView: View {
         .onChange(of: isReducedMotion, initial: true) { _, newValue in
             controller.prefersReducedMotion = newValue
         }
-        .onChange(of: controller.isPopping) { _, isPopping in
-            popProgress = isPopping ? 1 : 0
-        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     @ViewBuilder
     private func bubble(for snapshot: CloseSwipeSnapshot) -> some View {
+        if let overrideMs = overrides.popElapsedMs {
+            popBubble(for: snapshot, elapsedMs: overrideMs)
+        } else if controller.isPopping, let startDate = controller.popStartDate {
+            TimelineView(.animation) { timeline in
+                let elapsedMs = max(0, timeline.date.timeIntervalSince(startDate) * 1000)
+                popBubble(for: snapshot, elapsedMs: elapsedMs)
+            }
+        } else {
+            trackingBubble(for: snapshot)
+        }
+    }
+
+    private func trackingBubble(for snapshot: CloseSwipeSnapshot) -> some View {
         let diameter = snapshot.diameter
         let progress = CGFloat(snapshot.progress)
-        let popScale: CGFloat = isReducedMotion ? 1 : 1 + 0.35 * popProgress
-        let popOpacity: Double = 1 - Double(popProgress)
-        let popAnimation: Animation? = controller.isPopping
-            ? .easeOut(duration: isReducedMotion ? 0.12 : 0.16)
-            : nil
-
-        Group {
+        return Group {
             if isReducedMotion {
                 reducedMotionBubble(for: snapshot, diameter: diameter)
             } else if let edge = snapshot.edge {
@@ -219,13 +280,61 @@ struct SwipeCloseBubbleView: View {
                 horizontalFloatingBubble(for: snapshot, progress: progress, diameter: diameter)
             }
         }
-        .scaleEffect(popScale)
-        .opacity(popOpacity)
-        .animation(popAnimation, value: popProgress)
         .animation(
             isReducedMotion ? nil : .interactiveSpring(response: 0.18, dampingFraction: 0.78),
             value: snapshot.isArmed
         )
+    }
+
+    @ViewBuilder
+    private func popBubble(for snapshot: CloseSwipeSnapshot, elapsedMs: Double) -> some View {
+        if isReducedMotion {
+            let fade = 1 - SwipeClosePopMath.clamp(
+                elapsedMs / SwipeClosePopMath.reducedMotionDurationMs,
+                min: 0,
+                max: 1
+            )
+            if fade > 0.001 {
+                reducedMotionBubble(for: snapshot, diameter: snapshot.diameter)
+                    .opacity(fade)
+            }
+        } else if elapsedMs < SwipeClosePopMath.totalDurationMs {
+            let center = bulbCenter(for: snapshot)
+            let xmarkScale = SwipeClosePopMath.xmarkScale(at: elapsedMs)
+            ZStack(alignment: .topLeading) {
+                SwipeClosePopCanvas(
+                    snapshot: snapshot,
+                    containerSize: containerSize,
+                    bulbCenter: center,
+                    elapsedMs: elapsedMs,
+                    colorScheme: colorScheme,
+                    usesOpaqueFallback: usesOpaqueFallback
+                )
+                if xmarkScale > 0.001 {
+                    xmark(for: snapshot, diameter: snapshot.diameter)
+                        .scaleEffect(xmarkScale)
+                        .position(x: center.x, y: center.y)
+                }
+            }
+            .frame(width: containerSize.width, height: containerSize.height)
+        }
+    }
+
+    private func bulbCenter(for snapshot: CloseSwipeSnapshot) -> CGPoint {
+        let diameter = snapshot.diameter
+        let radius = diameter / 2
+        let progress = CGFloat(snapshot.progress)
+        if let edge = snapshot.edge {
+            let inwardReach = 12 + 44 * progress
+            let centerX = edge == .left ? inwardReach : containerSize.width - inwardReach
+            let centerY = clampedY(snapshot.origin.y, margin: diameter)
+            return CGPoint(x: centerX, y: centerY)
+        }
+        let stretch = 8 + 26 * progress
+        let shapeHeight = diameter + stretch
+        let centerX = clampedX(snapshot.origin.x, margin: radius + 12)
+        let shapeCenterY = clampedY(snapshot.origin.y + shapeHeight / 2, margin: shapeHeight / 2 + 12)
+        return CGPoint(x: centerX, y: shapeCenterY + (shapeHeight / 2 - radius))
     }
 
     private func reducedMotionBubble(for snapshot: CloseSwipeSnapshot, diameter: CGFloat) -> some View {

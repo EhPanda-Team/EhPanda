@@ -316,18 +316,10 @@ final class LandscapePaneUITests: XCTestCase {
         )
         XCTAssertGreaterThanOrEqual(move.frame.height, 44)
         XCTAssertTrue(panel.sliders.firstMatch.isHittable)
-        let close = panel.buttons["Close"]
-        XCTAssertEqual(close.exists, !isDuo)
-        if !isDuo {
-            XCTAssertTrue(close.isHittable)
-            XCTAssertEqual(
-                close.frame.midX, app.otherElements[AccessibilityIdentifiers.readingSliderRow].frame.midX, accuracy: 1
-            )
-            XCTAssertLessThan(close.frame.maxY, app.otherElements[AccessibilityIdentifiers.readingSliderRow].frame.minY)
-        }
+        XCTAssertFalse(panel.buttons["Close"].exists)
         XCTAssertEqual(
             app.otherElements[AccessibilityIdentifiers.readingView].buttons.matching(identifier: "Close").count,
-            isDuo ? 1 : 2
+            1
         )
     }
 }

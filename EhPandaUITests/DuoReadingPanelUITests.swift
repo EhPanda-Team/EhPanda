@@ -63,18 +63,18 @@ final class DuoReadingPanelUITests: XCTestCase {
                 .count
             return (viewport.width > viewport.height) == landscape
                 && (onRight ? frame.minX >= viewport.midX : frame.minX < viewport.midX)
-                && closeCount == (onRight ? 1 : 2)
+                && closeCount == 1
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
                        "Panel: \(panel.frame), viewport: \(app.windows.firstMatch.frame)")
         XCTAssertLessThanOrEqual(panel.frame.maxX, app.windows.firstMatch.frame.maxX)
         XCTAssertTrue(panel.sliders.firstMatch.isHittable)
+        XCTAssertEqual(panel.buttons.matching(identifier: "Close").count, 0)
         if onRight {
             let move = app.buttons[AccessibilityIdentifiers.readingMoveControls]
             XCTAssertTrue(move.isHittable)
             XCTAssertLessThanOrEqual(move.frame.maxX, app.windows.firstMatch.frame.midX)
             XCTAssertGreaterThanOrEqual(panel.sliders.firstMatch.frame.minX, app.windows.firstMatch.frame.midX)
-            XCTAssertEqual(panel.buttons.matching(identifier: "Close").count, 0)
         }
     }
 }

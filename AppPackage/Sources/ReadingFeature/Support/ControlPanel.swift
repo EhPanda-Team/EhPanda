@@ -7,8 +7,8 @@ import SFSafeSymbols
 import SFSafeSymbolsExt
 import SwiftUI
 
-struct ControlPanel<G: Gesture>: View {
-    @AccessibilityFocusState private var focusedControl: ControlPanelFocus?
+struct ControlPanel: View {
+    @AccessibilityFocusState private var isSliderFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var paneWidths = HorizontalPaneWidths(contentWidth: 0, leftInset: 0, rightInset: 0)
@@ -20,11 +20,8 @@ struct ControlPanel<G: Gesture>: View {
     let isReversed: Bool
     let containerSize: CGSize
     let usesHalfWidth: Bool
-    let showsCloseButton: Bool
     let range: ClosedRange<Float>
     let previewURLs: [Int: URL]
-    let dismissGesture: G
-    let dismissAction: () -> Void
     let fetchPreviewURLsAction: (Int) -> Void
     var lowerPanelHeightChangeAction: (CGFloat) -> Void = { _ in }
 
@@ -49,9 +46,8 @@ struct ControlPanel<G: Gesture>: View {
         CGSize(width: usesHalfWidth ? paneWidth : containerSize.width, height: containerSize.height)
     }
 
-    private var preferredFocus: ControlPanelFocus? {
-        guard showsPanel, range.upperBound > range.lowerBound else { return nil }
-        return showsCloseButton ? .close : .slider
+    private var shouldFocusSlider: Bool {
+        showsPanel && range.upperBound > range.lowerBound
     }
 
     var body: some View {
@@ -59,21 +55,6 @@ struct ControlPanel<G: Gesture>: View {
             Spacer()
             if range.upperBound > range.lowerBound {
                 ZStack(alignment: .bottom) {
-                    LowerPanel(
-                        controlFocus: $focusedControl,
-                        showsCloseButton: showsCloseButton,
-                        fillsWidth: usesHalfWidth, sliderRowHeight: $sliderRowHeight,
-                        showsSliderPreview: $showsSliderPreview,
-                        sliderValue: $sliderValue, previewURLs: previewURLs, range: range,
-                        isReversed: isReversed,
-                        containerSize: panelSize,
-                        dismissGesture: dismissGesture, dismissAction: dismissAction,
-                        fetchPreviewURLsAction: fetchPreviewURLsAction
-                    )
-                    .environment(\.layoutDirection, layoutDirection)
-                    .frame(width: usesHalfWidth ? paneWidth : nil)
-                    .offset(x: panelOffset)
-
                     if usesHalfWidth {
                         Button { controlsOnLeft.toggle() } label: {
                             Label(
@@ -91,12 +72,25 @@ struct ControlPanel<G: Gesture>: View {
                         .environment(\.layoutDirection, layoutDirection)
                         .offset(x: moveButtonOffset)
                     }
+
+                    LowerPanel(
+                        isSliderFocused: $isSliderFocused,
+                        fillsWidth: usesHalfWidth, sliderRowHeight: $sliderRowHeight,
+                        showsSliderPreview: $showsSliderPreview,
+                        sliderValue: $sliderValue, previewURLs: previewURLs, range: range,
+                        isReversed: isReversed,
+                        containerSize: panelSize,
+                        fetchPreviewURLsAction: fetchPreviewURLsAction
+                    )
+                    .environment(\.layoutDirection, layoutDirection)
+                    .frame(width: usesHalfWidth ? paneWidth : nil)
+                    .offset(x: panelOffset)
                 }
                 .frame(maxWidth: .infinity)
                 // Pane positions are physical; only their contents follow the text direction.
                 .environment(\.layoutDirection, .leftToRight)
                 .accessibilityElement(children: .contain)
-                // The preview tray grows from zero height while the Close button fades out — size
+                // The preview tray grows upward from zero height directly above the slider row — size
                 // motion, so under Reduce Motion the tray appears in place (D-29).
                 .animation(reduceMotion ? nil : .default, value: showsSliderPreview)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: controlsOnLeft)
@@ -114,52 +108,42 @@ struct ControlPanel<G: Gesture>: View {
             return HorizontalPaneWidths(contentWidth: proxy.size.width, leftInset: leftInset, rightInset: rightInset)
         } action: { paneWidths = $0 }
         // Match the native reading toolbar: measured on iOS 26.5 from XS through AX5.
-        // This owner-approved range also covers the preview and the lower Close button.
+        // This range also covers the preview tray and the lower panel.
         .dynamicTypeSize(DynamicTypeSize.large...DynamicTypeSize.xxLarge)
         .visible(showsPanel)
         .disabled(!showsPanel)
-        // Duo uses its side toolbar Close; focus the first remaining control in the lower panel.
-        .onChange(of: preferredFocus) { _, focus in
-            focusedControl = focus
+        // Move VoiceOver focus to the page slider whenever the panel becomes visible.
+        .onChange(of: shouldFocusSlider) { _, shouldFocus in
+            isSliderFocused = shouldFocus
         }
     }
 }
 
-private enum ControlPanelFocus: Hashable {
-    case close
-    case slider
-}
-
 // MARK: LowerPanel
-private struct LowerPanel<G: Gesture>: View {
-    @ScaledMetric(relativeTo: .title2) private var closeButtonSize: CGFloat = 44
+private struct LowerPanel: View {
     /// Whether the touch in progress began on the slider's thumb; nil before the touch is read.
     @GestureState private var touchBeganOnThumb: Bool?
     @State private var sliderWidth: CGFloat = 0
     @Binding private var sliderRowHeight: CGFloat
     private let fillsWidth: Bool
-    private let controlFocus: AccessibilityFocusState<ControlPanelFocus?>.Binding
-    private let showsCloseButton: Bool
+    private let isSliderFocused: AccessibilityFocusState<Bool>.Binding
     @Binding private var showsSliderPreview: Bool
     @Binding private var sliderValue: Float
     private let previewURLs: [Int: URL]
     private let range: ClosedRange<Float>
     private let isReversed: Bool
     private let containerSize: CGSize
-    private let dismissGesture: G
-    private let dismissAction: () -> Void
     private let fetchPreviewURLsAction: (Int) -> Void
 
     init(
-        controlFocus: AccessibilityFocusState<ControlPanelFocus?>.Binding, showsCloseButton: Bool,
+        isSliderFocused: AccessibilityFocusState<Bool>.Binding,
         fillsWidth: Bool, sliderRowHeight: Binding<CGFloat>,
         showsSliderPreview: Binding<Bool>, sliderValue: Binding<Float>,
         previewURLs: [Int: URL], range: ClosedRange<Float>, isReversed: Bool,
-        containerSize: CGSize, dismissGesture: G, dismissAction: @escaping () -> Void,
+        containerSize: CGSize,
         fetchPreviewURLsAction: @escaping (Int) -> Void
     ) {
-        self.controlFocus = controlFocus
-        self.showsCloseButton = showsCloseButton
+        self.isSliderFocused = isSliderFocused
         self.fillsWidth = fillsWidth
         _sliderRowHeight = sliderRowHeight
         _showsSliderPreview = showsSliderPreview
@@ -168,38 +152,20 @@ private struct LowerPanel<G: Gesture>: View {
         self.range = range
         self.isReversed = isReversed
         self.containerSize = containerSize
-        self.dismissGesture = dismissGesture
-        self.dismissAction = dismissAction
         self.fetchPreviewURLsAction = fetchPreviewURLsAction
     }
 
     var body: some View {
-        VStack(spacing: 30) {
-            if showsCloseButton {
-                Button(action: dismissAction) {
-                    Label(.close, systemSymbol: .xmark)
-                        .labelStyle(.iconOnly)
-                        .font(.title2)
-                        .frame(width: closeButtonSize, height: closeButtonSize)
-                }
-                .foregroundStyle(.primary)
-                .platformGlassEffect(.regular.interactive())
-                .interactiveHover(.highlight, in: .capsule)
-                .gesture(dismissGesture)
-                .accessibilityFocused(controlFocus, equals: .close)
-                .visible(!showsSliderPreview)
-            }
-
-            VStack(spacing: 0) {
-                SliderPreivew(
-                    showsSliderPreview: $showsSliderPreview,
-                    sliderValue: $sliderValue,
-                    previewURLs: previewURLs,
-                    range: range,
-                    isReversed: isReversed,
-                    containerSize: containerSize,
-                    fetchPreviewURLsAction: fetchPreviewURLsAction
-                )
+        VStack(spacing: 0) {
+            SliderPreivew(
+                showsSliderPreview: $showsSliderPreview,
+                sliderValue: $sliderValue,
+                previewURLs: previewURLs,
+                range: range,
+                isReversed: isReversed,
+                containerSize: containerSize,
+                fetchPreviewURLsAction: fetchPreviewURLsAction
+            )
 
                 // A page number is a value, not a label: its digits carry no break opportunity, so
                 // it either reads in full or not at all, and the single line says so explicitly.
@@ -222,7 +188,7 @@ private struct LowerPanel<G: Gesture>: View {
                     // The slider's own value would be a percentage; the page it stands for is the
                     // value that means something ("Page, 12 of 112"). `range.upperBound` is the
                     // gallery's page count — the reader passes `1...pageCount`.
-                    .accessibilityFocused(controlFocus, equals: .slider)
+                    .accessibilityFocused(isSliderFocused)
                     .accessibilityLabel(.accessibilityPageSlider)
                     .accessibilityValue(
                         .accessibilityPageOf(current: Int(sliderValue), total: Int(range.upperBound))
@@ -261,11 +227,10 @@ private struct LowerPanel<G: Gesture>: View {
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sliderRowHeight = $0 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(AccessibilityIdentifiers.readingSliderRow)
-            }
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .platformGlassEffect(in: .rect(cornerRadius: 16))
-            .padding(.horizontal, SliderPreivew.outerPadding)
         }
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
+        .platformGlassEffect(in: .rect(cornerRadius: 16))
+        .padding(.horizontal, SliderPreivew.outerPadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingLowerPanel)
     }
@@ -362,6 +327,7 @@ private struct SliderPreivew: View {
                 ? previewHeight + verticalPadding * 2 + previewLabelClearanceGrowth
                 : 0
         )
+        .clipped()
     }
 }
 
@@ -414,11 +380,8 @@ private let previewContainerSize = CGSize(width: 375, height: 667)
         isReversed: false,
         containerSize: previewContainerSize,
         usesHalfWidth: false,
-        showsCloseButton: true,
         range: 1...14,
         previewURLs: [:],
-        dismissGesture: DragGesture(),
-        dismissAction: {},
         fetchPreviewURLsAction: { _ in }
     )
     .background(.black)

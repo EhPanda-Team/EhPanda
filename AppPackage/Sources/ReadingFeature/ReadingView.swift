@@ -103,6 +103,7 @@ public struct ReadingView: View {
                 // The system still answers a swipe from the edge when its indicator is hidden.
                 .persistentSystemOverlays(systemOverlayVisibility)
         }
+        .allowsHitTesting(!closeSwipeController.isPopping)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingView)
         .accessibilityAction(.escape) {
@@ -124,7 +125,11 @@ public struct ReadingView: View {
             store.send(.refreshVolumeButtonObservation)
         }
         .onChange(of: scenePhase, initial: true) {
-            store.send(.onScenePhaseChanged(scenePhase == .active))
+            let isActive = scenePhase == .active
+            store.send(.onScenePhaseChanged(isActive))
+            if !isActive {
+                closeSwipeController.cancelPopForInactiveScene()
+            }
         }
         .onChange(of: store.manualTurnCount) {
             autoPlayHandler.policy = .off
@@ -283,11 +288,8 @@ public struct ReadingView: View {
                 isReversed: store.readingSetting.readingDirection == .rightToLeft,
                 containerSize: gestureHandler.containerSize,
                 usesHalfWidth: usesHalfWidth,
-                showsCloseButton: !usesHalfWidth || deviceState == .pad,
                 range: 1...Float(store.gallery.pageCount),
                 previewURLs: store.displayPreviewURLs,
-                dismissGesture: controlPanelDismissGesture,
-                dismissAction: { store.send(.onPerformDismiss) },
                 fetchPreviewURLsAction: { store.send(.fetchPreviewURLs($0)) },
                 lowerPanelHeightChangeAction: { lowerPanelHeight = $0 }
             )
@@ -300,10 +302,24 @@ public struct ReadingView: View {
             gestureHandler.contentWidthFraction = Double(newValue)
         }
         .onChange(of: gestureHandler.scale == 1, initial: true) { _, isUnzoomed in
-            closeSwipeController.configure(hapticsClient: hapticsClient) {
-                store.send(.willDismissBySwipeClose)
-                store.send(.onPerformDismiss)
-            }
+            closeSwipeController.configure(
+                hapticsClient: hapticsClient,
+                onSaveProgress: {
+                    store.send(.flushReadingProgress)
+                    store.send(.willDismissBySwipeClose)
+                },
+                onDismiss: { animated in
+                    if animated {
+                        store.send(.onPerformDismiss)
+                    } else {
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            _ = store.send(.onPerformDismiss)
+                        }
+                    }
+                }
+            )
             if !isUnzoomed {
                 closeSwipeController.cancel()
             }
@@ -320,6 +336,13 @@ public struct ReadingView: View {
                 cancelToken: closeSwipeController.cancelToken
             )
         )
+        .overlay {
+            if closeSwipeController.isPopping {
+                Color.clear
+                    .contentShape(.rect)
+                    .ignoresSafeArea()
+            }
+        }
         .overlay {
             SwipeCloseBubbleView(controller: closeSwipeController)
                 .ignoresSafeArea()
