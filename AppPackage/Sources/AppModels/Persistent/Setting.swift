@@ -25,6 +25,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         enableDualPageMode: Bool = false,
         exceptCover: Bool = false,
         contentDividerHeight: Double = 0,
+        landscapePageWidth: Int = Self.landscapePageWidthDefault,
         maximumScaleFactor: Double = 3,
         doubleTapScaleFactor: Double = 2,
         bypassSNIFiltering: Bool = false
@@ -50,6 +51,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         self.enableDualPageMode = enableDualPageMode
         self.exceptCover = exceptCover
         self.contentDividerHeight = contentDividerHeight
+        self.landscapePageWidth = landscapePageWidth
         self.maximumScaleFactor = maximumScaleFactor
         self.doubleTapScaleFactor = doubleTapScaleFactor
         self.bypassSNIFiltering = bypassSNIFiltering
@@ -121,6 +123,9 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         webtoonVerticalReadingPreference = try container.decodeIfPresent(
             Bool.self, forKey: .webtoonVerticalReadingPreference
         )
+        landscapePageWidthPreference = try container.decodeIfPresent(
+            Int.self, forKey: .landscapePageWidthPreference
+        )
         exceptCover = try container.decode(Bool.self, forKey: .exceptCover)
         contentDividerHeight = try container.decode(Double.self, forKey: .contentDividerHeight)
         maximumScaleFactor = try container.decode(Double.self, forKey: .maximumScaleFactor)
@@ -147,7 +152,7 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
         case prefetchLimit, enableDualPageMode, orientationReadingPreferences, exceptCover
         case contentDividerHeight, maximumScaleFactor, doubleTapScaleFactor, downloadThreadLimit
         case downloadAllowCellular, downloadAutoRetryFailedPages, ageDeclarationVersion, analyticsLevel
-        case bypassSNIFiltering, webtoonVerticalReadingPreference
+        case bypassSNIFiltering, webtoonVerticalReadingPreference, landscapePageWidthPreference
     }
     // A self-validating field: it rejects a newer/downgrade blob on decode (see `SchemaVersion`), which
     // fails the whole decode so Sharing resets to the key default. Synthesized Codable is otherwise
@@ -225,6 +230,29 @@ public struct Setting: Codable, Equatable, Sendable, MigratableModel {
 
     public var exceptCover = false
     public var contentDividerHeight: Double = 0
+
+    public static let landscapePageWidthRange = 40...100
+    public static let landscapePageWidthStep = 5
+    public static let landscapePageWidthDefault = 100
+
+    public static func normalizedLandscapePageWidth(_ value: Int) -> Int {
+        let clamped = min(max(value, landscapePageWidthRange.lowerBound), landscapePageWidthRange.upperBound)
+        let offset = clamped - landscapePageWidthRange.lowerBound
+        let snapped = (offset + landscapePageWidthStep / 2) / landscapePageWidthStep * landscapePageWidthStep
+        return landscapePageWidthRange.lowerBound + snapped
+    }
+
+    // Optional storage keeps settings written before landscape page width decodable; an absent value reads as 100.
+    private var landscapePageWidthPreference: Int?
+
+    public var landscapePageWidth: Int {
+        get { Self.normalizedLandscapePageWidth(landscapePageWidthPreference ?? Self.landscapePageWidthDefault) }
+        set { landscapePageWidthPreference = Self.normalizedLandscapePageWidth(newValue) }
+    }
+
+    public var landscapePageWidthFraction: Double {
+        Double(landscapePageWidth) / 100
+    }
     // The two scale factors are mutually clamped so `doubleTapScaleFactor <= maximumScaleFactor`
     // always holds, regardless of the write path — SettingReducer's editor or the reader sheet's
     // direct `@Shared(.setting)` binding. Keeping the invariant on the model (not in a reducer's
