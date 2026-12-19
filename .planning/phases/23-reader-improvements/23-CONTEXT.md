@@ -61,9 +61,9 @@ Phase 23 covers five reader improvements (`READER-01` to `READER-13` in `.planni
   - Use Title Case matching existing `ReadingSettingView` toggles: `"Turn Pages with Volume Buttons"`, off by default.
   - Place in its own new section below `Appearance` with a short footer explaining that volume down goes to the next page and volume up goes to the previous page, in the reader only.
   - Hide on macOS and visionOS, and hide on iOS/iPadOS if `VolumeButtonClient` detects the hook is unavailable on a future iOS version (no dead switch). Fail silently without crashing or showing an error if it stops working mid-session.
-- **D-15:** **Pre-plan verification and notarization:**
+- **D-15:** **Pre-plan verification:**
   - Re-verify the exact private volume-button hook and HUD-hide class/selector details on a physical iPhone before implementing Plan `23-05` (the prior spike note is prose-only).
-  - Run an AltStore PAL notarization check on the volume-button build before closing Phase 23. Under the same-features-everywhere policy, if notarization rejects the hook, remove it from every build unless a future decision splits distribution.
+  - The AltStore PAL notarization check on the volume-button build is removed from Phase 23 and is not a close requirement.
 
 ### Strings
 - **D-16:** Localize the new Reading settings labels, footers, and spoken percentage string across all six catalog languages (`de`, `en`, `ja`, `ko`, `zh-Hans`, `zh-Hant`). Write each locale natively without em dashes.

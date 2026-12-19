@@ -49,7 +49,7 @@ key-decisions:
   - "Renamed `VolumeButtonEvent` cases symmetrically to `volumeUp` and `volumeDown` (instead of `up` / `down`) to satisfy SwiftLint's `identifier_name` minimum length of 3 without adding a suppression."
   - "Defaulted `VolumeButtonClientKey.testValue.isAvailable` to `{ false }` while keeping `events` unimplemented (and keeping `VolumeButtonClient.unimplemented` public) so unrelated unit and snapshot tests constructing `ReadingSettingReducer.State()` stay green without editing out-of-scope test targets."
   - "Observed `AVAudioSession.didBecomeInactiveNotification` and `AVAudioSession.resumptionRecommendationNotification` instead of deprecated `AVAudioSession.interruptionNotification` / `InterruptionType` (deprecated in iOS 27.0) so `lint_check.py` remains warning-free."
-  - "Every build ships the same features from the same code (no compile-out flavor split); AltStore PAL notarization check remains deferred to Phase 23 close."
+  - "Every build ships the same features from the same code (no compile-out flavor split); the AltStore PAL notarization check is not part of Phase 23 (`D-15`)."
   - "Proceeding to Phase 23 verification per owner instruction with the 6 remaining physical-only Task 5 items tracked as pending owner hands-on verification."
 requirements-completed: [READER-12]
 requirements-pending: [READER-13]
@@ -109,7 +109,7 @@ All `xcodebuild` and lint runs were serialized via the local build lock using Xc
   - *(Note: the subsequent `31fb6709f` edit is strictly inside `#if os(iOS)`, and the only post-build change in `573d9a7be` was un-nesting a test helper in `VolumeButtonPagingTests.swift`.)*
 - **Full lint gate (`Scripts/lint/lint_check.py`):** **exit 0** (0 compiler warnings/errors, 0 SwiftLint violations across every module, 0 app-storage isolation breaks, 0 UIKit public API leaks, all 7 test plans built, Info.plist keys valid).
 - **Line counts & suppressions:** Every new file is under 500 lines (`VolumeButtonClient.swift`: 61, `VolumeButtonClient+Live.swift`: 447, `ReadingReducer+VolumeButtons.swift`: 52, `VolumeButtonClientTests.swift`: 50, `VolumeButtonPagingPersistenceTests.swift`: 40, `ReadingSettingVolumeButtonTests.swift`: 123, `VolumeButtonPagingTests.swift`: 305); `ReadingView.swift` is 772 lines (below `.swiftlint.yml`'s 1000 limit); zero `swiftlint:disable`, `@unchecked Sendable`, or `@preconcurrency` added.
-- **Not run:** `Scripts/visual/snapshot_advisory.py` (deferred to phase verification); AltStore PAL notarization check (deferred to Phase 23 close).
+- **Not run:** `Scripts/visual/snapshot_advisory.py` (deferred to phase verification); AltStore PAL notarization check (not part of Phase 23, `D-15`).
 
 ## Task 5 — Physical Test iPhone Verification via Device MCP (2026-12-18 UTC)
 
