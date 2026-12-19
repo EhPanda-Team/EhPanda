@@ -1,6 +1,83 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "add_to_favorites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Zu Favoriten hinzufügen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add to Favorites" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りに追加" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "즐겨찾기에 추가" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加到收藏" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "加入收藏" } }
+      }
+    },
+    "change_category" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kategorie ändern" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change Category" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カテゴリーを変更" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "카테고리 변경" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改收藏夹" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "變更收藏匣" } }
+      }
+    },
+    "choose_favorite_category" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Favoriten-Kategorie wählen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Favorite Category" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りカテゴリーを選択" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "즐겨찾기 카테고리 선택" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择收藏夹" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選擇收藏匣" } }
+      }
+    },
+    "remove_from_favorites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Aus Favoriten entfernen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove from Favorites" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りから削除" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "즐겨찾기에서 삭제" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消收藏" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "取消收藏" } }
+      }
+    },
+    "favorites.add_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Favorit nicht gespeichert" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn’t Add to Favorites" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りに追加できません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "즐겨찾기에 추가하지 못함" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法添加到收藏" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法加入收藏" } }
+      }
+    },
+    "favorites.change_category_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kategorie nicht geändert" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn’t Change Category" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カテゴリーを変更できません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "카테고리를 변경하지 못함" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法更改收藏夹" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法變更收藏匣" } }
+      }
+    },
+    "favorites.remove_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Favorit nicht entfernt" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn’t Remove from Favorites" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りから削除できません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "즐겨찾기에서 삭제하지 못함" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法取消收藏" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法取消收藏" } }
+      }
+    },
     "my_tags.state.watched" : {
       "extractionState" : "manual",
       "localizations" : {

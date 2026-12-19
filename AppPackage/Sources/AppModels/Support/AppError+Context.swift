@@ -81,6 +81,20 @@ extension Dictionary where Key == ContextKey, Value == AnyHashableBox {
         return context
     }
 
+    /// Builds user-visible diagnostics for a failed favorites mutation without retaining tokens, cookies, or URLs.
+    public static func favoritesFailure(gid: String, action: String, reason: String) -> Self {
+        var context: Self = [
+            .action: AnyHashableBox(action),
+            .reason: AnyHashableBox(reason)
+        ]
+        if !gid.isEmpty,
+           gid.utf8.allSatisfy({ (48...57).contains($0) }),
+           let galleryID = Int(gid) {
+            context[.gid] = AnyHashableBox(galleryID)
+        }
+        return context
+    }
+
     /// Builds diagnostics for an unsupported link without retaining access-bearing URL components.
     public static func unsupportedLink(url: URL) -> Self {
         [

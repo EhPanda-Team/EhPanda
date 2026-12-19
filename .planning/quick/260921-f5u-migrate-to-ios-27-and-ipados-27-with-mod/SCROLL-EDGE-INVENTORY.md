@@ -59,6 +59,7 @@ Apply `.platformScrollEdgeEffect(.soft, for: .top)` (the `AppTools` wrapper of `
 | Site settings | `SettingFeature/EhSetting/EhSettingView.swift` | Form with menu/inline/segmented pickers; no additional pushed picker pages | EhSettingView.swift Form; direct host. |
 | New Dawn | `AppComponents/NewDawnView.swift` | ScrollView with min-height and based-on-size bounce behavior | NewDawnView.swift single ScrollView content root; direct host. |
 | Error information | `AppComponents/ErrorInfoView.swift` | Form in sheet | ErrorInfoView.swift sheet NavigationStack Form root; direct host. |
+| Favorite category picker | `AppComponents/FavoriteCategoryPickerSheet.swift` | List in NavigationStack sheet | FavoriteCategoryPickerSheet.swift sheet NavigationStack List root; direct host. |
 | System share sheet | `AppComponents/ActivityView.swift` | UIActivityViewController is system-owned; apply SwiftUI presentation-root modifier, no subview traversal | ReadingView/GalleryView/TorrentsView ActivityView presentation roots; UIKit internals remain system-owned. |
 
 ## Discovery closure

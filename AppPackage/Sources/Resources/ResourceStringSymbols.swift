@@ -45,6 +45,20 @@ public nonisolated extension LocalizedStringResource {
 
         public static var actions: LocalizedStringResource { .actions }
 
+        public static var addToFavorites: LocalizedStringResource { .addToFavorites }
+
+        public static var changeCategory: LocalizedStringResource { .changeCategory }
+
+        public static var chooseFavoriteCategory: LocalizedStringResource { .chooseFavoriteCategory }
+
+        public static var favoritesAddFailed: LocalizedStringResource { .favoritesAddFailed }
+
+        public static var favoritesChangeCategoryFailed: LocalizedStringResource { .favoritesChangeCategoryFailed }
+
+        public static var favoritesRemoveFailed: LocalizedStringResource { .favoritesRemoveFailed }
+
+        public static var removeFromFavorites: LocalizedStringResource { .removeFromFavorites }
+
         public static var ageWallTitle: LocalizedStringResource { .ageWallTitle }
 
         public static var ageWallBody: LocalizedStringResource { .ageWallBody }

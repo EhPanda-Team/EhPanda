@@ -1009,7 +1009,10 @@ let targets: [PackageDescription.Target] = [
         module: .appComponentsTests,
         dependencies: [
             .module(.appComponents),
+            .module(.appModels),
+            .module(.resources),
             .module(.testingSupport),
+            .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols)
         ]
     ),

@@ -814,37 +814,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Ordner verschieben"
+            "value" : "Verschieben nach"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move to Folder"
+            "value" : "Move to"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フォルダに移動"
+            "value" : "移動先"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "폴더로 이동"
+            "value" : "폴더 이동"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移动到文件夹"
+            "value" : "移至文件夹"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移動到資料夾"
+            "value" : "移至資料夾"
           }
         }
       }

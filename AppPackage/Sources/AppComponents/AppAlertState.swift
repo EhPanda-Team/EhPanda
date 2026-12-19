@@ -162,6 +162,29 @@ public struct AppAlertTextFieldState: Equatable, Hashable, Sendable {
     }
 }
 
+/// Identifies which favorites mutation failed so the toast title and diagnostic context name it accurately.
+public enum FavoriteMutationKind: Equatable, Hashable, Sendable {
+    case add
+    case changeCategory
+    case remove
+
+    public var failureToastTitle: LocalizedStringResource {
+        switch self {
+        case .add: .RLocalizable.favoritesAddFailed
+        case .changeCategory: .RLocalizable.favoritesChangeCategoryFailed
+        case .remove: .RLocalizable.favoritesRemoveFailed
+        }
+    }
+
+    public var contextActionTitle: LocalizedStringResource {
+        switch self {
+        case .add: .RLocalizable.addToFavorites
+        case .changeCategory: .RLocalizable.changeCategory
+        case .remove: .RLocalizable.removeFromFavorites
+        }
+    }
+}
+
 // MARK: - Toast presentations
 // Button-less toast presentations. `SystemNotification` maps `ToastIcon` + `title`/`message`
 // onto the rendered Liquid Glass toast content.
@@ -202,6 +225,33 @@ extension AppAlertState where Action == Never {
             title: TextState(localized: .error),
             message: TextState(errorInfo.error.alertText),
             errorInfo: errorInfo
+        )
+    }
+    public static func error(title: LocalizedStringResource, _ errorInfo: ErrorInfo) -> Self {
+        let reason = errorInfo.error.alertText.isEmpty
+            ? errorInfo.error.localizedDescription
+            : errorInfo.error.alertText
+        return .init(
+            style: .toast(icon: .error, autoHide: false),
+            title: TextState(localized: title),
+            message: TextState(reason),
+            errorInfo: errorInfo
+        )
+    }
+    public static func favoritesFailure(
+        _ kind: FavoriteMutationKind,
+        gid: String,
+        error: AppError
+    ) -> Self {
+        let reason = error.alertText.isEmpty ? error.localizedDescription : error.alertText
+        let context = Context.favoritesFailure(
+            gid: gid,
+            action: String(localized: kind.contextActionTitle),
+            reason: reason
+        )
+        return .error(
+            title: kind.failureToastTitle,
+            ErrorInfo(error: error, context: context)
         )
     }
     public static func success(caption: LocalizedStringResource) -> Self {
