@@ -82,28 +82,28 @@
 
 ### READER - Reader improvements
 
-- [ ] **READER-01**: User who opens the reader by tapping a page thumbnail finds the gallery in reading history, as when opening it with Read.
+- [x] **READER-01**: User who opens the reader by tapping a page thumbnail finds the gallery in reading history, as when opening it with Read.
   - Cause is not yet traced in code; trace on a device first, then fix. *Device check.*
-- [ ] **READER-02**: User sees an animated page that is short, and sits at the very top or bottom of the vertical reader, play its animation.
+- [x] **READER-02**: User sees an animated page that is short, and sits at the very top or bottom of the vertical reader, play its animation.
   - The meaning of "current page" is unchanged, so resume and reading progress behave as today; a separate "visible enough to animate" rule drives playback.
-- [ ] **READER-03**: User can set the page width as a percentage of the screen for vertical reading in landscape, in Reading settings.
+- [x] **READER-03**: User can set the page width as a percentage of the screen for vertical reading in landscape, in Reading settings.
   - 100 percent means no limit; the change applies live and is saved.
   - The page is centered with the reader background on both sides; taps in the side bands still turn pages or toggle the panel; zoom and pan use the narrowed width.
-- [ ] **READER-04**: User does not see the page width setting for horizontal reading directions, and sees a note saying when it takes effect.
+- [x] **READER-04**: User does not see the page width setting for horizontal reading directions, and sees a note saying when it takes effect.
   - Vertical reading in landscape occurs when "Match screen orientation" is off or a webtoon is forced vertical.
-- [ ] **READER-05**: User can swipe down on the page in the horizontal paging modes to close the reader.
-- [ ] **READER-06**: User can swipe in from the left or right screen edge in vertical mode to close the reader.
-- [ ] **READER-07**: User cannot start the close swipe while the page is zoomed in, and a second finger or pinch during the drag cancels it.
-- [ ] **READER-08**: User sees a liquid bubble with an xmark grow as the swipe moves toward closing, stop growing at the threshold, and pop when released there, after which the reader closes.
+- [x] **READER-05**: User can swipe down on the page in the horizontal paging modes to close the reader.
+- [x] **READER-06**: User can swipe in from the left or right screen edge in vertical mode to close the reader.
+- [x] **READER-07**: User cannot start the close swipe while the page is zoomed in, and a second finger or pinch during the drag cancels it.
+- [x] **READER-08**: User sees a liquid bubble with an xmark grow as the swipe moves toward closing, stop growing at the threshold, and pop when released there, after which the reader closes.
   - Vertical mode: the bubble emerges from the edge being swiped from. Horizontal modes: it emerges from the finger that started the swipe.
-- [ ] **READER-09**: User can drag back before releasing to shrink the bubble until it disappears without popping, which cancels the close; the bubble can appear and disappear any number of times in one touch.
+- [x] **READER-09**: User can drag back before releasing to shrink the bubble until it disappears without popping, which cancels the close; the bubble can appear and disappear any number of times in one touch.
   - The page does not move with the drag; the existing drag on the X button stays.
-- [ ] **READER-10**: User feels haptics for each bubble event: appears, reshapes (light ticks that follow the size), reaches the threshold, pops (strongest) and disappears.
+- [x] **READER-10**: User feels haptics for each bubble event: appears, reshapes (light ticks that follow the size), reaches the threshold, pops (strongest) and disappears.
   - *Device check.*
-- [ ] **READER-11**: User of VoiceOver, Voice Control or Switch Control can close the reader with the escape action or the X button, and with Reduce Motion on sees a size cue without the morph or pop animation.
-- [ ] **READER-12**: User can turn on "Turn pages with volume buttons" in Reading settings; it is off by default.
+- [x] **READER-11**: User of VoiceOver, Voice Control or Switch Control can close the reader with the escape action or the X button, and with Reduce Motion on sees a size cue without the morph or pop animation.
+- [x] **READER-12**: User can turn on "Turn pages with volume buttons" in Reading settings; it is off by default.
   - With it on, volume up goes to the next page and volume down to the previous page in every reading direction, in the reader only.
-- [ ] **READER-13**: User keeps normal volume behavior: the volume is restored after a press, the volume buttons work normally outside the reader and after closing it, and if the hook stops working the reader fails silently. *Device check.*
+- [x] **READER-13**: User keeps normal volume behavior: the volume is restored after a press, the volume buttons work normally outside the reader and after closing it, and if the hook stops working the reader fails silently. *Device check.*
   - The phase tests the silent switch, wired and Bluetooth headphones, battery on long reads, VoiceOver on, and a call or sheet over the reader. The hook is isolated in an iOS-only module.
   - Spike result is already recorded (private button hook plus private HUD hide, volume restored about half a second later).
 
@@ -317,19 +317,19 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | VISION-07 | Phase 33 | Pending |
 | VISION-08 | Phase 33 | Pending |
 | VISION-09 | Phase 33 | Pending |
-| READER-01 | Phase 23 | Pending |
-| READER-02 | Phase 23 | Pending |
-| READER-03 | Phase 23 | Pending |
-| READER-04 | Phase 23 | Pending |
-| READER-05 | Phase 23 | Pending |
-| READER-06 | Phase 23 | Pending |
-| READER-07 | Phase 23 | Pending |
-| READER-08 | Phase 23 | Pending |
-| READER-09 | Phase 23 | Pending |
-| READER-10 | Phase 23 | Pending |
-| READER-11 | Phase 23 | Pending |
-| READER-12 | Phase 23 | Pending |
-| READER-13 | Phase 23 | Pending |
+| READER-01 | Phase 23 | Complete |
+| READER-02 | Phase 23 | Complete |
+| READER-03 | Phase 23 | Complete |
+| READER-04 | Phase 23 | Complete |
+| READER-05 | Phase 23 | Complete |
+| READER-06 | Phase 23 | Complete |
+| READER-07 | Phase 23 | Complete |
+| READER-08 | Phase 23 | Complete |
+| READER-09 | Phase 23 | Complete |
+| READER-10 | Phase 23 | Complete |
+| READER-11 | Phase 23 | Complete |
+| READER-12 | Phase 23 | Complete |
+| READER-13 | Phase 23 | Complete |
 | DETAIL-01 | Phase 22 | Complete |
 | DETAIL-02 | Phase 22 | Complete |
 | DETAIL-03 | Phase 22 | Complete |

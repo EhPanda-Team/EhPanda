@@ -121,7 +121,7 @@
     {
       "number": "23",
       "name": "Reader Improvements",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "24",
@@ -180,9 +180,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 3 of 14 · executing"
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-18T02:25:33.210Z"
+  "updated_at": "2026-12-19T01:07:23.144Z"
 }
