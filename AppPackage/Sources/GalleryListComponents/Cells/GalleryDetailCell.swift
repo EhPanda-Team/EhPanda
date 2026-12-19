@@ -59,6 +59,7 @@ private struct GalleryDetailCellContent: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @SharedReader(.setting) private var setting: Setting
     @SharedReader(.user) private var user: User
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
 
     private let gallery: Gallery
     private let resolvedCoverURL: URL?
@@ -266,11 +267,15 @@ private struct GalleryDetailCellContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var effectiveGallery: Gallery {
+        gallery.applying(favoriteMarks: favoriteMarks, user: user)
+    }
+
     /// The heart precedes the page count of a favorite; a row that is not one is exactly the page count.
     @ContentBuilder private var pageCountWithFavoriteHeart: some View {
-        if gallery.isFavorite {
+        if effectiveGallery.isFavorite {
             HStack(spacing: 8) {
-                GalleryFavoriteHeart(gallery: gallery)
+                GalleryFavoriteHeart(gallery: effectiveGallery)
                     .font(.footnote)
                 pageCountOrDownloadBadge
             }

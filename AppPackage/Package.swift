@@ -563,6 +563,7 @@ let targets: [PackageDescription.Target] = [
             .module(.appTools),
             .module(.automationIdentifiers),
             .module(.previewSupport),
+            .module(.sfSafeSymbolsExt),
             .module(.tagTranslationFeature),
             .targetDependency(.kingfisher),
             .targetDependency(.sfSafeSymbols),

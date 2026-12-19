@@ -4,7 +4,37 @@ import AppTools
 import AutomationIdentifiers
 import CasePathsCore
 import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import Sharing
 public import SwiftUI
+
+/// Callbacks and session context supplying favorites actions to `GalleryList` rows and grid tiles.
+@MainActor
+public struct GalleryListFavoriteActions {
+    public let isSignedIn: Bool
+    public let user: User
+    public let onAdd: @MainActor (Gallery, Int) -> Void
+    public let onChangeCategory: @MainActor (Gallery, Int) -> Void
+    public let onRemove: @MainActor (Gallery) -> Void
+    public let onOpenCategoryPicker: @MainActor (Gallery) -> Void
+
+    public init(
+        isSignedIn: Bool,
+        user: User,
+        onAdd: @escaping @MainActor (Gallery, Int) -> Void,
+        onChangeCategory: @escaping @MainActor (Gallery, Int) -> Void,
+        onRemove: @escaping @MainActor (Gallery) -> Void,
+        onOpenCategoryPicker: @escaping @MainActor (Gallery) -> Void
+    ) {
+        self.isSignedIn = isSignedIn
+        self.user = user
+        self.onAdd = onAdd
+        self.onChangeCategory = onChangeCategory
+        self.onRemove = onRemove
+        self.onOpenCategoryPicker = onOpenCategoryPicker
+    }
+}
 
 public struct GalleryList: View {
     @AccessibilityFocusState private var localFocusedGalleryID: String?
@@ -30,6 +60,8 @@ public struct GalleryList: View {
     private let navigateAction: ((Gallery) -> Void)?
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
+    private let favoriteActions: GalleryListFavoriteActions?
+    private let isSelectionActive: Bool
     private let displayMode: GalleryListDisplayMode
     private let showsGridRating: Bool
 
@@ -44,6 +76,8 @@ public struct GalleryList: View {
         navigateAction: ((Gallery) -> Void)? = nil,
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
+        favoriteActions: GalleryListFavoriteActions? = nil,
+        isSelectionActive: Bool = false,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding? = nil,
         scrollPositionID: Binding<String?>? = nil
@@ -61,6 +95,8 @@ public struct GalleryList: View {
         self.navigateAction = navigateAction
         self.readAction = readAction
         self.translateAction = translateAction
+        self.favoriteActions = favoriteActions
+        self.isSelectionActive = isSelectionActive
         self.galleryFocus = galleryFocus
         externalScrollPositionID = scrollPositionID
     }
@@ -82,6 +118,8 @@ public struct GalleryList: View {
                     navigateAction: navigateAction,
                     readAction: readAction,
                     translateAction: translateAction,
+                    favoriteActions: favoriteActions,
+                    isSelectionActive: isSelectionActive,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -98,6 +136,8 @@ public struct GalleryList: View {
                     navigateAction: navigateAction,
                     readAction: readAction,
                     translateAction: translateAction,
+                    favoriteActions: favoriteActions,
+                    isSelectionActive: isSelectionActive,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -233,6 +273,7 @@ private struct NoticeBottomReporter: ViewModifier {
 // MARK: DetailList
 private struct DetailList: View {
     @Binding private var scrollPositionID: String?
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
     private let galleries: [Gallery]
     private let downloadBadges: [String: DownloadBadge]
@@ -244,6 +285,8 @@ private struct DetailList: View {
     private let navigateAction: ((Gallery) -> Void)?
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
+    private let favoriteActions: GalleryListFavoriteActions?
+    private let isSelectionActive: Bool
 
     init(
         galleries: [Gallery], pageNumber: PageNumber?,
@@ -253,6 +296,8 @@ private struct DetailList: View {
         navigateAction: ((Gallery) -> Void)? = nil,
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
+        favoriteActions: GalleryListFavoriteActions? = nil,
+        isSelectionActive: Bool = false,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>
@@ -268,7 +313,17 @@ private struct DetailList: View {
         self.navigateAction = navigateAction
         self.readAction = readAction
         self.translateAction = translateAction
+        self.favoriteActions = favoriteActions
+        self.isSelectionActive = isSelectionActive
         self.galleryFocus = galleryFocus
+    }
+
+    private var hasContextMenu: Bool {
+        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
+    }
+
+    private func effectiveGallery(_ gallery: Gallery) -> Gallery {
+        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
     }
 
     private func shouldShowFooter(gallery: Gallery) -> Bool {
@@ -289,6 +344,7 @@ private struct DetailList: View {
             }
 
             ForEach(galleries) { gallery in
+                let effective = effectiveGallery(gallery)
                 Button {
                     navigateAction?(gallery)
                 } label: {
@@ -302,11 +358,31 @@ private struct DetailList: View {
                 .foregroundStyle(.primary)
                 .modifier(GalleryReadInteraction(
                     detailAction: { navigateAction?(gallery) },
-                    readAction: readAction.map { action in { action(gallery) } }
+                    readAction: readAction.map { action in { action(gallery) } },
+                    includesAccessibilityAction: false
                 ))
-                .contextMenu {
-                    if let readAction {
-                        Button(.RLocalizable.read) { readAction(gallery) }
+                .modifier(OptionalContextMenuModifier(isEnabled: hasContextMenu) {
+                    GalleryRowContextMenuContent(
+                        gallery: gallery,
+                        effectiveGallery: effective,
+                        readAction: readAction,
+                        favoriteActions: favoriteActions
+                    )
+                })
+                .accessibilityActions {
+                    if !isSelectionActive {
+                        if let favoriteActions {
+                            GalleryFavoritesAccessibilityActions(
+                                isSignedIn: favoriteActions.isSignedIn,
+                                isFavorite: effective.isFavorite,
+                                onAdd: { favoriteActions.onOpenCategoryPicker(effective) },
+                                onChangeCategory: { favoriteActions.onOpenCategoryPicker(effective) },
+                                onRemove: { favoriteActions.onRemove(effective) }
+                            )
+                        }
+                        if let readAction {
+                            Button(.RLocalizable.read) { readAction(gallery) }
+                        }
                     }
                 }
                 .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
@@ -351,6 +427,8 @@ private struct GridList: View {
     private let navigateAction: ((Gallery) -> Void)?
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
+    private let favoriteActions: GalleryListFavoriteActions?
+    private let isSelectionActive: Bool
 
     init(
         showsRating: Bool,
@@ -361,6 +439,8 @@ private struct GridList: View {
         navigateAction: ((Gallery) -> Void)? = nil,
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
+        favoriteActions: GalleryListFavoriteActions? = nil,
+        isSelectionActive: Bool = false,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>
@@ -377,6 +457,8 @@ private struct GridList: View {
         self.navigateAction = navigateAction
         self.readAction = readAction
         self.translateAction = translateAction
+        self.favoriteActions = favoriteActions
+        self.isSelectionActive = isSelectionActive
         self.galleryFocus = galleryFocus
     }
 
@@ -411,26 +493,17 @@ private struct GridList: View {
             spacing: Self.rowSpacing
         ) {
             ForEach(galleries) { gallery in
-                Button {
-                    navigateAction?(gallery)
-                } label: {
-                    GalleryThumbnailCell(
-                        gallery: gallery,
-                        translateAction: translateAction,
-                        downloadBadge: downloadBadges[gallery.gid],
-                        showsRating: showsRating
-                    )
-                    .tint(.primary)
-                    .multilineTextAlignment(.leading)
-                }
-                .buttonStyle(.borderless)
-                .modifier(GalleryReadInteraction(
-                    detailAction: { navigateAction?(gallery) },
-                    readAction: readAction.map { action in { action(gallery) } }
-                ))
-                .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-                .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
-                .accessibilityFocused(galleryFocus, equals: gallery.id)
+                GalleryGridTile(
+                    gallery: gallery,
+                    showsRating: showsRating,
+                    downloadBadge: downloadBadges[gallery.gid],
+                    navigateAction: navigateAction,
+                    readAction: readAction,
+                    translateAction: translateAction,
+                    favoriteActions: favoriteActions,
+                    isSelectionActive: isSelectionActive,
+                    galleryFocus: galleryFocus
+                )
                 .onScrollVisibilityChange(threshold: 0.1) { isVisible in
                     guard isVisible, gallery == galleries.last else { return }
                     fetchMoreAction?()
@@ -439,5 +512,150 @@ private struct GridList: View {
         }
         .scrollTargetLayout()
         .padding(.horizontal)
+    }
+}
+
+private struct GalleryGridTile: View {
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
+    @State private var cellWidth: CGFloat?
+
+    let gallery: Gallery
+    let showsRating: Bool
+    let downloadBadge: DownloadBadge?
+    let navigateAction: ((Gallery) -> Void)?
+    let readAction: ((Gallery) -> Void)?
+    let translateAction: ((String) -> TagTranslationLookup)?
+    let favoriteActions: GalleryListFavoriteActions?
+    let isSelectionActive: Bool
+    let galleryFocus: AccessibilityFocusState<String?>.Binding
+
+    private var effectiveGallery: Gallery {
+        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
+    }
+
+    private var hasContextMenu: Bool {
+        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
+    }
+
+    private var tileContent: some View {
+        GalleryThumbnailCell(
+            gallery: gallery,
+            translateAction: translateAction,
+            downloadBadge: downloadBadge,
+            showsRating: showsRating
+        )
+        .tint(.primary)
+        .multilineTextAlignment(.leading)
+    }
+
+    var body: some View {
+        Button {
+            navigateAction?(gallery)
+        } label: {
+            tileContent
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    cellWidth = $0
+                }
+        }
+        .buttonStyle(.borderless)
+        .modifier(GalleryReadInteraction(
+            detailAction: { navigateAction?(gallery) },
+            readAction: readAction.map { action in { action(gallery) } },
+            includesAccessibilityAction: false
+        ))
+        .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+        .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
+        .accessibilityFocused(galleryFocus, equals: gallery.id)
+        .modifier(OptionalPreviewContextMenuModifier(
+            isEnabled: hasContextMenu,
+            menuItems: {
+                GalleryRowContextMenuContent(
+                    gallery: gallery,
+                    effectiveGallery: effectiveGallery,
+                    readAction: readAction,
+                    favoriteActions: favoriteActions
+                )
+            },
+            preview: {
+                tileContent
+                    .frame(width: cellWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .background(.background, in: .rect(cornerRadius: 24))
+            }
+        ))
+        .accessibilityActions {
+            if !isSelectionActive {
+                if let favoriteActions {
+                    GalleryFavoritesAccessibilityActions(
+                        isSignedIn: favoriteActions.isSignedIn,
+                        isFavorite: effectiveGallery.isFavorite,
+                        onAdd: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                        onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                        onRemove: { favoriteActions.onRemove(effectiveGallery) }
+                    )
+                }
+                if let readAction {
+                    Button(.RLocalizable.read) { readAction(gallery) }
+                }
+            }
+        }
+    }
+}
+
+private struct GalleryRowContextMenuContent: View {
+    let gallery: Gallery
+    let effectiveGallery: Gallery
+    let readAction: ((Gallery) -> Void)?
+    let favoriteActions: GalleryListFavoriteActions?
+
+    @ViewBuilder var body: some View {
+        if let readAction {
+            Section {
+                Button {
+                    readAction(gallery)
+                } label: {
+                    Label(.RLocalizable.read, systemSymbol: .bookFill)
+                }
+            }
+        }
+        if let favoriteActions, favoriteActions.isSignedIn {
+            GalleryFavoritesMenuSection(
+                isSignedIn: true,
+                isFavorite: effectiveGallery.isFavorite,
+                currentSlot: effectiveGallery.favoriteTagIndex,
+                user: favoriteActions.user,
+                onAdd: { favoriteActions.onAdd(effectiveGallery, $0) },
+                onChangeCategory: { favoriteActions.onChangeCategory(effectiveGallery, $0) },
+                onRemove: { favoriteActions.onRemove(effectiveGallery) }
+            )
+        }
+    }
+}
+
+private struct OptionalContextMenuModifier<MenuContent: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let menuItems: () -> MenuContent
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.contextMenu(menuItems: menuItems)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalPreviewContextMenuModifier<MenuContent: View, Preview: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let menuItems: () -> MenuContent
+    @ViewBuilder let preview: () -> Preview
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.contextMenu(menuItems: menuItems, preview: preview)
+        } else {
+            content
+        }
     }
 }

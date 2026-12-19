@@ -17,6 +17,7 @@ public struct GalleryThumbnailCell: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @SharedReader(.setting) private var setting: Setting
     @SharedReader(.user) private var user: User
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
 
     /// At non-accessibility sizes, the badge's inward corner is cut into the cover rather than
     /// drawn by the badge itself, so it scales against the badge's own text style: a 15pt notch
@@ -234,13 +235,17 @@ public struct GalleryThumbnailCell: View {
         (gallery.language?.value).map(Text.init)
     }
 
+    private var effectiveGallery: Gallery {
+        gallery.applying(favoriteMarks: favoriteMarks, user: user)
+    }
+
     /// A favorite's heart follows the page count (or download badge), 8 apart, in the line's own font and style
     /// (design decision, 2026-11-21). A cell that is not a favorite is exactly the page count, as before.
     @ContentBuilder private var pageCountWithFavoriteHeart: some View {
-        if gallery.isFavorite {
+        if effectiveGallery.isFavorite {
             HStack(spacing: 8) {
                 pageCountOrDownloadBadge
-                GalleryFavoriteHeart(gallery: gallery)
+                GalleryFavoriteHeart(gallery: effectiveGallery)
             }
         } else {
             pageCountOrDownloadBadge

@@ -13,10 +13,16 @@ public struct GalleryReadInteraction: ViewModifier {
     @State private var coverFrame: CGRect?
     private let detailAction: () -> Void
     private let readAction: (() -> Void)?
+    private let includesAccessibilityAction: Bool
 
-    public init(detailAction: @escaping () -> Void, readAction: (() -> Void)?) {
+    public init(
+        detailAction: @escaping () -> Void,
+        readAction: (() -> Void)?,
+        includesAccessibilityAction: Bool = true
+    ) {
         self.detailAction = detailAction
         self.readAction = readAction
+        self.includesAccessibilityAction = includesAccessibilityAction
     }
 
     public func body(content: Content) -> some View {
@@ -45,9 +51,25 @@ public struct GalleryReadInteraction: ViewModifier {
                             }
                         })
                 )
-                .accessibilityActions {
-                    Button(.RLocalizable.read, action: readAction)
-                }
+                .modifier(
+                    OptionalReadAccessibilityAction(
+                        readAction: includesAccessibilityAction ? readAction : nil
+                    )
+                )
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalReadAccessibilityAction: ViewModifier {
+    let readAction: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let readAction {
+            content.accessibilityActions {
+                Button(.RLocalizable.read, action: readAction)
+            }
         } else {
             content
         }
