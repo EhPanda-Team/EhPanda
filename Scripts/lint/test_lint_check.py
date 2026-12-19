@@ -141,8 +141,8 @@ class ReportTests(unittest.TestCase):
     def test_the_lint_gate_keeps_its_own_clean_sentence_and_a_caller_can_give_another(self):
         self.assertEqual(lint_check.summary([]), (
             'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
-            'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
-            'and no wrong key in the built Info.plist.\n'
+            'the app-storage isolation rule, no hardcoded home path in tracked files, no public declaration of a '
+            'shared module that names a UIKit type, and no wrong key in the built Info.plist.\n'
         ))
         self.assertEqual(lint_check.summary([], clean='Nothing found.'), 'Nothing found.\n')
         self.assertNotIn('Nothing found.', lint_check.summary(self.FINDINGS, clean='Nothing found.'))
@@ -198,7 +198,7 @@ class GuardTests(unittest.TestCase):
 
     PLANS = ['FeatureTests', 'UITests']
 
-    def run_main(self, builds, api=(), guard_error=None, bundle=(), bundle_error=None):
+    def run_main(self, builds, api=(), guard_error=None, bundle=(), bundle_error=None, home_paths=()):
         calls = []
 
         def fake_build(plan, output, destination, cloned_packages):
@@ -208,6 +208,7 @@ class GuardTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory, \
                 mock.patch.object(lint_check, 'app_storage_findings', return_value=set()), \
+                mock.patch.object(lint_check, 'home_path_findings', return_value=set(home_paths)), \
                 mock.patch.object(lint_check, 'scheme_test_plans', return_value=self.PLANS), \
                 mock.patch.object(lint_check, 'build', side_effect=fake_build), \
                 mock.patch.object(lint_check, 'swiftlint_binary', return_value=Path('/swiftlint')), \
@@ -272,6 +273,12 @@ class GuardTests(unittest.TestCase):
         status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, guard_error=OSError('no space'))
         self.assertEqual(status, 1)
         self.assertIn("Guard: internal error OSError('no space')", text)
+
+    def test_a_home_path_finding_fails_the_gate(self):
+        leak = Finding('README.md', 7, 10, 'error', 'Hardcoded machine-specific home path')
+        status, _, text = self.run_main({'FeatureTests': True, 'UITests': True}, home_paths=[leak])
+        self.assertEqual(status, 1)
+        self.assertIn('README.md:7:10: error: Hardcoded machine-specific home path', text)
 
 
 class CoverageTests(unittest.TestCase):
@@ -369,6 +376,94 @@ class AppStorageIsolationTests(unittest.TestCase):
 
     def test_every_suite_of_this_repository_keeps_the_app_storage_isolation_rule(self):
         self.assertEqual(lint_check.app_storage_findings(ROOT), set())
+
+
+class HomePathGuardTests(unittest.TestCase):
+    def make_repo(self, files, untracked=None):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        repo = Path(temp.name)
+        subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
+        for rel_path, content in files.items():
+            full = repo / rel_path
+            full.parent.mkdir(parents=True, exist_ok=True)
+            full.write_text(content, encoding='utf-8')
+        if files:
+            subprocess.run(['git', 'add'] + list(files.keys()), cwd=repo, check=True)
+        for rel_path, content in (untracked or {}).items():
+            full = repo / rel_path
+            full.parent.mkdir(parents=True, exist_ok=True)
+            full.write_text(content, encoding='utf-8')
+        return repo
+
+    def test_flags_macos_and_linux_home_paths_across_supported_extensions(self):
+        mac_root = 'Users'
+        linux_root = 'home'
+        repo = self.make_repo({
+            'docs/guide.md': f'Run from /{mac_root}/devbox/repo\n',
+            'Sources/App.swift': f'let path = "/{mac_root}/devbox/data.json"\n',
+            'Scripts/tool.py': f'ROOT = "/{linux_root}/ciuser/work"\n',
+            'Scripts/run.sh': f'cd /{linux_root}/builder/app\n',
+            'config.yml': f'dir: /{mac_root}/devbox/cache\n',
+            'config.yaml': f'url: file:///{mac_root}/devbox/out\n',
+            'settings.json': f'{{"path": "/{linux_root}/devbox/settings"}}\n',
+        })
+        found = lint_check.ordered(lint_check.home_path_findings(repo))
+        self.assertEqual([item.path for item in found], [
+            'Scripts/run.sh',
+            'Scripts/tool.py',
+            'Sources/App.swift',
+            'config.yaml',
+            'config.yml',
+            'docs/guide.md',
+            'settings.json',
+        ])
+        self.assertTrue(all(item.severity == 'error' and item.line == 1 for item in found))
+
+    def test_allows_placeholders_relative_paths_urls_lockfiles_and_untracked_files(self):
+        mac_root = 'Users'
+        linux_root = 'home'
+        repo = self.make_repo(
+            {
+                'docs/guide.md': '\n'.join([
+                    f'Example: /{mac_root}/user/project and /{linux_root}/username/repo',
+                    f'Redacted: /{mac_root}/_/Library and /{mac_root}/... and /{linux_root}/example/app',
+                    f'Placeholder: /{mac_root}/<name>/project and /{mac_root}/runner/work',
+                    f'Relative: assets/{linux_root}/0.png',
+                    f'URL: https://example.com/{linux_root}/page.html',
+                ]) + '\n',
+                'package-lock.json': f'{{"path": "/{mac_root}/devbox/repo"}}\n',
+                'notes.txt': f'/{mac_root}/devbox/ignored-extension\n',
+            },
+            untracked={'untracked.md': f'/{mac_root}/devbox/untracked\n'},
+        )
+        self.assertEqual(lint_check.home_path_findings(repo), set())
+
+    def test_git_failure_is_reported_as_an_error_finding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            found = lint_check.home_path_findings(Path(directory))
+        self.assertEqual(len(found), 1)
+        item = next(iter(found))
+        self.assertEqual(item.severity, 'error')
+        self.assertIn('could not list tracked files', item.message)
+
+    def test_every_tracked_file_of_this_repository_passes_home_path_guard(self):
+        self.assertEqual(lint_check.home_path_findings(ROOT), set())
+
+
+class SwiftLintAntiFootgunConfigTests(unittest.TestCase):
+    def config_text(self):
+        return (ROOT / '.swiftlint.yml').read_text(encoding='utf-8')
+
+    def test_blanket_disable_command_is_enabled_at_error_severity(self):
+        text = self.config_text()
+        self.assertNotIn('- blanket_disable_command', text)
+        self.assertIn('blanket_disable_command:\n  severity: error', text)
+
+    def test_no_secret_key_literal_rule_is_defined_at_error_severity(self):
+        text = self.config_text()
+        self.assertIn('  no_secret_key_literal:\n', text)
+        self.assertIn('    name: "No Secret Key Literal"\n', text)
 
 
 if __name__ == '__main__':

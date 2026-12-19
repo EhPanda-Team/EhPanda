@@ -6,7 +6,8 @@ The one exception is a warning inside a third-party package.
 
 Before the builds it checks the app-storage isolation rule over the test sources (`app_storage_isolation.py`, whose
 docstring states the rule and the targets it leaves out): every Swift Testing suite that can reach app storage carries
-TestingSupport's `.isolatedAppStorage` trait, and no other suite does. It reads the sources alone, so it needs no
+TestingSupport's `.isolatedAppStorage` trait, and no other suite does. It also scans tracked source, config and
+documentation files for hardcoded machine-specific home-directory paths. Both read the sources alone, so they need no
 build. Each break is an error finding, and so is a tree the check cannot read.
 
 It builds every test plan of the app scheme for testing into a build folder of its own. A fresh folder compiles
@@ -70,6 +71,23 @@ UNLINTED = ('.planning/', 'Scripts/Tests/fixtures/')
 # the macOS SDK. `xcodebuild` would hand them on to the linker of each iOS test product, which then warns that the
 # sysroot is not the target's: a warning of the gate's own making, in a tree that has none.
 XCRUN_VARIABLES = ('SDKROOT', 'CPATH', 'LIBRARY_PATH')
+
+# Tracked text file types scanned for hardcoded machine-specific home-directory paths.
+HOME_PATH_EXTENSIONS = frozenset({'.md', '.swift', '.py', '.sh', '.yml', '.yaml', '.json'})
+HOME_PATH_LOCKFILES = frozenset({'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'Package.resolved'})
+# Placeholder account segments that do not identify a local user account.
+HOME_PATH_PLACEHOLDERS = frozenset({'_', '...', 'user', 'username', 'example', 'runner', 'your_user', 'your-user'})
+# Existing files that intentionally contain synthetic home-folder test fixtures for the crash report scrubber.
+HOME_PATH_EXEMPT_FILES = frozenset({
+    'AppPackage/Tests/CrashReportingTests/CrashReportScrubberTests.swift',
+    '.planning/quick/261123-3wz-introduce-sentry-crash-reporting-with-pr/261123-3wz-PLAN.md',
+})
+# Matches absolute home-directory paths while skipping relative segments such as `assets/home/0.png` or URL paths
+# attached to a host name.
+HOME_PATH_PATTERN = re.compile(
+    r'(?:(?<![A-Za-z0-9._-])|(?<=\\[tnr]))/(?P<root>Users|home)/(?P<account>[A-Za-z0-9._-]+)'
+    r'(?=/|$|[\s"\'`)\],;:])'
+)
 
 LOCATED = re.compile(
     r'^(?P<path>/[^:]+):(?P<line>\d+):(?P<column>\d+): (?P<severity>warning|error): (?P<message>.+)$'
@@ -277,6 +295,51 @@ def app_storage_findings(root):
     return {Finding(item.path, item.line, 1 if item.line else 0, 'error', item.message) for item in broken}
 
 
+def home_path_findings(root):
+    """Scans git-tracked source, config and documentation files for hardcoded machine-specific home paths."""
+    result = subprocess.run(
+        ['git', 'ls-files', '-z'], cwd=root, capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip() or f'exit status {result.returncode}'
+        return {Finding('', 0, 0, 'error', f'The home-path check could not list tracked files: {detail}')}
+
+    found = set()
+    for rel_path in result.stdout.split('\0'):
+        if not rel_path or rel_path in HOME_PATH_EXEMPT_FILES:
+            continue
+        candidate = Path(rel_path)
+        if candidate.name in HOME_PATH_LOCKFILES or candidate.name.endswith('.lock.json'):
+            continue
+        if candidate.suffix.lower() not in HOME_PATH_EXTENSIONS:
+            continue
+        full_path = root / rel_path
+        if not full_path.is_file():
+            continue
+        try:
+            raw = full_path.read_bytes()
+        except OSError as error:
+            found.add(Finding(rel_path, 0, 0, 'error', f'The home-path check could not read file: {error}'))
+            continue
+        if b'\x00' in raw:
+            continue
+        text = raw.decode('utf-8', errors='replace')
+        for line_number, line in enumerate(text.splitlines(), 1):
+            for match in HOME_PATH_PATTERN.finditer(line):
+                account = match.group('account').lower()
+                if account in HOME_PATH_PLACEHOLDERS:
+                    continue
+                found.add(Finding(
+                    rel_path,
+                    line_number,
+                    match.start() + 1,
+                    'error',
+                    f'Hardcoded machine-specific home path under /{match.group("root")}/ is not allowed in tracked '
+                    'files; use a relative path or $HOME.'
+                ))
+    return found
+
+
 def annotate(found):
     """GitHub's workflow commands for the findings that have a place, so they show beside the code."""
     def escaped(text):
@@ -294,8 +357,8 @@ def annotate(found):
 
 CLEAN = (
     'No compiler warning or error, no SwiftLint violation in any target of this repository, no break of '
-    'the app-storage isolation rule, no public declaration of a shared module that names a UIKit type, '
-    'and no wrong key in the built Info.plist.'
+    'the app-storage isolation rule, no hardcoded home path in tracked files, no public declaration of a '
+    'shared module that names a UIKit type, and no wrong key in the built Info.plist.'
 )
 
 
@@ -337,6 +400,8 @@ def main(argv: Optional[list] = None):
     packages = arguments.cloned_packages or output / 'derived-data' / 'SourcePackages'
     print('Checking the app-storage isolation rule.', flush=True)
     found = app_storage_findings(ROOT)
+    print('Checking tracked files for hardcoded home paths.', flush=True)
+    found |= home_path_findings(ROOT)
     built = True
     for plan in scheme_test_plans(ROOT / PROJECT / 'xcshareddata' / 'xcschemes' / f'{SCHEME}.xcscheme'):
         print(f'Building the {plan} plan.', flush=True)

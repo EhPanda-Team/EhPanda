@@ -355,6 +355,7 @@ private struct AppAlertViewModifier<Action>: ViewModifier {
                         // honoured inside an alert presentation container is not something the
                         // build gate can prove, and a silent regression here means the keyboard
                         // never comes up on the page-jump alert.
+                        // reason: alert action text field focus requires post-appearance runloop hop.
                         // swiftlint:disable:next lifecycle_modifiers
                         .onAppear {
                             DispatchQueue.main.async { isFieldFocused = true }

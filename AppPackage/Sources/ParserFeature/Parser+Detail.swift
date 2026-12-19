@@ -10,7 +10,6 @@ extension Parser {
         return galleryURL
     }
 
-    // swiftlint:disable:next function_body_length
     public static func parseGalleryDetail(
         doc: any HTMLDocument, gid: String
     ) throws -> (detail: GalleryDetail, state: GalleryState) {
@@ -250,7 +249,6 @@ private extension Parser {
         return (archiveURL, torrentCount)
     }
 
-    // swiftlint:disable:next cyclomatic_complexity
     static func parseInfoPanel(node: any XMLElement?) throws -> InfoPanel {
         guard let object = node?.xpath("//tr")
         else { throw AppError.parseFailed }

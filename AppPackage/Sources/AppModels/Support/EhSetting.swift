@@ -92,6 +92,7 @@ public struct EhSetting: Equatable, Sendable {
     }
     public static let empty: Self = .empty(ehProfiles: [.empty])
 
+    // reason: 40-field empty fixture initializer is kept compact on one line.
     // swiftlint:disable line_length
     /// `empty` with a caller-supplied profile list, so a fixture that needs a *named* profile (the
     /// app's own `EhPanda` profile, say) doesn't have to restate all forty defaults.

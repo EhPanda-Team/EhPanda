@@ -145,6 +145,7 @@ struct HorizontalImageStack: View {
         // The page the reader opens on is the exception to "the cell asks": a programmatic non-zero
         // initial position never makes its cell appear, so `.onPresented` fetches that page and its
         // window itself. This ask then finds the batch loading (or the URL resolved) and is a no-op.
+        // reason: lazy cell appearance triggers reader page-window prefetch on demand.
         // swiftlint:disable:next lifecycle_modifiers
         .onAppear {
             if imageURLs[page] == nil {
@@ -421,6 +422,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
         // apart from a real failure. Every non-banned alternative (`.onChange(of: url, initial:)`
         // firing an unstructured `Task`) would drop that cancellation and leak concurrent image
         // downloads on the reader's hottest path.
+        // reason: reader page image loader relies on .task(id:) cancellation on scroll or URL change.
         // swiftlint:disable:next lifecycle_modifiers
         content.task(id: url) {
             await load()

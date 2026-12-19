@@ -3,7 +3,6 @@ disabled_rules:
   - type_body_length
   - function_body_length
   - cyclomatic_complexity
-  - blanket_disable_command
   - multiple_closures_with_trailing_closure
 
 opt_in_rules:
@@ -11,6 +10,9 @@ opt_in_rules:
   - force_unwrapping
   - multiline_function_chains
   - sorted_imports
+
+blanket_disable_command:
+  severity: error
 
 force_try:
   severity: error
@@ -329,6 +331,15 @@ custom_rules:
       - string
     severity: error
 
+  no_secret_key_literal:
+    name: "No Secret Key Literal"
+    regex: '(?i:\b\w*(?:private|secret|signing)_?key\w*\s*=\s*"[^"]{8,}")|\bAKIA[0-9A-Z]{16}\b|\bsk-[A-Za-z0-9_-]{20,}\b|\b[sr]k_(?:live|test)_[A-Za-z0-9]{20,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----'
+    message: "Secret key material must not be committed to source. A shipped key is extractable by anyone who unpacks the app, so load it from the Keychain, from a server, or from configuration excluded from version control."
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    severity: error
+
   no_serialized_test:
     name: "No Serialized Test"
     regex: '\.\s*`?serialized\b`?'
@@ -400,10 +411,10 @@ custom_rules:
 
   swiftlint_disable_requires_reason:
     name: "SwiftLint Disable Requires Reason"
-    regex: "(?m)^(?!//\\s*reason:)[^\\n]*\\n(//\\s*swiftlint:disable(?::(?:next|this|previous))?\\s+[^\\n]+)$"
-    match_kinds:
-      - comment
-    message: "swiftlint:disable should include a preceding reason comment, for example: // reason: explanation"
+    # `match_kinds` is omitted because SwiftLint checks it against the full match range (including the
+    # preceding line), which would skip any `swiftlint:disable` placed directly beneath a code line.
+    regex: "(?m)(?:\\A|^(?![ \\t]*//\\s*reason:(?![^\\n]*\\n[ \\t]*//\\s*swiftlint:disable(?::(?:next|this|previous))?\\s+(?:[^\\n]*\\s)?all(?:\\s|$)))[^\\n]*\\n)[ \\t]*(//\\s*swiftlint:disable(?::(?:next|this|previous))?\\s+[^\\n]+)$"
+    message: "swiftlint:disable must not disable all rules and must include a preceding reason comment on the line above, for example: // reason: explanation"
     severity: error
     capture_group: 1
 

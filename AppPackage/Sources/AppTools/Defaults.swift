@@ -79,6 +79,7 @@ public struct Defaults: Sendable {
         // GitHub
         public static let githubAPI: Foundation.URL = .init(string: "https://api.github.com/repos/").forceUnwrapped
 
+        // reason: nested URL query namespace uses exact 2-character E-Hentai parameter keys.
         // swiftlint:disable nesting identifier_name
         public enum Component: Sendable {
             public enum Key: String, Sendable {

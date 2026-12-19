@@ -4,7 +4,6 @@ import Foundation
 public import Kanna
 
 extension Parser {
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
     public static func parseGalleryTorrents(doc: any HTMLDocument) -> [GalleryTorrent] {
         var torrents = [GalleryTorrent]()
 

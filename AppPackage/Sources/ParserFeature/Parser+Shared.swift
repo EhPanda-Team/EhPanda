@@ -135,7 +135,6 @@ extension Parser {
         return DateSeekNavigation(directions: directions, minimumDate: minimumDate, maximumDate: maximumDate)
     }
 
-    // swiftlint:disable cyclomatic_complexity
     /// Returns ratings parsed from stars image / text and if the return contains a userRating .
     static func parseRating(node: any XMLElement) throws -> RatingResult {
         func parseTextRating(node: any XMLElement) throws -> Float {
@@ -187,7 +186,6 @@ extension Parser {
             userRatingTint: userRatingTint
         )
     }
-    // swiftlint:enable cyclomatic_complexity
 
     private static func userRatingTint(forStarClass starClass: String) -> UserRatingTint? {
         switch starClass {

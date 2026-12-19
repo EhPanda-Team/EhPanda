@@ -128,6 +128,7 @@ extension GalleryDetail: DateFormattable {
 
 public enum GalleryVisibility: Codable, Equatable, Sendable {
     case yes
+    // reason: two-letter case name pairs with `yes` for gallery visibility.
     // swiftlint:disable:next identifier_name
     case no(reason: String)
 }

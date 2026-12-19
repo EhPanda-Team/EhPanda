@@ -185,6 +185,7 @@ public struct ReadingView: View {
         // Progress is NOT flushed here: the reducer flushes on `.onPerformDismiss`, before the
         // presentation is torn down; a send from here would arrive after the destination is
         // nil'd and be dropped. So only non-persistence teardown happens here.
+        // reason: cancels view-owned live-text and autoplay handlers on view teardown.
         // swiftlint:disable:next lifecycle_modifiers
         .onDisappear {
             liveTextHandler.cancelRequests()

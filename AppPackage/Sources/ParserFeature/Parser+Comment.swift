@@ -14,7 +14,6 @@ extension Parser {
         return source
     }
 
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
     static func parseComments(doc: any HTMLDocument) -> [GalleryComment] {
         var comments = [GalleryComment]()
         for link in doc.xpath("//div [@id='cdiv']") {

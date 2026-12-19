@@ -94,6 +94,7 @@ private struct LocalPreviewImageView<Placeholder: View>: View {
         // work during fast scrolling. This is a store-less component reused across every grid, so
         // there is no single owning reducer to move the load into, and the cache key it is keyed on
         // is derived from file metadata read here in the view.
+        // reason: store-less thumbnail cell relies on .task(id:) cancellation when scrolled off screen.
         // swiftlint:disable:next lifecycle_modifiers
         .task(id: cacheKey) {
             await loadThumbnail()

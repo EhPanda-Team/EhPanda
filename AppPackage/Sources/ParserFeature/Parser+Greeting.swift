@@ -3,7 +3,6 @@ import Foundation
 public import Kanna
 
 extension Parser {
-    // swiftlint:disable:next cyclomatic_complexity
     public static func parseGreeting(doc: any HTMLDocument) throws -> Greeting {
         guard let node = doc.at_xpath("//div [@id='eventpane']")
         else { throw AppError.parseFailed }

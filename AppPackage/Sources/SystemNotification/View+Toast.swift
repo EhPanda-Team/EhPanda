@@ -87,6 +87,7 @@ private struct ToastViewModifier: ViewModifier {
                     // `.task(id:)`'s contract. The non-banned alternative (`.onChange(of: id,
                     // initial:)` firing an unstructured `Task`) leaves an orphaned 3-second sleep
                     // per replaced toast, each waking to re-check state it no longer owns.
+                    // reason: toast auto-dismiss timer requires .task(id:) cancellation on replacement.
                     // swiftlint:disable:next lifecycle_modifiers
                     .task(id: id) {
                         await managePresentation(

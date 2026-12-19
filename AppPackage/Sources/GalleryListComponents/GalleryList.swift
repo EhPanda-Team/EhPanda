@@ -168,6 +168,7 @@ public struct GalleryList: View {
         // wait must end the moment the list stops failing or loses its notice: keyed on that, `.task(id:)`
         // cancels it then. `.onChange` with an unstructured `Task` would leave a stale wait that marks a later
         // failure's notice unmeasured.
+        // reason: notice measurement wait is view-owned layout state cancelled via .task(id:).
         // swiftlint:disable:next lifecycle_modifiers
         .task(id: notice != nil && loadingState.is(\.failed)) {
             noticeUnmeasured = false
