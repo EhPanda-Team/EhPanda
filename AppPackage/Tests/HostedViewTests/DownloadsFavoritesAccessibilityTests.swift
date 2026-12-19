@@ -119,7 +119,7 @@ struct DownloadsFavoritesAccessibilityTests {
             state.downloads = [download]
             let store = Store(initialState: state, reducer: DownloadsReducer.init)
             let rowStore = try #require(
-                store.scope(state: \.rows, action: \.rows).first,
+                store.scope(\.rows, action: \.rows).first,
                 "Expected row store for download \(download.gid)"
             )
             return try body(store, rowStore)
