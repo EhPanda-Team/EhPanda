@@ -4,6 +4,7 @@ import ComposableArchitecture
 import CookieClient
 import EhSettingClient
 import Foundation
+import LibraryClient
 @testable import SettingFeature
 import Sharing
 import Testing
@@ -50,6 +51,40 @@ struct SettingReducerTests {
         await store.finish()
 
         #expect(requests.value == [ProfileRequest(host: .ehentai, action: .create, name: "EhPanda", set: nil)])
+    }
+
+    @MainActor
+    @Test
+    func logoutClearsSharedFavoriteMarksAlongsideUserAndCookies() async throws {
+        let inMemoryStorage = InMemoryStorage()
+        let cookieClient = CookieClient.testing(memberID: "member-fixture", passHash: "pass-fixture")
+        var state = withDependencies {
+            $0.defaultInMemoryStorage = inMemoryStorage
+        } operation: {
+            SettingReducer.State()
+        }
+        state.$user.withLock({ $0.displayName = "Member" })
+        state.$favoriteMarks.withLock({ $0 = ["101": .favorited(2), "202": .notFavorited] })
+        state.path.append(.account(.init()))
+        let accountID = try #require(state.path.ids.first)
+
+        let store = TestStore(initialState: state, reducer: SettingReducer.init) {
+            $0.defaultInMemoryStorage = inMemoryStorage
+            $0.analyticsClient = .noop
+            $0.cookieClient = cookieClient
+            $0.ehSettingClient = .unimplemented
+            $0.libraryClient = .noop
+        }
+
+        await store.send(.path(.element(id: accountID, action: .account(.onLogoutConfirmButtonTapped)))) {
+            $0.$user.withLock({ $0 = User() })
+            $0.$favoriteMarks.withLock({ $0.removeAll() })
+        }
+        await store.finish()
+
+        #expect(store.state.user == User())
+        #expect(store.state.favoriteMarks.isEmpty)
+        #expect(cookieClient.cookies(for: GalleryHost.ehentai.url).isEmpty)
     }
 
     /// One profile request as the site received it.

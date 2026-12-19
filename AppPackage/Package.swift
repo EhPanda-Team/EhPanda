@@ -160,6 +160,7 @@ enum Module: String {
     case quickSearchFeatureTests = "QuickSearchFeatureTests"
     case searchFeatureTests = "SearchFeatureTests"
     case favoritesFeatureTests = "FavoritesFeatureTests"
+    case favoritesClientTests = "FavoritesClientTests"
     case liveCheckTests = "LiveCheckTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
@@ -1335,6 +1336,16 @@ let targets: [PackageDescription.Target] = [
         module: .volumeButtonClientTests,
         dependencies: [
             .module(.volumeButtonClient)
+        ]
+    ),
+    .testTarget(
+        module: .favoritesClientTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.favoritesClient),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sharing)
         ]
     ),
     .liveCheckTestTarget(
