@@ -154,7 +154,7 @@ extension GalleryReducer {
 
             case .changeFavoriteCategory(let favIndex):
                 guard !state.isFavoriteActionInFlight else { return .none }
-                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
+                let currentSlot = state.favoriteStatus.slot
                 if currentSlot == favIndex {
                     return .send(.unfavorGallery)
                 }

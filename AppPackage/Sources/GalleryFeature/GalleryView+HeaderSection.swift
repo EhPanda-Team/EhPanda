@@ -16,6 +16,7 @@ struct HeaderSection: View {
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) var user: User
     @SharedReader(.setting) private var setting: Setting
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
 
     let gallery: Gallery
     let galleryDetail: GalleryDetail
@@ -235,17 +236,22 @@ struct HeaderSection: View {
             .frame(width: actionIconButtonSize, height: actionIconButtonSize)
             .contentShape(.circle)
     }
+    /// The live favorite mark first, the page's own reading only as a fallback (``GalleryFavoriteStatus``), so a
+    /// gallery favorited or removed elsewhere in the app changes this heart while the page is open.
+    private var favoriteStatus: GalleryFavoriteStatus {
+        GalleryFavoriteStatus(mark: favoriteMarks[gallery.gid], gallery: gallery, galleryDetail: galleryDetail)
+    }
     private var isFavorited: Bool {
-        galleryDetail.isFavorited || (galleryDetail == .empty && gallery.isFavorite)
+        favoriteStatus.isFavorited
     }
     private var currentFavoriteSlot: Int? {
-        galleryDetail.favoriteTagIndex ?? gallery.favoriteTagIndex
+        favoriteStatus.slot
     }
     private var currentFavoriteCategoryName: String? {
         if let slot = currentFavoriteSlot, (0...9).contains(slot) {
             return user.getFavoriteCategory(index: slot)
         }
-        if let name = galleryDetail.favoriteTagName ?? gallery.favoriteTagName, !name.isEmpty {
+        if let name = favoriteStatus.siteCategoryName, !name.isEmpty {
             return name
         }
         return nil

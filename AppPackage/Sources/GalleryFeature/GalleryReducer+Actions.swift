@@ -98,14 +98,13 @@ extension GalleryReducer {
 
             case .openFavoriteCategoryPicker:
                 guard cookieClient.didLogin else { return .none }
-                let isFavorited = state.galleryDetail?.isFavorited ?? state.gallery.isFavorite
-                guard isFavorited else { return .none }
-                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
-                state.destination = .favoriteCategoryPicker(.changeAllowingRemoval(currentSlot))
+                let status = state.favoriteStatus
+                guard status.isFavorited else { return .none }
+                state.destination = .favoriteCategoryPicker(.changeAllowingRemoval(status.slot))
                 return .none
 
             case .favoriteCategoryPickerSelected(let slot):
-                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
+                let currentSlot = state.favoriteStatus.slot
                 state.destination = nil
                 if currentSlot == slot {
                     return .send(.unfavorGallery)

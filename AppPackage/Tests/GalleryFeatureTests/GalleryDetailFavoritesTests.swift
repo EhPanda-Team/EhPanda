@@ -518,6 +518,84 @@ struct GalleryDetailFavoritesTests {
         #expect(removeCalls.value == [RemoveCall(host: .ehentai, gids: ["5001"])])
     }
 
+    /// FAV-08: the detail page follows the live favorite mark while it is open. A gallery removed from a list row
+    /// (Detail Search, Front Page, Downloads) writes `.notFavorited`, and the detail page the person goes back to
+    /// must show it unfavorited and act on that, even though its own last reading of the site still says favorited.
+    @MainActor
+    @Test
+    func liveFavoriteMarkWrittenElsewhereOutranksTheDetailPagesOwnReading() async {
+        let storage = InMemoryStorage()
+        let store = makeStore(
+            gallery: makeGallery(favoriteTagIndex: 1, favoriteTagName: "Read Later"),
+            detail: makeDetail(isFavorited: true, favoriteTagIndex: 1, favoriteTagName: "Read Later"),
+            cookieClient: .previewLoggedIn,
+            storage: storage
+        )
+        store.exhaustivity = .off
+        #expect(store.state.favoriteStatus.isFavorited)
+        #expect(store.state.favoriteStatus.slot == 1)
+
+        // Another screen removes the gallery while this page stays in the navigation stack.
+        withDependencies {
+            $0.defaultInMemoryStorage = storage
+        } operation: {
+            @Shared(.favoriteMarks) var marks
+            $marks.withLock({ $0["5001"] = .notFavorited })
+        }
+        #expect(!store.state.favoriteStatus.isFavorited)
+        #expect(store.state.favoriteStatus.slot == nil)
+        await store.send(.openFavoriteCategoryPicker)
+        #expect(store.state.destination == nil)
+
+        // And another adds it back in a different slot.
+        withDependencies {
+            $0.defaultInMemoryStorage = storage
+        } operation: {
+            @Shared(.favoriteMarks) var marks
+            $marks.withLock({ $0["5001"] = .favorited(4) })
+        }
+        #expect(store.state.favoriteStatus == GalleryFavoriteStatus(
+            mark: .favorited(4), gallery: store.state.gallery, galleryDetail: nil
+        ))
+        await store.send(.openFavoriteCategoryPicker)
+        #expect(store.state.destination == .favoriteCategoryPicker(.changeAllowingRemoval(4)))
+        await store.send(.favoriteCategoryPickerSelected(4))
+        await store.receive(\.unfavorGallery)
+        await store.skipReceivedActions()
+    }
+
+    @Test
+    func favoriteStatusPrefersTheLiveMarkAndFallsBackToTheDetailThenTheListItem() {
+        let listItem = makeGallery(favoriteTagIndex: 3, favoriteTagName: "Favorites 3")
+        let favoritedDetail = makeDetail(isFavorited: true, favoriteTagIndex: 1, favoriteTagName: "Read Later")
+        let unfavoritedDetail = makeDetail(isFavorited: false)
+
+        let marked = GalleryFavoriteStatus(mark: .favorited(4), gallery: listItem, galleryDetail: unfavoritedDetail)
+        #expect(marked.isFavorited)
+        #expect(marked.slot == 4)
+
+        let unmarked = GalleryFavoriteStatus(mark: .notFavorited, gallery: listItem, galleryDetail: favoritedDetail)
+        #expect(!unmarked.isFavorited)
+        #expect(unmarked.slot == nil)
+
+        let fromDetail = GalleryFavoriteStatus(mark: nil, gallery: listItem, galleryDetail: favoritedDetail)
+        #expect(fromDetail.isFavorited)
+        #expect(fromDetail.slot == 1)
+        #expect(fromDetail.siteCategoryName == "Read Later")
+
+        let detailSaysNo = GalleryFavoriteStatus(mark: nil, gallery: listItem, galleryDetail: unfavoritedDetail)
+        #expect(!detailSaysNo.isFavorited)
+
+        for pending in [nil, GalleryDetail.empty] {
+            let fromListItem = GalleryFavoriteStatus(mark: nil, gallery: listItem, galleryDetail: pending)
+            #expect(fromListItem.isFavorited)
+            #expect(fromListItem.slot == 3)
+        }
+
+        let outOfRange = GalleryFavoriteStatus(mark: .favorited(12), gallery: listItem, galleryDetail: favoritedDetail)
+        #expect(outOfRange == fromDetail)
+    }
+
     @MainActor
     @Test
     func stateInitOverlaysExistingSharedFavoriteMarks() {

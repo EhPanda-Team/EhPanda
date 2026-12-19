@@ -68,6 +68,7 @@ struct HeaderSectionFavoriteAccessibilityTests {
     private func withIsolatedUser<Result>(
         _ user: User,
         isLoggedIn: Bool,
+        marks: [String: FavoriteMark] = [:],
         _ body: () throws -> Result
     ) throws -> Result {
         let suiteName = "HeaderSectionFavoriteAccessibilityTests-\(UUID().uuidString)"
@@ -75,11 +76,60 @@ struct HeaderSectionFavoriteAccessibilityTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         return try withDependencies {
             $0.defaultAppStorage = defaults
+            $0.defaultInMemoryStorage = InMemoryStorage()
             $0.cookieClient = isLoggedIn ? .previewLoggedIn : .noop
         } operation: {
             @Shared(.user) var sharedUser
             $sharedUser.withLock({ $0 = user })
+            @Shared(.favoriteMarks) var sharedMarks
+            $sharedMarks.withLock({ $0 = marks })
             return try body()
+        }
+    }
+
+    /// FAV-08: the heart follows the live favorite mark while the page is on screen, over the page's own reading of
+    /// the site. Removing the gallery from a Detail Search row and going back to its page showed the heart still
+    /// filled; adding it elsewhere must fill it in the slot's name.
+    @Test
+    func heartFollowsTheLiveFavoriteMarkWhileThePageIsShown() throws {
+        let user = User(favoriteCategories: [2: "Artbooks", 4: "Read Later"])
+        let (gallery, detail) = makeHeaderData(isFavorited: true, favoriteTagIndex: 2, favoriteTagName: "Artbooks")
+        try withIsolatedUser(user, isLoggedIn: true) {
+            @Shared(.favoriteMarks) var marks
+            let view = HeaderHost(gallery: gallery, galleryDetail: detail, openFavoriteCategoryPickerAction: {})
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: CGSize(width: 402, height: 400)) { elements, root in
+                #expect(elements.contains(where: { $0.accessibilityLabel == "Remove from Favorites" }))
+                #expect(!elements.contains(where: { $0.accessibilityLabel == "Add to Favorites" }))
+
+                $marks.withLock({ $0[gallery.gid] = .notFavorited })
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+                let removed = AccessibilityElements.elements(under: root)
+                #expect(removed.contains(where: { $0.accessibilityLabel == "Add to Favorites" }))
+                #expect(!removed.contains(where: { $0.accessibilityLabel == "Remove from Favorites" }))
+
+                $marks.withLock({ $0[gallery.gid] = .favorited(4) })
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+                let readded = AccessibilityElements.elements(under: root)
+                let heart = try #require(readded.first(where: { $0.accessibilityLabel == "Remove from Favorites" }))
+                #expect(heart.accessibilityValue == "Read Later")
+                #expect(!readded.contains(where: { $0.accessibilityLabel == "Add to Favorites" }))
+            }
+        }
+    }
+
+    /// A page opened on a gallery the session already knows was removed shows it unfavorited even before its own
+    /// reading of the site agrees.
+    @Test
+    func aNotFavoritedMarkOutranksAFavoritedDetailPage() throws {
+        let (gallery, detail) = makeHeaderData(isFavorited: true, favoriteTagIndex: 1, favoriteTagName: "Favorites 1")
+        try withIsolatedUser(User(), isLoggedIn: true, marks: [gallery.gid: .notFavorited]) {
+            let view = HeaderHost(gallery: gallery, galleryDetail: detail, openFavoriteCategoryPickerAction: {})
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: CGSize(width: 402, height: 400)) { elements in
+                #expect(elements.contains(where: { $0.accessibilityLabel == "Add to Favorites" }))
+                #expect(!elements.contains(where: { $0.accessibilityLabel == "Remove from Favorites" }))
+            }
         }
     }
 
