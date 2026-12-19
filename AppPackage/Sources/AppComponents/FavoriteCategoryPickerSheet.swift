@@ -79,19 +79,20 @@ public struct FavoriteCategoryPickerSheet: View {
             HStack(spacing: 12) {
                 Text(user.getFavoriteCategory(index: slot))
                     .font(.body)
-                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if selected {
                     Image(systemSymbol: .checkmark)
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(Color.accentColor)
                         .fontWeight(.semibold)
                         .accessibilityHidden(true)
                 }
             }
-            .frame(minHeight: 44, alignment: .leading)
         }
         .cellRowHover()
+        // A button in a list row draws its label in the tint. The category names are plain text (24-UI-SPEC section
+        // 4), so the tint is the primary colour, and the system still dims the disabled current category.
+        .tint(Color.primary)
         .disabled(disabled)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
