@@ -126,6 +126,30 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         favoriteTagIndex != nil || favoriteTagName != nil
     }
 
+    /// Returns a copy of this gallery with session-scoped favorite state overlaid when present.
+    ///
+    /// When `favoriteMarks` has no entry for `gid`, the gallery is returned unchanged.
+    /// `.favorited(slot)` sets `favoriteTagIndex` (when `slot` is in `0...9`) and resolves
+    /// `favoriteTagName` through `user.getFavoriteCategory(index:)`.
+    /// `.notFavorited` clears both `favoriteTagIndex` and `favoriteTagName`.
+    public func applying(
+        favoriteMarks: [String: FavoriteMark],
+        user: User
+    ) -> Gallery {
+        guard let mark = favoriteMarks[gid] else { return self }
+        var copy = self
+        switch mark {
+        case .favorited(let slot):
+            guard (0...9).contains(slot) else { return self }
+            copy.favoriteTagIndex = slot
+            copy.favoriteTagName = user.getFavoriteCategory(index: slot)
+        case .notFavorited:
+            copy.favoriteTagIndex = nil
+            copy.favoriteTagName = nil
+        }
+        return copy
+    }
+
     // The marks are newer than the rest of the model, so JSON written without them decodes with them off;
     // everything else stays strict. (`Gallery` is not persisted today, but it is `Codable` and a stored copy
     // must not stop decoding because a field was added.)

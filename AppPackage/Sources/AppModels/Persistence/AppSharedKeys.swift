@@ -85,6 +85,15 @@ extension SharedKey where Self == InMemoryKey<CloudflareClearance?>.Default {
     }
 }
 
+// Session-scoped favorite marks observed from fresh site fetches or confirmed by favorites writes.
+// Lives in memory only so it resets to empty on launch without adding persisted favorite fields to
+// History entries or Download manifests, and is cleared on logout alongside `user`.
+extension SharedKey where Self == InMemoryKey<[String: FavoriteMark]>.Default {
+    public static var favoriteMarks: Self {
+        Self[.inMemory("favoriteMarks"), default: [:]]
+    }
+}
+
 /// Transient scene-phase blur written by `AppReducer` and read by `.privacyMask()`, reset to `0` on launch.
 extension SharedKey where Self == InMemoryKey<Double>.Default {
     public static var privacyMaskBlur: Self {

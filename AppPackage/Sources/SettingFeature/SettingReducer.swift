@@ -61,6 +61,7 @@ public struct SettingReducer: Sendable {
         @Shared(.tagTranslatorInfo) public var tagTranslatorInfo: TagTranslatorInfo
         @Shared(.user) public var user: User
         @Shared(.greeting) public var greeting: Greeting?
+        @Shared(.favoriteMarks) public var favoriteMarks: [String: FavoriteMark]
 
         public var hasLoadedInitialSetting = false
 

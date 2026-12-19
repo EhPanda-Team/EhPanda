@@ -94,6 +94,7 @@ enum Module: String {
     case downloadClient = "DownloadClient"
     case downloadsFeature = "DownloadsFeature"
     case ehSettingClient = "EhSettingClient"
+    case favoritesClient = "FavoritesClient"
     case favoritesFeature = "FavoritesFeature"
     case fileClient = "FileClient"
     case filtersFeature = "FiltersFeature"
@@ -462,6 +463,15 @@ let targets: [PackageDescription.Target] = [
     // The EhPanda profile request in `SettingReducer+Body.swift` is not part of it.
     .target(
         module: .ehSettingClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    // Favorites mutations (add, move, remove), behind one dependency so tests control outcomes deterministically.
+    .target(
+        module: .favoritesClient,
         dependencies: [
             .module(.appModels),
             .module(.networkingFeature),

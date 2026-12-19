@@ -299,6 +299,7 @@ extension SettingReducer {
 
             case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))):
                 state.$user.withLock({ $0 = User() })
+                state.$favoriteMarks.withLock({ $0.removeAll() })
                 return .merge(
                     .run(operation: { _ in cookieClient.clearAll() }),
                     .run(operation: { _ in await libraryClient.removeAllCachedImages() }),
