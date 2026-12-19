@@ -32,6 +32,7 @@ final class FavoritesSnapshotTests: SnapshotMatrixCase {
     @MainActor func testEmpty() async throws { try await capture(scenario: "favorites-empty") }
     @MainActor func testSignedOut() async throws { try await capture(scenario: "favorites-signed-out") }
     @MainActor func testCategoryMenu() async throws { try await capture(scenario: "favorites-category-menu") }
+    @MainActor func testCategoryPicker() async throws { try await capture(scenario: "favorites-category-picker") }
 }
 
 final class DownloadsSnapshotTests: SnapshotMatrixCase {

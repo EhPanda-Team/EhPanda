@@ -1,3 +1,4 @@
+import AppComponents
 @testable import AppFeature
 import AppModels
 import ComposableArchitecture
@@ -231,6 +232,29 @@ enum LibraryScenarios {
         var favorites = FavoritesReducer.State()
         favorites.rawGalleries[-1] = content.galleries()
         favorites.rawLoadingState[-1] = content.loadingState
+        return favoritesLibrary(favorites)
+    }
+
+    /// Favorites as a list with the category picker sheet open for the first gallery, as the Change Category
+    /// VoiceOver action on its row opens it: the gallery's own slot checked and disabled (Phase 24).
+    static func favoritesCategoryPicker() -> AnyView {
+        let content = ListContent.loaded(.row)
+        content.storeDisplayMode(.favorites)
+        let galleries = content.galleries().enumerated().map { index, gallery in
+            var gallery = gallery
+            if index == 0 {
+                gallery.favoriteTagIndex = 1
+            }
+            return gallery
+        }
+        var favorites = FavoritesReducer.State()
+        favorites.rawGalleries[-1] = galleries
+        favorites.rawLoadingState[-1] = content.loadingState
+        if let gallery = galleries.first {
+            favorites.favorites.destination = .categoryPicker(
+                .init(gallery: gallery, behavior: .changeDisablingCurrent(1))
+            )
+        }
         return favoritesLibrary(favorites)
     }
 

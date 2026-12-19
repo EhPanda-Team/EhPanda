@@ -70,6 +70,22 @@ enum FavoritesViewSnapshot: SnapshotProvider {
                 ).restingAtTop()
             ),
             SnapshotState(
+                id: "favorites-category-picker",
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1227),
+                        landscape: .init(xSmall: 646, large: 677, accessibility5: 1087)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1210),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1118)
+                    )
+                ),
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.favoritesCategoryPicker() }, prepare: artwork
+                ).restingAtTop()
+            ),
+            SnapshotState(
                 id: "favorites-category-menu",
                 heights: .viewport(
                     reason: "19-26, owner, 2026-11-27, menus at the screen height: 「選單可以按你推薦處理」"
