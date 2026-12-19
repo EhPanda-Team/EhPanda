@@ -47,6 +47,12 @@ import Resources
 ///   reason `toggleDownloadPauseDone` does: a refused queue operation (`.notFound` for a record deleted
 ///   underneath the row, `.unknown` for a status or queue place that no longer allows it) moves nothing on
 ///   screen. The success arm stays silent: `observeDownloads` re-renders the list in its new order.
+/// - `favorites` (``GalleryFavoritesReducer``): **reports** failed add, move, and remove actions through a
+///   persistent action-titled diagnostic toast (opening ``ErrorInfoView``) and error haptic, because
+///   `DownloadManifest` does not persist favorites state and a refused remote mutation leaves both the
+///   download record and `@Shared(.favoriteMarks)` unchanged. On server confirmation it updates
+///   `@Shared(.favoriteMarks)`, plays the success haptic, and forwards its delegate through ``AppReducer``
+///   for ``FavoritesReducer`` cache updates.
 @Reducer
 public struct DownloadsReducer: Sendable {
     @CasePathable
@@ -72,6 +78,7 @@ public struct DownloadsReducer: Sendable {
     public struct State: Equatable {
         @SharedReader(.setting) public var setting: Setting
         public var path = StackState<GalleryPath.State>()
+        public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
         @Presents public var toast: AppAlertState<Never>?
         public var keyword = ""
@@ -133,6 +140,7 @@ public struct DownloadsReducer: Sendable {
         case galleryTapped(String)
         case pushGalleryDetail(DownloadedGallery)
         case path(StackActionOf<GalleryPath>)
+        case favorites(GalleryFavoritesReducer.Action)
         case destination(PresentationAction<Destination.Action>)
         case inspectorButtonTapped(String)
         case folderManagerButtonTapped
@@ -176,6 +184,7 @@ public struct DownloadsReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -499,6 +508,9 @@ public struct DownloadsReducer: Sendable {
                 )
 
             case .path:
+                return .none
+
+            case .favorites:
                 return .none
 
             case .destination(.presented(.reading(.onPerformDismiss))):

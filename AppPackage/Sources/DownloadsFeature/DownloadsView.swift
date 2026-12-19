@@ -70,6 +70,9 @@ public struct DownloadsView: View {
                 }
                 // Reports refused Pause/Resume and default-folder creation failures.
                 .toast($store.scope(\.$toast, action: \.toast))
+                .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+                    focusedRowID = gid
+                }
                 .modifier(LibraryNavigationTitle(
                     title: String(localized: .RLocalizable.downloads), menu: libraryTitleMenu
                 ))

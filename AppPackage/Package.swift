@@ -713,7 +713,9 @@ let targets: [PackageDescription.Target] = [
             .module(.appModels),
             .module(.appTools),
             .module(.automationIdentifiers),
+            .module(.cookieClient),
             .module(.downloadClient),
+            .module(.favoritesClient),
             .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
@@ -722,7 +724,8 @@ let targets: [PackageDescription.Target] = [
             .module(.systemNotification),
             .module(.tagTranslationFeature),
             .targetDependency(.composableArchitecture),
-            .targetDependency(.sfSafeSymbols)
+            .targetDependency(.sfSafeSymbols),
+            .targetDependency(.sharing)
         ],
         resources: [.process(.resources)]
     ),

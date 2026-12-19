@@ -843,11 +843,17 @@ private extension AppReducer {
     }
 
     func favoritesSyncEffect(forDownloads action: DownloadsReducer.Action, state: State) -> Effect<Action> {
-        guard case .path(.element(id: let id, action: let pathAction)) = action,
-              let pathState = state.downloadsState.path[id: id],
-              let sync = favoritesSyncAction(forGalleryPath: pathAction, in: pathState)
-        else { return .none }
-        return .send(.favorites(sync))
+        let sync: FavoritesReducer.Action? = switch action {
+        case .favorites(.delegate(let delegate)):
+            favoritesSyncAction(for: delegate)
+        case .path(.element(id: let id, action: let pathAction)):
+            state.downloadsState.path[id: id].flatMap({
+                favoritesSyncAction(forGalleryPath: pathAction, in: $0)
+            })
+        default:
+            nil
+        }
+        return sync.map({ .send(.favorites($0)) }) ?? .none
     }
 
     func favoritesSyncEffect(forSetting action: SettingReducer.Action, state: State) -> Effect<Action> {

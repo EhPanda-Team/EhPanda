@@ -123,19 +123,26 @@ extension DownloadsSwipeActionSourceTests {
 extension DownloadsSwipeActionSourceTests {
     private static let sectionLine = "Section {"
     private static let queueSectionGuard = "if hasQueueSection"
+    private static let favoritesMenuSectionToken = "GalleryFavoritesMenuSection"
 
-    /// The shared menu is three header-less sections in the designed order: this download, the queue
-    /// and Delete on its own.
+    /// The shared menu is three literal header-less sections plus the signed-in Favorites section in
+    /// the designed order: this download, the optional queue, Favorites, and Delete on its own.
     @Test
-    func testTheManagementMenuHasThreeSectionsInOrder() throws {
+    func testTheManagementMenuHasSectionsInOrder() throws {
         let region = try Self.managementMenuRegion()
+        let trailingSwipe = try Self.trailingSwipeRegion()
 
         #expect(Self.sectionBodies(in: region).count == 3)
+        #expect(Self.occurrences(of: Self.favoritesMenuSectionToken, in: region) == 1)
+        #expect(Self.occurrences(of: Self.favoritesMenuSectionToken, in: trailingSwipe) == 0)
+
         let download = try Self.position(of: "inspectButton", in: region)
         let queue = try Self.position(of: Self.queueSectionGuard, in: region)
+        let favorites = try Self.position(of: Self.favoritesMenuSectionToken, in: region)
         let delete = try Self.position(of: Self.deleteActionToken, in: region)
         #expect(download < queue)
-        #expect(queue < delete)
+        #expect(queue < favorites)
+        #expect(favorites < delete)
     }
 
     /// An empty section is not emitted at all, so a finished download with no update and no queue
@@ -150,6 +157,7 @@ extension DownloadsSwipeActionSourceTests {
             #expect(Self.occurrences(of: item, in: guarded) == 1, "\(item) left the queue section.")
         }
         #expect(guarded.contains("inspectButton") == false)
+        #expect(guarded.contains(Self.favoritesMenuSectionToken) == false)
         #expect(guarded.contains(Self.deleteActionToken) == false)
     }
 

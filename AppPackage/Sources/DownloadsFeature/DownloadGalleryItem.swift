@@ -3,10 +3,13 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
+import CookieClient
+import GalleryFeature
 import GalleryListComponents
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
+import Sharing
 import SwiftUI
 
 /// A downloaded gallery rendered in either of the Library Downloads presentations.
@@ -20,6 +23,9 @@ struct DownloadGalleryItem: View {
         case grid
     }
 
+    @SharedReader(.didLogin) private var didLogin: Bool
+    @SharedReader(.user) private var user: User
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellWidth: CGFloat?
 
     @Bindable var store: StoreOf<DownloadsReducer>
@@ -29,6 +35,9 @@ struct DownloadGalleryItem: View {
     let openInspectorAction: () -> Void
 
     private var download: DownloadedGallery { rowStore.download }
+    private var effectiveGallery: Gallery {
+        download.gallery.applying(favoriteMarks: favoriteMarks, user: user)
+    }
 
     var body: some View {
         switch layout {
@@ -74,12 +83,14 @@ private extension DownloadGalleryItem {
                 .tint(.red)
         }
         .accessibilityActions {
-            ForEach(queueOperations, id: \.self) { operation in
+            favoritesAccessibilityActions
+            ForEach(queueOperations.reversed(), id: \.self) { operation in
                 queueButton(operation)
             }
         }
-        // Swipe actions become native accessibility actions; the queue operations have no swipe action (B-3), so
-        // the modifier above adds them. Read is provided by the tap interaction.
+        // Swipe actions become native accessibility actions; queue operations and signed-in Favorites actions
+        // have no swipe action, so the modifier above adds them in reverse rotor order. Read is provided by
+        // the tap interaction.
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
         )
@@ -97,7 +108,8 @@ private extension DownloadGalleryItem {
         .buttonStyle(.borderless)
         .modifier(GalleryReadInteraction(
             detailAction: { store.send(.galleryTapped(download.gid)) },
-            readAction: { store.send(.openReading(download.gid)) }
+            readAction: { store.send(.openReading(download.gid)) },
+            includesAccessibilityAction: false
         ))
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
         .frame(maxHeight: .infinity, alignment: .top)
@@ -113,14 +125,16 @@ private extension DownloadGalleryItem {
                 .background(.background, in: .rect(cornerRadius: 24))
         }
         .accessibilityActions {
-            inspectButton
-            if canMove { moveButton }
-            if download.canTriggerUpdate { updateButton }
-            if download.canTogglePause { pauseButton }
-            ForEach(queueOperations, id: \.self) { operation in
+            deleteButton(role: .destructive)
+            favoritesAccessibilityActions
+            ForEach(queueOperations.reversed(), id: \.self) { operation in
                 queueButton(operation)
             }
-            deleteButton(role: .destructive)
+            if download.canTogglePause { pauseButton }
+            if download.canTriggerUpdate { updateButton }
+            if canMove { moveButton }
+            inspectButton
+            readButton
         }
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
@@ -263,8 +277,18 @@ private extension DownloadGalleryItem {
         }
     }
 
+    var favoritesAccessibilityActions: some View {
+        GalleryFavoritesAccessibilityActions(
+            isSignedIn: didLogin,
+            isFavorite: effectiveGallery.isFavorite,
+            onAdd: { store.send(.favorites(.openCategoryPicker(effectiveGallery))) },
+            onChangeCategory: { store.send(.favorites(.openCategoryPicker(effectiveGallery))) },
+            onRemove: { store.send(.favorites(.remove(gids: [effectiveGallery.gid]))) }
+        )
+    }
+
     /// The context menu both presentations share, in sections without headers: this download, the queue
-    /// (only when it has an item), and Delete on its own.
+    /// (only when it has an item), signed-in Favorites actions, and Delete on its own.
     @ViewBuilder
     var managementMenu: some View {
         Section {
@@ -284,6 +308,15 @@ private extension DownloadGalleryItem {
                 queueMenuItems
             }
         }
+        GalleryFavoritesMenuSection(
+            isSignedIn: didLogin,
+            isFavorite: effectiveGallery.isFavorite,
+            currentSlot: effectiveGallery.favoriteTagIndex,
+            user: user,
+            onAdd: { store.send(.favorites(.add(effectiveGallery, slot: $0))) },
+            onChangeCategory: { store.send(.favorites(.move(gids: [effectiveGallery.gid], slot: $0))) },
+            onRemove: { store.send(.favorites(.remove(gids: [effectiveGallery.gid]))) }
+        )
         Section {
             deleteButton(role: .destructive)
         }
