@@ -3,10 +3,12 @@ import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
 import DownloadClient
+import FavoritesClient
 import Foundation
 @testable import GalleryFeature
 import HapticsClient
 import NetworkingFeature
+import Sharing
 import Testing
 import TestingSupport
 
@@ -17,23 +19,32 @@ import TestingSupport
 struct GalleryFavoriteStateTests {
     @MainActor
     private func makeStore(
-        favoriteTagIndex: Int? = nil, favoriteTagName: String? = nil
+        favoriteTagIndex: Int? = nil,
+        favoriteTagName: String? = nil,
+        storage: InMemoryStorage = InMemoryStorage()
     ) -> TestStoreOf<GalleryReducer> {
-        var state = GalleryReducer.State(
-            gallery: Gallery(
-                gid: "42", token: "abc123", title: "Seed", rating: 4.5, tags: [],
-                category: .doujinshi, pageCount: 30, postedDate: .init(timeIntervalSince1970: 0),
-                // No URL: the detail refetch every successful gesture triggers has nothing to request.
-                coverURL: nil, galleryURL: nil,
-                favoriteTagIndex: favoriteTagIndex, favoriteTagName: favoriteTagName
+        let state = withDependencies {
+            $0.defaultInMemoryStorage = storage
+        } operation: {
+            var state = GalleryReducer.State(
+                gallery: Gallery(
+                    gid: "42", token: "abc123", title: "Seed", rating: 4.5, tags: [],
+                    category: .doujinshi, pageCount: 30, postedDate: .init(timeIntervalSince1970: 0),
+                    // No URL: the detail refetch every successful gesture triggers has nothing to request.
+                    coverURL: nil, galleryURL: nil,
+                    favoriteTagIndex: favoriteTagIndex, favoriteTagName: favoriteTagName
+                )
             )
-        )
-        state.galleryDetail = .preview
+            state.galleryDetail = .preview
+            return state
+        }
         let store = TestStore(initialState: state, reducer: GalleryReducer.init) {
             $0.analyticsClient = .noop
             $0.appLaunchAutomationClient = .none
             $0.date = .constant(Date(timeIntervalSince1970: 0))
+            $0.defaultInMemoryStorage = storage
             $0.downloadClient = .noop
+            $0.favoritesClient = .noop
             $0.hapticsClient = .noop
         }
         store.exhaustivity = .off
@@ -46,10 +57,11 @@ struct GalleryFavoriteStateTests {
         let store = makeStore()
         await store.send(.favorGalleryDone(.success(()), favIndex: 3))
         #expect(store.state.gallery.favoriteTagIndex == 3)
-        #expect(store.state.gallery.favoriteTagName == "Favorites 3")
+        #expect(store.state.gallery.favoriteTagName == store.state.user.getFavoriteCategory(index: 3))
         #expect(store.state.gallery.isFavorite)
         #expect(store.state.galleryDetail?.favoriteTagIndex == 3)
-        #expect(store.state.galleryDetail?.favoriteTagName == "Favorites 3")
+        #expect(store.state.galleryDetail?.favoriteTagName == store.state.user.getFavoriteCategory(index: 3))
+        #expect(store.state.favoriteMarks["42"] == .favorited(3))
     }
 
     @MainActor
@@ -59,6 +71,7 @@ struct GalleryFavoriteStateTests {
         await store.send(.favorGalleryDone(.failure(.networkingFailed), favIndex: 3))
         #expect(store.state.gallery.favoriteTagIndex == 1)
         #expect(store.state.gallery.favoriteTagName == "Favorites 1")
+        #expect(store.state.favoriteMarks["42"] == nil)
     }
 
     @MainActor
@@ -71,6 +84,7 @@ struct GalleryFavoriteStateTests {
         #expect(store.state.gallery.isFavorite == false)
         #expect(store.state.galleryDetail?.favoriteTagIndex == nil)
         #expect(store.state.galleryDetail?.favoriteTagName == nil)
+        #expect(store.state.favoriteMarks["42"] == .notFavorited)
     }
 
     @MainActor
@@ -79,6 +93,7 @@ struct GalleryFavoriteStateTests {
         let store = makeStore(favoriteTagIndex: 4, favoriteTagName: "Favorites 4")
         await store.send(.unfavorGalleryDone(.failure(.networkingFailed)))
         #expect(store.state.gallery.favoriteTagIndex == 4)
+        #expect(store.state.favoriteMarks["42"] == nil)
     }
 
     @MainActor
@@ -108,6 +123,7 @@ struct GalleryFavoriteStateTests {
         #expect(store.state.gallery.favoriteTagIndex == 6)
         #expect(store.state.gallery.favoriteTagName == "Favorites 6")
         #expect(store.state.gallery.hasRated)
+        #expect(store.state.favoriteMarks["42"] == .favorited(6))
     }
 
     @MainActor
@@ -124,5 +140,6 @@ struct GalleryFavoriteStateTests {
         #expect(store.state.gallery.favoriteTagIndex == nil)
         #expect(store.state.gallery.favoriteTagName == nil)
         #expect(store.state.gallery.hasRated == false)
+        #expect(store.state.favoriteMarks["42"] == .notFavorited)
     }
 }

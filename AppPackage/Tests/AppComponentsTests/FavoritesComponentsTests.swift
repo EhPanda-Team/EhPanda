@@ -4,8 +4,9 @@ import ComposableArchitecture
 import Foundation
 import Resources
 import Testing
+import TestingSupport
 
-@Suite
+@Suite(.isolatedAppStorage)
 struct FavoritesComponentsTests {
     @Test
     func favoritesFailureContextRetainsNumericGidOnly() {

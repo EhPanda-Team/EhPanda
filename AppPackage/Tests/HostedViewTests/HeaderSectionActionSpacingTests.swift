@@ -16,19 +16,22 @@ struct HeaderSectionActionSpacingTests {
     private static let designedGap: CGFloat = 6
 
     private struct Host: View {
-        private static var unfavoritedDetail: GalleryDetail {
+        private static func detail(isFavorited: Bool) -> GalleryDetail {
             var detail = GalleryDetail.preview
-            detail.isFavorited = false
+            detail.isFavorited = isFavorited
+            detail.favoriteTagIndex = isFavorited ? 1 : nil
+            detail.favoriteTagName = isFavorited ? "Favorites 1" : nil
             return detail
         }
 
         var readingProgress = 0
+        var isFavorited = false
         @AccessibilityFocusState var readFocus: Bool
 
         var body: some View {
             HeaderSection(
                 gallery: .preview,
-                galleryDetail: Self.unfavoritedDetail,
+                galleryDetail: Self.detail(isFavorited: isFavorited),
                 downloadBadge: nil,
                 downloadNeedsRepair: false,
                 downloadFolders: [],
@@ -60,17 +63,25 @@ struct HeaderSectionActionSpacingTests {
     }
 
     private func actionFrames(
-        width: CGFloat, size: DynamicTypeSize, readingProgress: Int = 0
+        width: CGFloat,
+        size: DynamicTypeSize,
+        readingProgress: Int = 0,
+        isFavorited: Bool = false
     ) throws -> ActionFrames {
         // `@SharedReader(.didLogin)` reads the cookie store while the header is built.
         let elements = try withDependencies {
             $0.cookieClient = .noop
         } operation: {
-            try LaidOutElements(of: Host(readingProgress: readingProgress), width: width, size: size)
+            try LaidOutElements(
+                of: Host(readingProgress: readingProgress, isFavorited: isFavorited),
+                width: width,
+                size: size
+            )
         }
+        let favoriteLabel = isFavorited ? "Remove from Favorites" : "Add to Favorites"
         return try ActionFrames(
             download: #require(elements.frame(labelled: "Download")),
-            favorite: #require(elements.frame(labelled: "Add to Favorites")),
+            favorite: #require(elements.frame(labelled: favoriteLabel)),
             read: #require(elements.frame(labelled: "Read"))
         )
     }
@@ -123,5 +134,19 @@ struct HeaderSectionActionSpacingTests {
         #expect(resumed.download == unread.download, "\(width)pt at \(size): Download moved")
         #expect(resumed.favorite == unread.favorite, "\(width)pt at \(size): Favorite moved")
         #expect(resumed.read == unread.read, "\(width)pt at \(size): Read changed")
+    }
+
+    // The favorited heart uses native `Menu(..., primaryAction:)` in place of the unfavorited pull-down `Menu`;
+    // it keeps the exact circular button geometry and 6pt gaps across phone/iPad widths and Dynamic Type sizes.
+    @Test(arguments: [320, 375, 402, 834] as [CGFloat], [DynamicTypeSize.large, .accessibility3])
+    func favoritedMenuPrimaryActionPreservesButtonSizeAndSpacing(width: CGFloat, size: DynamicTypeSize) throws {
+        let unfavorited = try actionFrames(width: width, size: size, isFavorited: false)
+        let favorited = try actionFrames(width: width, size: size, isFavorited: true)
+
+        expectEvenlySpaced(favorited, "\(width)pt at \(size) favorited")
+        #expect(abs(favorited.favorite.width - unfavorited.favorite.width) < 0.5)
+        #expect(abs(favorited.favorite.height - unfavorited.favorite.height) < 0.5)
+        #expect(favorited.download == unfavorited.download, "\(width)pt at \(size): Download moved")
+        #expect(favorited.read == unfavorited.read, "\(width)pt at \(size): Read moved")
     }
 }
