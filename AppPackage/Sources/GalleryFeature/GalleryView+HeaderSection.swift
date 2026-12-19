@@ -41,6 +41,14 @@ struct HeaderSection: View {
     let readButtonFocus: AccessibilityFocusState<Bool>.Binding
     let navigateUploaderAction: () -> Void
     let copyTextAction: (String) -> Void
+    var changeCategoryAction: (Int) -> Void = { _ in }
+    var openFavoriteCategoryPickerAction: () -> Void = {}
+    var favoriteButtonFocus: AccessibilityFocusState<Bool>.Binding?
+
+    @AccessibilityFocusState private var localFavoriteButtonFocus: Bool
+    private var resolvedFavoriteFocus: AccessibilityFocusState<Bool>.Binding {
+        favoriteButtonFocus ?? $localFavoriteButtonFocus
+    }
 
     // 32pt at default (.large); scales on the same metric as the symbol it holds, so the glass
     // circle grows exactly as fast as the glyph inside it. A fixed size here let the symbol outgrow
@@ -227,47 +235,85 @@ struct HeaderSection: View {
             .frame(width: actionIconButtonSize, height: actionIconButtonSize)
             .contentShape(.circle)
     }
+    private var isFavorited: Bool {
+        galleryDetail.isFavorited || (galleryDetail == .empty && gallery.isFavorite)
+    }
+    private var currentFavoriteSlot: Int? {
+        galleryDetail.favoriteTagIndex ?? gallery.favoriteTagIndex
+    }
+    private var currentFavoriteCategoryName: String? {
+        if let slot = currentFavoriteSlot, (0...9).contains(slot) {
+            return user.getFavoriteCategory(index: slot)
+        }
+        if let name = galleryDetail.favoriteTagName ?? gallery.favoriteTagName, !name.isEmpty {
+            return name
+        }
+        return nil
+    }
     /// The colour of the slot the gallery is favorited in: the detail page's own reading, else the one the list
     /// row it was opened from carried; the accent colour when neither says which slot.
     private var favoriteColor: Color {
-        Defaults.FavoriteColor.color(at: galleryDetail.favoriteTagIndex ?? gallery.favoriteTagIndex)
+        Defaults.FavoriteColor.color(at: currentFavoriteSlot)
             ?? Color.accentColor
     }
     private var favoriteButton: some View {
         Menu {
-            ForEach(0..<10) { index in
-                Button(user.getFavoriteCategory(index: index)) { favorAction(index) }
-            }
+            GalleryFavoritesCategoryMenuItems(
+                user: user,
+                behavior: .add,
+                onSelect: favorAction
+            )
         } label: {
             // The title is the menu's VoiceOver label and its Voice Control name; the heart alone
-            // had neither. The favourited state is the overlaid `Label` below, swapped in by
+            // had neither. The favourited state is the overlaid `Menu` below, swapped in by
             // visibility, so the state travels as which control is present, not as label text.
-            Label(.accessibilityAddToFavorites, systemSymbol: .heart)
+            Label(.RLocalizable.addToFavorites, systemSymbol: .heart)
                 .labelStyle(.iconOnly)
                 .font(heartIconFont)
                 .frame(width: actionIconButtonSize, height: actionIconButtonSize)
         }
         .interactiveHover(.highlight, in: .circle)
         // Only the visible one of the pair lights: the other is drawn at zero opacity in the same place.
-        .platformHoverEffectDisabled(galleryDetail.isFavorited)
-        .animation(.default) {
-            $0.visible(!galleryDetail.isFavorited)
+        .platformHoverEffectDisabled(isFavorited)
+        .animation(reduceMotion ? nil : .default) {
+            $0.visible(!isFavorited)
         }
         .overlay {
-            Button(action: unfavorAction) {
-                Label(.favorited, systemSymbol: .heartFill)
+            Menu {
+                GalleryFavoritesCategoryMenuItems(
+                    user: user,
+                    behavior: .changeAllowingRemoval(currentFavoriteSlot)
+                ) { slot in
+                    if slot == currentFavoriteSlot {
+                        unfavorAction()
+                    } else {
+                        changeCategoryAction(slot)
+                    }
+                }
+            } label: {
+                Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartFill)
                     .labelStyle(.iconOnly)
                     .font(heartIconFont)
                     .frame(width: actionIconButtonSize, height: actionIconButtonSize)
+            } primaryAction: {
+                unfavorAction()
             }
             // The heart takes the colour of the favorites slot the gallery is in.
             .tint(favoriteColor)
-            .accessibilityLabel(.accessibilityRemoveFromFavorites)
+            .accessibilityLabel(.RLocalizable.removeFromFavorites)
+            .modifier(OptionalAccessibilityValueModifier(value: currentFavoriteCategoryName))
             .accessibilityAddTraits(.isSelected)
+            .accessibilityFocused(resolvedFavoriteFocus)
+            .accessibilityActions {
+                if didLogin {
+                    Button(.accessibilityChangeFavoriteCategory, action: openFavoriteCategoryPickerAction)
+                }
+            }
             .interactiveHover(.highlight, in: .circle)
-            .platformHoverEffectDisabled(!galleryDetail.isFavorited)
-            .animation(.default) {
-                $0.visible(galleryDetail.isFavorited)
+            .platformHoverEffectDisabled(!isFavorited)
+            .allowsHitTesting(isFavorited)
+            .animation(reduceMotion ? nil : .default) {
+                $0.visible(isFavorited)
             }
         }
         .platformGlassButtonStyle(.regular.interactive())
@@ -625,6 +671,20 @@ struct DownloadRingDashes: Shape {
 // MARK: HeaderSection Previews
 // Section-scoped previews: the full GalleryView preview pays the NavigationStack + ScrollView
 // scaffolding cost on every canvas update, so iterate on a single section here instead.
+// MARK: - Optional accessibility value
+
+private struct OptionalAccessibilityValueModifier: ViewModifier {
+    let value: String?
+
+    @ContentBuilder func body(content: Content) -> some View {
+        if let value {
+            content.accessibilityValue(value)
+        } else {
+            content
+        }
+    }
+}
+
 @MainActor private func previewHeaderSection(
     readButtonFocus: AccessibilityFocusState<Bool>.Binding,
     downloadBadge: DownloadBadge? = nil,

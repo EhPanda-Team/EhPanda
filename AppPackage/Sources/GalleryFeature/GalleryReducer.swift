@@ -7,6 +7,7 @@ import ClipboardClient
 public import ComposableArchitecture
 import CookieClient
 import DownloadClient
+import FavoritesClient
 public import Foundation
 import GalleryClient
 import HapticsClient
@@ -44,6 +45,8 @@ public struct GalleryReducer: Sendable {
         case reportForm(ReportFormReducer)
         /// Add Tag, opened from a tag's Add to My Tags (design approved 2026-11-22).
         case myTagEditor(MyTagEditorReducer)
+        @ReducerCaseIgnored case errorInfo(ErrorInfo)
+        @ReducerCaseIgnored case favoriteCategoryPicker(FavoriteCategoryPickerSheet.SelectionBehavior)
     }
 
     public enum Alert: Equatable, Sendable {
@@ -59,8 +62,7 @@ public struct GalleryReducer: Sendable {
         case observeDownload(String)
         case loadLocalPreviewURLs(String)
         case rateGallery(String)
-        case favorGallery(String)
-        case unfavorGallery(String)
+        case favoriteMutation(String)
         case postComment(String)
         case voteTag(String)
         case voteComment(String)
@@ -72,6 +74,7 @@ public struct GalleryReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         // Shared, not read-only: Remove from My Tags writes the account's cached My Tags.
         @Shared(.user) public var user: User
+        @Shared(.favoriteMarks) public var favoriteMarks: [String: FavoriteMark]
         @SharedReader(.setting) public var setting: Setting
         @Presents public var destination: Destination.State?
         @Presents public var alert: AppAlertState<Alert>?
@@ -106,6 +109,7 @@ public struct GalleryReducer: Sendable {
         /// conjuncts always describe the same observation.
         public var downloadIsIncomplete = false
         public var downloadFolders = [String]()
+        public var isFavoriteActionInFlight = false
         public var isPreparingDownload = false
         public var hasLoadedDownloadBadge = false
         /// The page the reader resumes at (the browsing history's saved page, 0 when the gallery was never read),
@@ -171,10 +175,14 @@ public struct GalleryReducer: Sendable {
         // lives only here and dies when the screen pops. This is the only initializer, so a Detail
         // always holds a real `Gallery` — there is no empty-gallery construction path.
         public init(gallery: Gallery, pendingDeepLink: GalleryDeepLink? = nil) {
-            self.gid = gallery.id
-            self.gallery = gallery
+            let overlaid = gallery.applying(
+                favoriteMarks: _favoriteMarks.wrappedValue,
+                user: _user.wrappedValue
+            )
+            self.gid = overlaid.id
+            self.gallery = overlaid
             self.pendingDeepLink = pendingDeepLink
-            moderation = CommentModerationReducer.State(galleryURL: gallery.galleryURL)
+            moderation = CommentModerationReducer.State(galleryURL: overlaid.galleryURL)
         }
 
         mutating func updateRating(value: DragGesture.Value) {
@@ -239,8 +247,13 @@ public struct GalleryReducer: Sendable {
         case rateGalleryDone(Result<Void, AppError>)
         case favorGallery(Int)
         case favorGalleryDone(Result<Void, AppError>, favIndex: Int)
+        case changeFavoriteCategory(Int)
+        case changeFavoriteCategoryDone(Result<Void, AppError>, favIndex: Int)
         case unfavorGallery
         case unfavorGalleryDone(Result<Void, AppError>)
+        case openFavoriteCategoryPicker
+        case favoriteCategoryPickerSelected(Int)
+        case presentErrorInfo(ErrorInfo)
         case postComment(URL)
         /// The editor's Post: sends the comment and closes the editor, or holds both for the posting warning.
         case postTapped
@@ -269,6 +282,7 @@ public struct GalleryReducer: Sendable {
     @Dependency(\.analyticsClient) var analyticsClient
     @Dependency(\.clipboardClient) var clipboardClient
     @Dependency(\.downloadClient) var downloadClient
+    @Dependency(\.favoritesClient) var favoritesClient
     @Dependency(\.galleryClient) var galleryClient
     @Dependency(\.hapticsClient) var hapticsClient
     @Dependency(\.cookieClient) var cookieClient
@@ -331,14 +345,25 @@ extension GalleryReducer {
 }
 
 extension GalleryReducer.State {
-    /// Records the favorites slot the site just accepted (`nil` after an unfavorite) on the gallery and on its
-    /// detail, so the header's heart takes the slot's colour before the page is refetched.
+    /// Records the favorites slot the site just accepted (`nil` after an unfavorite) on the gallery, its detail,
+    /// and the shared session overlay so the header heart and all open screens reflect the confirmed state.
     mutating func setFavoriteSlot(_ slot: Int?) {
-        let name = slot.map { user.favoriteCategories?[$0] ?? "Favorites \($0)" }
+        let name = slot.map({ user.getFavoriteCategory(index: $0) })
         gallery.favoriteTagIndex = slot
         gallery.favoriteTagName = name
         galleryDetail?.favoriteTagIndex = slot
         galleryDetail?.favoriteTagName = name
+        if let slot, (0...9).contains(slot) {
+            galleryDetail?.isFavorited = true
+            $favoriteMarks.withLock {
+                $0[gid] = .favorited(slot)
+            }
+        } else {
+            galleryDetail?.isFavorited = false
+            $favoriteMarks.withLock {
+                $0[gid] = .notFavorited
+            }
+        }
     }
 
     /// Takes the favorite slot and the user's own rating from a freshly fetched detail page, which is the site's
@@ -349,7 +374,7 @@ extension GalleryReducer.State {
         var resolved = detail
         if detail.isFavorited, let name = detail.favoriteTagName {
             resolved.favoriteTagIndex = detail.favoriteTagIndex ?? user.favoriteSlot(named: name)
-        } else {
+        } else if !detail.isFavorited {
             resolved.favoriteTagIndex = nil
             resolved.favoriteTagName = nil
         }
@@ -357,6 +382,15 @@ extension GalleryReducer.State {
         gallery.favoriteTagIndex = resolved.favoriteTagIndex
         gallery.favoriteTagName = resolved.favoriteTagName
         gallery.hasRated = detail.userRating > 0
+        if let slot = resolved.favoriteTagIndex, (0...9).contains(slot) {
+            $favoriteMarks.withLock {
+                $0[gid] = .favorited(slot)
+            }
+        } else if !resolved.isFavorited {
+            $favoriteMarks.withLock {
+                $0[gid] = .notFavorited
+            }
+        }
     }
 
     // Pre-populated from a local download so a downloaded gallery renders instantly and offline;

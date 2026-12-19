@@ -55,6 +55,10 @@ import Testing
 /// The Read button's progress ring (Port #462) grows its arc to the new page once the reader's cover has finished
 /// closing, a length change D-29 gates: the growth is a programmatic change from the cover's dismissal, so it is a
 /// gated `withAnimation`, and under Reduce Motion the arc takes its new length at once, as the design asks.
+///
+/// The Gallery Detail favorite heart (Phase 24 UI-SPEC) gates both of its visibility animations
+/// (`!isFavorited` and `isFavorited`) with `reduceMotion ? nil : .default` so heart state and tint switch at once
+/// under Reduce Motion.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -132,9 +136,10 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 2,
         "AppFeature/RootView.swift": 1,
         "GalleryFeature/Comments/CommentsView.swift": 2,
-        // The download ring's dashed track switches at once under Reduce Motion (owner decision, 2026-11-21), and
-        // the Read button's ring grows its arc once the reader has closed (Port #462).
-        "GalleryFeature/GalleryView+HeaderSection.swift": 2,
+        // The download ring's dashed track switches at once under Reduce Motion (owner decision, 2026-11-21),
+        // the Read button's ring grows its arc once the reader has closed (Port #462), and the favorite heart's
+        // filled/unfilled visibility pair switches at once under Reduce Motion (Phase 24 UI-SPEC).
+        "GalleryFeature/GalleryView+HeaderSection.swift": 4,
         "GalleryFeature/GalleryView+Subviews.swift": 2,
         "GalleryFeature/GalleryView.swift": 3,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
@@ -152,7 +157,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 38
+    private static let expectedTernaryPredicateTotal = 40
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -167,8 +172,9 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 3,
         "AppFeature/RootView.swift": 2,
         "GalleryFeature/Comments/CommentsView.swift": 3,
-        // The read, the spin and the pulse it composes, the download ring track's ternary and the Read ring's.
-        "GalleryFeature/GalleryView+HeaderSection.swift": 5,
+        // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
+        // and the favorite heart visibility pair.
+        "GalleryFeature/GalleryView+HeaderSection.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
         "GalleryFeature/GalleryView.swift": 4,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
@@ -188,7 +194,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 84
+    private static let expectedGateMentionTotal = 86
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11

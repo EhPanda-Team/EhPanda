@@ -1,7 +1,9 @@
+import AppComponents
 import AppModels
 import ComposableArchitecture
 import CookieClient
 import DownloadClient
+import FavoritesClient
 import Foundation
 import GalleryClient
 import HapticsClient
@@ -137,31 +139,48 @@ extension GalleryReducer {
                 .cancellable(id: CancelID.rateGallery(state.cancellationGalleryID))
 
             case .favorGallery(let favIndex):
+                guard !state.isFavoriteActionInFlight else { return .none }
+                state.isFavoriteActionInFlight = true
                 let host = state.setting.galleryHost
                 let gid = state.gallery.id
                 let token = state.gallery.token
                 return .run { [host, gid, token] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await FavorGalleryRequest(
-                            host: host,
-                            gid: gid,
-                            token: token,
-                            favIndex: favIndex
-                        )
-                        .response()
+                        try await favoritesClient.addFavorite(host, gid, token, favIndex)
                     }
                     await send(.favorGalleryDone(result, favIndex: favIndex))
                 }
-                .cancellable(id: CancelID.favorGallery(state.cancellationGalleryID))
+                .cancellable(id: CancelID.favoriteMutation(state.cancellationGalleryID))
+
+            case .changeFavoriteCategory(let favIndex):
+                guard !state.isFavoriteActionInFlight else { return .none }
+                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
+                if currentSlot == favIndex {
+                    return .send(.unfavorGallery)
+                }
+                state.isFavoriteActionInFlight = true
+                let host = state.setting.galleryHost
+                let gid = state.gallery.id
+                return .run { [host, gid] send in
+                    let result = await Result.Swift::init { () async throws(AppError) in
+                        try await favoritesClient.moveFavorite(host: host, gid: gid, to: favIndex)
+                    }
+                    await send(.changeFavoriteCategoryDone(result, favIndex: favIndex))
+                }
+                .cancellable(id: CancelID.favoriteMutation(state.cancellationGalleryID))
 
             case .unfavorGallery:
-                return .run { [host = state.setting.galleryHost, galleryID = state.gallery.id] send in
+                guard !state.isFavoriteActionInFlight else { return .none }
+                state.isFavoriteActionInFlight = true
+                let host = state.setting.galleryHost
+                let gid = state.gallery.id
+                return .run { [host, gid] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await UnfavorGalleryRequest(host: host, gid: galleryID).response()
+                        try await favoritesClient.removeFavorite(host: host, gid: gid)
                     }
                     await send(.unfavorGalleryDone(result))
                 }
-                .cancellable(id: CancelID.unfavorGallery(state.cancellationGalleryID))
+                .cancellable(id: CancelID.favoriteMutation(state.cancellationGalleryID))
 
             // A gesture the site accepted is applied at once (the favorite button's colour, the rated mark); the
             // detail page the success then refetches confirms it.
@@ -172,16 +191,46 @@ extension GalleryReducer {
                 return .send(.anyGalleryOpsDone(result))
 
             case .favorGalleryDone(let result, let favIndex):
-                if case .success = result {
+                state.isFavoriteActionInFlight = false
+                switch result {
+                case .success:
                     state.setFavoriteSlot(favIndex)
+                    return .merge(
+                        .send(.fetchGalleryDetail),
+                        .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
+                    )
+                case .failure(let error):
+                    state.toast = .favoritesFailure(.add, gid: state.gid, error: error)
+                    return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
                 }
-                return .send(.anyGalleryOpsDone(result))
+
+            case .changeFavoriteCategoryDone(let result, let favIndex):
+                state.isFavoriteActionInFlight = false
+                switch result {
+                case .success:
+                    state.setFavoriteSlot(favIndex)
+                    return .merge(
+                        .send(.fetchGalleryDetail),
+                        .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
+                    )
+                case .failure(let error):
+                    state.toast = .favoritesFailure(.changeCategory, gid: state.gid, error: error)
+                    return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
+                }
 
             case .unfavorGalleryDone(let result):
-                if case .success = result {
+                state.isFavoriteActionInFlight = false
+                switch result {
+                case .success:
                     state.setFavoriteSlot(nil)
+                    return .merge(
+                        .send(.fetchGalleryDetail),
+                        .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
+                    )
+                case .failure(let error):
+                    state.toast = .favoritesFailure(.remove, gid: state.gid, error: error)
+                    return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
                 }
-                return .send(.anyGalleryOpsDone(result))
 
             case .postComment(let galleryURL):
                 guard !state.commentContent.isEmpty else { return .none }

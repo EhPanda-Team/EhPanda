@@ -17,6 +17,7 @@ import TagTranslationFeature
 public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var readButtonFocused: Bool
+    @AccessibilityFocusState private var favoriteButtonFocused: Bool
     @State private var isHeaderVisible = true
     @State private var readingOrigin: ReadingOrigin?
     /// From the reader's presentation until its cover has finished closing; the Read button's ring grows only after.
@@ -60,7 +61,10 @@ public struct GalleryView: View {
                 }
             }
             .appAlert($store.scope(\.$alert, action: \.alert))
-            .toast($store.scope(\.$toast, action: \.toast))
+            .toast(
+                $store.scope(\.$toast, action: \.toast),
+                onErrorTap: { store.send(.presentErrorInfo($0)) }
+            )
             .navigationTitle(navigationTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: isHeaderVisible || store.galleryDetail == nil ? .title : nil)
@@ -121,7 +125,10 @@ private extension GalleryView {
                             store.send(.delegate(.pushGallerySearch(keyword)))
                         }
                     },
-                    copyTextAction: { store.send(.copyText($0)) }
+                    copyTextAction: { store.send(.copyText($0)) },
+                    changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
+                    openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
+                    favoriteButtonFocus: $favoriteButtonFocused
                 )
                 .padding(.horizontal)
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -274,6 +281,23 @@ private extension GalleryView {
             .sheet(item: $store.destination.tagDetail, id: \.title) { detail in
                 TagDetailView(detail: detail.wrappedValue)
                     .privacyMask()
+            }
+            .sheet(item: $store.destination.errorInfo) { errorInfo in
+                ErrorInfoView(errorInfo: errorInfo.wrappedValue)
+                    .privacyMask()
+            }
+            .sheet(
+                item: $store.destination.favoriteCategoryPicker,
+                id: \.self,
+                onDismiss: { favoriteButtonFocused = true }
+            ) { behavior in
+                FavoriteCategoryPickerSheet(
+                    user: store.user,
+                    behavior: behavior.wrappedValue
+                ) { slot in
+                    store.send(.favoriteCategoryPickerSelected(slot))
+                }
+                .privacyMask()
             }
     }
 

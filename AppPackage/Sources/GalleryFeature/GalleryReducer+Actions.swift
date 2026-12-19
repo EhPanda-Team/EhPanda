@@ -4,6 +4,7 @@ import AppModels
 import AppTools
 import ClipboardClient
 import ComposableArchitecture
+import CookieClient
 import Foundation
 import HapticsClient
 import ReadingFeature
@@ -95,6 +96,26 @@ extension GalleryReducer {
                 state.destination = .newDawn(greeting)
                 return .none
 
+            case .openFavoriteCategoryPicker:
+                guard cookieClient.didLogin else { return .none }
+                let isFavorited = state.galleryDetail?.isFavorited ?? state.gallery.isFavorite
+                guard isFavorited else { return .none }
+                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
+                state.destination = .favoriteCategoryPicker(.changeAllowingRemoval(currentSlot))
+                return .none
+
+            case .favoriteCategoryPickerSelected(let slot):
+                let currentSlot = state.galleryDetail?.favoriteTagIndex ?? state.gallery.favoriteTagIndex
+                state.destination = nil
+                if currentSlot == slot {
+                    return .send(.unfavorGallery)
+                }
+                return .send(.changeFavoriteCategory(slot))
+
+            case .presentErrorInfo(let errorInfo):
+                state.destination = .errorInfo(errorInfo)
+                return .none
+
             case .tagDetailButtonTapped(let tagDetail):
                 // No emission here: this presents an informational sheet about a tag, not a search,
                 // and `TagDetail` carries no namespace to emit. Tag-search analytics lives in
@@ -133,6 +154,7 @@ extension GalleryReducer {
     // per-visit reset below is the reset for the whole screen's life; `state.gid` no longer needs
     // passing in because `State.init` derives it from the seeded gallery.
     private func handleOnPresented(state: inout State) -> Effect<Action> {
+        state.gallery = state.gallery.applying(favoriteMarks: state.favoriteMarks, user: state.user)
         state.isPreparingDownload = false
         state.hasLoadedDownloadBadge = false
         state.didRunLaunchAutomation = false
