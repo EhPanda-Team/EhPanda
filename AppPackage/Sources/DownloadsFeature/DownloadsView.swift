@@ -3,17 +3,20 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
+import CookieClient
 import GalleryFeature
 import GalleryListComponents
 import ReadingFeature
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
+import Sharing
 public import SwiftUI
 import SystemNotification
 
 public struct DownloadsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @SharedReader(.didLogin) private var didLogin: Bool
     @AccessibilityFocusState private var focusedRowID: String?
     @State private var inspectorOriginID: String?
     @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
@@ -114,6 +117,7 @@ private extension DownloadsView {
             DownloadRows(
                 store: store,
                 rows: visibleRows,
+                isSignedIn: didLogin,
                 rowFocus: $focusedRowID,
                 scrollPositionID: $store.visibleGalleryID,
                 openInspectorAction: openInspector
@@ -130,6 +134,7 @@ private extension DownloadsView {
                             store: store,
                             rowStore: rowStore,
                             layout: .grid,
+                            isSignedIn: didLogin,
                             rowFocus: $focusedRowID,
                             openInspectorAction: { openInspector(rowStore.state.id) }
                         )
@@ -236,6 +241,7 @@ private extension DownloadsView {
 private struct DownloadRows: View {
     let store: StoreOf<DownloadsReducer>
     let rows: [StoreOf<DownloadRowReducer>]
+    let isSignedIn: Bool
     let rowFocus: AccessibilityFocusState<String?>.Binding
     @Binding var scrollPositionID: String?
     let openInspectorAction: (String) -> Void
@@ -243,12 +249,14 @@ private struct DownloadRows: View {
     init(
         store: StoreOf<DownloadsReducer>,
         rows: [StoreOf<DownloadRowReducer>],
+        isSignedIn: Bool,
         rowFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>,
         openInspectorAction: @escaping (String) -> Void
     ) {
         self.store = store
         self.rows = rows
+        self.isSignedIn = isSignedIn
         self.rowFocus = rowFocus
         _scrollPositionID = scrollPositionID
         self.openInspectorAction = openInspectorAction
@@ -261,6 +269,7 @@ private struct DownloadRows: View {
                     store: store,
                     rowStore: rowStore,
                     layout: .row,
+                    isSignedIn: isSignedIn,
                     rowFocus: rowFocus,
                     openInspectorAction: { openInspectorAction(rowStore.state.id) }
                 )

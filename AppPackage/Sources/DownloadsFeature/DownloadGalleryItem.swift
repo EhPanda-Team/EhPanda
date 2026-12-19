@@ -3,7 +3,6 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
-import CookieClient
 import GalleryFeature
 import GalleryListComponents
 import Resources
@@ -23,7 +22,6 @@ struct DownloadGalleryItem: View {
         case grid
     }
 
-    @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellWidth: CGFloat?
@@ -31,6 +29,7 @@ struct DownloadGalleryItem: View {
     @Bindable var store: StoreOf<DownloadsReducer>
     @Bindable var rowStore: StoreOf<DownloadRowReducer>
     let layout: Layout
+    let isSignedIn: Bool
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void
 
@@ -279,7 +278,7 @@ private extension DownloadGalleryItem {
 
     var favoritesAccessibilityActions: some View {
         GalleryFavoritesAccessibilityActions(
-            isSignedIn: didLogin,
+            isSignedIn: isSignedIn,
             isFavorite: effectiveGallery.isFavorite,
             onAdd: { store.send(.favorites(.openCategoryPicker(effectiveGallery))) },
             onChangeCategory: { store.send(.favorites(.openCategoryPicker(effectiveGallery))) },
@@ -309,7 +308,7 @@ private extension DownloadGalleryItem {
             }
         }
         GalleryFavoritesMenuSection(
-            isSignedIn: didLogin,
+            isSignedIn: isSignedIn,
             isFavorite: effectiveGallery.isFavorite,
             currentSlot: effectiveGallery.favoriteTagIndex,
             user: user,

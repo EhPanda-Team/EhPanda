@@ -1,0 +1,386 @@
+import AppComponents
+import AppModels
+import AutomationIdentifiers
+import ComposableArchitecture
+import CookieClient
+import DownloadClient
+@testable import DownloadsFeature
+import Foundation
+import GalleryFeature
+import Sharing
+import SwiftUI
+import Testing
+import UIKit
+
+/// VoiceOver custom action names, exact UI-SPEC ordering, signed-out omission, Voice Control name
+/// separation, category picker activation, and live `@Shared(.favoriteMarks)` heart rendering for
+/// `Downloads` list rows and grid cells (Phase 24).
+@MainActor
+@Suite(.accessibilityRuntime)
+struct DownloadsFavoritesAccessibilityTests {
+    private static let hostSize = CGSize(width: 402, height: 600)
+
+    private struct DownloadItemHost: View {
+        @AccessibilityFocusState private var rowFocus: String?
+
+        let store: StoreOf<DownloadsReducer>
+        let rowStore: StoreOf<DownloadRowReducer>
+        let layout: DownloadGalleryItem.Layout
+        let isSignedIn: Bool
+
+        var body: some View {
+            switch layout {
+            case .row:
+                List {
+                    DownloadGalleryItem(
+                        store: store,
+                        rowStore: rowStore,
+                        layout: .row,
+                        isSignedIn: isSignedIn,
+                        rowFocus: $rowFocus,
+                        openInspectorAction: {}
+                    )
+                }
+            case .grid:
+                ScrollView {
+                    DownloadGalleryItem(
+                        store: store,
+                        rowStore: rowStore,
+                        layout: .grid,
+                        isSignedIn: isSignedIn,
+                        rowFocus: $rowFocus,
+                        openInspectorAction: {}
+                    )
+                    .frame(width: 190)
+                }
+            }
+        }
+    }
+
+    private func makeDownload(
+        gid: String = "8001",
+        displayStatus: DownloadDisplayStatus = .completed,
+        queuePlace: DownloadQueuePlace? = nil
+    ) -> DownloadedGallery {
+        let manifest = DownloadManifest(
+            gid: gid,
+            host: .ehentai,
+            token: "tok-\(gid)",
+            title: "Downloaded Gallery \(gid)",
+            jpnTitle: nil,
+            category: .doujinshi,
+            language: .english,
+            remoteCoverURL: nil,
+            uploader: "Uploader",
+            tags: [],
+            postedDate: Date(timeIntervalSince1970: 0),
+            rating: 4.5,
+            pages: [1: "sha256:page1", 2: "sha256:page2"]
+        )
+        return DownloadedGallery(
+            manifest: manifest,
+            folderURL: URL(filePath: "/tmp/downloads/\(gid)"),
+            folderName: "Folder A",
+            localCoverURL: nil,
+            localPageURLs: [:],
+            modificationDate: Date(timeIntervalSince1970: 0),
+            displayStatus: displayStatus,
+            queuePlace: queuePlace
+        )
+    }
+
+    private func withHostedEnvironment<Result>(
+        download: DownloadedGallery,
+        folders: [String] = ["Folder A", "Folder B"],
+        marks: [String: FavoriteMark] = [:],
+        user: User = User(favoriteCategories: [2: "Artbooks"]),
+        isLoggedIn: Bool,
+        _ body: (StoreOf<DownloadsReducer>, StoreOf<DownloadRowReducer>) throws -> Result
+    ) throws -> Result {
+        let suiteName = "DownloadsFavoritesAccessibilityTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let memory = InMemoryStorage()
+        let cookieClient: CookieClient = isLoggedIn ? .previewLoggedIn : .noop
+        return try withDependencies {
+            $0.defaultAppStorage = defaults
+            $0.defaultInMemoryStorage = memory
+            $0.cookieClient = cookieClient
+            $0.downloadClient = DownloadClient()
+        } operation: {
+            @Shared(.user) var sharedUser
+            $sharedUser.withLock({ $0 = user })
+            @Shared(.favoriteMarks) var sharedMarks
+            $sharedMarks.withLock({ $0 = marks })
+
+            var state = DownloadsReducer.State()
+            state.loadingState = .idle
+            state.folders = folders
+            state.downloads = [download]
+            let store = Store(initialState: state, reducer: DownloadsReducer.init)
+            let rowStore = try #require(
+                store.scope(state: \.rows, action: \.rows).first,
+                "Expected row store for download \(download.gid)"
+            )
+            return try body(store, rowStore)
+        }
+    }
+
+    private func itemElement(
+        in elements: [NSObject],
+        gid: String
+    ) throws -> NSObject {
+        let identifier = AccessibilityIdentifiers.downloadGallery(gid: gid)
+        return try #require(
+            elements.first(where: { AccessibilityElements.identifier(of: $0) == identifier }),
+            "Missing download item with identifier \(identifier)"
+        )
+    }
+
+    @Test(arguments: [DownloadGalleryItem.Layout.row, .grid])
+    func liveFavoriteMarksDriveHeartIndicatorAlongsideDownloadBadge(
+        layout: DownloadGalleryItem.Layout
+    ) throws {
+        let download = makeDownload(gid: "8001")
+
+        try withHostedEnvironment(download: download, marks: ["8001": .favorited(2)], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: layout, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: download.gid)
+                let label = item.accessibilityLabel ?? ""
+                #expect(label.contains("Favorited"))
+                #expect(label.contains("Downloaded"))
+            }
+        }
+
+        try withHostedEnvironment(download: download, marks: ["8001": .notFavorited], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: layout, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: download.gid)
+                let label = item.accessibilityLabel ?? ""
+                #expect(!label.contains("Favorited"))
+                #expect(label.contains("Downloaded"))
+            }
+        }
+
+        try withHostedEnvironment(download: download, marks: [:], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: layout, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: download.gid)
+                let label = item.accessibilityLabel ?? ""
+                #expect(!label.contains("Favorited"))
+            }
+        }
+    }
+
+    @Test
+    func gridCustomActionsMatchExactUISpecOrderAcrossSignedInAndSignedOutStates() throws {
+        let completed = makeDownload(gid: "8002", displayStatus: .completed)
+
+        // Signed-in non-favorite: Read, Download Status, Move, Add to Favorites, Delete.
+        try withHostedEnvironment(download: completed, marks: [:], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let customActions = item.accessibilityCustomActions ?? []
+                #expect(
+                    customActions.map(\.name) == [
+                        "Read",
+                        "Download Status",
+                        "Move",
+                        "Add to Favorites",
+                        "Delete"
+                    ]
+                )
+                let addAction = try #require(customActions.first(where: { $0.name == "Add to Favorites" }))
+                #expect(Self.activate(addAction))
+            }
+            guard case .categoryPicker(let request) = store.favorites.destination else {
+                Issue.record("Expected category picker to open in .add mode")
+                return
+            }
+            #expect(request.gallery.gid == completed.gid)
+            #expect(request.behavior == .add)
+        }
+
+        // Signed-in favorite: Read, Download Status, Move, Change Category, Remove from Favorites, Delete.
+        try withHostedEnvironment(download: completed, marks: ["8002": .favorited(2)], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let customActions = item.accessibilityCustomActions ?? []
+                #expect(
+                    customActions.map(\.name) == [
+                        "Read",
+                        "Download Status",
+                        "Move",
+                        "Change Category",
+                        "Remove from Favorites",
+                        "Delete"
+                    ]
+                )
+                let changeAction = try #require(customActions.first(where: { $0.name == "Change Category" }))
+                #expect(Self.activate(changeAction))
+            }
+            guard case .categoryPicker(let request) = store.favorites.destination else {
+                Issue.record("Expected category picker to open in .changeDisablingCurrent(2) mode")
+                return
+            }
+            #expect(request.gallery.gid == completed.gid)
+            #expect(request.behavior == .changeDisablingCurrent(2))
+        }
+
+        // Signed-out omits Favorites actions completely even when marks exist.
+        try withHostedEnvironment(
+            download: completed,
+            marks: ["8002": .favorited(2)],
+            isLoggedIn: false
+        ) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: false)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let names = item.accessibilityCustomActions?.map(\.name) ?? []
+                #expect(names == ["Read", "Download Status", "Move", "Delete"])
+            }
+        }
+    }
+
+    @Test
+    func gridQueuedDownloadPlacesQueueOperationsBeforeFavoritesAndDeleteLast() throws {
+        let queued = makeDownload(
+            gid: "8003",
+            displayStatus: .queued,
+            queuePlace: DownloadQueuePlace(position: 2, waitingCount: 3)
+        )
+
+        try withHostedEnvironment(download: queued, marks: ["8003": .favorited(2)], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: queued.gid)
+                let names = item.accessibilityCustomActions?.map(\.name) ?? []
+                #expect(
+                    names == [
+                        "Read",
+                        "Download Status",
+                        "Move",
+                        "Pause",
+                        "Download Now",
+                        "Download Next",
+                        "Move Up",
+                        "Move Down",
+                        "Download Last",
+                        "Change Category",
+                        "Remove from Favorites",
+                        "Delete"
+                    ]
+                )
+            }
+        }
+    }
+
+    @Test
+    func rowCustomActionsExposeFavoritesWhenSignedInOmitWhenSignedOutAndOpenPicker() throws {
+        let completed = makeDownload(gid: "8004", displayStatus: .completed)
+
+        // Signed-in non-favorite row opens category picker in .add mode.
+        try withHostedEnvironment(download: completed, marks: [:], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .row, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let customActions = item.accessibilityCustomActions ?? []
+                let names = customActions.map(\.name)
+                #expect(names.contains("Add to Favorites"))
+                #expect(!names.contains("Change Category"))
+                #expect(!names.contains("Remove from Favorites"))
+                let addAction = try #require(customActions.first(where: { $0.name == "Add to Favorites" }))
+                #expect(Self.activate(addAction))
+            }
+            guard case .categoryPicker(let request) = store.favorites.destination else {
+                Issue.record("Expected row Add to Favorites action to open category picker in .add mode")
+                return
+            }
+            #expect(request.gallery.gid == completed.gid)
+            #expect(request.behavior == .add)
+        }
+
+        // Signed-in favorite row exposes Change Category before Remove from Favorites and opens picker.
+        try withHostedEnvironment(download: completed, marks: ["8004": .favorited(2)], isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .row, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let customActions = item.accessibilityCustomActions ?? []
+                let names = customActions.map(\.name)
+                let changeIndex = try #require(names.firstIndex(of: "Change Category"))
+                let removeIndex = try #require(names.firstIndex(of: "Remove from Favorites"))
+                #expect(changeIndex < removeIndex)
+                let changeAction = try #require(customActions.first(where: { $0.name == "Change Category" }))
+                #expect(Self.activate(changeAction))
+            }
+            guard case .categoryPicker(let request) = store.favorites.destination else {
+                Issue.record("Expected row Change Category action to open category picker")
+                return
+            }
+            #expect(request.gallery.gid == completed.gid)
+            #expect(request.behavior == .changeDisablingCurrent(2))
+        }
+
+        // Signed-out row omits Favorites actions completely.
+        try withHostedEnvironment(
+            download: completed,
+            marks: ["8004": .favorited(2)],
+            isLoggedIn: false
+        ) { store, row in
+            let view = DownloadItemHost(store: store, rowStore: row, layout: .row, isSignedIn: false)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let names = item.accessibilityCustomActions?.map(\.name) ?? []
+                #expect(!names.contains("Add to Favorites"))
+                #expect(!names.contains("Change Category"))
+                #expect(!names.contains("Remove from Favorites"))
+            }
+        }
+    }
+
+    @Test
+    func voiceControlActionNamesKeepLocalFolderMoveDistinctFromFavoritesActions() {
+        var moveTo = LocalizedStringResource.moveToFolder
+        moveTo.locale = Locale(identifier: "en_US")
+        var move = LocalizedStringResource.move
+        move.locale = Locale(identifier: "en_US")
+
+        let names = [
+            String(localized: moveTo),
+            String(localized: move),
+            "Change Category",
+            "Add to Favorites",
+            "Remove from Favorites",
+            "Delete"
+        ]
+        #expect(String(localized: moveTo) == "Move to")
+        #expect(String(localized: move) == "Move")
+        #expect(Set(names).count == names.count)
+    }
+
+    private static func activate(_ action: UIAccessibilityCustomAction) -> Bool {
+        if let handler = action.actionHandler {
+            return handler(action)
+        }
+        guard let target = action.target as? NSObject else { return false }
+        if NSStringFromSelector(action.selector).hasSuffix(":") {
+            _ = target.perform(action.selector, with: action)
+        } else {
+            _ = target.perform(action.selector)
+        }
+        return true
+    }
+}

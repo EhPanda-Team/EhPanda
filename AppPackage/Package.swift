@@ -1079,6 +1079,7 @@ let targets: [PackageDescription.Target] = [
             .module(.dfClient),
             .module(.downloadClient),
             .module(.favoritesClient),
+            .module(.favoritesFeature),
             .module(.galleryClient),
             .module(.downloadsFeature),
             .module(.fileClient),
