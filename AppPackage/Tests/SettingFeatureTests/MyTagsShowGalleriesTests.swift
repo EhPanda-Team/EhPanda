@@ -1,6 +1,7 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import GalleryClient
 import GalleryFeature
 import MyTagsClient
@@ -38,6 +39,9 @@ struct MyTagsShowGalleriesTests {
         let myTagsID = try #require(state.path.ids.last)
         let store = TestStore(initialState: state, reducer: SettingReducer.init) {
             $0.analyticsClient = .noop
+            // The pushed search reconciles the favorite marks of what it fetched, which reads whether the user is
+            // signed in.
+            $0.cookieClient = .noop
             $0.galleryClient = .noop
         }
         store.exhaustivity = .off
