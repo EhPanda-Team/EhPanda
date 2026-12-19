@@ -18,7 +18,7 @@ provides:
   - Full Phase 24 automated gate run and visual review of all 10 Phase 24 Pen boards
 affects: [24-05, 28, 29]
 actuals:
-  tasks: 2 of 3 (Task 3, the FAV-11 signed-in checkpoint, is pending)
+  tasks: 3 of 3 (Task 3, the FAV-11 signed-in checkpoint, passed; its defects were fixed in Phase 24 fix commits)
   commits: 3 plus this summary
 key-files:
   created:
@@ -37,16 +37,15 @@ key-decisions:
   - "Fixed the two full-lint findings at the root by scoping the hosted test's row stores with scope(_:action:), the API DownloadsView already uses, instead of the deprecated scope(state:action:)"
   - "Ran Scripts/catalog/check_catalogs.py with Python 3.10 or later, as in 21-41 and 23-03: the default python3 of this machine (3.9.6) cannot compare Counter values; no script was changed"
   - "Recorded FavoriteCategoryPickerSheet as verified by hosted tests and source review, not by a device capture: it opens only from a VoiceOver Actions rotor action, which the simulator tooling could not drive"
-requirements-completed: [FAV-04, FAV-05, FAV-06, FAV-07, FAV-08, FAV-10]
-requirements-pending: [FAV-11]
+requirements-completed: [FAV-04, FAV-05, FAV-06, FAV-07, FAV-08, FAV-10, FAV-11]
 design-updated: "2026-12-19"
 completed: 2026-12-19
-status: checkpoint-pending
+status: complete
 ---
 
 # Phase 24 Plan 04: Downloads Favorites Actions and Phase 24 Verification
 
-**Brought the Phase 24 favorites actions to Downloads rows and grid cells (live hearts, context menus kept apart from the local Move to folder menu, VoiceOver actions), ran every Phase 24 automated gate, and compared all 10 Phase 24 Pen boards with simulator captures. Plan status: checkpoint-pending. The blocking signed-in FAV-11 check (Task 3) still needs a human.**
+**Brought the Phase 24 favorites actions to Downloads rows and grid cells (live hearts, context menus kept apart from the local Move to folder menu, VoiceOver actions), ran every Phase 24 automated gate, and compared all 10 Phase 24 Pen boards with simulator captures. The signed-in FAV-11 check (Task 3) passed; the three defects it found are fixed and checked again signed in (see `24-VERIFICATION.md`).**
 
 ## Commits
 
@@ -118,31 +117,14 @@ Differences judged as fixture, copy or system behavior, not defects:
 
 No real visual defect was found, so no UI code changed in Task 2.
 
-**FavoriteCategoryPickerSheet:** it opens only from a VoiceOver Actions rotor action. VoiceOver could be switched on through Device MCP, but rotor action selection could not be driven (swipes did not move between actions, and the double tap ran the default action). The sheet is therefore checked against the board by source review (inline "Choose Favorite Category" title, leading close button, inset grouped list of the 10 custom names, trailing tinted checkmark on the current category, current row disabled for Change Category, medium and large detents in compact width) and by the hosted tests `HeaderSectionFavoriteAccessibilityTests` and `DownloadsFavoritesAccessibilityTests`. A device capture remains for the FAV-11 session.
+**FavoriteCategoryPickerSheet:** it opens only from a VoiceOver Actions rotor action. VoiceOver could be switched on through Device MCP, but rotor action selection could not be driven (swipes did not move between actions, and the double tap ran the default action). The sheet is therefore checked against the board by source review (inline "Choose Favorite Category" title, leading close button, inset grouped list of the 10 custom names, trailing tinted checkmark on the current category, current row disabled for Change Category, medium and large detents in compact width) and by the hosted tests `HeaderSectionFavoriteAccessibilityTests` and `DownloadsFavoritesAccessibilityTests`. It is now captured by the snapshot matrix scenario `favorites-category-picker` and compared with the board in `24-VERIFICATION.md`.
 
-## Pending: Task 3, FAV-11 Signed-In Checkpoint (blocking)
+## Task 3: FAV-11 Signed-In Checkpoint (passed)
 
-Plan status stays `checkpoint-pending` until a human runs these steps on a signed-in simulator and replies "approved" with a sanitized FAV-11 result (note preserved pass or fail, timestamp preserved pass or fail, observations).
+Run on a signed-in simulator with a live account (2026-12-19). FAV-11 passed: the note and the original favorited time survived three moves, including from the Gallery Detail heart menu and with Change Category from a Favorites row. FAV-01 to FAV-10 passed on every surface listed in the plan, except three defects:
 
-1. **FAV-11 (blocking): note and timestamp survive a move.**
-   - Pick a favorited gallery with a non-empty note and an older favorited timestamp. Record both.
-   - Move it to another category from Gallery Detail's long-press filled-heart menu.
-   - Reload `favorites.php` sorted by Favorited Time. Confirm the note and the original timestamp are both unchanged.
-   - Move it again with Change Category from a Favorites or Front Page row context menu. Confirm both are still preserved.
-   - If the site resets the timestamp or drops the note, stop and escalate (D-11).
-2. **FAV-01 to FAV-03 (Gallery Detail heart).**
-   - A long press or secondary click on the filled heart opens an anchored 10-category menu: no backdrop dimming, custom names, checkmark on the current category.
-   - Choosing the checked category removes. A plain tap on the filled heart removes. A plain tap on the unfilled heart opens the add menu.
-3. **FAV-04 to FAV-06 (row and grid menus).**
-   - Check row and grid menus on Front Page, Favorites, History, Search Results, Detail Search and Downloads. On Downloads, Move to stays distinct from Change Category and Remove from Favorites.
-   - Removing an expunged or unloadable gallery from a Favorites, History or Downloads row works without opening detail.
-4. **FAV-08 and FAV-09.**
-   - Favorites: Remove takes the row out immediately. Move removes it from the specific category but keeps it in All (-1) and refreshes the target. The empty state appears when the last item leaves.
-   - History and Downloads hearts update immediately and clear on sign-out.
-   - On failure (offline): no optimistic switch, an error haptic, a persistent action-titled toast, and tapping it opens ErrorInfoView, including over the iPad gallery sheet.
-5. **FAV-10 (signed out).** All row and grid menus and VoiceOver actions drop the favorites items, with no disabled items and no empty divider. The Gallery Detail heart is disabled and has no menu.
-6. **Accessibility and Reduce Motion.**
-   - VoiceOver: the "Change Favorite Category" rotor action on the detail heart, and Add, Change Category and Remove on GalleryList and Downloads rows and grids, open FavoriteCategoryPickerSheet and restore focus on dismiss.
-   - Reduce Motion: the heart and the Favorites row removal switch instantly, with no animation.
+1. Every add from the app reported "Couldn't Add to Favorites" although the site added the gallery.
+2. A row's context menu kept offering Add to Favorites after a pull to refresh had found the gallery favorited.
+3. The Gallery Detail heart stayed filled after a removal from a Detail Search row (FAV-08).
 
-After approval, `24-VERIFICATION.md` is written and this summary moves to `complete`.
+They were fixed test-first in `4e2dd7f39`, `47f25dc55` and `6e77a09a2` and checked again on a signed-in simulator. Capturing `FavoriteCategoryPickerSheet` in the snapshot matrix then showed its category names in the tint colour and its rows taller than the system row; that is fixed in `352827ef1`, with the sheet added to the matrix in `e18d4da6a`. The full FeatureTests plan found the SettingFeatureTests bundle crashing on a test without a cookie client, fixed in `38c423108`. The account ended as it started. Details, evidence and what was not checked on a device are in `24-VERIFICATION.md`.
