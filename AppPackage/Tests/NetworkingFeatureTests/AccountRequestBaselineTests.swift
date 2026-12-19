@@ -216,28 +216,103 @@ struct AccountRequestBaselineTests {
         let host = GalleryHost.ehentai
         let url = URLUtil.addFavorite(host: host, gid: "101", token: "token")
         let (session, handle) = makeStubbedSession(
-            script: StubScript([url: [.http(status: 200, data: Data())]])
+            script: StubScript([url: [.http(status: 200, data: addFavoriteSuccessHTML)]])
+        )
+        defer { cleanUp(session: session, handle: handle) }
+
+        _ = try await capture { () async throws(AppError) in
+            try await FavorGalleryRequest(host: host, gid: "101", token: "token", favIndex: 4, urlSession: session)
+                .response()
+        }
+        .get()
+        let request = try #require(handle.receivedRequests.first)
+        #expect(handle.attempts(for: url) == 1)
+        expectOrderedFormRequest(
+            request, url: url, expectedBody: "favcat=4&favnote=&apply=Add%20to%20Favorites&update=1"
+        )
+    }
+
+    @Test
+    func favorGalleryRequestEncodesNoteCharactersInOrder() async throws {
+        let host = GalleryHost.exhentai
+        let url = URLUtil.addFavorite(host: host, gid: "101", token: "abc123")
+        let (session, handle) = makeStubbedSession(
+            script: StubScript([url: [.http(status: 200, data: addFavoriteSuccessHTML)]])
         )
         defer { cleanUp(session: session, handle: handle) }
 
         _ = try await capture { () async throws(AppError) in
             try await FavorGalleryRequest(
-                host: host,
-                gid: "101",
-                token: "token",
-                favIndex: 4,
-                urlSession: session
+                host: host, gid: "101", token: "abc123", favIndex: 0, note: "a&b=c+d", urlSession: session
             )
             .response()
         }
         .get()
         let request = try #require(handle.receivedRequests.first)
-
-        expectFormRequest(
-            request,
-            url: url,
-            fields: ["favcat": "4", "favnote": "", "apply": "Add to Favorites", "update": "1"]
+        #expect(handle.attempts(for: url) == 1)
+        expectOrderedFormRequest(
+            request, url: url, expectedBody: "favcat=0&favnote=a%26b%3Dc%2Bd&apply=Add%20to%20Favorites&update=1"
         )
+    }
+
+    @Test(arguments: [
+        ([StubStep.transportFailure(.networkConnectionLost), .http(status: 200, data: addFavoriteSuccessHTML)],
+         AppError.networkingFailed),
+        ([StubStep.http(status: 503, data: Data()), .http(status: 200, data: addFavoriteSuccessHTML)],
+         AppError.networkingFailed),
+        ([StubStep.http(status: 404, data: Data())], AppError.notFound)
+    ])
+    func favorGalleryRequestDoesNotRetryOnTransportOrHTTPFailures(steps: [StubStep], expectedError: AppError) async {
+        let host = GalleryHost.ehentai
+        let url = URLUtil.addFavorite(host: host, gid: "101", token: "token")
+        let (session, handle) = makeStubbedSession(script: StubScript([url: steps]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await FavorGalleryRequest(host: host, gid: "101", token: "token", favIndex: 1, urlSession: session)
+                .response()
+        }
+        expectFailure(result, error: expectedError)
+        #expect(handle.attempts(for: url) == 1)
+    }
+
+    @Test(arguments: [
+        (Data(), AppError.parseFailed),
+        (Data("<html><body><form><input name=\"favcat\" value=\"2\" /></form></body></html>".utf8),
+         AppError.parseFailed),
+        (Data("<html><body><div id=\"nb\">Front Page</div></body></html>".utf8), AppError.parseFailed),
+        (Data("<html><body><img src=\"https://exhentai.org/img/kokomade.jpg\" /></body></html>".utf8),
+         AppError.loginRequired)
+    ])
+    func favorGalleryRequestRejectsWrongPage200ResponsesOnce(body: Data, expectedError: AppError) async {
+        let host = GalleryHost.ehentai
+        let url = URLUtil.addFavorite(host: host, gid: "101", token: "token")
+        let (session, handle) = makeStubbedSession(script: StubScript([url: [.http(status: 200, data: body)]]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await FavorGalleryRequest(host: host, gid: "101", token: "token", favIndex: 2, urlSession: session)
+                .response()
+        }
+        expectFailure(result, error: expectedError)
+        #expect(handle.attempts(for: url) == 1)
+    }
+
+    @Test(arguments: [
+        ("101", "token", -1), ("101", "token", 10), ("", "token", 0), ("abc", "token", 0), ("101", "", 0)
+    ])
+    func favorGalleryRequestRejectsInvalidInputsBeforeSending(gid: String, token: String, favIndex: Int) async {
+        let (session, handle) = makeStubbedSession(script: StubScript([URL: [StubStep]]()))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await FavorGalleryRequest(
+                host: .ehentai, gid: gid, token: token, favIndex: favIndex, urlSession: session
+            )
+            .response()
+        }
+        expectFailure(result, error: .parseFailed)
+        #expect(handle.receivedRequests.isEmpty)
     }
 
     @Test
@@ -245,7 +320,7 @@ struct AccountRequestBaselineTests {
         let host = GalleryHost.ehentai
         let url = Defaults.URL.favorites(host: host)
         let (session, handle) = makeStubbedSession(
-            script: StubScript([url: [.http(status: 200, data: Data())]])
+            script: StubScript([url: [.http(status: 200, data: modifyFavoritesSuccessHTML)]])
         )
         defer { cleanUp(session: session, handle: handle) }
 
@@ -254,12 +329,122 @@ struct AccountRequestBaselineTests {
         }
         .get()
         let request = try #require(handle.receivedRequests.first)
+        #expect(handle.attempts(for: url) == 1)
+        expectOrderedFormRequest(request, url: url, expectedBody: "ddact=delete&modifygids%5B%5D=202&apply=Apply")
+    }
 
-        expectFormRequest(
-            request,
-            url: url,
-            fields: ["ddact": "delete", "modifygids[]": "202", "apply": "Apply"]
+    @Test(arguments: [
+        ([StubStep.http(status: 200, data: Data())], AppError.parseFailed),
+        ([StubStep.transportFailure(.networkConnectionLost), .http(status: 200, data: modifyFavoritesSuccessHTML)],
+         AppError.networkingFailed)
+    ])
+    func unfavorGalleryRequestRejectsEmpty200AndNeverRetriesOnTransportError(
+        steps: [StubStep],
+        expectedError: AppError
+    ) async {
+        let host = GalleryHost.ehentai
+        let url = Defaults.URL.favorites(host: host)
+        let (session, handle) = makeStubbedSession(script: StubScript([url: steps]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await UnfavorGalleryRequest(host: host, gid: "202", urlSession: session).response()
+        }
+        expectFailure(result, error: expectedError)
+        #expect(handle.attempts(for: url) == 1)
+    }
+
+    @Test(arguments: [
+        (ModifyFavoritesAction.move(3), ["101"], "ddact=fav3&modifygids%5B%5D=101&apply=Apply"),
+        (ModifyFavoritesAction.move(5), ["101", "202", "303"],
+         "ddact=fav5&modifygids%5B%5D=101&modifygids%5B%5D=202&modifygids%5B%5D=303&apply=Apply"),
+        (ModifyFavoritesAction.delete, ["202"], "ddact=delete&modifygids%5B%5D=202&apply=Apply"),
+        (ModifyFavoritesAction.delete, ["202", "404"],
+         "ddact=delete&modifygids%5B%5D=202&modifygids%5B%5D=404&apply=Apply")
+    ])
+    func modifyFavoritesRequestPostsSingleAndBatchFieldsInOrderOnce(
+        action: ModifyFavoritesAction,
+        gids: [String],
+        expectedBody: String
+    ) async throws {
+        let host = GalleryHost.ehentai
+        let url = Defaults.URL.favorites(host: host)
+        let (session, handle) = makeStubbedSession(
+            script: StubScript([url: [.http(status: 200, data: modifyFavoritesSuccessHTML)]])
         )
+        defer { cleanUp(session: session, handle: handle) }
+
+        _ = try await capture { () async throws(AppError) in
+            try await ModifyFavoritesRequest(host: host, gids: gids, action: action, urlSession: session).response()
+        }
+        .get()
+        let request = try #require(handle.receivedRequests.first)
+        #expect(handle.attempts(for: url) == 1)
+        expectOrderedFormRequest(request, url: url, expectedBody: expectedBody)
+    }
+
+    @Test(arguments: [
+        ([StubStep.transportFailure(.networkConnectionLost), .http(status: 200, data: modifyFavoritesSuccessHTML)],
+         AppError.networkingFailed),
+        ([StubStep.http(status: 503, data: Data()), .http(status: 200, data: modifyFavoritesSuccessHTML)],
+         AppError.networkingFailed),
+        ([StubStep.http(status: 403, data: Data(), headers: ["cf-mitigated": "challenge"])], AppError.networkingFailed),
+        ([StubStep.http(status: 404, data: Data())], AppError.notFound)
+    ])
+    func modifyFavoritesRequestDoesNotRetryOnTransportOrNon2xxStatus(steps: [StubStep], expectedError: AppError) async {
+        let host = GalleryHost.exhentai
+        let url = Defaults.URL.favorites(host: host)
+        let (session, handle) = makeStubbedSession(script: StubScript([url: steps]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await ModifyFavoritesRequest(host: host, gids: ["101"], action: .move(2), urlSession: session)
+                .response()
+        }
+        expectFailure(result, error: expectedError)
+        #expect(handle.attempts(for: url) == 1)
+    }
+
+    @Test(arguments: [
+        (Data(), AppError.parseFailed),
+        (Data("<html><body></body></html>".utf8), AppError.parseFailed),
+        (Data("<html><body><div class=\"d\"><p>Invalid action.</p></div></body></html>".utf8), AppError.parseFailed),
+        (Data("<html><body><img src=\"https://exhentai.org/img/kokomade.jpg\" /></body></html>".utf8),
+         AppError.loginRequired),
+        (Data("<html><body><a href=\"https://e-hentai.org/bounce_login.php\">Login</a></body></html>".utf8),
+         AppError.loginRequired)
+    ])
+    func modifyFavoritesRequestRejectsWrongPage200ResponsesOnce(body: Data, expectedError: AppError) async {
+        let host = GalleryHost.ehentai
+        let url = Defaults.URL.favorites(host: host)
+        let (session, handle) = makeStubbedSession(script: StubScript([url: [.http(status: 200, data: body)]]))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await ModifyFavoritesRequest(host: host, gids: ["101"], action: .move(1), urlSession: session)
+                .response()
+        }
+        expectFailure(result, error: expectedError)
+        #expect(handle.attempts(for: url) == 1)
+    }
+
+    @Test(arguments: [
+        ([], ModifyFavoritesAction.delete),
+        (["abc"], ModifyFavoritesAction.delete),
+        (["101", ""], ModifyFavoritesAction.move(0)),
+        (["101"], ModifyFavoritesAction.move(-1)),
+        (["101"], ModifyFavoritesAction.move(10))
+    ])
+    func modifyFavoritesRequestRejectsInvalidInputsBeforeSending(gids: [String], action: ModifyFavoritesAction) async {
+        let (session, handle) = makeStubbedSession(script: StubScript([URL: [StubStep]]()))
+        defer { cleanUp(session: session, handle: handle) }
+
+        let result = await capture { () async throws(AppError) in
+            try await ModifyFavoritesRequest(host: .ehentai, gids: gids, action: action, urlSession: session)
+                .response()
+        }
+        expectFailure(result, error: .parseFailed)
+        #expect(handle.receivedRequests.isEmpty)
     }
 
     @Test
@@ -621,6 +806,45 @@ private func expectGETRequest(
     expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
     #expect(request.httpMethod == "GET", sourceLocation: sourceLocation)
     #expect(request.httpBody == nil, sourceLocation: sourceLocation)
+}
+
+private let addFavoriteSuccessHTML = Data(
+    "<html><body><script>window.opener.document.getElementById(\"favoritelink\").innerHTML = \"Favorites 4\"; "
+        .appending("window.close();</script></body></html>")
+        .utf8
+)
+
+private let modifyFavoritesSuccessHTML = Data(
+    "<html><body><form id=\"favform\"><select id=\"favsel\"></select></form></body></html>".utf8
+)
+
+private func expectFailure<Value>(
+    _ result: Result<Value, AppError>,
+    error expectedError: AppError,
+    sourceLocation: SourceLocation = #_sourceLocation
+) {
+    switch result {
+    case .success:
+        Issue.record("Expected failure \(expectedError), got success", sourceLocation: sourceLocation)
+    case .failure(let actualError):
+        #expect(actualError == expectedError, sourceLocation: sourceLocation)
+    }
+}
+
+private func expectOrderedFormRequest(
+    _ request: URLRequest,
+    url: URL,
+    expectedBody: String,
+    sourceLocation: SourceLocation = #_sourceLocation
+) {
+    expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
+    #expect(request.httpMethod == "POST", sourceLocation: sourceLocation)
+    #expect(
+        request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded",
+        sourceLocation: sourceLocation
+    )
+    let body = request.httpBody.flatMap({ String(data: $0, encoding: .utf8) })
+    #expect(body == expectedBody, sourceLocation: sourceLocation)
 }
 
 private func expectFormRequest(

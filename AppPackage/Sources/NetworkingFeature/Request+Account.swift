@@ -326,44 +326,130 @@ public struct SubmitEhSettingChangesRequest: Request {
     }
 }
 
+private func isPositiveNumericGID(_ gid: String) -> Bool {
+    !gid.isEmpty && gid.allSatisfy({ $0.isASCII && $0.isNumber })
+}
+
+public enum ModifyFavoritesAction: Equatable, Hashable, Sendable {
+    case move(Int)
+    case delete
+
+    public var formValue: String {
+        switch self {
+        case .move(let favIndex):
+            "fav\(favIndex)"
+        case .delete:
+            "delete"
+        }
+    }
+
+    var isValid: Bool {
+        switch self {
+        case .move(let favIndex):
+            (0...9).contains(favIndex)
+        case .delete:
+            true
+        }
+    }
+}
+
+public struct ModifyFavoritesRequest: Request {
+    public init(
+        host: GalleryHost,
+        gids: [String],
+        action: ModifyFavoritesAction,
+        urlSession: URLSession = .shared
+    ) {
+        self.host = host
+        self.gids = gids
+        self.action = action
+        self.urlSession = urlSession
+    }
+    public let host: GalleryHost
+    public let gids: [String]
+    public let action: ModifyFavoritesAction
+    public let urlSession: URLSession
+
+    public func response() async throws(AppError) {
+        guard action.isValid,
+              !gids.isEmpty,
+              gids.allSatisfy(isPositiveNumericGID)
+        else { throw .parseFailed }
+
+        let fields: [URLQueryItem] = [URLQueryItem(name: "ddact", value: action.formValue)]
+            + gids.map({ URLQueryItem(name: "modifygids[]", value: $0) })
+            + [URLQueryItem(name: "apply", value: "Apply")]
+
+        var request = URLRequest(url: Defaults.URL.favorites(host: host))
+        request.httpMethod = "POST"
+        request.httpBody = Data(fields.formURLEncodedString().utf8)
+        request.setURLEncodedContentType()
+
+        let (data, response) = try await fetch(request, in: urlSession, attempts: 1)
+        try requireSuccessStatus(response)
+        do {
+            let document = try htmlDocument(data: data)
+            try Parser.parseModifyFavoritesResponse(doc: document)
+        } catch {
+            throw mapAppError(error: error)
+        }
+    }
+}
+
 public struct FavorGalleryRequest: Request {
     public init(
         host: GalleryHost,
         gid: String,
         token: String,
         favIndex: Int,
+        note: String = "",
         urlSession: URLSession = .shared
     ) {
         self.host = host
         self.gid = gid
         self.token = token
         self.favIndex = favIndex
+        self.note = note
         self.urlSession = urlSession
     }
     public let host: GalleryHost
     public let gid: String
     public let token: String
     public let favIndex: Int
+    public let note: String
     public let urlSession: URLSession
 
     public func response() async throws(AppError) {
+        guard (0...9).contains(favIndex),
+              isPositiveNumericGID(gid),
+              !token.isEmpty
+        else { throw .parseFailed }
+
         let url = URLUtil.addFavorite(host: host, gid: gid, token: token)
-        let params: [String: String] = [
-            "favcat": "\(favIndex)",
-            "favnote": "",
-            "apply": "Add to Favorites",
-            "update": "1"
+        let fields = [
+            URLQueryItem(name: "favcat", value: "\(favIndex)"),
+            URLQueryItem(name: "favnote", value: note),
+            URLQueryItem(name: "apply", value: "Add to Favorites"),
+            URLQueryItem(name: "update", value: "1")
         ]
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.httpBody = params.dictString().data(using: .utf8)
+        request.httpBody = Data(fields.formURLEncodedString().utf8)
         request.setURLEncodedContentType()
 
-        _ = try await fetch(request, in: urlSession)
+        let (data, response) = try await fetch(request, in: urlSession, attempts: 1)
+        try requireSuccessStatus(response)
+        do {
+            let document = try htmlDocument(data: data)
+            try Parser.parseAddFavoriteResponse(doc: document)
+        } catch {
+            throw mapAppError(error: error)
+        }
     }
 }
 
+/// Remains publicly intact until `GalleryReducer` migrates to `FavoritesClient` in Plan 24-02.
 public struct UnfavorGalleryRequest: Request {
     public init(
         host: GalleryHost,
@@ -379,18 +465,13 @@ public struct UnfavorGalleryRequest: Request {
     public let urlSession: URLSession
 
     public func response() async throws(AppError) {
-        let params: [String: String] = [
-            "ddact": "delete",
-            "modifygids[]": gid,
-            "apply": "Apply"
-        ]
-
-        var request = URLRequest(url: Defaults.URL.favorites(host: host))
-        request.httpMethod = "POST"
-        request.httpBody = params.dictString().data(using: .utf8)
-        request.setURLEncodedContentType()
-
-        _ = try await fetch(request, in: urlSession)
+        try await ModifyFavoritesRequest(
+            host: host,
+            gids: [gid],
+            action: .delete,
+            urlSession: urlSession
+        )
+        .response()
     }
 }
 

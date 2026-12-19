@@ -1,4 +1,5 @@
 public import AppModels
+import Foundation
 public import Kanna
 
 extension Parser {
@@ -36,5 +37,85 @@ extension Parser {
         } else {
             throw AppError.parseFailed
         }
+    }
+
+    /// Validates a `POST favorites.php` response (`ddact=fav0..fav9` or `ddact=delete`).
+    ///
+    /// Accepts both populated Favorites management pages (`#favform` + `#favsel`) and empty
+    /// Favorites pages carrying all 10 `.fp` category boxes (`favorites.php?favcat=`). Never
+    /// assumes the modified gallery appears on page 1, and rejects login walls, IP bans, error
+    /// boxes, unrelated site pages, and empty HTML.
+    public static func parseModifyFavoritesResponse(doc: any HTMLDocument) throws(AppError) {
+        if let responseError = parseResponseError(doc: doc) {
+            throw responseError
+        }
+        if isFavoritesLoginWall(doc: doc) {
+            throw .loginRequired
+        }
+        if doc.at_xpath("//div[@class='d']") != nil {
+            throw .parseFailed
+        }
+
+        let hasManagementForm = doc.at_xpath("//form[@id='favform']") != nil
+            && doc.at_xpath("//select[@id='favsel']") != nil
+        let categoryBoxes = doc.xpath(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' fp ')"
+                + " and contains(@onclick, 'favorites.php?favcat=')]"
+        )
+        guard hasManagementForm || categoryBoxes.count == 10 else {
+            throw .parseFailed
+        }
+    }
+
+    /// Validates a `POST gallerypopups.php?act=addfav` completion popup response.
+    ///
+    /// Accepts the popup completion script (`window.close` or `window.opener`) when no form or
+    /// site navigation bar is rendered, and rejects login walls, error pages, re-rendered forms,
+    /// unrelated pages, and empty HTML.
+    public static func parseAddFavoriteResponse(doc: any HTMLDocument) throws(AppError) {
+        if let responseError = parseResponseError(doc: doc) {
+            throw responseError
+        }
+        if isFavoritesLoginWall(doc: doc) {
+            throw .loginRequired
+        }
+        if doc.at_xpath("//div[@class='d']") != nil {
+            throw .parseFailed
+        }
+        if doc.at_xpath("//div[@id='nb']") != nil {
+            throw .parseFailed
+        }
+        let hasRerenderedForm = doc.at_xpath("//form") != nil
+            || doc.at_xpath("//input[@name='favcat']") != nil
+            || doc.at_xpath("//textarea[@name='favnote']") != nil
+        if hasRerenderedForm {
+            throw .parseFailed
+        }
+
+        let hasCompletionScript = doc.xpath("//script").contains { script in
+            guard let text = script.text else { return false }
+            return text.contains("window.close") || text.contains("window.opener")
+        }
+        guard hasCompletionScript else {
+            throw .parseFailed
+        }
+    }
+
+    private static func isFavoritesLoginWall(doc: any HTMLDocument) -> Bool {
+        if doc.at_xpath("//form[contains(@action, 'act=Login') or contains(@action, 'act=login')]") != nil
+            || doc.at_xpath("//input[@name='ipb_login_submit']") != nil
+            || doc.at_xpath("//a[contains(@href, 'act=Login') or contains(@href, 'act=login')]") != nil {
+            return true
+        }
+        if let errorBoxText = doc.at_xpath("//div[@class='d']")?.text?.lowercased(),
+           errorBoxText.contains("this page requires you to log on") {
+            return true
+        }
+        if let bodyText = doc.body?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+           bodyText.count <= 1024,
+           bodyText.lowercased().contains("this page requires you to log on") {
+            return true
+        }
+        return false
     }
 }
