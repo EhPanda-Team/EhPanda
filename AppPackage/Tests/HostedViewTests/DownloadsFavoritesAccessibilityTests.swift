@@ -176,6 +176,42 @@ struct DownloadsFavoritesAccessibilityTests {
         }
     }
 
+    /// The row's and tile's context menu follows a favorite that changes while the download is on screen, as its
+    /// heart does: the Gallery List rows kept a menu built before the change, so this pins the Downloads twin.
+    @Test(arguments: [DownloadGalleryItem.Layout.row, .grid])
+    func contextMenuFollowsAFavoriteThatChangesWhileTheItemIsShown(layout: DownloadGalleryItem.Layout) throws {
+        let download = makeDownload(gid: "8009")
+
+        try withHostedEnvironment(download: download, marks: ["8009": .notFavorited], isLoggedIn: true) { store, row in
+            @Shared(.favoriteMarks) var marks
+            let view = DownloadItemHost(store: store, rowStore: row, layout: layout, isSignedIn: true)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements, root in
+                let item = try itemElement(in: elements, gid: download.gid)
+                let before = Self.menuTitles(of: item, in: root) ?? []
+                #expect(before.contains("Add to Favorites"))
+                #expect(!before.contains("Remove from Favorites"))
+
+                $marks.withLock({ $0["8009"] = .favorited(2) })
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+
+                let updated = try itemElement(in: AccessibilityElements.elements(under: root), gid: download.gid)
+                #expect(updated.accessibilityLabel?.contains("Favorited") == true)
+                let after = Self.menuTitles(of: updated, in: root) ?? []
+                #expect(!after.contains("Add to Favorites"))
+                #expect(after.contains("Change Category"))
+                #expect(after.contains("Remove from Favorites"))
+            }
+        }
+    }
+
+    /// The context menu a long press at the centre of `element` opens.
+    private static func menuTitles(of element: NSObject, in root: UIView) -> [String]? {
+        let frame = element.accessibilityFrame
+        let point = root.convert(CGPoint(x: frame.midX, y: frame.midY), from: nil)
+        return ContextMenuItems.titles(in: root, at: point)
+    }
+
     @Test
     func gridCustomActionsMatchExactUISpecOrderAcrossSignedInAndSignedOutStates() throws {
         let completed = makeDownload(gid: "8002", displayStatus: .completed)

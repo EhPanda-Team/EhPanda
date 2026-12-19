@@ -365,7 +365,6 @@ private struct DetailList: View {
                 .modifier(OptionalContextMenuModifier(isEnabled: hasContextMenu) {
                     GalleryRowContextMenuContent(
                         gallery: gallery,
-                        effectiveGallery: effective,
                         readAction: readAction,
                         favoriteActions: favoriteActions
                     )
@@ -572,7 +571,6 @@ private struct GalleryGridTile: View {
             menuItems: {
                 GalleryRowContextMenuContent(
                     gallery: gallery,
-                    effectiveGallery: effectiveGallery,
                     readAction: readAction,
                     favoriteActions: favoriteActions
                 )
@@ -604,11 +602,22 @@ private struct GalleryGridTile: View {
     }
 }
 
+/// A row's or tile's context menu.
+///
+/// The menu reads the live favorite marks itself, the source the row's heart reads, instead of taking a gallery with
+/// the marks already applied. `Gallery` compares by `gid` alone, so a copy whose favorite changed compared equal to
+/// the one before, SwiftUI kept the menu it had built, and the menu went on offering Add to Favorites beside a
+/// filled heart after a refresh or a change made elsewhere, until the app was relaunched.
 private struct GalleryRowContextMenuContent: View {
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
+
     let gallery: Gallery
-    let effectiveGallery: Gallery
     let readAction: ((Gallery) -> Void)?
     let favoriteActions: GalleryListFavoriteActions?
+
+    private var effectiveGallery: Gallery {
+        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
+    }
 
     @ViewBuilder var body: some View {
         if let readAction {

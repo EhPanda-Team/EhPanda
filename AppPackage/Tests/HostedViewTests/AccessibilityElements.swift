@@ -90,6 +90,12 @@ enum AccessibilityElements {
         return element.value(forKey: key) as? String
     }
 
+    /// Every accessibility element under `root` as it is now: a test that changes what a hosted view shows reads the
+    /// elements again through this.
+    static func elements(under root: UIView) -> [NSObject] {
+        elements(under: root, depth: 0)
+    }
+
     private static func elements(under object: NSObject, depth: Int) -> [NSObject] {
         guard depth < 40 else { return [object] }
         var children = (object.accessibilityElements ?? []).compactMap({ $0 as? NSObject })
