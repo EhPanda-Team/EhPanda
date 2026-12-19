@@ -43,6 +43,11 @@ public enum HTMLFilename: String, Sendable {
     case ehSetting = "EhSetting"
     case galleryDetailWithGreeting = "GalleryDetailWithGreeting"
 
+    // Add to Favorites popup (`gallerypopups.php?act=addfav`, saved signed in on 2026-12-19; the gallery's title, gid
+    // and token replaced): the form the site shows, and the page it answers a successful add with.
+    case addFavoriteForm = "AddFavoriteForm"
+    case addFavoriteSuccess = "AddFavoriteSuccess"
+
     // Report (the site's gallery report pages, saved as a guest on 2026-11-06)
     case reportSelect = "ReportSelect"
     case reportChild = "ReportChild"

@@ -84,11 +84,36 @@ struct FavoritesResponseParserTests: TestHelper {
 
     // MARK: parseAddFavoriteResponse
 
+    /// The site's real answer to a successful add: its "Close Window" link and completion script sit inside an empty
+    /// `<form id="galpop">`, the same form element the add form uses. Rejecting any page with a form made every
+    /// add read as "The site's response couldn't be read" although the site had added the gallery.
+    @Test
+    func addFavoriteAcceptsTheSitesRealSuccessPage() throws {
+        let document = try htmlDocument(filename: .addFavoriteSuccess)
+
+        try Parser.parseAddFavoriteResponse(doc: document)
+    }
+
+    /// The add form itself (its category radios and note field) is what the site shows again when an add did not
+    /// happen, so it is never success.
+    @Test
+    func addFavoriteRejectsTheSitesAddForm() throws {
+        let document = try htmlDocument(filename: .addFavoriteForm)
+
+        #expect(throws: AppError.parseFailed) {
+            try Parser.parseAddFavoriteResponse(doc: document)
+        }
+    }
+
     @Test(arguments: [
         "<html><body><script type=\"text/javascript\">"
             + "window.opener.document.getElementById(\"favoritelink\").innerHTML = \"Favorites 2\"; "
             + "window.close();</script></body></html>",
-        "<html><body><script>window.close();</script></body></html>"
+        "<html><body><script>window.close();</script></body></html>",
+        "<html><body><form id=\"galpop\" action=\"\" method=\"post\"><script>window.close();</script></form>"
+            + "</body></html>",
+        "<html><body><form id=\"galpop\" action=\"\" method=\"post\"><noscript>"
+            + "<p>The requested action has been performed.</p></noscript></form></body></html>"
     ])
     func addFavoriteAcceptsCompletionPopupScripts(_ html: String) throws {
         let document = try Kanna.HTML(html: html, encoding: .utf8)

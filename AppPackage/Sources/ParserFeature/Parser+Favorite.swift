@@ -69,9 +69,13 @@ extension Parser {
 
     /// Validates a `POST gallerypopups.php?act=addfav` completion popup response.
     ///
-    /// Accepts the popup completion script (`window.close` or `window.opener`) when no form or
-    /// site navigation bar is rendered, and rejects login walls, error pages, re-rendered forms,
-    /// unrelated pages, and empty HTML.
+    /// The site answers a successful add with a popup that wraps its "Close Window" link and completion script in an
+    /// empty `<form id="galpop">`, the same form element its add form uses, so a form alone says nothing. What tells
+    /// the two apart is the add form's own controls: its `favcat` category radios and `favnote` note field are on the
+    /// form page and never on the success page. Success is a page without them that carries the completion script
+    /// (`window.close` or `window.opener`) or the "requested action has been performed" notice the site shows
+    /// without JavaScript. Login walls, error pages, the re-rendered add form, unrelated site pages (with the site's
+    /// navigation bar) and empty HTML are rejected.
     public static func parseAddFavoriteResponse(doc: any HTMLDocument) throws(AppError) {
         if let responseError = parseResponseError(doc: doc) {
             throw responseError
@@ -85,10 +89,9 @@ extension Parser {
         if doc.at_xpath("//div[@id='nb']") != nil {
             throw .parseFailed
         }
-        let hasRerenderedForm = doc.at_xpath("//form") != nil
-            || doc.at_xpath("//input[@name='favcat']") != nil
+        let hasAddFormControls = doc.at_xpath("//input[@name='favcat']") != nil
             || doc.at_xpath("//textarea[@name='favnote']") != nil
-        if hasRerenderedForm {
+        if hasAddFormControls {
             throw .parseFailed
         }
 
@@ -96,7 +99,9 @@ extension Parser {
             guard let text = script.text else { return false }
             return text.contains("window.close") || text.contains("window.opener")
         }
-        guard hasCompletionScript else {
+        let hasPerformedNotice = doc.body?.text?.lowercased()
+            .contains("the requested action has been performed") == true
+        guard hasCompletionScript || hasPerformedNotice else {
             throw .parseFailed
         }
     }
