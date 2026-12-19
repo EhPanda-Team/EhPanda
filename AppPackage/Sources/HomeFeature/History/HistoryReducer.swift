@@ -35,6 +35,7 @@ public struct HistoryReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
         @Presents public var confirmationDialog: ConfirmationDialogState<Dialog>?
         public var keyword = ""
         public var downloadBadges = [String: DownloadBadge]()
@@ -65,6 +66,7 @@ public struct HistoryReducer: Sendable {
         case onPresented
         case delegate(Delegate)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
         case confirmationDialog(PresentationAction<Dialog>)
         case clearHistoryButtonTapped
         case clearHistoryGalleries
@@ -86,6 +88,7 @@ public struct HistoryReducer: Sendable {
     public var body: some Reducer<State, Action> {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -106,7 +109,7 @@ public struct HistoryReducer: Sendable {
                 state.reading.cancelOpening()
                 return .none
 
-            case .reading:
+            case .reading, .favorites:
                 return .none
 
             case .clearHistoryButtonTapped:

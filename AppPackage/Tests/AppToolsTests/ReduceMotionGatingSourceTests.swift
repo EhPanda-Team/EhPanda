@@ -59,6 +59,9 @@ import Testing
 /// The Gallery Detail favorite heart (Phase 24 UI-SPEC) gates both of its visibility animations
 /// (`!isFavorited` and `isFavorited`) with `reduceMotion ? nil : .default` so heart state and tint switch at once
 /// under Reduce Motion.
+///
+/// The Favorites list (Phase 24 UI-SPEC) gates its gallery-membership removal animation with
+/// `reduceMotion ? nil : .default` so rows remove immediately with no animation under Reduce Motion.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -113,6 +116,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
         "DownloadsFeature/DownloadsView+Subviews.swift": 2,
         "DownloadsFeature/DownloadsView.swift": 1,
+        "FavoritesFeature/FavoritesView.swift": 1,
         "HomeFeature/GalleryCardCell.swift": 1,
         "HomeFeature/HomeNavigationView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
@@ -127,7 +131,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 26
+    private static let expectedEnvironmentReadTotal = 27
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -147,6 +151,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
         "DownloadsFeature/DownloadsView+Subviews.swift": 3,
         "DownloadsFeature/DownloadsView.swift": 1,
+        "FavoritesFeature/FavoritesView.swift": 1,
         "HomeFeature/GalleryCardCell.swift": 4,
         "HomeFeature/HomeNavigationView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
@@ -157,7 +162,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 40
+    private static let expectedTernaryPredicateTotal = 41
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -182,6 +187,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
         "DownloadsFeature/DownloadsView+Subviews.swift": 8,
         "DownloadsFeature/DownloadsView.swift": 2,
+        "FavoritesFeature/FavoritesView.swift": 2,
         "HomeFeature/GalleryCardCell.swift": 12,
         "HomeFeature/HomeNavigationView.swift": 2,
         "QuickSearchFeature/QuickSearchView.swift": 2,
@@ -194,7 +200,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 86
+    private static let expectedGateMentionTotal = 88
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11

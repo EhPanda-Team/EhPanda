@@ -2,6 +2,7 @@ import AnalyticsClient
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+import CookieClient
 public import FiltersFeature
 import GalleryClient
 public import GalleryFeature
@@ -29,6 +30,7 @@ public struct PopularReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
@@ -47,6 +49,7 @@ public struct PopularReducer: Sendable {
         case onPresented
         case delegate(Delegate)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
         case filtersButtonTapped
         case destination(PresentationAction<Destination.Action>)
 
@@ -55,6 +58,7 @@ public struct PopularReducer: Sendable {
     }
 
     @Dependency(\.analyticsClient) private var analyticsClient
+    @Dependency(\.cookieClient) private var cookieClient
     @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
@@ -63,6 +67,7 @@ public struct PopularReducer: Sendable {
     public var body: some Reducer<State, Action> {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -80,7 +85,7 @@ public struct PopularReducer: Sendable {
                 state.reading.cancelOpening()
                 return .none
 
-            case .reading:
+            case .reading, .favorites:
                 return .none
 
             case .filtersButtonTapped:
@@ -114,6 +119,11 @@ public struct PopularReducer: Sendable {
                 state.loadingState = .idle
                 switch result {
                 case .success(let galleries):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     guard !galleries.isEmpty else {
                         state.loadingState = .failed(.notFound)
                         return .none

@@ -372,6 +372,7 @@ private extension AnalyticsEmissionTests {
             reducer: SearchReducer.init,
             withDependencies: {
                 $0.analyticsClient = analyticsClient
+                $0.cookieClient = .noop
                 $0.downloadClient = .noop
                 $0.hapticsClient = .noop
             }

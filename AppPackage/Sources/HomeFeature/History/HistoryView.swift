@@ -2,15 +2,19 @@ import AppComponents
 import AppModels
 import AppTools
 import ComposableArchitecture
+import CookieClient
 import GalleryFeature
 import GalleryListComponents
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
+import Sharing
 import SwiftUI
 import TagTranslationFeature
 
 struct HistoryView: View {
+    @AccessibilityFocusState private var focusedGalleryID: String?
+    @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<HistoryReducer>
 
     init(store: StoreOf<HistoryReducer>) {
@@ -35,9 +39,17 @@ struct HistoryView: View {
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
             },
-            downloadBadges: store.downloadBadges
+            favoriteActions: .from(
+                store.scope(\.favorites, action: \.favorites),
+                isSignedIn: didLogin
+            ),
+            downloadBadges: store.downloadBadges,
+            galleryFocus: $focusedGalleryID
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
+        .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+            focusedGalleryID = gid
+        }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .toolbar(content: toolbar)
         .navigationTitle(.history)

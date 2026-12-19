@@ -37,6 +37,7 @@ public struct WatchedReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
@@ -57,6 +58,7 @@ public struct WatchedReducer: Sendable {
         case loginSucceeded
         case delegate(Delegate)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
         case filtersButtonTapped
         case quickSearchButtonTapped
         case dateSeekButtonTapped(DateSeekNavigation)
@@ -83,6 +85,7 @@ public struct WatchedReducer: Sendable {
     public var body: some Reducer<State, Action> {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -122,7 +125,7 @@ public struct WatchedReducer: Sendable {
                 state.reading.cancelOpening()
                 return .none
 
-            case .reading:
+            case .reading, .favorites:
                 return .none
 
             case .filtersButtonTapped:
@@ -169,6 +172,11 @@ public struct WatchedReducer: Sendable {
                 state.loadingState = .idle
                 switch result {
                 case .success(let response):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        response.galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
@@ -200,6 +208,11 @@ public struct WatchedReducer: Sendable {
                 state.footerLoadingState = .idle
                 switch result {
                 case .success(let response):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        response.galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     let previous = state.pageNumber
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
@@ -248,6 +261,11 @@ public struct WatchedReducer: Sendable {
                 switch result {
                 case .success(let response):
                     let galleries = response.galleries
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     guard !galleries.isEmpty else {
                         state.loadingState = .failed(.notFound)
                         return .none

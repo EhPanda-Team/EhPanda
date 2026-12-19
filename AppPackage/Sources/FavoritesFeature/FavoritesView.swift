@@ -15,6 +15,8 @@ public import SwiftUI
 import TagTranslationFeature
 
 public struct FavoritesView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<FavoritesReducer>
 
@@ -64,6 +66,22 @@ public struct FavoritesView: View {
                 .privacyMask()
             }
             .galleryReading(store.scope(\.reading, action: \.reading))
+            .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+                guard store.pendingVoiceOverFocus == nil else { return }
+                if (store.galleries ?? []).contains(where: { $0.id == gid }) {
+                    focusedGalleryID = gid
+                }
+            }
+            .onChange(of: store.pendingVoiceOverFocus) { _, target in
+                guard let target else { return }
+                switch target {
+                case .gallery(let id):
+                    focusedGalleryID = id
+                case .empty:
+                    focusedGalleryID = nil
+                }
+                store.send(.clearPendingVoiceOverFocus)
+            }
             .searchable(text: $store.keyword, placement: .platformDrawer)
             .searchSuggestions {
                 TagSuggestionView(
@@ -95,9 +113,15 @@ public struct FavoritesView: View {
                 translateAction: {
                     store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
                 },
+                favoriteActions: .from(
+                    store.scope(\.favorites, action: \.favorites),
+                    isSignedIn: didLogin
+                ),
                 downloadBadges: store.downloadBadges,
+                galleryFocus: $focusedGalleryID,
                 scrollPositionID: $store.visibleGalleryID
             )
+            .animation(reduceMotion ? nil : .default, value: (store.galleries ?? []).map(\.id))
             .accessibilityIdentifier(AccessibilityIdentifiers.favoritesGalleryList)
             .overlay {
                 emptyView

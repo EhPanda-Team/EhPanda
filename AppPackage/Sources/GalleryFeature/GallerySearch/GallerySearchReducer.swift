@@ -2,6 +2,7 @@ import AnalyticsClient
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+import CookieClient
 public import FiltersFeature
 import GalleryClient
 import HapticsClient
@@ -33,6 +34,7 @@ public struct GallerySearchReducer: Sendable {
         @SharedReader(.setting) public var setting: Setting
         @SharedReader(.savedSearches) public var savedSearches: [SavedSearch]
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
         public var lastKeyword = ""
@@ -57,6 +59,7 @@ public struct GallerySearchReducer: Sendable {
         case binding(BindingAction<State>)
         case delegate(Delegate)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
         case filtersButtonTapped
         case quickSearchButtonTapped
         case saveSearchButtonTapped
@@ -70,6 +73,7 @@ public struct GallerySearchReducer: Sendable {
     }
 
     @Dependency(\.analyticsClient) private var analyticsClient
+    @Dependency(\.cookieClient) private var cookieClient
     @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
     @Dependency(\.uuid) private var uuid
@@ -85,6 +89,7 @@ public struct GallerySearchReducer: Sendable {
                 }
                 return .none
             }
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -95,7 +100,7 @@ public struct GallerySearchReducer: Sendable {
                 state.reading.cancelOpening()
                 return .none
 
-            case .reading:
+            case .reading, .favorites:
                 return .none
 
             case .filtersButtonTapped:
@@ -151,6 +156,11 @@ public struct GallerySearchReducer: Sendable {
                 state.loadingState = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.pageNumber = pageNumber
                     state.galleries = galleries
@@ -189,6 +199,11 @@ public struct GallerySearchReducer: Sendable {
                 state.footerLoadingState = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     let previous = state.pageNumber
                     state.pageNumber = pageNumber
                     if state.galleries.appendNew(galleries) > 0 {

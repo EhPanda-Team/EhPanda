@@ -27,6 +27,11 @@ public struct FavoritesReducer: Sendable {
         case observeDownloads
     }
 
+    public enum VoiceOverFocusTarget: Equatable, Sendable {
+        case gallery(String)
+        case empty
+    }
+
     @Reducer
     public enum Destination {
         case quickSearch(QuickSearchReducer)
@@ -41,6 +46,8 @@ public struct FavoritesReducer: Sendable {
         public var path = StackState<GalleryPath.State>()
         @Presents public var destination: Destination.State?
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
+        public var pendingVoiceOverFocus: VoiceOverFocusTarget?
         public var keyword = ""
         public var visibleGalleryID: String?
 
@@ -88,6 +95,11 @@ public struct FavoritesReducer: Sendable {
         case delegate(Delegate)
         case galleryTapped(Gallery)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
+        case clearPendingVoiceOverFocus
+        case externalFavoritesRemoved([String])
+        case externalFavoritesMoved([String], slot: Int)
+        case externalFavoriteAdded(slot: Int)
         case pushGalleryDetail(Gallery)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
@@ -117,6 +129,7 @@ public struct FavoritesReducer: Sendable {
     public var body: some Reducer<State, Action> {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -178,6 +191,33 @@ public struct FavoritesReducer: Sendable {
             case .delegate:
                 return .none
 
+            case .clearPendingVoiceOverFocus:
+                state.pendingVoiceOverFocus = nil
+                return .none
+
+            case .favorites(.delegate(.didRemove(let gids))):
+                return applyRemovedFavorites(gids: gids, recordFocus: true, state: &state)
+
+            case .favorites(.delegate(.didMove(let gids, let slot))):
+                return applyMovedFavorites(gids: gids, slot: slot, recordFocus: true, state: &state)
+
+            case .favorites(.delegate(.didAdd(_, let slot))):
+                applyAddedFavorite(slot: slot, state: &state)
+                return .none
+
+            case .favorites:
+                return .none
+
+            case .externalFavoritesRemoved(let gids):
+                return applyRemovedFavorites(gids: gids, recordFocus: false, state: &state)
+
+            case .externalFavoritesMoved(let gids, let slot):
+                return applyMovedFavorites(gids: gids, slot: slot, recordFocus: false, state: &state)
+
+            case .externalFavoriteAdded(let slot):
+                applyAddedFavorite(slot: slot, state: &state)
+                return .none
+
             // A vote's answer goes to the detail's own copy of the comment, with no fetch of the whole detail.
             case let .path(.element(id: _, action: .comments(.delegate(.commentVoted(gid, commentID, score, vote))))):
                 guard let id = state.path.galleryID(forGID: gid) else { return .none }
@@ -188,6 +228,30 @@ public struct FavoritesReducer: Sendable {
             case let .path(.element(id: _, action: .comments(.delegate(.performedCommentAction(gid))))):
                 guard let id = state.path.galleryID(forGID: gid) else { return .none }
                 return .send(.path(.element(id: id, action: .gallery(.fetchGalleryDetail))))
+
+            case .path(.element(id: let id, action: .gallery(.unfavorGalleryDone(.success)))):
+                guard case .gallery(let galleryState) = state.path[id: id] else { return .none }
+                return applyRemovedFavorites(gids: [galleryState.gid], recordFocus: false, state: &state)
+
+            case .path(.element(id: let id, action: .gallery(.changeFavoriteCategoryDone(.success, let favIndex)))):
+                guard case .gallery(let galleryState) = state.path[id: id] else { return .none }
+                return applyMovedFavorites(gids: [galleryState.gid], slot: favIndex, recordFocus: false, state: &state)
+
+            case .path(.element(id: _, action: .gallery(.favorGalleryDone(.success, let favIndex)))):
+                applyAddedFavorite(slot: favIndex, state: &state)
+                return .none
+
+            case .path(.element(id: _, action: .gallerySearch(.favorites(.delegate(.didRemove(let gids)))))):
+                return applyRemovedFavorites(gids: gids, recordFocus: false, state: &state)
+
+            case .path(.element(
+                id: _, action: .gallerySearch(.favorites(.delegate(.didMove(let gids, let slot))))
+            )):
+                return applyMovedFavorites(gids: gids, slot: slot, recordFocus: false, state: &state)
+
+            case .path(.element(id: _, action: .gallerySearch(.favorites(.delegate(.didAdd(_, let slot)))))):
+                applyAddedFavorite(slot: slot, state: &state)
+                return .none
 
             case let .path(.element(id: _, action: elementAction)):
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
@@ -251,6 +315,12 @@ public struct FavoritesReducer: Sendable {
                 case .success(let fetchResult):
                     let pageNumber = fetchResult.pageNumber
                     let galleries = fetchResult.galleries
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: true,
+                        marksUnfavorited: false,
+                        into: state.favorites.$favoriteMarks
+                    )
                     // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.rawPageNumber[targetFavIndex] = pageNumber
                     state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
@@ -292,6 +362,12 @@ public struct FavoritesReducer: Sendable {
                 state.rawFooterLoadingState[targetFavIndex] = .idle
                 switch result {
                 case .success(let fetchResult):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        fetchResult.galleries,
+                        didLogin: true,
+                        marksUnfavorited: false,
+                        into: state.favorites.$favoriteMarks
+                    )
                     let previous = state.rawPageNumber[targetFavIndex] ?? .init()
                     state.rawPageNumber[targetFavIndex] = fetchResult.pageNumber
                     state.rawDateSeekNavigation[targetFavIndex] = fetchResult.dateSeekNavigation
@@ -300,10 +376,21 @@ public struct FavoritesReducer: Sendable {
                     }
                     if state.rawGalleries[targetFavIndex, default: []].appendNew(fetchResult.galleries) > 0 {
                         state.rawLoadingState[targetFavIndex] = .idle
+                        state.emptyFavoritesIndices.remove(targetFavIndex)
                         return .none
                     }
                     // Nothing new leaves the last gallery where it was, so no scroll will ask again: go on from here.
-                    return fetchResult.pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
+                    if fetchResult.pageNumber.advances(from: previous) {
+                        return .send(.fetchMoreGalleries)
+                    }
+                    if state.rawGalleries[targetFavIndex]?.isEmpty == true, !fetchResult.pageNumber.hasNextPage() {
+                        if state.keyword.isEmpty {
+                            state.emptyFavoritesIndices.insert(targetFavIndex)
+                        } else {
+                            state.rawLoadingState[targetFavIndex] = .failed(.notFound)
+                        }
+                    }
+                    return .none
 
                 case .failure(let error):
                     state.rawFooterLoadingState[targetFavIndex] = .failed(error)
@@ -343,6 +430,12 @@ public struct FavoritesReducer: Sendable {
                 switch result {
                 case .success(let response):
                     let galleries = response.galleries
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: true,
+                        marksUnfavorited: false,
+                        into: state.favorites.$favoriteMarks
+                    )
                     guard !galleries.isEmpty else {
                         state.rawLoadingState[targetFavIndex] = .failed(.notFound)
                         return .none
@@ -378,3 +471,117 @@ public struct FavoritesReducer: Sendable {
 }
 
 extension FavoritesReducer.Destination.State: Equatable, Sendable {}
+
+// MARK: - Favorites Cache Mutation & Focus Restoration
+private extension FavoritesReducer {
+    func nextFocusTarget(
+        removing gids: Set<String>,
+        from galleries: [Gallery]
+    ) -> VoiceOverFocusTarget? {
+        guard let firstRemovedIndex = galleries.firstIndex(where: { gids.contains($0.gid) }) else {
+            return nil
+        }
+        let remaining = galleries.filter({ !gids.contains($0.gid) })
+        guard !remaining.isEmpty else { return .empty }
+        if let next = remaining.dropFirst(firstRemovedIndex).first {
+            return .gallery(next.id)
+        }
+        return remaining.last.map({ .gallery($0.id) })
+    }
+
+    func applyRemovedFavorites(
+        gids: [String],
+        recordFocus: Bool,
+        state: inout State
+    ) -> Effect<Action> {
+        let removedSet = Set(gids)
+        guard !removedSet.isEmpty else { return .none }
+        if recordFocus {
+            state.pendingVoiceOverFocus = nextFocusTarget(
+                removing: removedSet,
+                from: state.galleries ?? []
+            )
+        }
+        for category in Array(state.rawGalleries.keys) {
+            guard let existing = state.rawGalleries[category] else { continue }
+            let filtered = existing.filter({ !removedSet.contains($0.gid) })
+            guard filtered.count != existing.count else { continue }
+            state.rawGalleries[category] = filtered
+            if filtered.isEmpty, state.rawPageNumber[category]?.hasNextPage() != true {
+                if state.keyword.isEmpty {
+                    state.emptyFavoritesIndices.insert(category)
+                } else {
+                    state.rawLoadingState[category] = .failed(.notFound)
+                }
+            }
+        }
+        if state.rawGalleries[state.favoritesIndex]?.isEmpty == true,
+           state.rawPageNumber[state.favoritesIndex]?.hasNextPage() == true {
+            return .send(.fetchMoreGalleries)
+        }
+        return .none
+    }
+
+    func applyMovedFavorites(
+        gids: [String],
+        slot targetSlot: Int,
+        recordFocus: Bool,
+        state: inout State
+    ) -> Effect<Action> {
+        let movedSet = Set(gids)
+        guard !movedSet.isEmpty, (0...9).contains(targetSlot) else { return .none }
+        if recordFocus, state.favoritesIndex != -1, state.favoritesIndex != targetSlot {
+            state.pendingVoiceOverFocus = nextFocusTarget(
+                removing: movedSet,
+                from: state.galleries ?? []
+            )
+        }
+        if let allGalleries = state.rawGalleries[-1] {
+            let targetName = state.user.getFavoriteCategory(index: targetSlot)
+            state.rawGalleries[-1] = allGalleries.map { gallery in
+                guard movedSet.contains(gallery.gid) else { return gallery }
+                var updated = gallery
+                updated.favoriteTagIndex = targetSlot
+                updated.favoriteTagName = targetName
+                return updated
+            }
+        }
+        for category in Array(state.rawGalleries.keys) where (0...9).contains(category) && category != targetSlot {
+            guard let existing = state.rawGalleries[category] else { continue }
+            let filtered = existing.filter({ !movedSet.contains($0.gid) })
+            guard filtered.count != existing.count else { continue }
+            state.rawGalleries[category] = filtered
+            if filtered.isEmpty, state.rawPageNumber[category]?.hasNextPage() != true {
+                if state.keyword.isEmpty {
+                    state.emptyFavoritesIndices.insert(category)
+                } else {
+                    state.rawLoadingState[category] = .failed(.notFound)
+                }
+            }
+        }
+        invalidateCategoryCache(targetSlot, state: &state)
+        if state.favoritesIndex != -1,
+           state.favoritesIndex != targetSlot,
+           state.rawGalleries[state.favoritesIndex]?.isEmpty == true,
+           state.rawPageNumber[state.favoritesIndex]?.hasNextPage() == true {
+            return .send(.fetchMoreGalleries)
+        }
+        return .none
+    }
+
+    func applyAddedFavorite(slot targetSlot: Int, state: inout State) {
+        invalidateCategoryCache(-1, state: &state)
+        if (0...9).contains(targetSlot) {
+            invalidateCategoryCache(targetSlot, state: &state)
+        }
+    }
+
+    func invalidateCategoryCache(_ index: Int, state: inout State) {
+        state.rawGalleries.removeValue(forKey: index)
+        state.rawPageNumber.removeValue(forKey: index)
+        state.rawDateSeekNavigation.removeValue(forKey: index)
+        state.rawLoadingState.removeValue(forKey: index)
+        state.rawFooterLoadingState.removeValue(forKey: index)
+        state.emptyFavoritesIndices.remove(index)
+    }
+}

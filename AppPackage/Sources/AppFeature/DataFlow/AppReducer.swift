@@ -301,8 +301,8 @@ struct AppReducer {
             case .appDelegate:
                 return .none
 
-            case .presentation:
-                return .none
+            case .presentation(let presentationAction):
+                return favoritesSyncEffect(forPresentation: presentationAction, state: state)
 
             case .tabBar(.delegate(.openSetting)):
                 return .send(
@@ -365,11 +365,14 @@ struct AppReducer {
                     state: state
                 )
 
-            case .home:
+            case .home(let homeAction):
+                return favoritesSyncEffect(forHome: homeAction, state: state)
+
+            case .favorites:
                 return .none
 
-            case .favorites, .downloads:
-                return .none
+            case .downloads(let downloadsAction):
+                return favoritesSyncEffect(forDownloads: downloadsAction, state: state)
 
             case .library(.select(let selection)):
                 let changed = state.libraryState.selection != selection
@@ -419,8 +422,8 @@ struct AppReducer {
             case .library(.binding), .library(.deviceChanged), .library(.viewportChanged):
                 return .none
 
-            case .searchRoot:
-                return .none
+            case .searchRoot(let searchRootAction):
+                return favoritesSyncEffect(forSearchRoot: searchRootAction, state: state)
             case .setting(.loadUserSettingsDone):
                 var effects = [Effect<Action>]()
                 // This is the single cold-launch clipboard owner: the initial `.active` is ignored
@@ -449,8 +452,8 @@ struct AppReducer {
             case .setting(.fetchGreetingDone(let result)):
                 return .send(.presentation(.fetchGreetingDone(result)))
 
-            case .setting:
-                return .none
+            case .setting(let settingAction):
+                return favoritesSyncEffect(forSetting: settingAction, state: state)
 
             case .appLogsPump:
                 return .none
@@ -791,5 +794,171 @@ private extension AppReducer {
 
         return automation.autoDownloadGID != nil
             && state.settingState.setting.galleryHost == .exhentai
+    }
+}
+
+// MARK: Cross-surface favorites cache forwarding
+private extension AppReducer {
+    func favoritesSyncEffect(forPresentation action: PresentationReducer.Action, state: State) -> Effect<Action> {
+        guard case .gallery(.presented(let sheetAction)) = action,
+              let sheetState = state.presentationState.gallery,
+              let sync = favoritesSyncAction(forSheet: sheetAction, in: sheetState)
+        else { return .none }
+        return .send(.favorites(sync))
+    }
+
+    func favoritesSyncEffect(forHome action: HomeReducer.Action, state: State) -> Effect<Action> {
+        switch action {
+        case .path(.element(id: let id, action: let pathAction)):
+            guard let sync = favoritesSyncAction(
+                forHomePath: pathAction,
+                in: state.homeState.path[id: id]
+            ) else { return .none }
+            return .send(.favorites(sync))
+        case .sheet(.presented(let sheetAction)):
+            guard let sheetState = state.homeState.sheet,
+                  let sync = favoritesSyncAction(forHomeSheet: sheetAction, in: sheetState)
+            else { return .none }
+            return .send(.favorites(sync))
+        default:
+            return .none
+        }
+    }
+
+    func favoritesSyncEffect(forSearchRoot action: SearchRootReducer.Action, state: State) -> Effect<Action> {
+        guard case .path(.element(id: let id, action: let pathAction)) = action else { return .none }
+        let sync: FavoritesReducer.Action? = switch pathAction {
+        case .search(.favorites(.delegate(let delegate))):
+            favoritesSyncAction(for: delegate)
+        case .gallery(let galleryPathAction):
+            if case .gallery(let galleryPathState) = state.searchRootState.path[id: id] {
+                favoritesSyncAction(forGalleryPath: galleryPathAction, in: galleryPathState)
+            } else {
+                nil
+            }
+        default:
+            nil
+        }
+        return sync.map({ .send(.favorites($0)) }) ?? .none
+    }
+
+    func favoritesSyncEffect(forDownloads action: DownloadsReducer.Action, state: State) -> Effect<Action> {
+        guard case .path(.element(id: let id, action: let pathAction)) = action,
+              let pathState = state.downloadsState.path[id: id],
+              let sync = favoritesSyncAction(forGalleryPath: pathAction, in: pathState)
+        else { return .none }
+        return .send(.favorites(sync))
+    }
+
+    func favoritesSyncEffect(forSetting action: SettingReducer.Action, state: State) -> Effect<Action> {
+        guard case .path(.element(id: let id, action: .gallery(let pathAction))) = action,
+              case .gallery(let pathState) = state.settingState.path[id: id],
+              let sync = favoritesSyncAction(forGalleryPath: pathAction, in: pathState)
+        else { return .none }
+        return .send(.favorites(sync))
+    }
+
+    func favoritesSyncAction(
+        forHomePath action: HomePath.Action,
+        in pathState: HomePath.State?
+    ) -> FavoritesReducer.Action? {
+        switch action {
+        case .frontPage(.favorites(.delegate(let delegate))),
+             .popular(.favorites(.delegate(let delegate))),
+             .toplists(.favorites(.delegate(let delegate))),
+             .watched(.favorites(.delegate(let delegate))),
+             .history(.favorites(.delegate(let delegate))):
+            favoritesSyncAction(for: delegate)
+        case .gallery(let galleryPathAction):
+            if case .gallery(let galleryPathState) = pathState {
+                favoritesSyncAction(forGalleryPath: galleryPathAction, in: galleryPathState)
+            } else {
+                nil
+            }
+        default:
+            nil
+        }
+    }
+
+    func favoritesSyncAction(
+        forHomeSheet action: HomeSheetReducer.Action,
+        in sheetState: HomeSheetReducer.State
+    ) -> FavoritesReducer.Action? {
+        switch action {
+        case .root(.frontPage(.favorites(.delegate(let delegate)))),
+             .root(.popular(.favorites(.delegate(let delegate)))),
+             .root(.toplists(.favorites(.delegate(let delegate)))),
+             .root(.watched(.favorites(.delegate(let delegate)))),
+             .root(.history(.favorites(.delegate(let delegate)))):
+            favoritesSyncAction(for: delegate)
+        case .root(.gallery(let gallerySheetAction)):
+            if case .gallery(let gallerySheetState) = sheetState.root {
+                favoritesSyncAction(forSheet: gallerySheetAction, in: gallerySheetState)
+            } else {
+                nil
+            }
+        case .gallery(.presented(let gallerySheetAction)):
+            sheetState.gallery.flatMap({ favoritesSyncAction(forSheet: gallerySheetAction, in: $0) })
+        default:
+            nil
+        }
+    }
+
+    func favoritesSyncAction(
+        forSheet action: GallerySheetReducer.Action,
+        in sheetState: GallerySheetReducer.State
+    ) -> FavoritesReducer.Action? {
+        switch action {
+        case .gallery(let galleryAction):
+            favoritesSyncAction(forGallery: galleryAction, gid: sheetState.gallery.gid)
+        case .path(.element(id: let id, action: let pathAction)):
+            sheetState.path[id: id].flatMap({ favoritesSyncAction(forGalleryPath: pathAction, in: $0) })
+        default:
+            nil
+        }
+    }
+
+    func favoritesSyncAction(
+        forGalleryPath action: GalleryPath.Action,
+        in pathState: GalleryPath.State
+    ) -> FavoritesReducer.Action? {
+        switch action {
+        case .gallery(let galleryAction):
+            guard case .gallery(let galleryState) = pathState else { return nil }
+            return favoritesSyncAction(forGallery: galleryAction, gid: galleryState.gid)
+        case .gallerySearch(.favorites(.delegate(let delegate))):
+            return favoritesSyncAction(for: delegate)
+        default:
+            return nil
+        }
+    }
+
+    func favoritesSyncAction(
+        forGallery action: GalleryReducer.Action,
+        gid: String
+    ) -> FavoritesReducer.Action? {
+        switch action {
+        case .unfavorGalleryDone(.success):
+            .externalFavoritesRemoved([gid])
+        case .changeFavoriteCategoryDone(.success, let favIndex):
+            .externalFavoritesMoved([gid], slot: favIndex)
+        case .favorGalleryDone(.success, let favIndex):
+            .externalFavoriteAdded(slot: favIndex)
+        default:
+            nil
+        }
+    }
+
+    func favoritesSyncAction(
+        for delegate: GalleryFavoritesReducer.Delegate
+    ) -> FavoritesReducer.Action {
+        switch delegate {
+        case .didRemove(let gids):
+            .externalFavoritesRemoved(gids)
+        case .didMove(let gids, let slot):
+            .externalFavoritesMoved(gids, slot: slot)
+        case .didAdd(_, let slot):
+            .externalFavoriteAdded(slot: slot)
+        }
     }
 }

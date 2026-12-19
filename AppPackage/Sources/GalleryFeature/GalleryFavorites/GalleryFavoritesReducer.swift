@@ -54,6 +54,7 @@ public struct GalleryFavoritesReducer: Sendable {
         public static func reconcileFetchedGalleries(
             _ galleries: [Gallery],
             didLogin: Bool,
+            marksUnfavorited: Bool = true,
             into favoriteMarks: Shared<[String: FavoriteMark]>
         ) {
             guard didLogin, !galleries.isEmpty else { return }
@@ -61,7 +62,7 @@ public struct GalleryFavoritesReducer: Sendable {
                 for gallery in galleries {
                     if let slot = gallery.favoriteTagIndex, (0...9).contains(slot) {
                         marks[gallery.gid] = .favorited(slot)
-                    } else if !gallery.isFavorite {
+                    } else if marksUnfavorited, !gallery.isFavorite {
                         marks[gallery.gid] = .notFavorited
                     }
                 }

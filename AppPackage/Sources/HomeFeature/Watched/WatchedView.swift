@@ -13,6 +13,7 @@ import SwiftUI
 import TagTranslationFeature
 
 struct WatchedView: View {
+    @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<WatchedReducer>
 
@@ -78,9 +79,17 @@ struct WatchedView: View {
                 translateAction: {
                     store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
                 },
-                downloadBadges: store.downloadBadges
+                favoriteActions: .from(
+                    store.scope(\.favorites, action: \.favorites),
+                    isSignedIn: didLogin
+                ),
+                downloadBadges: store.downloadBadges,
+                galleryFocus: $focusedGalleryID
             )
             .galleryReading(store.scope(\.reading, action: \.reading))
+            .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+                focusedGalleryID = gid
+            }
             .transition(.opacity)
         } else {
             NotLoginView(action: { store.send(.onNotLoginViewButtonTapped) })

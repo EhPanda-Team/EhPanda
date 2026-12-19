@@ -1,6 +1,7 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import Foundation
 import GalleryClient
 import HapticsClient
@@ -29,6 +30,7 @@ struct PaginationContinuationTests {
         state.pageNumber = PageNumber(nextCursor: "first")
         state.footerLoadingState = .loading
         let store = TestStore(initialState: state, reducer: FrontPageReducer.init) {
+            $0.cookieClient = .noop
             $0.hapticsClient = .noop
             $0.galleryClient = .frontPageNextPage(Self.new, cursor: nil, recordingInto: requestedCursors)
         }
@@ -61,6 +63,7 @@ struct PaginationContinuationTests {
         state.pageNumber = PageNumber(nextCursor: "first")
         state.footerLoadingState = .loading
         let store = TestStore(initialState: state, reducer: FrontPageReducer.init) {
+            $0.cookieClient = .noop
             $0.hapticsClient = .noop
             $0.galleryClient = .unimplemented
         }
@@ -82,6 +85,7 @@ struct PaginationContinuationTests {
         state.pageNumber = PageNumber(nextCursor: "first")
         state.footerLoadingState = .loading
         let store = TestStore(initialState: state, reducer: FrontPageReducer.init) {
+            $0.cookieClient = .noop
             $0.hapticsClient = .noop
             $0.galleryClient = .unimplemented
         }
@@ -105,6 +109,7 @@ struct PaginationContinuationTests {
         state.loadingState = .loading
         let store = TestStore(initialState: state, reducer: FrontPageReducer.init) {
             $0.analyticsClient = .noop
+            $0.cookieClient = .noop
             $0.hapticsClient = .noop
             $0.galleryClient = .frontPageNextPage(Self.new, cursor: nil, recordingInto: requestedCursors)
         }
@@ -138,6 +143,7 @@ struct PaginationContinuationTests {
         state.rawPageNumber[.yesterday] = PageNumber(current: 0, maximum: 2)
         state.rawLoadingState[.yesterday] = .idle
         let store = TestStore(initialState: state, reducer: ToplistsReducer.init) {
+            $0.cookieClient = .noop
             $0.hapticsClient = .noop
             $0.galleryClient = .toplistsPages(
                 [1: [Self.listed[1]], 2: Self.new], maximum: 2, recordingInto: requestedPages

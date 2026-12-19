@@ -3,6 +3,7 @@ public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+import CookieClient
 import GalleryClient
 public import GalleryFeature
 import HapticsClient
@@ -27,6 +28,7 @@ public struct ToplistsReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         public var reading = GalleryReadingReducer.State()
+        public var favorites = GalleryFavoritesReducer.State()
         public var keyword = ""
         public var jumpPageIndex = ""
         @Presents public var alert: AppAlertState<Alert>?
@@ -64,6 +66,7 @@ public struct ToplistsReducer: Sendable {
         case onPresented
         case delegate(Delegate)
         case reading(GalleryReadingReducer.Action)
+        case favorites(GalleryFavoritesReducer.Action)
         case setToplistsType(ToplistsType)
 
         case alert(PresentationAction<Alert>)
@@ -79,6 +82,7 @@ public struct ToplistsReducer: Sendable {
         )
     }
 
+    @Dependency(\.cookieClient) private var cookieClient
     @Dependency(\.galleryClient) private var galleryClient
     @Dependency(\.hapticsClient) private var hapticsClient
 
@@ -87,6 +91,7 @@ public struct ToplistsReducer: Sendable {
     public var body: some Reducer<State, Action> {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
+        Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -104,7 +109,7 @@ public struct ToplistsReducer: Sendable {
                 state.reading.cancelOpening()
                 return .none
 
-            case .reading:
+            case .reading, .favorites:
                 return .none
 
             case .setToplistsType(let type):
@@ -170,6 +175,11 @@ public struct ToplistsReducer: Sendable {
                 state.rawLoadingState[type] = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     // The page's index is kept even when the page is empty, since the next page is fetched from it.
                     state.rawPageNumber[type] = pageNumber
                     state.rawGalleries[type] = galleries
@@ -201,6 +211,11 @@ public struct ToplistsReducer: Sendable {
                 state.rawFooterLoadingState[type] = .idle
                 switch result {
                 case .success(let (pageNumber, galleries)):
+                    GalleryFavoritesReducer.State.reconcileFetchedGalleries(
+                        galleries,
+                        didLogin: cookieClient.didLogin,
+                        into: state.favorites.$favoriteMarks
+                    )
                     let previous = state.rawPageNumber[type] ?? .init()
                     state.rawPageNumber[type] = pageNumber
                     if state.rawGalleries[type, default: []].appendNew(galleries) > 0 {
