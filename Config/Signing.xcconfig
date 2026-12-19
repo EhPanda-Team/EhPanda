@@ -37,6 +37,9 @@ BUNDLE_ID_SUFFIX =
 // it can change them.
 #include "Flavor.xcconfig"
 
+// Shared compilation cache settings (Debug only).
+#include "CompilationCache.xcconfig"
+
 // Optional include — the trailing `?` makes an absent file a silent no-op rather than an error,
 // which is what lets a clean clone build without a configuration-file warning.
 #include? "LocalSigning.xcconfig"

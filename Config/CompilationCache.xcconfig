@@ -1,0 +1,22 @@
+// Shared Xcode compilation cache (CAS) for Debug builds only.
+// Every setting is scoped to [config=Debug] so Release, Beta, and Marketplace archives stay
+// untouched whether this file is included at the project level or passed via
+// `xcodebuild -xcconfig` (which also applies it to SwiftPM package targets).
+//
+// Only the project container (`$(WORKSPACE_DIR)`) and the DerivedData root are prefix-mapped
+// (`*_ENABLE_PROJECT_PREFIX_MAPPING = NO`), so `#filePath` literals in source and test files
+// remain intact on disk.
+
+COMPILATION_CACHE_ENABLE_CACHING[config=Debug] = YES
+COMPILATION_CACHE_CAS_PATH[config=Debug] = $(HOME)/Library/Developer/Xcode/SharedCompilationCache
+COMPILATION_CACHE_LIMIT_SIZE[config=Debug] = 15G
+COMPILER_INDEX_STORE_ENABLE[config=Debug] = NO
+
+SWIFT_ENABLE_PREFIX_MAPPING[config=Debug] = YES
+CLANG_ENABLE_PREFIX_MAPPING[config=Debug] = YES
+SWIFT_ENABLE_PROJECT_PREFIX_MAPPING[config=Debug] = NO
+CLANG_ENABLE_PROJECT_PREFIX_MAPPING[config=Debug] = NO
+
+COMPILATION_CACHE_DERIVED_DATA_ROOT[config=Debug] = $(OBJROOT:dir:standardizepath:dir:standardizepath)
+SWIFT_OTHER_PREFIX_MAPPINGS[config=Debug] = "$(WORKSPACE_DIR)=/^proj" "$(COMPILATION_CACHE_DERIVED_DATA_ROOT)=/^dd"
+CLANG_OTHER_PREFIX_MAPPINGS[config=Debug] = "$(WORKSPACE_DIR)=/^proj" "$(COMPILATION_CACHE_DERIVED_DATA_ROOT)=/^dd"
