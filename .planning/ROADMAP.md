@@ -52,7 +52,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [x] **Phase 21: Platform Foundation** - The package and app build for macOS and the visionOS Simulator in CI, shared code reaches platform differences through one neutral vocabulary, and iOS and iPadOS are unchanged (completed 2026-12-15)
 - [x] **Phase 22: Gallery Detail Copy & iPad Tag Search** - Copy tag names, translations, search URLs and titles from a gallery page; the iPad gallery sheet grows while a tag search is pushed (completed 2026-12-18)
 - [x] **Phase 23: Reader Improvements** - Thumbnail opens recorded in history, edge animations play, a landscape page width for vertical reading, swipe to close with the bubble, and volume-button paging (completed 2026-12-19)
-- [ ] **Phase 24: Favorites Actions** - Add, move and remove favorites from the heart menu and from any row or grid cell, keeping the favorite note
+- [x] **Phase 24: Favorites Actions** - Add, move and remove favorites from the heart menu and from any row or grid cell, keeping the favorite note (completed 2026-12-19)
 - [ ] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination
 - [ ] **Phase 26: Mac App Shell** - A native Mac app with one sidebar window, pushed gallery pages, a Settings window, sign-in, downloads, links and sandboxed app data
 - [ ] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans
@@ -499,7 +499,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 21. Platform Foundation | New Platforms & Requested Features | 41/41 | Complete    | 2026-12-15 |
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
-| 24. Favorites Actions | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |

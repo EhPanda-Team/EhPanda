@@ -124,20 +124,20 @@
 
 ### FAV - Favorites actions
 
-- [ ] **FAV-01**: User (signed in) can long-press the filled heart on a gallery page to see the favorites folders with a checkmark on the current one.
+- [x] **FAV-01**: User (signed in) can long-press the filled heart on a gallery page to see the favorites folders with a checkmark on the current one.
   - Folder names are the user's own names, falling back to "Favorites N".
-- [ ] **FAV-02**: User can tap another folder in that menu to move the gallery there, keeping its favorite note.
-- [ ] **FAV-03**: User can tap the current folder in that menu to remove the gallery from favorites; a plain tap on the heart behaves as it does today.
-- [ ] **FAV-04**: User (signed in) can use Add to Favorites in the row or grid context menu of a gallery that is not a favorite, which opens the same folder picker as the gallery page.
-- [ ] **FAV-05**: User (signed in) can use Move to Folder and Remove from Favorites in the context menu of a favorite gallery in rows and grids on every page that shows them.
+- [x] **FAV-02**: User can tap another folder in that menu to move the gallery there, keeping its favorite note.
+- [x] **FAV-03**: User can tap the current folder in that menu to remove the gallery from favorites; a plain tap on the heart behaves as it does today.
+- [x] **FAV-04**: User (signed in) can use Add to Favorites in the row or grid context menu of a gallery that is not a favorite, which opens the same folder picker as the gallery page.
+- [x] **FAV-05**: User (signed in) can use Move to Folder and Remove from Favorites in the context menu of a favorite gallery in rows and grids on every page that shows them.
   - The same actions are available as VoiceOver actions.
-- [ ] **FAV-06**: User can remove a favorite from its row even when the gallery page cannot load (load failure, parse failure, copyright takedown).
-- [ ] **FAV-07**: User's favorite note survives a Move, because Move uses the site's Move-to-folder action of the favorites form and never the add call.
-- [ ] **FAV-08**: User sees the row update from the site's answer after any favorites action; a failed action leaves the row unchanged and shows a toast, and the request is attempted once.
+- [x] **FAV-06**: User can remove a favorite from its row even when the gallery page cannot load (load failure, parse failure, copyright takedown).
+- [x] **FAV-07**: User's favorite note survives a Move, because Move uses the site's Move-to-folder action of the favorites form and never the add call.
+- [x] **FAV-08**: User sees the row update from the site's answer after any favorites action; a failed action leaves the row unchanged and shows a toast, and the request is attempted once.
   - Downloads and History rows use their last known state until the action answers.
-- [ ] **FAV-09**: User on the Favorites page sees Remove take the row out of the list, and Move take it out of the current folder while it stays in All.
-- [ ] **FAV-10**: User who is signed out sees no favorites actions in menus (hidden, not disabled).
-- [ ] **FAV-11**: Move is verified on the simulator, signed in, to keep the favorited date before it ships. *Signed-in check.*
+- [x] **FAV-09**: User on the Favorites page sees Remove take the row out of the list, and Move take it out of the current folder while it stays in All.
+- [x] **FAV-10**: User who is signed out sees no favorites actions in menus (hidden, not disabled).
+- [x] **FAV-11**: Move is verified on the simulator, signed in, to keep the favorited date before it ships. *Signed-in check.*
   - If the site resets the date, the item goes back for a decision.
 
 ### SELECT - Selecting several galleries
@@ -336,17 +336,17 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | DETAIL-04 | Phase 22 | Complete |
 | DETAIL-05 | Phase 22 | Complete |
 | DETAIL-06 | Phase 22 | Complete |
-| FAV-01 | Phase 24 | Pending |
-| FAV-02 | Phase 24 | Pending |
-| FAV-03 | Phase 24 | Pending |
-| FAV-04 | Phase 24 | Pending |
-| FAV-05 | Phase 24 | Pending |
-| FAV-06 | Phase 24 | Pending |
-| FAV-07 | Phase 24 | Pending |
-| FAV-08 | Phase 24 | Pending |
-| FAV-09 | Phase 24 | Pending |
-| FAV-10 | Phase 24 | Pending |
-| FAV-11 | Phase 24 | Pending |
+| FAV-01 | Phase 24 | Complete |
+| FAV-02 | Phase 24 | Complete |
+| FAV-03 | Phase 24 | Complete |
+| FAV-04 | Phase 24 | Complete |
+| FAV-05 | Phase 24 | Complete |
+| FAV-06 | Phase 24 | Complete |
+| FAV-07 | Phase 24 | Complete |
+| FAV-08 | Phase 24 | Complete |
+| FAV-09 | Phase 24 | Complete |
+| FAV-10 | Phase 24 | Complete |
+| FAV-11 | Phase 24 | Complete |
 | SELECT-01 | Phase 28 | Pending |
 | SELECT-02 | Phase 28 | Pending |
 | SELECT-03 | Phase 28 | Pending |

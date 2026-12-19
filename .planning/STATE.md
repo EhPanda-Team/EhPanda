@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
-current_phase: 24
-current_phase_name: Favorites Actions
+current_phase: 25
+current_phase_name: In-App Filters for Site Lists
 status: checkpoint
-stopped_at: Phase 23 complete, ready to plan Phase 24
-last_updated: "2026-12-19T01:07:23.043Z"
+stopped_at: Phase 24 complete, ready to plan Phase 25
+last_updated: "2026-12-19T14:25:18.912Z"
 last_activity: 2026-12-19
-last_activity_desc: Phase 23 complete, transitioned to Phase 24
-state_head: d203e881fef7950667864288db22081ba871e824
+last_activity_desc: Phase 24 complete, transitioned to Phase 25
+state_head: 3089548bfb43a41fc9e6e7460312d7987cada5a6
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1387,10 +1387,10 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 ## Current Position
 
-Phase: 24 of 14 (Favorites Actions)
+Phase: 25 of 14 (In-App Filters for Site Lists)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-19 — Phase 23 complete, transitioned to Phase 24
+Last activity: 2026-12-19 — Phase 24 complete, transitioned to Phase 25
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -1445,7 +1445,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 379
+- Total plans completed: 383
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1473,6 +1473,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | 21 | 41 | - | - |
 | 22 | 3 | - | - |
 | 23 | 5 | - | - |
+| 24 | 4 | - | - |
 
 **Recent Trend:**
 
@@ -2622,7 +2623,7 @@ listed here):
 ## Session Continuity
 
 Last session: 2026-12-15T08:16:53.729Z
-Stopped at: Phase 23 complete, ready to plan Phase 24
+Stopped at: Phase 24 complete, ready to plan Phase 25
 Resume file: .planning/phases/22-gallery-detail-copy-ipad-tag-search/22-CONTEXT.md
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
