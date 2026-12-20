@@ -30,6 +30,11 @@ import unittest
 import zipfile
 from unittest import mock
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+import altstore_languages as languages
+import pal_publish
+
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
 TOOL = TOOLS / "pal_publish.py"
@@ -38,10 +43,6 @@ ADP_FIXTURE = FIXTURES / "adp"
 DELTA_ADP_FIXTURE = FIXTURES / "adp-delta"
 FAKE_GH = FIXTURES / "fake-gh" / "gh"
 NOTES = FIXTURES / "release-notes" / "9.9.9.md"
-sys.path.insert(0, str(TOOLS))
-
-import altstore_languages as languages  # noqa: E402
-import pal_publish  # noqa: E402
 
 REPO = "example-owner/example-repo"
 VERSION = "3.0.0"
@@ -706,7 +707,8 @@ if [ "$count" -le {rejections} ]; then
   unset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
   blob=$(printf 'concurrent %s\\n' "$count" | git hash-object -w --stdin)
   base=$(git rev-parse refs/heads/main)
-  tree=$( (git ls-tree "$base" | grep -v '\tCONCURRENT.txt$'; printf '100644 blob %s\\tCONCURRENT.txt\\n' "$blob") | git mktree)
+  tree=$( (git ls-tree "$base" | grep -v '\tCONCURRENT.txt$'; \
+printf '100644 blob %s\\tCONCURRENT.txt\\n' "$blob") | git mktree)
   commit=$(echo "concurrent $count" | git commit-tree "$tree" -p "$base")
   git update-ref refs/heads/main "$commit" "$base"
   echo "rejected for the test" >&2

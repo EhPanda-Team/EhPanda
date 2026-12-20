@@ -2,7 +2,8 @@
 """Reads one hosted UI test run for its job summary, and refuses a test that stopped running without notice.
 
 usage: report.py --title <title> [--elsewhere <plan>]... [--local-only <json>] [--expect <plan>]
-                 [--shard-classes <file>] [--rerun <tests.json> --rerun-selection <json> [--annotations <file>]] <tests.json>
+                 [--shard-classes <file>] [--rerun <tests.json> --rerun-selection <json> [--annotations <file>]]
+                 <tests.json>
 
 `tests.json` is `xcrun xcresulttool get test-results tests --path <result bundle>` (ui-tests.yml), the first attempt's.
 
@@ -202,7 +203,9 @@ def main(argv=None):
     parser.add_argument('--elsewhere', type=Path, action='append', default=[])
     parser.add_argument('--local-only', type=Path)
     parser.add_argument('--expect', type=Path)
-    parser.add_argument('--shard-classes', type=Path, help="the classes of this shard (shards.py classes), one to a line")
+    parser.add_argument(
+        '--shard-classes', type=Path, help="the classes of this shard (shards.py classes), one to a line"
+    )
     parser.add_argument('--rerun', type=Path, help="the lifecycle rerun's tests.json")
     parser.add_argument('--rerun-selection', type=Path, help="lifecycle_rerun.py's --selection-out file")
     parser.add_argument('--annotations', type=Path, help='write a ::warning:: line for each rerun test that passed')

@@ -94,7 +94,10 @@ def read_side(directories, scenarios=None):
     """The `Side` of one or more local run output directories (`results.jsonl` and the pictures at their baseline
     paths); a key two directories of one side both hold raises `VariationError`."""
     pictures, unrecorded, home = {}, {}, {}
-    wanted = lambda key: scenarios is None or key.split('__')[0] in scenarios
+
+    def wanted(key):
+        return scenarios is None or key.split('__')[0] in scenarios
+
     for directory in directories:
         try:
             recorded = snapshot_results.recorded_lines(directory)

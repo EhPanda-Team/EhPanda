@@ -76,6 +76,7 @@ go only to the URLs App Store Connect returned for that upload in the same run, 
 
 import argparse
 import base64
+import contextlib
 import dataclasses
 import hashlib
 import http.client
@@ -274,7 +275,7 @@ class Client:
     def __init__(self, base_url, token, key_id, record, log):
         try:
             parsed = urllib.parse.urlsplit(base_url)
-            parsed.port
+            _ = parsed.port
         except ValueError:
             # The message names the variable, not its value.
             raise AscError("ASC_BASE_URL is not a valid URL.") from None
@@ -608,7 +609,7 @@ def check_part_url(url, local):
     if not parsed.hostname:
         raise AscError("An upload operation's URL has no host. Nothing was uploaded.")
     try:
-        parsed.port
+        _ = parsed.port
     except ValueError:
         raise AscError("An upload operation's URL has a bad port. Nothing was uploaded.") from None
     if parsed.scheme != "https" and not (local and parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS):
@@ -745,11 +746,11 @@ def upload(client, args, sleep=time.sleep):
         return AscError(f"{args.ipa} could not be read ({error.strerror or type(error).__name__}); the file was not "
                         f"marked uploaded.")
 
-    try:
-        handle = open(args.ipa, "rb")
-    except OSError as error:
-        raise unreadable(error) from None
-    with handle:
+    with contextlib.ExitStack() as stack:
+        try:
+            handle = stack.enter_context(open(args.ipa, "rb"))
+        except OSError as error:
+            raise unreadable(error) from None
         for part in parts:
             try:
                 handle.seek(part.offset)

@@ -209,7 +209,7 @@ class AdjacencyTests(ReviewTestCase):
                            ('downloads', lambda scene: scene['downloads'].append(
                                {'gallery': '104', 'status': 'completed'}))]:
             with self.subTest(name):
-                current = reseal(self.publish(), lambda value: edit(value['scenes']['nonexplicit']))
+                current = reseal(self.publish(), lambda value, edit=edit: edit(value['scenes']['nonexplicit']))
                 with self.assertRaisesRegex(ValueError, 'repeats gallery'):
                     self.reviewer.review(current)
 

@@ -361,7 +361,8 @@ def main(argv=None):
             print(f'{len(sheets)} contact sheets in {args.sheets}')
     by_check = {name: sorted(key for key, entries in flags.items() if any(entry[0] == name for entry in entries))
                 for name in CHECKS}
-    written = {key: '; '.join(f'{name}: {detail}' for name, detail in entries) for key, entries in sorted(flags.items())}
+    written = {key: '; '.join(f'{name}: {detail}' for name, detail in entries)
+               for key, entries in sorted(flags.items())}
     (args.out / 'flags.json').write_text(json.dumps(written, indent=2, ensure_ascii=False) + '\n')
     (args.out / 'checks.json').write_text(json.dumps(by_check, indent=2) + '\n')
     print(f'{len(pictures)} pictures, {len(flags)} flagged')

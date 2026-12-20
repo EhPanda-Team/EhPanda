@@ -85,7 +85,8 @@ PLATFORMS = {
     'visionos': Platform(
         'visionOS', 'generic/platform=visionOS Simulator', re.compile(r'-sdk xrsimulator\d'),
         'The runner image has no visionOS Simulator SDK (xrsimulator): select an image with Xcode 27.3\'s visionOS '
-        'platform, or download it with `xcodebuild -downloadPlatform visionOS -buildVersion 27.3` as platforms.yml does.'
+        'platform, or download it with `xcodebuild -downloadPlatform visionOS -buildVersion 27.3` as platforms.yml '
+        'does.'
     )
 }
 
@@ -143,7 +144,7 @@ def api_findings(platform_key, derived_data, output, cloned_packages=None):
     guard is a finding, never a traceback, as in the guard's own command line."""
     try:
         return [str(item) for item in public_api_check.run(platform_key, derived_data, output, cloned_packages)]
-    except Exception as error:  # an internal error is a finding, never a traceback
+    except public_api_check.INTERNAL_ERRORS as error:
         return [str(public_api_check.Unreadable('Guard', f'internal error {error!r}'))]
 
 
@@ -152,7 +153,7 @@ def bundle_findings(platform_key, derived_data):
     is a finding, never a traceback."""
     try:
         return [str(item) for item in bundle_keys.run(platform_key, derived_data)]
-    except Exception as error:  # an internal error is a finding, never a traceback
+    except public_api_check.INTERNAL_ERRORS as error:
         return [f'Bundle key check: internal error {error!r}']
 
 

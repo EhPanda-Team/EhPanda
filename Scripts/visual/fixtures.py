@@ -860,7 +860,8 @@ def publish_records(output, records, recorded_at):
         selection = validate_selection(json.loads((source / 'selection.json').read_text()))
         # Publication validates each record completely; its keys are needed first to place it.
         for record in records:
-            keys(record, (*LIVE_TEXT_KEYS, 'translation') if 'translation' in record else LIVE_TEXT_KEYS, 'Live Text record')
+            wanted = (*LIVE_TEXT_KEYS, 'translation') if 'translation' in record else LIVE_TEXT_KEYS
+            keys(record, wanted, 'Live Text record')
         replaced = {(record['gid'], record['page']) for record in records}
         assets = [entry for entry in manifest['assets']
                   if entry['kind'] not in RECORD_KINDS or (entry['gid'], entry['index']) not in replaced]

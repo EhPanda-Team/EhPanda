@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import snapshot_results  # noqa: E402
+import snapshot_results
 
 LIST = 'front-page-list__en__large__portrait__iphone__light'
 DARK = 'front-page-list__en__large__portrait__iphone__dark'

@@ -1,0 +1,4 @@
+enable=quote-safe-variables
+enable=check-unassigned-uppercase
+enable=deprecate-which
+enable=avoid-nullary-conditions

@@ -44,7 +44,6 @@ while IFS=$'\\t' read -r sha ref; do
   [[ -n "$ref" ]] || continue
   for pattern in "${patterns[@]}"; do
     if [[ "$pattern" == *"*"* ]]; then
-      # shellcheck disable=SC2254
       case "$ref" in $pattern) printf '%s\\t%s\\n' "$sha" "$ref"; break ;; esac
     elif [[ "$ref" == "$pattern" ]]; then
       printf '%s\\t%s\\n' "$sha" "$ref"
@@ -211,7 +210,8 @@ class RefusalTests(ReleaseTagHarness):
                     self.assertEqual(self.calls(), [])
 
     def test_a_malformed_verify_tag_is_refused(self):
-        for tag in ("", "3.1", "v3.1.0", "3.1.0-beta.0", "3.1.0-beta.01", "3.1.0-beta.x", "3.1.0-rc.1", "3.1.0-beta.1-rc"):
+        for tag in ("", "3.1", "v3.1.0", "3.1.0-beta.0", "3.1.0-beta.01", "3.1.0-beta.x", "3.1.0-rc.1",
+                    "3.1.0-beta.1-rc"):
             with self.subTest(tag=tag):
                 self.refuses("verify", tag, SHA)
                 self.assertEqual(self.calls(), [])

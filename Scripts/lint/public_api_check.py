@@ -52,6 +52,7 @@ from typing import NamedTuple, Optional
 import lint_check
 
 ROOT = lint_check.ROOT
+INTERNAL_ERRORS = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
 SOURCES = 'AppPackage/Sources'
 # The deployment version Package.swift declares for every platform.
 DEPLOYMENT = '27.0'
@@ -210,7 +211,7 @@ class Judge:
     """Judges the public declarations of module graphs against the platform types. `loader(module)` returns the
     graph of another module (or None, or raises ValueError) for the aliases that lead there."""
 
-    def __init__(self, types, loader=lambda module: None):
+    def __init__(self, types, loader=lambda _module: None):
         self.types = types
         self.loader = loader
         self.loaded = {}
@@ -254,8 +255,8 @@ class Judge:
                 continue
             path = '.'.join(symbol['pathComponents'])
             kind = symbol['kind']['identifier']
-            if self.extends_platform(symbol, identifier, graph):
-                names = self.extended_name(identifier, symbol, graph)
+            if self.extends_platform(identifier, graph):
+                names = self.extended_name(identifier, graph)
                 found.add(ApiFinding(module, path, kind, names))
             for named, spelling in type_identifiers(symbol):
                 resolved = self.resolve(named, own)
@@ -265,14 +266,14 @@ class Judge:
         found |= self.relationship_findings(module, graph)
         return sorted(found, key=str)
 
-    def extends_platform(self, symbol, identifier, graph):
+    def extends_platform(self, identifier, graph):
         """(a): the symbol is a member of an extension of a platform type."""
         return any(
             relation['kind'] == EXTENDS and relation['source'] == identifier and relation['target'] in self.types
             for relation in graph.relationships
         )
 
-    def extended_name(self, identifier, symbol, graph):
+    def extended_name(self, identifier, graph):
         for relation in graph.relationships:
             if relation['kind'] == EXTENDS and relation['source'] == identifier and relation['target'] in self.types:
                 return self.types[relation['target']]
@@ -492,7 +493,7 @@ def main(argv: Optional[list] = None):
     try:
         findings = run(arguments.platform, arguments.derived_data.resolve(), arguments.output.resolve(),
                        arguments.cloned_packages.resolve() if arguments.cloned_packages else None)
-    except Exception as error:  # an internal error is a finding, never a traceback
+    except INTERNAL_ERRORS as error:
         findings = [Unreadable('Guard', f'internal error {error!r}')]
         arguments.output.mkdir(parents=True, exist_ok=True)
         (arguments.output / f'public-api-{arguments.platform}.txt').write_text(f'{findings[0]}\n')

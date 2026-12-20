@@ -14,8 +14,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import snapshot_advisory as advisory  # noqa: E402
-import snapshot_matrix  # noqa: E402
+import snapshot_advisory as advisory
+import snapshot_matrix
 
 REAL_COMPARE = advisory.compare
 PNG = base64.b64decode(
@@ -113,7 +113,7 @@ class AdvisoryCase(unittest.TestCase):
             return self.status_output
         raise AssertionError(arguments)
 
-    def run_stub(self, command, cwd=None, env=None, log=None):
+    def run_stub(self, command, cwd=None, env=None, **_):
         self.commands.append({'command': list(command), 'cwd': cwd, 'env': env})
         if command[0] == 'xcodebuild':
             if self.picks is not None:

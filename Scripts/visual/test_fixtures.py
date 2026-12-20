@@ -407,7 +407,7 @@ class AcquisitionTests(FixtureTestCase):
                 site = Site(self.selection)
                 del site.responses[cover]
 
-                def fetch(url):
+                def fetch(url, failure=failure, site=site):
                     if url == cover and failure is not None:
                         raise failure
                     return site(url)
@@ -823,12 +823,11 @@ class TamperingTests(FixtureTestCase):
             'unexpected location': (move_cover, 'unexpected location'),
         }
         for name, (edit, message) in cases.items():
-            with self.subTest(name):
-                with self.assertRaisesRegex(ValueError, message):
-                    fixtures.validate_fixtures(self.resealed(name, edit))
+            with self.subTest(name), self.assertRaisesRegex(ValueError, message):
+                fixtures.validate_fixtures(self.resealed(name, edit))
 
     def test_a_download_page_is_required(self):
-        def drop(version, root):
+        def drop(version, _root):
             path = 'assets/105/pages/60.jpg'
             (version / path).unlink()
             self.edit_manifest(version, lambda manifest: manifest.update(
@@ -837,7 +836,7 @@ class TamperingTests(FixtureTestCase):
             fixtures.validate_fixtures(self.tampered('download page', drop))
 
     def test_untampered_fixture_validates(self):
-        self.assertEqual(fixtures.validate_fixtures(self.tampered('none', lambda version, root: None)), self.manifest)
+        self.assertEqual(fixtures.validate_fixtures(self.tampered('none', lambda _version, _root: None)), self.manifest)
 
     def test_tampering_is_rejected(self):
         def flip(path):
@@ -864,29 +863,29 @@ class TamperingTests(FixtureTestCase):
         def first_page(manifest):
             return next(entry for entry in manifest['assets'] if entry['kind'] == 'page')
 
-        def edit_selection(version, root):
+        def edit_selection(version, _root):
             path = version / 'selection.json'
             path.write_text(path.read_text().replace('"owner"', '"agent-delegated"'))
 
         cases = {
-            'checksum': lambda version, root: flip(version / self.page),
-            'manifest hash': lambda version, root: self.edit_manifest(
+            'checksum': lambda version, _root: flip(version / self.page),
+            'manifest hash': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: manifest['assets'][0].update(sha256='0' * 64)),
-            'unlisted file': lambda version, root: (version / 'assets/extra.jpg').write_bytes(JPEG),
+            'unlisted file': lambda version, _root: (version / 'assets/extra.jpg').write_bytes(JPEG),
             'symbolic link asset': link_asset,
             'selection': edit_selection,
-            'missing asset': lambda version, root: (version / self.page).unlink(),
-            'aggregate': lambda version, root: self.edit_manifest(
+            'missing asset': lambda version, _root: (version / self.page).unlink(),
+            'aggregate': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: manifest.update(aggregateDigest='0' * 64)),
-            'replay URL': lambda version, root: self.edit_manifest(
+            'replay URL': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: first_page(manifest).update(url='https://abcde.hath.network:1443/h/x/1.jpg')),
-            'malformed entry': lambda version, root: self.edit_manifest(
+            'malformed entry': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: first_page(manifest).update(index=[4])),
-            'unsupported media type': lambda version, root: self.edit_manifest(
+            'unsupported media type': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: first_page(manifest).update(mime='image/bmp')),
-            'boolean schema version': lambda version, root: self.edit_manifest(
+            'boolean schema version': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: manifest.update(schemaVersion=True)),
-            'traversal': lambda version, root: self.edit_manifest(
+            'traversal': lambda version, _root: self.edit_manifest(
                 version, lambda manifest: manifest['assets'][0].update(path='../../outside.html')),
             'escaping current link': lambda version, root: self.relink(root, str(version)),
             'symbolic version directory': move_version,
@@ -894,9 +893,8 @@ class TamperingTests(FixtureTestCase):
         }
         (self.directory / 'elsewhere').mkdir()
         for name, mutate in cases.items():
-            with self.subTest(name):
-                with self.assertRaises(ValueError):
-                    fixtures.validate_fixtures(self.tampered(name, mutate))
+            with self.subTest(name), self.assertRaises(ValueError):
+                fixtures.validate_fixtures(self.tampered(name, mutate))
 
 
 def live_text_record(manifest, gid='101', page=4, **changes):
@@ -1045,9 +1043,8 @@ class RecordTests(FixtureTestCase):
             self.records(manifest)[0].update(mime='image/jpeg')
         for name, change in [('record URL', record_url), ('page without URL', page_without_url),
                              ('record media type', record_media)]:
-            with self.subTest(name):
-                with self.assertRaisesRegex(ValueError, 'Malformed asset entry'):
-                    fixtures.validate_fixtures(edited(name, change))
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'Malformed asset entry'):
+                fixtures.validate_fixtures(edited(name, change))
 
 
 class PublicationTests(FixtureTestCase):

@@ -53,6 +53,12 @@ jobs:
         run: |
           Scripts/Tests/check-cookie-logging-tests.sh
           Scripts/check-cookie-logging.sh
+      - name: Install the linters
+        run: brew install actionlint ruff shellcheck shfmt
+      - name: Run actionlint and the fast lint
+        run: |
+          actionlint
+          Scripts/lint/fast_check.sh --no-tests
       - name: Install iOS 27 Platform
         uses: nick-fields/retry@v4.0.0
         with:

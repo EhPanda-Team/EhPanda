@@ -8,11 +8,12 @@ import subprocess
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import altstore_languages as languages  # noqa: E402
-import release_notes  # noqa: E402
+import altstore_languages as languages
+import release_notes
+
+TOOLS = pathlib.Path(__file__).resolve().parents[1]
 
 FILTER = TOOLS / "altstore-add-version.jq"
 FIXTURES = TOOLS / "tests" / "fixtures"
@@ -132,8 +133,8 @@ class GoldenOutputTests(unittest.TestCase):
             with self.subTest(source=name):
                 source = json.loads((GOLDEN / f"{name}.input.json").read_text(encoding="utf-8"))
                 source["apps"][0]["appPermissions"]["privacy"] = stale
-                args = [a if a != json.dumps({"NSFaceIDUsageDescription": "Face ID.", "NSCameraUsageDescription": "Camera."})
-                        else json.dumps(build) for a in args]
+                committed = json.dumps({"NSFaceIDUsageDescription": "Face ID.", "NSCameraUsageDescription": "Camera."})
+                args = [a if a != committed else json.dumps(build) for a in args]
                 result = run_filter(args, json.dumps(source))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["apps"][0]["appPermissions"]["privacy"], build)
@@ -149,7 +150,8 @@ class GoldenOutputTests(unittest.TestCase):
     def test_the_entitlements_of_the_ipa_replace_the_list_of_a_classic_source_too(self):
         source = json.loads((GOLDEN / "classic.input.json").read_text(encoding="utf-8"))
         source["apps"][0]["appPermissions"]["entitlements"] = ["beta-reports-active", "get-task-allow"]
-        for entitlements, expected in [([], []), (["keychain-access-groups", "application-identifier"], ["keychain-access-groups"])]:
+        for entitlements, expected in [([], []), (["keychain-access-groups", "application-identifier"],
+                                                  ["keychain-access-groups"])]:
             with self.subTest(entitlements=entitlements):
                 result = run_filter([*golden_cases()[0][1], "--argjson", "entitlements", json.dumps(entitlements)],
                                     json.dumps(source))
@@ -210,7 +212,8 @@ class PALEntryTests(unittest.TestCase):
                 "--arg", "date", "2026-11-09T00:00:00Z", "--arg", "localizedDescription", NOTES["en"],
                 "--argjson", "localizedDescriptions", json.dumps(NOTES, ensure_ascii=False),
                 "--arg", "downloadURL", download_url or "", "--arg", "minOSVersion", "27.0",
-                "--argjson", "size", "7400000", "--argjson", "privacy", json.dumps({"NSFaceIDUsageDescription": "Face ID."}),
+                "--argjson", "size", "7400000",
+                "--argjson", "privacy", json.dumps({"NSFaceIDUsageDescription": "Face ID."}),
                 "--argjson", "releaseVersions", "null", "--argjson", "assetURLs", json.dumps(asset_urls)]
         if sha256 is not None:
             args += ["--arg", "sha256", sha256]

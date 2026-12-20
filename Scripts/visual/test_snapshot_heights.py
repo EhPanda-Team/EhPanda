@@ -20,7 +20,7 @@ def scenario(identifier, rules=()):
             'notApplicable': list(rules)}
 
 
-def state(identifier, heights='heights: .screen,', imports=()):
+def state(identifier, heights='heights: .screen,'):
     return f'''            SnapshotState(
                 id: "{identifier}",
                 {heights}
@@ -172,7 +172,7 @@ class ApplyTests(HeightsTestCase):
     def test_only_the_heights_argument_of_the_named_ids_is_rewritten_in_the_canonical_layout(self):
         self.write('AlphaViewSnapshot.swift', provider(state('alpha'), state('beta')))
         before = self.read('AlphaViewSnapshot.swift')
-        changed = snapshot_heights.apply(self.proposal(), ['alpha'], self.sources, self.document, self.env)
+        changed = snapshot_heights.apply(self.proposal(), ['alpha'], self.sources, self.env)
         self.assertEqual(changed, ['AlphaViewSnapshot.swift'])
         expected = provider(state('alpha', committed({key: (1500,) * 3 for key in DEVICE})), state('beta'),
                             imports=('import AppModels', 'import CoreGraphics'))
@@ -182,15 +182,15 @@ class ApplyTests(HeightsTestCase):
 
     def test_applying_twice_changes_nothing_more(self):
         self.write('AlphaViewSnapshot.swift', provider(state('alpha'), state('beta')))
-        snapshot_heights.apply(self.proposal(), [], self.sources, self.document, self.env)
+        snapshot_heights.apply(self.proposal(), [], self.sources, self.env)
         once = self.read('AlphaViewSnapshot.swift')
-        self.assertEqual(snapshot_heights.apply(self.proposal(), [], self.sources, self.document, self.env), [])
+        self.assertEqual(snapshot_heights.apply(self.proposal(), [], self.sources, self.env), [])
         self.assertEqual(self.read('AlphaViewSnapshot.swift'), once)
 
     def test_a_scenario_whose_twelve_values_are_the_device_height_is_written_as_screen(self):
         self.write('AlphaViewSnapshot.swift', provider(state('alpha', committed({key: (1500,) * 3 for key in DEVICE})),
                                                        state('beta'), imports=('import CoreGraphics',)))
-        snapshot_heights.apply(self.proposal(alpha=None), [], self.sources, self.document, self.env)
+        snapshot_heights.apply(self.proposal(alpha=None), [], self.sources, self.env)
         text = self.read('AlphaViewSnapshot.swift')
         self.assertEqual(text.count('heights: .screen,'), 2)
         self.assertNotIn('.committed', text)
@@ -198,12 +198,12 @@ class ApplyTests(HeightsTestCase):
     def test_core_graphics_is_added_in_module_order_among_the_imports(self):
         self.write('AlphaViewSnapshot.swift',
                    provider(state('alpha'), imports=('import AppModels', 'import Foundation')))
-        snapshot_heights.apply(self.proposal(), ['alpha'], self.sources, self.document, self.env)
+        snapshot_heights.apply(self.proposal(), ['alpha'], self.sources, self.env)
         self.assertTrue(self.read('AlphaViewSnapshot.swift').startswith(
             'import AppModels\nimport CoreGraphics\nimport Foundation\n\n'))
         self.write('BetaViewSnapshot.swift', provider(state('beta'), imports=()))
         proposal = self.proposal(beta=1500)
-        snapshot_heights.apply(proposal, ['beta'], self.sources, self.document, self.env)
+        snapshot_heights.apply(proposal, ['beta'], self.sources, self.env)
         self.assertTrue(self.read('BetaViewSnapshot.swift').startswith('import CoreGraphics\n\n/// The snapshot'))
 
     def test_a_scenario_without_a_value_in_its_group_is_refused_and_nothing_is_written(self):
@@ -212,7 +212,7 @@ class ApplyTests(HeightsTestCase):
         partial = self.proposal()
         del partial['heights']['alpha']['ipad']['landscape']['accessibility5']
         with self.assertRaises(ValueError) as refused:
-            snapshot_heights.apply(partial, [], self.sources, self.document, self.env)
+            snapshot_heights.apply(partial, [], self.sources, self.env)
         self.assertIn('alpha: no value for ipad landscape accessibility5', str(refused.exception))
         self.assertEqual(self.read('AlphaViewSnapshot.swift'), before)
 
@@ -221,11 +221,11 @@ class ApplyTests(HeightsTestCase):
         under = self.proposal()
         under['heights']['alpha']['iphone']['portrait']['large'] = 900
         with self.assertRaises(ValueError):
-            snapshot_heights.apply(under, ['alpha'], self.sources, self.document, self.env)
+            snapshot_heights.apply(under, ['alpha'], self.sources, self.env)
         fractional = self.proposal()
         fractional['heights']['alpha']['iphone']['portrait']['large'] = 1000.5
         with self.assertRaises(ValueError):
-            snapshot_heights.apply(fractional, ['alpha'], self.sources, self.document, self.env)
+            snapshot_heights.apply(fractional, ['alpha'], self.sources, self.env)
 
     def test_a_viewport_state_is_never_overwritten(self):
         self.write('AlphaViewSnapshot.swift', provider(state('alpha', viewport('The owner: keep the screen.')),
@@ -233,16 +233,16 @@ class ApplyTests(HeightsTestCase):
         before = self.read('AlphaViewSnapshot.swift')
         for only in (['alpha'], []):
             with self.subTest(only=only), self.assertRaises(ValueError) as refused:
-                snapshot_heights.apply(self.proposal(), only, self.sources, self.document, self.env)
+                snapshot_heights.apply(self.proposal(), only, self.sources, self.env)
             self.assertIn('alpha: a viewport state keeps the screen height', str(refused.exception))
         self.assertEqual(self.read('AlphaViewSnapshot.swift'), before)
-        snapshot_heights.apply(self.proposal(beta=1500), ['beta'], self.sources, self.document, self.env)
+        snapshot_heights.apply(self.proposal(beta=1500), ['beta'], self.sources, self.env)
         self.assertIn(viewport('The owner: keep the screen.'), self.read('AlphaViewSnapshot.swift'))
 
     def test_an_id_in_no_provider_file_is_refused(self):
         self.write('AlphaViewSnapshot.swift', provider(state('alpha')))
         with self.assertRaises(ValueError):
-            snapshot_heights.apply(self.proposal(), ['beta'], self.sources, self.document, self.env)
+            snapshot_heights.apply(self.proposal(), ['beta'], self.sources, self.env)
 
 
 class CheckSourcesTests(HeightsTestCase):

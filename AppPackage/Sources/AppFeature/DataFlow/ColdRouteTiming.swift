@@ -13,7 +13,7 @@ private let logger = Logger(category: "ColdRouteTiming")
 /// The lines carry no link, title or identifier and change no state, and they are written at `notice` level so the
 /// system log keeps them for a later `log show`. The reducer sits before the one that handles the actions, so the
 /// state it reads is the state before the action.
-struct ColdRouteTiming: Reducer {
+struct ColdRouteTimingReducer: Reducer {
     typealias State = AppReducer.State
     typealias Action = AppReducer.Action
 

@@ -5,7 +5,6 @@ import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
 import plistlib
 from types import SimpleNamespace
 import unittest
@@ -72,10 +71,9 @@ class RecordTests(RecordingTestCase):
                             ('no groups', {**live_text, 'groups': []}),
                             ('empty line', {**live_text, 'groups': [{**live_text['groups'][0], 'blocks': [
                                 {**live_text['groups'][0]['blocks'][0], 'text': ''}]}]})]:
-            with self.subTest(live_text=name):
-                with self.assertRaises(ValueError):
-                    self.recorder.live_text_record(diagnostics(self.manifest, value), self.scene, self.manifest,
-                                                   self.record['recordedOn'])
+            with self.subTest(live_text=name), self.assertRaises(ValueError):
+                self.recorder.live_text_record(diagnostics(self.manifest, value), self.scene, self.manifest,
+                                               self.record['recordedOn'])
 
     def test_a_page_without_its_image_cannot_be_recorded(self):
         scene = {**self.scene, 'page': 40, 'gallery': '101'}
@@ -104,7 +102,7 @@ class FakeGate:
         self.sessions.append((family, device))
         yield
 
-    def run(self, name, actions, plan, device, tests=(), expected_count=None, cleanup=False, content_size=None):
+    def run(self, name, _actions, plan, _device, tests=(), _expected_count=None, cleanup=False, **_):
         self.runs.append((name, tuple(tests), cleanup))
         variables = plistlib.loads(self.test_runs[plan].read_bytes())['TestConfigurations'][0]['TestTargets'][0][
             'EnvironmentVariables']
@@ -128,12 +126,12 @@ class FakeSimulator:
     def __init__(self, appearance='dark'):
         self.appearance = appearance
 
-    def check_output(self, command, text=True):
+    def check_output(self, command, **_):
         if command[2:] != ['ui', 'fresh-phone', 'appearance']:
             raise AssertionError(f'Unexpected command {command}')
         return self.appearance + '\n'
 
-    def run(self, command, check=False, capture_output=False, text=False):
+    def run(self, command, **_):
         if command[2:5] != ['ui', 'fresh-phone', 'appearance']:
             raise AssertionError(f'Unexpected command {command}')
         self.appearance = command[5]

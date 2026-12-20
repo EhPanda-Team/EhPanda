@@ -68,7 +68,7 @@ class RequestAllowlistTests(unittest.TestCase):
         self.assertTrue({'SendReportRequest', 'LoginRequest', 'GalleryMPVImageURLRequest',
                          'FrontPageGalleriesRequest', 'ToplistsGalleriesRequest'} <= posting, sorted(posting))
         self.assertEqual(ALLOWED & posting, set())
-        self.assertTrue(ALLOWED <= set(request_bodies()), 'an allowed type no longer exists')
+        self.assertTrue(set(request_bodies()) >= ALLOWED, 'an allowed type no longer exists')
 
     def test_a_source_naming_send_report_fails(self):
         source = 'let request = SendReportRequest(url: url, fields: fields)\n'

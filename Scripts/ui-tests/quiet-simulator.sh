@@ -23,7 +23,9 @@ SPAWN_LIMIT=${QUIET_SIMULATOR_SPAWN_LIMIT:-120}
 # The user every simulator runs its jobs as (`launchctl print` inside one names `user/501/<label>`).
 SIMULATOR_UID=501
 
-[ $# -eq 2 ] || { sed -n '3,4p' "$0" | sed 's/^# *//' >&2; exit 2; }
+[ $# -eq 2 ] || {
+    sed -n '3,4p' "$0" | sed 's/^# *//' >&2; exit 2
+}
 udid=$1
 services=$2
 

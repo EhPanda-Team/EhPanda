@@ -19,10 +19,11 @@ import tempfile
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "actions-tool"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import release_notes  # noqa: E402
+import release_notes
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 WORKFLOWS = ROOT / ".github" / "workflows"
 RUBY = shutil.which("ruby")
@@ -43,8 +44,8 @@ FORBIDDEN = [
 # The screenshot check and its gate script are gone and no release workflow calls it or reads
 # its `aggregate` check: neither deploy.yml, nor marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml.
 RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
-GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate", "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK",  # v1-absence-guard
-                 "Require the screenshot check")
+GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate",  # v1-absence-guard
+                 "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK", "Require the screenshot check")
 # The one job a release job waits for: deploy.yml's announcements and AltStore PAL job both run after the release
 # (owner decision, 2026-11-21) and neither waits for the other, so a failed post cannot strand the PAL upload. The PAL
 # job is the one job that calls another workflow: the upload in marketplace-upload.yml (owner decision, 2026-11-25).
@@ -159,7 +160,8 @@ class DeployWorkflowTests(unittest.TestCase):
         self.assertEqual(run.count("exit 1"), 2)
 
     def test_the_release_is_named_by_the_notes_files_title(self):
-        self.assertIn('title="$(python3 "./actions-tool/release_notes.py" title "$notes_path")"', self.run_text("Retrieve data"))
+        self.assertIn('title="$(python3 "./actions-tool/release_notes.py" title "$notes_path")"',
+                      self.run_text("Retrieve data"))
         self.assertIn('echo "title=$title"', self.run_text("Retrieve data"))
         release = step_named(self.release, "Release to GitHub")
         self.assertEqual(release["with"]["name"], "${{ steps.retrieve-data.outputs.title }}")
@@ -172,8 +174,8 @@ class DeployWorkflowTests(unittest.TestCase):
         # carries the repository's deploy key and the source commit is pushed with it.
         checkout = step_named(self.release, "Checkout")
         self.assertEqual(checkout["with"], {"ssh-key": "${{ secrets.DEPLOY_KEY }}"})
-        self.assertIn("git push origin HEAD", [line.strip() for line in
-                                               self.run_text("Commit update AltStore.json and SideStore.json").splitlines()])
+        commit = self.run_text("Commit update AltStore.json and SideStore.json")
+        self.assertIn("git push origin HEAD", [line.strip() for line in commit.splitlines()])
 
     # D-27: the release's tag is created once, on the commit this run built (the IPA's commit, which the AltStore PAL
     # build shares), and never moved; the source update commit made afterwards is not tagged.
@@ -183,7 +185,8 @@ class DeployWorkflowTests(unittest.TestCase):
         for earlier, later in (("Check release notes", "Check the release tag"),
                                ("Check the release tag", "Xcode archive"),
                                ("Release to GitHub", "Check the release tag on the built commit"),
-                               ("Check the release tag on the built commit", "Update AltStore.json and SideStore.json")):
+                               ("Check the release tag on the built commit",
+                                "Update AltStore.json and SideStore.json")):
             with self.subTest(earlier=earlier, later=later):
                 self.assertLess(names.index(earlier), names.index(later))
         self.assertEqual(step_named(self.release, "Check release notes")["run"],
@@ -202,7 +205,8 @@ class DeployWorkflowTests(unittest.TestCase):
 
         validate = step_named(self.release, "Validate data")
         self.assertEqual(validate["env"]["RELEASE_TAG_VERSION"], "${{ steps.release-tag.outputs.version }}")
-        self.assertRegex(validate["run"], r'\[\[ "\$RELEASE_VERSION" == "\$RELEASE_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
+        self.assertRegex(validate["run"],
+                         r'\[\[ "\$RELEASE_VERSION" == "\$RELEASE_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
 
         release = step_named(self.release, "Release to GitHub")
         self.assertEqual(release["with"]["tag_name"], "${{ steps.retrieve-data.outputs.version }}")
@@ -339,7 +343,8 @@ class DeployWorkflowTests(unittest.TestCase):
                            FAIL_POST=str(failing), BUILDS_PATH=str(directory), RELEASE_NOTES_TOOL_PATH=str(tool),
                            RELEASE_NOTES_PATH=str(fixture), RELEASE_URL=url, TELEGRAM_BOT_TOKEN="token",
                            TELEGRAM_CHANNEL_ID="channel")
-                result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, encoding="utf-8")
+                result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True,
+                                        encoding="utf-8")
                 self.assertEqual(result.returncode == 0, succeeds, result.stderr)
                 sent = [path.read_text(encoding="utf-8") for path in sorted(directory.glob("post-*.txt"))]
                 self.assertEqual(sent, [release_notes.telegram(notes, language, url) for language in posted])
@@ -389,7 +394,8 @@ class DeployWorkflowTests(unittest.TestCase):
         # the build (usage descriptions replace the old ones in the filter; entitlements are read from the app).
         update = step_named(self.release, "Update AltStore.json and SideStore.json")
         run = expand(update["run"], self.env)
-        self.assertIn('entitlements="$(bash "./actions-tool/ipa-entitlements.sh" "/tmp/action-builds/Payload/EhPanda.app")"', run)
+        self.assertIn('entitlements="$(bash "./actions-tool/ipa-entitlements.sh" '
+                      '"/tmp/action-builds/Payload/EhPanda.app")"', run)
         self.assertIn('--argjson entitlements "$entitlements"', run)
         self.assertIn('--argjson privacy "$RELEASE_PRIVACY"', run)
         # The one call serves both sources.
@@ -437,7 +443,8 @@ class BetaWorkflowTests(unittest.TestCase):
 
     def test_the_beta_workflow_has_no_orphan_branch_left(self):
         text = (WORKFLOWS / "deploy-beta.yml").read_text(encoding="utf-8")
-        for gone in ("BETA_SOURCE_BRANCH", "git worktree", "switch --orphan", "ls-remote", "altstore-beta/altstore-beta.json"):
+        for gone in ("BETA_SOURCE_BRANCH", "git worktree", "switch --orphan", "ls-remote",
+                     "altstore-beta/altstore-beta.json"):
             with self.subTest(gone):
                 self.assertNotIn(gone, text)
         self.assertIn("EhPanda/main/AltStoreBeta.json", text)
@@ -467,7 +474,8 @@ class BetaWorkflowTests(unittest.TestCase):
         self.assertEqual(validate["env"]["BETA_TAG_VERSION"], "${{ steps.beta-tag.outputs.version }}")
         self.assertEqual(validate["env"]["RELEASE_VERSION"], "${{ steps.retrieve-data.outputs.version }}")
         run = validate["run"]
-        self.assertRegex(run, r'\[\[ "\$RELEASE_VERSION" == "\$BETA_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
+        self.assertRegex(run,
+                         r'\[\[ "\$RELEASE_VERSION" == "\$BETA_TAG_VERSION" \]\] \|\| \{[^\n]*::error::[^\n]*exit 1')
 
     def test_a_beta_is_released_under_its_own_tag_on_the_built_commit(self):
         beta = load(WORKFLOWS / "deploy-beta.yml")
@@ -477,8 +485,8 @@ class BetaWorkflowTests(unittest.TestCase):
         self.assertEqual(release["with"]["target_commitish"], "${{ github.sha }}")
         text = (WORKFLOWS / "deploy-beta.yml").read_text(encoding="utf-8")
         self.assertNotIn("tag_name: ${{ steps.retrieve-data.outputs.version }}", text)
-        self.assertRegex(prose(text), r"Each beta has its own tag x\.y\.z-beta\.<n>, created once on the commit this run "
-                                      r"built and never moved")
+        self.assertRegex(prose(text), r"Each beta has its own tag x\.y\.z-beta\.<n>, created once on the commit "
+                                      r"this run built and never moved")
 
     def test_the_beta_tag_is_checked_after_the_release_and_before_the_source_is_written(self):
         beta = load(WORKFLOWS / "deploy-beta.yml")
@@ -519,7 +527,8 @@ class BetaWorkflowTests(unittest.TestCase):
         run = expand(step["run"], env)
         self.assertIn('git push origin "HEAD:refs/heads/$BETA_BRANCH"', run)
         self.assertIn('git commit -m "Update AltStoreBeta.json"', run)
-        self.assertIn('git add -- "./AltStoreBeta.json"', run.replace("${ALTSTORE_BETA_JSON_PATH#./}", "./AltStoreBeta.json"))
+        self.assertIn('git add -- "./AltStoreBeta.json"',
+                      run.replace("${ALTSTORE_BETA_JSON_PATH#./}", "./AltStoreBeta.json"))
         # The only push goes to the dispatched branch, never forced, and nothing pushes main.
         pushes = re.findall(r"git push[^\n]*", run)
         self.assertEqual(len(pushes), 1)
@@ -531,7 +540,8 @@ class BetaWorkflowTests(unittest.TestCase):
         self.assertIn('git fetch --no-tags --depth 1 origin "refs/heads/$BETA_BRANCH"', run)
         self.assertIn("git reset --quiet --mixed FETCH_HEAD", run)
         self.assertIn('bash "$check_build_number_path" "$build_version" "$release_json" "$beta_json"', run)
-        self.assertLess(run.index("git reset --quiet --mixed FETCH_HEAD"), run.index('-f "$filter_path" "$source_json"'))
+        self.assertLess(run.index("git reset --quiet --mixed FETCH_HEAD"),
+                        run.index('-f "$filter_path" "$source_json"'))
         self.assertLess(run.index('-f "$filter_path" "$source_json"'), run.index("git push"))
 
     def test_the_branch_is_checked_out_as_a_branch_and_may_push(self):
@@ -552,7 +562,8 @@ class BetaWorkflowTests(unittest.TestCase):
         # used to carry English only.
         step, env = self.update_step()
         run = expand(step["run"], env)
-        self.assertEqual(env["RELEASE_NOTES_TOOL_PATH"], load(WORKFLOWS / "deploy.yml")["env"]["RELEASE_NOTES_TOOL_PATH"])
+        self.assertEqual(env["RELEASE_NOTES_TOOL_PATH"],
+                         load(WORKFLOWS / "deploy.yml")["env"]["RELEASE_NOTES_TOOL_PATH"])
         self.assertEqual(env["RELEASE_NOTES_DIR"], load(WORKFLOWS / "deploy.yml")["env"]["RELEASE_NOTES_DIR"])
         self.assertIn('notes_path="./ReleaseNotes/$version.md"', run)
         self.assertIn('python3 "./actions-tool/release_notes.py" check "$notes_path"', run)
@@ -611,8 +622,8 @@ class BetaWorkflowTests(unittest.TestCase):
             template_path = pathlib.Path(folder) / "template.json"
             live_path.write_text(json.dumps(live), encoding="utf-8")
             template_path.write_text(json.dumps(template), encoding="utf-8")
-            base = json.loads(subprocess.run(["jq", "--slurpfile", "published", str(live_path), program, str(template_path)],
-                                             capture_output=True, text=True, check=True).stdout)
+            command = ["jq", "--slurpfile", "published", str(live_path), program, str(template_path)]
+            base = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
         expected = json.loads(json.dumps(template))
         expected["apps"][0]["versions"] = [old_version]
         self.assertEqual(base, expected)
@@ -1272,7 +1283,8 @@ class PalUploadJobTests(unittest.TestCase):
                     self.assertNotIn("xcodebuild", json.dumps(step))
                     self.assertNotIn("nick-fields/retry", step.get("uses", ""))
         self.assertEqual(written, list(PAL_KEY_WRITES))
-        self.assertLess(step_index(self.job, "Check build number"), step_index(self.job, "Remove the key before the build"))
+        self.assertLess(step_index(self.job, "Check build number"),
+                        step_index(self.job, "Remove the key before the build"))
         self.assertLess(step_index(self.job, "Remove the key before the build"), step_index(self.job, "Set up signing"))
         self.assertLess(step_index(self.job, "Remove the key before the build"), step_index(self.job, "Xcode archive"))
         self.assertLess(step_index(self.job, "Tear down signing"), step_index(self.job, "Write the key for the upload"))
@@ -1301,7 +1313,8 @@ class PalUploadJobTests(unittest.TestCase):
             name = step.get("name")
             with self.subTest(step=name):
                 if name in PAL_CALL_STEPS:
-                    self.assertEqual(step["env"]["ASC_KEY_PATH"], f"${{{{ steps.{PAL_CALL_STEPS[name]}.outputs.key_path }}}}")
+                    self.assertEqual(step["env"]["ASC_KEY_PATH"],
+                                     f"${{{{ steps.{PAL_CALL_STEPS[name]}.outputs.key_path }}}}")
                     self.assertIn("asc.py", self.run_text(name))
                 else:
                     self.assertNotIn("ASC_KEY_PATH", json.dumps(step.get("env", {})))
@@ -1389,7 +1402,8 @@ class SigningTeardownTests(unittest.TestCase):
             key = work / "private_keys" / "AuthKey_FAKEKEY123.p8"
             self.assertTrue(key.is_file())
             self.assertEqual((tmp / "github_output").read_text(encoding="utf-8").splitlines(), [f"key_path={key}"])
-            # The key's path is never in the job's environment, where every later step, the archive included, would see it.
+            # The key's path is never in the job's environment, where every later step, the archive included, would
+            # see it.
             self.assertFalse((tmp / "github_env").exists())
             self.assertEqual(oct(key.stat().st_mode & 0o777), "0o600")
 
@@ -1979,7 +1993,8 @@ class TagOperationTests(unittest.TestCase):
         for command in ("git tag 3.0.0", "git push origin --tags", "git push origin :refs/tags/3.0.0",
                         "git push --delete origin 3.0.0", "gh release delete 3.0.0", "gh release create 3.0.0",
                         "gh api -X DELETE repos/o/r/git/refs/tags/3.0.0", 'git push -f origin "refs/tags/3.0.0"',
-                        "git push origin HEAD:refs/tags/3.0.0", "gh api repos/o/r/git/refs -f ref=refs/tags/3.0.0 -f sha=x"):
+                        "git push origin HEAD:refs/tags/3.0.0",
+                        "gh api repos/o/r/git/refs -f ref=refs/tags/3.0.0 -f sha=x"):
             with self.subTest(command):
                 self.assertTrue(any(re.search(pattern, command) for pattern in FORBIDDEN))
         self.assertFalse(any(re.search(pattern, "git push origin HEAD") for pattern in FORBIDDEN))

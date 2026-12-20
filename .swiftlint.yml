@@ -331,6 +331,20 @@ custom_rules:
       - string
     severity: error
 
+  no_raw_scroll_edge_effect:
+    name: "No Raw Scroll Edge Effect"
+    regex: '(?<![\w])\.?scrollEdgeEffect(?:Style|Hidden)\s*\('
+    message: "Apply the scroll-edge policy through AppTools' platformScrollEdgeEffect(_:for:) or platformScrollEdgeEffectHidden(_:for:), which keep visionOS compiling. Only AppTools calls SwiftUI's scrollEdgeEffectStyle and scrollEdgeEffectHidden."
+    excluded:
+      - "/AppPackage/Sources/AppTools/"
+    excluded_match_kinds:
+      - comment
+      - comment.url
+      - doccomment
+      - doccomment.field
+      - string
+    severity: error
+
   no_secret_key_literal:
     name: "No Secret Key Literal"
     regex: '(?i:\b\w*(?:private|secret|signing)_?key\w*\s*=\s*"[^"]{8,}")|\bAKIA[0-9A-Z]{16}\b|\bsk-[A-Za-z0-9_-]{20,}\b|\b[sr]k_(?:live|test)_[A-Za-z0-9]{20,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----'
@@ -373,6 +387,31 @@ custom_rules:
       # rule config and fall back to defaults; a custom rule has no default, so it silently
       # vanishes behind one stderr warning and reports zero violations forever.
       - doccomment
+      - string
+    severity: error
+
+  preview_scaffolding_string:
+    name: "Preview Scaffolding String"
+    regex: '(?<![\w.])\.?(?:Text|Label|Button|Toggle|Section|LabeledContent|Link|Menu|Picker|TextField|SecureField|navigationTitle|navigationSubtitle|help)\((?<=(?:#Preview\b|\bstruct\s{1,9}\w{1,200}_Snapshots\b)(?:(?!\n\})[\s\S]){0,8000})(?=\s*"(?:[^"\\\n]|\\.)*"(?!\s*as\s+String\b))'
+    message: "Scaffolding strings in a #Preview or a _Snapshots fixture must not be localizable, or Xcode's catalog sync extracts them into the String Catalog. Use Text(verbatim:) or pass the literal as String, e.g. Label(\"Title\" as String, ...)."
+    excluded_match_kinds:
+      - comment
+      - comment.url
+      - doccomment
+      - doccomment.field
+      - string
+    severity: error
+
+  reducer_naming:
+    name: "Reducer Naming"
+    regex: '(?:@Reducer\b[^\n]*\n(?:[ \t]*@[^\n]*\n)*[ \t]*(?:(?:public|package|internal|fileprivate|private|final|nonisolated)[ \t]+)*struct[ \t]+|\bstruct[ \t]+(?=\w+[ \t]*:[ \t]*(?:[\w.]+[ \t]*,[ \t]*)*(?:ComposableArchitecture\.)?Reducer\b))((?!\w*Reducer\b)\w+)'
+    capture_group: 1
+    message: "Name a reducer with the Reducer suffix, e.g. SettingReducer, never Feature or another suffix."
+    excluded_match_kinds:
+      - comment
+      - comment.url
+      - doccomment
+      - doccomment.field
       - string
     severity: error
 

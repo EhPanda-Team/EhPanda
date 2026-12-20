@@ -47,23 +47,45 @@ usage() {
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --mode) MODE=${2:-}; shift 2 ;;
-        --dry-run) DRY_RUN=1; shift ;;
-        --gh) GH=${2:-}; shift 2 ;;
-        --repo) REPO=${2:-}; shift 2 ;;
-        --output) OUTPUT=${2:-}; shift 2 ;;
-        --state-dir) STATE_DIR=${2:-}; shift 2 ;;
-        --simulator) SIMULATOR=${2:-}; shift 2 ;;
-        --results) RESULTS=${2:-}; shift 2 ;;
-        -h|--help) usage ;;
-        *) note "unknown argument"; usage ;;
+        --mode)
+            MODE=${2:-}; shift 2
+            ;;
+        --dry-run)
+            DRY_RUN=1; shift
+            ;;
+        --gh)
+            GH=${2:-}; shift 2
+            ;;
+        --repo)
+            REPO=${2:-}; shift 2
+            ;;
+        --output)
+            OUTPUT=${2:-}; shift 2
+            ;;
+        --state-dir)
+            STATE_DIR=${2:-}; shift 2
+            ;;
+        --simulator)
+            SIMULATOR=${2:-}; shift 2
+            ;;
+        --results)
+            RESULTS=${2:-}; shift 2
+            ;;
+        -h | --help) usage ;;
+        *)
+            note "unknown argument"
+            usage
+            ;;
     esac
 done
 
 case "$MODE" in
     hosted) SIMULATOR=${SIMULATOR:-iPhone Air} ;;
     local) SIMULATOR=${SIMULATOR:-EhPanda iPhone Air} ;;
-    *) note "--mode must be hosted or local"; usage ;;
+    *)
+        note "--mode must be hosted or local"
+        usage
+        ;;
 esac
 
 case "$GH" in
@@ -80,7 +102,8 @@ if [ -z "$REPO" ]; then
     REPO=$(git -C "$ROOT" remote get-url origin 2>/dev/null \
         | sed -E 's#^(https://([^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)##; s#\.git$##; s#/$##')
 fi
-if ! printf '%s' "$REPO" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$'; then
+REPO_PATTERN='^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$'
+if ! [[ "$REPO" =~ $REPO_PATTERN ]]; then
     note "no repository: pass --repo OWNER/NAME"
     exit 64
 fi
@@ -146,18 +169,18 @@ run_check() {
     rm -rf "$OUTPUT/results.json" "$OUTPUT/failure-class.txt" "$bundle"
     # The issues token is for the reporter only: the build (macros, plugins) and the tests do not get it.
     TEST_RUNNER_EHPANDA_LIVE_CHECK=1 \
-    TEST_RUNNER_EHPANDA_LIVE_CHECK_MODE="$MODE" \
-    TEST_RUNNER_EHPANDA_LIVE_CHECK_OUTPUT="$OUTPUT" \
+        TEST_RUNNER_EHPANDA_LIVE_CHECK_MODE="$MODE" \
+        TEST_RUNNER_EHPANDA_LIVE_CHECK_OUTPUT="$OUTPUT" \
         env -u GH_TOKEN -u GITHUB_TOKEN xcodebuild test \
-            -project "$ROOT/EhPanda.xcodeproj" \
-            -scheme EhPanda \
-            -testPlan LiveCheck \
-            -destination "$dest" \
-            -only-testing:LiveCheckTests/DailyLiveCheckTests \
-            -resultBundlePath "$bundle" \
-            -skipMacroValidation \
-            -skipPackagePluginValidation \
-            -onlyUsePackageVersionsFromResolvedFile >"$log" 2>&1 || status=$?
+        -project "$ROOT/EhPanda.xcodeproj" \
+        -scheme EhPanda \
+        -testPlan LiveCheck \
+        -destination "$dest" \
+        -only-testing:LiveCheckTests/DailyLiveCheckTests \
+        -resultBundlePath "$bundle" \
+        -skipMacroValidation \
+        -skipPackagePluginValidation \
+        -onlyUsePackageVersionsFromResolvedFile >"$log" 2>&1 || status=$?
     grep -E '\*\* (TEST|BUILD) (SUCCEEDED|FAILED) \*\*' "$log" | tail -1 || true
     rm -f "$log"
     # The test rewrites results.json after each page, so a file can exist from a run that stopped halfway; only a run
@@ -197,8 +220,16 @@ store_local() {
     mkdir -p "$STATE_DIR"
     cp "$RESULTS" "$STATE_DIR/results-$stamp.json"
     # Keep the newest three result files; the directory holds nothing else.
-    ls -1 "$STATE_DIR" | grep -E '^results-[0-9]{8}T[0-9]{6}Z\.json$' | sort -r | tail -n +$((KEEP_RESULTS + 1)) \
-        | while read -r old; do rm -f "$STATE_DIR/$old"; done
+    local path name index stored=()
+    for path in "$STATE_DIR"/results-*.json; do
+        name=${path##*/}
+        if [[ "$name" =~ ^results-[0-9]{8}T[0-9]{6}Z\.json$ ]]; then
+            stored+=("$name")
+        fi
+    done
+    for ((index = 0; index < ${#stored[@]} - KEEP_RESULTS; index++)); do
+        rm -f "$STATE_DIR/${stored[index]}"
+    done
 }
 
 if [ -z "$RESULTS" ]; then

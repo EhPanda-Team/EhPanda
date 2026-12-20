@@ -78,7 +78,8 @@ def enumerated_tests(report, selectors):
             raise RuntimeError('A requested test is disabled')
     if any(not any(matches(identifier, selector) for identifier in identifiers) for selector in selectors):
         raise RuntimeError('A requested selector matched zero tests')
-    if selectors and any(not any(matches(identifier, selector) for selector in selectors) for identifier in identifiers):
+    if selectors and any(not any(matches(identifier, selector) for selector in selectors)
+                         for identifier in identifiers):
         raise RuntimeError('Enumeration includes an unrequested test')
     return sorted(identifiers)
 
@@ -134,7 +135,8 @@ def execute(args):
 def parser():
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('--device', required=True, help='Current simulator UDID; run phone and tablet serially')
-    result.add_argument('--only-testing', action='append', default=[], help='Target, suite or method; repeat to combine')
+    result.add_argument('--only-testing', action='append', default=[],
+                        help='Target, suite or method; repeat to combine')
     result.add_argument('--output', type=Path, help='New evidence directory; default .capture/single-pass/<timestamp>')
     result.add_argument('--derived-data', type=Path, help='Build directory; default <output>/DerivedData')
     return result

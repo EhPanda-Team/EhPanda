@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """How long each app termination of a hosted UI test run took, and how many lifecycle reruns the run used.
 
-usage: terminate_latency.py --title <title> [--slow <seconds>] [--rerun-selection <json>] [--json <out>] <xcodebuild log>...
+usage: terminate_latency.py --title <title> [--slow <seconds>] [--rerun-selection <json>] [--json <out>]
+                            <xcodebuild log>...
 
 XCTest's `terminate()` waits for the simulator to report the app gone, and under load that wait is what ends a test
 with `Failed to terminate <bundle id>:<pid>` (the lifecycle class of lifecycle_rerun.py, which ui-tests.yml reruns

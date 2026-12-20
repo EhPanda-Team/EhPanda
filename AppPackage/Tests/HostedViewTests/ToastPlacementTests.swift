@@ -121,13 +121,13 @@ struct ToastPlacementTests {
 
     /// A plain screen with a success toast on show. The toast stays (no hide timer), as in the app's own captures.
     private static func plainScreen() -> some View {
-        var state = ToastScreenFeature.State()
+        var state = ToastScreenReducer.State()
         state.toast = successToast
         let store = withDependencies {
             $0.context = .preview
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
-            Store(initialState: state, reducer: ToastScreenFeature.init)
+            Store(initialState: state, reducer: ToastScreenReducer.init)
         }
         return ToastScreen(store: store)
             .environment(\.dynamicTypeSize, .large)
@@ -174,7 +174,7 @@ struct ToastPlacementTests {
 
 /// A reducer that holds only a toast: a screen that has no tab bar.
 @Reducer
-private struct ToastScreenFeature {
+private struct ToastScreenReducer {
     @ObservableState
     struct State {
         @Presents var toast: AppAlertState<Never>?
@@ -191,7 +191,7 @@ private struct ToastScreenFeature {
 }
 
 private struct ToastScreen: View {
-    @Bindable var store: StoreOf<ToastScreenFeature>
+    @Bindable var store: StoreOf<ToastScreenReducer>
 
     var body: some View {
         Color.clear

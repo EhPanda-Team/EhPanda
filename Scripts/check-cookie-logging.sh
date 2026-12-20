@@ -5,8 +5,8 @@ set -eu
 # Cookie names and value-bearing Swift identifiers. Keep this inventory centralized.
 COOKIE_VALUE_TOKENS='ipb_member_id ipb_pass_hash igneous ipbMemberId ipbMemberID ipbPassHash memberID memberId passHash cookie cookieValue cookiesDescription getCookiesDescription'
 
-SCRIPT_DIRECTORY=$(CDPATH= cd "$(dirname "$0")" && pwd)
-PROJECT_ROOT=$(CDPATH= cd "$SCRIPT_DIRECTORY/.." && pwd)
+SCRIPT_DIRECTORY=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+PROJECT_ROOT=$(CDPATH='' cd "$SCRIPT_DIRECTORY/.." && pwd)
 DEFAULT_SOURCE_ROOT="$PROJECT_ROOT/AppPackage/Sources"
 SOURCE_ROOT=${1:-${COOKIE_LOGGING_SCAN_ROOT:-$DEFAULT_SOURCE_ROOT}}
 DESCRIPTION_DECLARATION="$SOURCE_ROOT/CookieClient/CookieClient.swift"
@@ -154,10 +154,10 @@ find "$SOURCE_ROOT" -type f -name '*.swift' -exec awk \
             record_tainted_assignment($0)
         }
     }
-' {} + > "$VIOLATIONS_FILE"
+' {} + >"$VIOLATIONS_FILE"
 
 if [ "$CHECK_DESCRIPTION_CONSUMER" -eq 1 ]; then
-    grep -R -n --include='*.swift' 'getCookiesDescription' "$SOURCE_ROOT" > "$REFERENCES_FILE" || true
+    grep -R -n --include='*.swift' 'getCookiesDescription' "$SOURCE_ROOT" >"$REFERENCES_FILE" || true
 
     consumer_count=0
     while IFS= read -r reference; do
@@ -169,15 +169,15 @@ if [ "$CHECK_DESCRIPTION_CONSUMER" -eq 1 ]; then
                 ;;
             *)
                 printf '%s\n' "$reference: getCookiesDescription is outside its declaration or clipboard consumer" \
-                    >> "$VIOLATIONS_FILE"
+                    >>"$VIOLATIONS_FILE"
                 ;;
         esac
-    done < "$REFERENCES_FILE"
+    done <"$REFERENCES_FILE"
 
     if [ "$consumer_count" -ne 1 ]; then
         printf '%s\n' \
             "$DESCRIPTION_CONSUMER: expected exactly one getCookiesDescription clipboard consumer; found $consumer_count" \
-            >> "$VIOLATIONS_FILE"
+            >>"$VIOLATIONS_FILE"
     fi
 fi
 

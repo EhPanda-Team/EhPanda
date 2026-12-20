@@ -83,8 +83,9 @@ def read_capture(directory, coordinate, configuration, device):
         raise ValueError(f'{coordinate.key}: expected exactly one acceptance in the named archive')
     root = acceptances[0].parent
     acceptance = json.loads(acceptances[0].read_text())
+    census = {f'Visual Home Gallery {i}': 1 for i in range(1, 7)}
     if (acceptance['configuration'] != configuration or acceptance['status'] != 'captured'
-            or acceptance['deviceID'] != device or acceptance['itemCensus'] != {f'Visual Home Gallery {i}': 1 for i in range(1, 7)}):
+            or acceptance['deviceID'] != device or acceptance['itemCensus'] != census):
         raise ValueError(f'{coordinate.key}: identity, configuration or exact-once census failed')
     for name in ['native-viewport-parity.json', 'visible-viewport-freeze-parity.json']:
         if json.loads((root / name).read_text())['matched'] is not True:
@@ -102,11 +103,13 @@ def read_capture(directory, coordinate, configuration, device):
             raise ValueError(f'{coordinate.key}: invalid PNG {name}')
         width, height = struct.unpack('>II', data[16:24])
         expected = configuration['geometry']['pixels']
-        if width != expected[0] or height < expected[1] or (name != 'capture.full-content.png' and height != expected[1]):
+        if (width != expected[0] or height < expected[1]
+                or (name != 'capture.full-content.png' and height != expected[1])):
             raise ValueError(f'{coordinate.key}: wrong native PNG dimensions {name}: {width}x{height}')
         artifacts.append({'path': str(path), 'pixels': [width, height], 'bytes': len(data),
                           'sha256': hashlib.sha256(data).hexdigest()})
-    return {'coordinate': coordinate.key, 'status': 'captured', 'reason': 'Native geometry, settled owned-row rereads, parity and census verified',
+    return {'coordinate': coordinate.key, 'status': 'captured',
+            'reason': 'Native geometry, settled owned-row rereads, parity and census verified',
             'artifacts': artifacts, 'acceptance': str(root / 'acceptance.json')}
 
 
@@ -115,7 +118,8 @@ def dispatch(args, requested, report, publish):
     pin = report['rendering']
     inventory = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '--json'], text=True))
     devices = environment.resolve_destinations(inventory, pin['runtime'], pin['devices'])
-    gate = native.Gate(argparse.Namespace(output=args.output / 'native', derived_data=environment.default_derived_data()))
+    gate = native.Gate(argparse.Namespace(output=args.output / 'native',
+                                          derived_data=environment.default_derived_data()))
     # Preflight already built the final tree. Reuse its products, but write explicit per-invocation parameters.
     gate.single_pass_run('VisualTests')
     gate.single_pass_run('UITests')
@@ -126,7 +130,9 @@ def dispatch(args, requested, report, publish):
         device = devices[family]['udid']
         report['destinations'][family] = device
         with gate.simulator_session(family, device):
-            original_appearance = subprocess.check_output(['xcrun', 'simctl', 'ui', device, 'appearance'], text=True).strip()
+            original_appearance = subprocess.check_output(
+                ['xcrun', 'simctl', 'ui', device, 'appearance'], text=True
+            ).strip()
             if original_appearance not in ('light', 'dark'):
                 raise ValueError(f'Cannot preserve appearance: {original_appearance}')
             try:
@@ -145,7 +151,8 @@ def dispatch(args, requested, report, publish):
                         summary = json.loads((gate.output / f'{coordinate.key}.summary.json').read_text())
                         tree = json.loads((gate.output / f'{coordinate.key}.tests.json').read_text())
                         contracts.validate_test_result(summary, tree)
-                        outcome = read_capture(gate.output / f'{coordinate.key}-attachments', coordinate, configuration, device)
+                        outcome = read_capture(gate.output / f'{coordinate.key}-attachments', coordinate,
+                                               configuration, device)
                         for artifact in outcome['artifacts']:
                             artifact['path'] = str(Path(artifact['path']).relative_to(args.output))
                         outcome['acceptance'] = str(Path(outcome['acceptance']).relative_to(args.output))
@@ -174,7 +181,8 @@ def execute(args):
     def validate_sources():
         if native.source_hashes() != native_sources:
             raise ValueError('Native capture sources changed during preflight or capture')
-        if sources != {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in PRODUCERS}:
+        current = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in PRODUCERS}
+        if sources != current:
             raise ValueError('Matrix producer sources changed during preflight or capture')
     report = {'schemaVersion': 1, 'status': 'running', 'mode': args.mode,
               'started': datetime.now(timezone.utc).isoformat(), 'coverage': contracts.coverage(all_rows, requested),
@@ -189,7 +197,8 @@ def execute(args):
         if outcome['coordinate'] in completed or outcome['coordinate'] not in {row.key for row in requested}:
             raise ValueError('Duplicate or unrequested result from native dispatcher')
         completed.add(outcome['coordinate'])
-        report['outcomes'] = [outcome if row['coordinate'] == outcome['coordinate'] else row for row in report['outcomes']]
+        report['outcomes'] = [outcome if row['coordinate'] == outcome['coordinate'] else row
+                              for row in report['outcomes']]
         save(args.output / 'outcomes.json', report)
         print(f'Captured {len(completed)}/{len(requested)}: {outcome["coordinate"]}', flush=True)
     try:
@@ -202,7 +211,8 @@ def execute(args):
         report['fixtureDigest'] = manifest['aggregateDigest']
         dispatch(args, requested, report, publish)
         contracts.validate_outcomes(requested, report['outcomes'])
-        if completed != {row.key for row in requested} or any(row['status'] != 'captured' for row in report['outcomes']):
+        if (completed != {row.key for row in requested}
+                or any(row['status'] != 'captured' for row in report['outcomes'])):
             raise ValueError('Native dispatch did not capture every requested coordinate')
         validate_sources()
         if hashlib.sha256(args.environment.read_bytes()).hexdigest() != report['pinSHA256']:

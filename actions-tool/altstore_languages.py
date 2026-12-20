@@ -144,7 +144,9 @@ def check_screenshots(where, app, assets_dir=None):
             # AltStore rounds an iPhone screenshot's corners only when its width-to-height ratio is within 0.001 of
             # 9:19.5 (AppScreenshotCollectionViewCell); any other shape gets square corners and an outline.
             if device == "iphone" and whole and abs(sizes[0] / sizes[1] - 9 / 19.5) > 0.001:
-                problems.append(f"{item_where}: {sizes[0]} x {sizes[1]} is not 9:19.5, so AltStore shows square corners")
+                problems.append(
+                    f"{item_where}: {sizes[0]} x {sizes[1]} is not 9:19.5, so AltStore shows square corners"
+                )
             if assets_dir is not None and url.startswith(ASSETS_URL):
                 path = url[len(ASSETS_URL):]
                 if not (assets_dir / path).is_file():

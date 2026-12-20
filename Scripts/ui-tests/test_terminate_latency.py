@@ -19,7 +19,8 @@ Test Case '-[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge]' sta
     t =    65.40s Terminate app.ehpanda:0
     t =    65.41s Setting device orientation to Landscape Left
     t =    79.47s Terminate app.ehpanda:28921
-<unknown>:0: error: -[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge] : Failed to terminate app.ehpanda:28921: Failed to terminate app.ehpanda:0
+<unknown>:0: error: -[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge] : \
+Failed to terminate app.ehpanda:28921: Failed to terminate app.ehpanda:0
     t =   151.23s Tear Down
 Test Case '-[EhPandaUITests.NativeVisualPolicyUITests testColdEntryAtLarge]' failed (158.392 seconds).
 Test Case '-[EhPandaUITests.DeepLinkSmokeUITests testGalleryLinkColdLaunchLandsOnGallery]' started.
@@ -68,7 +69,8 @@ class RenderTests(unittest.TestCase):
         self.assertIn('Lifecycle reruns used: 1 (`NativeVisualPolicyUITests/testColdEntryAtLarge()`).', text)
 
     def test_a_run_without_a_rerun_says_so(self):
-        text = terminate_latency.render('T', terminate_latency.account(terminate_latency.terminations(LOG.splitlines())))
+        terminations = terminate_latency.terminations(LOG.splitlines())
+        text = terminate_latency.render('T', terminate_latency.account(terminations))
         self.assertIn('Lifecycle reruns used: 0.', text)
 
 

@@ -48,26 +48,57 @@ usage() {
 DEVICE='' CONFIG='' CLASSES='' MODE='' REFS='' OUT='' ORIENTATION='' WORKERS='' SIMULATOR='' MEASURE=''
 while [ $# -gt 0 ]; do
     case "$1" in
-        --device) DEVICE=${2:-}; shift 2 ;;
-        --config) CONFIG=${2:-}; shift 2 ;;
-        --classes) CLASSES=${2:-}; shift 2 ;;
-        --mode) MODE=${2:-}; shift 2 ;;
-        --refs) REFS=${2:-}; shift 2 ;;
-        --out) OUT=${2:-}; shift 2 ;;
-        --orientation) ORIENTATION=${2:-}; shift 2 ;;
-        --workers) WORKERS=${2:-}; shift 2 ;;
-        --simulator) SIMULATOR=${2:-}; shift 2 ;;
-        --scenarios) SCENARIOS=${2:-}; shift 2 ;;
-        --themes) THEMES=${2:-}; shift 2 ;;
-        --shift) SHIFT_SCENARIO=${2:-}; shift 2 ;;
-        --root) TREE=${2:-}; shift 2 ;;
-        --measure-heights) MEASURE=1; shift ;;
+        --device)
+            DEVICE=${2:-}; shift 2
+            ;;
+        --config)
+            CONFIG=${2:-}; shift 2
+            ;;
+        --classes)
+            CLASSES=${2:-}; shift 2
+            ;;
+        --mode)
+            MODE=${2:-}; shift 2
+            ;;
+        --refs)
+            REFS=${2:-}; shift 2
+            ;;
+        --out)
+            OUT=${2:-}; shift 2
+            ;;
+        --orientation)
+            ORIENTATION=${2:-}; shift 2
+            ;;
+        --workers)
+            WORKERS=${2:-}; shift 2
+            ;;
+        --simulator)
+            SIMULATOR=${2:-}; shift 2
+            ;;
+        --scenarios)
+            SCENARIOS=${2:-}; shift 2
+            ;;
+        --themes)
+            THEMES=${2:-}; shift 2
+            ;;
+        --shift)
+            SHIFT_SCENARIO=${2:-}; shift 2
+            ;;
+        --root)
+            TREE=${2:-}; shift 2
+            ;;
+        --measure-heights)
+            MEASURE=1; shift
+            ;;
         *) usage ;;
     esac
 done
 case "$DEVICE" in
     phone) NAME='EhPanda iPhone Air' ;;
-    pad) NAME='EhPanda iPad Pro 11-inch (M5)'; ORIENTATION=${ORIENTATION:-portrait} ;;
+    pad)
+        NAME='EhPanda iPad Pro 11-inch (M5)'
+        ORIENTATION=${ORIENTATION:-portrait}
+        ;;
     *) usage ;;
 esac
 NAME=${SIMULATOR:-$NAME}
@@ -128,9 +159,13 @@ for devices in json.load(sys.stdin)["devices"].values():
             print(device["udid"])
 ' "$NAME")
 case "$(printf '%s' "$MATCHES" | grep -c .)" in
-    0) echo "No simulator named $NAME." >&2; exit 2 ;;
+    0)
+        echo "No simulator named $NAME." >&2; exit 2
+        ;;
     1) UDID=$MATCHES ;;
-    *) echo "Several simulators named $NAME." >&2; exit 2 ;;
+    *)
+        echo "Several simulators named $NAME." >&2; exit 2
+        ;;
 esac
 mkdir -p "$OUT"
 OUT=$(CDPATH='' cd "$OUT" && pwd)

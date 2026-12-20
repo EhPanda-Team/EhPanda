@@ -40,8 +40,9 @@ Apple encrypts the variants and deltas, so nothing is read from them. The versio
 version and the app's Apple ID come from `manifest.json`, which must list exactly the ADP's variants and deltas.
 The source's `size` is a variant's. The Apple ID must be `--marketplace-id`, and the bundle ID must be the
 PAL source's (`altstore-add-version.jq` refuses another). The source's permissions come from the project (owner
-decision, 20-08): the keys of each `--entitlements` file (a bundle's CODE_SIGN_ENTITLEMENTS) and the usage descriptions of each
-`--info-plist` file (a bundle's INFOPLIST_FILE). The entitlements Apple's signing adds, such as `get-task-allow`
+decision, 20-08): the keys of each `--entitlements` file (a bundle's CODE_SIGN_ENTITLEMENTS) and the usage
+descriptions of each `--info-plist` file (a bundle's INFOPLIST_FILE). The entitlements Apple's signing adds, such as
+`get-task-allow`
 and `beta-reports-active`, are deliberately not listed.
 
 Environment:
@@ -69,11 +70,12 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-TOOLS = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import altstore_languages  # noqa: E402
-import release_notes  # noqa: E402
+import altstore_languages
+import release_notes
+
+TOOLS = pathlib.Path(__file__).resolve().parent
 
 DEFAULT_API_URL = "https://api.altstore.io"
 # The only hosts ALTSTORE_API_URL may name: a local fake (the tests). Every other run talks to DEFAULT_API_URL, over
@@ -576,7 +578,7 @@ def publish(args):
 
     # An asset already on the release is reused only if it is the same file.
     to_upload = []
-    for name, (relative, digest) in sorted(staged.items()):
+    for name, (_relative, digest) in sorted(staged.items()):
         if name not in existing:
             to_upload.append(name)
             continue

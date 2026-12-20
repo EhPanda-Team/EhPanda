@@ -64,9 +64,7 @@ def reported_every_test(text):
     failed = re.search(
         r"^Test [Cc]ase '.*' (?:failed|exceeded execution time allowance)", text, re.MULTILINE
     )
-    if restarted is not None and failed is None:
-        return False
-    return True
+    return restarted is None or failed is not None
 
 
 def classify(text, status):
