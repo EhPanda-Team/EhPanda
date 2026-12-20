@@ -1,0 +1,856 @@
+{
+  "meta": {
+    "phase": "Phase 25: In-App Filters for Site Lists (FILTER-01 to FILTER-12)",
+    "date": "2026-12-20",
+    "locales": [
+      "en",
+      "de",
+      "ja",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "key_count": 36,
+    "string_count": 216,
+    "recommended_board_stem": "FilterRules",
+    "reused_existing_keys": {
+      "edit": "Resources/Localizable.xcstrings (Edit / Bearbeiten / 編集 / 편집 / 编辑 / 編輯)",
+      "delete": "Resources/Localizable.xcstrings (Delete / Löschen / 削除 / 삭제 / 删除 / 刪除)",
+      "cancel": "Resources/Localizable.xcstrings (Cancel / Abbrechen / キャンセル / 취소 / 取消 / 取消)",
+      "save": "ReadingFeature/Localizable.xcstrings (Save / Speichern / 保存 / 저장 / 保存 / 儲存)",
+      "reload": "HomeFeature/Localizable.xcstrings (Reload / Neu laden / 再読み込み / 새로고침 / 重新加载 / 重新載入)",
+      "tag_namespace.*": "AppModels/Localizable.xcstrings (13 localized TagNamespace.value cases)"
+    },
+    "xcstringstool_compile": "PASS (6/6 .lproj)"
+  },
+  "strings": {
+    "filter_rules": {
+      "en": "Filter Rules",
+      "de": {
+        "value": "Filterregeln",
+        "gloss": "Filter rules"
+      },
+      "ja": {
+        "value": "非表示ルール",
+        "gloss": "hiding rules"
+      },
+      "ko": {
+        "value": "숨김 규칙",
+        "gloss": "Hiding rules"
+      },
+      "zh-Hans": {
+        "value": "隐藏规则",
+        "gloss": "hiding rules"
+      },
+      "zh-Hant": {
+        "value": "隱藏規則",
+        "gloss": "hiding rules"
+      }
+    },
+    "filter_rules.add": {
+      "en": "Add Rule",
+      "de": {
+        "value": "Regel hinzufügen",
+        "gloss": "Add rule"
+      },
+      "ja": {
+        "value": "ルールを追加",
+        "gloss": "rule [obj] add"
+      },
+      "ko": {
+        "value": "규칙 추가",
+        "gloss": "Rule add"
+      },
+      "zh-Hans": {
+        "value": "添加规则",
+        "gloss": "add rule"
+      },
+      "zh-Hant": {
+        "value": "新增規則",
+        "gloss": "add rule"
+      }
+    },
+    "filter_rules.footer": {
+      "en": "Matching galleries are hidden from site lists on this device, even when logged out, without affecting Favorites, History, or Downloads. When logged in, enabled Hidden tags in My Tags apply first, followed by these rules.",
+      "de": {
+        "value": "Passende Galerien werden auf diesem Gerät auch ohne Anmeldung in Galerielisten ausgeblendet. Bist du angemeldet, gelten zuerst aktivierte „Meine Tags“ („Ausgeblendet“) und danach diese Regeln; „Favoriten“, „Verlauf“ und „Downloads“ sind nicht betroffen.",
+        "gloss": "Matching galleries are hidden on this device even without signing in in gallery lists. If you are signed in, enabled \"My Tags\" (\"Hidden\") apply first and then these rules; \"Favorites\", \"History\", and \"Downloads\" are not affected."
+      },
+      "ja": {
+        "value": "このデバイスでは、ログインしていないときも一致するギャラリーがサイトの一覧から非表示になりますが、「お気に入り」「閲覧履歴」「ダウンロード」には影響しません。ログイン中は、「マイタグ」で有効な「非表示」タグが先に適用され、その後にこれらのルールが適用されます。",
+        "gloss": "On this device, even when not logged in, matching galleries from site lists become hidden, but \"Favorites\", \"Reading History\", and \"Downloads\" are not affected. While logged in, enabled \"Hidden\" tags in \"My Tags\" apply first, and after that these rules are applied."
+      },
+      "ko": {
+        "value": "이 기기의 사이트 목록에서 일치하는 갤러리를 숨기며, 로그인하지 않아도 작동합니다. 로그인한 경우 활성화된 ‘내 태그’의 ‘숨김’ 설정이 먼저 적용된 뒤 이 규칙이 적용되며, ‘즐겨찾기’, ‘최근 본 갤러리’, ‘다운로드’에는 적용되지 않습니다.",
+        "gloss": "On this device's site lists, hides matching galleries, and works even without signing in. When signed in, enabled 'My Tags' 'Hidden' settings are applied first and then these rules are applied, and they do not apply to 'Favorites', 'History', and 'Downloads'."
+      },
+      "zh-Hans": {
+        "value": "在此设备上，符合规则的画廊会在站点列表中隐藏，未登录时同样生效；登录后，会先应用已启用的“我的标签”（“已隐藏”），再应用这些规则。“收藏”“浏览记录”和“下载”不受影响。",
+        "gloss": "On this device, matching-rule galleries will in site lists be hidden, when not signed in equally takes effect; after signing in, will first apply enabled “My Tags” (“Hidden”), then apply these rules. “Favorites” “History” and “Downloads” are not affected."
+      },
+      "zh-Hant": {
+        "value": "符合規則的畫廊會在此裝置的網站列表中隱藏，未登入時也會生效。登入後會先套用已啟用的「我的標籤」（已隱藏），再套用這些規則，且不影響「收藏」、「瀏覽紀錄」和「下載」。",
+        "gloss": "Galleries matching rules will be hidden in site lists on this device, and also take effect when not signed in. After signing in, enabled \"My Tags\" (Hidden) are applied first, then these rules are applied, without affecting \"Favorites\", \"History\", and \"Downloads\"."
+      }
+    },
+    "filter_rules.empty.title": {
+      "en": "No Rules Yet",
+      "de": {
+        "value": "Noch keine Regeln",
+        "gloss": "No rules yet"
+      },
+      "ja": {
+        "value": "ルールはまだありません",
+        "gloss": "rules still do-not-exist"
+      },
+      "ko": {
+        "value": "아직 규칙이 없습니다",
+        "gloss": "Yet rules do not exist"
+      },
+      "zh-Hans": {
+        "value": "还没有隐藏规则",
+        "gloss": "still have no hiding rules"
+      },
+      "zh-Hant": {
+        "value": "還沒有隱藏規則",
+        "gloss": "no hiding rules yet"
+      }
+    },
+    "filter_rules.empty.description": {
+      "en": "Add a rule to hide galleries from site lists by title keyword, uploader, tag, or namespace.",
+      "de": {
+        "value": "Füge Regeln hinzu, um passende Galerien nach Titelbegriff, Uploader, Tag oder Namespace in Galerielisten auszublenden.",
+        "gloss": "Add rules to hide matching galleries by title term, uploader, tag, or namespace in gallery lists."
+      },
+      "ja": {
+        "value": "ルールを追加すると、タイトルのキーワード、投稿者、タグ、ネームスペースを指定して、一致するギャラリーをサイトの一覧から非表示にできます。",
+        "gloss": "When adding rules, specifying title keyword, uploader, tag, namespace, matching galleries from site lists can be hidden."
+      },
+      "ko": {
+        "value": "규칙을 추가하면 제목 키워드, 업로더, 태그 또는 네임스페이스를 기준으로 사이트 목록에서 일치하는 갤러리를 숨길 수 있습니다.",
+        "gloss": "If you add rules, based on title keyword, uploader, tag, or namespace, you can hide matching galleries from site lists."
+      },
+      "zh-Hans": {
+        "value": "添加规则后，可按标题关键词、上传者、标签或命名空间在站点列表中隐藏匹配的画廊。",
+        "gloss": "After adding rules, can by title keyword, uploader, tag, or namespace in site lists hide matching galleries."
+      },
+      "zh-Hant": {
+        "value": "新增規則後，就能依標題關鍵字、上傳者、標籤或命名空間，在網站列表中隱藏符合條件的畫廊。",
+        "gloss": "After adding rules, you can hide matching galleries in site lists by title keyword, uploader, tag, or namespace."
+      }
+    },
+    "filter_rules.accessibility.row_value": {
+      "en": "%1$@, %2$@",
+      "de": {
+        "value": "%1$@, %2$@",
+        "gloss": "%1$@, %2$@"
+      },
+      "ja": {
+        "value": "%1$@、%2$@",
+        "gloss": "%1$@, %2$@"
+      },
+      "ko": {
+        "value": "%1$@, %2$@",
+        "gloss": "%1$@, %2$@"
+      },
+      "zh-Hans": {
+        "value": "%1$@，%2$@",
+        "gloss": "%1$@, %2$@"
+      },
+      "zh-Hant": {
+        "value": "%1$@，%2$@",
+        "gloss": "%1$@, %2$@"
+      }
+    },
+    "filter_rules.accessibility.row_hint": {
+      "en": "Edits this rule.",
+      "de": {
+        "value": "Öffnet diese Regel zum Bearbeiten.",
+        "gloss": "Opens this rule for editing."
+      },
+      "ja": {
+        "value": "選択するとこのルールを編集できます。",
+        "gloss": "When selecting, this rule can be edited."
+      },
+      "ko": {
+        "value": "이 규칙을 편집합니다.",
+        "gloss": "Edits this rule."
+      },
+      "zh-Hans": {
+        "value": "编辑此规则。",
+        "gloss": "Edit this rule."
+      },
+      "zh-Hant": {
+        "value": "編輯此規則。",
+        "gloss": "Edits this rule."
+      }
+    },
+    "filter_rules.kind.title_keyword": {
+      "en": "Title Keyword",
+      "de": {
+        "value": "Titelbegriff",
+        "gloss": "Title term"
+      },
+      "ja": {
+        "value": "タイトルのキーワード",
+        "gloss": "title's keyword"
+      },
+      "ko": {
+        "value": "제목 키워드",
+        "gloss": "Title keyword"
+      },
+      "zh-Hans": {
+        "value": "标题关键词",
+        "gloss": "title keyword"
+      },
+      "zh-Hant": {
+        "value": "標題關鍵字",
+        "gloss": "title keyword"
+      }
+    },
+    "filter_rules.kind.uploader": {
+      "en": "Uploader",
+      "de": {
+        "value": "Uploader",
+        "gloss": "Uploader"
+      },
+      "ja": {
+        "value": "投稿者",
+        "gloss": "uploader"
+      },
+      "ko": {
+        "value": "업로더",
+        "gloss": "Uploader"
+      },
+      "zh-Hans": {
+        "value": "上传者",
+        "gloss": "uploader"
+      },
+      "zh-Hant": {
+        "value": "上傳者",
+        "gloss": "uploader"
+      }
+    },
+    "filter_rules.kind.tag": {
+      "en": "Tag",
+      "de": {
+        "value": "Tag",
+        "gloss": "Tag"
+      },
+      "ja": {
+        "value": "タグ",
+        "gloss": "tag"
+      },
+      "ko": {
+        "value": "태그",
+        "gloss": "Tag"
+      },
+      "zh-Hans": {
+        "value": "标签",
+        "gloss": "tag"
+      },
+      "zh-Hant": {
+        "value": "標籤",
+        "gloss": "tag"
+      }
+    },
+    "filter_rules.kind.namespace": {
+      "en": "Namespace",
+      "de": {
+        "value": "Namespace",
+        "gloss": "Namespace"
+      },
+      "ja": {
+        "value": "ネームスペース",
+        "gloss": "namespace"
+      },
+      "ko": {
+        "value": "네임스페이스",
+        "gloss": "Namespace"
+      },
+      "zh-Hans": {
+        "value": "命名空间",
+        "gloss": "namespace"
+      },
+      "zh-Hant": {
+        "value": "命名空間",
+        "gloss": "namespace"
+      }
+    },
+    "filter_rules.add_rule": {
+      "en": "New Rule",
+      "de": {
+        "value": "Neue Regel",
+        "gloss": "New rule"
+      },
+      "ja": {
+        "value": "ルールを追加",
+        "gloss": "rule [obj] add"
+      },
+      "ko": {
+        "value": "규칙 추가",
+        "gloss": "Rule add"
+      },
+      "zh-Hans": {
+        "value": "添加规则",
+        "gloss": "add rule"
+      },
+      "zh-Hant": {
+        "value": "新增規則",
+        "gloss": "add rule"
+      }
+    },
+    "filter_rules.edit_rule": {
+      "en": "Edit Rule",
+      "de": {
+        "value": "Regel bearbeiten",
+        "gloss": "Edit rule"
+      },
+      "ja": {
+        "value": "ルールを編集",
+        "gloss": "rule [obj] edit"
+      },
+      "ko": {
+        "value": "규칙 편집",
+        "gloss": "Rule edit"
+      },
+      "zh-Hans": {
+        "value": "编辑规则",
+        "gloss": "edit rule"
+      },
+      "zh-Hant": {
+        "value": "編輯規則",
+        "gloss": "edit rule"
+      }
+    },
+    "filter_rules.delete_rule": {
+      "en": "Delete Rule",
+      "de": {
+        "value": "Regel löschen",
+        "gloss": "Delete rule"
+      },
+      "ja": {
+        "value": "ルールを削除",
+        "gloss": "rule [obj] delete"
+      },
+      "ko": {
+        "value": "규칙 삭제",
+        "gloss": "Rule delete"
+      },
+      "zh-Hans": {
+        "value": "删除规则",
+        "gloss": "delete rule"
+      },
+      "zh-Hant": {
+        "value": "刪除規則",
+        "gloss": "delete rule"
+      }
+    },
+    "filter_rules.action.add": {
+      "en": "Add",
+      "de": {
+        "value": "Hinzufügen",
+        "gloss": "Add"
+      },
+      "ja": {
+        "value": "追加",
+        "gloss": "Add"
+      },
+      "ko": {
+        "value": "추가",
+        "gloss": "Add"
+      },
+      "zh-Hans": {
+        "value": "添加",
+        "gloss": "Add"
+      },
+      "zh-Hant": {
+        "value": "新增",
+        "gloss": "Add"
+      }
+    },
+    "filter_rules.field.kind": {
+      "en": "Type",
+      "de": {
+        "value": "Art",
+        "gloss": "Kind"
+      },
+      "ja": {
+        "value": "種類",
+        "gloss": "kind"
+      },
+      "ko": {
+        "value": "유형",
+        "gloss": "Type"
+      },
+      "zh-Hans": {
+        "value": "类型",
+        "gloss": "type"
+      },
+      "zh-Hant": {
+        "value": "類型",
+        "gloss": "type"
+      }
+    },
+    "filter_rules.field.keyword": {
+      "en": "Keyword",
+      "de": {
+        "value": "Begriff",
+        "gloss": "Term"
+      },
+      "ja": {
+        "value": "キーワード",
+        "gloss": "keyword"
+      },
+      "ko": {
+        "value": "키워드",
+        "gloss": "Keyword"
+      },
+      "zh-Hans": {
+        "value": "关键词",
+        "gloss": "keyword"
+      },
+      "zh-Hant": {
+        "value": "關鍵字",
+        "gloss": "keyword"
+      }
+    },
+    "filter_rules.field.uploader": {
+      "en": "Uploader",
+      "de": {
+        "value": "Uploader",
+        "gloss": "Uploader"
+      },
+      "ja": {
+        "value": "投稿者",
+        "gloss": "uploader"
+      },
+      "ko": {
+        "value": "업로더",
+        "gloss": "Uploader"
+      },
+      "zh-Hans": {
+        "value": "上传者",
+        "gloss": "uploader"
+      },
+      "zh-Hant": {
+        "value": "上傳者",
+        "gloss": "uploader"
+      }
+    },
+    "filter_rules.field.tag": {
+      "en": "Tag",
+      "de": {
+        "value": "Tag",
+        "gloss": "Tag"
+      },
+      "ja": {
+        "value": "タグ",
+        "gloss": "tag"
+      },
+      "ko": {
+        "value": "태그",
+        "gloss": "Tag"
+      },
+      "zh-Hans": {
+        "value": "标签",
+        "gloss": "tag"
+      },
+      "zh-Hant": {
+        "value": "標籤",
+        "gloss": "tag"
+      }
+    },
+    "filter_rules.field.namespace": {
+      "en": "Namespace",
+      "de": {
+        "value": "Namespace",
+        "gloss": "Namespace"
+      },
+      "ja": {
+        "value": "ネームスペース",
+        "gloss": "namespace"
+      },
+      "ko": {
+        "value": "네임스페이스",
+        "gloss": "Namespace"
+      },
+      "zh-Hans": {
+        "value": "命名空间",
+        "gloss": "namespace"
+      },
+      "zh-Hant": {
+        "value": "命名空間",
+        "gloss": "namespace"
+      }
+    },
+    "filter_rules.prompt.keyword": {
+      "en": "Word or phrase",
+      "de": {
+        "value": "Text im Titel",
+        "gloss": "Text in title"
+      },
+      "ja": {
+        "value": "キーワードを入力",
+        "gloss": "keyword [obj] enter"
+      },
+      "ko": {
+        "value": "키워드 입력",
+        "gloss": "Keyword enter"
+      },
+      "zh-Hans": {
+        "value": "输入标题关键词",
+        "gloss": "enter title keyword"
+      },
+      "zh-Hant": {
+        "value": "輸入標題關鍵字",
+        "gloss": "enter title keyword"
+      }
+    },
+    "filter_rules.prompt.uploader": {
+      "en": "Uploader name",
+      "de": {
+        "value": "Uploader-Name",
+        "gloss": "Uploader name"
+      },
+      "ja": {
+        "value": "投稿者名を入力",
+        "gloss": "uploader-name [obj] enter"
+      },
+      "ko": {
+        "value": "업로더 이름 입력",
+        "gloss": "Uploader name enter"
+      },
+      "zh-Hans": {
+        "value": "输入上传者名称",
+        "gloss": "enter uploader name"
+      },
+      "zh-Hant": {
+        "value": "輸入上傳者名稱",
+        "gloss": "enter uploader name"
+      }
+    },
+    "filter_rules.prompt.tag": {
+      "en": "namespace:tag",
+      "de": {
+        "value": "namespace:tag",
+        "gloss": "namespace:tag (literal syntax)"
+      },
+      "ja": {
+        "value": "namespace:tag",
+        "gloss": "namespace:tag (literal syntax)"
+      },
+      "ko": {
+        "value": "namespace:tag",
+        "gloss": "namespace:tag (literal syntax)"
+      },
+      "zh-Hans": {
+        "value": "namespace:tag",
+        "gloss": "namespace:tag (literal syntax)"
+      },
+      "zh-Hant": {
+        "value": "namespace:tag",
+        "gloss": "namespace:tag (literal syntax)"
+      }
+    },
+    "filter_rules.helper.keyword": {
+      "en": "Hides galleries whose title contains this text, ignoring capitalization.",
+      "de": {
+        "value": "Galerien, deren Titel diesen Text enthält, werden unabhängig von Groß- und Kleinschreibung ausgeblendet.",
+        "gloss": "Galleries whose title contains this text are hidden regardless of upper and lower case."
+      },
+      "ja": {
+        "value": "大文字と小文字を区別せず、タイトルにこのキーワードを含むギャラリーを非表示にします。",
+        "gloss": "Without distinguishing uppercase and lowercase, galleries containing this keyword in title [obj] hides."
+      },
+      "ko": {
+        "value": "제목에 이 문구가 포함된 갤러리를 대소문자 구분 없이 숨깁니다.",
+        "gloss": "Galleries whose title includes this phrase, without case distinction, hides."
+      },
+      "zh-Hans": {
+        "value": "标题包含此内容的画廊会被隐藏，不区分大小写。",
+        "gloss": "Galleries whose title contains this content will be hidden, not distinguishing upper/lower case."
+      },
+      "zh-Hant": {
+        "value": "標題包含此文字的畫廊都會隱藏，不區分大小寫。",
+        "gloss": "Galleries whose title contains this text will be hidden, case-insensitive."
+      }
+    },
+    "filter_rules.helper.uploader": {
+      "en": "Hides galleries uploaded by this exact uploader name.",
+      "de": {
+        "value": "Galerien dieses Uploaders werden ausgeblendet, wenn der Name exakt übereinstimmt.",
+        "gloss": "Galleries by this uploader are hidden when the name matches exactly."
+      },
+      "ja": {
+        "value": "投稿者名が完全に一致するギャラリーを非表示にします。",
+        "gloss": "Galleries whose uploader-name completely matches [obj] hides."
+      },
+      "ko": {
+        "value": "이 업로더가 올린 갤러리를 숨기며, 이름이 정확히 일치해야 합니다.",
+        "gloss": "Galleries uploaded by this uploader hides, and the name must match exactly."
+      },
+      "zh-Hans": {
+        "value": "此上传者发布的画廊会被隐藏，名称需完全匹配。",
+        "gloss": "Galleries published by this uploader will be hidden, name must completely match."
+      },
+      "zh-Hant": {
+        "value": "上傳者名稱完全相符的畫廊都會隱藏。",
+        "gloss": "Galleries with an exact matching uploader name will be hidden."
+      }
+    },
+    "filter_rules.helper.tag": {
+      "en": "Enter a tag in namespace:tag format to hide galleries with it.",
+      "de": {
+        "value": "Gib den Tag im Format „namespace:tag“ ein, um Galerien mit diesem Tag auszublenden.",
+        "gloss": "Enter the tag in the format \"namespace:tag\" to hide galleries with this tag."
+      },
+      "ja": {
+        "value": "「namespace:tag」の形式で入力すると、そのタグが付いたギャラリーを非表示にします。",
+        "gloss": "When entering in \"namespace:tag\" format, galleries having that tag attached [obj] hides."
+      },
+      "ko": {
+        "value": "namespace:tag 형식으로 입력하면 해당 태그가 붙은 갤러리를 숨깁니다.",
+        "gloss": "If entered in namespace:tag format, galleries with that tag attached hides."
+      },
+      "zh-Hans": {
+        "value": "带有此标签的画廊会被隐藏，请按 namespace:tag 格式输入。",
+        "gloss": "Galleries carrying this tag will be hidden, please according to namespace:tag format enter."
+      },
+      "zh-Hant": {
+        "value": "帶有此標籤的畫廊都會隱藏，請以 namespace:tag 格式輸入。",
+        "gloss": "Galleries carrying this tag will be hidden; please enter in namespace:tag format."
+      }
+    },
+    "filter_rules.helper.namespace": {
+      "en": "Hides galleries with any tag in this namespace.",
+      "de": {
+        "value": "Galerien mit einem beliebigen Tag im gewählten Namespace werden ausgeblendet.",
+        "gloss": "Galleries with any tag in the chosen namespace are hidden."
+      },
+      "ja": {
+        "value": "選択したネームスペースのタグを1つでも含むギャラリーを非表示にします。",
+        "gloss": "Galleries containing even one tag of the selected namespace [obj] hides."
+      },
+      "ko": {
+        "value": "선택한 네임스페이스의 태그가 하나라도 붙은 갤러리를 숨깁니다.",
+        "gloss": "Galleries with even one tag of the selected namespace attached hides."
+      },
+      "zh-Hans": {
+        "value": "带有此命名空间下任意标签的画廊都会被隐藏。",
+        "gloss": "Galleries carrying any tag under this namespace will all be hidden."
+      },
+      "zh-Hant": {
+        "value": "帶有此命名空間中任一標籤的畫廊都會隱藏。",
+        "gloss": "Galleries carrying any tag in this namespace will be hidden."
+      }
+    },
+    "filter_rules.validation.invalid_tag": {
+      "en": "Enter a tag in namespace:tag format.",
+      "de": {
+        "value": "Gib einen Tag im Format „namespace:tag“ ein.",
+        "gloss": "Enter a tag in the format \"namespace:tag\"."
+      },
+      "ja": {
+        "value": "タグは namespace:tag の形式で入力してください。",
+        "gloss": "Tag [topic] in namespace:tag format please-enter."
+      },
+      "ko": {
+        "value": "태그는 namespace:tag 형식으로 입력하십시오.",
+        "gloss": "Tag, in namespace:tag format, please enter."
+      },
+      "zh-Hans": {
+        "value": "请按 namespace:tag 格式输入标签。",
+        "gloss": "Please according to namespace:tag format enter tag."
+      },
+      "zh-Hant": {
+        "value": "請以 namespace:tag 格式輸入標籤。",
+        "gloss": "Please enter the tag in namespace:tag format."
+      }
+    },
+    "filter_rules.validation.unknown_namespace": {
+      "en": "Enter a recognized tag namespace before the colon.",
+      "de": {
+        "value": "Dieser Namespace wird nicht erkannt.",
+        "gloss": "This namespace is not recognized."
+      },
+      "ja": {
+        "value": "「:」の前のネームスペースが正しくありません。",
+        "gloss": "The namespace before \":\" is not valid/correct."
+      },
+      "ko": {
+        "value": "알 수 없는 태그 네임스페이스입니다.",
+        "gloss": "Unknown tag namespace is."
+      },
+      "zh-Hans": {
+        "value": "无法识别此命名空间，请检查冒号前的名称。",
+        "gloss": "Unable to recognize this namespace, please check the name before the colon."
+      },
+      "zh-Hant": {
+        "value": "無法辨識此命名空間，請檢查冒號前的名稱。",
+        "gloss": "Unable to recognize this namespace; please check the name before the colon."
+      }
+    },
+    "filter_rules.validation.duplicate": {
+      "en": "This rule already exists.",
+      "de": {
+        "value": "Diese Regel existiert bereits.",
+        "gloss": "This rule already exists."
+      },
+      "ja": {
+        "value": "同じルールがすでにあります。",
+        "gloss": "Same rule already exists."
+      },
+      "ko": {
+        "value": "같은 규칙이 이미 있습니다.",
+        "gloss": "Same rule already exists."
+      },
+      "zh-Hans": {
+        "value": "已存在相同的规则。",
+        "gloss": "Already exists an identical rule."
+      },
+      "zh-Hant": {
+        "value": "這項規則已經存在。",
+        "gloss": "This rule already exists."
+      }
+    },
+    "gallery_list.filtered_empty.title": {
+      "en": "No Visible Galleries",
+      "de": {
+        "value": "Keine sichtbaren Galerien",
+        "gloss": "No visible galleries"
+      },
+      "ja": {
+        "value": "表示するギャラリーがありません",
+        "gloss": "Galleries to display do-not-exist"
+      },
+      "ko": {
+        "value": "표시할 갤러리가 없습니다",
+        "gloss": "Galleries to display do not exist"
+      },
+      "zh-Hans": {
+        "value": "没有可显示的画廊",
+        "gloss": "No displayable galleries"
+      },
+      "zh-Hant": {
+        "value": "沒有可顯示的畫廊",
+        "gloss": "no galleries available to display"
+      }
+    },
+    "gallery_list.filtered_empty.more_available": {
+      "en": "Your active filters hid all galleries on the pages checked so far. Load more to check additional pages.",
+      "de": {
+        "value": "Auf den bisher geladenen Seiten wurden alle Galerien durch aktive Filter ausgeblendet. Es sind noch weitere Seiten verfügbar.",
+        "gloss": "On the pages loaded so far, all galleries were hidden by active filters. More pages are still available."
+      },
+      "ja": {
+        "value": "これまでに読み込んだページのギャラリーは、現在のフィルターによりすべて非表示になっています。サイトにはまだ読み込めるページが残っています。",
+        "gloss": "Galleries on pages loaded so far are all hidden by the current filters. Pages that can be loaded still remain on the site."
+      },
+      "ko": {
+        "value": "지금까지 불러온 페이지의 갤러리가 현재 필터로 모두 숨겨졌습니다. 사이트에 불러올 페이지가 더 남아 있습니다.",
+        "gloss": "So far loaded pages' galleries by current filters all were hidden. On the site, pages to load more remain."
+      },
+      "zh-Hans": {
+        "value": "已检查页面中的画廊均已被当前规则隐藏。站点上还有更多页面可以继续加载。",
+        "gloss": "Galleries in checked pages have all been hidden by current rules. On the site there are still more pages that can continue loading."
+      },
+      "zh-Hant": {
+        "value": "目前已檢查的頁面內容都已依規則隱藏，後方仍有更多頁面。你可以載入更多頁面繼續查看。",
+        "gloss": "The content on pages checked so far has all been hidden according to rules, and more pages remain ahead. You can load more pages to continue viewing."
+      }
+    },
+    "gallery_list.filtered_empty.end_of_list": {
+      "en": "Your active filters hid all galleries across every available page in this list.",
+      "de": {
+        "value": "Jede verfügbare Seite dieser Liste wurde geprüft. Alle Galerien wurden durch aktive Filter ausgeblendet.",
+        "gloss": "Every available page of this list was checked. All galleries were hidden by active filters."
+      },
+      "ja": {
+        "value": "一覧の最後まで確認しましたが、すべてのギャラリーが現在のフィルターにより非表示になっています。",
+        "gloss": "Checked to the end of the list, but all galleries are hidden by the current filters."
+      },
+      "ko": {
+        "value": "목록의 모든 페이지를 확인했지만 현재 필터로 갤러리가 모두 숨겨졌습니다.",
+        "gloss": "All pages of the list were checked, but by current filters galleries were all hidden."
+      },
+      "zh-Hans": {
+        "value": "已检查此列表的全部页面，其中的画廊均已被当前规则隐藏。",
+        "gloss": "Already checked all pages of this list, the galleries therein have all been hidden by current rules."
+      },
+      "zh-Hant": {
+        "value": "已檢查此列表的所有頁面，其中的畫廊都已依規則隱藏。",
+        "gloss": "All pages of this list have been checked, and the galleries in them have all been hidden according to rules."
+      }
+    },
+    "gallery_list.load_more": {
+      "en": "Load More",
+      "de": {
+        "value": "Mehr laden",
+        "gloss": "Load more"
+      },
+      "ja": {
+        "value": "さらに読み込む",
+        "gloss": "further load"
+      },
+      "ko": {
+        "value": "더 불러오기",
+        "gloss": "More load"
+      },
+      "zh-Hans": {
+        "value": "加载更多",
+        "gloss": "load more"
+      },
+      "zh-Hant": {
+        "value": "載入更多",
+        "gloss": "load more"
+      }
+    },
+    "gallery_list.skip_cap.footer_note": {
+      "en": "Recent pages had no visible galleries after filtering.",
+      "de": {
+        "value": "Die letzten Seiten enthielten nach dem Filtern keine sichtbaren Galerien.",
+        "gloss": "The recent pages contained no visible galleries after filtering."
+      },
+      "ja": {
+        "value": "直近のページはフィルターによりすべて非表示のため、手動でさらに読み込めます。",
+        "gloss": "Because recent pages are all hidden by filters, you can manually load more."
+      },
+      "ko": {
+        "value": "최근 페이지가 현재 필터로 모두 숨겨졌습니다. 계속하려면 직접 불러오십시오.",
+        "gloss": "Recent pages were all hidden by current filters. To continue, please load manually."
+      },
+      "zh-Hans": {
+        "value": "最近几页的画廊均已被隐藏，可手动加载更多。",
+        "gloss": "Galleries in the recent few pages have all been hidden, can manually load more."
+      },
+      "zh-Hant": {
+        "value": "後續幾頁套用規則後沒有可顯示的畫廊，可手動載入更多頁面。",
+        "gloss": "The next few pages have no galleries available to display after applying rules; you can manually load more pages."
+      }
+    },
+    "home.filtered_empty.description": {
+      "en": "Your active filters hid every gallery in Popular, Front Page, and Toplists.",
+      "de": {
+        "value": "Die aktiven Filter blenden alle Galerien in „Beliebt“, „Startseite“ und „Toplisten“ aus.",
+        "gloss": "The active filters hide [blenden] all galleries in \"Beliebt\", \"Startseite\" and \"Toplisten\" out [aus]."
+      },
+      "ja": {
+        "value": "「人気」「トップページ」「ランキング」では、現在のフィルターによりすべて非表示になっています。",
+        "gloss": "In \"Popular\" \"Front Page\" \"Toplists\", by the current filters, all have become (are) hidden."
+      },
+      "ko": {
+        "value": "인기, 메인 페이지, 랭킹의 갤러리가 현재 필터로 모두 숨겨졌습니다.",
+        "gloss": "Popular, Main Page, Ranking's galleries by current filters all were-hidden."
+      },
+      "zh-Hans": {
+        "value": "“热门”“首页”和“排行榜”中的画廊均已被当前筛选条件隐藏。",
+        "gloss": "\"Popular\" \"Front Page\" and \"Toplists\" inside-'s galleries all already by current filter-conditions hidden."
+      },
+      "zh-Hant": {
+        "value": "「熱門」、「首頁」和「排行榜」中的畫廊都已依目前的篩選條件隱藏。",
+        "gloss": "\"Popular\", \"Front Page\" and \"Toplists\" inside-'s galleries all already according-to current filter-conditions hidden."
+      }
+    }
+  }
+}

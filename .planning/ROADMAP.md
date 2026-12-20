@@ -270,8 +270,49 @@ Plans:
 - Signed-in check while planning: whether the site already hides My Tags Hidden tags on Popular and Toplists (hiding twice is harmless).
 - Phase 29's image search results inherit these rules.
 
-**Plans**: TBD
+**Plans**: 15 plans
 **UI hint**: yes
+
+Plans:
+
+**Wave 1**
+
+- [ ] 25-01-PLAN.md - Filter rule store, filter engine, tag keys and skip helper (`FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-07`, `FILTER-08`, `FILTER-10`, `FILTER-11`)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 25-02-PLAN.md - Tag and uploader enrichment from gallery metadata, and a filter rules launch preset for tests (`FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-06`)
+- [ ] 25-04-PLAN.md - Shared list states: filtered-empty view, skip-cap footer and in-place re-filtering (`FILTER-06`, `FILTER-10`, `FILTER-12`)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 25-03-PLAN.md - Filter Rules page and its Account row (`FILTER-01`, `FILTER-07`, `FILTER-09`, `FILTER-11`)
+- [ ] 25-06-PLAN.md - Front Page and Watched filtering with the skip cap and live re-filtering (`FILTER-06`, `FILTER-07`, `FILTER-10`, `FILTER-11`, `FILTER-12`)
+- [ ] 25-07-PLAN.md - Search and Detail Search filtering, and the Favorites, History and Downloads exclusion audit (`FILTER-06`, `FILTER-09`, `FILTER-10`, `FILTER-12`)
+- [ ] 25-08-PLAN.md - Popular with on-device rating and page range, and per-period Toplists filtering (`FILTER-06`, `FILTER-08`, `FILTER-10`, `FILTER-12`)
+- [ ] 25-09-PLAN.md - Home data: carousel fill, Front Page dedupe order, empty-Popular crash fix and section visibility (`FILTER-06`, `FILTER-07`, `FILTER-08`, `FILTER-12`)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 25-05-PLAN.md - New Rule and Edit Rule sheets with validation, suggestions, keyboard and VoiceOver (`FILTER-01`, `FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`)
+- [ ] 25-10-PLAN.md - Home view: emptied sections left out and Home's filtered-empty view (`FILTER-06`, `FILTER-08`, `FILTER-12`)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 25-11-PLAN.md - Home at accessibility sizes, part 1: section headers, Toplists and More (`FILTER-06`, UI-SPEC section 8)
+- [ ] 25-13-PLAN.md - Visual snapshot scenarios for the new pages and states (`FILTER-01`..`FILTER-06`, `FILTER-10`)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 25-12-PLAN.md - Home at accessibility sizes, part 2: the carousel card (`FILTER-06`, UI-SPEC section 8)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 25-14-PLAN.md - Measured snapshot heights and matrix totals (`FILTER-01`, `FILTER-06`, `FILTER-10`)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 25-15-PLAN.md - Phase verification gate (`FILTER-01`..`FILTER-12`)
 
 ### Phase 26: Mac App Shell
 
@@ -502,7 +543,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
 | 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
-| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/15 | Not started | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |
