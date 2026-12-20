@@ -90,6 +90,12 @@ enum AccessibilityElements {
         return element.value(forKey: key) as? String
     }
 
+    static func voiceOverCustomActions(of element: NSObject) throws -> [UIAccessibilityCustomAction] {
+        let selector = NSSelectorFromString("_accessibilityCustomActions")
+        try #require(element.responds(to: selector))
+        return try #require(element.perform(selector)?.takeUnretainedValue() as? [UIAccessibilityCustomAction])
+    }
+
     /// Every accessibility element under `root` as it is now: a test that changes what a hosted view shows reads the
     /// elements again through this.
     static func elements(under root: UIView) -> [NSObject] {

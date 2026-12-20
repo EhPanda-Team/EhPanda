@@ -27,6 +27,7 @@ struct DownloadsFavoritesAccessibilityTests {
         let rowStore: StoreOf<DownloadRowReducer>
         let layout: DownloadGalleryItem.Layout
         let isSignedIn: Bool
+        var openInspectorAction: () -> Void = {}
 
         var body: some View {
             switch layout {
@@ -38,7 +39,7 @@ struct DownloadsFavoritesAccessibilityTests {
                         layout: .row,
                         isSignedIn: isSignedIn,
                         rowFocus: $rowFocus,
-                        openInspectorAction: {}
+                        openInspectorAction: openInspectorAction
                     )
                 }
             case .grid:
@@ -49,7 +50,7 @@ struct DownloadsFavoritesAccessibilityTests {
                         layout: .grid,
                         isSignedIn: isSignedIn,
                         rowFocus: $rowFocus,
-                        openInspectorAction: {}
+                        openInspectorAction: openInspectorAction
                     )
                     .frame(width: 190)
                 }
@@ -387,6 +388,100 @@ struct DownloadsFavoritesAccessibilityTests {
         }
     }
 
+    @Test(arguments: [
+        VoiceOverActionsCase(
+            layout: .row,
+            marks: [:],
+            isSignedIn: true,
+            names: ["Add to Favorites", "Read", "Download Status", "Move", "Delete"]
+        ),
+        VoiceOverActionsCase(
+            layout: .row,
+            marks: ["8010": .favorited(2)],
+            isSignedIn: true,
+            names: ["Change Category", "Remove from Favorites", "Read", "Download Status", "Move", "Delete"]
+        ),
+        VoiceOverActionsCase(
+            layout: .row,
+            marks: ["8010": .favorited(2)],
+            isSignedIn: false,
+            names: ["Read", "Download Status", "Move", "Delete"]
+        ),
+        VoiceOverActionsCase(
+            layout: .grid,
+            marks: [:],
+            isSignedIn: true,
+            names: ["Read", "Download Status", "Move", "Add to Favorites", "Delete"]
+        ),
+        VoiceOverActionsCase(
+            layout: .grid,
+            marks: ["8010": .favorited(2)],
+            isSignedIn: true,
+            names: ["Read", "Download Status", "Move", "Change Category", "Remove from Favorites", "Delete"]
+        ),
+        VoiceOverActionsCase(
+            layout: .grid,
+            marks: ["8010": .favorited(2)],
+            isSignedIn: false,
+            names: ["Read", "Download Status", "Move", "Delete"]
+        )
+    ])
+    func voiceOverReadsEachActionOnceInRotorOrder(_ testCase: VoiceOverActionsCase) throws {
+        let completed = makeDownload(gid: "8010", displayStatus: .completed)
+
+        try withHostedEnvironment(
+            download: completed,
+            marks: testCase.marks,
+            isLoggedIn: testCase.isSignedIn
+        ) { store, row in
+            let view = DownloadItemHost(
+                store: store,
+                rowStore: row,
+                layout: testCase.layout,
+                isSignedIn: testCase.isSignedIn
+            )
+            .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let names = try AccessibilityElements.voiceOverCustomActions(of: item).map(\.name)
+                #expect(names == testCase.names)
+                #expect(Set(names).count == names.count)
+            }
+        }
+    }
+
+    @Test(arguments: [DownloadGalleryItem.Layout.row, .grid])
+    func voiceOverDownloadStatusOpensTheInspectorAndDeleteArmsTheConfirmation(
+        layout: DownloadGalleryItem.Layout
+    ) throws {
+        let completed = makeDownload(gid: "8011", displayStatus: .completed)
+        let inspections = LockIsolated(0)
+
+        try withHostedEnvironment(download: completed, isLoggedIn: true) { store, row in
+            let view = DownloadItemHost(
+                store: store,
+                rowStore: row,
+                layout: layout,
+                isSignedIn: true,
+                openInspectorAction: { inspections.withValue({ $0 += 1 }) }
+            )
+            .environment(\.locale, Locale(identifier: "en_US"))
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, gid: completed.gid)
+                let actions = try AccessibilityElements.voiceOverCustomActions(of: item)
+                let inspect = try #require(actions.first(where: { $0.name == "Download Status" }))
+                #expect(Self.activate(inspect))
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+                #expect(inspections.value == 1)
+
+                let delete = try #require(actions.first(where: { $0.name == "Delete" }))
+                #expect(Self.activate(delete))
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+                #expect(row.confirmationDialog != nil)
+            }
+        }
+    }
+
     @Test
     func voiceControlActionNamesKeepLocalFolderMoveDistinctFromFavoritesActions() {
         var moveTo = LocalizedStringResource.moveToFolder
@@ -418,5 +513,16 @@ struct DownloadsFavoritesAccessibilityTests {
             _ = target.perform(action.selector)
         }
         return true
+    }
+}
+
+struct VoiceOverActionsCase: Sendable, CustomTestStringConvertible {
+    let layout: DownloadGalleryItem.Layout
+    let marks: [String: FavoriteMark]
+    let isSignedIn: Bool
+    let names: [String]
+
+    var testDescription: String {
+        "\(layout) signedIn=\(isSignedIn) favorited=\(!marks.isEmpty)"
     }
 }

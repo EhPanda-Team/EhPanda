@@ -50,6 +50,39 @@ struct DownloadGalleryItem: View {
 
 private extension DownloadGalleryItem {
     var row: some View {
+        rowContent
+            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                inspectButton
+                if canMove {
+                    moveButton
+                        .tint(.teal)
+                }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if download.canTriggerUpdate {
+                    updateButton
+                        .tint(.orange)
+                }
+                if download.canTogglePause {
+                    pauseButton
+                        .tint(download.displayStatus == .inactive ? .accentColor : .indigo)
+                }
+                deleteButton(role: nil)
+                    .tint(.red)
+            }
+            .accessibilityRepresentation {
+                rowContent
+            }
+            .contextMenu {
+                openSection
+                managementMenu
+            }
+            .confirmationDialog(
+                $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
+            )
+    }
+
+    var rowContent: some View {
         DownloadListRow(
             download: download,
             rowFocus: rowFocus,
@@ -58,29 +91,6 @@ private extension DownloadGalleryItem {
             store.send(.galleryTapped(download.gid))
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.downloadGallery(gid: download.gid))
-        .contextMenu {
-            openSection
-            managementMenu
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            inspectButton
-            if canMove {
-                moveButton
-                    .tint(.teal)
-            }
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if download.canTriggerUpdate {
-                updateButton
-                    .tint(.orange)
-            }
-            if download.canTogglePause {
-                pauseButton
-                    .tint(download.displayStatus == .inactive ? .accentColor : .indigo)
-            }
-            deleteButton(role: nil)
-                .tint(.red)
-        }
         .accessibilityActions {
             favoritesAccessibilityActions
             ForEach(queueOperations.reversed(), id: \.self) { operation in
@@ -90,9 +100,6 @@ private extension DownloadGalleryItem {
         // Swipe actions become native accessibility actions; queue operations and signed-in Favorites actions
         // have no swipe action, so the modifier above adds them in reverse rotor order. Read is provided by
         // the tap interaction.
-        .confirmationDialog(
-            $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
-        )
     }
 
     var grid: some View {
