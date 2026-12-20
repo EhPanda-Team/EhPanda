@@ -24,7 +24,7 @@ struct FrontPageView: View {
     var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.frontPage],
-            galleries: store.filteredGalleries,
+            galleries: store.displayedGalleries,
             pageNumber: store.pageNumber,
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
             footerLoadingState: store.footerLoadingState,
@@ -39,7 +39,11 @@ struct FrontPageView: View {
                 store.scope(\.favorites, action: \.favorites),
                 isSignedIn: didLogin
             ),
-            galleryFocus: $focusedGalleryID
+            galleryFocus: $focusedGalleryID,
+            filteredEmptyState: store.filteredEmptyState,
+            isSkipCapped: store.skip.isCapped,
+            loadMoreAction: { store.send(.loadMoreTapped) },
+            refilterValue: store.siteListFilter
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
@@ -63,8 +67,8 @@ struct FrontPageView: View {
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
-        .onChange(of: store.galleries.isEmpty) { oldEmpty, newEmpty in
-            guard oldEmpty, !newEmpty, let firstGallery = store.filteredGalleries.first else { return }
+        .onChange(of: store.visibleGalleries.isEmpty) { oldEmpty, newEmpty in
+            guard oldEmpty, !newEmpty, let firstGallery = store.displayedGalleries.first else { return }
             focusedGalleryID = firstGallery.id
         }
         .toolbar(content: toolbar)

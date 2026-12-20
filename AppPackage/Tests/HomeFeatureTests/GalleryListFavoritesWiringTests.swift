@@ -96,6 +96,7 @@ struct GalleryListFavoritesWiringTests {
             )))
         ) {
             $0.loadingState = .idle
+            $0.isSignedIn = true
             $0.galleries = [favGallery, nonFavGallery]
             $0.favorites.$favoriteMarks.withLock { marks in
                 marks["901"] = .favorited(2)
