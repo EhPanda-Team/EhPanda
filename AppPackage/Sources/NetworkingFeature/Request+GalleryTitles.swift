@@ -24,6 +24,10 @@ extension Request {
             var result = gallery
             result.title = source.title
             result.jpnTitle = source.jpnTitle
+            result.metadataTags = source.tags
+            if result.uploader?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
+                result.uploader = source.uploader
+            }
             return result
         }
     }
