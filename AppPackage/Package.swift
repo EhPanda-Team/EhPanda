@@ -1318,6 +1318,7 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .module(.downloadClient),
             .module(.favoritesClient),
+            .module(.galleryClient),
             .module(.hapticsClient),
             .module(.testingSupport),
             .targetDependency(.sharing)

@@ -39,6 +39,8 @@ public struct SearchReducer: Sendable {
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
         @SharedReader(.savedSearches) public var savedSearches: [SavedSearch]
+        @SharedReader(.siteFilterRules) public var siteFilterRules: SiteFilterRules
+        @SharedReader(.user) public var user: User
         public var reading = GalleryReadingReducer.State()
         public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
@@ -51,10 +53,29 @@ public struct SearchReducer: Sendable {
         public var loadingState: LoadingState = .idle
         public var footerLoadingState: LoadingState = .idle
         public var downloadBadges = [String: DownloadBadge]()
+        public var isSignedIn = false
+        public var skip = SiteListSkip()
 
         public init(keyword: String = "") {
             self.keyword = keyword
             lastKeyword = keyword
+        }
+
+        public var siteListFilter: SiteListFilter {
+            SiteListFilter(rules: siteFilterRules, myTags: isSignedIn ? user.myTags : nil)
+        }
+
+        public var visibleGalleries: [Gallery] {
+            siteListFilter.visible(galleries)
+        }
+
+        public var filteredEmptyState: FilteredEmptyKind? {
+            SiteListSkip.filteredEmptyKind(
+                hasRawGalleries: !galleries.isEmpty,
+                hasVisibleGalleries: !visibleGalleries.isEmpty,
+                isIdle: loadingState == .idle,
+                hasNextPage: pageNumber.hasNextPage()
+            )
         }
 
         /// Whether Save Search is enabled for the keyword this page shows.
@@ -79,6 +100,7 @@ public struct SearchReducer: Sendable {
         case fetchGalleriesDone(Result<GalleriesResult, AppError>)
         case fetchMoreGalleries
         case fetchMoreGalleriesDone(Result<GalleriesResult, AppError>)
+        case loadMoreTapped
         case observeDownloads
         case observeDownloadsDone([DownloadedGallery])
         case performDateSeekDone(Result<GalleriesResult, AppError>)
@@ -165,6 +187,7 @@ public struct SearchReducer: Sendable {
                 }
                 state.loadingState = .loading
                 state.pageNumber.resetPages()
+                state.skip.reset()
                 let filter = state.searchFilter
                 let host = state.setting.galleryHost
                 return .merge(
@@ -202,21 +225,19 @@ public struct SearchReducer: Sendable {
                         didLogin: cookieClient.didLogin,
                         into: state.favorites.$favoriteMarks
                     )
+                    state.isSignedIn = cookieClient.didLogin
                     // The page's cursor is kept even when the page is empty, since the next page is fetched from it.
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
                     state.galleries = response.galleries
-                    guard response.galleries.isEmpty else { return searchPerformed }
-                    state.loadingState = .failed(.notFound)
-                    guard response.pageNumber.hasNextPage() else { return searchPerformed }
-                    return .merge(searchPerformed, .send(.fetchMoreGalleries))
+                    return .merge(searchPerformed, Self.settleFirstPage(&state))
                 case .failure(let error):
                     state.loadingState = .failed(error)
                 }
                 return searchPerformed
 
             case .fetchMoreGalleries:
-                guard state.footerLoadingState != .loading,
+                guard state.footerLoadingState != .loading, !state.skip.isCapped,
                       let cursor = state.pageNumber.nextCursor
                 else { return .none }
                 state.footerLoadingState = .loading
@@ -239,20 +260,47 @@ public struct SearchReducer: Sendable {
                         didLogin: cookieClient.didLogin,
                         into: state.favorites.$favoriteMarks
                     )
+                    state.isSignedIn = cookieClient.didLogin
                     let previous = state.pageNumber
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
-                    if state.galleries.appendNew(response.galleries) > 0 {
-                        state.loadingState = .idle
+                    let addedCount = state.galleries.appendNew(response.galleries)
+                    let addedGalleries = Array(state.galleries.suffix(addedCount))
+                    let step = state.skip.nextPage(
+                        addedRawCount: addedCount,
+                        addedVisibleCount: state.siteListFilter.visible(addedGalleries).count,
+                        pageNumber: response.pageNumber,
+                        previous: previous
+                    )
+                    switch step {
+                    case .fetchNext:
+                        if addedCount > 0, state.visibleGalleries.isEmpty {
+                            state.loadingState = .loading
+                        }
+                        return .send(.fetchMoreGalleries)
+                    case .siteEmpty, .settled, .capped, .ended:
+                        if addedCount > 0 || state.loadingState == .loading {
+                            state.loadingState = .idle
+                        }
                         return .none
                     }
-                    // Nothing new leaves the last gallery where it was, so no scroll will ask again: go on from here.
-                    return response.pageNumber.advances(from: previous) ? .send(.fetchMoreGalleries) : .none
 
                 case .failure(let error):
-                    state.footerLoadingState = .failed(error)
+                    if state.loadingState == .loading {
+                        state.loadingState = .failed(error)
+                    } else {
+                        state.footerLoadingState = .failed(error)
+                    }
                 }
                 return .none
+
+            case .loadMoreTapped:
+                guard state.footerLoadingState != .loading, state.pageNumber.nextCursor != nil else { return .none }
+                state.skip.reset()
+                if state.visibleGalleries.isEmpty {
+                    state.loadingState = .loading
+                }
+                return .send(.fetchMoreGalleries)
 
             case .observeDownloads:
                 return .run { send in
@@ -273,6 +321,7 @@ public struct SearchReducer: Sendable {
                 state.loadingState = .loading
                 state.footerLoadingState = .idle
                 state.pageNumber.resetPages()
+                state.skip.reset()
                 let host = state.setting.galleryHost
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
@@ -296,10 +345,11 @@ public struct SearchReducer: Sendable {
                         state.loadingState = .failed(.notFound)
                         return .none
                     }
+                    state.isSignedIn = cookieClient.didLogin
                     state.pageNumber = response.pageNumber
                     state.dateSeekNavigation = response.dateSeekNavigation
                     state.galleries = galleries
-                    return .none
+                    return Self.settleFirstPage(&state)
                 case .failure(let error):
                     state.loadingState = .failed(error)
                 }
@@ -332,6 +382,24 @@ public struct SearchReducer: Sendable {
         .ifLet(\.$destination, action: \.destination)
         .signalsErrors(of: \.loadingState.failed, on: .search)
         .signalsErrors(of: \.footerLoadingState.failed, on: .search)
+    }
+
+    private static func settleFirstPage(_ state: inout State) -> Effect<Action> {
+        let step = state.skip.firstPage(
+            rawCount: state.galleries.count,
+            visibleCount: state.visibleGalleries.count,
+            pageNumber: state.pageNumber
+        )
+        switch step {
+        case .siteEmpty:
+            state.loadingState = .failed(.notFound)
+            return state.pageNumber.hasNextPage() ? .send(.fetchMoreGalleries) : .none
+        case .fetchNext:
+            state.loadingState = .loading
+            return .send(.fetchMoreGalleries)
+        case .settled, .capped, .ended:
+            return .none
+        }
     }
 }
 
