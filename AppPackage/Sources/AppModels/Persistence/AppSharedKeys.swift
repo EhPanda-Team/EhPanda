@@ -160,6 +160,12 @@ extension SharedKey where Self == AppStorageKey<[BlockedCommentUser]>.Default {
     }
 }
 
+extension SharedKey where Self == AppStorageKey<SiteFilterRules>.Default {
+    public static var siteFilterRules: Self {
+        Self[.appStorage("siteFilterRules"), default: SiteFilterRules()]
+    }
+}
+
 extension SharedKey where Self == AppStorageKey<[SavedSearch]>.Default {
     /// Stays under the key existing installs already hold.
     public static var savedSearches: Self {

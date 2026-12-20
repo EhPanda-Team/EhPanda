@@ -78,6 +78,10 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         title.caseInsensitiveContains(keyword) || jpnTitle?.caseInsensitiveContains(keyword) == true
     }
 
+    public var allTagsForFiltering: [GalleryTag] {
+        tags + (metadataTags ?? [])
+    }
+
     public var trimmedTitle: String {
         var title = title
         if let range = title.range(of: "|") {
@@ -107,6 +111,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
     public var jpnTitle: String?
     public var rating: Float
     public var tags: [GalleryTag]
+    public var metadataTags: [GalleryTag]?
     public let category: Category
     public var uploader: String?
     public var pageCount: Int
@@ -157,6 +162,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         case gid, token, title, jpnTitle, rating, tags, category, uploader, pageCount, postedDate
         case coverURL, galleryURL, lastOpenDate
         case isExpunged, hasRated, favoriteTagIndex, favoriteTagName
+        case metadataTags
     }
 
     public init(from decoder: any Decoder) throws {
@@ -167,6 +173,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         jpnTitle = try container.decodeIfPresent(String.self, forKey: .jpnTitle)
         rating = try container.decode(Float.self, forKey: .rating)
         tags = try container.decode([GalleryTag].self, forKey: .tags)
+        metadataTags = try container.decodeIfPresent([GalleryTag].self, forKey: .metadataTags)
         category = try container.decode(Category.self, forKey: .category)
         uploader = try container.decodeIfPresent(String.self, forKey: .uploader)
         pageCount = try container.decode(Int.self, forKey: .pageCount)
@@ -187,6 +194,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         jpnTitle: String? = nil,
         rating: Float,
         tags: [GalleryTag],
+        metadataTags: [GalleryTag]? = nil,
         category: Category,
         uploader: String? = nil,
         pageCount: Int,
@@ -205,6 +213,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.jpnTitle = jpnTitle
         self.rating = rating
         self.tags = tags
+        self.metadataTags = metadataTags
         self.category = category
         self.uploader = uploader
         self.pageCount = pageCount
