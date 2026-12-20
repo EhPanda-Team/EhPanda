@@ -61,25 +61,21 @@ struct FilterRuleEditorView: View {
     private var ruleSection: some View {
         Section {
             FilterRuleEditorRow(label: .filterRulesFieldKind) {
-                Picker(selection: kindSelection) {
-                    ForEach(SiteFilterRuleKind.allCases) { kind in
-                        Text(kind.label).tag(kind)
-                    }
-                } label: {
-                    Text(.filterRulesFieldKind)
-                }
-                .pickerStyle(.menu)
+                FilterRuleChoice(
+                    title: .filterRulesFieldKind,
+                    selection: kindSelection,
+                    values: SiteFilterRuleKind.allCases,
+                    name: { String(localized: $0.label) }
+                )
             }
             if store.kind == .namespace {
                 FilterRuleEditorRow(label: .filterRulesFieldNamespace) {
-                    Picker(selection: namespaceSelection) {
-                        ForEach(TagNamespace.allCases, id: \.self) { namespace in
-                            Text(namespace.value).tag(namespace)
-                        }
-                    } label: {
-                        Text(.filterRulesFieldNamespace)
-                    }
-                    .pickerStyle(.menu)
+                    FilterRuleChoice(
+                        title: .filterRulesFieldNamespace,
+                        selection: namespaceSelection,
+                        values: TagNamespace.allCases,
+                        name: { String(localized: $0.value) }
+                    )
                 }
             } else {
                 FilterRuleEditorRow(label: store.kind.fieldLabel) {
@@ -134,6 +130,46 @@ struct FilterRuleEditorView: View {
 
     private var namespaceSelection: Binding<TagNamespace> {
         $store.namespace.sending(\.namespaceChanged)
+    }
+}
+
+private struct FilterRuleChoice<Value: Hashable>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let title: LocalizedStringResource
+    let selection: Binding<Value>
+    let values: [Value]
+    let name: (Value) -> String
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Menu {
+                picker
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(name(selection.wrappedValue))
+                        .multilineTextAlignment(.leading)
+                    Image(systemSymbol: .chevronUpChevronDown)
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue(name(selection.wrappedValue))
+        } else {
+            picker
+                .pickerStyle(.menu)
+        }
+    }
+
+    private var picker: some View {
+        Picker(selection: selection) {
+            ForEach(values, id: \.self) { value in
+                Text(name(value)).tag(value)
+            }
+        } label: {
+            Text(title)
+        }
     }
 }
 
