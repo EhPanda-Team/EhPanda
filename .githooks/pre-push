@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+chain="$(git config --type=path --get hooks.chainPath || true)"
+if [ -n "$chain" ] && [ -x "$chain/pre-push" ]; then
+    exec "$chain/pre-push" "$@"
+fi

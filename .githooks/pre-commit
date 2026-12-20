@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+
+blocked="$(git diff --cached --name-only --diff-filter=ACMR -- 'AGENTS.local.md' '*/AGENTS.local.md' 'AIRBUILD.local.md' '*/AIRBUILD.local.md')"
+if [ -n "$blocked" ]; then
+    echo "pre-commit: these local instruction files must never be committed:" >&2
+    echo "$blocked" >&2
+    echo "Unstage them with: git restore --staged <file>" >&2
+    exit 1
+fi
+
+"$root/Scripts/lint/fast_check.sh"
+
+chain="$(git config --type=path --get hooks.chainPath || true)"
+if [ -n "$chain" ] && [ -x "$chain/pre-commit" ]; then
+    exec "$chain/pre-commit" "$@"
+fi
