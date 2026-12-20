@@ -81,7 +81,7 @@ case "$mode" in
         echo "$tag"
         exit 0
       fi
-      if (( BASH_REMATCH[1] > highest )); then
+      if ((BASH_REMATCH[1] > highest)); then
         highest="${BASH_REMATCH[1]}"
       fi
     done < <(printf '%s\n' "$listing" | tag_commits)

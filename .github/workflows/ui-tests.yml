@@ -384,7 +384,7 @@ jobs:
                 "read in $((SECONDS - started)) s" |
                 tee -a "$RUNNER_TEMP/ui/runner.log"
               compressed=$now_compressed decompressed=$now_decompressed
-              sleep 60 </dev/null >/dev/null 2>&1
+              sleep 60 >/dev/null 2>&1
             done
           }
           health &
@@ -613,7 +613,7 @@ jobs:
               \( -name '*.ips' -o -name '*.crash' -o -name '*.spin' -o -name '*.diag' -o -name '*.hang' \) \
               -exec cp {} "$lost/reports/" \; 2>/dev/null || true
           done
-          echo "$(ls "$lost/reports" | wc -l | tr -d ' ') crash and spin reports collected."
+          echo "$(find "$lost/reports" -type f | wc -l | tr -d ' ') crash and spin reports collected."
           sudo spindump -noTarget 5 -o "$lost/spindump.txt" >/dev/null 2>&1 ||
             echo "::warning::spindump could not run."
           xcrun simctl list devices >"$lost/devices.txt" 2>&1 || true

@@ -1,0 +1,17 @@
+[*.sh]
+indent_style = space
+indent_size = 4
+switch_case_indent = true
+binary_next_line = true
+
+[.githooks/*]
+indent_style = space
+indent_size = 4
+switch_case_indent = true
+binary_next_line = true
+
+[actions-tool/*.sh]
+indent_size = 2
+
+[Scripts/bump-version.sh]
+indent_size = 2

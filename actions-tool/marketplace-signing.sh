@@ -73,14 +73,14 @@ export_env() {
   # Hands a path to the later steps of the job. Only paths of the signing material the archive and the export read
   # (never the API key: see export_output).
   if [[ -n "${GITHUB_ENV:-}" ]]; then
-    printf '%s=%s\n' "$1" "$2" >> "$GITHUB_ENV"
+    printf '%s=%s\n' "$1" "$2" >>"$GITHUB_ENV"
   fi
 }
 
 export_output() {
   # Hands a value to the workflow as the running step's output; a later step takes it into its own `env:`.
   if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-    printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"
+    printf '%s=%s\n' "$1" "$2" >>"$GITHUB_OUTPUT"
   fi
 }
 
@@ -93,8 +93,8 @@ check_profile_name() {
   # build-setting reference.
   local name="$1"
   [[ -n "$name" ]] || fail "A provisioning profile name is empty."
-  [[ "$name" != *$'\n'* && "$name" != *'//'* && "$name" != *'$('* && "$name" != *'${'* ]] ||
-    fail "The provisioning profile name '$name' cannot be written to an xcconfig file."
+  [[ "$name" != *$'\n'* && "$name" != *'//'* && "$name" != *"\$("* && "$name" != *"\${"* ]] \
+    || fail "The provisioning profile name '$name' cannot be written to an xcconfig file."
 }
 
 write_xcconfig() {
@@ -115,7 +115,7 @@ write_xcconfig() {
     echo "EHPANDA_PROFILE_EhPanda = $app_profile"
     echo "EHPANDA_PROFILE_ShareExtension = $share_profile"
     echo "PROVISIONING_PROFILE_SPECIFIER = \$(EHPANDA_PROFILE_\$(TARGET_NAME))"
-  } > "$out"
+  } >"$out"
 }
 
 write_export_options() {
@@ -144,8 +144,8 @@ install_profile() {
   dir="$(work_dir)"
   profile="$dir/$variable.mobileprovision"
   decoded="$dir/$variable.plist"
-  printf '%s' "${!variable}" | base64 --decode > "$profile" 2>/dev/null || fail "$variable is not base64."
-  security cms -D -i "$profile" > "$decoded" 2>/dev/null || fail "$variable is not a provisioning profile."
+  printf '%s' "${!variable}" | base64 --decode >"$profile" 2>/dev/null || fail "$variable is not base64."
+  security cms -D -i "$profile" >"$decoded" 2>/dev/null || fail "$variable is not a provisioning profile."
   uuid="$(profile_field "$decoded" UUID)"
   name="$(profile_field "$decoded" Name)"
   app_id="$(profile_field "$decoded" Entitlements.application-identifier)"
@@ -157,20 +157,24 @@ install_profile() {
   for target_dir in "${PROFILE_DIRS[@]}"; do
     mkdir -p "$target_dir"
     cp "$profile" "$target_dir/$uuid.mobileprovision"
-    printf '%s\n' "$target_dir/$uuid.mobileprovision" >> "$dir/installed-profiles"
+    printf '%s\n' "$target_dir/$uuid.mobileprovision" >>"$dir/installed-profiles"
   done
   printf '%s' "$name"
 }
 
 api_key() {
   require APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_PRIVATE_KEY
-  [[ "$APP_STORE_CONNECT_KEY_ID" =~ ^[A-Z0-9]+$ ]] || fail "APP_STORE_CONNECT_KEY_ID is not letters and digits."
+  local key_id="${APP_STORE_CONNECT_KEY_ID:?}" private_key="${APP_STORE_CONNECT_PRIVATE_KEY:?}"
+  [[ "$key_id" =~ ^[A-Z0-9]+$ ]] || fail "APP_STORE_CONNECT_KEY_ID is not letters and digits."
   local dir key
   dir="$(work_dir)/private_keys"
   mkdir -p "$dir"
   chmod 700 "$(work_dir)" "$dir"
-  key="$dir/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
-  ( umask 077; printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$key" )
+  key="$dir/AuthKey_$key_id.p8"
+  (
+    umask 077
+    printf '%s\n' "$private_key" >"$key"
+  )
   grep -q -- "-----BEGIN PRIVATE KEY-----" "$key" || fail "APP_STORE_CONNECT_PRIVATE_KEY is not a .p8 key."
   export_output key_path "$key"
   echo "Wrote the App Store Connect API key."
@@ -178,7 +182,9 @@ api_key() {
 
 setup() {
   require APPLE_TEAM_ID DISTRIBUTION_CERTIFICATE DISTRIBUTION_CERTIFICATE_PASSWORD PROVISIONING_PROFILE_APP PROVISIONING_PROFILE_SHARE_EXTENSION
-  check_team "$APPLE_TEAM_ID"
+  local team="${APPLE_TEAM_ID:?}" certificate="${DISTRIBUTION_CERTIFICATE:?}"
+  local certificate_password="${DISTRIBUTION_CERTIFICATE_PASSWORD:?}"
+  check_team "$team"
   local dir keychain password app_profile share_profile xcconfig export_options line
   dir="$(work_dir)"
   mkdir -p "$dir"
@@ -188,16 +194,19 @@ setup() {
   export_options="$RUNNER_TEMP/ExportOptions-marketplace.plist"
 
   # The keychain search list as it was, restored at teardown.
-  security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' > "$dir/keychains"
-  printf '%s\n' "$keychain" > "$dir/keychain"
+  security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' >"$dir/keychains"
+  printf '%s\n' "$keychain" >"$dir/keychain"
 
   password="$(openssl rand -hex 24)"
-  ( umask 077; printf '%s' "$DISTRIBUTION_CERTIFICATE" | base64 --decode > "$dir/certificate.p12" ) 2>/dev/null ||
-    fail "DISTRIBUTION_CERTIFICATE is not base64."
+  (
+    umask 077
+    printf '%s' "$certificate" | base64 --decode >"$dir/certificate.p12"
+  ) 2>/dev/null \
+    || fail "DISTRIBUTION_CERTIFICATE is not base64."
   security create-keychain -p "$password" "$keychain"
   security set-keychain-settings -lut 21600 "$keychain"
   security unlock-keychain -p "$password" "$keychain"
-  security import "$dir/certificate.p12" -k "$keychain" -f pkcs12 -P "$DISTRIBUTION_CERTIFICATE_PASSWORD" \
+  security import "$dir/certificate.p12" -k "$keychain" -f pkcs12 -P "$certificate_password" \
     -T /usr/bin/codesign -T /usr/bin/security >/dev/null || fail "The certificate could not be imported."
   rm -f "$dir/certificate.p12"
   security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
@@ -206,15 +215,15 @@ setup() {
     if [[ -n "$line" && "$line" != "$keychain" ]]; then
       search+=("$line")
     fi
-  done < "$dir/keychains"
+  done <"$dir/keychains"
   security list-keychains -d user -s "${search[@]}"
-  security find-identity -v -p codesigning "$keychain" | grep -q '"Apple Distribution: ' ||
-    fail "The certificate is not an Apple Distribution identity."
+  grep -q '"Apple Distribution: ' < <(security find-identity -v -p codesigning "$keychain") \
+    || fail "The certificate is not an Apple Distribution identity."
 
-  app_profile="$(install_profile PROVISIONING_PROFILE_APP "$APP_BUNDLE_ID" "$APPLE_TEAM_ID")"
-  share_profile="$(install_profile PROVISIONING_PROFILE_SHARE_EXTENSION "$SHARE_BUNDLE_ID" "$APPLE_TEAM_ID")"
-  write_xcconfig "$xcconfig" "$APPLE_TEAM_ID" "$app_profile" "$share_profile"
-  write_export_options "$export_options" "$APPLE_TEAM_ID" "$app_profile" "$share_profile"
+  app_profile="$(install_profile PROVISIONING_PROFILE_APP "$APP_BUNDLE_ID" "$team")"
+  share_profile="$(install_profile PROVISIONING_PROFILE_SHARE_EXTENSION "$SHARE_BUNDLE_ID" "$team")"
+  write_xcconfig "$xcconfig" "$team" "$app_profile" "$share_profile"
+  write_export_options "$export_options" "$team" "$app_profile" "$share_profile"
 
   export_env MARKETPLACE_XCCONFIG "$xcconfig"
   export_env MARKETPLACE_EXPORT_OPTIONS "$export_options"
@@ -234,8 +243,8 @@ teardown() {
   if [[ -f "$dir/keychains" ]]; then
     while IFS= read -r line; do
       [[ -n "$line" && "$line" != "$keychain" ]] && restore+=("$line")
-    done < "$dir/keychains"
-    if (( ${#restore[@]} > 0 )); then
+    done <"$dir/keychains"
+    if ((${#restore[@]} > 0)); then
       security list-keychains -d user -s "${restore[@]}"
     fi
   fi
@@ -246,7 +255,7 @@ teardown() {
   if [[ -f "$dir/installed-profiles" ]]; then
     while IFS= read -r line; do
       [[ -n "$line" ]] && rm -f "$line"
-    done < "$dir/installed-profiles"
+    done <"$dir/installed-profiles"
   fi
   rm -rf "$dir"
   rm -f "$RUNNER_TEMP/marketplace-signing.xcconfig" "$RUNNER_TEMP/ExportOptions-marketplace.plist"
@@ -261,10 +270,12 @@ case "$command" in
   setup) setup ;;
   teardown) teardown ;;
   xcconfig-only)
-    (( $# == 4 )) || fail "Usage: marketplace-signing.sh xcconfig-only <out> <team> <app profile> <share profile>"
-    write_xcconfig "$@" ;;
+    (($# == 4)) || fail "Usage: marketplace-signing.sh xcconfig-only <out> <team> <app profile> <share profile>"
+    write_xcconfig "$@"
+    ;;
   export-options-only)
-    (( $# == 4 )) || fail "Usage: marketplace-signing.sh export-options-only <out> <team> <app profile> <share profile>"
-    write_export_options "$@" ;;
+    (($# == 4)) || fail "Usage: marketplace-signing.sh export-options-only <out> <team> <app profile> <share profile>"
+    write_export_options "$@"
+    ;;
   *) fail "Usage: marketplace-signing.sh api-key|setup|teardown|xcconfig-only|export-options-only" ;;
 esac

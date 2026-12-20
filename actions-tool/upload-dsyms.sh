@@ -85,7 +85,7 @@ check_inputs() {
   [[ -n "${SENTRY_PROJECT:-}" ]] || fail "SENTRY_PROJECT is not set"
   [[ -n "${SENTRY_URL:-}" ]] || fail "SENTRY_URL is not set"
   [[ -d "$dsyms_path" ]] || fail "there is no dSYMs folder at $dsyms_path"
-  compgen -G "$dsyms_path/*.dSYM" > /dev/null || fail "the folder $dsyms_path holds no .dSYM"
+  compgen -G "$dsyms_path/*.dSYM" >/dev/null || fail "the folder $dsyms_path holds no .dSYM"
 }
 
 # Sets $asset and $expected_sha256 for this Mac's architecture.

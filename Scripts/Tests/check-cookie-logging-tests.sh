@@ -2,8 +2,8 @@
 
 set -eu
 
-SCRIPT_DIRECTORY=$(CDPATH= cd "$(dirname "$0")" && pwd)
-PROJECT_ROOT=$(CDPATH= cd "$SCRIPT_DIRECTORY/../.." && pwd)
+SCRIPT_DIRECTORY=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+PROJECT_ROOT=$(CDPATH='' cd "$SCRIPT_DIRECTORY/../.." && pwd)
 GATE="$PROJECT_ROOT/Scripts/check-cookie-logging.sh"
 FIXTURES="$SCRIPT_DIRECTORY/fixtures"
 COOKIE_VIOLATION='cookie-bearing logger interpolation is not private'

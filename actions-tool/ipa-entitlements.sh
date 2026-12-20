@@ -28,9 +28,9 @@ i=0
 for bundle in "$app" "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
   i=$((i + 1))
   entitlements="$work/$i.plist"
-  if ! codesign -d --entitlements - --xml "$bundle" > "$entitlements" 2> "$work/$i.err"; then
+  if ! codesign -d --entitlements - --xml "$bundle" >"$entitlements" 2>"$work/$i.err"; then
     if grep -q 'not signed at all' "$work/$i.err"; then
-      : > "$entitlements"
+      : >"$entitlements"
     else
       echo "::error::The entitlements of $(basename "$bundle") could not be read: $(cat "$work/$i.err")" >&2
       exit 1
@@ -39,7 +39,7 @@ for bundle in "$app" "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
   if [[ -s "$entitlements" ]]; then
     plutil -convert json -o "$work/$i.json" "$entitlements"
   else
-    echo '{}' > "$work/$i.json"
+    echo '{}' >"$work/$i.json"
   fi
 done
 

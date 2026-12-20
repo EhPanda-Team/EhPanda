@@ -55,8 +55,14 @@ while getopts ":v:b:h" opt; do
     v) VERSION="$OPTARG" ;;
     b) BUILD="$OPTARG" ;;
     h) help ;;
-    \?) echo "Error: unknown option -$OPTARG" >&2; usage ;;
-    :)  echo "Error: option -$OPTARG requires an argument" >&2; usage ;;
+    \?)
+      echo "Error: unknown option -$OPTARG" >&2
+      usage
+      ;;
+    :)
+      echo "Error: option -$OPTARG requires an argument" >&2
+      usage
+      ;;
   esac
 done
 
@@ -174,7 +180,7 @@ END {
   if (in_block) flush_block()
   printf("Updated %d MARKETING_VERSION and %d CURRENT_PROJECT_VERSION entries.\n", marketing_hits, build_hits) > "/dev/stderr"
 }
-' "$PBXPROJ" > "$TMP"
+' "$PBXPROJ" >"$TMP"
 
 mv "$TMP" "$PBXPROJ"
 trap - EXIT

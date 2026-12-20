@@ -23,12 +23,12 @@ highest=0
 for source in "$@"; do
   [[ -f "$source" ]] || continue
   source_highest="$(jq '[.apps[].versions[]?.buildVersion | tonumber? // empty] | max // 0' "$source")"
-  if (( source_highest > highest )); then
+  if ((source_highest > highest)); then
     highest="$source_highest"
   fi
 done
 
-if (( build <= highest )); then
+if ((build <= highest)); then
   echo "::error::Build $build is not greater than build $highest, the highest already published. Run Scripts/bump-version.sh -v <version> -b $((highest + 1)) and commit it before releasing."
   exit 1
 fi
