@@ -95,6 +95,26 @@ enum SettingsScenarios {
         return settings([.account(.init()), .blockedUsers(.init())], actions: [(0, .account(.onPresented))])
     }
 
+    static let filterRulesKeywordID = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()
+
+    static func seedFilterRules() {
+        let rules = [
+            SiteFilterRule(kind: .tag, value: "female:catgirl"),
+            SiteFilterRule(kind: .uploader, value: "Kudo Eru"),
+            SiteFilterRule(kind: .namespace, value: "reclass"),
+            SiteFilterRule(id: filterRulesKeywordID, kind: .titleKeyword, value: "sample")
+        ].compactMap({ $0 })
+        @Shared(.siteFilterRules) var siteFilterRules
+        $siteFilterRules.withLock({ $0 = SiteFilterRules(rules: rules) })
+    }
+
+    static func filterRules(filled: Bool) -> AnyView {
+        if filled {
+            seedFilterRules()
+        }
+        return settings([.account(.init()), .filterRules(.init())], actions: [(0, .account(.onPresented))])
+    }
+
     enum LoginState {
         case empty, filled, error
     }

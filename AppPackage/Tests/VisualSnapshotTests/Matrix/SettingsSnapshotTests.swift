@@ -22,6 +22,11 @@ final class SettingsSnapshotTests: SnapshotMatrixCase {
     @MainActor func testLoginError() async throws { try await capture(scenario: "settings-login-error") }
 }
 
+final class FilterRulesSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testFilled() async throws { try await capture(scenario: "filter-rules-filled") }
+    @MainActor func testEmpty() async throws { try await capture(scenario: "filter-rules-empty") }
+}
+
 final class SettingsPagesSnapshotTests: SnapshotMatrixCase {
     @MainActor func testGeneralMinimal() async throws { try await capture(scenario: "settings-pages-general-minimal") }
     @MainActor func testGeneralBasic() async throws { try await capture(scenario: "settings-pages-general-basic") }

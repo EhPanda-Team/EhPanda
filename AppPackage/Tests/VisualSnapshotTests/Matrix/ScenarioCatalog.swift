@@ -93,6 +93,7 @@ enum ScenarioCatalog {
             ReadingSettingViewSnapshot.self,
             AccountSettingViewSnapshot.self,
             BlockedUsersViewSnapshot.self,
+            FilterRulesViewSnapshot.self,
             LoginViewSnapshot.self,
             GeneralSettingViewSnapshot.self,
             AppActivityLogsViewSnapshot.self,

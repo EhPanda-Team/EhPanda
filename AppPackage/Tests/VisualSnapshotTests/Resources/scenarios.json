@@ -100,6 +100,8 @@
     {"id": "search-root-history", "group": "search", "plan": "19-06", "state": "Search root with recent searches and recently viewed galleries", "signedIn": true, "notApplicable": []},
     {"id": "blocked-users-empty", "group": "settings", "plan": "19-08", "state": "Blocked Users with none", "signedIn": true, "notApplicable": []},
     {"id": "blocked-users-filled", "group": "settings", "plan": "19-08", "state": "Blocked Users with members", "signedIn": true, "notApplicable": []},
+    {"id": "filter-rules-empty", "group": "settings", "plan": "25-13", "state": "Filter Rules with no rules", "signedIn": true, "notApplicable": []},
+    {"id": "filter-rules-filled", "group": "settings", "plan": "25-13", "state": "Filter Rules with one rule of each kind", "signedIn": true, "notApplicable": []},
     {"id": "settings-account-invalid-cookies", "group": "settings", "plan": "19-08", "state": "Account signed in with cookies the site no longer honours, each marked invalid", "signedIn": true, "notApplicable": []},
     {"id": "settings-account-logout-confirmation", "group": "settings", "plan": "19-08", "state": "Account asking to confirm Log Out", "signedIn": true, "notApplicable": []},
     {"id": "settings-account-signed-in", "group": "settings", "plan": "19-08", "state": "Account signed in", "signedIn": true, "notApplicable": []},
