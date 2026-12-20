@@ -49,6 +49,11 @@ enum HomeViewSnapshot: SnapshotProvider {
                     )
                 ),
                 factory: .init(make: { BrowsingScenarios.home(loading: .failed(.networkingFailed)) })
+            ),
+            SnapshotState(
+                id: "home-filtered-empty",
+                heights: .screen,
+                factory: .init(make: { BrowsingScenarios.homeFilteredEmpty() })
             )
         ]
     }

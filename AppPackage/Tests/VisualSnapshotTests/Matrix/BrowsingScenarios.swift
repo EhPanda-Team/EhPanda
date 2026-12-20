@@ -95,6 +95,66 @@ enum BrowsingScenarios {
         })
     }
 
+    enum FilteredFrontPage {
+        case moreAvailable, endOfList, skipCapped
+    }
+
+    static let hiddenUploader = "Hidden Visual Fixture"
+
+    static func hidingRules(uploader: String) -> SiteFilterRules {
+        SiteFilterRules(rules: [SiteFilterRule(kind: .uploader, value: uploader)].compactMap({ $0 }))
+    }
+
+    static func frontPageFiltered(_ kind: FilteredFrontPage) -> AnyView {
+        let content = ListContent.loaded(.row)
+        content.storeDisplayMode(.frontPage)
+        let galleries = content.galleries()
+        @Shared(.siteFilterRules) var siteFilterRules
+        var state = FrontPageReducer.State()
+        state.loadingState = .idle
+        switch kind {
+        case .moreAvailable, .endOfList:
+            state.galleries = galleries
+            state.pageNumber = PageNumber(current: 0, maximum: kind == .moreAvailable ? 10 : 0)
+            $siteFilterRules.withLock({ $0 = hidingRules(uploader: "Visual Fixture") })
+        case .skipCapped:
+            let hidden = galleries.dropFirst(3).map { gallery in
+                var copy = gallery
+                copy.uploader = hiddenUploader
+                return copy
+            }
+            state.galleries = Array(galleries.prefix(3)) + hidden
+            state.pageNumber = PageNumber(current: 6, maximum: 10)
+            $siteFilterRules.withLock({ $0 = hidingRules(uploader: hiddenUploader) })
+            let previous = PageNumber(current: 0, maximum: 10)
+            for _ in 0...SiteListSkip.maximumHiddenPages {
+                _ = state.skip.nextPage(
+                    addedRawCount: 1, addedVisibleCount: 0, pageNumber: state.pageNumber, previous: previous
+                )
+            }
+        }
+        return AnyView(NavigationStack {
+            FrontPageView(store: Store(initialState: state, reducer: FrontPageReducer.init))
+        })
+    }
+
+    static func homeFilteredEmpty() -> AnyView {
+        @Shared(.siteFilterRules) var siteFilterRules
+        $siteFilterRules.withLock({ $0 = hidingRules(uploader: "Visual Fixture") })
+        var state = TracerScenarios.homeState()
+        let galleries = TracerScenarios.homeGalleries()
+        state.toplistsGalleries = Dictionary(
+            uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, Array(galleries.prefix(3))) })
+        )
+        state.toplistsLoadingState = Dictionary(
+            uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, LoadingState.idle) })
+        )
+        state.currentCardID = ""
+        return AnyView(NavigationStack {
+            HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
+        })
+    }
+
     static func popular(_ content: ListContent) -> AnyView {
         content.storeDisplayMode(.popular)
         var state = PopularReducer.State()

@@ -69,6 +69,21 @@ enum FrontPageViewSnapshot: SnapshotProvider {
                     )
                 ),
                 factory: .init(make: { BrowsingScenarios.frontPage(.failed(.notFound)) })
+            ),
+            SnapshotState(
+                id: "front-page-filtered-empty-more",
+                heights: .screen,
+                factory: .init(make: { BrowsingScenarios.frontPageFiltered(.moreAvailable) })
+            ),
+            SnapshotState(
+                id: "front-page-filtered-empty-end",
+                heights: .screen,
+                factory: .init(make: { BrowsingScenarios.frontPageFiltered(.endOfList) })
+            ),
+            SnapshotState(
+                id: "front-page-skip-capped",
+                heights: .screen,
+                factory: .init(make: { BrowsingScenarios.frontPageFiltered(.skipCapped) }, prepare: artwork)
             )
         ]
     }

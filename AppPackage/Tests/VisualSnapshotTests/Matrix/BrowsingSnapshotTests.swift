@@ -23,6 +23,7 @@ final class HomeSnapshotTests: SnapshotMatrixCase {
     @MainActor func testHomePopulated() async throws { try await capture(scenario: "home-populated") }
     @MainActor func testHomeLoading() async throws { try await capture(scenario: "home-loading") }
     @MainActor func testHomeError() async throws { try await capture(scenario: "home-error") }
+    @MainActor func testHomeFilteredEmpty() async throws { try await capture(scenario: "home-filtered-empty") }
 }
 
 final class FrontPageSnapshotTests: SnapshotMatrixCase {
@@ -31,6 +32,11 @@ final class FrontPageSnapshotTests: SnapshotMatrixCase {
     @MainActor func testLoading() async throws { try await capture(scenario: "front-page-loading") }
     @MainActor func testError() async throws { try await capture(scenario: "front-page-error") }
     @MainActor func testEmpty() async throws { try await capture(scenario: "front-page-empty") }
+    @MainActor func testFilteredEmptyMore() async throws {
+        try await capture(scenario: "front-page-filtered-empty-more")
+    }
+    @MainActor func testFilteredEmptyEnd() async throws { try await capture(scenario: "front-page-filtered-empty-end") }
+    @MainActor func testSkipCapped() async throws { try await capture(scenario: "front-page-skip-capped") }
 }
 
 final class PopularSnapshotTests: SnapshotMatrixCase {
