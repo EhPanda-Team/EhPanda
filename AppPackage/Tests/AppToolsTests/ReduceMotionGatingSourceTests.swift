@@ -127,12 +127,14 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/Support/ControlPanel.swift": 1,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 1,
         "SearchFeature/SearchRootView.swift": 1,
+        "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
+        "SettingFeature/FilterRules/FilterRulesView.swift": 1,
         "SettingFeature/GeneralSetting/GeneralSettingView.swift": 1,
         // The Login backdrop's waves slide from the wall clock; under Reduce Motion they stand still (19-10).
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 28
+    private static let expectedEnvironmentReadTotal = 30
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -160,11 +162,13 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/ReadingView.swift": 3,
         "ReadingFeature/Support/ControlPanel.swift": 3,
         "SearchFeature/SearchRootView.swift": 1,
+        "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
+        "SettingFeature/FilterRules/FilterRulesView.swift": 1,
         "SettingFeature/GeneralSetting/GeneralSettingView.swift": 1,
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 42
+    private static let expectedTernaryPredicateTotal = 44
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -198,12 +202,14 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/Support/ControlPanel.swift": 4,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 2,
         "SearchFeature/SearchRootView.swift": 2,
+        "SettingFeature/FilterRules/FilterRuleEditorView.swift": 2,
+        "SettingFeature/FilterRules/FilterRulesView.swift": 2,
         "SettingFeature/GeneralSetting/GeneralSettingView.swift": 2,
         // The read, the paused timeline, the phase call's argument and parameter, and its ternary.
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 90
+    private static let expectedGateMentionTotal = 94
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11
