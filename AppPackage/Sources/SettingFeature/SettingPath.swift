@@ -22,6 +22,7 @@ public enum SettingPath {
     case about(AboutReducer)
     case appIcon(AppIconReducer)
     case blockedUsers(BlockedUsersReducer)
+    case filterRules(FilterRulesReducer)
     case myTags(MyTagsReducer)
     // The gallery drill-down, nested as Home's and Search's stacks nest it: Detail Search opened from My Tags, and the
     // galleries it opens (J-1 of quick 261126-wzj).
@@ -64,6 +65,7 @@ extension SettingPath.State {
         case .about: return "about"
         case .appIcon: return "appIcon"
         case .blockedUsers: return "blockedUsers"
+        case .filterRules: return "filterRules"
         case .myTags: return "myTags"
         case .gallery(let state): return "gallery/\(state.routeKey)"
         }
@@ -116,7 +118,7 @@ extension SettingPath.State {
             return .about(.fetchCodeContributors)
         case .gallery(let screen):
             return screen.onPresentedAction.map({ .gallery($0) })
-        case .appearance, .login, .download, .reading, .laboratory, .appIcon, .blockedUsers:
+        case .appearance, .login, .download, .reading, .laboratory, .appIcon, .blockedUsers, .filterRules:
             return nil
         }
     }

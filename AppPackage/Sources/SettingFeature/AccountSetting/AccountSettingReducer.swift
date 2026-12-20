@@ -19,6 +19,7 @@ public struct AccountSettingReducer: Sendable {
         case pushLogin
         case pushEhSetting
         case pushBlockedUsers
+        case pushFilterRules
         /// The Website picker chose the other host; Setting reads My Tags there.
         case galleryHostChanged
         case pushMyTags
