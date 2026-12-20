@@ -3,13 +3,13 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 current_phase: 25
 current_phase_name: In-App Filters for Site Lists
-current_plan: 9
+current_plan: 13
 status: executing
-stopped_at: Completed 25-09-PLAN.md
-last_updated: "2026-12-20T10:47:06.802Z"
+stopped_at: Completed 25-12-PLAN.md
+last_updated: "2026-12-20T12:58:28.251Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: 7f4dd78256e6af85a679605fa42ce9e32e1c12f0
+state_head: c1e43dd3fb34b06eabfa5e8908767b4a5e8b4771
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1389,7 +1389,7 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 25 of 14 (In-App Filters for Site Lists)
-Current Plan: 9
+Current Plan: 13
 Total Plans in Phase: 15
 Status: Ready to execute
 Last activity: 2026-12-19 — Phase 24 complete, transitioned to Phase 25
@@ -1790,6 +1790,10 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 25 P07 | 35min | 2 tasks | - files |
 | Phase 25 P08 | 35min | 2 tasks | - files |
 | Phase 25 P09 | 40min | 2 tasks | - files |
+| Phase 25 P05 | 140min | 3 tasks | - files |
+| Phase 25 P10 | 55min | 3 tasks | - files |
+| Phase 25 P11 | 150min | 3 tasks | - files |
+| Phase 25 P12 | 70min | 2 tasks | - files |
 
 ## Accumulated Context
 
@@ -2382,6 +2386,10 @@ Recent decisions affecting current work:
 - [Phase 25]: 25-04: lists opt in to the filtered-empty view, the skip-capped footer and in-place re-filtering through defaulted GalleryList parameters
 - [Phase 25]: 25-06 to 25-09: isSignedIn comes from cookieClient.didLogin on each response, so hidden My Tags apply only signed in; per-plan snapshot advisories run once in 25-15 for disk space
 - [Phase 25]: 25-08: Toplists continues past hidden pages automatically only for the period on screen
+- [Phase 25]: Filter rule editor: validate on Return and after a 500 ms pause; the kind choice is a menu sized to its text at accessibility sizes
+- [Phase 25]: Home filtered-empty view has no button of its own; the toolbar Reload is the only Reload
+- [Phase 25]: Home section headers lay out by fit; More card titles step down the font instead of scaling, and More cards sit three across at accessibility sizes only in containers at least 1100 pt wide
+- [Phase 25]: The rich iPad carousel card is capped at the available width less two spacings and two minimum neighbour peeks
 
 ### Phase 16 transition decisions (2026-09-23)
 
@@ -2637,8 +2645,8 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-20T10:47:05.314Z
-Stopped at: Completed 25-09-PLAN.md
+Last session: 2026-12-20T12:58:20.320Z
+Stopped at: Completed 25-12-PLAN.md
 Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.

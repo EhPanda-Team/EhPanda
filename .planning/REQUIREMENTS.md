@@ -157,7 +157,7 @@
 
 ### FILTER - In-app filters for site lists
 
-- [ ] **FILTER-01**: User can manage filter rules on a settings page beside Blocked Users: add, edit and delete, with an empty state.
+- [x] **FILTER-01**: User can manage filter rules on a settings page beside Blocked Users: add, edit and delete, with an empty state.
   - Long keywords wrap at large text sizes; each rule row reads its kind and value to VoiceOver.
 - [x] **FILTER-02**: User can add a rule that hides galleries whose title contains a keyword (case-insensitive).
 - [x] **FILTER-03**: User can add a rule that hides galleries by uploader.
@@ -355,7 +355,7 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | SELECT-05 | Phase 28 | Pending |
 | SELECT-06 | Phase 28 | Pending |
 | SELECT-07 | Phase 28 | Pending |
-| FILTER-01 | Phase 25 | Pending |
+| FILTER-01 | Phase 25 | Complete |
 | FILTER-02 | Phase 25 | Complete |
 | FILTER-03 | Phase 25 | Complete |
 | FILTER-04 | Phase 25 | Complete |
