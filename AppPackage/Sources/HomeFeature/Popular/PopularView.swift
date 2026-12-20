@@ -23,7 +23,7 @@ struct PopularView: View {
     var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.popular],
-            galleries: store.filteredGalleries,
+            galleries: store.displayedGalleries,
             pageNumber: nil,
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
             footerLoadingState: .idle,
@@ -37,7 +37,9 @@ struct PopularView: View {
                 store.scope(\.favorites, action: \.favorites),
                 isSignedIn: didLogin
             ),
-            galleryFocus: $focusedGalleryID
+            galleryFocus: $focusedGalleryID,
+            filteredEmptyState: store.filteredEmptyState,
+            refilterValue: store.siteListFilter
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in

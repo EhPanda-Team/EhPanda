@@ -29,19 +29,40 @@ public struct PopularReducer: Sendable {
         @SharedReader(.globalFilter) public var globalFilter: Filter
         @SharedReader(.tagTranslator) public var tagTranslator: TagTranslator
         @SharedReader(.setting) public var setting: Setting
+        @SharedReader(.siteFilterRules) public var siteFilterRules: SiteFilterRules
+        @SharedReader(.user) public var user: User
         public var reading = GalleryReadingReducer.State()
         public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
         public var keyword = ""
 
-        var filteredGalleries: [Gallery] {
-            guard !keyword.isEmpty else { return galleries }
-            return galleries.filter({ $0.titleMatches(keyword) })
+        var displayedGalleries: [Gallery] {
+            let visibleGalleries = visibleGalleries
+            guard !keyword.isEmpty else { return visibleGalleries }
+            return visibleGalleries.filter({ $0.titleMatches(keyword) })
         }
         public var galleries = [Gallery]()
         public var loadingState: LoadingState = .idle
+        public var isSignedIn = false
 
         public init() {}
+
+        public var siteListFilter: SiteListFilter {
+            SiteListFilter(rules: siteFilterRules, myTags: isSignedIn ? user.myTags : nil, popularFilter: globalFilter)
+        }
+
+        public var visibleGalleries: [Gallery] {
+            siteListFilter.visible(galleries)
+        }
+
+        public var filteredEmptyState: FilteredEmptyKind? {
+            SiteListSkip.filteredEmptyKind(
+                hasRawGalleries: !galleries.isEmpty,
+                hasVisibleGalleries: !visibleGalleries.isEmpty,
+                isIdle: loadingState == .idle,
+                hasNextPage: false
+            )
+        }
     }
 
     public enum Action: BindableAction {
@@ -128,6 +149,7 @@ public struct PopularReducer: Sendable {
                         state.loadingState = .failed(.notFound)
                         return .none
                     }
+                    state.isSignedIn = cookieClient.didLogin
                     state.galleries = galleries
                     return .none
                 case .failure(let error):
