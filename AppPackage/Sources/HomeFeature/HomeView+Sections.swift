@@ -483,6 +483,7 @@ struct ToplistsSection: View {
     }
 
     static let compactRowCount = 3
+    static let minimumTextColumnWidth: CGFloat = 280
 
     static func compactSlice(_ galleries: [Gallery]) -> [Gallery] {
         Array(galleries.prefix(compactRowCount))
@@ -570,10 +571,18 @@ struct ToplistsSection: View {
     }
 
     private func regularWidthGrid(type: ToplistsType) -> some View {
-        let sectionGalleries = columnGalleries(type: type)
+        let sectionGalleries = Array(columnGalleries(type: type).prefix(6))
+        return ViewThatFits(in: .horizontal) {
+            twoColumnGrid(galleries: sectionGalleries)
+            oneColumnGrid(galleries: sectionGalleries)
+        }
+        .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
+    }
+
+    private func twoColumnGrid(galleries sectionGalleries: [Gallery]) -> some View {
         let rowCount = min(3, sectionGalleries.count)
 
-        return Grid(horizontalSpacing: 8, verticalSpacing: 10) {
+        return Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 10) {
             ForEach(0..<rowCount, id: \.self) { offset in
                 GridRow {
                     if let leadingGallery = sectionGalleries.dropFirst(offset).first {
@@ -598,7 +607,18 @@ struct ToplistsSection: View {
                 }
             }
         }
-        .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
+    }
+
+    private func oneColumnGrid(galleries sectionGalleries: [Gallery]) -> some View {
+        VStack(spacing: 10) {
+            ForEach(sectionGalleries.enumerated(), id: \.offset) { offset, gallery in
+                regularWidthCell(
+                    gallery: gallery,
+                    ranking: offset + 1,
+                    showsDivider: offset < sectionGalleries.count - 1
+                )
+            }
+        }
     }
 
     private func regularWidthCell(
@@ -611,7 +631,8 @@ struct ToplistsSection: View {
                 navigateAction(gallery)
             } label: {
                 GalleryRankingCell(
-                    gallery: gallery, ranking: ranking, showsRichInformation: showsRichInformation
+                    gallery: gallery, ranking: ranking, showsRichInformation: showsRichInformation,
+                    minimumTextWidth: Self.minimumTextColumnWidth
                 )
                     .tint(.primary)
                     .multilineTextAlignment(.leading)
@@ -672,6 +693,7 @@ struct VerticalToplistsStack: View {
 
 // MARK: MiscGridSection
 struct MiscGridSection: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let showsRichInformation: Bool
     private let navigateAction: (HomeMiscGridType) -> Void
 
@@ -698,6 +720,7 @@ struct MiscGridSection: View {
                             .padding(.leading, 20)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
                     .scrollTargetLayout()
                     .padding(.trailing, 20)
                 } else {
@@ -713,6 +736,7 @@ struct MiscGridSection: View {
                             .padding(.trailing, type == types.last ? 0 : 10)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
                     .scrollTargetLayout()
                 }
             }

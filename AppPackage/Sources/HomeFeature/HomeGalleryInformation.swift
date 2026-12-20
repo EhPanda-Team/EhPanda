@@ -12,17 +12,26 @@ struct HomePageLanguage: View {
     /// Each field keeps its one-line width instead of wrapping in the width it is offered, so that the view reports
     /// the width its fields need. The Front Page cell widens to it (`HomeFrontPageCellLayout`).
     var keepsFieldsWhole = false
+    var stacksFields = false
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { fields }
+        arrangement
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            // A `Button` centres its label's lines, and the alignment set on the `Button` itself does not reach them,
+            // so a wrapped field would sit centred off the cell's leading edge.
+            .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private var arrangement: some View {
+        if stacksFields {
             VStack(alignment: .leading, spacing: 4) { fields }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { fields }
+                VStack(alignment: .leading, spacing: 4) { fields }
+            }
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        // A `Button` centres its label's lines, and the alignment set on the `Button` itself does not reach them, so a
-        // wrapped field would sit centred off the cell's leading edge.
-        .multilineTextAlignment(.leading)
     }
 
     @ViewBuilder private var fields: some View {
@@ -292,17 +301,29 @@ struct HomeFrontPageWall: View {
 }
 
 struct HomeDestinationCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let type: HomeMiscGridType
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                Text(type.title).font(.title2.bold())
-                Spacer(minLength: 12)
-                Image(systemSymbol: type.symbol)
-                    .font(.largeTitle)
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityHidden(true)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    symbol
+                    ViewThatFits(in: .horizontal) {
+                        wholeTitle(.title2)
+                        wholeTitle(.title3)
+                        wholeTitle(.headline)
+                        Text(type.title)
+                            .font(.headline.bold())
+                            .lineLimit(1)
+                    }
+                }
+            } else {
+                HStack(alignment: .top) {
+                    Text(type.title).font(.title2.bold())
+                    Spacer(minLength: 12)
+                    symbol
+                }
             }
             Text(type.summary)
                 .font(.subheadline)
@@ -320,7 +341,10 @@ struct HomeDestinationCard: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+        .frame(
+            maxWidth: .infinity, minHeight: 138,
+            maxHeight: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, alignment: .topLeading
+        )
         .padding(24)
         .background(Color(system: .secondaryBackground), in: .rect(cornerRadius: 15))
         .containerRelativeFrame(.horizontal) { width, _ in
@@ -328,6 +352,20 @@ struct HomeDestinationCard: View {
         }
         .tint(.primary)
         .multilineTextAlignment(.leading)
+    }
+
+    private func wholeTitle(_ font: Font) -> some View {
+        Text(type.title)
+            .font(font.bold())
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var symbol: some View {
+        Image(systemSymbol: type.symbol)
+            .font(.largeTitle)
+            .foregroundStyle(Color.accentColor)
+            .accessibilityHidden(true)
     }
 }
 

@@ -26,4 +26,8 @@ struct LaidOutElements {
     func frame(labelled label: String) -> CGRect? {
         frames.first(where: { $0.label == label })?.frame
     }
+
+    func frame(labelContaining text: String) -> CGRect? {
+        frames.first(where: { $0.label.contains(text) })?.frame
+    }
 }
