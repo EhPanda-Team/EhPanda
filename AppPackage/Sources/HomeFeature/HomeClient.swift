@@ -71,10 +71,10 @@ extension HomeClient {
         _ galleries: [Gallery],
         using generator: inout some RandomNumberGenerator
     ) -> [Gallery] {
-        let longestTitles = Array(galleries.sorted(by: { $0.title.count > $1.title.count }).prefix(10))
-        var carousel = Array(longestTitles.removeDuplicates(by: \.trimmedTitle).prefix(6))
+        let candidates = galleries.sorted(by: { $0.title.count > $1.title.count }).removeDuplicates(by: \.trimmedTitle)
+        var carousel = Array(candidates.prefix(HomeReducer.State.carouselCapacity))
         carousel.shuffle(using: &generator)
-        return carousel
+        return carousel + candidates.dropFirst(HomeReducer.State.carouselCapacity)
     }
 }
 

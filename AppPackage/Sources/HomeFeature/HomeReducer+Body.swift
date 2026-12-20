@@ -2,6 +2,7 @@ import AnalyticsClient
 import AppModels
 import AppTools
 import ComposableArchitecture
+import CookieClient
 import DeviceClient
 import GalleryFeature
 import Kingfisher
@@ -14,8 +15,9 @@ extension HomeReducer {
     var reducerBody: some Reducer<State, Action> {
         BindingReducer()
             .onChange(of: \.cardPageIndex) { _, state in
-                guard state.cardPageIndex < state.popularGalleries.count else { return .none }
-                state.currentCardID = state.popularGalleries[state.cardPageIndex].gid
+                let carousel = state.visiblePopularGalleries
+                guard carousel.indices.contains(state.cardPageIndex) else { return .none }
+                state.currentCardID = carousel[state.cardPageIndex].gid
                 state.allowsCardHitTesting = false
                 return .run { send in
                     try await Task.sleep(for: .milliseconds(300))
@@ -231,6 +233,7 @@ extension HomeReducer {
                         state.popularLoadingState = .failed(.notFound)
                         return .none
                     }
+                    state.updateSignedIn(cookieClient.didLogin)
                     state.setPopularGalleries(galleries)
                     return .none
                 case .failure(let error):
@@ -258,7 +261,8 @@ extension HomeReducer {
                         state.frontPageLoadingState = .failed(.notFound)
                         return .none
                     }
-                    state.setFrontPageGalleries(galleries)
+                    state.updateSignedIn(cookieClient.didLogin)
+                    state.frontPageGalleries = galleries
                     return .none
                 case .failure(let error):
                     state.frontPageLoadingState = .failed(error)
@@ -284,6 +288,7 @@ extension HomeReducer {
                         state.toplistsLoadingState[catIndex] = .failed(.notFound)
                         return .none
                     }
+                    state.updateSignedIn(cookieClient.didLogin)
                     state.toplistsGalleries[catIndex] = galleries
                     return .none
                 case .failure(let error):
@@ -302,6 +307,10 @@ extension HomeReducer {
 
             case .analyzeImageColorsDone(let gid, let colors):
                 state.rawCardColors[gid] = colors
+                return .none
+
+            case .filtersChanged:
+                state.syncCard()
                 return .none
             }
         }

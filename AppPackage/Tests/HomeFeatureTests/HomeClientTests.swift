@@ -1,6 +1,7 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import CustomDump
 import Foundation
 @testable import HomeFeature
@@ -24,13 +25,12 @@ struct HomeClientTests {
         var generator = SplitMix64(seed: 17)
         let carousel = HomeClient.arrangedCarousel(galleries, using: &generator)
 
-        expectNoDifference(carousel.map(\.gid), expected.map(\.gid))
+        expectNoDifference(carousel.prefix(6).map(\.gid), expected.map(\.gid))
+        expectNoDifference(carousel.dropFirst(6).map(\.gid), ["10", "2", "11", "0", "7", "4"])
     }
 
     @Test
-    func carouselTakesTheTenLongestTitlesBeforeRemovingRepeats() {
-        // Galleries 0–5 share one title and are among the ten longest, so only five distinct
-        // titles survive; 10 and 11 are distinct but shorter than the ten, so they never enter.
+    func carouselKeepsEveryCandidateOnceAfterTheShuffledSix() {
         let repeatedTitle = String(repeating: "r", count: 30)
         var galleries = (0..<6).map({ makeGallery(gid: "\($0)", title: repeatedTitle) })
         galleries += [
@@ -45,7 +45,28 @@ struct HomeClientTests {
 
         let carousel = HomeClient.arrangedCarousel(galleries, using: &generator)
 
-        expectNoDifference(Set(carousel.map(\.gid)), ["0", "6", "7", "8", "9"])
+        expectNoDifference(Set(carousel.prefix(6).map(\.gid)), ["0", "6", "7", "8", "9", "10"])
+        expectNoDifference(carousel.dropFirst(6).map(\.gid), ["11"])
+    }
+
+    @Test(arguments: [UInt64(1), 17, 42])
+    func carouselFirstSixMatchTheFormerCarouselForTheSameGenerator(seed: UInt64) {
+        let galleries = makeGalleries(titleLengths: [7, 3, 12, 5, 12, 1, 10, 9, 2, 8, 6, 4, 13, 14])
+        var formerGenerator = SplitMix64(seed: seed)
+        var seenTitles = Set<String>()
+        var former = Array(
+            galleries.sorted(by: { $0.title.count > $1.title.count })
+                .prefix(10)
+                .filter({ seenTitles.insert($0.trimmedTitle).inserted })
+                .prefix(6)
+        )
+        former.shuffle(using: &formerGenerator)
+        var generator = SplitMix64(seed: seed)
+
+        let carousel = HomeClient.arrangedCarousel(galleries, using: &generator)
+
+        expectNoDifference(carousel.prefix(6).map(\.gid), former.map(\.gid))
+        expectNoDifference(carousel.count, galleries.count - 1)
     }
 
     @Test
@@ -70,6 +91,7 @@ struct HomeClientTests {
             reducer: HomeReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
+                $0.cookieClient = .noop
                 $0.homeClient = HomeClient(
                     fetchPopularGalleries: { (_: GalleryHost, _: AppModels.Filter) async throws(AppError) in
                         popular
