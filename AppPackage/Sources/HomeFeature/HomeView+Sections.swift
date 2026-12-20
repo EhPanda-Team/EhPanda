@@ -482,29 +482,34 @@ struct ToplistsSection: View {
         self.reloadAction = reloadAction
     }
 
-    private var dataSource: [Int: [Gallery]] {
-        guard !galleries.isEmpty else {
-            var dictionary = [Int: [Gallery]]()
-            // Blank skeleton galleries have no cover, so the loading rows show the cover's own
-            // placeholder and request nothing, like the Front Page skeleton.
-            let galleries = Gallery.mockGalleries(count: 6, randomID: false).map { blank in
-                var gallery = blank
-                gallery.title = "......"
-                gallery.uploader = "......"
-                return gallery
-            }
+    static let compactRowCount = 3
 
-            ToplistsType.allCases.forEach { type in
-                dictionary[type.categoryIndex] = galleries
-            }
-            return dictionary
-        }
-        return galleries
+    static func compactSlice(_ galleries: [Gallery]) -> [Gallery] {
+        Array(galleries.prefix(compactRowCount))
     }
-    private func galleries(type: ToplistsType, range: ClosedRange<Int>) -> [Gallery] {
-        let galleries = dataSource[type.categoryIndex] ?? []
-        guard galleries.count > range.upperBound else { return [] }
-        return Array(galleries[range])
+
+    static func columnGalleries(index catIndex: Int, in galleries: [Int: [Gallery]]) -> [Gallery]? {
+        guard let loaded = galleries[catIndex] else { return placeholderGalleries }
+        return loaded.isEmpty ? nil : loaded
+    }
+
+    private static var placeholderGalleries: [Gallery] {
+        // Blank skeleton galleries have no cover, so the loading rows show the cover's own
+        // placeholder and request nothing, like the Front Page skeleton.
+        Gallery.mockGalleries(count: 6, randomID: false).map { blank in
+            var gallery = blank
+            gallery.title = "......"
+            gallery.uploader = "......"
+            return gallery
+        }
+    }
+
+    private var shownTypes: [ToplistsType] {
+        ToplistsType.allCases.filter({ Self.columnGalleries(index: $0.categoryIndex, in: galleries) != nil })
+    }
+
+    private func columnGalleries(type: ToplistsType) -> [Gallery] {
+        Self.columnGalleries(index: type.categoryIndex, in: galleries) ?? []
     }
 
     var body: some View {
@@ -525,7 +530,7 @@ struct ToplistsSection: View {
     private var rankings: some View {
         ScrollView(.horizontal) {
             HStack(alignment: .top) {
-                ForEach(ToplistsType.allCases, content: verticalStacks)
+                ForEach(shownTypes, content: verticalStacks)
             }
             .scrollTargetLayout()
         }
@@ -542,7 +547,7 @@ struct ToplistsSection: View {
             Text(type.value).font(.subheadline.bold())
             if stacksSixGalleries {
                 VerticalToplistsStack(
-                    galleries: Array((dataSource[type.categoryIndex] ?? []).prefix(6)),
+                    galleries: Array(columnGalleries(type: type).prefix(6)),
                     startRanking: 1, showsRichInformation: showsRichInformation,
                     widthFraction: 0.9,
                     navigateAction: navigateAction
@@ -551,7 +556,7 @@ struct ToplistsSection: View {
                 regularWidthGrid(type: type)
             } else {
                 VerticalToplistsStack(
-                    galleries: galleries(type: type, range: 0...2), startRanking: 1,
+                    galleries: Self.compactSlice(columnGalleries(type: type)), startRanking: 1,
                     showsRichInformation: showsRichInformation,
                     navigateAction: navigateAction
                 )
@@ -565,7 +570,7 @@ struct ToplistsSection: View {
     }
 
     private func regularWidthGrid(type: ToplistsType) -> some View {
-        let sectionGalleries = dataSource[type.categoryIndex] ?? []
+        let sectionGalleries = columnGalleries(type: type)
         let rowCount = min(3, sectionGalleries.count)
 
         return Grid(horizontalSpacing: 8, verticalSpacing: 10) {
