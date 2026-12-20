@@ -115,6 +115,46 @@ enum SettingsScenarios {
         return settings([.account(.init()), .filterRules(.init())], actions: [(0, .account(.onPresented))])
     }
 
+    enum FilterRuleEditorState {
+        case newTag, editKeyword, namespace, uploader, invalidTag, unknownNamespace, duplicate
+    }
+
+    static func filterRuleEditor(_ editorState: FilterRuleEditorState) -> AnyView {
+        seedFilterRules()
+        if editorState == .newTag {
+            @Shared(.tagTranslator) var tagTranslator
+            $tagTranslator.withLock({ $0 = LibraryScenarios.translator })
+        }
+        let opening: FilterRulesReducer.Action = editorState == .editKeyword
+            ? .editTapped(id: filterRulesKeywordID) : .addTapped
+        let steps = filterRuleEditorSteps(editorState).map({ FilterRulesReducer.Action.editor(.presented($0)) })
+        let pageActions = ([opening] + steps).map({ (1, SettingPath.Action.filterRules($0)) })
+        return settings(
+            [.account(.init()), .filterRules(.init())], actions: [(0, .account(.onPresented))] + pageActions
+        )
+    }
+
+    private static func filterRuleEditorSteps(
+        _ editorState: FilterRuleEditorState
+    ) -> [FilterRuleEditorReducer.Action] {
+        switch editorState {
+        case .newTag:
+            [.kindChanged(.tag), .binding(.set(\.text, "other:visual"))]
+        case .editKeyword:
+            []
+        case .namespace:
+            [.kindChanged(.namespace)]
+        case .uploader:
+            [.kindChanged(.uploader), .binding(.set(\.text, "NickyMacker"))]
+        case .invalidTag:
+            [.kindChanged(.tag), .binding(.set(\.text, "catgirl")), .submitted]
+        case .unknownNamespace:
+            [.kindChanged(.tag), .binding(.set(\.text, "femal:catgirl")), .submitted]
+        case .duplicate:
+            [.binding(.set(\.text, "sample")), .submitted]
+        }
+    }
+
     enum LoginState {
         case empty, filled, error
     }

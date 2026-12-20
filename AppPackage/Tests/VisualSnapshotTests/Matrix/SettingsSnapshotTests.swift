@@ -25,6 +25,19 @@ final class SettingsSnapshotTests: SnapshotMatrixCase {
 final class FilterRulesSnapshotTests: SnapshotMatrixCase {
     @MainActor func testFilled() async throws { try await capture(scenario: "filter-rules-filled") }
     @MainActor func testEmpty() async throws { try await capture(scenario: "filter-rules-empty") }
+    @MainActor func testEditorNewTag() async throws { try await capture(scenario: "filter-rule-editor-new-tag") }
+    @MainActor func testEditorEditKeyword() async throws {
+        try await capture(scenario: "filter-rule-editor-edit-keyword")
+    }
+    @MainActor func testEditorNamespace() async throws { try await capture(scenario: "filter-rule-editor-namespace") }
+    @MainActor func testEditorUploader() async throws { try await capture(scenario: "filter-rule-editor-uploader") }
+    @MainActor func testEditorInvalidTag() async throws {
+        try await capture(scenario: "filter-rule-editor-invalid-tag")
+    }
+    @MainActor func testEditorUnknownNamespace() async throws {
+        try await capture(scenario: "filter-rule-editor-unknown-namespace")
+    }
+    @MainActor func testEditorDuplicate() async throws { try await capture(scenario: "filter-rule-editor-duplicate") }
 }
 
 final class SettingsPagesSnapshotTests: SnapshotMatrixCase {
