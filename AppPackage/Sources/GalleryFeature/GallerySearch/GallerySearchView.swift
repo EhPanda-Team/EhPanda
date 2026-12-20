@@ -22,7 +22,7 @@ struct GallerySearchView: View {
     var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.search],
-            galleries: store.galleries,
+            galleries: store.visibleGalleries,
             pageNumber: store.pageNumber,
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
             footerLoadingState: store.footerLoadingState,
@@ -37,7 +37,11 @@ struct GallerySearchView: View {
                 store.scope(\.favorites, action: \.favorites),
                 isSignedIn: didLogin
             ),
-            galleryFocus: $focusedGalleryID
+            galleryFocus: $focusedGalleryID,
+            filteredEmptyState: store.filteredEmptyState,
+            isSkipCapped: store.skip.isCapped,
+            loadMoreAction: { store.send(.loadMoreTapped) },
+            refilterValue: store.siteListFilter
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
