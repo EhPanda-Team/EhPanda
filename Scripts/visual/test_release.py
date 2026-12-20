@@ -31,7 +31,8 @@ note: Target dependency graph (3 targets)
     Target 'ShareExtension' in project 'EhPanda'
 
 SwiftCompile normal arm64 /src/App.swift (in target 'AppFeature' from project 'AppPackage')
-    /Xcode/usr/bin/swift-frontend -c /src/App.swift -O -D RELEASE_BUILD -o /DD/Build/Intermediates.noindex/Release-iphonesimulator/App.o
+    /Xcode/usr/bin/swift-frontend -c /src/App.swift -O -D RELEASE_BUILD -o \
+/DD/Build/Intermediates.noindex/Release-iphonesimulator/App.o
 
 ** BUILD SUCCEEDED **
 """
@@ -40,8 +41,10 @@ CLEAN_LINK_MAP = """# Path: /DD/Build/Products/Release-iphonesimulator/EhPanda.a
 # Arch: arm64
 # Object files:
 [  0] linker synthesized
-[  1] /DD/Build/Intermediates.noindex/AppFeature.build/Release-iphonesimulator/AppFeature.build/Objects-normal/arm64/AppReducer.o
-[  2] /DD/Build/Intermediates.noindex/AppFeature.build/Release-iphonesimulator/AppFeature.build/Objects-normal/arm64/CaptureScenePreparation.o
+[  1] /DD/Build/Intermediates.noindex/AppFeature.build/Release-iphonesimulator/AppFeature.build/\
+Objects-normal/arm64/AppReducer.o
+[  2] /DD/Build/Intermediates.noindex/AppFeature.build/Release-iphonesimulator/AppFeature.build/\
+Objects-normal/arm64/CaptureScenePreparation.o
 # Sections:
 # Address\tSize    \tSegment\tSection
 0x100000000\t0x00001000\t__TEXT\t__text
@@ -282,13 +285,13 @@ class ScannerTests(unittest.TestCase):
         self.assertIn({'kind': 'content', 'path': 'EhPanda', 'token': 'UITestAutomation'}, report['findings'])
 
     def test_release_that_ends_under_the_probe_fails(self):
-        def launcher(app, device, wait):
+        def launcher(_app, _device, _wait):
             return {'alive': False}
         report = self.scanner.verify(self.fixture.args(device='UDID'), launcher=launcher)
         self.assertIn('activation', self.kinds(report))
 
     def test_debug_control_must_end_or_the_probe_proves_nothing(self):
-        def launcher(app, device, wait):
+        def launcher(_app, _device, _wait):
             return {'alive': True}
         report = self.scanner.verify(self.fixture.args(device='UDID', debug_control=self.fixture.app),
                                      launcher=launcher)
@@ -296,7 +299,7 @@ class ScannerTests(unittest.TestCase):
         self.assertIn('Debug control survived', report['findings'][0]['token'])
 
     def test_release_surviving_and_debug_ending_passes(self):
-        def launcher(app, device, wait):
+        def launcher(app, _device, _wait):
             return {'alive': app == self.fixture.app}
         report = self.scanner.verify(
             self.fixture.args(device='UDID', debug_control=self.fixture.root / 'Debug.app'), launcher=launcher)
@@ -332,7 +335,8 @@ class LaunchTests(unittest.TestCase):
 
     def test_ended_process_reads_as_not_alive(self):
         result = self.scanner.launch_survives(
-            self.fixture.app, 'UDID', 0, runner=self.runner('PID\tStatus\tLabel\n-\t134\tUIKitApplication:app.ehpanda\n'),
+            self.fixture.app, 'UDID', 0,
+            runner=self.runner('PID\tStatus\tLabel\n-\t134\tUIKitApplication:app.ehpanda\n'),
             sleep=lambda _: None)
         self.assertFalse(result['alive'])
 

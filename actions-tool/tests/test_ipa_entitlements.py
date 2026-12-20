@@ -30,7 +30,8 @@ def read(app):
     return subprocess.run(["bash", str(SCRIPT), str(app)], capture_output=True, text=True)
 
 
-@unittest.skipUnless(shutil.which("codesign") and shutil.which("jq") and shutil.which("plutil"), "needs macOS tools and jq")
+@unittest.skipUnless(shutil.which("codesign") and shutil.which("jq") and shutil.which("plutil"),
+                     "needs macOS tools and jq")
 class IpaEntitlementsTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()

@@ -37,7 +37,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import time
@@ -175,12 +174,10 @@ def check_selection(args, entries):
 
 def run_command(command, cwd=None, env=None, log=None):
     """Runs a command with its output in `log`; returns its exit status."""
-    handle = open(log, 'a') if log else subprocess.DEVNULL
-    try:
+    if not log:
+        return subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT).returncode
+    with open(log, 'a') as handle:
         return subprocess.run(command, cwd=cwd, env=env, stdout=handle, stderr=subprocess.STDOUT).returncode
-    finally:
-        if log:
-            handle.close()
 
 
 def git_output(*arguments):

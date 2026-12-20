@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from test_workflows import RUBY, WORKFLOWS, action_major, code, load, step_named  # noqa: E402
+from test_workflows import RUBY, WORKFLOWS, action_major, code, load, step_named
 
 PATH = WORKFLOWS / "platforms.yml"
 
@@ -70,8 +70,9 @@ class PlatformsWorkflowTests(unittest.TestCase):
 
     def test_the_file_has_no_skip_marker_no_commit_message_field_no_filter_and_no_group(self):
         # The whole file is read, comments included, so a comment cannot quote what the workflow must not honor.
-        for pattern in (r"\[skip", r"head_commit", r"commits\.", r"(?i)paths(-ignore)?\s*:", r"(?i)branches-ignore\s*:",
-                        r"(?i)tags(-ignore)?\s*:", r"(?i)concurrency\s*:", r"(?i)cancel-in-progress", r"continue-on-error"):
+        for pattern in (r"\[skip", r"head_commit", r"commits\.", r"(?i)paths(-ignore)?\s*:",
+                        r"(?i)branches-ignore\s*:", r"(?i)tags(-ignore)?\s*:", r"(?i)concurrency\s*:",
+                        r"(?i)cancel-in-progress", r"continue-on-error"):
             with self.subTest(pattern=pattern):
                 self.assertIsNone(re.search(pattern, self.text))
 
@@ -91,7 +92,8 @@ class PlatformsWorkflowTests(unittest.TestCase):
         for name, platform in JOBS.items():
             with self.subTest(job=name):
                 commands = [code(step["run"]).strip() for step in self.jobs[name]["steps"] if "run" in step]
-                build = f'python3 Scripts/lint/platform_build_check.py --platform {platform} --output "$RUNNER_TEMP/platforms"'
+                build = (f'python3 Scripts/lint/platform_build_check.py --platform {platform} '
+                         '--output "$RUNNER_TEMP/platforms"')
                 self.assertIn(build, commands)
                 other = next(value for value in JOBS.values() if value != platform)
                 self.assertFalse([command for command in commands if f"--platform {other}" in command])
@@ -101,7 +103,8 @@ class PlatformsWorkflowTests(unittest.TestCase):
             with self.subTest(job=name):
                 steps = self.jobs[name]["steps"]
                 self.assertEqual(action_major(steps[0]["uses"]), "actions/checkout@v7")
-                # The visionOS job first downloads the visionOS platform, which the image does not carry with Xcode 27.3.
+                # The visionOS job first downloads the visionOS platform, which the image does not carry with
+                # Xcode 27.3.
                 offset = 2 if name == "Build visionOS" else 1
                 self.assertEqual(steps[offset]["run"], "xcodebuild -version")
                 self.assertIn("platform_build_check.py", steps[offset + 1]["run"])

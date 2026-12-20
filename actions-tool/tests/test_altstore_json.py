@@ -5,10 +5,11 @@ import pathlib
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import altstore_languages as languages  # noqa: E402
+import altstore_languages as languages
+
+TOOLS = pathlib.Path(__file__).resolve().parents[1]
 
 ALTSTORE = json.loads((TOOLS.parent / "AltStore.json").read_text(encoding="utf-8"))
 APP = ALTSTORE["apps"][0]

@@ -201,7 +201,7 @@ class GuardTests(unittest.TestCase):
     def run_main(self, builds, api=(), guard_error=None, bundle=(), bundle_error=None, home_paths=()):
         calls = []
 
-        def fake_build(plan, output, destination, cloned_packages):
+        def fake_build(plan, _output, _destination, _cloned_packages):
             calls.append(plan)
             failure = Finding('', 0, 0, 'error', f'The build of the {plan} plan failed with status 65.')
             return (set(), True) if builds[plan] else ({failure}, False)

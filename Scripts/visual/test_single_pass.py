@@ -109,7 +109,8 @@ class NativeGateTests(unittest.TestCase):
         self.assertEqual(original.read_bytes(), before)
         copy_data = plistlib.loads(self.gate.test_runs['UITests'].read_bytes())
         self.assertFalse(any('TestRepetitionPolicy' in node for node in self.native.nodes(copy_data)))
-        self.assertEqual(copy_data['TestConfigurations'][0]['TestTargets'][0]['EnvironmentVariables'], {'KEEP': 'value'})
+        variables = copy_data['TestConfigurations'][0]['TestTargets'][0]['EnvironmentVariables']
+        self.assertEqual(variables, {'KEEP': 'value'})
         evidence = json.loads((self.directory / 'UITests-single-pass.json').read_text())
         self.assertEqual(len(evidence['removed']), 2)
 
@@ -183,23 +184,21 @@ class SimulatorWindowTests(unittest.TestCase):
         runner = load_runner()
         device, other_device = str(uuid.uuid4()), str(uuid.uuid4())
         with tempfile.TemporaryDirectory() as directory, \
-                patch.object(runner.tempfile, 'gettempdir', return_value=directory):
-            with runner.simulator_test_window(device):
-                lock_path = Path(directory) / f'ehpanda-tests-{device}.lock'
-                with lock_path.open('a') as competing_lock:
-                    with self.assertRaises(BlockingIOError):
-                        fcntl.flock(competing_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                with runner.simulator_test_window(other_device):
-                    self.assertTrue((Path(directory) / f'ehpanda-tests-{other_device}.lock').is_file())
+                patch.object(runner.tempfile, 'gettempdir', return_value=directory), \
+                runner.simulator_test_window(device):
+            lock_path = Path(directory) / f'ehpanda-tests-{device}.lock'
+            with lock_path.open('a') as competing_lock, self.assertRaises(BlockingIOError):
+                fcntl.flock(competing_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with runner.simulator_test_window(other_device):
+                self.assertTrue((Path(directory) / f'ehpanda-tests-{other_device}.lock').is_file())
 
     def test_failure_releases_device_ownership(self):
         runner = load_runner()
         device = str(uuid.uuid4())
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(runner.tempfile, 'gettempdir', return_value=directory):
-            with self.assertRaisesRegex(RuntimeError, 'capture failed'):
-                with runner.simulator_test_window(device):
-                    raise RuntimeError('capture failed')
+            with self.assertRaisesRegex(RuntimeError, 'capture failed'), runner.simulator_test_window(device):
+                raise RuntimeError('capture failed')
             with (Path(directory) / f'ehpanda-tests-{device}.lock').open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 fcntl.flock(lock, fcntl.LOCK_UN)

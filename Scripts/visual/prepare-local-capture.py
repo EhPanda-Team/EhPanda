@@ -152,10 +152,7 @@ def write_sdk_manifest(manifest_path: Path, sdk_relative_path: str) -> None:
 
 
 def permitted_output(output: Path) -> Path:
-    if output.is_absolute():
-        candidate = output
-    else:
-        candidate = ROOT / output
+    candidate = output if output.is_absolute() else ROOT / output
     output_root = ROOT / ".capture"
     if output_root.is_symlink():
         raise PreparationError("The .capture output root must not be a symlink")

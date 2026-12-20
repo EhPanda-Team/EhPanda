@@ -150,7 +150,9 @@ def resolve_destinations(inventory, runtime, models):
 
 def load_native_gate():
     # Reuse the verified single-pass invocation, attachment and simulator-lifecycle implementation.
-    spec = importlib.util.spec_from_file_location('native_capture_gate', ROOT / 'Scripts/verify-full-content-capture.py')
+    spec = importlib.util.spec_from_file_location(
+        'native_capture_gate', ROOT / 'Scripts/verify-full-content-capture.py'
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -249,7 +251,8 @@ def measure_environment(output, pin=None, derived_data=None):
             device = destinations[family]
             with gate.simulator_session(family, device['udid']):
                 if family == 'iphone':
-                    gate.run('geometry-build', ['build-for-testing'], 'VisualTests', device['udid'], content_size='large')
+                    gate.run('geometry-build', ['build-for-testing'], 'VisualTests', device['udid'],
+                             content_size='large')
                     gate.run('orientation-build', ['build-for-testing'], 'UITests', device['udid'])
                     gate.single_pass_run('VisualTests')
                     gate.single_pass_run('UITests')

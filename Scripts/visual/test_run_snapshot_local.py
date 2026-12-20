@@ -153,7 +153,10 @@ class SliceOptionTests(StubbedRunnerCase):
         self.arguments.unlink()
         self.run_slice('--scenarios', 'a', '--themes', 'dark')
         sliced = self.arguments.read_text()
-        flags = lambda text: [word for word in text.split() if word.startswith('-parallel-testing')]
+
+        def flags(text):
+            return [word for word in text.split() if word.startswith('-parallel-testing')]
+
         self.assertEqual(flags(plain), flags(sliced))
         self.assertTrue(flags(plain))
 
@@ -289,7 +292,8 @@ class CaptureSettingTests(StubbedRunnerCase):
                  root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/SnapshotMatrixCase.swift',
                  root / 'AppPackage/Sources/VisualSnapshotSupport/SnapshotResultWriter.swift',
                  root / 'AppPackage/Tests/VisualSnapshotTests/Matrix/StepBudget.swift']
-        deleted = re.compile(r'KEEP_CAPTURED|keepCaptured|snapshot[-_]gate|snapshot_shard|snapshot_aggregate|run-shard',  # v1-absence-guard
+        deleted = re.compile(r'KEEP_CAPTURED|keepCaptured|snapshot[-_]gate|'
+                             r'snapshot_shard|snapshot_aggregate|run-shard',  # v1-absence-guard
                              re.IGNORECASE)
         for path in files:
             with self.subTest(path=path.name):

@@ -47,7 +47,8 @@ def test_classes(sources=SOURCES, plan=PLAN):
 
 
 def recorded(path=DURATIONS):
-    return {name: float(seconds) for name, seconds in json.loads(Path(path).read_text(encoding='utf-8'))['seconds'].items()}
+    seconds = json.loads(Path(path).read_text(encoding='utf-8'))['seconds']
+    return {name: float(value) for name, value in seconds.items()}
 
 
 def weights(classes, seconds):

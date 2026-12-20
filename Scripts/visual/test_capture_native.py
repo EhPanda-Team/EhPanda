@@ -131,7 +131,7 @@ class PreflightTests(unittest.TestCase):
         return json.loads((self.workspace.output / 'outcomes.json').read_text())
 
     def identical_dispatch(self, digests=('f' * 64, 'f' * 64)):
-        def dispatch(args, coordinate, observed, source, manifest, report, publish):
+        def dispatch(_args, _coordinate, _observed, _source, _manifest, report, _publish):
             for number, digest in enumerate(digests, 1):
                 report['launches'].append({'launch': number, 'status': 'captured', 'diagnostics': diagnostics(),
                                            'capture': {'path': f'launches/{number}/frame.png', 'sha256': digest}})
@@ -139,7 +139,7 @@ class PreflightTests(unittest.TestCase):
 
     def sheet_dispatch(self, frames, sheets):
         """Launches that recorded these 4x3 frames and reported their screens in these sheets."""
-        def dispatch(args, coordinate, observed, source, manifest, report, publish):
+        def dispatch(args, _coordinate, _observed, _source, _manifest, report, _publish):
             for number, (frame, sheet) in enumerate(zip(frames, sheets), 1):
                 path = args.output / 'launches' / str(number) / 'frame.png'
                 path.parent.mkdir(parents=True)
@@ -152,7 +152,7 @@ class PreflightTests(unittest.TestCase):
 
     def capture_sheet(self, frames, sheets):
         with patch.object(environment, 'measure_environment',
-                          side_effect=lambda output, pin, derived_data: observation(pin)), \
+                          side_effect=lambda _output, pin, **_: observation(pin)), \
                 patch.object(self.runner, 'dispatch', side_effect=self.sheet_dispatch(frames, sheets)):
             return self.runner.execute(self.args)
 
@@ -161,7 +161,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_produced_pin_passes_before_dispatch_without_changing(self):
         calls = []
-        def measure(output, pin=None, derived_data=None):
+        def measure(_output, pin=None, **_):
             calls.append('measure')
             return observation(pin)
         dispatch = self.identical_dispatch()
@@ -260,10 +260,10 @@ class PreflightTests(unittest.TestCase):
 
     def test_different_cold_frames_fail(self):
         with patch.object(environment, 'measure_environment',
-                          side_effect=lambda output, pin, derived_data: observation(pin)), \
-                patch.object(self.runner, 'dispatch', side_effect=self.identical_dispatch(('e' * 64, 'f' * 64))):
-            with self.assertRaisesRegex(self.runner.CaptureFailure, '2 different frames'):
-                self.runner.execute(self.args)
+                          side_effect=lambda _output, pin, **_: observation(pin)), \
+                patch.object(self.runner, 'dispatch', side_effect=self.identical_dispatch(('e' * 64, 'f' * 64))), \
+                self.assertRaisesRegex(self.runner.CaptureFailure, '2 different frames'):
+            self.runner.execute(self.args)
         report = self.outcomes()
         self.assertEqual(report['status'], 'failed')
         self.assertFalse(report['identical'])
@@ -317,10 +317,10 @@ class PreflightTests(unittest.TestCase):
                 self.args.output = self.workspace.output = self.workspace.root / f'change-{name}'
                 self.validate_fixtures.side_effect = [MANIFEST, replacement]
                 with patch.object(environment, 'measure_environment',
-                                  side_effect=lambda output, pin, derived_data: observation(pin)), \
-                        patch.object(self.runner, 'dispatch', side_effect=side_effect):
-                    with self.assertRaisesRegex(ValueError, message):
-                        self.runner.execute(self.args)
+                                  side_effect=lambda _output, pin, **_: observation(pin)), \
+                        patch.object(self.runner, 'dispatch', side_effect=side_effect), \
+                        self.assertRaisesRegex(ValueError, message):
+                    self.runner.execute(self.args)
                 self.assertEqual(self.outcomes()['status'], 'failed')
 
 
@@ -343,16 +343,14 @@ class FrameTests(unittest.TestCase):
                            ('trailing', png(4, 3, trailing=b'garbage')), ('rgb', png(4, 3, color_type=2)),
                            ('missing rows', png(4, 3, rows=short)), ('filter', png(4, 3, rows=bad_filter)),
                            ('jpeg', b'\xff\xd8\xff' + frame[3:])]:
-            with self.subTest(frame=name):
-                with self.assertRaises(self.runner.CaptureFailure):
-                    self.runner.png_scanlines(data, self.runner.SETTLE_PNG)
+            with self.subTest(frame=name), self.assertRaises(self.runner.CaptureFailure):
+                self.runner.png_scanlines(data, self.runner.SETTLE_PNG)
 
     def test_a_marketing_frame_must_be_the_rgb_system_screenshot(self):
         short = b''.join(b'\x00' + bytes(12) for _ in range(2))
         for name, data in [('rgba', png(4, 3)), ('missing rows', png(4, 3, color_type=2, rows=short))]:
-            with self.subTest(frame=name):
-                with self.assertRaises(self.runner.CaptureFailure):
-                    self.runner.png_scanlines(data, self.runner.FRAME_PNG)
+            with self.subTest(frame=name), self.assertRaises(self.runner.CaptureFailure):
+                self.runner.png_scanlines(data, self.runner.FRAME_PNG)
 
     def test_rows_decode_through_every_filter(self):
         rows = pixel_rows(5, 6, seed=200)
@@ -382,7 +380,7 @@ class SettleTests(unittest.TestCase):
 
     def screenshots(self, frames):
         queue = list(frames)
-        def run(command, **kwargs):
+        def run(command, **_):
             self.assertEqual(command[:5], ['xcrun', 'simctl', 'io', 'fresh-phone', 'screenshot'])
             self.assertEqual(command[5:7], ['--type=png', '--mask=ignored'])
             Path(command[7]).write_bytes(queue.pop(0))
@@ -401,21 +399,19 @@ class SettleTests(unittest.TestCase):
         self.assertEqual(result['capture']['pixels'], [4, 3])
 
     def test_wrong_native_size_is_rejected(self):
-        with self.screenshots([png(3, 4)]):
-            with self.assertRaisesRegex(self.runner.CaptureFailure, 'pin expects 4x3'):
-                self.settle()
+        with self.screenshots([png(3, 4)]), self.assertRaisesRegex(self.runner.CaptureFailure, 'pin expects 4x3'):
+            self.settle()
 
     def test_a_screen_that_never_holds_still_fails(self):
         frames = [png(4, 3, fill) for fill in range(self.runner.SETTLE_ATTEMPTS)]
-        with self.screenshots(frames):
-            with self.assertRaisesRegex(self.runner.CaptureFailure, 'never held still'):
-                self.settle()
+        with self.screenshots(frames), self.assertRaisesRegex(self.runner.CaptureFailure, 'never held still'):
+            self.settle()
 
     def test_a_failed_screenshot_fails(self):
         with patch.object(self.runner.subprocess, 'run',
-                          return_value=SimpleNamespace(returncode=1, stderr='No devices are booted.')):
-            with self.assertRaisesRegex(self.runner.CaptureFailure, 'No devices are booted'):
-                self.settle()
+                          return_value=SimpleNamespace(returncode=1, stderr='No devices are booted.')), \
+                self.assertRaisesRegex(self.runner.CaptureFailure, 'No devices are booted'):
+            self.settle()
 
 
 class DiagnosticsTests(unittest.TestCase):
@@ -441,9 +437,8 @@ class DiagnosticsTests(unittest.TestCase):
                        {'rendering': {**rendering, 'family': 'ipad'}},
                        {'rendering': {**rendering, 'textSize': 'accessibilityExtraExtraExtraLarge'}},
                        {'rendering': {**rendering, 'language': 'de'}}]:
-            with self.subTest(change=change):
-                with self.assertRaises(self.runner.CaptureFailure):
-                    self.verify(diagnostics(**change))
+            with self.subTest(change=change), self.assertRaises(self.runner.CaptureFailure):
+                self.verify(diagnostics(**change))
 
 
 XCTESTRUN = {'TestConfigurations': [{'TestTargets': [
@@ -465,7 +460,7 @@ class FakeSimulator:
         self.foreground = None
         self.commands = []
 
-    def check_output(self, command, text=True):
+    def check_output(self, command, **_):
         self.commands.append(command)
         if command[2:] == ['ui', 'fresh-phone', 'appearance']:
             return self.appearance + '\n'
@@ -473,7 +468,7 @@ class FakeSimulator:
             return '\n'.join(['Current Status Bar Overrides:', '=============================', *self.overrides]) + '\n'
         raise AssertionError(f'Unexpected command {command}')
 
-    def run(self, command, check=False, capture_output=False, text=False):
+    def run(self, command, **_):
         self.commands.append(command)
         if command[2:4] == ['io', 'fresh-phone']:
             Path(command[-1]).write_bytes(self.frames.pop(0) if len(self.frames) > 1 else self.frames[0])
@@ -515,7 +510,7 @@ class FakeGate:
         self.sessions.append((family, device))
         yield
 
-    def run(self, name, actions, plan, device, tests=(), expected_count=None, cleanup=False, content_size=None):
+    def run(self, name, _actions, plan, _device, tests=(), _expected_count=None, cleanup=False, **_):
         self.runs.append((name, tuple(tests), cleanup))
         variables = plistlib.loads(self.test_runs[plan].read_bytes())['TestConfigurations'][0]['TestTargets'][0][
             'EnvironmentVariables']
@@ -540,8 +535,11 @@ class FakeGate:
         (self.output / f'{name}.tests.json').write_text('{"testNodes": []}')
 
 
-def capture_test(state=diagnostics(), frames=(png(4, 3, 7, color_type=2),), passed=True):
+def capture_test(state=None, frames=None, passed=True):
     """The marketing UI test: it attaches its diagnostics and settled screenshots and passes or fails."""
+    state = diagnostics() if state is None else state
+    frames = (png(4, 3, 7, color_type=2),) if frames is None else frames
+
     def test(name, coordinate):
         if coordinate != COORDINATE:
             raise RuntimeError(f'{name} got {coordinate}')

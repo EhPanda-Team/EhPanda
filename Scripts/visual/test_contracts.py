@@ -514,7 +514,7 @@ class RunnerPreflightTests(unittest.TestCase):
     def test_identical_pixels_keep_separate_requested_outcomes(self):
         self.args.filter = 'family=iphone,locale=en,size=large,orientation=portrait'
         artifact = {'sha256': 'identical-pixel-digest', 'pixels': [1260, 2736]}
-        def dispatch(args, requested, report, publish):
+        def dispatch(_args, requested, _report, publish):
             for row in requested:
                 publish({'coordinate': row.key, 'status': 'captured', 'reason': 'controlled equal pixels',
                          'artifacts': [artifact]})
@@ -532,21 +532,21 @@ class RunnerPreflightTests(unittest.TestCase):
 
     def test_valid_pin_precedes_fixture_loading_and_dispatch(self):
         calls = []
-        def measure(*args, **kwargs):
+        def measure(*_args, **_kwargs):
             calls.append('measure')
             return {'rendering': json.loads(self.original)}
         original = self.runner.contracts.validate_fixtures
         def fixtures(*args):
             calls.append('fixtures')
             return original(*args)
-        def dispatch(*args):
+        def dispatch(*_args):
             calls.append('dispatch')
+        # A dispatcher returning no results must fail even after successful preflight.
         with patch.object(environment, 'measure_environment', side_effect=measure), \
                 patch.object(self.runner.contracts, 'validate_fixtures', side_effect=fixtures), \
-                patch.object(self.runner, 'dispatch', side_effect=dispatch):
-            # A dispatcher returning no results must fail even after successful preflight.
-            with self.assertRaises(ValueError):
-                self.runner.execute(self.args)
+                patch.object(self.runner, 'dispatch', side_effect=dispatch), \
+                self.assertRaises(ValueError):
+            self.runner.execute(self.args)
         self.assertEqual(calls, ['measure', 'fixtures', 'dispatch'])
         self.assertEqual(self.pin.read_bytes(), self.original)
 
@@ -609,23 +609,23 @@ class RunnerPreflightTests(unittest.TestCase):
         self.args.filter = 'family=iphone,locale=en,size=large'
         with patch.object(environment, 'measure_environment',
                           return_value={'rendering': json.loads(self.original)}), \
-                patch.object(self.runner, 'dispatch', side_effect=KeyboardInterrupt):
-            with self.assertRaises(KeyboardInterrupt):
-                self.runner.execute(self.args)
+                patch.object(self.runner, 'dispatch', side_effect=KeyboardInterrupt), \
+                self.assertRaises(KeyboardInterrupt):
+            self.runner.execute(self.args)
         report = json.loads((self.args.output / 'outcomes.json').read_text())
         self.assertEqual(len(report['outcomes']), 4)
         self.assertTrue(all(row['status'] == 'failed' and row['reason'] for row in report['outcomes']))
 
     def test_pin_change_during_capture_fails_the_run(self):
-        def dispatch(args, requested, report, publish):
+        def dispatch(_args, requested, _report, publish):
             self.pin.write_bytes(self.original + b'\n')
             for row in requested:
                 publish({'coordinate': row.key, 'status': 'captured', 'reason': 'controlled capture'})
         with patch.object(environment, 'measure_environment',
                           return_value={'rendering': json.loads(self.original)}), \
-                patch.object(self.runner, 'dispatch', side_effect=dispatch):
-            with self.assertRaisesRegex(ValueError, 'pin changed'):
-                self.runner.execute(self.args)
+                patch.object(self.runner, 'dispatch', side_effect=dispatch), \
+                self.assertRaisesRegex(ValueError, 'pin changed'):
+            self.runner.execute(self.args)
         report = json.loads((self.args.output / 'outcomes.json').read_text())
         self.assertEqual(report['status'], 'failed')
         self.assertEqual(report['counts']['captured'], 1)
@@ -634,15 +634,15 @@ class RunnerPreflightTests(unittest.TestCase):
         manifest = self.runner.contracts.validate_fixtures(self.args.fixtures, self.runner.contracts.legacy_scenarios(
             json.loads(self.runner.SCENARIOS.read_text())))
         replacement = dict(manifest, aggregateDigest='replacement-valid-fixture-digest')
-        def dispatch(args, requested, report, publish):
+        def dispatch(_args, requested, _report, publish):
             for row in requested:
                 publish({'coordinate': row.key, 'status': 'captured', 'reason': 'controlled capture'})
         with patch.object(environment, 'measure_environment',
                           return_value={'rendering': json.loads(self.original)}), \
                 patch.object(self.runner.contracts, 'validate_fixtures', side_effect=[manifest, replacement]), \
-                patch.object(self.runner, 'dispatch', side_effect=dispatch):
-            with self.assertRaisesRegex(ValueError, 'fixture.*changed'):
-                self.runner.execute(self.args)
+                patch.object(self.runner, 'dispatch', side_effect=dispatch), \
+                self.assertRaisesRegex(ValueError, 'fixture.*changed'):
+            self.runner.execute(self.args)
 
     def test_native_source_changes_during_preflight_or_capture_fail(self):
         native = environment.load_native_gate()
@@ -653,7 +653,7 @@ class RunnerPreflightTests(unittest.TestCase):
                 if stage == 'capture':
                     hashes.append(hashes[0])
                 hashes.append({'source.swift': 'changed'})
-                def dispatch(args, requested, report, publish):
+                def dispatch(_args, requested, _report, publish):
                     for row in requested:
                         publish({'coordinate': row.key, 'status': 'captured', 'reason': 'controlled capture'})
                 with patch.object(environment, 'measure_environment',

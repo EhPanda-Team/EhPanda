@@ -9,7 +9,7 @@ import unittest
 
 import bundle_keys
 import lint_check
-from bundle_keys import BundleFinding, KEYS
+from bundle_keys import KEYS
 
 ROOT = lint_check.ROOT
 PROJECT_FILE = ROOT / lint_check.PROJECT / 'project.pbxproj'

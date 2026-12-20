@@ -9,11 +9,12 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+import dependency_changes
+
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
-sys.path.insert(0, str(TOOLS))
-
-import dependency_changes  # noqa: E402
 
 XCODE = "Xcode 27.1\nBuild version 17B55\n"
 LOCKFILES = [ROOT / "AppPackage" / "Package.resolved",

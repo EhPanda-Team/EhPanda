@@ -123,7 +123,9 @@ def parse(text):
                 raise NotesError(f"line {number}: text before the first heading (## English)")
         else:
             if LIST_MARKER.match(line):
-                raise NotesError(f"line {number}: write each item as a plain line, without a number or bullet: {line!r}")
+                raise NotesError(
+                    f"line {number}: write each item as a plain line, without a number or bullet: {line!r}"
+                )
             sections[current].append(line)
 
     notes = {}
@@ -170,7 +172,8 @@ def read(path, part=None):
 def bulleted(text, marker, keep_link=True):
     """A section as GitHub, Telegram and Discord show it: the first line as the lead sentence, a blank line,
     then every other line as an item starting with `marker`. A bare link ending the section stays its own
-    paragraph after the list, unless `keep_link` is false. Blank lines between the section's lines make no difference."""
+    paragraph after the list, unless `keep_link` is false. Blank lines between the section's lines make no
+    difference."""
     link = last_link(text)
     if link:
         text = without_link(text, link)
@@ -216,7 +219,8 @@ def github(notes):
     parts = [bulleted(notes["en"], MARKDOWN_BULLET)]
     for code, name in LANGUAGES:
         if code != "en":
-            parts.append(f"<details>\n<summary>{name}</summary>\n\n{bulleted(notes[code], MARKDOWN_BULLET, keep_link=False)}\n\n</details>")
+            items = bulleted(notes[code], MARKDOWN_BULLET, keep_link=False)
+            parts.append(f"<details>\n<summary>{name}</summary>\n\n{items}\n\n</details>")
     return "\n\n".join(parts) + "\n"
 
 

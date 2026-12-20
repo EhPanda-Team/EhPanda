@@ -24,7 +24,7 @@ PACE = 1.0
 class RefuseRedirects(urllib.request.HTTPRedirectHandler):
     """A redirect could leave the allowed hosts or substitute another page, so it fails the request instead."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(self, _req, _fp, _code, _msg, _headers, _newurl):
         return None
 
 
@@ -109,7 +109,7 @@ def acquire(selection_path, output, refresh=False, fetch=None, clock=now):
         return writer.publish(fixtures.write_manifest(writer.staging, selection, assets, acquired_at))
 
 
-def interrupt(signum, frame):
+def interrupt(signum, _frame):
     raise KeyboardInterrupt(f'signal {signum}')
 
 

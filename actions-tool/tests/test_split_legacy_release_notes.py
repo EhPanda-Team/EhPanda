@@ -7,10 +7,11 @@ import pathlib
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import split_legacy_release_notes as split_notes  # noqa: E402
+import split_legacy_release_notes as split_notes
+
+TOOLS = pathlib.Path(__file__).resolve().parents[1]
 
 LEGACY = json.loads((TOOLS / "tests" / "fixtures" / "legacy-release-notes.json").read_text(encoding="utf-8"))
 ALTSTORE_JSON = TOOLS.parent / "AltStore.json"
@@ -46,7 +47,8 @@ class LegacyNotesTests(unittest.TestCase):
                 texts = split_notes.split(notes)
                 if texts is None:
                     # English only: every line is a numbered English item.
-                    self.assertTrue(all(split_notes.language_of(line) == "en" for line in split_notes.source_lines(notes)))
+                    lines = split_notes.source_lines(notes)
+                    self.assertTrue(all(split_notes.language_of(line) == "en" for line in lines))
                     continue
                 mixed += 1
                 # Every text lists every item, one per line, in order, with no number (owner decision).
@@ -74,7 +76,8 @@ class LegacyNotesTests(unittest.TestCase):
         texts = split_notes.split(version["localizedDescription"])
         self.assertEqual(texts["en"].split("\n")[1],
                          "Improved Taiwanese Mandarin & Traditional Chinese (HK) localizations. (credit @NeKoOuO)")
-        self.assertEqual(texts["ja"].split("\n")[1], "台湾華語と中国語繁体字（香港）の翻訳を改善しました。 (credit @NeKoOuO)")
+        self.assertEqual(texts["ja"].split("\n")[1],
+                         "台湾華語と中国語繁体字（香港）の翻訳を改善しました。 (credit @NeKoOuO)")
         self.assertEqual(texts["zh-Hant"].split("\n")[1], "改善了台灣華語和繁體中文（香港）翻譯。 (credit @NeKoOuO)")
 
     def test_an_untranslated_item_keeps_its_english_line(self):
@@ -95,9 +98,8 @@ class LegacyNotesTests(unittest.TestCase):
             "1. Fixed the reading page.\n3. Fixed the search page.",
             "2. Fixed the reading page.",
         ]:
-            with self.subTest(notes=notes):
-                with self.assertRaises(split_notes.SplitError):
-                    split_notes.split(notes)
+            with self.subTest(notes=notes), self.assertRaises(split_notes.SplitError):
+                split_notes.split(notes)
 
 
 @unittest.skipUnless(ALTSTORE_JSON.exists(), "no AltStore.json")
@@ -110,7 +112,8 @@ class AltStoreJsonTests(unittest.TestCase):
                 version = listed[label(legacy)]
                 texts = split_notes.split(legacy["localizedDescription"])
                 if texts is None:
-                    self.assertEqual(version["localizedDescription"], split_notes.strip_numbers(legacy["localizedDescription"]))
+                    self.assertEqual(version["localizedDescription"],
+                                     split_notes.strip_numbers(legacy["localizedDescription"]))
                     self.assertNotIn("localizedDescriptions", version)
                 else:
                     self.assertEqual(version["localizedDescription"], texts["en"])

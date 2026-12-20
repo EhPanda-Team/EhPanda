@@ -237,7 +237,7 @@ def api_findings(derived_data, output, cloned_packages=None):
     import public_api_check
     try:
         items = public_api_check.run('ios', derived_data, output, cloned_packages)
-    except Exception as error:  # an internal error is a finding, never a traceback
+    except public_api_check.INTERNAL_ERRORS as error:
         items = [public_api_check.Unreadable('Guard', f'internal error {error!r}')]
     return {Finding('', 0, 0, 'error', str(item)) for item in items}
 
@@ -249,7 +249,7 @@ def bundle_key_findings(derived_data):
     import bundle_keys
     try:
         items = bundle_keys.run('ios', derived_data)
-    except Exception as error:  # an internal error is a finding, never a traceback
+    except bundle_keys.public_api_check.INTERNAL_ERRORS as error:
         items = [f'Bundle key check: internal error {error!r}']
     return {Finding('', 0, 0, 'error', str(item)) for item in items}
 
@@ -372,10 +372,7 @@ def summary(failing, allowed=(), clean=CLEAN):
             rows.append(f'| {where} | {item.severity} | {item.message.replace("|", "&#124;")} |')
         return rows
 
-    if failing:
-        lines = [f'{len(failing)} finding(s): each one fails the gate.', ''] + table(failing)
-    else:
-        lines = [clean]
+    lines = [f'{len(failing)} finding(s): each one fails the gate.', '', *table(failing)] if failing else [clean]
     if allowed:
         lines += ['', f'{len(allowed)} warning(s) inside third-party packages, allowed.', ''] + table(allowed)
     return '\n'.join(lines) + '\n'

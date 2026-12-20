@@ -8,15 +8,18 @@ import sys
 import tempfile
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import release_notes  # noqa: E402
+import release_notes
+
+TOOLS = pathlib.Path(__file__).resolve().parents[1]
 
 FIXTURE = TOOLS / "tests" / "fixtures" / "release-notes" / "9.9.9.md"
 TEXT = FIXTURE.read_text(encoding="utf-8")
 URL = "https://github.com/EhPanda-Team/EhPanda/releases/tag/9.9.9"
 HEADINGS = ["English", "Deutsch", "日本語", "한국어", "简体中文", "繁體中文"]
+OTHER_LANGUAGES = [("de", "Deutsch"), ("ja", "日本語"), ("ko", "한국어"),
+                   ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文")]
 
 
 def without_section(text, heading):
@@ -38,9 +41,9 @@ class ParseTests(unittest.TestCase):
 
     def test_a_missing_section_fails(self):
         for heading in HEADINGS:
-            with self.subTest(heading=heading):
-                with self.assertRaisesRegex(release_notes.NotesError, f"the {heading} section is missing"):
-                    release_notes.parse(without_section(TEXT, heading))
+            with self.subTest(heading=heading), \
+                    self.assertRaisesRegex(release_notes.NotesError, f"the {heading} section is missing"):
+                release_notes.parse(without_section(TEXT, heading))
 
     def test_an_empty_section_fails(self):
         text = TEXT.replace("## 한국어\n\n배율이 1보다 클 때 읽기 화면의 제스처가 반응하지 않는 문제를 수정했습니다.\n"
@@ -61,9 +64,8 @@ class ParseTests(unittest.TestCase):
             TEXT.replace("\n", "\r\n"): "Windows line endings",
         }
         for text, message in cases.items():
-            with self.subTest(message=message):
-                with self.assertRaisesRegex(release_notes.NotesError, message):
-                    release_notes.parse(text)
+            with self.subTest(message=message), self.assertRaisesRegex(release_notes.NotesError, message):
+                release_notes.parse(text)
 
     def test_sections_out_of_order_fail(self):
         title, body = TEXT.split("## English", 1)
@@ -107,9 +109,9 @@ class ParseTests(unittest.TestCase):
     def test_a_numbered_or_bulleted_item_fails(self):
         # AltStore shows the lines as they are, so items carry no number or bullet (owner decision).
         for line in ["1. Fixed it.", "10. Fixed it.", "1) Fixed it.", "- Fixed it.", "* Fixed it.", "• Fixed it."]:
-            with self.subTest(line=line):
-                with self.assertRaisesRegex(release_notes.NotesError, "without a number or bullet"):
-                    release_notes.parse(TEXT.replace("Improved the search page. (credit @someone)", line))
+            with self.subTest(line=line), \
+                    self.assertRaisesRegex(release_notes.NotesError, "without a number or bullet"):
+                release_notes.parse(TEXT.replace("Improved the search page. (credit @someone)", line))
 
     def test_an_issue_number_at_the_start_of_a_line_is_text(self):
         text = TEXT.replace("Improved the search page. (credit @someone)", "Improved the search page.\n#241")
@@ -150,7 +152,8 @@ def telegram_posts(notes, url):
 def listed(notes, code, marker):
     """The lead sentence, then every other line as an item, as a section is rendered."""
     lead, *items = notes[code].split("\n")
-    return lead + "".join(f"\n\n{marker} {items[0]}" if i == 0 else f"\n{marker} {item}" for i, item in enumerate(items))
+    return lead + "".join(f"\n\n{marker} {items[0]}" if i == 0 else f"\n{marker} {item}"
+                          for i, item in enumerate(items))
 
 
 class DestinationTests(unittest.TestCase):
@@ -165,7 +168,8 @@ class DestinationTests(unittest.TestCase):
 
     def test_github_has_english_open_then_each_language_collapsed(self):
         body = release_notes.github(self.notes)
-        self.assertTrue(body.startswith(listed(self.notes, "en", "-") + "\n\n<details>\n<summary>Deutsch</summary>\n\n"))
+        self.assertTrue(body.startswith(listed(self.notes, "en", "-")
+                                        + "\n\n<details>\n<summary>Deutsch</summary>\n\n"))
         summaries = [line for line in body.split("\n") if line.startswith("<summary>")]
         self.assertEqual(summaries, [f"<summary>{name}</summary>" for name in HEADINGS[1:]])
         self.assertEqual(body.count("<details>"), 5)
@@ -175,7 +179,7 @@ class DestinationTests(unittest.TestCase):
 
     def test_github_body_in_full(self):
         expected = [listed(self.notes, "en", "-")]
-        for code, name in [("de", "Deutsch"), ("ja", "日本語"), ("ko", "한국어"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文")]:
+        for code, name in OTHER_LANGUAGES:
             expected.append(f"<details>\n<summary>{name}</summary>\n\n{listed(self.notes, code, '-')}\n\n</details>")
         self.assertEqual(release_notes.github(self.notes), "\n\n".join(expected) + "\n")
 
@@ -195,9 +199,8 @@ class DestinationTests(unittest.TestCase):
 
     def test_telegram_has_no_post_in_another_language(self):
         for code in ["de", "ja", "ko", "zh-Hans", "fr", ""]:
-            with self.subTest(code=code):
-                with self.assertRaisesRegex(release_notes.NotesError, "no post in"):
-                    release_notes.telegram(self.notes, code, URL)
+            with self.subTest(code=code), self.assertRaisesRegex(release_notes.NotesError, "no post in"):
+                release_notes.telegram(self.notes, code, URL)
 
     def test_the_destinations_bullet_the_items_and_the_raw_notes_stay_plain(self):
         # Owner decision: AltStore and SideStore show the lines as written, so the parsed notes carry no
@@ -256,7 +259,7 @@ class DestinationTests(unittest.TestCase):
     def test_the_collapsed_sections_never_show_the_link(self):
         notes = {code: f"{text}\n\n{self.SITE}" for code, text in self.notes.items()}
         body = release_notes.github(notes)
-        for code, name in [("de", "Deutsch"), ("ja", "日本語"), ("ko", "한국어"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文")]:
+        for code, name in OTHER_LANGUAGES:
             self.assertIn(f"<summary>{name}</summary>\n\n{listed(self.notes, code, '-')}\n\n</details>", body)
         self.assertEqual(body.count(self.SITE), 1)
         self.assertTrue(body.startswith(f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n<details>"))
@@ -267,8 +270,10 @@ class DestinationTests(unittest.TestCase):
         english = release_notes.telegram(notes, "en", URL)
         self.assertEqual(english, f"{listed(self.notes, 'en', '•')}\n\n{self.SITE}\n\n{URL}\n")
         self.assertEqual(english.count(self.SITE), 1)
-        self.assertEqual(release_notes.telegram(notes, "zh-Hant", URL), f"{listed(self.notes, 'zh-Hant', '•')}\n\n{URL}\n")
-        self.assertEqual(release_notes.discord(notes, URL), f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n{URL}\n")
+        self.assertEqual(release_notes.telegram(notes, "zh-Hant", URL),
+                         f"{listed(self.notes, 'zh-Hant', '•')}\n\n{URL}\n")
+        self.assertEqual(release_notes.discord(notes, URL),
+                         f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n\n{URL}\n")
 
     def test_the_committed_3_0_0_notes_end_only_english_with_the_link(self):
         path = TOOLS.parent / "ReleaseNotes" / "3.0.0.md"
@@ -276,8 +281,10 @@ class DestinationTests(unittest.TestCase):
         self.assertTrue(notes["en"].endswith(f"\n\n{self.SITE}"))
         for code in ["de", "ja", "ko", "zh-Hans", "zh-Hant"]:
             self.assertNotIn(self.SITE, notes[code])
-        posts = {code: release_notes.read(path, lambda text: release_notes.telegram(release_notes.parse(text), code, URL))
-                 for code in release_notes.TELEGRAM_LANGUAGES}
+        def post(code):
+            return release_notes.read(path, lambda text: release_notes.telegram(release_notes.parse(text), code, URL))
+
+        posts = {code: post(code) for code in release_notes.TELEGRAM_LANGUAGES}
         self.assertEqual(posts["en"].count(self.SITE), 1)
         self.assertEqual(posts["zh-Hant"].count(self.SITE), 0)
         for post in posts.values():
@@ -291,7 +298,8 @@ class DestinationTests(unittest.TestCase):
         # Owner decision: the 3.0.0 notes themselves end with the website link, which the posts also end with.
         notes = {code: f"{text}\n\n{self.SITE}" for code, text in self.notes.items()}
         for code in ["zh-Hant", "en"]:
-            self.assertEqual(release_notes.telegram(notes, code, self.SITE), f"{listed(self.notes, code, '•')}\n\n{self.SITE}\n")
+            self.assertEqual(release_notes.telegram(notes, code, self.SITE),
+                             f"{listed(self.notes, code, '•')}\n\n{self.SITE}\n")
         self.assertEqual(release_notes.discord(notes, self.SITE), f"{listed(self.notes, 'en', '-')}\n\n{self.SITE}\n")
 
     def test_a_link_both_telegram_languages_end_with_stays_in_each_post_before_the_release_url(self):
@@ -413,9 +421,9 @@ class BetaDescriptionTests(unittest.TestCase):
 
     def test_a_bulleted_or_numbered_item_fails(self):
         for line in ["- Edit your own comments.", "* Edit.", "• Edit.", "1. Edit.", "2) Edit."]:
-            with self.subTest(line=line):
-                with self.assertRaisesRegex(release_notes.NotesError, "without a number or bullet"):
-                    release_notes.description(f"EhPanda 3.1 beta.\n{line}")
+            with self.subTest(line=line), \
+                    self.assertRaisesRegex(release_notes.NotesError, "without a number or bullet"):
+                release_notes.description(f"EhPanda 3.1 beta.\n{line}")
 
     def test_a_heading_or_an_empty_description_fails(self):
         with self.assertRaisesRegex(release_notes.NotesError, "no headings"):

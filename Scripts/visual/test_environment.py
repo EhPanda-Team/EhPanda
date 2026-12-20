@@ -261,15 +261,15 @@ class ImmutableValidationTests(unittest.TestCase):
                     self.path.unlink()
                 if content is not None:
                     self.path.write_bytes(content)
-                with patch.object(environment, 'measure_environment') as measure:
-                    with self.assertRaises(environment.EnvironmentMismatch):
-                        environment.validate_environment(self.path, self.root / 'unused')
+                with patch.object(environment, 'measure_environment') as measure, \
+                        self.assertRaises(environment.EnvironmentMismatch):
+                    environment.validate_environment(self.path, self.root / 'unused')
                 measure.assert_not_called()
 
     def test_output_cannot_contain_or_replace_input(self):
-        with patch.object(environment, 'measure_environment') as measure:
-            with self.assertRaises(environment.EnvironmentMismatch):
-                environment.validate_environment(self.path, self.root)
+        with patch.object(environment, 'measure_environment') as measure, \
+                self.assertRaises(environment.EnvironmentMismatch):
+            environment.validate_environment(self.path, self.root)
         self.assertEqual(self.path.read_bytes(), self.before)
         measure.assert_not_called()
 
@@ -340,11 +340,11 @@ class MeasurementOrderTests(unittest.TestCase):
                     arguments.output.mkdir(parents=True)
 
                 @contextmanager
-                def simulator_session(self, family, device):
+                def simulator_session(self, family, _device):
                     sessions.append(family)
                     yield
 
-                def run(self, name, actions, plan, device, *args, **kwargs):
+                def run(self, name, actions, plan, _device, *_args, **_kwargs):
                     if 'test-without-building' in actions and plan not in self.test_runs:
                         raise RuntimeError('Attempted a test before build setup: ' + plan)
                     invocations.append(name)
@@ -357,7 +357,7 @@ class MeasurementOrderTests(unittest.TestCase):
             def save_json(path, value):
                 path.write_text(json.dumps(value))
 
-            def geometry(directory, family, orientation, device, runtime):
+            def geometry(directory, family, orientation, _device, _runtime):
                 return ({'modelIdentifier': pin['devices'][family]['modelIdentifier'],
                          'geometry': pin['devices'][family]['orientations'][orientation],
                          'settings': pin['settings'], 'stableSamples': 2, 'windowIsAttached': True},

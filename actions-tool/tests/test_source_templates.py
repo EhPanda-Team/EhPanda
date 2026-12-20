@@ -12,10 +12,11 @@ import subprocess
 import sys
 import unittest
 
-TOOLS = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-import altstore_languages as languages  # noqa: E402
+import altstore_languages as languages
+
+TOOLS = pathlib.Path(__file__).resolve().parents[1]
 
 SIDESTORE = json.loads((TOOLS / "sidestore.template.json").read_text(encoding="utf-8"))
 BETA = json.loads((TOOLS / "altstore-beta.template.json").read_text(encoding="utf-8"))
@@ -141,6 +142,10 @@ def replaced(text, old, new):
     return text.replace(old, new)
 
 
+def text_replaced(old, new):
+    return lambda text, _code: replaced(text, old, new)
+
+
 def one_character_apart(a, b):
     """a is b with one character changed, added or dropped."""
     if len(a) == len(b):
@@ -234,10 +239,10 @@ class SourceTemplateTests(unittest.TestCase):
                     RATING_HELP_ADDRESS + " https://example.com", "https://example.com " + RATING_HELP_ADDRESS]:
             for source in [PAL, PUBLISHED_PAL]:
                 with self.subTest(address=new, published=source is PUBLISHED_PAL):
-                    mutated = in_the_descriptions(source, lambda text, code: replaced(text, RATING_HELP_ADDRESS, new))
+                    mutated = in_the_descriptions(source, text_replaced(RATING_HELP_ADDRESS, new))
                     self.assertNotEqual(links_in_descriptions(mutated), [])
                     for code in PAL_RATING_HELP:
-                        mutated = in_the_descriptions(source, lambda text, _: replaced(text, RATING_HELP_ADDRESS, new), [code])
+                        mutated = in_the_descriptions(source, text_replaced(RATING_HELP_ADDRESS, new), [code])
                         self.assertNotEqual(links_in_descriptions(mutated), [], code)
 
     def test_the_pal_rating_help_line_with_its_address_changed_by_one_character_is_reported(self):
@@ -252,18 +257,22 @@ class SourceTemplateTests(unittest.TestCase):
             self.assertTrue(one_character_apart(new, RATING_HELP_ADDRESS), new)
             for source in [PAL, PUBLISHED_PAL]:
                 with self.subTest(address=new, published=source is PUBLISHED_PAL):
-                    mutated = in_the_descriptions(source, lambda text, code: replaced(text, RATING_HELP_ADDRESS, new))
+                    mutated = in_the_descriptions(source, text_replaced(RATING_HELP_ADDRESS, new))
                     self.assertNotEqual(links_in_descriptions(mutated), [])
                     for code in PAL_RATING_HELP:
-                        mutated = in_the_descriptions(source, lambda text, _: replaced(text, RATING_HELP_ADDRESS, new), [code])
+                        mutated = in_the_descriptions(source, text_replaced(RATING_HELP_ADDRESS, new), [code])
                         self.assertNotEqual(links_in_descriptions(mutated), [], code)
         # The paragraph itself changed (a word added, a character dropped, joined to a neighbour): it is not the whole
         # paragraph any more, so its link is reported.
         for name, change in {
-            "a word added": lambda text, code: replaced(text, PAL_RATING_HELP[code], PAL_RATING_HELP[code] + " Thanks."),
-            "a character dropped": lambda text, code: replaced(text, PAL_RATING_HELP[code], PAL_RATING_HELP[code][:-1]),
-            "joined to the disclaimer": lambda text, code: replaced(text, PAL_RATING_HELP[code] + "\n\n", PAL_RATING_HELP[code] + " "),
-            "joined to the paragraph before": lambda text, code: replaced(text, "\n\n" + PAL_RATING_HELP[code], " " + PAL_RATING_HELP[code]),
+            "a word added": lambda text, code: replaced(
+                text, PAL_RATING_HELP[code], PAL_RATING_HELP[code] + " Thanks."),
+            "a character dropped": lambda text, code: replaced(
+                text, PAL_RATING_HELP[code], PAL_RATING_HELP[code][:-1]),
+            "joined to the disclaimer": lambda text, code: replaced(
+                text, PAL_RATING_HELP[code] + "\n\n", PAL_RATING_HELP[code] + " "),
+            "joined to the paragraph before": lambda text, code: replaced(
+                text, "\n\n" + PAL_RATING_HELP[code], " " + PAL_RATING_HELP[code]),
         }.items():
             with self.subTest(name):
                 self.assertNotEqual(links_in_descriptions(in_the_descriptions(PAL, change)), [])
@@ -273,25 +282,32 @@ class SourceTemplateTests(unittest.TestCase):
     def test_a_second_link_in_the_pal_description_is_reported(self):
         address, help_line = RATING_HELP_ADDRESS, PAL_RATING_HELP
         for name, change in {
-            "another address in the first paragraph": lambda text, code: text.replace("\n\n", " See https://example.com.\n\n", 1),
-            "a bare domain in the first paragraph": lambda text, code: text.replace("\n\n", " See example.com.\n\n", 1),
-            "the same address in the first paragraph": lambda text, code: text.replace("\n\n", " " + address + "\n\n", 1),
-            "the same address in the disclaimer": lambda text, code: text + " " + address,
+            "another address in the first paragraph": lambda text, _code: text.replace(
+                "\n\n", " See https://example.com.\n\n", 1),
+            "a bare domain in the first paragraph": lambda text, _code: text.replace(
+                "\n\n", " See example.com.\n\n", 1),
+            "the same address in the first paragraph": lambda text, _code: text.replace(
+                "\n\n", " " + address + "\n\n", 1),
+            "the same address in the disclaimer": lambda text, _code: text + " " + address,
             "another address in a paragraph after the help line": lambda text, code: replaced(
                 text, help_line[code], help_line[code] + "\n\nhttps://example.com"),
-            "the same address in a paragraph of its own": lambda text, code: paragraph_after_the_first(text, "See " + address),
-            "the help line twice": lambda text, code: replaced(text, help_line[code], help_line[code] + "\n\n" + help_line[code]),
-            "the English help line as well as the language's own": lambda text, code: paragraph_after_the_first(text, help_line["en"]),
+            "the same address in a paragraph of its own": lambda text, _code: paragraph_after_the_first(
+                text, "See " + address),
+            "the help line twice": lambda text, code: replaced(
+                text, help_line[code], help_line[code] + "\n\n" + help_line[code]),
+            "the English help line as well as the language's own": lambda text, _code: paragraph_after_the_first(
+                text, help_line["en"]),
         }.items():
             for source in [PAL, PUBLISHED_PAL]:
                 with self.subTest(name, published=source is PUBLISHED_PAL):
                     self.assertNotEqual(links_in_descriptions(in_the_descriptions(source, change)), [])
                     for code in PAL_RATING_HELP:
-                        self.assertNotEqual(links_in_descriptions(in_the_descriptions(source, change, [code])), [], code)
+                        mutated = in_the_descriptions(source, change, [code])
+                        self.assertNotEqual(links_in_descriptions(mutated), [], code)
         # Each language's line is the exception in its own language only: another language's line is a link.
         for code, other in [("en", "de"), ("de", "en"), ("ko", "ja"), ("zh-Hans", "zh-Hant"), ("ja", "ko")]:
             with self.subTest(language=code, other=other):
-                mutated = in_the_descriptions(PAL, lambda text, _: replaced(text, help_line[code], help_line[other]), [code])
+                mutated = in_the_descriptions(PAL, text_replaced(help_line[code], help_line[other]), [code])
                 self.assertNotEqual(links_in_descriptions(mutated), [])
         # Nor is the About of the AltStore PAL source, the source-level description or its name or subtitle.
         about = copy.deepcopy(PAL)
@@ -314,14 +330,16 @@ class SourceTemplateTests(unittest.TestCase):
                     self.assertNotEqual(links_in_descriptions(in_the_descriptions(other, change)), [])
                     for code in PAL_RATING_HELP:
                         self.assertNotEqual(links_in_descriptions(in_the_descriptions(other, change, [code])), [], code)
-        # The exception goes with the PAL source's identity: the same file under another identity is not the PAL listing.
+        # The exception goes with the PAL source's identity: the same file under another identity is not the PAL
+        # listing.
         for identifier in [ALTSTORE["identifier"], SIDESTORE["identifier"], BETA["identifier"], ""]:
             with self.subTest(identifier=identifier):
                 self.assertNotEqual(links_in_descriptions({**PAL, "identifier": identifier}), [])
 
     def test_the_link_needle_finds_the_line_the_about_draft_had(self):
         for text in ["Questions or problems? Visit github.com/EhPanda-Team/EhPanda.",
-                     "ご質問や不具合は github.com/EhPanda-Team/EhPanda まで。", "See https://ehpanda.app", "www.example"]:
+                     "ご質問や不具合は github.com/EhPanda-Team/EhPanda まで。",
+                     "See https://ehpanda.app", "www.example"]:
             with self.subTest(text=text):
                 self.assertTrue(A_LINK.search(text))
         for text in ["Live Text translation.", "E-Hentai", "EhPanda 3.0", "Hath archives and torrents."]:
@@ -378,7 +396,8 @@ class SourceTemplateTests(unittest.TestCase):
         self.assertEqual(entitlements, [])
         for source in [ALTSTORE, SIDESTORE, BETA]:
             with self.subTest(source=source["identifier"]):
-                self.assertEqual(source["apps"][0]["appPermissions"], {"entitlements": entitlements, "privacy": privacy})
+                self.assertEqual(source["apps"][0]["appPermissions"],
+                                 {"entitlements": entitlements, "privacy": privacy})
 
     def test_no_source_talks_about_apple_ids_or_how_many_apps_altstore_keeps(self):
         # Owner decision: how many apps a free Apple ID can install is AltStore's business, not the source's.
@@ -392,8 +411,10 @@ class SourceTemplateTests(unittest.TestCase):
         # The old beta copy, in each language: the check above must not pass only because it looks for the wrong thing.
         old = {
             "en": "With a free Apple ID, AltStore can keep only 3 apps at once, including AltStore itself.",
-            "de": "Mit einer kostenlosen Apple-ID kann AltStore nur 3 Apps gleichzeitig behalten, AltStore selbst mitgezählt.",
-            "ja": "無料の Apple ID では、AltStore でインストールしておけるアプリは AltStore 自体を含めて同時に 3 つまでです。",
+            "de": "Mit einer kostenlosen Apple-ID kann AltStore nur 3 Apps gleichzeitig behalten, "
+                  "AltStore selbst mitgezählt.",
+            "ja": "無料の Apple ID では、AltStore でインストールしておけるアプリは"
+                  " AltStore 自体を含めて同時に 3 つまでです。",
             "ko": "무료 Apple ID로는 AltStore가 AltStore 자체를 포함해 앱을 동시에 3개까지만 유지할 수 있습니다.",
             "zh-Hans": "使用免费 Apple ID 时，AltStore 最多只能同时保留 3 个应用，包括 AltStore 本身。",
             "zh-Hant": "使用免費 Apple ID 時，AltStore 最多只能同時保留 3 個 App，包括 AltStore 本身。",
@@ -413,7 +434,8 @@ class SourceTemplateTests(unittest.TestCase):
     def test_every_app_shows_the_seven_iphone_and_four_ipad_screenshots(self):
         # Owner decision: the same screenshots, in this order, for the regular, the beta and the PAL app
         # (20-10, closed with this set). Owner decision: the iPad set is listed too.
-        iphone = [{"imageURL": f"{languages.ASSETS_URL}app-marketplace/iphone/{name}.png", "width": 1260, "height": 2730}
+        iphone = [{"imageURL": f"{languages.ASSETS_URL}app-marketplace/iphone/{name}.png",
+                   "width": 1260, "height": 2730}
                   for name in SCREENSHOT_NAMES]
         ipad = [{"imageURL": f"{languages.ASSETS_URL}app-marketplace/ipad/{name}.png", "width": 2752, "height": 2064}
                 for name in IPAD_SCREENSHOT_NAMES]
@@ -517,12 +539,18 @@ PAL_APP_DESCRIPTION = {"localizedDescription", "localizedDescriptions"}
 # because of the device's age-rating restriction. The error only exists on AltStore PAL, so only the PAL source
 # carries it. The delivered text, byte for byte. It is the one description with a link: see RATING_HELP_ADDRESS.
 PAL_RATING_HELP = {
-    "en": "If EhPanda won't install and shows \"rating that exceeds this device's restrictions\", see https://ehpanda.app/download/#rating-error for steps to fix it.",
-    "de": "Scheitert die Installation mit der Meldung „rating that exceeds this device's restrictions“? Wie du das behebst, steht hier: https://ehpanda.app/download/#rating-error",
-    "ja": "インストール時に「rating that exceeds this device's restrictions」という年齢制限のエラーが表示される場合は、https://ehpanda.app/download/#rating-error で解決手順を確認できます。",
-    "ko": "설치 중 연령 등급 제한 오류(‘rating that exceeds this device's restrictions’)가 표시되면 다음 페이지에서 해결 방법을 확인할 수 있습니다: https://ehpanda.app/download/#rating-error",
-    "zh-Hans": "如果安装时提示年龄分级限制（“rating that exceeds this device's restrictions”），请前往 https://ehpanda.app/download/#rating-error 查看解决步骤。",
-    "zh-Hant": "如果安裝時出現分級限制錯誤「rating that exceeds this device's restrictions」，請前往 https://ehpanda.app/download/#rating-error 查看解決步驟。",
+    "en": "If EhPanda won't install and shows \"rating that exceeds this device's restrictions\", "
+          "see https://ehpanda.app/download/#rating-error for steps to fix it.",
+    "de": "Scheitert die Installation mit der Meldung „rating that exceeds this device's restrictions“? "
+          "Wie du das behebst, steht hier: https://ehpanda.app/download/#rating-error",
+    "ja": "インストール時に「rating that exceeds this device's restrictions」という年齢制限のエラーが"
+          "表示される場合は、https://ehpanda.app/download/#rating-error で解決手順を確認できます。",
+    "ko": "설치 중 연령 등급 제한 오류(‘rating that exceeds this device's restrictions’)가 표시되면 "
+          "다음 페이지에서 해결 방법을 확인할 수 있습니다: https://ehpanda.app/download/#rating-error",
+    "zh-Hans": "如果安装时提示年龄分级限制（“rating that exceeds this device's restrictions”），"
+               "请前往 https://ehpanda.app/download/#rating-error 查看解决步骤。",
+    "zh-Hant": "如果安裝時出現分級限制錯誤「rating that exceeds this device's restrictions」，"
+               "請前往 https://ehpanda.app/download/#rating-error 查看解決步驟。",
 }
 FILTER = TOOLS / "altstore-add-version.jq"
 PAL_ASSETS = json.loads((TOOLS / "tests" / "fixtures" / "pal-release-assets.json").read_text(encoding="utf-8"))
@@ -627,13 +655,15 @@ class PALTemplateTests(unittest.TestCase):
         rest = "the rest of the description is not the Classic one"
         cases = [
             ("no help line", missing, classic),
-            ("help line joined to the disclaimer", missing, "\n\n".join(paragraphs[:-1] + [help_line + " " + paragraphs[-1]])),
+            ("help line joined to the disclaimer", missing,
+             "\n\n".join(paragraphs[:-1] + [help_line + " " + paragraphs[-1]])),
             ("help line in the disclaimer's paragraph", missing, good.replace("\n\n" + help_line, " " + help_line)),
             ("help line reworded", missing, good.replace(help_line, help_line + "!")),
             ("help line second", "is paragraph 2 of 6", "\n\n".join(paragraphs[:1] + [help_line] + paragraphs[1:])),
             ("help line first", "is paragraph 1 of 6", "\n\n".join([help_line] + paragraphs)),
             ("help line after the disclaimer", "is paragraph 6 of 6", "\n\n".join(paragraphs + [help_line])),
-            ("help line twice", "more than once", "\n\n".join(paragraphs[:-1] + [help_line, help_line, paragraphs[-1]])),
+            ("help line twice", "more than once",
+             "\n\n".join(paragraphs[:-1] + [help_line, help_line, paragraphs[-1]])),
             ("a word of the rest changed", rest, good.replace("free, open-source", "free")),
             ("a paragraph added before the help line", rest, "One more paragraph.\n\n" + good),
             ("a paragraph added after the help line", "is paragraph 5 of 7",
@@ -674,18 +704,19 @@ class PALTemplateTests(unittest.TestCase):
             return languages.check_source(source, pal=True)
 
         cases = {
-            "has a sha256": lambda s, a, v: v.update(sha256="ff"),
-            "no marketplaceID": lambda s, a, v: a.pop("marketplaceID"),
-            "marketplaceID '' is not": lambda s, a, v: a.update(marketplaceID=""),
-            "marketplaceID 'abc' is not": lambda s, a, v: a.update(marketplaceID="abc"),
-            "nsfw is not true": lambda s, a, v: s.update(nsfw=False),
-            "no assetURLs": lambda s, a, v: v.pop("assetURLs"),
-            "downloadURL is not assetURLs.manifest": lambda s, a, v: v.update(downloadURL=v["assetURLs"]["signature"]),
-            "assetURLs has no manifest": lambda s, a, v: v["assetURLs"].pop("manifest"),
-            "assetURLs.signature is not an https URL": lambda s, a, v: v["assetURLs"].update(signature="http://x/s"),
-            "size 0 is not": lambda s, a, v: v.update(size=0),
-            "size True is not": lambda s, a, v: v.update(size=True),
-            "no downloadURL": lambda s, a, v: v.pop("downloadURL"),
+            "has a sha256": lambda _s, _a, v: v.update(sha256="ff"),
+            "no marketplaceID": lambda _s, a, _v: a.pop("marketplaceID"),
+            "marketplaceID '' is not": lambda _s, a, _v: a.update(marketplaceID=""),
+            "marketplaceID 'abc' is not": lambda _s, a, _v: a.update(marketplaceID="abc"),
+            "nsfw is not true": lambda s, _a, _v: s.update(nsfw=False),
+            "no assetURLs": lambda _s, _a, v: v.pop("assetURLs"),
+            "downloadURL is not assetURLs.manifest": lambda _s, _a, v: v.update(
+                downloadURL=v["assetURLs"]["signature"]),
+            "assetURLs has no manifest": lambda _s, _a, v: v["assetURLs"].pop("manifest"),
+            "assetURLs.signature is not an https URL": lambda _s, _a, v: v["assetURLs"].update(signature="http://x/s"),
+            "size 0 is not": lambda _s, _a, v: v.update(size=0),
+            "size True is not": lambda _s, _a, v: v.update(size=True),
+            "no downloadURL": lambda _s, _a, v: v.pop("downloadURL"),
         }
         for message, change in cases.items():
             with self.subTest(message=message):

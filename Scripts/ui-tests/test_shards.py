@@ -38,9 +38,13 @@ class SourceTests(unittest.TestCase):
     def test_the_classes_are_the_sources_xctestcases_minus_the_plans_skipped_ones(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / 'One.swift').write_text('final class OneUITests: XCTestCase {\n}\nclass TwoUITests: XCTestCase {\n}\n')
+            (root / 'One.swift').write_text(
+                'final class OneUITests: XCTestCase {\n}\nclass TwoUITests: XCTestCase {\n}\n'
+            )
             (root / 'Support').mkdir()
-            (root / 'Support/Helper.swift').write_text('final class Helper {}\nfinal class ThreeUITests: XCTestCase {}\n')
+            (root / 'Support/Helper.swift').write_text(
+                'final class Helper {}\nfinal class ThreeUITests: XCTestCase {}\n'
+            )
             (root / 'plan.json').write_text(json.dumps({'testTargets': [{'skippedTests': ['TwoUITests']}]}))
             self.assertEqual(shards.test_classes(root, root / 'plan.json'), ['OneUITests', 'ThreeUITests'])
 

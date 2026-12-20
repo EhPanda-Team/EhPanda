@@ -281,7 +281,7 @@ def with_core_graphics(lines):
     return [*lines[:at], 'import CoreGraphics', *lines[at:]]
 
 
-def apply(proposal, only, directory, document, env):
+def apply(proposal, only, directory, env):
     """Writes the proposal into the provider files; returns the files that changed. Nothing is written on a refusal."""
     pins = device_heights(env)
     heights = proposal['heights']
@@ -363,7 +363,7 @@ def main(argv=None):
                       + (f' ({finding["reason"]})' if finding['reason'] else ''))
         elif args.command == 'apply':
             only = [name for name in (args.only or '').split(',') if name]
-            changed = apply(json.loads(args.proposal.read_text()), only, args.sources, document, env)
+            changed = apply(json.loads(args.proposal.read_text()), only, args.sources, env)
             print(f'{len(changed)} files changed' + (': ' + ', '.join(changed) if changed else ''))
         elif args.command == 'check-sources':
             states, problems = check_sources(args.sources, document, env)

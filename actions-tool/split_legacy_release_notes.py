@@ -44,8 +44,10 @@ CREDIT = re.compile(r"\s*((?:\(credit @[^)]+\))|(?:credit @\S+)|(?:@[\w-]+(?:\s+
 # Characters that exist only in simplified script, and their traditional counterparts. A Han line
 # with more of the first kind than the second is simplified Chinese; every other Han line without
 # kana is traditional Chinese.
-SIMPLIFIED_ONLY = set("们这个发说时会为来对实现过关么问题设复页图应显载种开动后览档单击简记录无从带让试译钮选择观点设备签视频网络")
-TRADITIONAL_ONLY = set("們這個發說時會為來對實現過關麼問題設復頁圖應顯載種開動後覽檔單擊簡記錄無從帶讓試譯鈕選擇觀點設備簽視頻網絡")
+SIMPLIFIED_ONLY = set("们这个发说时会为来对实现过关么问题设复页图应显载种开动后览档单击简"
+                      "记录无从带让试译钮选择观点设备签视频网络")
+TRADITIONAL_ONLY = set("們這個發說時會為來對實現過關麼問題設復頁圖應顯載種開動後覽檔單擊簡"
+                       "記錄無從帶讓試譯鈕選擇觀點設備簽視頻網絡")
 
 # Every language code EhPanda's notes can carry, in the order the texts are written.
 LANGUAGES = CODES

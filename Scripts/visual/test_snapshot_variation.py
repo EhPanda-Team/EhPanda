@@ -13,9 +13,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import snapshot_matrix  # noqa: E402
-import snapshot_report  # noqa: E402
-import snapshot_variation  # noqa: E402
+import snapshot_matrix
+import snapshot_report
+import snapshot_variation
 
 LIST = 'front-page-list__en__large__portrait__iphone__light'
 DARK = 'front-page-list__en__large__portrait__iphone__dark'
@@ -462,8 +462,11 @@ class AdvisoryBehaviourTests(AdvisoryCase):
                            keys[2]: {'outcome': 'size-differs'}},
                           {keys[0]: beyond(1, 1), keys[1]: {'outcome': 'unreadable'},
                            keys[2]: {'outcome': 'identical-pixels'}})
-        listing = lambda: sorted(str(path.relative_to(self.root)) for directory in ('base', 'head1', 'head2')
-                                 for path in (self.root / directory).rglob('*'))
+
+        def listing():
+            return sorted(str(path.relative_to(self.root)) for directory in ('base', 'head1', 'head2')
+                          for path in (self.root / directory).rglob('*'))
+
         before = listing()
         status, _, err, out = self.advisory(*runs)
         self.assertEqual(status, 0, err)

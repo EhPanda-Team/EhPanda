@@ -109,7 +109,8 @@ class SnapshotInfraTests(unittest.TestCase):
         # printing `DTServiceHubClient`.
         automation_drop = """Test Case '-[EhPandaUITests.NativeVisualPolicyUITests testSettingMarks]' started.
     t =     1.28s         Setting up automation session
-2026-11-18 18:25:57+0000 EhPandaUITests-Runner[11626:2982112] [connection] Connection interrupted: will attempt to reconnect
+2026-11-18 18:25:57+0000 EhPandaUITests-Runner[11626:2982112] [connection] Connection interrupted: \
+will attempt to reconnect
 
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
 

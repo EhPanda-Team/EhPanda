@@ -15,9 +15,10 @@ Sources (CONTEXT D-06a to D-06f, D-09, D-22; Research section 8):
 - 18-COPY-COMMENTS.md (owner decision): comment report, posting warning, blocking, Blocked Users.
 
 Precedence: Minimal file Revision 6 (`consent.level.basic.description`, `consent.level.full.description`,
-`consent.level.recommended`), Revision 5 (`consent.body`) and Revision 8, then 7, then 2 (`consent.level.minimal.description`) >
-its first table > the first-launch file. Every row a later source replaces is retired text, as are the
-`consent.level.none*` rows and Revision 3's Basic description. Glossary tables ("One term per concept") are skipped.
+`consent.level.recommended`), Revision 5 (`consent.body`) and Revision 8, then 7, then 2
+(`consent.level.minimal.description`) > its first table > the first-launch file. Every row a later source replaces
+is retired text, as are the `consent.level.none*` rows and Revision 3's Basic description. Glossary tables ("One term
+per concept") are skipped.
 
 README mode (DD-12, 18-12): each file's Analytics section must hold the three level names and descriptions of its
 language verbatim, as approved for the catalogs, Minimal before Basic before Full, each name before its description.
@@ -355,10 +356,7 @@ def check(root: Path = REPO_ROOT, phase_dir: Path = PHASE_DIR) -> list[str]:
             for locale, localization in entry.get("localizations", {}).items():
                 value = localization.get("stringUnit", {}).get("value", "")
                 for label, retired_locale, text, label_only in retired:
-                    if label_only:
-                        hit = key.startswith("consent.") and value == text
-                    else:
-                        hit = text in value
+                    hit = key.startswith("consent.") and value == text if label_only else text in value
                     if hit:
                         findings.append(
                             f"retired text: {relative} {key} [{locale}] holds {label} [{retired_locale}]: {text!r}"
@@ -647,10 +645,7 @@ def self_test() -> int:
             for catalog, strings in catalogs.items():
                 write_catalog(root / catalog, strings)
             findings = check(root)
-        if needle is None:
-            ok = not findings
-        else:
-            ok = any(finding.startswith(needle) for finding in findings)
+        ok = not findings if needle is None else any(finding.startswith(needle) for finding in findings)
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  {number:2d}. {name}")
         if not ok:

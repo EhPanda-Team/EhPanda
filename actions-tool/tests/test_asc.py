@@ -31,12 +31,13 @@ import unittest
 import urllib.parse
 from unittest import mock
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+import asc
+import release_notes
+
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 ASC = TOOLS / "asc.py"
-sys.path.insert(0, str(TOOLS))
-
-import asc  # noqa: E402
-import release_notes  # noqa: E402
 
 OPENSSL = shutil.which("openssl")
 KEY_ID = "FAKEKEY123"
@@ -443,7 +444,7 @@ class AllowListTests(unittest.TestCase):
     def test_a_path_off_the_list_is_refused_before_any_request(self):
         fake = FakeASC()
         self.addCleanup(fake.close)
-        client = asc.Client(fake.base_url, token=lambda: "unused", key_id=KEY_ID, record=None, log=lambda line: None)
+        client = asc.Client(fake.base_url, token=lambda: "unused", key_id=KEY_ID, record=None, log=lambda _line: None)
         for method, path in (("POST", "/v1/apps"), ("POST", "/v1/bundleIds"), ("POST", "/v1/certificates"),
                              ("POST", "/v1/profiles"), ("GET", "/v1/users")):
             with self.subTest(method=method, path=path), self.assertRaises(asc.AscError):
@@ -453,10 +454,10 @@ class AllowListTests(unittest.TestCase):
     def test_the_base_url_must_be_https_unless_it_is_local(self):
         for url in ("http://api.appstoreconnect.apple.com", "ftp://127.0.0.1", "http://example.com"):
             with self.subTest(url=url), self.assertRaises(asc.AscError):
-                asc.Client(url, token=lambda: "", key_id="", record=None, log=lambda line: None)
+                asc.Client(url, token=lambda: "", key_id="", record=None, log=lambda _line: None)
         asc.Client("https://api.appstoreconnect.apple.com", token=lambda: "", key_id="", record=None,
-                   log=lambda line: None)
-        asc.Client("http://127.0.0.1:8080", token=lambda: "", key_id="", record=None, log=lambda line: None)
+                   log=lambda _line: None)
+        asc.Client("http://127.0.0.1:8080", token=lambda: "", key_id="", record=None, log=lambda _line: None)
 
 
 class UploadUrlTests(unittest.TestCase):
@@ -695,7 +696,7 @@ class CertificateFailureTests(unittest.TestCase):
         self.addCleanup(self.server.close)
         self.record = pathlib.Path(self.tmp.name) / "calls.jsonl"
         self.client = asc.Client(self.server.base_url, token=lambda: "unused", key_id=KEY_ID,
-                                 record=str(self.record), log=lambda line: None)
+                                 record=str(self.record), log=lambda _line: None)
 
     def assert_refused_at_once(self, raised):
         self.assertNotIsInstance(raised.exception, asc.AscTransientError)
@@ -716,7 +717,7 @@ class CertificateFailureTests(unittest.TestCase):
         args = types.SimpleNamespace(app=APP_ID, version="3.0.0", build="159", timeout=3600.0, interval=0.0)
         with mock.patch.object(asc.urllib.request, "urlopen", wraps=asc.urllib.request.urlopen) as opened, \
                 self.assertRaises(asc.AscError) as raised:
-            asc.wait_build(self.client, args, sleep=lambda seconds: None)
+            asc.wait_build(self.client, args, sleep=lambda _seconds: None)
         self.assert_refused_at_once(raised)
         self.assertEqual(opened.call_count, 1)
 
@@ -1097,7 +1098,7 @@ class ScriptedClient:
     def log(self, line):
         self.lines.append(line)
 
-    def request(self, method, path, query=None, body=None):
+    def request(self, *_args, **_kwargs):
         step = self.script.pop(0)
         if isinstance(step, Exception):
             raise step
@@ -1112,7 +1113,7 @@ class PollToleranceTests(unittest.TestCase):
     def wait(self, client):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            asc.wait_build(client, self.ARGS, sleep=lambda seconds: None)
+            asc.wait_build(client, self.ARGS, sleep=lambda _seconds: None)
         return out.getvalue().strip()
 
     def test_a_few_failed_polls_do_not_end_the_wait_for_a_build(self):
@@ -1125,7 +1126,8 @@ class PollToleranceTests(unittest.TestCase):
     def test_failures_that_are_not_in_a_row_are_not_added_up(self):
         down = asc.AscTransientError("down")
         processing = {"data": [build("b-1", "159", "PROCESSING")]}
-        client = ScriptedClient(down, down, processing, down, down, processing, {"data": [build("b-1", "159", "VALID")]})
+        valid = {"data": [build("b-1", "159", "VALID")]}
+        client = ScriptedClient(down, down, processing, down, down, processing, valid)
         self.assertEqual(self.wait(client), "b-1")
 
     def test_a_poll_that_keeps_failing_ends_the_wait_with_its_error(self):
@@ -1362,13 +1364,13 @@ class CommandTests(unittest.TestCase):
         self.fake.routes[("GET", "/v1/buildUploads/u-1")] = [
             (502, {}), (502, {}), (502, {}), (200, upload_state("PROCESSING")), (200, upload_state("COMPLETE"))]
         client = asc.Client(self.fake.base_url, token=asc.TokenSource(KEY_ID, str(self.key)), key_id=KEY_ID,
-                            record=str(self.record), log=lambda line: None)
+                            record=str(self.record), log=lambda _line: None)
         args = types.SimpleNamespace(app=APP_ID, version="3.0.0", build="159", ipa=str(self.ipa), timeout=3600.0,
                                      interval=0.0)
         out = io.StringIO()
         with (mock.patch.object(asc.time, "sleep"), contextlib.redirect_stdout(out),
               contextlib.redirect_stderr(io.StringIO())):
-            asc.upload(client, args, sleep=lambda seconds: None)
+            asc.upload(client, args, sleep=lambda _seconds: None)
         self.assertEqual(out.getvalue().strip(), "u-1")
         self.assertEqual(len(self.calls("GET")), 5)
 
@@ -2601,7 +2603,7 @@ class OperatorInputTests(unittest.TestCase):
         self.fake = FakeASC()
         self.addCleanup(self.fake.close)
 
-    def run_asc(self, *args, env=None, **overrides):
+    def run_asc(self, *args, env=None):
         base = {key: value for key, value in os.environ.items()
                 if not key.startswith(("ASC_", "APP_STORE_CONNECT_"))}
         base.update({"ASC_BASE_URL": self.fake.base_url, "APP_STORE_CONNECT_KEY_ID": KEY_ID,

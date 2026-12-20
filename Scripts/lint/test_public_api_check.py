@@ -223,7 +223,7 @@ class PlantedFormTests(Fixtures):
         )
 
     def test_an_alias_in_a_module_that_cannot_be_read_is_reported_by_the_judge(self):
-        def failing(module):
+        def failing(_module):
             raise ValueError('it has no public symbol graph file')
 
         graph = Graph([('Probe', {'symbols': [
@@ -415,7 +415,7 @@ class RunTests(Fixtures):
         self.assertEqual((output / 'public-api-ios.txt').read_text(), f'{found[0]}\n')
 
     def test_an_alias_into_an_unreadable_module_is_a_finding_of_that_module(self):
-        def failing(module):
+        def failing(_module):
             raise ValueError('it has no public symbol graph file')
 
         root = self.package(['Probe'])
