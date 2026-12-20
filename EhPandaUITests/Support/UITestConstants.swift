@@ -26,6 +26,7 @@ enum UITestConstants {
     /// A JSON array of `{"memberID": …, "name": …}` objects, written as the comment block list at launch; absent, the
     /// list is empty.
     static let blockedUsersEnvironmentKey = "EHPANDA_UITEST_BLOCKED_USERS"
+    static let filterRulesEnvironmentKey = "EHPANDA_UITEST_FILTER_RULES"
     /// The signed-in user's display name, for own-comment tests; absent, no name is stored.
     static let displayNameEnvironmentKey = "EHPANDA_UITEST_DISPLAY_NAME"
     /// `0` starts the launch with Match Screen Orientation off, `1` (or absent) with it on. A test that needs it off

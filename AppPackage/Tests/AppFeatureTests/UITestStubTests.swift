@@ -183,6 +183,59 @@ struct UITestStubTests {
     }
 
     @Test
+    func theFilterRulesKeySeedsCanonicalRules() throws {
+        let value = #"[{"kind":"uploader","value":"JnTo"},{"kind":"tag","value":"f:catgirl"}]"#
+        let configuration = try #require(
+            try UITestAutomation.resolve(
+                environment: ["EHPANDA_UITEST_STUB_NETWORK": "1", "EHPANDA_UITEST_FILTER_RULES": value],
+                now: .now
+            )
+        )
+        let rules = try #require(configuration.storagePreset?.filterRules.rules)
+
+        #expect(rules.map(\.kind) == [.uploader, .tag])
+        #expect(rules.map(\.value) == ["JnTo", "female:catgirl"])
+    }
+
+    @Test(arguments: [
+        #"[{"kind":"comment","value":"x"},{"kind":"tag","value":"catgirl"},{"kind":"uploader","value":"A"}]"#,
+        #"[{"kind":"uploader","value":"A"},{"kind":"uploader","value":"a"}]"#
+    ])
+    func theFilterRulesKeyDropsInvalidAndDuplicateEntries(value: String) throws {
+        let configuration = try #require(
+            try UITestAutomation.resolve(
+                environment: ["EHPANDA_UITEST_STUB_NETWORK": "1", "EHPANDA_UITEST_FILTER_RULES": value],
+                now: .now
+            )
+        )
+
+        #expect(configuration.storagePreset?.filterRules.rules.map(\.value) == ["A"])
+    }
+
+    @Test(arguments: [nil, "not json", #"{"kind":"uploader","value":"A"}"#] as [String?])
+    func aMissingOrMalformedFilterRulesKeySeedsNoRules(value: String?) throws {
+        var environment = ["EHPANDA_UITEST_STUB_NETWORK": "1"]
+        environment["EHPANDA_UITEST_FILTER_RULES"] = value
+        let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
+
+        #expect(configuration.storagePreset?.filterRules == SiteFilterRules())
+    }
+
+    @Test
+    func theStoragePresetReplacesTheStoredFilterRules() throws {
+        @Shared(.siteFilterRules) var siteFilterRules
+        let earlier = try #require(SiteFilterRule(kind: .titleKeyword, value: "Earlier"))
+        $siteFilterRules.withLock({ $0 = SiteFilterRules(rules: [earlier]) })
+
+        let seeded = try #require(SiteFilterRule(kind: .uploader, value: "JnTo"))
+        UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil, filterRules: [seeded]).apply()
+        expectNoDifference(siteFilterRules.rules, [seeded])
+
+        UITestAutomation.StoragePreset(blockedCommentUsers: [], displayName: nil).apply()
+        expectNoDifference(siteFilterRules, SiteFilterRules())
+    }
+
+    @Test
     func theStoragePresetClearsTheRememberedLibraryPickerChoice() {
         @Shared(.libraryPickerChoice) var pickerChoice
         $pickerChoice.withLock({ $0 = LibraryPickerChoice(group: .downloads(.folder("Reading"))) })

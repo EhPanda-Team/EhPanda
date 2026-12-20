@@ -123,23 +123,29 @@ public enum UITestAutomation {
         static let blockedUsersEnvironmentKey = "EHPANDA_UITEST_BLOCKED_USERS"
         static let displayNameEnvironmentKey = "EHPANDA_UITEST_DISPLAY_NAME"
         static let matchesScreenOrientationEnvironmentKey = "EHPANDA_UITEST_MATCH_SCREEN_ORIENTATION"
+        static let filterRulesEnvironmentKey = "EHPANDA_UITEST_FILTER_RULES"
 
         /// Built through `block(memberID:name:)`, so each member ID is held once and an empty one is dropped.
         let blockedCommentUsers: [BlockedCommentUser]
         let displayName: String?
         /// Whether the reader turns with the screen; only this one field of the reading orientation is written.
         let matchesScreenOrientation: Bool
+        let filterRules: SiteFilterRules
 
         init(
             blockedCommentUsers: [BlockedCommentUser],
             displayName: String?,
-            matchesScreenOrientation: Bool = true
+            matchesScreenOrientation: Bool = true,
+            filterRules: [SiteFilterRule] = []
         ) {
             self.blockedCommentUsers = blockedCommentUsers.reduce(into: []) { list, user in
                 list.block(memberID: user.memberID, name: user.name)
             }
             self.displayName = displayName
             self.matchesScreenOrientation = matchesScreenOrientation
+            self.filterRules = filterRules.reduce(into: SiteFilterRules()) { rules, rule in
+                rules.insert(rule)
+            }
         }
 
         /// Replaces the stored block list, the user's display name and whether the reader matches the screen's
@@ -149,7 +155,9 @@ public enum UITestAutomation {
             @Shared(.user) var user
             @Shared(.libraryPickerChoice) var pickerChoice
             @Shared(.setting) var setting
+            @Shared(.siteFilterRules) var siteFilterRules
             $setting.withLock({ $0.readingOrientation.isEnabled = matchesScreenOrientation })
+            $siteFilterRules.withLock({ $0 = filterRules })
             $pickerChoice.withLock({ $0 = nil })
             $blockedUsers.withLock({ $0 = blockedCommentUsers })
             $user.withLock({ $0.displayName = displayName })
@@ -302,8 +310,27 @@ public enum UITestAutomation {
             displayName: trimmedValue(environment: environment, key: StoragePreset.displayNameEnvironmentKey),
             matchesScreenOrientation: trimmedValue(
                 environment: environment, key: StoragePreset.matchesScreenOrientationEnvironmentKey
-            ) != "0"
+            ) != "0",
+            filterRules: filterRules(
+                trimmedValue(environment: environment, key: StoragePreset.filterRulesEnvironmentKey)
+            )
         )
+    }
+
+    private struct PresetFilterRule: Decodable {
+        let kind: String
+        let value: String
+    }
+
+    private static func filterRules(_ value: String?) -> [SiteFilterRule] {
+        guard let value else { return [] }
+        do {
+            return try JSONDecoder().decode([PresetFilterRule].self, from: Data(value.utf8)).compactMap { rule in
+                SiteFilterRuleKind(rawValue: rule.kind).flatMap({ SiteFilterRule(kind: $0, value: rule.value) })
+            }
+        } catch {
+            return []
+        }
     }
 
     /// One entry of `EHPANDA_UITEST_BLOCKED_USERS`, without the stored model's schema version.
