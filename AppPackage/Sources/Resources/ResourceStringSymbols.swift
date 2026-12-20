@@ -212,6 +212,22 @@ public nonisolated extension LocalizedStringResource {
 
         public static var retry: LocalizedStringResource { .retry }
 
+        public static var reload: LocalizedStringResource { .reload }
+
+        public static var galleryListFilteredEmptyTitle: LocalizedStringResource { .galleryListFilteredEmptyTitle }
+
+        public static var galleryListFilteredEmptyMoreAvailable: LocalizedStringResource {
+            .galleryListFilteredEmptyMoreAvailable
+        }
+
+        public static var galleryListFilteredEmptyEndOfList: LocalizedStringResource {
+            .galleryListFilteredEmptyEndOfList
+        }
+
+        public static var galleryListLoadMore: LocalizedStringResource { .galleryListLoadMore }
+
+        public static var galleryListSkipCapFooterNote: LocalizedStringResource { .galleryListSkipCapFooterNote }
+
         public static var search: LocalizedStringResource { .search }
 
         public static func seconds(count: Int) -> LocalizedStringResource { .seconds(count) }

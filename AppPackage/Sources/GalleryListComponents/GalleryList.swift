@@ -46,6 +46,8 @@ public struct GalleryList: View {
     /// not built the notice's row, and the view is then drawn over the whole list.
     @State private var noticeUnmeasured = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var isFilteredEmptyHeadingFocused: Bool
     private let externalScrollPositionID: Binding<String?>?
     private let galleryFocus: AccessibilityFocusState<String?>.Binding?
 
@@ -64,6 +66,10 @@ public struct GalleryList: View {
     private let isSelectionActive: Bool
     private let displayMode: GalleryListDisplayMode
     private let showsGridRating: Bool
+    private let filteredEmptyState: FilteredEmptyKind?
+    private let isSkipCapped: Bool
+    private let loadMoreAction: (() -> Void)?
+    private let refilterValue: SiteListFilter
 
     public init(
         displayMode: GalleryListDisplayMode,
@@ -80,7 +86,11 @@ public struct GalleryList: View {
         isSelectionActive: Bool = false,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding? = nil,
-        scrollPositionID: Binding<String?>? = nil
+        scrollPositionID: Binding<String?>? = nil,
+        filteredEmptyState: FilteredEmptyKind? = nil,
+        isSkipCapped: Bool = false,
+        loadMoreAction: (() -> Void)? = nil,
+        refilterValue: SiteListFilter = .inactive
     ) {
         self.galleries = galleries
         self.downloadBadges = downloadBadges
@@ -99,6 +109,10 @@ public struct GalleryList: View {
         self.isSelectionActive = isSelectionActive
         self.galleryFocus = galleryFocus
         externalScrollPositionID = scrollPositionID
+        self.filteredEmptyState = filteredEmptyState
+        self.isSkipCapped = isSkipCapped
+        self.loadMoreAction = loadMoreAction
+        self.refilterValue = refilterValue
     }
 
     public var body: some View {
@@ -112,9 +126,11 @@ public struct GalleryList: View {
                     galleries: galleries,
                     pageNumber: pageNumber,
                     footerLoadingState: footerLoadingState,
+                    isSkipCapped: isSkipCapped,
                     notice: notice,
                     noticeBottom: measuredNoticeBottom,
                     fetchMoreAction: fetchMoreAction,
+                    loadMoreAction: loadMoreAction,
                     navigateAction: navigateAction,
                     readAction: readAction,
                     translateAction: translateAction,
@@ -130,9 +146,11 @@ public struct GalleryList: View {
                     galleries: galleries,
                     pageNumber: pageNumber,
                     footerLoadingState: footerLoadingState,
+                    isSkipCapped: isSkipCapped,
                     notice: notice,
                     noticeBottom: measuredNoticeBottom,
                     fetchMoreAction: fetchMoreAction,
+                    loadMoreAction: loadMoreAction,
                     navigateAction: navigateAction,
                     readAction: readAction,
                     translateAction: translateAction,
@@ -144,6 +162,7 @@ public struct GalleryList: View {
                 )
             }
         }
+        .animation(reduceMotion ? nil : .default, value: refilterValue)
         .overlay {
             LoadingView()
                 .animation(.default) {
@@ -162,6 +181,13 @@ public struct GalleryList: View {
             if let error = loadingState.failed {
                 errorView(error)
                     .transition(.opacity.animation(.default))
+            } else if let filteredEmptyState, loadingState == .idle {
+                FilteredEmptyView(
+                    kind: filteredEmptyState,
+                    headingFocus: $isFilteredEmptyHeadingFocused,
+                    action: filteredEmptyState == .moreAvailable ? loadMoreAction : fetchAction
+                )
+                .transition(.opacity.animation(.default))
             }
         }
         // The notice's measure and the wait for it are layout state of this view, not reducer state, and the
@@ -189,6 +215,14 @@ public struct GalleryList: View {
             scrollPosition.wrappedValue = GalleryScrollAnchor.retaining(
                 scrollPosition.wrappedValue, previousIDs: previousIDs, currentIDs: ids
             )
+            guard let focusedID = focusedGalleryID.wrappedValue, !ids.contains(focusedID) else { return }
+            let replacementID = GalleryScrollAnchor.focusReplacement(
+                for: focusedID, previousIDs: previousIDs, currentIDs: ids
+            )
+            focusedGalleryID.wrappedValue = replacementID
+            if replacementID == nil, filteredEmptyState != nil {
+                isFilteredEmptyHeadingFocused = true
+            }
         }
     }
 
@@ -280,9 +314,11 @@ private struct DetailList: View {
     private let downloadBadges: [String: DownloadBadge]
     private let pageNumber: PageNumber?
     private let footerLoadingState: LoadingState
+    private let isSkipCapped: Bool
     private let notice: LocalizedStringResource?
     private let noticeBottom: Binding<CGFloat?>?
     private let fetchMoreAction: (() -> Void)?
+    private let loadMoreAction: (() -> Void)?
     private let navigateAction: ((Gallery) -> Void)?
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
@@ -291,9 +327,10 @@ private struct DetailList: View {
 
     init(
         galleries: [Gallery], pageNumber: PageNumber?,
-        footerLoadingState: LoadingState, notice: LocalizedStringResource? = nil,
+        footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
         noticeBottom: Binding<CGFloat?>? = nil,
         fetchMoreAction: (() -> Void)?,
+        loadMoreAction: (() -> Void)?,
         navigateAction: ((Gallery) -> Void)? = nil,
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
@@ -308,9 +345,11 @@ private struct DetailList: View {
         self.downloadBadges = downloadBadges
         self.pageNumber = pageNumber
         self.footerLoadingState = footerLoadingState
+        self.isSkipCapped = isSkipCapped
         self.notice = notice
         self.noticeBottom = noticeBottom
         self.fetchMoreAction = fetchMoreAction
+        self.loadMoreAction = loadMoreAction
         self.navigateAction = navigateAction
         self.readAction = readAction
         self.translateAction = translateAction
@@ -334,7 +373,7 @@ private struct DetailList: View {
         let isPageNumberValid = pageNumber.hasNextPage()
         let isLoadingStateIdle = footerLoadingState == .idle
 
-        return isLastGallery && isPageNumberValid && !isLoadingStateIdle
+        return isLastGallery && isPageNumberValid && (!isLoadingStateIdle || isSkipCapped)
     }
 
     var body: some View {
@@ -397,10 +436,17 @@ private struct DetailList: View {
                 }
                 .cellRowHover()
                 if shouldShowFooter(gallery: gallery) {
-                    FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
-                        .cellRowHover()
-                        // The footer hides its retry button by opacity, and a hidden control does not light.
-                        .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
+                    if isSkipCapped, footerLoadingState == .idle {
+                        FetchMoreFooter(
+                            loadingState: footerLoadingState, isSkipCapped: true,
+                            retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
+                        )
+                    } else {
+                        FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
+                            .cellRowHover()
+                            // The footer hides its retry button by opacity, and a hidden control does not light.
+                            .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
+                    }
                 }
             }
         }
@@ -421,9 +467,11 @@ private struct GridList: View {
     private let downloadBadges: [String: DownloadBadge]
     private let pageNumber: PageNumber?
     private let footerLoadingState: LoadingState
+    private let isSkipCapped: Bool
     private let notice: LocalizedStringResource?
     private let noticeBottom: Binding<CGFloat?>?
     private let fetchMoreAction: (() -> Void)?
+    private let loadMoreAction: (() -> Void)?
     private let navigateAction: ((Gallery) -> Void)?
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
@@ -433,9 +481,10 @@ private struct GridList: View {
     init(
         showsRating: Bool,
         galleries: [Gallery], pageNumber: PageNumber?,
-        footerLoadingState: LoadingState, notice: LocalizedStringResource? = nil,
+        footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
         noticeBottom: Binding<CGFloat?>? = nil,
         fetchMoreAction: (() -> Void)?,
+        loadMoreAction: (() -> Void)?,
         navigateAction: ((Gallery) -> Void)? = nil,
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
@@ -451,9 +500,11 @@ private struct GridList: View {
         self.downloadBadges = downloadBadges
         self.pageNumber = pageNumber
         self.footerLoadingState = footerLoadingState
+        self.isSkipCapped = isSkipCapped
         self.notice = notice
         self.noticeBottom = noticeBottom
         self.fetchMoreAction = fetchMoreAction
+        self.loadMoreAction = loadMoreAction
         self.navigateAction = navigateAction
         self.readAction = readAction
         self.translateAction = translateAction
@@ -475,12 +526,20 @@ private struct GridList: View {
                 grid
             }
             if let pageNumber, pageNumber.hasNextPage() {
-                FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
-                    .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
-                    // The footer hides its retry button by opacity, and a hidden control does not light.
-                    .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
-                    // In line with the tiles, whose corners the highlight shares.
+                if isSkipCapped, footerLoadingState == .idle {
+                    FetchMoreFooter(
+                        loadingState: footerLoadingState, isSkipCapped: true,
+                        retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
+                    )
                     .padding(.horizontal)
+                } else {
+                    FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
+                        .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
+                        // The footer hides its retry button by opacity, and a hidden control does not light.
+                        .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
+                        // In line with the tiles, whose corners the highlight shares.
+                        .padding(.horizontal)
+                }
             }
         }
         .platformScrollEdgeEffect(.soft, for: .top)

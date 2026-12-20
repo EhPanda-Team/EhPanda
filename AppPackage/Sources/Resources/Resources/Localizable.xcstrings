@@ -3468,6 +3468,72 @@
           }
         }
       }
+    },
+    "gallery_list.filtered_empty.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine sichtbaren Galerien" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Visible Galleries" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "表示するギャラリーがありません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "표시할 갤러리가 없습니다" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可显示的画廊" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "沒有可顯示的畫廊" } }
+      }
+    },
+    "gallery_list.filtered_empty.more_available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Auf den bisher geladenen Seiten wurden alle Galerien durch aktive Filter ausgeblendet. Es sind noch weitere Seiten verfügbar." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your active filters hid all galleries on the pages checked so far. Load more to check additional pages." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "これまでに読み込んだページのギャラリーは、現在のフィルターによりすべて非表示になっています。サイトにはまだ読み込めるページが残っています。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "지금까지 불러온 페이지의 갤러리가 현재 필터로 모두 숨겨졌습니다. 사이트에 불러올 페이지가 더 남아 있습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已检查页面中的画廊均已被当前规则隐藏。站点上还有更多页面可以继续加载。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前已檢查的頁面內容都已依規則隱藏，後方仍有更多頁面。你可以載入更多頁面繼續查看。" } }
+      }
+    },
+    "gallery_list.filtered_empty.end_of_list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Jede verfügbare Seite dieser Liste wurde geprüft. Alle Galerien wurden durch aktive Filter ausgeblendet." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your active filters hid all galleries across every available page in this list." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "一覧の最後まで確認しましたが、すべてのギャラリーが現在のフィルターにより非表示になっています。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "목록의 모든 페이지를 확인했지만 현재 필터로 갤러리가 모두 숨겨졌습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已检查此列表的全部页面，其中的画廊均已被当前规则隐藏。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已檢查此列表的所有頁面，其中的畫廊都已依規則隱藏。" } }
+      }
+    },
+    "gallery_list.load_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Mehr laden" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Load More" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "さらに読み込む" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "더 불러오기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "加载更多" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "載入更多" } }
+      }
+    },
+    "gallery_list.skip_cap.footer_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Die letzten Seiten enthielten nach dem Filtern keine sichtbaren Galerien." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recent pages had no visible galleries after filtering." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "直近のページはフィルターによりすべて非表示のため、手動でさらに読み込めます。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "최근 페이지가 현재 필터로 모두 숨겨졌습니다. 계속하려면 직접 불러오십시오." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近几页的画廊均已被隐藏，可手动加载更多。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "後續幾頁套用規則後沒有可顯示的畫廊，可手動載入更多頁面。" } }
+      }
+    },
+    "reload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Neu laden" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reload" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "再読み込み" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "새로고침" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新加载" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新載入" } }
+      }
     }
   },
   "version" : "1.0"
