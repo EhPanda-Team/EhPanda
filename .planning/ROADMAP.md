@@ -288,7 +288,8 @@ Plans:
 
 **Notes**:
 
-- Open decision landing here: the Mac gallery detail route. MAC-03 sets push, but the design proposal (a sheet) and the code plan (push) differ; a designer pass settles the design before the phase is planned.
+- **Design-review checkpoint (blocking gate before planning or building):** Do not plan or build the macOS app (Phases 26 and 27) until the macOS design boards and behavior docs — including the macOS gallery detail route (push vs. sheet under MAC-03) — have been presented for review and explicitly approved.
+- Open decision landing here: the macOS gallery detail route. MAC-03 sets push, but the design proposal (a sheet) and the code plan (push) differ; a design pass settles the design before the phase is planned.
 - Spike: MAC-05 starts with SwiftUI's web view; a native representable is the fallback.
 - MAC-15 ships sandboxed here. Its fallback (unsandboxed, with one file-location seam that namespaces under the bundle identifier) depends on the Sparkle sandbox spike in Phase 32 and is an owner decision at that point.
 - Signed-in check for MAC-05. The share extension stays iOS-only; the Mac app has none.
@@ -435,6 +436,7 @@ Plans:
 
 **Notes**:
 
+- **Design-review checkpoint (blocking gate before planning or building):** Do not plan or build the visionOS app (Phase 33) until the visionOS design boards and behavior docs have been presented for review and explicitly approved.
 - The visionOS compile has not reached the upper feature modules yet; expect more platform gaps once Phase 21's gate covers them.
 - A headset check, and an install through the source on the platform's sideloading path, happen only if a device becomes available. VISION-04 is a signed-in check.
 - Owner decision: no separate source. The visionOS build is a second entry in the existing source, and visitors pick the right one themselves. Because a source holds one app per bundle identifier, the visionOS build gets its own identifier. The entry's name and description use approved copy.
