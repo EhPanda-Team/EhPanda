@@ -83,8 +83,19 @@ struct FilterRulesReducerTests {
         Self.storeRules([keyword])
         let store = TestStore(initialState: FilterRulesReducer.State(), reducer: FilterRulesReducer.init)
 
-        await store.send(.addTapped)
-        await store.send(.editTapped(id: keyword.id))
+        await store.send(.addTapped) {
+            $0.editorOpener = .add
+            $0.editor = FilterRuleEditorReducer.State()
+        }
+        await store.send(.editor(.dismiss)) {
+            $0.editor = nil
+            $0.editorOpener = nil
+            $0.focusRequest = .add
+        }
+        await store.send(.editTapped(id: keyword.id)) {
+            $0.editorOpener = .rule(keyword.id)
+            $0.editor = FilterRuleEditorReducer.State(rule: keyword)
+        }
 
         #expect(store.state.rules == [keyword])
     }

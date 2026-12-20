@@ -1,0 +1,205 @@
+import AppComponents
+import AppModels
+import AppTools
+import ComposableArchitecture
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import SwiftUI
+
+struct FilterRuleEditorView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @SharedReader(.tagTranslator) private var tagTranslator: TagTranslator
+    @SharedReader(.setting) private var setting: Setting
+    @FocusState private var focusedField: FilterRuleEditorReducer.Field?
+    @Bindable private var store: StoreOf<FilterRuleEditorReducer>
+
+    init(store: StoreOf<FilterRuleEditorReducer>) {
+        self.store = store
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                ruleSection
+                if !store.isNew {
+                    Section {
+                        Button(role: .destructive) {
+                            store.send(.deleteTapped)
+                        } label: {
+                            Text(.filterRulesDeleteRule)
+                        }
+                    }
+                }
+            }
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .navigationTitle(store.isNew ? .filterRulesAddRule : .filterRulesEditRule)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) {
+                        store.send(.closeTapped)
+                    }
+                    .keyboardShortcut(.cancelAction)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) {
+                        store.send(.confirmTapped)
+                    }
+                    .disabled(!store.canConfirm)
+                    .accessibilityLabel(store.isNew ? .filterRulesActionAdd : .save)
+                }
+            }
+        }
+        .bind($store.focusedField, to: $focusedField)
+        .onChange(of: store.announcementCount) {
+            guard let error = store.announcedError else { return }
+            AccessibilityNotification.Announcement(String(localized: error.message)).post()
+        }
+    }
+
+    private var ruleSection: some View {
+        Section {
+            FilterRuleEditorRow(label: .filterRulesFieldKind) {
+                Picker(selection: kindSelection) {
+                    ForEach(SiteFilterRuleKind.allCases) { kind in
+                        Text(kind.label).tag(kind)
+                    }
+                } label: {
+                    Text(.filterRulesFieldKind)
+                }
+                .pickerStyle(.menu)
+            }
+            if store.kind == .namespace {
+                FilterRuleEditorRow(label: .filterRulesFieldNamespace) {
+                    Picker(selection: namespaceSelection) {
+                        ForEach(TagNamespace.allCases, id: \.self) { namespace in
+                            Text(namespace.value).tag(namespace)
+                        }
+                    } label: {
+                        Text(.filterRulesFieldNamespace)
+                    }
+                    .pickerStyle(.menu)
+                }
+            } else {
+                FilterRuleEditorRow(label: store.kind.fieldLabel) {
+                    valueField
+                }
+                if store.showsSuggestions {
+                    TagSuggestionView(
+                        tag: store.text,
+                        siteSuggestions: [],
+                        translations: tagTranslator.translations,
+                        showsImages: setting.showImagesInTags,
+                        choose: { store.send(.suggestionChosen($0)) }
+                    )
+                }
+            }
+        } footer: {
+            footer
+                .animation(reduceMotion ? nil : .default, value: store.error)
+        }
+    }
+
+    private var valueField: some View {
+        TextField(
+            text: $store.text,
+            prompt: Text(store.kind.prompt),
+            axis: store.kind == .tag ? .horizontal : .vertical
+        ) {
+            Text(store.kind.fieldLabel)
+        }
+        .platformTextInputAutocapitalization(.never)
+        .autocorrectionDisabled(true)
+        .submitLabel(.done)
+        .focused($focusedField, equals: .value)
+        .onSubmit {
+            store.send(.submitted)
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        if let error = store.error {
+            Label(error.message, systemSymbol: .exclamationmarkCircleFill)
+                .foregroundStyle(.red)
+        } else {
+            Text(store.kind.helper)
+        }
+    }
+
+    private var kindSelection: Binding<SiteFilterRuleKind> {
+        $store.kind.sending(\.kindChanged)
+    }
+
+    private var namespaceSelection: Binding<TagNamespace> {
+        $store.namespace.sending(\.namespaceChanged)
+    }
+}
+
+private struct FilterRuleEditorRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let label: LocalizedStringResource
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(label)
+                    .accessibilityHidden(true)
+                content
+                    .labelsHidden()
+            }
+        } else {
+            LabeledContent {
+                content
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+            } label: {
+                Text(label)
+            }
+        }
+    }
+}
+
+extension FilterRuleEditorReducer.ValidationError {
+    var message: LocalizedStringResource {
+        switch self {
+        case .invalidTag: .filterRulesValidationInvalidTag
+        case .unknownNamespace: .filterRulesValidationUnknownNamespace
+        case .duplicate: .filterRulesValidationDuplicate
+        }
+    }
+}
+
+extension SiteFilterRuleKind {
+    var fieldLabel: LocalizedStringResource {
+        switch self {
+        case .titleKeyword: .filterRulesFieldKeyword
+        case .uploader: .filterRulesFieldUploader
+        case .tag: .filterRulesFieldTag
+        case .namespace: .filterRulesFieldNamespace
+        }
+    }
+
+    var prompt: LocalizedStringResource {
+        switch self {
+        case .titleKeyword: .filterRulesPromptKeyword
+        case .uploader: .filterRulesPromptUploader
+        case .tag, .namespace: .filterRulesPromptTag
+        }
+    }
+
+    var helper: LocalizedStringResource {
+        switch self {
+        case .titleKeyword: .filterRulesHelperKeyword
+        case .uploader: .filterRulesHelperUploader
+        case .tag: .filterRulesHelperTag
+        case .namespace: .filterRulesHelperNamespace
+        }
+    }
+}
+
+#Preview("New rule") {
+    FilterRuleEditorView(store: .init(initialState: .init(), reducer: FilterRuleEditorReducer.init))
+}

@@ -37,7 +37,7 @@ public struct SiteFilterTagKey: Equatable, Hashable, Sendable {
         )
     }
 
-    static func namespace(named name: String) -> TagNamespace? {
+    public static func namespace(named name: String) -> TagNamespace? {
         if let namespace = TagNamespace(rawValue: name) {
             return namespace
         }

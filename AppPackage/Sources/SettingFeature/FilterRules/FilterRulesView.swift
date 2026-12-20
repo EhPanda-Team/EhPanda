@@ -8,9 +8,10 @@ import SFSafeSymbolsExt
 import SwiftUI
 
 struct FilterRulesView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var accessibilityFocus: FilterRulesFocusTarget?
     @FocusState private var keyboardFocus: FilterRulesFocusTarget?
-    private let store: StoreOf<FilterRulesReducer>
+    @Bindable private var store: StoreOf<FilterRulesReducer>
 
     init(store: StoreOf<FilterRulesReducer>) {
         self.store = store
@@ -39,10 +40,11 @@ struct FilterRulesView: View {
                 FilterRulesEmptyState(
                     accessibilityFocus: $accessibilityFocus,
                     keyboardFocus: $keyboardFocus,
-                    addAction: { store.send(.addTapped) }
+                    addAction: { store.send(.emptyStateAddTapped) }
                 )
             }
         }
+        .animation(reduceMotion ? nil : .default, value: store.rules)
         .scrollContentBackground(.hidden)
         .background(Color(system: .groupedBackground))
         .platformScrollEdgeEffect(.soft, for: .top)
@@ -55,7 +57,18 @@ struct FilterRulesView: View {
                     Label(.filterRulesAdd, systemSymbol: .plus)
                 }
                 .keyboardShortcut("n")
+                .focused($keyboardFocus, equals: .add)
+                .accessibilityFocused($accessibilityFocus, equals: .add)
             }
+        }
+        .sheet(item: $store.scope(state: \.editor, action: \.editor)) { editorStore in
+            FilterRuleEditorView(store: editorStore)
+        }
+        .onChange(of: store.focusRequest) {
+            guard let target = store.focusRequest else { return }
+            accessibilityFocus = target
+            keyboardFocus = target == .emptyAdd ? .empty : target
+            store.send(.focusRequestHandled)
         }
     }
 
@@ -160,6 +173,7 @@ private struct FilterRulesEmptyState: View {
                 .platformGlassButtonStyle(.regular.tint(Color(system: .gray5)))
                 .interactiveHover(.highlight, in: .capsule)
                 .focused(keyboardFocus, equals: .empty)
+                .accessibilityFocused(accessibilityFocus, equals: .emptyAdd)
                 .padding()
         }
     }

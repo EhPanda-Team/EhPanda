@@ -43,6 +43,7 @@ Apply `.platformScrollEdgeEffect(.soft, for: .top)` (the `AppTools` wrapper of `
 | Settings | `SettingFeature/SettingView.swift` | main ScrollView; tab and iPad sheet | SettingView.swift main content ScrollView; direct host. |
 | Account settings | `SettingFeature/AccountSetting/AccountSettingView.swift` | Form | AccountSettingView.swift Form; direct host. |
 | Filter Rules | `SettingFeature/FilterRules/FilterRulesView.swift` | List, with the empty-state overlay; Settings stack and iPad Settings sheet | FilterRulesView.swift List; direct host. |
+| New Rule / Edit Rule | `SettingFeature/FilterRules/FilterRuleEditorView.swift` | Form in its own NavigationStack, presented as a sheet from Filter Rules | FilterRuleEditorView.swift Form; direct host. |
 | My Tags | `SettingFeature/MyTags/MyTagsView.swift` | Form, with NotLoginView, ErrorView and LoadingView states; WebView sheet | MyTagsView.swift state Group (every branch) and WebView sheet root; direct hosts. |
 | Add Tag / Edit Tag | `MyTagEditor/MyTagEditorView.swift` | Form in its own NavigationStack, a sheet from My Tags and from Detail | MyTagEditorView.swift Form; direct host. |
 | Login | `SettingFeature/Login/LoginView.swift` | Login form responsive scrolling branch and fixed branch; web sheet wrappers | LoginView.swift form branches and web/challenge presentation roots; direct hosts. |
