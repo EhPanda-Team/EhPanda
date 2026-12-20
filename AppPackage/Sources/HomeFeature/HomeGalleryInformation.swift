@@ -358,10 +358,17 @@ struct HomeDestinationCard: View {
         .padding(24)
         .background(Color(system: .secondaryBackground), in: .rect(cornerRadius: 15))
         .containerRelativeFrame(.horizontal) { width, _ in
-            width >= 744 ? (width - 80) / 3 : width * 0.7
+            Self.width(in: width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         }
         .tint(.primary)
         .multilineTextAlignment(.leading)
+    }
+
+    static func width(in containerWidth: CGFloat, isAccessibilitySize: Bool) -> CGFloat {
+        if containerWidth >= (isAccessibilitySize ? 1100 : 744) {
+            return (containerWidth - 80) / 3
+        }
+        return containerWidth * (containerWidth >= 744 ? 0.45 : 0.7)
     }
 
     private func wholeTitle(_ font: Font) -> some View {

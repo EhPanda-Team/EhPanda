@@ -280,6 +280,27 @@ struct HomeAccessibilitySizeLayoutTests {
         #expect(bottoms.allSatisfy({ abs($0 - first) <= Self.tolerance }), "\(bottoms)")
     }
 
+    @Test(arguments: [DynamicTypeSize.accessibility3, .accessibility5])
+    func moreCardTitlesFitWholeOnAPortraitPad(size: DynamicTypeSize) throws {
+        let textWidth = HomeDestinationCard.width(in: Self.padWidth, isAccessibilitySize: true) - 48
+        let titles = VStack(alignment: .leading) {
+            ForEach(HomeMiscGridType.allCases) { Text($0.title).font(.title2.bold()).fixedSize() }
+        }
+        let layout = try Self.layout(of: titles, width: Self.padWidth, size: size, regular: true)
+        for type in HomeMiscGridType.allCases {
+            let title = try #require(layout.frame(labelled: String(localized: type.title)))
+            #expect(title.width <= textWidth, "\(type)")
+        }
+    }
+
+    @Test
+    func moreCardsKeepThreeAcrossOnlyWhereTheyFit() {
+        #expect(HomeDestinationCard.width(in: 834, isAccessibilitySize: false) == CGFloat(834 - 80) / 3)
+        #expect(HomeDestinationCard.width(in: 1210, isAccessibilitySize: true) == CGFloat(1210 - 80) / 3)
+        #expect(HomeDestinationCard.width(in: 834, isAccessibilitySize: true) == CGFloat(834) * 0.45)
+        #expect(HomeDestinationCard.width(in: 402, isAccessibilitySize: true) == CGFloat(402) * 0.7)
+    }
+
     @Test
     func frontPageTitlesStillReserveTwoLines() throws {
         let view = VStack(alignment: .leading, spacing: 0) {
