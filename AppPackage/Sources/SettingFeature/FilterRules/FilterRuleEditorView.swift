@@ -109,6 +109,7 @@ struct FilterRuleEditorView: View {
         ) {
             Text(store.kind.fieldLabel)
         }
+        .accessibilityLabel(store.kind.fieldLabel)
         .platformTextInputAutocapitalization(.never)
         .autocorrectionDisabled(true)
         .submitLabel(.done)
