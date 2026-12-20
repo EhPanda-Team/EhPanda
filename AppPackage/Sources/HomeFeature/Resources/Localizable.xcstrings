@@ -1358,6 +1358,47 @@
           }
         }
       }
+    },
+    "home.filtered_empty.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your active filters hid every gallery in Popular, Front Page, and Toplists."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die aktiven Filter blenden alle Galerien in „Beliebt“, „Startseite“ und „Toplisten“ aus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「人気」「トップページ」「ランキング」では、現在のフィルターによりすべて非表示になっています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인기, 메인 페이지, 랭킹의 갤러리가 현재 필터로 모두 숨겨졌습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“热门”“首页”和“排行榜”中的画廊均已被当前筛选条件隐藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「熱門」、「首頁」和「排行榜」中的畫廊都已依目前的篩選條件隱藏。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

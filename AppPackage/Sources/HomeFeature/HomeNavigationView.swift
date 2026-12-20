@@ -19,13 +19,13 @@ struct HomePrimaryNavigationView: View {
         let hidesTitle = store.device == .pad && tabBarPlacement == .topBar
         NavigationStack(path: $store.scope(\.path, action: \.path)) {
             HomeSectionsView(store: store, pane: showsSplitHome ? .left : nil)
-            .revealed(!store.popularGalleries.isEmpty)
+            .revealed(revealsSections)
             // Keyed on the loading state, this animates the scroll content only (the overlays are
             // attached after it): `fetchPopularGalleriesDone` settles the state and lands the
             // galleries in one action, so what it drives is the card section's insertion, which
             // pushes the sections below it down — position motion, instant under Reduce Motion
             // (D-29). The whole-content fade above and the overlays' fades are crossfades and stay.
-            .animation(reduceMotion ? nil : .default, value: store.popularLoadingState)
+            .animation(reduceMotion ? nil : .default, value: sectionsMotionValue)
             .overlay {
                 LoadingView()
                     .animation(.default) {
@@ -41,8 +41,11 @@ struct HomePrimaryNavigationView: View {
                     store.send(.fetchAllGalleries)
                 }
                 .animation(.default) {
-                    $0.visible(store.popularGalleries.isEmpty && error != nil)
+                    $0.visible(showsPopularError)
                 }
+            }
+            .onChange(of: store.homeFilterValue) {
+                store.send(.filtersChanged)
             }
             // UIKit merges this bar into the iPad top tab bar only while the stack is the tab's sole
             // child controller. The sheet presenter is a controller, so beside the stack it would drop
@@ -88,6 +91,27 @@ struct HomePrimaryNavigationView: View {
         .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
     }
 
+    private var hasOtherSections: Bool {
+        !store.frontPageGalleries.isEmpty || store.toplistsGalleries.values.contains(where: { !$0.isEmpty })
+    }
+
+    private var showsPopularError: Bool {
+        store.popularGalleries.isEmpty && store.popularLoadingState.failed != nil && !hasOtherSections
+    }
+
+    private var revealsSections: Bool {
+        let hasSettled = !store.popularGalleries.isEmpty || store.popularLoadingState.failed != nil
+        return hasSettled && !showsPopularError
+    }
+
+    private var sectionsMotionValue: HomeSectionsMotionValue {
+        HomeSectionsMotionValue(loadingState: store.popularLoadingState, filter: store.homeFilterValue)
+    }
+}
+
+private struct HomeSectionsMotionValue: Equatable {
+    let loadingState: LoadingState
+    let filter: SiteListFilter
 }
 
 struct HomeToplistsNavigationView: View {

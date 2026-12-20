@@ -17,11 +17,19 @@ struct HomeSectionsView: View {
         ScrollView(showsIndicators: false) {
             VStack {
                 if pane != .right {
-                    slideshow.padding(.vertical)
-                    frontPage.padding(.vertical)
+                    if store.isFilteredEmpty {
+                        filteredEmpty
+                    } else {
+                        slideshow.padding(.vertical)
+                        frontPage.padding(.vertical)
+                    }
                 }
                 if pane != .left {
-                    toplists.padding(.vertical)
+                    if store.showsToplists {
+                        toplists.padding(.vertical)
+                    } else if pane == .right {
+                        hiddenToplists
+                    }
                 }
                 if pane != .right {
                     other.padding(.vertical)
@@ -41,11 +49,21 @@ struct HomeSectionsView: View {
         }
     }
 
+    private var filteredEmpty: some View {
+        FilteredEmptyView(kind: nil, description: .homeFilteredEmptyDescription, action: nil)
+            .padding(.bottom)
+    }
+
+    private var hiddenToplists: some View {
+        FilteredEmptyView(kind: nil, action: nil)
+            .padding(.bottom)
+    }
+
     @ViewBuilder
     private var slideshow: some View {
-        if !store.popularGalleries.isEmpty {
+        if store.showsCarousel {
             CardSlideSection(
-                galleries: store.popularGalleries,
+                galleries: store.visiblePopularGalleries,
                 pageIndex: $store.cardPageIndex,
                 currentID: store.currentCardID,
                 colors: store.cardColors,
@@ -66,9 +84,9 @@ struct HomeSectionsView: View {
 
     @ViewBuilder
     private var frontPage: some View {
-        if store.frontPageGalleries.count > 1 {
+        if store.showsCoverWall {
             CoverWallSection(
-                galleries: store.frontPageGalleries,
+                galleries: store.visibleFrontPageGalleries,
                 isLoading: store.frontPageLoadingState == .loading,
                 showsRichInformation: true,
                 maximumCoverHeight: maximumFrontPageCoverHeight,
@@ -89,7 +107,7 @@ struct HomeSectionsView: View {
 
     private var toplists: some View {
         ToplistsSection(
-            galleries: store.toplistsGalleries,
+            galleries: visibleToplistsGalleries,
             isLoading: !store.toplistsLoadingState.values.allSatisfy({ $0 != .loading }),
             stacksSixGalleries: store.usesSplitLayout,
             showsRichInformation: true,
@@ -98,6 +116,11 @@ struct HomeSectionsView: View {
             showAllAction: { store.send(.sectionTapped(.toplists)) },
             reloadAction: { store.send(.fetchAllToplistsGalleries) }
         )
+    }
+
+    private var visibleToplistsGalleries: [Int: [Gallery]] {
+        let filter = store.siteListFilter
+        return store.toplistsGalleries.mapValues({ filter.visible($0) })
     }
 
     private var other: some View {
