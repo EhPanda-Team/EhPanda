@@ -61,7 +61,7 @@ struct FilterRulesView: View {
                 .accessibilityFocused($accessibilityFocus, equals: .add)
             }
         }
-        .sheet(item: $store.scope(state: \.editor, action: \.editor)) { editorStore in
+        .sheet(item: $store.scope(\.$editor, action: \.editor)) { editorStore in
             FilterRuleEditorView(store: editorStore)
         }
         .onChange(of: store.focusRequest) {
