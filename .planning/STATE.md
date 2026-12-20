@@ -3,13 +3,13 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 current_phase: 25
 current_phase_name: In-App Filters for Site Lists
-current_plan: 4
+current_plan: 9
 status: executing
-stopped_at: Completed 25-04-PLAN.md
-last_updated: "2026-12-20T09:52:42.310Z"
+stopped_at: Completed 25-09-PLAN.md
+last_updated: "2026-12-20T10:47:06.802Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: ffedb333c1ae4ad3189f6f2043af86a6159b3867
+state_head: 7f4dd78256e6af85a679605fa42ce9e32e1c12f0
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1389,7 +1389,7 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 25 of 14 (In-App Filters for Site Lists)
-Current Plan: 4
+Current Plan: 9
 Total Plans in Phase: 15
 Status: Ready to execute
 Last activity: 2026-12-19 — Phase 24 complete, transitioned to Phase 25
@@ -1785,6 +1785,11 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 25 P01 | 25min | 3 tasks | 9 files |
 | Phase 25 P02 | 10min | 2 tasks | 5 files |
 | Phase 25 P04 | 30min | 3 tasks | 9 files |
+| Phase 25 P03 | 45min | 3 tasks | - files |
+| Phase 25 P06 | 40min | 2 tasks | - files |
+| Phase 25 P07 | 35min | 2 tasks | - files |
+| Phase 25 P08 | 35min | 2 tasks | - files |
+| Phase 25 P09 | 40min | 2 tasks | - files |
 
 ## Accumulated Context
 
@@ -2375,6 +2380,8 @@ Recent decisions affecting current work:
 - [Phase 25]: 25-01: rules persist as a versioned SiteFilterRules object under appStorage siteFilterRules; the skip cap continues through 5 hidden pages and caps on the 6th
 - [Phase 25]: 25-02: list galleries keep gdata tags as metadataTags and take the gdata uploader only when the list HTML has none
 - [Phase 25]: 25-04: lists opt in to the filtered-empty view, the skip-capped footer and in-place re-filtering through defaulted GalleryList parameters
+- [Phase 25]: 25-06 to 25-09: isSignedIn comes from cookieClient.didLogin on each response, so hidden My Tags apply only signed in; per-plan snapshot advisories run once in 25-15 for disk space
+- [Phase 25]: 25-08: Toplists continues past hidden pages automatically only for the period on screen
 
 ### Phase 16 transition decisions (2026-09-23)
 
@@ -2630,8 +2637,8 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-20T09:52:38.242Z
-Stopped at: Completed 25-04-PLAN.md
+Last session: 2026-12-20T10:47:05.314Z
+Stopped at: Completed 25-09-PLAN.md
 Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.

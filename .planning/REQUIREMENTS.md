@@ -168,7 +168,7 @@
 - [x] **FILTER-07**: User (signed in) gets the Hidden flags of enabled My Tags sets applied first, then the app's own rules.
   - Whether the site already hides Hidden tags on Popular and Toplists is checked when planning; hiding twice is harmless. *Signed-in check.*
 - [x] **FILTER-08**: User sees the Popular list and the Popular section on Home honor the filter's minimum rating and page range, applied on the device.
-- [ ] **FILTER-09**: User sees no filtering on Favorites, History or Downloads.
+- [x] **FILTER-09**: User sees no filtering on Favorites, History or Downloads.
 - [x] **FILTER-10**: User scrolling a list where a whole page is hidden still gets more galleries, the end of the list, or (once the skip cap is reached) a filtered-empty view that explains the filters hid everything checked so far and offers Load More to check further pages; never a blank list.
   - The skip is capped; an empty first page is not shown as "not found".
   - The filtered-empty view does not link to Filter Rules: its cause can also be My Tags Hidden or the Popular minimum rating and page range.
@@ -363,7 +363,7 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | FILTER-06 | Phase 25 | Complete |
 | FILTER-07 | Phase 25 | Complete |
 | FILTER-08 | Phase 25 | Complete |
-| FILTER-09 | Phase 25 | Pending |
+| FILTER-09 | Phase 25 | Complete |
 | FILTER-10 | Phase 25 | Complete |
 | FILTER-11 | Phase 25 | Complete |
 | FILTER-12 | Phase 25 | Complete |
