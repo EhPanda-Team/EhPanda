@@ -107,7 +107,7 @@ struct AppReducer {
             }
 
         // Logs the stages of a link's route; it changes nothing.
-        ColdRouteTiming()
+        ColdRouteTimingReducer()
 
         Reduce { state, action in
             switch action {

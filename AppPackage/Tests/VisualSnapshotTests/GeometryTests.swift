@@ -1,5 +1,6 @@
 import AppComponents
 import AppFeature
+import AppTools
 import CustomDump
 import Foundation
 import SwiftUI
@@ -55,7 +56,7 @@ final class GeometryTests: XCTestCase {
             rootView: ScrollView {
                 Color.clear.frame(height: 10_000)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .platformScrollEdgeEffect(.soft, for: .top)
             .environment(\.locale, Locale(identifier: "en_US"))
             .environment(\.timeZone, timeZone)
             .preferredColorScheme(.light),
