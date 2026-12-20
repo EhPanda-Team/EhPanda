@@ -148,6 +148,10 @@ class SnapshotMatrixTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             snapshot_matrix.coordinates({'schema': 1, 'scenarios': [scenario('a')]}, self.env)
 
+    def test_a_later_plan_in_the_list_is_accepted(self):
+        rows = snapshot_matrix.coordinates({'schema': 2, 'scenarios': [dict(scenario('a'), plan='25-13')]}, self.env)
+        self.assertTrue(rows)
+
     def test_list_prints_one_units_expected_keys(self):
         keys = snapshot_matrix.expected_keys(self.document, self.env, 'iphone', 'en-large')
         self.assertTrue(all('__en__large__' in key and '__iphone__' in key for key in keys))
