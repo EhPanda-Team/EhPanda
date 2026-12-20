@@ -261,7 +261,7 @@ Plans:
   1. User can add, edit and delete filter rules on a settings page beside Blocked Users, with an empty state: a title keyword (case-insensitive), an uploader, one tag (`namespace:tag`) or every tag of a namespace; long keywords wrap at large text sizes and each rule row reads its kind and value to VoiceOver.
   2. User no longer sees matching galleries on Front Page, Popular, Watched, Toplists, search results and tag or uploader lists, nor in the Home sections built from them, including tags missing from list HTML; Favorites, History and Downloads are never filtered.
   3. Signed-in user gets the Hidden flags of enabled My Tags sets applied first, then the app's own rules; a signed-out user still gets the own rules; Popular honors the filter's minimum rating and page range on the device.
-  4. User scrolling a list where a whole page is hidden still gets more galleries or the end of the list, never an empty list with a working "load more", and an empty first page is not shown as "not found".
+  4. User scrolling a list where a whole page is hidden still gets more galleries, the end of the list, or (once the skip cap is reached) a filtered-empty view that explains the filters hid everything checked so far and offers Load More to check further pages; never a blank list. The skip is capped, an empty first page is not shown as "not found", and the filtered-empty view does not link to Filter Rules.
   5. User sees edited rules apply to lists already on screen without a reload and without the list jumping.
 
 **Notes**:

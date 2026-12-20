@@ -1,7 +1,7 @@
 ---
 phase: 25
 slug: in-app-filters-for-site-lists
-status: draft
+status: approved
 design_file: "../ehpanda-design/app/ehpanda-app.pen"
 design_updated: "2026-12-20"
 design_state: "Complete (Phase 22, Phase 23, Phase 24 Favorites Actions, Phase 25 Filter Rules, and live textSize updates)"
@@ -12,7 +12,7 @@ shadcn_initialized: false
 preset: none
 created: 2026-12-20
 updated: 2026-12-20
-revision: 2
+revision: 3
 ---
 
 # Phase 25 - UI Design Contract
@@ -169,7 +169,7 @@ Recorded from `.planning/REQUIREMENTS.md` as settled on 2026-12-20:
 - **`FILTER-08`:** "User sees the Popular list and the Popular section on Home honor the filter's minimum rating and page range, applied on the device." The Global `FiltersView` minimum rating and page range therefore also decide which galleries Home's Popular carousel shows and when that section is omitted. No UI changes for this beyond the section-omission and filtered-empty rules of [Section 7](#7-home-filter-06-filter-08-filter-12).
 - **`FILTER-10`:** "User scrolling a list where a whole page is hidden still gets more galleries, the end of the list, or (once the skip cap is reached) a filtered-empty view that explains the filters hid everything checked so far and offers Load More to check further pages; never a blank list." The skip-capped filtered-empty first page with "Load More" is therefore the intended behavior, not a contradiction of the requirement.
 - **No Filter Rules link:** `FILTER-10` adds that the filtered-empty view does not link to Filter Rules, because its cause can also be My Tags Hidden or the Popular minimum rating and page range. This holds for the site-list filtered-empty view and Home's.
-- **Not yet aligned:** `.planning/ROADMAP.md` Phase 25 success criterion 4 still carries the old wording ("never an empty list with a working 'load more'"). The requirement is authoritative; aligning the roadmap line is planning housekeeping outside this spec.
+- **Roadmap aligned:** `.planning/ROADMAP.md` Phase 25 success criterion 4 now carries the `FILTER-10` wording; the requirement stays authoritative.
 
 ---
 
@@ -213,7 +213,7 @@ From `19-settings-pages.md` (both FilterRules sections) and `FilterRules-iPhone`
 - Section footer: the explanatory footer in the [Copywriting Contract](#copywriting-contract).
 - `FilterRuleRow`: a full-width button (`.cellRowHover()`) stacking the value (`.body`, `.primary`, `lineLimit(nil)`) over the kind label (`.subheadline`, `.secondary`, `lineLimit(nil)`), with the larger value-to-kind spacing at AX1 to AX5 that the behavior line gives. Values shown:
   - Title Keyword and Uploader: as typed (after trimming and space collapsing).
-  - Tag: always the lowercased site key `namespace:tag` (`female:catgirl`), never a translated name, as in My Tags rows. The canonical key follows `25-RESEARCH.md` §3.2 (full-width colon converted, namespace abbreviations resolved to the full namespace; residual R5), so the row shows the canonical form.
+  - Tag: always the lowercased site key `namespace:tag` (`female:catgirl`), never a translated name, as in My Tags rows. The canonical key follows `25-RESEARCH.md` §3.2 (full-width colon converted, namespace abbreviations resolved to the full namespace, both before validation; R5, decided by engineering), so the row shows the canonical form.
   - Namespace: the localized `TagNamespace.value` (`Reclass`).
 - Row actions:
   - Tap opens Edit Rule.
@@ -311,11 +311,11 @@ In scope for Phase 25 because the Home filtered-empty work touches the same view
 - **Carousel card (`GalleryCardCell`) title and stats.** The title keeps two lines with a tail ellipsis cut at runtime (`lineLimit(2)`), at every size, on iPhone and iPad; the stats grow the card instead of being cut. On iPhone the stats stay in the text column beside the cover while they fit there and go under the cover at the card's full width, one per line, when they do not (a value that does not fit beside its label goes under it); this part matches the code already. On iPad the card grows past its minimum height, and from AX4 Pages and Category take a line each. The code today gives the title the cover's height on iPhone and no limit on iPad.
 - **Toplists rows (`GalleryRankingCell`).** The title keeps two lines with a tail ellipsis at every size; the row grows to fit, nothing is clipped at the top or bottom, nothing overlaps.
   - iPhone (plain cell): at accessibility sizes the title goes under the cover and rank, at most two lines.
-  - iPad (rich cell): the cover stays at the leading edge beside one text column stacking rank and title (two lines), category, pages and language (the language on a line of its own at AX5), then the rating directly under the last line. A gallery without a language has no blank line. The code today puts the cover and rank on a line of their own.
-  - iPad grid: the two cells of a row are top-aligned and the row is as tall as its taller cell, with the divider under the row. The grid keeps its two ranking columns while each row's text column stays at or above the minimum width `02-home.md` gives, and drops to one column below it. (The approved brief words this as dropping ranking columns "3 to 2 to 1"; Home's iPad Toplists grid has two ranking columns in the design and the code, so the drop is 2 to 1.)
+  - iPad (rich cell): the cover stays at the leading edge beside one text column stacking rank and title (two lines), category, pages and language (the language on a line of its own at AX5), then the rating directly under the last line. A gallery without a language has no blank line. The code today puts the cover and rank on a line of their own. This four-line text stack is iPad only; iPhone follows its own board (the plain cell above), as the designer confirmed.
+  - iPad grid: the two cells of a row are top-aligned and the row is as tall as its taller cell, with the divider under the row. Confirmed by the designer: the grid starts at the board's two ranking columns and drops to one column while any row's text column is under the 280-pt minimum `02-home.md` gives. (The approved brief words this as dropping ranking columns "3 to 2 to 1"; Home's iPad Toplists grid has two ranking columns in the design and the code, so the drop is 2 to 1.)
 - **Rating star scales with its number.** On the iPad Toplists rows and the iPad carousel card the rating star grows with its text at accessibility sizes (the boards draw a scaled star frame because `pen.dev` cannot scale a `Symbol`; see `app/STATUS.md` Pen mirror limits).
 - **Front Page cells (`HomeFrontPageCell`).** The title keeps two lines of its size (`lineLimit(2, reservesSpace: true)`), as the code does.
-- **More cards (`MiscGridSection`, `HomeDestinationCard`).** At AX1 to AX5 the cards grow with their text and the cards in a row share the tallest card's height; each card's symbol moves above its title, on its own line at the leading edge, so the title keeps the full card width on one line and never breaks inside a word (a minimum scale factor only as a last resort, per the approved brief). Regular sizes keep title and symbol side by side. This applies wherever the More cards show, including under the Home filtered-empty view.
+- **More cards (`MiscGridSection`, `HomeDestinationCard`).** At AX1 to AX5 the cards grow with their text and the cards in a row share the tallest card's height; each card's symbol moves above its title, on its own line at the leading edge, so the title keeps the full card width on one line and never breaks inside a word. Confirmed by the designer: a 0.8 minimum scale factor applies only as a last resort, and the title still never breaks inside a word. Regular sizes keep title and symbol side by side. This applies wherever the More cards show, including under the Home filtered-empty view.
 - **Two-line titles are cut at runtime.** The boards draw each fixture title already cut at the end of line 2 only to illustrate; the app cuts with `lineLimit(2)` and "…".
 
 ### 9. Live Re-Filtering (`FILTER-12`)
@@ -391,7 +391,7 @@ Hover availability is judged from the input present right now, never from device
 | Filter Rules rule rows | `.cellRowHover()` across the full row width | System default | Opens the Edit / Delete context menu | None | `19-settings-pages.md` |
 | Toolbar buttons (back, Add Rule `plus`, sheet Close and Confirm) | System toolbar glass hover | System default | None | None | `19-settings-pages.md` (FilterRules-iPad) |
 | Empty-state "Add Rule" capsule | `.interactiveHover(.highlight, in: .capsule)` | System default | None | None | Approved brief §5 (pointer) |
-| Editor form controls (Type and Namespace pickers, text fields, suggestion rows, Delete Rule row) | System control hover; `TagSuggestionView` keeps its existing hover | System default | None | None | Residual R1 |
+| Editor form controls (Type and Namespace pickers, text fields, suggestion rows, Delete Rule row) | System control hover only; the suggestion rows keep the My Tags `TagSuggestionView` hover | System default | None | None | R1, confirmed by the designer |
 | Site-list filtered-empty "Load More" / "Reload" | `.interactiveHover(.highlight, in: .capsule)` | System default | None | None | `03-front-page.md` |
 | Skip-cap footer "Load More" | Rounded-rect `.interactiveHover(.highlight, ...)` across the full row width | System default | None | None | `03-front-page.md` |
 | Home filtered-empty view | None (no interactive element); toolbar Reload and More cards keep their hover | Unchanged | Unchanged | Unchanged | `02-home.md` |
@@ -406,7 +406,7 @@ Hover availability is judged from the input present right now, never from device
 - **Site-list filtered-empty first page:** hardware keyboard focus lands on the action button (`03-front-page.md`).
 - **Home filtered-empty:** the view has no interactive element; Tab moves from toolbar Reload to the More cards (`02-home.md`).
 - **Gallery lists:** unchanged Tab and arrow navigation, Space or Return opens Detail (`03-front-page.md`).
-- **Skip-cap footer:** a standard button in the list's focus order after the last gallery (Residual R2).
+- **Skip-cap footer:** a normal button in the list's Tab order after the last gallery, activated with Space or Return (R2, confirmed by the designer).
 
 ### VoiceOver
 
@@ -448,15 +448,15 @@ Hover availability is judged from the input present right now, never from device
 
 ## Residual Unstated Lines
 
-None of these is a missing board, state or string, so none blocks planning. Each follows a named precedent; the owner may confirm or change it before the executor builds that line. Any other gap found while building stops that point only (`AGENTS.local.md` UI Work).
+None of these is a missing board, state or string, so none blocks planning. R1 and R2 are confirmed by the designer and R5 is decided by engineering; R3 and R4 are designer housekeeping (the behavior files gain the R1 and R2 lines and the designer's Section 8 confirmations in a later design session). Any other gap found while building stops that point only (`AGENTS.local.md` UI Work).
 
 | ID | Line | Precedent followed | Owner |
 | --- | --- | --- | --- |
-| R1 | Hover on the editor's form controls (pickers, text fields, suggestion rows, Delete Rule row) is not written for Phase 25 | System form-control behavior; `TagSuggestionView` keeps its shipped hover (My Tags editor precedent) | Owner to confirm |
-| R2 | Keyboard reach of the mid-list skip-cap footer is not written | A standard `Button` in the list's system focus order after the last gallery cell, Space or Return activates it | Owner to confirm |
+| R1 | Hover on the editor's form controls (pickers, text fields, suggestion rows, Delete Rule row) is not written for Phase 25 | System form-control hover only on the editor controls; the suggestion rows keep the shipped My Tags `TagSuggestionView` hover | Confirmed by the designer |
+| R2 | Keyboard reach of the mid-list skip-cap footer is not written | A normal `Button` after the last gallery in the list's Tab order, activated with Space or Return | Confirmed by the designer |
 | R3 | `app/STATUS.md` Open work "Behavior files lack pointer and keyboard lines" (2026-11-29) still reads as open for the whole design | The Phase 25 boards now have pointer and keyboard lines in `02-home.md`, `03-front-page.md` and `19-settings-pages.md` (plus the Account row hover in `18-settings.md`); this spec treats Phase 25 as covered. The designer may narrow that entry | Designer housekeeping |
 | R4 | `02-home.md` does not repeat that the Popular minimum rating and page range also apply to Home's Popular carousel | `REQUIREMENTS.md` `FILTER-08`; no visible change beyond section omission | Designer housekeeping |
-| R5 | Whether the Tag field accepts namespace abbreviations (`f:catgirl`) and a full-width colon is not written in the design; the design only says an unrecognized namespace gets the unknown-namespace error | `25-RESEARCH.md` §3.2: abbreviations resolve to the full namespace and the full-width colon converts, both before validation; the stored and shown key is the full lowercased `namespace:tag` | Owner to confirm (technical default) |
+| R5 | Whether the Tag field accepts namespace abbreviations (`f:catgirl`) and a full-width colon is not written in the design; the design only says an unrecognized namespace gets the unknown-namespace error | `25-RESEARCH.md` §3.2: abbreviations resolve to the full namespace and the full-width colon converts, both before validation; the stored and shown key is the full lowercased `namespace:tag` | Decided by engineering (technical input normalization, `25-RESEARCH.md` §3.2) |
 
 ---
 
@@ -488,7 +488,7 @@ None of these is a missing board, state or string, so none blocks planning. Each
 | M3 | Kind switching written (Section 3). |
 | M4 | Validation timing and precedence written (Section 3). |
 | M5 | Tag suggestion rules written (Section 3). |
-| M6 | Tag storage, display (site key, lowercased, canonical per RESEARCH §3.2, residual R5) and VoiceOver reading written (Sections 2 and VoiceOver). |
+| M6 | Tag storage, display (site key, lowercased, canonical per RESEARCH §3.2, R5 decided by engineering) and VoiceOver reading written (Sections 2 and VoiceOver). |
 | M7 | `FILTER-10` reworded; recorded in [Requirement Wording](#requirement-wording-filter-08-and-filter-10), with the remaining `ROADMAP.md` criterion 4 wording noted. |
 | M8 | Live-edit, Date Seek and Jump to Page mapping recorded in Section 6. |
 | M9 | RESEARCH noted as predating the design; macOS and visionOS item out of scope. |
@@ -520,12 +520,12 @@ From `.planning/REQUIREMENTS.md` (Out of Scope and Future Requirements) and the 
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved (checker round 2, revision 2; revision 3 records the designer's confirmations and the R5 engineering decision)
