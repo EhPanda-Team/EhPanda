@@ -68,7 +68,7 @@ struct WatchedView: View {
         if didLogin {
             GalleryList(
                 displayMode: store.setting.galleryListPresentation[.watched],
-                galleries: store.galleries,
+                galleries: store.visibleGalleries,
                 pageNumber: store.pageNumber,
                 loadingState: store.reading.isOpening ? .loading : store.loadingState,
                 footerLoadingState: store.footerLoadingState,
@@ -84,7 +84,11 @@ struct WatchedView: View {
                     isSignedIn: didLogin
                 ),
                 downloadBadges: store.downloadBadges,
-                galleryFocus: $focusedGalleryID
+                galleryFocus: $focusedGalleryID,
+                filteredEmptyState: store.filteredEmptyState,
+                isSkipCapped: store.skip.isCapped,
+                loadMoreAction: { store.send(.loadMoreTapped) },
+                refilterValue: store.siteListFilter
             )
             .galleryReading(store.scope(\.reading, action: \.reading))
             .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
