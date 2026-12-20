@@ -48,6 +48,17 @@ public struct GalleryAnchoredList<Content: View>: View {
                 guard let id else { return }
                 proxy.scrollTo(id)
             }
+            .onChange(of: ids) { previousIDs, currentIDs in
+                guard let id = GalleryScrollAnchor.reanchoring(
+                    tracker.visibleID ?? anchorID, previousIDs: previousIDs, currentIDs: currentIDs
+                ) else { return }
+                withTransaction(Transaction(animation: nil)) {
+                    proxy.scrollTo(id, anchor: .top)
+                }
+                if id != anchorID {
+                    anchorID = id
+                }
+            }
             .onChange(of: tracker.visibleID) { _, id in
                 guard let id, id != anchorID else { return }
                 anchorID = id

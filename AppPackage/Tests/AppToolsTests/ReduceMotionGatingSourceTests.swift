@@ -114,6 +114,7 @@ struct ReduceMotionGatingSourceTests {
         // The Report form's sent checkmark bounce and its animated footers (UI-SPEC C-13).
         "GalleryFeature/Moderation/ReportFormView.swift": 1,
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
+        "GalleryListComponents/GalleryList.swift": 1,
         "DownloadsFeature/DownloadsView+Subviews.swift": 2,
         "DownloadsFeature/DownloadsView.swift": 1,
         "FavoritesFeature/FavoritesView.swift": 1,
@@ -131,7 +132,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 27
+    private static let expectedEnvironmentReadTotal = 28
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -149,6 +150,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
         "GalleryFeature/Moderation/ReportFormView.swift": 2,
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
+        "GalleryListComponents/GalleryList.swift": 1,
         "DownloadsFeature/DownloadsView+Subviews.swift": 3,
         "DownloadsFeature/DownloadsView.swift": 1,
         "FavoritesFeature/FavoritesView.swift": 1,
@@ -162,7 +164,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 41
+    private static let expectedTernaryPredicateTotal = 42
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -185,6 +187,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
         "GalleryFeature/Moderation/ReportFormView.swift": 4,
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
+        "GalleryListComponents/GalleryList.swift": 2,
         "DownloadsFeature/DownloadsView+Subviews.swift": 8,
         "DownloadsFeature/DownloadsView.swift": 2,
         "FavoritesFeature/FavoritesView.swift": 2,
@@ -200,7 +203,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 88
+    private static let expectedGateMentionTotal = 90
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11

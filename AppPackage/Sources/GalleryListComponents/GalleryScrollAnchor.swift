@@ -16,6 +16,27 @@ public enum GalleryScrollAnchor {
             .element ?? currentIDs.first
     }
 
+    public static func reanchoring(_ id: String?, previousIDs: [String], currentIDs: [String]) -> String? {
+        guard let id, previousIDs != currentIDs, !currentIDs.starts(with: previousIDs),
+              let previousIndex = previousIDs.firstIndex(of: id)
+        else { return nil }
+        let previousAbove = previousIDs.prefix(previousIndex)
+        if let currentIndex = currentIDs.firstIndex(of: id) {
+            return currentIDs.prefix(currentIndex).elementsEqual(previousAbove) ? nil : id
+        }
+        guard !currentIDs.starts(with: previousAbove) else { return nil }
+        return retaining(id, previousIDs: previousIDs, currentIDs: currentIDs)
+    }
+
+    public static func focusReplacement(for id: String, previousIDs: [String], currentIDs: [String]) -> String? {
+        guard !currentIDs.contains(id) else { return id }
+        guard let previousIndex = previousIDs.firstIndex(of: id) else { return currentIDs.first }
+        let remaining = Set(currentIDs)
+        return previousIDs.dropFirst(previousIndex + 1).first(where: remaining.contains)
+            ?? previousIDs.prefix(previousIndex).last(where: remaining.contains)
+            ?? currentIDs.first
+    }
+
     /// The gallery a person sees first: the highest row whose center lies inside the clear area,
     /// the list's frame minus the navigation and tab bars. A row mostly covered by a bar never qualifies.
     public static func topVisibleID(rowFrames: [String: CGRect], clearArea: CGRect) -> String? {
