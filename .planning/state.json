@@ -131,7 +131,7 @@
     {
       "number": "25",
       "name": "In-App Filters for Site Lists",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "26",
@@ -180,9 +180,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 5 of 14 · executing"
   },
-  "updated_at": "2026-12-19T14:25:18.992Z"
+  "updated_at": "2026-12-20T09:52:04.045Z"
 }

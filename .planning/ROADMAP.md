@@ -270,19 +270,19 @@ Plans:
 - Signed-in check while planning: whether the site already hides My Tags Hidden tags on Popular and Toplists (hiding twice is harmless).
 - Phase 29's image search results inherit these rules.
 
-**Plans**: 15 plans
+**Plans**: 3/15 plans executed
 **UI hint**: yes
 
 Plans:
 
 **Wave 1**
 
-- [ ] 25-01-PLAN.md - Filter rule store, filter engine, tag keys and skip helper (`FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-07`, `FILTER-08`, `FILTER-10`, `FILTER-11`)
+- [x] 25-01-PLAN.md - Filter rule store, filter engine, tag keys and skip helper (`FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-07`, `FILTER-08`, `FILTER-10`, `FILTER-11`)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 25-02-PLAN.md - Tag and uploader enrichment from gallery metadata, and a filter rules launch preset for tests (`FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-06`)
-- [ ] 25-04-PLAN.md - Shared list states: filtered-empty view, skip-cap footer and in-place re-filtering (`FILTER-06`, `FILTER-10`, `FILTER-12`)
+- [x] 25-02-PLAN.md - Tag and uploader enrichment from gallery metadata, and a filter rules launch preset for tests (`FILTER-03`, `FILTER-04`, `FILTER-05`, `FILTER-06`)
+- [x] 25-04-PLAN.md - Shared list states: filtered-empty view, skip-cap footer and in-place re-filtering (`FILTER-06`, `FILTER-10`, `FILTER-12`)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -543,7 +543,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
 | 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
-| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 0/15 | Not started | - |
+| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 3/15 | In Progress | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |

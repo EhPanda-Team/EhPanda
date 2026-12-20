@@ -159,21 +159,21 @@
 
 - [ ] **FILTER-01**: User can manage filter rules on a settings page beside Blocked Users: add, edit and delete, with an empty state.
   - Long keywords wrap at large text sizes; each rule row reads its kind and value to VoiceOver.
-- [ ] **FILTER-02**: User can add a rule that hides galleries whose title contains a keyword (case-insensitive).
-- [ ] **FILTER-03**: User can add a rule that hides galleries by uploader.
-- [ ] **FILTER-04**: User can add a rule that hides galleries carrying one tag (`namespace:tag`).
-- [ ] **FILTER-05**: User can add a rule that hides galleries carrying any tag of one namespace.
-- [ ] **FILTER-06**: User no longer sees hidden galleries on Front Page, Popular, Watched, Toplists, search results and tag or uploader lists, nor in the Home sections built from them.
+- [x] **FILTER-02**: User can add a rule that hides galleries whose title contains a keyword (case-insensitive).
+- [x] **FILTER-03**: User can add a rule that hides galleries by uploader.
+- [x] **FILTER-04**: User can add a rule that hides galleries carrying one tag (`namespace:tag`).
+- [x] **FILTER-05**: User can add a rule that hides galleries carrying any tag of one namespace.
+- [x] **FILTER-06**: User no longer sees hidden galleries on Front Page, Popular, Watched, Toplists, search results and tag or uploader lists, nor in the Home sections built from them.
   - Tags come from the gallery metadata call the lists already make, so tags missing from list HTML are still matched.
-- [ ] **FILTER-07**: User (signed in) gets the Hidden flags of enabled My Tags sets applied first, then the app's own rules.
+- [x] **FILTER-07**: User (signed in) gets the Hidden flags of enabled My Tags sets applied first, then the app's own rules.
   - Whether the site already hides Hidden tags on Popular and Toplists is checked when planning; hiding twice is harmless. *Signed-in check.*
-- [ ] **FILTER-08**: User sees the Popular list and the Popular section on Home honor the filter's minimum rating and page range, applied on the device.
+- [x] **FILTER-08**: User sees the Popular list and the Popular section on Home honor the filter's minimum rating and page range, applied on the device.
 - [ ] **FILTER-09**: User sees no filtering on Favorites, History or Downloads.
-- [ ] **FILTER-10**: User scrolling a list where a whole page is hidden still gets more galleries, the end of the list, or (once the skip cap is reached) a filtered-empty view that explains the filters hid everything checked so far and offers Load More to check further pages; never a blank list.
+- [x] **FILTER-10**: User scrolling a list where a whole page is hidden still gets more galleries, the end of the list, or (once the skip cap is reached) a filtered-empty view that explains the filters hid everything checked so far and offers Load More to check further pages; never a blank list.
   - The skip is capped; an empty first page is not shown as "not found".
   - The filtered-empty view does not link to Filter Rules: its cause can also be My Tags Hidden or the Popular minimum rating and page range.
-- [ ] **FILTER-11**: User who is signed out still gets own rules applied (My Tags rules need sign-in).
-- [ ] **FILTER-12**: User sees edited rules apply to lists already on screen without a reload and without the list jumping.
+- [x] **FILTER-11**: User who is signed out still gets own rules applied (My Tags rules need sign-in).
+- [x] **FILTER-12**: User sees edited rules apply to lists already on screen without a reload and without the list jumping.
 
 ### ISEARCH - Image search
 
@@ -356,17 +356,17 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | SELECT-06 | Phase 28 | Pending |
 | SELECT-07 | Phase 28 | Pending |
 | FILTER-01 | Phase 25 | Pending |
-| FILTER-02 | Phase 25 | Pending |
-| FILTER-03 | Phase 25 | Pending |
-| FILTER-04 | Phase 25 | Pending |
-| FILTER-05 | Phase 25 | Pending |
-| FILTER-06 | Phase 25 | Pending |
-| FILTER-07 | Phase 25 | Pending |
-| FILTER-08 | Phase 25 | Pending |
+| FILTER-02 | Phase 25 | Complete |
+| FILTER-03 | Phase 25 | Complete |
+| FILTER-04 | Phase 25 | Complete |
+| FILTER-05 | Phase 25 | Complete |
+| FILTER-06 | Phase 25 | Complete |
+| FILTER-07 | Phase 25 | Complete |
+| FILTER-08 | Phase 25 | Complete |
 | FILTER-09 | Phase 25 | Pending |
-| FILTER-10 | Phase 25 | Pending |
-| FILTER-11 | Phase 25 | Pending |
-| FILTER-12 | Phase 25 | Pending |
+| FILTER-10 | Phase 25 | Complete |
+| FILTER-11 | Phase 25 | Complete |
+| FILTER-12 | Phase 25 | Complete |
 | ISEARCH-01 | Phase 29 | Pending |
 | ISEARCH-02 | Phase 29 | Pending |
 | ISEARCH-03 | Phase 29 | Pending |

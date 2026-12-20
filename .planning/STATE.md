@@ -3,12 +3,13 @@ gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
 current_phase: 25
 current_phase_name: In-App Filters for Site Lists
-status: checkpoint
-stopped_at: Phase 24 complete, ready to plan Phase 25
-last_updated: "2026-12-19T14:25:18.912Z"
+current_plan: 4
+status: executing
+stopped_at: Completed 25-04-PLAN.md
+last_updated: "2026-12-20T09:52:42.310Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: 3089548bfb43a41fc9e6e7460312d7987cada5a6
+state_head: ffedb333c1ae4ad3189f6f2043af86a6159b3867
 progress:
   total_phases: 14
   completed_phases: 0
@@ -1388,8 +1389,9 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 25 of 14 (In-App Filters for Site Lists)
-Plan: Not started
-Status: Ready to plan
+Current Plan: 4
+Total Plans in Phase: 15
+Status: Ready to execute
 Last activity: 2026-12-19 — Phase 24 complete, transitioned to Phase 25
 
 Progress: [░░░░░░░░░░] 0%
@@ -1400,7 +1402,7 @@ Progress: [░░░░░░░░░░] 0%
 The following snapshots preserve earlier decisions and provenance. Their pending, open, current-position and implementation wording is historical: the current position above and the latest sweep owner sign-off supersede it. In particular, `6c3dff853f` removed the contrast helper, `ColorContrastTests` and added visible glyphs; no reverted implementation is credited as current.
 
 Phase: 16 (dynamic-type-accessibility) — EXECUTING
-Plan: 26 of 26 — Plan 16-25 walkthrough closure is closed with carried items; 16-26 D-25 measurement/documentation is complete, current-runtime closing gates passed, Task 3 owner sign-off remains; plans 16-01 through 16-25 complete — 25/26 plans complete
+Plan 26 of 26: Plan 16-25 walkthrough closure is closed with carried items; 16-26 D-25 measurement/documentation is complete, current-runtime closing gates passed, Task 3 owner sign-off remains; plans 16-01 through 16-25 complete — 25/26 plans complete
 Status: Round 2 executing — current closure and carry-forward status are recorded above. Historical colour, audit, and candidate context follows: round-2 colour decisions recorded 2026-09-11 in `16-CONTRAST-AUDIT.md § Decisions`: `STARS=B CATEGORYCELL=A HC=A D28=ok CONTEXTMENU=not-exposed` (CONTEXTMENU is a simulator accessibility-tree read via agent-device, not a device rotor pass). D-26 contrast foundation landed (plan 16-14): `Color+Contrast.swift` in `AppTools` and the 84-variant colorset invariant with the standard-44 pin `f940492a…5363` (never changes) and the HC-40 pin, re-pinned by 16-15 under HC=A from `e81b0604…0937` to `84accf72…9407` after the 19 `lower` Increase Contrast entries were rewritten (0/40 HC variants below standard). Plan 16-15 also made both badge sites adaptive (`CategoryLabel`, `CategoryCell` as a `Button` + `.isSelected`; CATEGORYCELL=A, no visible cue). Historical D-25 candidates included `#32 Activity Logs` and `#36 Laboratory`, but the 2026-09-17 superseding ruling below limits current rendered scope to Search root, Favorites and Watched; Gallery Detail remains withdrawn. 16-23 closed every `D28=ok` id and `STARS=B` (RatingStar and CommentLink module colorsets, the `Color.mix` idiom, the Read glyph via the 16-14 helper; `log-glyph-error` fixed at the use site; the comment-link underline built at all three link-run sites; 16-22's deferred entry closed) with after-measurements in `16-CONTRAST-AUDIT.md § 16-23 result (contrast)` — no residual, no screen added to D-25. Of the two items 16-16 handed to the orchestrator, the tag-cell `.contextMenu` was routed to 16-19 and is now mirrored (`accessibilityActions` from the menu builder in `DetailView+Subviews.swift`); Torrents / Archive counters announced as bare numbers (the glyph was the unit) remain open for the owner. 16-19 established that SwiftUI exposes `.swipeActions` as custom actions and does not de-duplicate named mirrors — later plans mirror only context-menu-only items. Round 1 signed off (owner `approved` 2026-09-11T08:35Z, `16-SWEEP.md § Owner sign-off`). 16-24 closed the automated audit gate (D-31): stable audit types only, two allow-list entries, green on iPhone 17 iOS 26.5 and iPad (A16) iPadOS 26.5; the seven login-gated surfaces go to 16-25 and the D-25 re-sweep; iPadOS 27 beta Gallery Detail stall deferred.
 Last activity: 2026-10-17 — D89 implements Library single-tap Detail and double-tap reading; 50 feature and 5 native UI tests pass; builds/lint clean; review iPad updated; Phase 17 unchanged.
 
@@ -1780,6 +1782,9 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | Phase 19 P43 | 200min | 3 tasks | 4 files |
 | Phase 19 P44 | 15h40min (incl. owner wait) | 3 tasks | 6 files |
 | Phase 19 P45 | 40min | 3 tasks | 6 files |
+| Phase 25 P01 | 25min | 3 tasks | 9 files |
+| Phase 25 P02 | 10min | 2 tasks | 5 files |
+| Phase 25 P04 | 30min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2367,6 +2372,9 @@ Recent decisions affecting current work:
 - [Phase 19]: 19-01: iPadOS 27 refuses in-process orientation changes (UISceneErrorDomain 101), so an iPad matrix process captures the one orientation its device was turned to before launch (EHPANDA_SNAPSHOT_ORIENTATIONS); iPhone turns in process. iPad units double to 36, shard units become 54. The block confirmation is reached through the row's own accessibility action, which needs the app accessibility runtime on; iPad pins need Full Screen Apps. — Research section 3 leaves the rotation mechanism to the developer; XCUIDevice is not authorized in an app-hosted test.
 - [Phase 19]: 19-30: dialogs are opened by steps after growth; cannot-cover:popover is a classification; the posting warning keeps its keyboard still: stage
 - [Phase 21-29]: 21-29 complete: Build macOS and Build visionOS are green on every push and pull request run of #487 (head 40d73bb5c), UI tests run 49230489507 green, rulesets 27032783 and 822192 require both checks (owner, 2026-12-14). Replaces the 21-29 partly done entry above. Next: verify and close phase 21, then Phase 22.
+- [Phase 25]: 25-01: rules persist as a versioned SiteFilterRules object under appStorage siteFilterRules; the skip cap continues through 5 hidden pages and caps on the 6th
+- [Phase 25]: 25-02: list galleries keep gdata tags as metadataTags and take the gdata uploader only when the list HTML has none
+- [Phase 25]: 25-04: lists opt in to the filtered-empty view, the skip-capped footer and in-place re-filtering through defaulted GalleryList parameters
 
 ### Phase 16 transition decisions (2026-09-23)
 
@@ -2622,9 +2630,9 @@ listed here):
 
 ## Session Continuity
 
-Last session: 2026-12-15T08:16:53.729Z
-Stopped at: Phase 24 complete, ready to plan Phase 25
-Resume file: .planning/phases/22-gallery-detail-copy-ipad-tag-search/22-CONTEXT.md
+Last session: 2026-12-20T09:52:38.242Z
+Stopped at: Completed 25-04-PLAN.md
+Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
 
