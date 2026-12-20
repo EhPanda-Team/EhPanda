@@ -1,0 +1,205 @@
+import AppComponents
+import AppModels
+import AppTools
+import ComposableArchitecture
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import SwiftUI
+
+struct FilterRulesView: View {
+    @AccessibilityFocusState private var accessibilityFocus: FilterRulesFocusTarget?
+    @FocusState private var keyboardFocus: FilterRulesFocusTarget?
+    private let store: StoreOf<FilterRulesReducer>
+
+    init(store: StoreOf<FilterRulesReducer>) {
+        self.store = store
+    }
+
+    var body: some View {
+        List {
+            if !store.isEmpty {
+                Section {
+                    ForEach(store.rules) { rule in
+                        FilterRuleRow(
+                            rule: rule,
+                            editAction: { store.send(.editTapped(id: rule.id)) },
+                            deleteAction: { delete(rule) }
+                        )
+                        .focused($keyboardFocus, equals: .rule(rule.id))
+                        .accessibilityFocused($accessibilityFocus, equals: .rule(rule.id))
+                    }
+                } footer: {
+                    Text(.filterRulesFooter)
+                }
+            }
+        }
+        .overlay {
+            if store.isEmpty {
+                FilterRulesEmptyState(
+                    accessibilityFocus: $accessibilityFocus,
+                    keyboardFocus: $keyboardFocus,
+                    addAction: { store.send(.addTapped) }
+                )
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color(system: .groupedBackground))
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .navigationTitle(.filterRules)
+        .toolbar {
+            ToolbarItem(placement: .platformTopBarTrailing) {
+                Button {
+                    store.send(.addTapped)
+                } label: {
+                    Label(.filterRulesAdd, systemSymbol: .plus)
+                }
+                .keyboardShortcut("n")
+            }
+        }
+    }
+
+    private func delete(_ rule: SiteFilterRule) {
+        let target = FilterRulesReducer.focusTarget(afterDeleting: rule.id, in: store.rules)
+        store.send(.deleteTapped(id: rule.id))
+        accessibilityFocus = target
+        keyboardFocus = target
+    }
+}
+
+private struct FilterRuleRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let rule: SiteFilterRule
+    let editAction: () -> Void
+    let deleteAction: () -> Void
+
+    var body: some View {
+        Button(action: editAction) {
+            VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 2) {
+                Text(verbatim: rule.displayValue)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .lineLimit(nil)
+                Text(rule.kind.label)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(nil)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .foregroundStyle(.primary)
+        .cellRowHover()
+        .accessibilityLabel(rule.kind.label)
+        .accessibilityValue(accessibilityValue)
+        .accessibilityHint(.filterRulesAccessibilityRowHint)
+        .accessibilityAction(named: .RLocalizable.edit, editAction)
+        .accessibilityAction(named: .RLocalizable.delete, deleteAction)
+        .onKeyPress(.delete, phases: .down) { press in
+            guard press.modifiers.contains(.command) else { return .ignored }
+            deleteAction()
+            return .handled
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive, action: deleteAction) {
+                Label(.RLocalizable.delete, systemSymbol: .trash)
+            }
+        }
+        .contextMenu {
+            Button(action: editAction) {
+                Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
+            }
+            Button(role: .destructive, action: deleteAction) {
+                Label(.RLocalizable.delete, systemSymbol: .trash)
+            }
+        }
+    }
+
+    private var accessibilityValue: String {
+        guard rule.kind == .tag, case .success(let key) = SiteFilterTagKey.parse(rule.value) else {
+            return rule.displayValue
+        }
+        return String(localized: .filterRulesAccessibilityRowValue(key.tag, String(localized: key.namespace.value)))
+    }
+}
+
+private struct FilterRulesEmptyState: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let accessibilityFocus: AccessibilityFocusState<FilterRulesFocusTarget?>.Binding
+    let keyboardFocus: FocusState<FilterRulesFocusTarget?>.Binding
+    let addAction: () -> Void
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView {
+                    content
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        ContentUnavailableView {
+            Label {
+                FilterRulesEmptyTitle()
+                    .accessibilityFocused(accessibilityFocus, equals: .empty)
+            } icon: {
+                Image(systemSymbol: .eyeSlash)
+            }
+        } description: {
+            Text(.filterRulesEmptyDescription)
+        } actions: {
+            Button(.filterRulesAdd, action: addAction)
+                .platformGlassButtonStyle(.regular.tint(Color(system: .gray5)))
+                .interactiveHover(.highlight, in: .capsule)
+                .focused(keyboardFocus, equals: .empty)
+                .padding()
+        }
+    }
+}
+
+private struct FilterRulesEmptyTitle: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var availableWidth: CGFloat = 0
+
+    private let title = String(localized: .filterRulesEmptyTitle)
+
+    var body: some View {
+        Text(verbatim: guardedTitle)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+                availableWidth = width
+            }
+            .accessibilityLabel(title)
+    }
+
+    private var guardedTitle: String {
+        TitleWidowGuard.guarded(
+            title, width: availableWidth, textStyle: .title3, bold: true, dynamicTypeSize: dynamicTypeSize
+        )
+    }
+}
+
+extension SiteFilterRuleKind {
+    var label: LocalizedStringResource {
+        switch self {
+        case .titleKeyword: .filterRulesKindTitleKeyword
+        case .uploader: .filterRulesKindUploader
+        case .tag: .filterRulesKindTag
+        case .namespace: .filterRulesKindNamespace
+        }
+    }
+}
+
+#Preview("Filter rules") {
+    NavigationStack {
+        FilterRulesView(store: .init(initialState: .init(), reducer: FilterRulesReducer.init))
+    }
+}

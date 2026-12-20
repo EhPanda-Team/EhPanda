@@ -8841,6 +8841,347 @@
           }
         }
       }
+    },
+    "filter_rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Filterregeln" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Filter Rules" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "非表示ルール" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "숨김 규칙" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "隐藏规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "隱藏規則" } }
+      }
+    },
+    "filter_rules.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Regel hinzufügen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Rule" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールを追加" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "규칙 추가" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "新增規則" } }
+      }
+    },
+    "filter_rules.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Passende Galerien werden auf diesem Gerät auch ohne Anmeldung in Galerielisten ausgeblendet. Bist du angemeldet, gelten zuerst aktivierte „Meine Tags“ („Ausgeblendet“) und danach diese Regeln; „Favoriten“, „Verlauf“ und „Downloads“ sind nicht betroffen." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Matching galleries are hidden from site lists on this device, even when logged out, without affecting Favorites, History, or Downloads. When logged in, enabled Hidden tags in My Tags apply first, followed by these rules." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このデバイスでは、ログインしていないときも一致するギャラリーがサイトの一覧から非表示になりますが、「お気に入り」「閲覧履歴」「ダウンロード」には影響しません。ログイン中は、「マイタグ」で有効な「非表示」タグが先に適用され、その後にこれらのルールが適用されます。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "이 기기의 사이트 목록에서 일치하는 갤러리를 숨기며, 로그인하지 않아도 작동합니다. 로그인한 경우 활성화된 ‘내 태그’의 ‘숨김’ 설정이 먼저 적용된 뒤 이 규칙이 적용되며, ‘즐겨찾기’, ‘최근 본 갤러리’, ‘다운로드’에는 적용되지 않습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在此设备上，符合规则的画廊会在站点列表中隐藏，未登录时同样生效；登录后，会先应用已启用的“我的标签”（“已隐藏”），再应用这些规则。“收藏”“浏览记录”和“下载”不受影响。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "符合規則的畫廊會在此裝置的網站列表中隱藏，未登入時也會生效。登入後會先套用已啟用的「我的標籤」（已隱藏），再套用這些規則，且不影響「收藏」、「瀏覽紀錄」和「下載」。" } }
+      }
+    },
+    "filter_rules.empty.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Noch keine Regeln" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Rules Yet" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールはまだありません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "아직 규칙이 없습니다" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "还没有隐藏规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "還沒有隱藏規則" } }
+      }
+    },
+    "filter_rules.empty.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Füge Regeln hinzu, um passende Galerien nach Titelbegriff, Uploader, Tag oder Namespace in Galerielisten auszublenden." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a rule to hide galleries from site lists by title keyword, uploader, tag, or namespace." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールを追加すると、タイトルのキーワード、投稿者、タグ、ネームスペースを指定して、一致するギャラリーをサイトの一覧から非表示にできます。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "규칙을 추가하면 제목 키워드, 업로더, 태그 또는 네임스페이스를 기준으로 사이트 목록에서 일치하는 갤러리를 숨길 수 있습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加规则后，可按标题关键词、上传者、标签或命名空间在站点列表中隐藏匹配的画廊。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "新增規則後，就能依標題關鍵字、上傳者、標籤或命名空間，在網站列表中隱藏符合條件的畫廊。" } }
+      }
+    },
+    "filter_rules.accessibility.row_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%1$@、%2$@" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%1$@，%2$@" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%1$@，%2$@" } }
+      }
+    },
+    "filter_rules.accessibility.row_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Öffnet diese Regel zum Bearbeiten." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edits this rule." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "選択するとこのルールを編集できます。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "이 규칙을 편집합니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑此规则。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "編輯此規則。" } }
+      }
+    },
+    "filter_rules.kind.title_keyword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Titelbegriff" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Title Keyword" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "タイトルのキーワード" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "제목 키워드" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标题关键词" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "標題關鍵字" } }
+      }
+    },
+    "filter_rules.kind.uploader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Uploader" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uploader" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投稿者" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업로더" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上传者" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "上傳者" } }
+      }
+    },
+    "filter_rules.kind.tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "タグ" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "태그" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "標籤" } }
+      }
+    },
+    "filter_rules.kind.namespace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Namespace" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Namespace" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ネームスペース" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "네임스페이스" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命名空间" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "命名空間" } }
+      }
+    },
+    "filter_rules.add_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Neue Regel" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New Rule" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールを追加" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "규칙 추가" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "新增規則" } }
+      }
+    },
+    "filter_rules.edit_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Regel bearbeiten" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit Rule" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールを編集" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "규칙 편집" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "編輯規則" } }
+      }
+    },
+    "filter_rules.delete_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Regel löschen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete Rule" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ルールを削除" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "규칙 삭제" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除规则" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "刪除規則" } }
+      }
+    },
+    "filter_rules.action.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Hinzufügen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "追加" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "추가" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "新增" } }
+      }
+    },
+    "filter_rules.field.kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Art" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Type" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "種類" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "유형" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类型" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "類型" } }
+      }
+    },
+    "filter_rules.field.keyword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Begriff" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Keyword" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "キーワード" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "키워드" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关键词" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "關鍵字" } }
+      }
+    },
+    "filter_rules.field.uploader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Uploader" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uploader" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投稿者" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업로더" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上传者" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "上傳者" } }
+      }
+    },
+    "filter_rules.field.tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "タグ" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "태그" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "標籤" } }
+      }
+    },
+    "filter_rules.field.namespace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Namespace" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Namespace" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ネームスペース" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "네임스페이스" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命名空间" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "命名空間" } }
+      }
+    },
+    "filter_rules.prompt.keyword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Text im Titel" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Word or phrase" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "キーワードを入力" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "키워드 입력" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输入标题关键词" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "輸入標題關鍵字" } }
+      }
+    },
+    "filter_rules.prompt.uploader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Uploader-Name" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uploader name" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投稿者名を入力" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업로더 이름 입력" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输入上传者名称" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "輸入上傳者名稱" } }
+      }
+    },
+    "filter_rules.prompt.tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag" } }
+      }
+    },
+    "filter_rules.helper.keyword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Galerien, deren Titel diesen Text enthält, werden unabhängig von Groß- und Kleinschreibung ausgeblendet." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hides galleries whose title contains this text, ignoring capitalization." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "大文字と小文字を区別せず、タイトルにこのキーワードを含むギャラリーを非表示にします。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "제목에 이 문구가 포함된 갤러리를 대소문자 구분 없이 숨깁니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标题包含此内容的画廊会被隐藏，不区分大小写。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "標題包含此文字的畫廊都會隱藏，不區分大小寫。" } }
+      }
+    },
+    "filter_rules.helper.uploader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Galerien dieses Uploaders werden ausgeblendet, wenn der Name exakt übereinstimmt." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hides galleries uploaded by this exact uploader name." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投稿者名が完全に一致するギャラリーを非表示にします。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "이 업로더가 올린 갤러리를 숨기며, 이름이 정확히 일치해야 합니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此上传者发布的画廊会被隐藏，名称需完全匹配。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "上傳者名稱完全相符的畫廊都會隱藏。" } }
+      }
+    },
+    "filter_rules.helper.tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Gib den Tag im Format „namespace:tag“ ein, um Galerien mit diesem Tag auszublenden." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a tag in namespace:tag format to hide galleries with it." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "「namespace:tag」の形式で入力すると、そのタグが付いたギャラリーを非表示にします。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "namespace:tag 형식으로 입력하면 해당 태그가 붙은 갤러리를 숨깁니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "带有此标签的画廊会被隐藏，请按 namespace:tag 格式输入。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "帶有此標籤的畫廊都會隱藏，請以 namespace:tag 格式輸入。" } }
+      }
+    },
+    "filter_rules.helper.namespace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Galerien mit einem beliebigen Tag im gewählten Namespace werden ausgeblendet." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hides galleries with any tag in this namespace." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "選択したネームスペースのタグを1つでも含むギャラリーを非表示にします。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "선택한 네임스페이스의 태그가 하나라도 붙은 갤러리를 숨깁니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "带有此命名空间下任意标签的画廊都会被隐藏。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "帶有此命名空間中任一標籤的畫廊都會隱藏。" } }
+      }
+    },
+    "filter_rules.validation.invalid_tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Gib einen Tag im Format „namespace:tag“ ein." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a tag in namespace:tag format." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "タグは namespace:tag の形式で入力してください。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "태그는 namespace:tag 형식으로 입력하십시오." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请按 namespace:tag 格式输入标签。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請以 namespace:tag 格式輸入標籤。" } }
+      }
+    },
+    "filter_rules.validation.unknown_namespace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Dieser Namespace wird nicht erkannt." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a recognized tag namespace before the colon." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "「:」の前のネームスペースが正しくありません。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "알 수 없는 태그 네임스페이스입니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法识别此命名空间，请检查冒号前的名称。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法辨識此命名空間，請檢查冒號前的名稱。" } }
+      }
+    },
+    "filter_rules.validation.duplicate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Diese Regel existiert bereits." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This rule already exists." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "同じルールがすでにあります。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "같은 규칙이 이미 있습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已存在相同的规则。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "這項規則已經存在。" } }
+      }
+    },
+    "save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Speichern" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "저장" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "儲存" } }
+      }
     }
   },
   "version" : "1.0"

@@ -217,6 +217,7 @@ public enum AccessibilityIdentifiers {
     public static let settingPrivacyPolicy = "setting_privacy_policy"
     /// The Blocked Users row.
     public static let settingBlockedUsers = "setting_blocked_users"
+    public static let settingFilterRules = "setting_filter_rules"
 
     // MARK: Shared surfaces
 

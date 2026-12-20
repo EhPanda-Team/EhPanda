@@ -46,6 +46,7 @@ struct AccountSettingView: View {
             // Shown signed in and signed out: blocking is local to the device and needs no account (UI-SPEC C-10).
             Section {
                 BlockedUsersRow(action: { store.send(.delegate(.pushBlockedUsers)) })
+                FilterRulesRow(action: { store.send(.delegate(.pushFilterRules)) })
             }
             CookieSection(
                 ehCookiesState: $store.ehCookiesState,
@@ -152,6 +153,33 @@ private struct BlockedUsersRow: View {
         .accessibilityLabel(.RLocalizable.blockedUsers)
         .accessibilityValue(blockedUsers.count.formatted(.number))
         .accessibilityIdentifier(AccessibilityIdentifiers.settingBlockedUsers)
+        .withArrow()
+        .cellRowHover()
+    }
+}
+
+private struct FilterRulesRow: View {
+    @SharedReader(.siteFilterRules) private var siteFilterRules: SiteFilterRules
+    private let action: () -> Void
+
+    init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(.filterRules)
+                Spacer()
+                Text(siteFilterRules.rules.count, format: .number)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .foregroundStyle(.primary)
+        .accessibilityLabel(.filterRules)
+        .accessibilityValue(siteFilterRules.rules.count.formatted(.number))
+        .accessibilityIdentifier(AccessibilityIdentifiers.settingFilterRules)
         .withArrow()
         .cellRowHover()
     }

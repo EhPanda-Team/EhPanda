@@ -105,6 +105,9 @@ public struct SettingView: View {
         case .blockedUsers(let blockedUsersStore):
             BlockedUsersView(store: blockedUsersStore)
 
+        case .filterRules(let filterRulesStore):
+            FilterRulesView(store: filterRulesStore)
+
         case .myTags(let myTagsStore):
             MyTagsView(store: myTagsStore)
 
