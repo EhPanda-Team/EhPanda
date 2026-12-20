@@ -2,7 +2,9 @@ import AppModels
 import Foundation
 @testable import HomeFeature
 import Testing
+import TestingSupport
 
+@Suite(.isolatedAppStorage)
 struct ToplistsSectionSliceTests {
     private static func galleries(_ count: Int) -> [Gallery] {
         (0..<count).map({ SiteFilterFixture.gallery("Gallery \($0)") })
