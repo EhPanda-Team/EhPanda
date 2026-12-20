@@ -44,6 +44,7 @@ struct HomeCompactSlideshowContent<Cover: View>: View {
         Text(gallery.displayTitle(prefersJapanese: setting.displayJapaneseTitle))
             .accessibilityIdentifier(AccessibilityIdentifiers.homeSlideshowTitle(id: gallery.id))
             .font(.subheadline.bold())
+            .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }

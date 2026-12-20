@@ -82,6 +82,8 @@ public struct GalleryCardCell: View {
                             Text(gallery.displayTitle(prefersJapanese: setting.displayJapaneseTitle))
                                 .accessibilityIdentifier(AccessibilityIdentifiers.homeSlideshowTitle(id: gallery.id))
                                 .font(.title2.bold())
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             HomeSlideshowInformation(gallery: gallery)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -119,12 +121,6 @@ public struct GalleryCardCell: View {
 
     private var cardContent: some View {
         ViewThatFits(in: .vertical) {
-            GalleryCardLayout(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
-                cover
-                textColumn(titleLines: 4)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-
             GalleryCardLayout(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
                 cover
                 textColumn(titleLines: 2)

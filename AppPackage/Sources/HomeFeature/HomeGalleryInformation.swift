@@ -60,6 +60,8 @@ struct HomeGalleryRating: View {
 }
 
 struct HomeSlideshowInformation: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let gallery: Gallery
 
     var body: some View {
@@ -82,7 +84,15 @@ struct HomeSlideshowInformation: View {
     /// one stat per line as "label value" (the owner's C9 decision, 19-23), the same fallback as the compact card's.
     /// The columns stay equal rather than sized by their content, as the owner chose, so the first option's
     /// ideal width is twice the wider column plus the spacing, and no label is ever broken mid-word.
-    private var statistics: some View {
+    @ViewBuilder private var statistics: some View {
+        if dynamicTypeSize >= .accessibility4 {
+            HomeSlideshowStatLines(pageCount: gallery.pageCount, category: gallery.category, valueFont: .subheadline)
+        } else {
+            statisticsByFit
+        }
+    }
+
+    private var statisticsByFit: some View {
         ViewThatFits(in: .horizontal) {
             HomeEqualColumnsLayout(spacing: 28) {
                 VStack(alignment: .leading, spacing: 4) {
