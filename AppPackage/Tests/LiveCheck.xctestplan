@@ -15,7 +15,8 @@
         "containerPath": "container:AppPackage",
         "identifier": "LiveCheckTests",
         "name": "LiveCheckTests"
-      }
+      },
+      "parallelizable": true
     }
   ],
   "version": 1

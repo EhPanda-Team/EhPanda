@@ -19,7 +19,7 @@
       "selectedTests": [
         "AppshotCaptureUITests/testCapture()"
       ],
-      "parallelizable": false
+      "parallelizable": true
     }
   ],
   "version": 1
