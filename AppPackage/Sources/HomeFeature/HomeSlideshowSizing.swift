@@ -22,7 +22,13 @@ enum HomeSlideshowSizing {
     // 361.8 on a 402-point phone VoiceOver leaves the carousel after one card. Whole points fix both.
     static func cardWidth(availableWidth: CGFloat, minimumHeight: CGFloat, showsRichInformation: Bool) -> CGFloat {
         let preferredWidth = availableWidth * (showsRichInformation ? 0.9 : 0.8)
-        return max(0, min(preferredWidth, minimumHeight * maximumAspectRatio)).rounded()
+        let width = max(0, min(preferredWidth, minimumHeight * maximumAspectRatio)).rounded()
+        guard showsRichInformation else { return width }
+        return max(0, min(width, fittingWidth(availableWidth: availableWidth)))
+    }
+
+    static func fittingWidth(availableWidth: CGFloat) -> CGFloat {
+        (availableWidth - 2 * (cardSpacing + minimumNeighborExposure)).rounded(.down)
     }
 
     /// How far the scroll view extends past each side of the available width so that a neighboring
