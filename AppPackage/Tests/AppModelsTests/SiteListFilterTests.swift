@@ -241,3 +241,138 @@ extension SiteListFilterTests {
         )
     }
 }
+
+struct SiteListSkipTests {
+    static let cursorPage = PageNumber(nextCursor: "100")
+    static let lastCursorPage = PageNumber()
+
+    @Test
+    func anEmptySitePageIsLeftToTheNotFoundPath() {
+        var skip = SiteListSkip()
+
+        let step = skip.firstPage(rawCount: 0, visibleCount: 0, pageNumber: Self.cursorPage)
+        #expect(step == .siteEmpty)
+        #expect(skip == SiteListSkip())
+    }
+
+    @Test
+    func aFirstPageWithVisibleGalleriesSettles() {
+        var skip = SiteListSkip()
+        _ = skip.firstPage(rawCount: 25, visibleCount: 0, pageNumber: Self.cursorPage)
+
+        let step = skip.firstPage(rawCount: 25, visibleCount: 1, pageNumber: Self.cursorPage)
+        #expect(step == .settled)
+        #expect(skip.consecutiveHiddenPages == 0)
+        #expect(skip.isCapped == false)
+    }
+
+    @Test
+    func aHiddenFirstPageFetchesTheNextOrEnds() {
+        var skip = SiteListSkip()
+        let step = skip.firstPage(rawCount: 25, visibleCount: 0, pageNumber: Self.cursorPage)
+        #expect(step == .fetchNext)
+        #expect(skip.consecutiveHiddenPages == 1)
+
+        var last = SiteListSkip()
+        let lastStep = last.firstPage(rawCount: 25, visibleCount: 0, pageNumber: Self.lastCursorPage)
+        #expect(lastStep == .ended)
+        #expect(last.isCapped == false)
+    }
+
+    @Test
+    func aPageThatAddedNothingFollowsTheCursorWithoutCounting() {
+        var skip = SiteListSkip()
+        let previous = PageNumber(nextCursor: "100")
+
+        let moved = skip.nextPage(
+            addedRawCount: 0, addedVisibleCount: 0, pageNumber: PageNumber(nextCursor: "75"), previous: previous
+        )
+        let stalled = skip.nextPage(addedRawCount: 0, addedVisibleCount: 0, pageNumber: previous, previous: previous)
+
+        #expect(moved == .fetchNext)
+        #expect(stalled == .ended)
+        #expect(skip.consecutiveHiddenPages == 0)
+    }
+
+    @Test
+    func hiddenCursorPagesCountUpToTheCapThenStop() {
+        var skip = SiteListSkip()
+        var steps = [skip.firstPage(rawCount: 25, visibleCount: 0, pageNumber: PageNumber(nextCursor: "0"))]
+        for cursor in 1...5 {
+            steps.append(skip.nextPage(
+                addedRawCount: 25,
+                addedVisibleCount: 0,
+                pageNumber: PageNumber(nextCursor: String(cursor)),
+                previous: PageNumber(nextCursor: String(cursor - 1))
+            ))
+        }
+
+        #expect(steps == [.fetchNext, .fetchNext, .fetchNext, .fetchNext, .fetchNext, .capped])
+        #expect(skip.isCapped)
+        #expect(skip.consecutiveHiddenPages == SiteListSkip.maximumHiddenPages)
+        #expect(SiteListSkip.maximumHiddenPages == 5)
+    }
+
+    @Test
+    func hiddenIndexPagesEndWithTheList() {
+        var skip = SiteListSkip()
+        let first = skip.firstPage(rawCount: 50, visibleCount: 0, pageNumber: PageNumber(current: 0, maximum: 2))
+        let second = skip.nextPage(
+            addedRawCount: 50, addedVisibleCount: 0,
+            pageNumber: PageNumber(current: 1, maximum: 2), previous: PageNumber(current: 0, maximum: 2)
+        )
+        let third = skip.nextPage(
+            addedRawCount: 50, addedVisibleCount: 0,
+            pageNumber: PageNumber(current: 2, maximum: 2), previous: PageNumber(current: 1, maximum: 2)
+        )
+
+        #expect([first, second, third] == [.fetchNext, .fetchNext, .ended])
+        #expect(skip.isCapped == false)
+    }
+
+    @Test
+    func aVisibleAdditionSettlesAndResets() {
+        var skip = SiteListSkip()
+        _ = skip.firstPage(rawCount: 25, visibleCount: 0, pageNumber: PageNumber(nextCursor: "0"))
+
+        let step = skip.nextPage(
+            addedRawCount: 25, addedVisibleCount: 2,
+            pageNumber: PageNumber(nextCursor: "1"), previous: PageNumber(nextCursor: "0")
+        )
+
+        #expect(step == .settled)
+        #expect(skip == SiteListSkip())
+    }
+
+    @Test
+    func resetClearsTheCountAndTheCap() {
+        var skip = SiteListSkip()
+        _ = skip.firstPage(rawCount: 25, visibleCount: 0, pageNumber: PageNumber(nextCursor: "0"))
+        for cursor in 1...5 {
+            _ = skip.nextPage(
+                addedRawCount: 25, addedVisibleCount: 0,
+                pageNumber: PageNumber(nextCursor: String(cursor)), previous: PageNumber(nextCursor: String(cursor - 1))
+            )
+        }
+        #expect(skip.isCapped)
+
+        skip.reset()
+
+        #expect(skip == SiteListSkip())
+    }
+
+    @Test
+    func theFilteredEmptyKindNeedsAnIdleListWhoseGalleriesAreAllHidden() {
+        #expect(Self.kind(raw: true, visible: false, idle: true, next: true) == .moreAvailable)
+        #expect(Self.kind(raw: true, visible: false, idle: true, next: false) == .endOfList)
+        #expect(Self.kind(raw: true, visible: false, idle: false, next: true) == nil)
+        #expect(Self.kind(raw: false, visible: false, idle: true, next: true) == nil)
+        #expect(Self.kind(raw: true, visible: true, idle: true, next: true) == nil)
+    }
+
+    static func kind(raw: Bool, visible: Bool, idle: Bool, next: Bool) -> FilteredEmptyKind? {
+        SiteListSkip.filteredEmptyKind(
+            hasRawGalleries: raw, hasVisibleGalleries: visible, isIdle: idle, hasNextPage: next
+        )
+    }
+}
