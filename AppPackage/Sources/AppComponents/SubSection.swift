@@ -30,7 +30,7 @@ public struct SubSection<Content: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 8) {
             heading.padding(.horizontal)
 
             content
@@ -43,11 +43,6 @@ public struct SubSection<Content: View>: View {
     /// it (Phase 16 findings #10 and #34). Giving the title a line of its own hands it the row's
     /// whole width, which is the only width there is to give, and puts **Show All** on the next
     /// line under it rather than off the leading edge of its own column.
-    ///
-    /// The arrangement is chosen by an explicit size read rather than by `ViewThatFits`, because
-    /// the title wraps: its *ideal* width is its full single-line width, so every candidate holding
-    /// it measures as not fitting and the stacked one would win at every size, the default
-    /// included.
     ///
     /// The two controls are one heading block, so 8 points hold them closer together than the
     /// enclosing `VStack`'s default spacing holds the heading to the section's content: the gap
@@ -64,18 +59,25 @@ public struct SubSection<Content: View>: View {
     /// difference is confined to layout: `visible(_:)` takes the invisible button out of the
     /// accessibility tree, so neither branch offers a control that cannot be seen.
     @ContentBuilder private var heading: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                titleButton
-                if showAll {
+        if showAll {
+            ViewThatFits(in: .horizontal) {
+                headingRow
+                VStack(alignment: .leading, spacing: 8) {
+                    titleButton
                     showAllButton
                 }
             }
+        } else if dynamicTypeSize.isAccessibilitySize {
+            titleButton
         } else {
-            HStack {
-                titleButton
-                showAllButton
-            }
+            headingRow
+        }
+    }
+
+    private var headingRow: some View {
+        HStack {
+            titleButton
+            showAllButton
         }
     }
 
