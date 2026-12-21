@@ -1,0 +1,18 @@
+# Plumber configuration: the default controls, with the changes below.
+# Reference: https://getplumber.io/docs/cli
+extends: plumber:default
+
+github:
+  controls:
+    githubActionMustComeFromAuthorizedSources:
+      includePlumberDefaults: true
+      # Third-party actions the workflows here already use
+      trustedGithubActions:
+        - nick-fields/retry
+        - softprops/action-gh-release
+        - peter-evans/create-pull-request
+    tagMustBeProtected:
+      # Release tags have no ruleset yet, which only an admin can add
+      # (https://getplumber.io/docs/cli/issues/ISSUE-510).
+      # Delete these two lines once a tag ruleset exists.
+      enabled: false
