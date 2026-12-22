@@ -75,6 +75,7 @@ let sharedSwiftSettings: [PackageDescription.SwiftSetting] = [
 
 // MARK: Module
 enum Module: String {
+    case airFeedback = "AirFeedback"
     case analyticsClient = "AnalyticsClient"
     case animatedImageFeature = "AnimatedImageFeature"
     case appComponents = "AppComponents"
@@ -162,6 +163,7 @@ enum Module: String {
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case favoritesClientTests = "FavoritesClientTests"
     case liveCheckTests = "LiveCheckTests"
+    case airFeedbackTests = "AirFeedbackTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
     case volumeButtonClientTests = "VolumeButtonClientTests"
@@ -190,6 +192,7 @@ extension Module {
 
 // MARK: Path
 enum Path: String {
+    case fixtures = "Fixtures"
     case resources = "Resources"
 }
 
@@ -276,6 +279,7 @@ extension PackageDescription.Target {
 
 // MARK: Target
 let targets: [PackageDescription.Target] = [
+    .target(module: .airFeedback),
     .target(
         module: .appFeature,
         dependencies: [
@@ -438,6 +442,7 @@ let targets: [PackageDescription.Target] = [
     .target(
         module: .crashReporting,
         dependencies: [
+            .module(.airFeedback),
             .module(.appModels),
             .targetDependency(.sentry)
         ]
@@ -1282,6 +1287,11 @@ let targets: [PackageDescription.Target] = [
             .module(.deviceClient),
             .module(.testingSupport)
         ]
+    ),
+    .testTarget(
+        module: .airFeedbackTests,
+        dependencies: [.module(.airFeedback)],
+        resources: [.copy(.fixtures)]
     ),
     // The `.appTools` edge supplies `Defaults.Cookie`, which the cookie redaction test builds its names from.
     .testTarget(
