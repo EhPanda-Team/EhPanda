@@ -65,8 +65,8 @@ The verification of every phase or quick task that changes UI includes one advis
 
 ## Lint
 
-- `Scripts/lint/lint_check.py` builds every target and runs SwiftLint; `Scripts/lint/fast_check.sh` needs no build and runs the dependency allowlist, pin and test plan checks, the string catalogs, the script tests, the cookie audit, Ruff, ShellCheck, shfmt (styled by `.editorconfig`) and actionlint.
-- Hooks: run `git config hooks.chainPath "$(git config --type=path core.hooksPath)"` and then `git config core.hooksPath .githooks`; the pre-commit hook blocks `AGENTS.local.md` and runs the fast lint, and every hook then runs its namesake in `hooks.chainPath`.
+- `Scripts/lint/lint_check.py` builds every target and runs SwiftLint (`--swiftlint all` runs SwiftLint alone over every module, without a build); `Scripts/lint/fast_check.sh` needs no build and runs the dependency allowlist, pin and test plan checks, the string catalogs, the script tests, the cookie audit, Ruff, ShellCheck, shfmt (styled by `.editorconfig`) and actionlint.
+- Hooks: run `git config hooks.chainPath "$(git config --type=path core.hooksPath)"` and then `git config core.hooksPath .githooks`; the pre-commit hook blocks `AGENTS.local.md`, runs SwiftLint over the modules with staged Swift changes (with the binary a build left behind, or the one `swift package --package-path AppPackage resolve` fetches) and runs the fast lint, and every hook then runs its namesake in `hooks.chainPath`.
 
 ## GSD Subagent Models And Effort
 

@@ -11,6 +11,8 @@ if [ -n "$blocked" ]; then
     exit 1
 fi
 
+# First, because it takes seconds and the fast lint takes minutes.
+python3 "$root/Scripts/lint/lint_check.py" --swiftlint staged
 "$root/Scripts/lint/fast_check.sh"
 
 chain="$(git config --type=path --get hooks.chainPath || true)"
