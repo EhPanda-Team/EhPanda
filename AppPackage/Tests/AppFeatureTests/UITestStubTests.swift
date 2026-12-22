@@ -874,7 +874,7 @@ extension UITestStubTests {
 
 struct FeedbackKeyCase: Sendable, CustomTestStringConvertible {
     let value: String
-    let answers: [UITestAutomation.FeedbackPreset.Answer]
+    let answers: [UITestAutomation.FeedbackAnswer]
 
     var testDescription: String { "\"\(value)\"" }
 }
