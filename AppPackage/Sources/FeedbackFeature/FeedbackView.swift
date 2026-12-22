@@ -31,6 +31,8 @@ public struct FeedbackView: View {
                     Button(role: .close) {
                         store.send(.closeTapped)
                     }
+                    .keyboardShortcut(.cancelAction)
+                    .confirmationDialog($store.scope(\.$discardDialog, action: \.discardDialog))
                 }
             }
             .safeAreaBar(edge: .bottom) {
@@ -77,5 +79,6 @@ public struct FeedbackView: View {
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(!store.canSend)
         .accessibilityIdentifier(AccessibilityIdentifiers.feedbackSend)
+        .confirmationDialog($store.scope(\.$detailsDialog, action: \.detailsDialog))
     }
 }

@@ -188,7 +188,7 @@ struct FeedbackReducerTests {
         let store = TestStore(initialState: FeedbackReducer.State(), reducer: FeedbackReducer.init)
         let long = String(repeating: "a", count: 4000)
 
-        await store.send(\.binding.note, long) {
+        await store.send(.binding(.set(\.note, long))) {
             $0.note = String(repeating: "a", count: 3881)
         }
     }
@@ -209,7 +209,7 @@ struct FeedbackReducerTests {
         #expect(recorder.detailsReads.value == 1)
         #expect(recorder.drafts.value.isEmpty)
 
-        await store.send(\.detailsDialog.dismiss) {
+        await store.send(.detailsDialog(.dismiss)) {
             $0.detailsDialog = nil
         }
     }
@@ -279,7 +279,7 @@ struct FeedbackReducerTests {
         await store.send(.topicTapped(.crash))
         await store.send(.sendTapped)
         await store.send(.closeTapped)
-        await store.send(\.binding.note, "Another note")
+        await store.send(.binding(.set(\.note, "Another note")))
 
         gate.continuation.finish()
         await store.receive(.sendFinished(nil))
@@ -311,7 +311,7 @@ struct FeedbackReducerTests {
         await store.finish()
         #expect(recorder.haptics.value == [.error])
 
-        await store.send(\.binding.note, "A note")
+        await store.send(.binding(.set(\.note, "A note")))
         await store.send(.sendTapped) {
             $0.failure = nil
             $0.isSending = true
@@ -368,15 +368,15 @@ struct FeedbackReducerTests {
                 $0.topics = [.connection]
             }
         case .typesInTheNote:
-            await store.send(\.binding.note, "A note!") {
+            await store.send(.binding(.set(\.note, "A note!"))) {
                 $0.note = "A note!"
             }
         case .deletesFromTheNote:
-            await store.send(\.binding.note, "A not") {
+            await store.send(.binding(.set(\.note, "A not"))) {
                 $0.note = "A not"
             }
         case .clearsTheNote:
-            await store.send(\.binding.note, "") {
+            await store.send(.binding(.set(\.note, ""))) {
                 $0.note = ""
             }
         }
@@ -429,7 +429,7 @@ struct FeedbackReducerTests {
         await store.send(.closeTapped) {
             $0.discardDialog = Self.discardDialog
         }
-        await store.send(\.discardDialog.dismiss) {
+        await store.send(.discardDialog(.dismiss)) {
             $0.discardDialog = nil
         }
         await store.finish()
@@ -453,7 +453,7 @@ struct FeedbackReducerTests {
         store.exhaustivity = .off
 
         await store.send(.topicTapped(.wrongInfo))
-        await store.send(\.binding.note, "A note")
+        await store.send(.binding(.set(\.note, "A note")))
         await store.send(.sendTapped)
         await store.send(.detailsDialog(.presented(.withoutDetails)))
         await store.receive(.sendFinished(.notDelivered))

@@ -8,6 +8,16 @@
 /// names an element per item is a function of the item's ID; its `…Prefix` is there for a test that finds every such
 /// element at once.
 public enum AccessibilityIdentifiers {
+    public static let feedbackForm = "feedback_form"
+    public static let feedbackNote = "feedback_note"
+    public static let feedbackSend = "feedback_send"
+    public static let feedbackFailure = "feedback_failure"
+    public static let aboutFeedbackRow = "about_feedback_row"
+
+    public static func feedbackTopic(_ topic: String) -> String {
+        "feedback_topic_" + topic
+    }
+
     // MARK: Gallery detail and comments
 
     /// The gallery detail page's scroll view.
@@ -60,24 +70,6 @@ public enum AccessibilityIdentifiers {
     /// The row of the report reason the site names `type`, such as `child` or `other`.
     public static func reportReason(type: String) -> String {
         "report_reason_" + type
-    }
-
-    // MARK: Feedback
-
-    /// The feedback page's list.
-    public static let feedbackForm = "feedback_form"
-    /// The note field.
-    public static let feedbackNote = "feedback_note"
-    /// The Send button.
-    public static let feedbackSend = "feedback_send"
-    /// The message that tells why a report was not sent.
-    public static let feedbackFailure = "feedback_failure"
-    /// About's Send Feedback row.
-    public static let aboutFeedbackRow = "about_feedback_row"
-
-    /// The row of the topic named `topic`, such as `crash` or `idea`.
-    public static func feedbackTopic(_ topic: String) -> String {
-        "feedback_topic_" + topic
     }
 
     // MARK: Reader

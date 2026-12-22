@@ -34,7 +34,6 @@ public struct FeedbackClient: Sendable {
     }
 }
 
-// MARK: API
 public enum FeedbackClientKey: TestDependencyKey {
     public static let previewValue = FeedbackClient.unimplemented
     public static let testValue = FeedbackClient.unimplemented
@@ -47,7 +46,6 @@ extension DependencyValues {
     }
 }
 
-// MARK: Test
 extension FeedbackClient {
     public static let unimplemented = Self(
         isAvailable: { false },
