@@ -34,11 +34,11 @@ name: AltStore PAL upload
 #   APPLE_TEAM_ID                         the team that owns the certificate and the profiles
 # It also reads the repository variable ALTSTORE_PAL_MARKETPLACE_ID, the app's Apple ID in App Store Connect (also the
 # PAL source's marketplaceID), kept at repository level because the Publish job of publish-pal.yml, which runs in no
-# environment, reads it too. The archive also reads the repository secrets TELEMETRYDECK_APP_ID, TELEMETRYDECK_NAMESPACE,
-# TELEMETRYDECK_SALT and SENTRY_DSN (crash reporting), and its dSYM upload the repository secret SENTRY_AUTH_TOKEN and
-# the repository variables SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes each of these twelve
-# secrets by name, and no other: a called workflow sees an environment secret only when its caller passes it, and the
-# job's `environment` then supplies the environment's value.
+# environment, reads it too. The archive also reads the repository secrets TELEMETRYDECK_APP_ID, TELEMETRYDECK_SALT and
+# SENTRY_DSN (crash reporting), and its dSYM upload the repository secret SENTRY_AUTH_TOKEN and the repository variables
+# SENTRY_ORGANIZATION, SENTRY_PROJECT and SENTRY_URL. deploy.yml passes each of these eleven secrets by name, and no
+# other: a called workflow sees an environment secret only when its caller passes it, and the job's `environment` then
+# supplies the environment's value.
 #
 # Nothing here creates an App ID, certificate, profile or key: signing is manual with the profiles above, and
 # actions-tool/asc.py refuses every endpoint outside its allow-list (D-07). The .ipa's parts go only to the storage URLs
@@ -70,8 +70,6 @@ on:
       APPLE_TEAM_ID:
         required: false
       TELEMETRYDECK_APP_ID:
-        required: false
-      TELEMETRYDECK_NAMESPACE:
         required: false
       TELEMETRYDECK_SALT:
         required: false
@@ -235,7 +233,6 @@ jobs:
         if: ${{ inputs.build == '' }}
         env:
           TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
-          TELEMETRYDECK_NAMESPACE: ${{ secrets.TELEMETRYDECK_NAMESPACE }}
           TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
@@ -253,7 +250,6 @@ jobs:
             GCC_OPTIMIZATION_LEVEL=s \
             SWIFT_OPTIMIZATION_LEVEL=-O \
             TELEMETRYDECK_APP_ID="$TELEMETRYDECK_APP_ID" \
-            TELEMETRYDECK_NAMESPACE="$TELEMETRYDECK_NAMESPACE" \
             TELEMETRYDECK_SALT="$TELEMETRYDECK_SALT" \
             SENTRY_DSN="$SENTRY_DSN"
       - name: Verify analytics credentials
