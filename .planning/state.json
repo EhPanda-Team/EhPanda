@@ -182,7 +182,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 5 of 14 · executing"
+    "reason": "Phase 5 of 15 · executing"
   },
-  "updated_at": "2026-12-20T12:58:18.411Z"
+  "updated_at": "2026-12-22T09:24:18.646Z"
 }

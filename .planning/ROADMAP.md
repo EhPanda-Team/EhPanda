@@ -40,7 +40,7 @@ Full phase details: [milestones/v3.0.0-ROADMAP.md](milestones/v3.0.0-ROADMAP.md)
 
 **Milestone Goal:** Bring EhPanda to Mac and Apple Vision Pro as native apps, and ship the reader, gallery detail, favorites, list, account and language improvements chosen from the open GitHub issues, reported problems and other clients, while the load-bearing paths (fetch, parse, read, download) keep working on every platform.
 
-**Overview:** The platform foundation comes first: the shared package and the app target build for macOS and the visionOS Simulator behind a CI gate, and the shared modules reach platform differences through one neutral vocabulary, so no later phase adds UIKit debt. Then come the iOS feature phases whose shared seams the Mac work reuses (gallery detail copy and the iPad tag-search sheet, the reader sequence, favorites actions with the shared row-action seam, then the list filters, which change the same list reducers). The Mac app follows as a shell phase and a reader and commands phase. Selection in Favorites and Downloads comes after the Mac phases so its Mac keys ship with it, and image search after the filters and favorites actions, whose rules and row actions its results reuse. The account phases (image limit, which needs the finished reader, and site profile copy) come next, then Mac distribution, placed late so the Developer ID certificate can be created meanwhile, then the visionOS app. The 41 new languages close the milestone, because the catalog checker fails any key missing in any shipped locale, and their right-to-left checks cover Mac and visionOS too.
+**Overview:** The platform foundation comes first: the shared package and the app target build for macOS and the visionOS Simulator behind a CI gate, and the shared modules reach platform differences through one neutral vocabulary, so no later phase adds UIKit debt. Then come the iOS feature phases whose shared seams the Mac work reuses (gallery detail copy and the iPad tag-search sheet, the reader sequence, favorites actions with the shared row-action seam, then the list filters, which change the same list reducers), and in-app feedback, which the Mac and visionOS apps inherit. The Mac app follows as a shell phase and a reader and commands phase. Selection in Favorites and Downloads comes after the Mac phases so its Mac keys ship with it, and image search after the filters and favorites actions, whose rules and row actions its results reuse. The account phases (image limit, which needs the finished reader, and site profile copy) come next, then Mac distribution, placed late so the Developer ID certificate can be created meanwhile, then the visionOS app. The 41 new languages close the milestone, because the catalog checker fails any key missing in any shipped locale, and their right-to-left checks cover Mac and visionOS too.
 
 Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS and iPadOS; every write to the site is attempted once and its response is checked, and a 2xx answer with the wrong page counts as a failure; new persisted settings are optional fields, so existing preferences survive an update. A phase marked with a UI hint builds from the latest design snapshot; when that snapshot does not cover the phase, the design is updated before the phase is planned. New strings are added in the six shipped locales in their own phase; Phase 34 adds the other 41.
 
@@ -54,6 +54,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [x] **Phase 23: Reader Improvements** - Thumbnail opens recorded in history, edge animations play, a landscape page width for vertical reading, swipe to close with the bubble, and volume-button paging (completed 2026-12-19)
 - [x] **Phase 24: Favorites Actions** - Add, move and remove favorites from the heart menu and from any row or grid cell, keeping the favorite note (completed 2026-12-19)
 - [ ] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination
+- [ ] **Phase 25.1: In-App Feedback and Crash Reports (INSERTED)** - Send Feedback in About sends an anonymous report to the project's AirFeedback inbox, and crash reports reach the same inbox next to the existing crash reporting
 - [ ] **Phase 26: Mac App Shell** - A native Mac app with one sidebar window, pushed gallery pages, a Settings window, sign-in, downloads, links and sandboxed app data
 - [ ] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans
 - [ ] **Phase 28: Selecting Several Galleries** - A selection mode in Favorites and Downloads to move, remove, delete, pause or resume several galleries at once
@@ -314,6 +315,34 @@ Plans:
 
 - [ ] 25-15-PLAN.md - Phase verification gate (`FILTER-01`..`FILTER-12`)
 
+### Phase 25.1: In-App Feedback and Crash Reports (INSERTED)
+
+**Goal**: Users can tell the project about a problem or an idea from inside the app without an account or an email, and crashes reach the same inbox, so a report and its crash can be read in one place.
+**Depends on**: Phase 21 (independent of Phase 25: research, design, copy and code can run beside it)
+**Requirements**: FEED-01, FEED-02, FEED-03, FEED-04, FEED-05, FEED-06, FEED-07, FEED-08, FEED-09, FEED-10
+**Success Criteria** (what must be TRUE):
+
+  1. User can open Send Feedback from About, pick one or more topics, add a note if wanted, and send; a topic alone is enough. The report reaches the project's AirFeedback inbox holding exactly what was chosen.
+  2. User sees the exact device details before deciding to include them, and a report sent without them carries none. The page says that feedback is anonymous and can't be answered, and the report never carries gallery titles, links, tags, search words, account data, cookies, error texts or logs that the user did not type.
+  3. User whose report can't be sent keeps everything typed and can try again; closing the page with something typed asks first; a sent report is confirmed.
+  4. A crash of a release build arrives in the AirFeedback inbox and in the existing crash reporting, cleaned by the same rules, with readable function names. Debug builds, test runs, builds from source and forks send neither crashes nor feedback, and show no Send Feedback row.
+  5. The privacy manifest, the marketplace listing's privacy answers and the website's privacy text name what is sent before a build with this phase is released.
+
+**Notes**:
+
+- Placed before the Mac phases so that the page is built once on the shared platform vocabulary and Mac and visionOS inherit it.
+- Open decision landing here: whether feedback accepts pictures. Screenshots of this app often show adult content, so a report without pictures is the working value until it is decided.
+- Not in this phase: asking for feedback automatically after a crash or repeated failures, a device proof (it would tie one person's reports together), and replies to a report. The community links in About stay the way to get an answer.
+- The App Key follows the crash reporting key: only the release workflows supply it.
+- Existing crash reporting stays; this phase adds a second receiver and replaces nothing.
+
+**Plans**: 0 plans
+**UI hint**: yes
+
+Plans:
+
+- [ ] TBD
+
 ### Phase 26: Mac App Shell
 
 **Goal**: Mac users can run EhPanda as a native app: one main window with a sidebar, gallery pages pushed in place, a Settings window, sign-in, downloads and links, with app data kept inside the sandbox container.
@@ -514,7 +543,7 @@ Deferred items and their reasons are listed under Future Requirements in `REQUIR
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34. Phase 21 comes first and Phase 34 last. Phases 22, 23, 24, 25, 26 and 31 depend only on Phase 21; the other dependencies are listed in each phase's details.
+Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 → 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34. Phase 21 comes first and Phase 34 last. Phases 22, 23, 24, 25, 25.1, 26 and 31 depend only on Phase 21; the other dependencies are listed in each phase's details.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -544,6 +573,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 26 → 27 �
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
 | 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 3/15 | In Progress | - |
+| 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |

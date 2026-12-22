@@ -175,6 +175,22 @@
 - [x] **FILTER-11**: User who is signed out still gets own rules applied (My Tags rules need sign-in).
 - [x] **FILTER-12**: User sees edited rules apply to lists already on screen without a reload and without the list jumping.
 
+### FEED - In-app feedback and crash reports
+
+- [ ] **FEED-01**: User can open Send Feedback from About, beside the website and community links.
+  - The row and its page exist only in builds that carry the App Key.
+- [ ] **FEED-02**: User can pick one or more topics and add a note; a topic alone is enough to send.
+- [ ] **FEED-03**: User sees the exact device details (app version and build, device model, system version, language and region) before choosing to send with or without them.
+- [ ] **FEED-04**: User's report carries only what was chosen or typed.
+  - It never adds gallery titles, links, tags, search words, account data, cookies, error texts, logs or an identifier that repeats from one report to the next.
+- [ ] **FEED-05**: User sees progress while sending, a confirmation when the report arrived, and, when it failed, the same report ready for another try; closing the page with something typed asks first.
+- [ ] **FEED-06**: User is told on the page that feedback is anonymous and can't be answered.
+- [ ] **FEED-07**: Crashes of release builds reach the AirFeedback inbox next to the existing crash reporting, with the same start rule and the same text cleaning, and with readable function names.
+  - Crash reports may start before the age wall is answered, as today (AGE-18-01).
+- [ ] **FEED-08**: Debug builds, test runs, builds from source and forks send no feedback and no crash reports.
+- [ ] **FEED-09**: The sender and the crash files form one self-contained module with its own tests; app values (key, text cleaning, topics) are passed in.
+- [ ] **FEED-10**: The privacy manifest, the marketplace listing's privacy answers and the website's privacy text match what is sent before a build with this feature is released.
+
 ### ISEARCH - Image search
 
 - [ ] **ISEARCH-01**: User can start an image search from a button in Search, choosing a photo with the system photo picker.
@@ -277,11 +293,12 @@ These came out of research and are not settled by the notes:
 - Whether row Remove (single) asks for confirmation. Multi-select Remove and Delete do (SELECT-04, SELECT-05); the heart tap stays without one.
 - Whether block rules are stored through the shared app storage keys or as their own versioned shared model (either keeps them out of `Setting`).
 - Mac gallery detail route (sheet versus push) is set to push by MAC-03; the design proposal and code plan differ and need a designer pass.
+- Whether in-app feedback accepts pictures (Phase 25.1); none is the working value.
 - Image search host and fields: the upload host is read from the page or kept as one constant with a fallback; the ExHentai endpoint is unverified.
 
 ## Traceability
 
-Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none is unmapped and none is mapped twice.
+Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none is unmapped and none is mapped twice.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -367,6 +384,16 @@ Coverage: 115 of 115 milestone requirements are mapped to Phases 21 to 34; none 
 | FILTER-10 | Phase 25 | Complete |
 | FILTER-11 | Phase 25 | Complete |
 | FILTER-12 | Phase 25 | Complete |
+| FEED-01 | Phase 25.1 | Pending |
+| FEED-02 | Phase 25.1 | Pending |
+| FEED-03 | Phase 25.1 | Pending |
+| FEED-04 | Phase 25.1 | Pending |
+| FEED-05 | Phase 25.1 | Pending |
+| FEED-06 | Phase 25.1 | Pending |
+| FEED-07 | Phase 25.1 | Pending |
+| FEED-08 | Phase 25.1 | Pending |
+| FEED-09 | Phase 25.1 | Pending |
+| FEED-10 | Phase 25.1 | Pending |
 | ISEARCH-01 | Phase 29 | Pending |
 | ISEARCH-02 | Phase 29 | Pending |
 | ISEARCH-03 | Phase 29 | Pending |
