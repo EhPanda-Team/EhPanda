@@ -343,7 +343,7 @@ Plans:
 
 **Wave 1** *(04 waits for the README's finished text in six languages)*
 
-- [ ] 25.1-01-PLAN.md - The AirFeedback module, its manifest check and the captured request (`FEED-04`, `FEED-09`)
+- [ ] 25.1-01-PLAN.md - The AirFeedback module and the captured request (`FEED-04`, `FEED-09`)
 - [ ] 25.1-02-PLAN.md - The App Key, the one start rule and the release workflows (`FEED-08`)
 - [ ] 25.1-03-PLAN.md - Privacy manifest (`FEED-10`)
 - [ ] 25.1-04-PLAN.md - README in six languages (`FEED-10`)
