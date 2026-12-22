@@ -182,5 +182,11 @@ struct FeedbackSendButton: View {
         .controlSize(.large)
         .tint(.accentColor)
         .keyboardShortcut(.return, modifiers: .command)
+        .accessibilityLabel(label)
+        .accessibilityHint(.feedbackSendHint, isEnabled: !isEnabled && !isSending)
+    }
+
+    private var label: LocalizedStringResource {
+        isSending ? .feedbackSending : .feedbackSend
     }
 }

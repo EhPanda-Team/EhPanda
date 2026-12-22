@@ -6,6 +6,7 @@ public import SwiftUI
 public struct FeedbackView: View {
     @Bindable private var store: StoreOf<FeedbackReducer>
     @FocusState private var focus: FeedbackReducer.Field?
+    @AccessibilityFocusState private var isFailureFocused: Bool
 
     public init(store: StoreOf<FeedbackReducer>) {
         self.store = store
@@ -28,6 +29,15 @@ public struct FeedbackView: View {
                 .onChange(of: store.failure) { _, failure in
                     guard let failure else { return }
                     proxy.scrollTo(failure, anchor: .top)
+                    isFailureFocused = true
+                }
+                .onChange(of: store.isSending) { _, isSending in
+                    guard isSending else { return }
+                    announce(.feedbackSending)
+                }
+                .onChange(of: store.remainingCharacters) { previous, current in
+                    guard let remaining = Self.announcedRemaining(from: previous, to: current) else { return }
+                    announce(.feedbackMessageRemaining(remaining: remaining))
                 }
             }
             .navigationTitle(Text(.feedbackTitle))
@@ -50,11 +60,21 @@ public struct FeedbackView: View {
         .bind($store.focus, to: $focus)
     }
 
+    static func announcedRemaining(from previous: Int?, to current: Int?) -> Int? {
+        guard let current, previous == nil || (current == 0 && previous != 0) else { return nil }
+        return current
+    }
+
+    private func announce(_ message: LocalizedStringResource) {
+        AccessibilityNotification.Announcement(String(localized: message)).post()
+    }
+
     @ViewBuilder private var failureSection: some View {
         if let failure = store.failure {
             Section {
                 ForEach([failure], id: \.self) { failure in
                     FeedbackFailureMessage(failure: failure)
+                        .accessibilityFocused($isFailureFocused)
                 }
             }
         }
