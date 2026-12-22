@@ -25,6 +25,8 @@
       "selectedTests": [
         "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
+        "FeedbackSheetUITests/testEscAsksTheSameQuestionAsClose()",
+        "FeedbackSheetUITests/testThePadSheetIsTheDesignedFormSheet()",
         "GallerySheetResizePadUITests/testDetailSearchGridAtAccessibilitySizeKeepsPinnedNavBarAndCellLayout()",
         "GallerySheetResizePadUITests/testGallerySheetGrowsForTagSearchStaysAcrossNestedPushAndShrinksAfterBack()",
         "FilterRulesTitleLayoutUITests/testAddRuleOpensNewRuleWithTheKeywordFieldFocused()",
