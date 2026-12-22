@@ -1,4 +1,5 @@
 @testable import AppModels
+import Foundation
 import Testing
 
 @Suite
