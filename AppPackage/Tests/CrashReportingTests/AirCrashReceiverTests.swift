@@ -85,4 +85,24 @@ struct AirCrashReceiverTests {
         #expect(cleaned == CrashReportScrubber.redact(text))
         #expect(cleaned == text)
     }
+
+    @Test
+    func startsAtLaunchRightAfterTheExistingReporting() throws {
+        let source = URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "Sources/AppFeature/DataFlow/AppDelegateReducer.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+        let launch = try #require(
+            text.firstMatch(of: #/(?ms)^    public func finishLaunching\(\) \{\n(?<body>.*?)^    \}$/#)
+        )
+        let statements = launch.output.body
+            .split(separator: "\n")
+            .map({ $0.trimmingCharacters(in: .whitespaces) })
+            .filter({ !$0.hasPrefix("//") })
+
+        #expect(statements.prefix(2) == ["CrashReporter.start()", "AirCrashReceiver.start()"])
+        #expect(statements.dropFirst(2).contains("store.send(.appDelegate(.onLaunchFinish))"))
+    }
 }
