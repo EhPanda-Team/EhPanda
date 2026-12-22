@@ -78,6 +78,7 @@ struct CrashReporterOptionsTests {
         #expect(!options.enableUserInteractionTracing)
         #expect(!options.enablePreWarmedAppStartTracing)
         #expect(!options.enableStandaloneAppStartTracing)
+        #expect(!options.experimental.enableUIUpdateLinkFramesTracking)
         #expect(!options.enableTimeToFullDisplayTracing)
         #expect(!options.enableGraphQLOperationTracking)
         #expect(!options.enablePersistingTracesWhenCrashing)

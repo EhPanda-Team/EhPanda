@@ -117,6 +117,7 @@ public enum CrashReporter {
         options.enableUserInteractionTracing = false
         options.enablePreWarmedAppStartTracing = false
         options.enableStandaloneAppStartTracing = false
+        options.experimental.enableUIUpdateLinkFramesTracking = false
         #endif
         options.enableTimeToFullDisplayTracing = false
         options.enableGraphQLOperationTracking = false

@@ -23,7 +23,7 @@ var dependencies: [PackageDescription.Package.Dependency] = [
     .package(url: "https://github.com/apple/swift-markdown", from: "0.9.0"),
     // The crash reporting SDK, pinned exactly so that a new SDK option, possibly one that records more
     // than the crash, can only arrive through a reviewed bump that rechecks CrashReporter's explicit options.
-    .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.35.0"),
+    .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.37.1"),
     .package(url: "https://github.com/onevcat/Kingfisher", from: "8.13.0"),
     .package(url: "https://github.com/pointfreeco/swift-case-paths", from: "1.10.0"),
     .package(
