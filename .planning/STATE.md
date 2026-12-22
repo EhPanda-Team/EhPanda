@@ -6,10 +6,10 @@ current_phase_name: In-App Filters for Site Lists
 current_plan: 13
 status: executing
 stopped_at: Completed 25-12-PLAN.md
-last_updated: "2026-12-20T12:58:28.251Z"
+last_updated: "2026-12-22T11:45:52.538Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: c1e43dd3fb34b06eabfa5e8908767b4a5e8b4771
+state_head: 8892ce2ba959b1d4cf202c4a10f7e5b741c1f67f
 progress:
   total_phases: 14
   completed_phases: 0
@@ -2542,6 +2542,7 @@ None yet.
 - Phase 20 added: 3.0 Distribution: Marketplace Build, Notarization, Listing & Release Checks: the original Phase 18's distribution, release-mechanics and device-check work, ending with the analytics revision (ANALYTICS-02)
 - Phase 18.1 inserted after Phase 18: Native report form: EhPanda's own report form for comments (owner decision); the site's report page stays as the fallback. Planned 2026-11-06 (5 plans); no gallery reports (owner decision)
 - Roadmap created (2026-12-13) for milestone New Platforms & Requested Features: Phases 21 to 34 (Platform Foundation; Gallery Detail Copy & iPad Tag Search; Reader Improvements; Favorites Actions; In-App Filters for Site Lists; Mac App Shell; Mac Reader, Commands & Pointer; Selecting Several Galleries; Image Search; Image Limit; Site Profile Copy; Mac Distribution; visionOS App; More Languages), 115 of 115 requirements mapped, numbering continues from Phase 20. Awaits owner approval.
+- Phase 25.1 planned: 12 plans in 6 waves, beside Phase 25, which stays the current phase (its plans 25-13 to 25-15 come before 25.1-10)
 
 Continuation corrections (2026-09-16): W-13's earlier `pid=61210` crash/loading-error claim is withdrawn; lifecycle evidence identifies `pid=61450` as the explicit relaunch and the saved `w13-showall.png` as normal Detail. Its prior Reader return used VoiceOver off and is not a valid pass. W-22 v3 provenance is invalid because source was restored during execution; v3b completed with exit 0 in 39.433 seconds and restored five temporary files byte-exactly, with only the cold S2 AX5 second row confirmed so far. W-29 remains a read-only proposal targeting the first Frontpage gallery and profile Picker. W-35 has an approved, unimplemented title-focus probe; runtime and the W-8 idle check remain open.
 

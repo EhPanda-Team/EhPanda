@@ -336,12 +336,40 @@ Plans:
 - The App Key follows the crash reporting key: only the release workflows supply it.
 - Existing crash reporting stays; this phase adds a second receiver and replaces nothing.
 
-**Plans**: 0 plans
+**Plans**: 0/12 plans executed
 **UI hint**: yes
 
 Plans:
 
-- [ ] TBD
+**Wave 1** *(04 waits for the README's finished text in six languages)*
+
+- [ ] 25.1-01-PLAN.md - The AirFeedback module, its manifest check and the captured request (`FEED-04`, `FEED-09`)
+- [ ] 25.1-02-PLAN.md - The App Key, the one start rule and the release workflows (`FEED-08`)
+- [ ] 25.1-03-PLAN.md - Privacy manifest (`FEED-10`)
+- [ ] 25.1-04-PLAN.md - README in six languages (`FEED-10`)
+
+**Wave 2** *(05 waits for 01; 06 waits for 01 and 02, and for quick task 261222-pz4 to be merged)*
+
+- [ ] 25.1-05-PLAN.md - The feedback page: strings, topics, state and a first plain view (`FEED-02`, `FEED-03`, `FEED-05`)
+- [ ] 25.1-06-PLAN.md - The second crash receiver beside the existing one (`FEED-07`, `FEED-08`)
+
+**Wave 3** *(all three wait for 05 and build on its state, client interface and package edges; 12 also waits for 02)*
+
+- [ ] 25.1-07-PLAN.md - The page as designed: note, messages, keyboard, VoiceOver (`FEED-02`, `FEED-03`, `FEED-05`, `FEED-06`)
+- [ ] 25.1-08-PLAN.md - Send Feedback in About, a Debug preset, the sheet with its measured size, the toast (`FEED-01`, `FEED-05`, `FEED-06`, `FEED-08`)
+- [ ] 25.1-12-PLAN.md - The live client that sends (`FEED-04`, `FEED-08`)
+
+**Wave 4** *(waits for 07, 08 and 12: it walks the finished page)*
+
+- [ ] 25.1-09-PLAN.md - UI tests, comparison with every board, accessibility (`FEED-01`, `FEED-02`, `FEED-03`, `FEED-05`, `FEED-06`)
+
+**Wave 5** *(waits for 09, whose layout is final, and for plans 25-13 to 25-15 to be merged: its totals are theirs plus nine)*
+
+- [ ] 25.1-10-PLAN.md - Visual snapshot scenarios with measured heights (`FEED-01`, `FEED-02`, `FEED-03`, `FEED-05`, `FEED-06`)
+
+**Wave 6** *(waits for 03, 04, 06 and 10: it checks the final code and texts)*
+
+- [ ] 25.1-11-PLAN.md - Verification with a real crash and a real report from the test iPhone (`FEED-01` to `FEED-10`)
 
 ### Phase 26: Mac App Shell
 
@@ -573,7 +601,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
 | 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 3/15 | In Progress | - |
-| 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 0/12 | Planned     | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |
