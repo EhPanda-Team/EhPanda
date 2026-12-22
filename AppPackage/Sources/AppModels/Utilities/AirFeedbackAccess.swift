@@ -3,7 +3,7 @@ public import Foundation
 public enum AirFeedbackAccess {
     public static let feedbackEndpoint: URL? = URL(string: "https://apps.air.build/v1/ingest/feedback")
     public static let crashEndpoint: URL? = URL(string: "https://apps.air.build/v1/ingest/crashes")
-    public static let userAgent = "EhPanda"
+    public static let userAgent: StaticString = "EhPanda"
 
     public static var appKey: String? {
         appKey(
