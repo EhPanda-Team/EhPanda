@@ -1,3 +1,4 @@
+import AppModels
 import ComposableArchitecture
 import Foundation
 @testable import SettingFeature
@@ -42,7 +43,8 @@ struct FilterRuleEditorFocusTests {
             #expect(store.error == .invalidTag)
             let field = try #require(Self.views(in: root).lazy.compactMap({ $0 as? UITextField }).first)
             #expect(field.becomeFirstResponder())
-            #expect(Self.turnRunLoop(until: { store.focusedField == .tag }))
+            let storeTookFocus = Self.turnRunLoop(until: { store.focusedField == .tag })
+            #expect(storeTookFocus)
             #expect(store.text == "catgirl")
             #expect(store.error == .invalidTag)
         }
