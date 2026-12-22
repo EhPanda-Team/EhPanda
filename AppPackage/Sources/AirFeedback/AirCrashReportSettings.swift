@@ -4,7 +4,6 @@ public nonisolated struct AirCrashReportSettings: Sendable {
     public var appKey: String?
     public var endpoint: URL?
     public var userAgent: StaticString
-    public var teamID: String?
     public var bundleID: String
     public var folder: URL?
     public var defaults: @Sendable () -> UserDefaults
@@ -15,7 +14,6 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         appKey: String?,
         endpoint: URL?,
         userAgent: StaticString,
-        teamID: String? = nil,
         bundleID: String,
         folder: URL? = Self.defaultFolder(),
         defaults: @escaping @Sendable () -> UserDefaults = { .standard },
@@ -25,7 +23,6 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         self.appKey = appKey
         self.endpoint = endpoint
         self.userAgent = userAgent
-        self.teamID = teamID
         self.bundleID = bundleID
         self.folder = folder
         self.defaults = defaults

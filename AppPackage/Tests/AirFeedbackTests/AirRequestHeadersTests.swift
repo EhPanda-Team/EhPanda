@@ -71,17 +71,6 @@ struct AirRequestHeadersTests {
     }
 
     @Test
-    func theDeviceProofCarriesFixedHeadersAndNoCookieOfTheAnswerBefore() async throws {
-        let server = try await Self.server()
-        defer { server.stop() }
-        let proof = try AirDeviceProofTests.proof(teamID: nil, endpoint: server.url("/v1/ingest/crashes"))
-        let endpoint = proof.destination.endpoint
-        #expect(try await proof.post(to: endpoint, body: nil).statusCode == 200)
-        #expect(try await proof.post(to: endpoint, body: Data("{}".utf8)).statusCode == 200)
-        Self.expectOnlyFixedValues(in: server.requests, count: 2)
-    }
-
-    @Test
     func onlyOneFileBuildsRequests() throws {
         let tests = URL(filePath: #filePath).deletingLastPathComponent().path(percentEncoded: false)
         let sources = URL(

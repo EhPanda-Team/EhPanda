@@ -17,31 +17,32 @@ struct AirCrashReportSourcesTests {
         }
     }
 
-    private static func converted(_ frame: [String: Any], names: inout [String: String]) -> [String: Any] {
-        var frame = frame
-        let name = frame.removeValue(forKey: "binaryName") as? String
-        if let uuid = frame["binaryUUID"] as? String, let name { names[uuid] = name }
-        let subFrames = frame["subFrames"] as? [[String: Any]] ?? []
-        frame["subFrames"] = subFrames.map({ converted($0, names: &names) })
+    private static func uuid(_ index: Int) -> String {
+        String(format: "00000000-0000-4000-8000-%012d", index)
+    }
+
+    private static func frame(
+        _ index: Int, hasUUID: Bool = true, subFrames: [[String: Any]] = []
+    ) -> [String: Any] {
+        var frame: [String: Any] = ["offsetIntoBinaryTextSegment": index, "subFrames": subFrames]
+        if hasUUID { frame["binaryUUID"] = uuid(index) }
         return frame
     }
 
-    private static func diagnosticReport(tree name: String, seconds: Double) throws -> Data {
-        let json = try JSONSerialization.jsonObject(with: try CrashFixtures.tree(name))
-        let tree = try #require(json as? [String: Any])
-        var names: [String: String] = [:]
-        let threads = try #require(tree["callStacks"] as? [[String: Any]]).map({ thread in
-            let roots = thread["callStackRootFrames"] as? [[String: Any]] ?? []
-            return [
-                "threadAttributed": thread["threadAttributed"] ?? false,
-                "rootFrames": roots.map({ converted($0, names: &names) })
-            ]
-        })
+    private static func diagnosticReport(endingAt seconds: Double) throws -> DiagnosticReport {
+        let branch = frame(3, subFrames: [frame(4)])
+        let unidentified = frame(5, hasUUID: false, subFrames: [frame(6)])
         let crash: [String: Any] = [
             "callStackTree": [
                 "callStackPerThread": true,
-                "callStackThreads": threads,
-                "binaryInfo": names.map({ ["uuid": $0.key, "name": $0.value] })
+                "callStackThreads": [
+                    ["rootFrames": [frame(1)]],
+                    [
+                        "threadAttributed": true,
+                        "rootFrames": [frame(2, subFrames: [branch, unidentified]), frame(7)]
+                    ]
+                ],
+                "binaryInfo": [1, 2, 4].map({ ["uuid": uuid($0), "name": "Image\($0)"] })
             ],
             "exceptionType": 1,
             "exceptionCode": 2,
@@ -59,30 +60,41 @@ struct AirCrashReportSourcesTests {
             "isTestFlightApp": false, "applicationVersion": "1.2.3", "applicationBuildVersion": "45",
             "bundleIdentifier": "example.app", "signpostData": [], "states": []
         ]
-        return try JSONSerialization.data(withJSONObject: [
+        let json = try JSONSerialization.data(withJSONObject: [
             "timeRange": ["begin": seconds - 60, "end": seconds],
             "environment": environment,
             "crashDiagnostic": crash
         ])
+        return try JSONDecoder().decode(DiagnosticReport.self, from: json)
     }
 
-    @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
-    @Test(arguments: ["crashed-second", "many-threads", "empty-image-names", "no-frames"])
-    func bothSystemInterfacesGiveTheSameCrash(tree: String) throws {
-        let end = Date(timeIntervalSince1970: 1_700_000_000)
-        let json = try Self.diagnosticReport(tree: tree, seconds: end.timeIntervalSinceReferenceDate)
-        let report = try JSONDecoder().decode(DiagnosticReport.self, from: json)
-        let crash = try #require(AirCrashReports.Crash(report))
-        #expect(
-            crash == CrashFixtures.crash(
-                try CrashFixtures.tree(tree), name: "name", message: "message", terminationReason: "reason"
-            )
+    private static func thread(crashed: Bool, _ frames: [(String, Int)]) throws -> AirCrashReports.StackThread {
+        AirCrashReports.StackThread(
+            crashed: crashed,
+            frames: try frames.map({ image, index in
+                AirCrashReports.StackFrame(
+                    image: image, uuid: try #require(UUID(uuidString: uuid(index))), offset: UInt64(index)
+                )
+            })
         )
     }
 
-    @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
     @Test
-    func aReportOfTheNewInterfaceIsQueuedAndItsSourceIsHeldUntilTheReportsEnd() async throws {
+    func aReportGivesItsFieldsAndTheFramesOfEachThreadParentsFirst() throws {
+        let end = Date(timeIntervalSince1970: 1_700_000_000)
+        let report = try Self.diagnosticReport(endingAt: end.timeIntervalSinceReferenceDate)
+        let crash = try #require(AirCrashReports.Crash(report))
+        let threads = [
+            try Self.thread(crashed: false, [("Image1", 1)]),
+            try Self.thread(crashed: true, [("Image2", 2), ("", 3), ("Image4", 4), ("", 6), ("", 7)])
+        ]
+        #expect(
+            crash == CrashFixtures.crash(threads, name: "name", message: "message", terminationReason: "reason")
+        )
+    }
+
+    @Test
+    func aReportIsQueuedAndItsSourceIsHeldUntilTheReportsEnd() async throws {
         let store = ScratchStore()
         let queue = AirCrashReports(
             settings: AirCrashReportSettings(
@@ -95,8 +107,7 @@ struct AirCrashReportSourcesTests {
                 redactingText: { $0 }
             )
         )
-        let json = try Self.diagnosticReport(tree: "crashed-second", seconds: 0)
-        let report = try JSONDecoder().decode(DiagnosticReport.self, from: json)
+        let report = try Self.diagnosticReport(endingAt: 0)
         let isReleased = Mutex(false)
         let (reports, continuation) = AsyncStream.makeStream(of: DiagnosticReport.self)
         let receiving = Task {
@@ -114,18 +125,5 @@ struct AirCrashReportSourcesTests {
         #expect(!isReleasedWhileWaiting)
         #expect(isReleasedAfterwards)
         try store.remove()
-    }
-
-    @Test
-    func aStackTenThousandFramesDeepIsReadToTheEnd() throws {
-        let depth = 10_000
-        let open = #"{"binaryUUID":"00000000-0000-4000-8000-000000000001","offsetIntoBinaryTextSegment":16,"#
-            + #""binaryName":"App \"quoted\"","subFrames":["#
-        let json = #"{"callStacks":[{"threadAttributed":true,"callStackRootFrames":["#
-            + String(repeating: open, count: depth) + String(repeating: "]}", count: depth) + "]}]}"
-        let threads = try #require(AirCallStackScanner.threads(in: Data(json.utf8)))
-        #expect(threads.count == 1)
-        #expect(threads.first?.crashed == true)
-        #expect(threads.first?.frames.count == depth)
     }
 }

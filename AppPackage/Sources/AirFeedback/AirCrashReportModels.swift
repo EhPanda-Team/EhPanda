@@ -14,18 +14,18 @@ nonisolated extension AirCrashReports {
         var exceptionName: String?
         var exceptionMessage: String?
         var terminationReason: String?
-        var threads: [ScannedThread]
+        var threads: [StackThread]
     }
 
-    struct ScannedFrame: Equatable {
+    struct StackFrame: Equatable {
         var image: String
         var uuid: UUID
         var offset: UInt64
     }
 
-    struct ScannedThread: Equatable {
+    struct StackThread: Equatable {
         var crashed: Bool
-        var frames: [ScannedFrame]
+        var frames: [StackFrame]
     }
 }
 

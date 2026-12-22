@@ -16,7 +16,7 @@ public nonisolated enum AirCrashReporting {
     }
 }
 
-nonisolated final class AirCrashReports: NSObject, Sendable {
+nonisolated final class AirCrashReports: Sendable {
     static let maximumQueued = 20
     static let maximumBody = 500_000
 
@@ -31,7 +31,6 @@ nonisolated final class AirCrashReports: NSObject, Sendable {
 
     init(settings: AirCrashReportSettings) {
         self.settings = settings
-        super.init()
     }
 
     func receive(_ crashes: [Crash]) {

@@ -5,7 +5,7 @@ import Testing
 struct AirCrashReportCleaningTests {
     private static func exception(redactingText: @escaping @Sendable (String) -> String) throws -> [String: Any] {
         let crash = CrashFixtures.crash(
-            try CrashFixtures.tree("crashed-second"),
+            try CrashFixtures.stack("crashed-second"),
             name: "secret name",
             message: String(repeating: "secret ", count: 200) + "message",
             terminationReason: "secret reason"
@@ -34,7 +34,7 @@ struct AirCrashReportCleaningTests {
     @Test
     func theGivenBundleIDIsReported() throws {
         let bodies = AirCrashReports.bodies(
-            of: [CrashFixtures.crash(try CrashFixtures.tree("crashed-second"))],
+            of: [CrashFixtures.crash(try CrashFixtures.stack("crashed-second"))],
             installID: "install-0001",
             settings: AirCrashReportSettings(
                 appKey: nil,

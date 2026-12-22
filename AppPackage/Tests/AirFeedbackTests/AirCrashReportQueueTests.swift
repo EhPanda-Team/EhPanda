@@ -111,7 +111,6 @@ struct AirCrashReportQueueTests {
             #expect(request.path == "/v1/ingest/crashes")
             #expect(request.headers["authorization"] == "Bearer test-key")
             #expect(request.headers["content-type"] == "application/json")
-            #expect(!request.headers.keys.contains(where: { $0.hasPrefix("x-attest-") }))
         }
         #expect(queue.queued().isEmpty)
         try store.remove()

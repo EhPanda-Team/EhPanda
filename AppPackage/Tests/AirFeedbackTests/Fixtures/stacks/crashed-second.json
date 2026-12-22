@@ -1,0 +1,5 @@
+[
+{"crashed":false,"frames":[{"image":"libsystem_kernel.dylib","uuid":"00000000-0000-4000-8000-000000000001","offset":4100},{"image":"libdispatch.dylib","uuid":"00000000-0000-4000-8000-000000000002","offset":51200}]},
+{"crashed":true,"frames":[{"image":"SampleApp","uuid":"00000000-0000-4000-8000-000000000003","offset":4096},{"image":"libswiftCore.dylib","uuid":"00000000-0000-4000-8000-000000000004","offset":8192},{"image":"libsystem_c.dylib","uuid":"00000000-0000-4000-8000-000000000005","offset":16384}]},
+{"crashed":false,"frames":[]}
+]

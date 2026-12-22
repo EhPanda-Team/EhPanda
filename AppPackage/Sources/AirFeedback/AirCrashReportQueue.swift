@@ -62,21 +62,11 @@ nonisolated extension AirCrashReports {
             to: destination.endpoint, appKey: destination.appKey, userAgent: settings.userAgent
         )
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let deviceProof = AirDeviceProof(settings: settings, destination: destination)
-        let proofHeaders = await deviceProof.headers(for: body)
-        for (name, value) in proofHeaders {
-            request.setValue(value, forHTTPHeaderField: name)
-        }
-        let answer: HTTPURLResponse?
         do {
-            answer = try await settings.session.upload(for: request, from: body).1 as? HTTPURLResponse
+            return try await settings.session.upload(for: request, from: body).1 as? HTTPURLResponse
         } catch {
             return nil
         }
-        if let answer, !proofHeaders.isEmpty {
-            await deviceProof.handle(status: answer.value(forHTTPHeaderField: "X-Attest-Status"))
-        }
-        return answer
     }
 
     private func holdBack(for retryAfter: String?) {

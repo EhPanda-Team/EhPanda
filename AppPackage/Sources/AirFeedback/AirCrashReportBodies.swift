@@ -74,14 +74,14 @@ nonisolated extension AirCrashReports {
         )
     }
 
-    static func threads(_ scanned: [ScannedThread], loaded: LoadedImages) -> [AirReportThread] {
-        var scanned = scanned.filter({ !$0.frames.isEmpty })
-        if let crashed = scanned.firstIndex(where: \.crashed) {
-            scanned.insert(scanned.remove(at: crashed), at: 0)
+    static func threads(_ stacks: [StackThread], loaded: LoadedImages) -> [AirReportThread] {
+        var stacks = stacks.filter({ !$0.frames.isEmpty })
+        if let crashed = stacks.firstIndex(where: \.crashed) {
+            stacks.insert(stacks.remove(at: crashed), at: 0)
         }
-        let hasCrashed = scanned.first?.crashed == true
+        let hasCrashed = stacks.first?.crashed == true
         var inApp: [UUID: Bool] = [:]
-        return scanned.prefix(64).enumerated().map({ index, thread in
+        return stacks.prefix(64).enumerated().map({ index, thread in
             let isCrashed = index == 0 && hasCrashed
             let frames = thread.frames.prefix(isCrashed ? 256 : 64).map({ frame in
                 let image = frame.image.isEmpty ? "???" : frame.image

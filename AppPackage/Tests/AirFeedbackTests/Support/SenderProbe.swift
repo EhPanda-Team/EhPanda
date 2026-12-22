@@ -183,10 +183,6 @@ enum SenderProbe {
             problems.append("Content-Type: expected application/json, got \(contentType ?? "nil")")
         }
 
-        for name in request.headers.keys where name.lowercased().hasPrefix("x-attest") {
-            problems.append("unexpected attest header: \(name)")
-        }
-
         if request.timeoutInterval != 60 {
             problems.append("timeout: expected 60, got \(request.timeoutInterval)")
         }

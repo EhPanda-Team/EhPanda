@@ -3,18 +3,37 @@ import Foundation
 import Testing
 
 enum CrashFixtures {
+    private struct Frame: Decodable {
+        let image: String
+        let uuid: UUID
+        let offset: UInt64
+    }
+
+    private struct Thread: Decodable {
+        let crashed: Bool
+        let frames: [Frame]
+    }
+
     static var folder: URL {
         get throws {
             try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
         }
     }
 
-    static func tree(_ name: String) throws -> Data {
-        try Data(contentsOf: folder.appending(path: "trees/\(name).json"))
+    static func stack(_ name: String) throws -> [AirCrashReports.StackThread] {
+        let data = try Data(contentsOf: folder.appending(path: "stacks/\(name).json"))
+        return try JSONDecoder().decode([Thread].self, from: data).map({ thread in
+            AirCrashReports.StackThread(
+                crashed: thread.crashed,
+                frames: thread.frames.map({
+                    AirCrashReports.StackFrame(image: $0.image, uuid: $0.uuid, offset: $0.offset)
+                })
+            )
+        })
     }
 
     static func crash(
-        _ callStackTree: Data,
+        _ threads: [AirCrashReports.StackThread],
         name: String? = nil,
         message: String? = nil,
         terminationReason: String? = nil,
@@ -34,7 +53,7 @@ enum CrashFixtures {
             exceptionName: name,
             exceptionMessage: message,
             terminationReason: terminationReason,
-            threads: AirCallStackScanner.threads(in: callStackTree) ?? []
+            threads: threads
         )
     }
 

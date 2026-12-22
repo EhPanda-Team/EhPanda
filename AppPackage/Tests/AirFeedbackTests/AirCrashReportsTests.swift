@@ -47,51 +47,49 @@ struct AirCrashReportsTests {
 
     @Test
     func theCrashedThreadComesFirstAndAThreadWithNoFramesIsDropped() throws {
-        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.tree("crashed-second"))])
+        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.stack("crashed-second"))])
         #expect(bodies.count == 1)
         try Self.check(bodies.joined(separator: "\n"), against: "crashed-second.json")
     }
 
     @Test
     func atMostSixtyFourThreadsAreKeptWithTheCrashedOneFirst() throws {
-        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.tree("many-threads"))])
+        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.stack("many-threads"))])
         try Self.check(bodies.joined(separator: "\n"), against: "many-threads.json")
     }
 
     @Test
     func theCrashedThreadKeepsTwoHundredFiftySixFramesAndTheOthersSixtyFour() throws {
-        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.tree("long-crashed"))])
+        let bodies = try Self.normalizedBodies(of: [CrashFixtures.crash(try CrashFixtures.stack("long-crashed"))])
         try Self.check(bodies.joined(separator: "\n"), against: "long-crashed.json")
     }
 
     @Test
     func anEmptyOrMissingImageNameBecomesThreeQuestionMarks() throws {
-        let crash = CrashFixtures.crash(try CrashFixtures.tree("empty-image-names"))
+        let crash = CrashFixtures.crash(try CrashFixtures.stack("empty-image-names"))
         let bodies = try Self.normalizedBodies(of: [crash])
         try Self.check(bodies.joined(separator: "\n"), against: "empty-image-names.json")
     }
 
     @Test
-    func aTreeWithNoFrameAndABrokenTreeGiveNoBody() throws {
-        let noFrames = CrashFixtures.crash(try CrashFixtures.tree("no-frames"))
-        let broken = CrashFixtures.crash(try CrashFixtures.tree("malformed"))
-        let empty = CrashFixtures.crash(Data())
-        #expect(try Self.normalizedBodies(of: [noFrames, broken, empty]).isEmpty)
+    func aCrashWithNoFrameOrNoThreadGivesNoBody() throws {
+        let noFrames = CrashFixtures.crash(try CrashFixtures.stack("no-frames"))
+        let noThreads = CrashFixtures.crash([])
+        #expect(try Self.normalizedBodies(of: [noFrames, noThreads]).isEmpty)
     }
 
     @Test
     func theBodyIsTrimmedToTheCapAndTheTrimIsRepeatable() throws {
         let name = String(repeating: "n", count: 3_000)
-        var opens = ""
-        for index in 0..<256 {
+        let frames = try (0..<256).map({ index in
             let uuid = String(format: "00000000-0000-4000-8000-%012X", index + 1)
-            opens += #"{"binaryUUID":"\#(uuid)","offsetIntoBinaryTextSegment":\#(index * 8),"#
-                + #""binaryName":"\#(name)\#(index)","subFrames":["#
-        }
-        let json = #"{"callStacks":[{"threadAttributed":true,"callStackRootFrames":["#
-            + opens + String(repeating: "]}", count: 256) + "]}]}"
-        let first = try Self.normalizedBodies(of: [CrashFixtures.crash(Data(json.utf8))])
-        let second = try Self.normalizedBodies(of: [CrashFixtures.crash(Data(json.utf8))])
+            return AirCrashReports.StackFrame(
+                image: "\(name)\(index)", uuid: try #require(UUID(uuidString: uuid)), offset: UInt64(index * 8)
+            )
+        })
+        let crash = CrashFixtures.crash([AirCrashReports.StackThread(crashed: true, frames: frames)])
+        let first = try Self.normalizedBodies(of: [crash])
+        let second = try Self.normalizedBodies(of: [crash])
         #expect(first.count == 1)
         #expect(first == second)
         let body = try #require(first.first)
@@ -101,24 +99,24 @@ struct AirCrashReportsTests {
 
     @Test
     func theExceptionTextsAreCappedAndAnEmptyOneIsNull() throws {
-        let tree = try CrashFixtures.tree("crashed-second")
+        let threads = try CrashFixtures.stack("crashed-second")
         let long = [
             CrashFixtures.crash(
-                tree, name: String(repeating: "N", count: 300), message: String(repeating: "M", count: 2_000),
+                threads, name: String(repeating: "N", count: 300), message: String(repeating: "M", count: 2_000),
                 terminationReason: String(repeating: "T", count: 600)
             ),
-            CrashFixtures.crash(tree, name: "", message: "", terminationReason: ""),
+            CrashFixtures.crash(threads, name: "", message: "", terminationReason: ""),
             CrashFixtures.crash(
-                tree, name: "NSInvalidArgumentException", message: "unrecognized selector", terminationReason: nil
+                threads, name: "NSInvalidArgumentException", message: "unrecognized selector", terminationReason: nil
             ),
-            CrashFixtures.crash(tree)
+            CrashFixtures.crash(threads)
         ]
         try Self.check(try Self.normalizedBodies(of: long).joined(separator: "\n"), against: "exception-texts.json")
     }
 
     @Test
     func theSystemNameVersionAndBuildAreReadFromMetricKitsText() throws {
-        let tree = try CrashFixtures.tree("crashed-second")
+        let threads = try CrashFixtures.stack("crashed-second")
         let cases: [(os: String, model: String)] = [
             ("iPhone OS 26.1 (23B85)", "iPhone18,1"), ("iPhone OS 26.1 (23B85)", "iPad16,3"),
             ("iOS 26.0", "iPhone17,1"), ("macOS 26.1 (25B78)", "Mac16,1"), ("visionOS 26.0", "RealityDevice14,1"),
@@ -126,7 +124,7 @@ struct AirCrashReportsTests {
             ("tvOS 26.0", "AppleTV14,1"), ("watchOS 12.0 (23R1)", "Watch7,1"), ("", "iPhone18,1"),
             ("Version 26.0 (Build 23A1)", "iPhone18,1"), ("Strange OS 9 (x)", "iPhone18,1")
         ]
-        let crashes = cases.map({ CrashFixtures.crash(tree, osVersion: $0.os, deviceModel: $0.model) })
+        let crashes = cases.map({ CrashFixtures.crash(threads, osVersion: $0.os, deviceModel: $0.model) })
         let bodies = try Self.normalizedBodies(of: crashes, canonicalizeOSAtIndices: [8, 9])
         try Self.check(bodies.joined(separator: "\n"), against: "operating-systems.json")
     }
@@ -134,12 +132,16 @@ struct AirCrashReportsTests {
     @Test
     func anImageNamedLikeTheRunningExecutableIsMarkedInApp() throws {
         let executable = try #require(Bundle.main.executableURL?.lastPathComponent)
-        let treeJSON = #"{"callStacks":[{"threadAttributed":true,"callStackRootFrames":["#
-            + #"{"binaryUUID":"00000000-0000-4000-8000-000000000001","offsetIntoBinaryTextSegment":16,"#
-            + #""binaryName":"\#(executable)","subFrames":["#
-            + #"{"binaryUUID":"00000000-0000-4000-8000-000000000002","offsetIntoBinaryTextSegment":32,"#
-            + #""binaryName":"libsystem_c.dylib"}]}]}]}"#
-        let bodies = CrashFixtures.bodies(of: [CrashFixtures.crash(Data(treeJSON.utf8))])
+        let own = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000001"))
+        let system = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000002"))
+        let thread = AirCrashReports.StackThread(
+            crashed: true,
+            frames: [
+                AirCrashReports.StackFrame(image: executable, uuid: own, offset: 16),
+                AirCrashReports.StackFrame(image: "libsystem_c.dylib", uuid: system, offset: 32)
+            ]
+        )
+        let bodies = CrashFixtures.bodies(of: [CrashFixtures.crash([thread])])
         let body = try #require(bodies.first)
         let report = try #require(JSONSerialization.jsonObject(with: body.json) as? [String: Any])
         let threads = try #require(report["threads"] as? [[String: Any]])
