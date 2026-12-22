@@ -1,5 +1,5 @@
 {
-  "originHash" : "839ab8af0ddd0b11cf9b88cd354ad69fefe9365bafe1671bd24d5427adda17ee",
+  "originHash" : "5bd971604457fb5bf98e4791d836acd3ac89ec72a164a9a6b04bf82d7c632cb2",
   "pins" : [
     {
       "identity" : "colorfulx",
@@ -249,8 +249,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
       "state" : {
-        "revision" : "28e5de025e3fd98991791bfbf83023ab3708da03",
-        "version" : "1.19.6"
+        "revision" : "1488390b0735e726564b948bf08b384398bdab5c",
+        "version" : "1.19.7"
       }
     },
     {

@@ -36,7 +36,7 @@ var dependencies: [PackageDescription.Package.Dependency] = [
     ),
     .package(url: "https://github.com/pointfreeco/swift-sharing", from: "2.10.1"),
     .package(url: "https://github.com/tid-kijyun/Kanna", from: "6.1.0"),
-    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.6")
+    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.7")
 ]
 
 extension PackageDescription.Target.Dependency {
