@@ -876,7 +876,8 @@ PAL_SECRETS = ["APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_PRIVATE_KEY", "DIS
 PAL_VARIABLES = ["ALTSTORE_PAL_MARKETPLACE_ID"]
 # The repository secrets the archive and the dSYM upload read. deploy.yml passes these and PAL_SECRETS by name, and no
 # other secret.
-PAL_REPOSITORY_SECRETS = ["TELEMETRYDECK_APP_ID", "TELEMETRYDECK_SALT", "SENTRY_DSN", "SENTRY_AUTH_TOKEN"]
+PAL_REPOSITORY_SECRETS = ["TELEMETRYDECK_APP_ID", "TELEMETRYDECK_SALT", "SENTRY_DSN", "SENTRY_AUTH_TOKEN",
+                          "AIRFEEDBACK_APP_KEY"]
 PAL_UPLOAD_STEPS = [
     "Checkout",
     "Check the reuse request",
@@ -891,6 +892,7 @@ PAL_UPLOAD_STEPS = [
     "Xcode archive",
     "Verify analytics credentials",
     "Verify crash reporting DSN",
+    "Verify AirFeedback App Key",
     "Verify marketplace build",
     "Upload dSYMs",
     "Keep the dSYMs",
@@ -914,8 +916,9 @@ PAL_SUBMIT_CHECKS = ["Check the release notes"]
 # The steps that only build, verify, sign and upload the .ipa: a reuse run (`build` set) skips them (owner decision,
 # 2026-11-30). Tearing down the signing is one of them, and still always runs for a run that builds.
 PAL_BUILD_ONLY_STEPS = ["Install iOS 27 Platform", "Show Xcode version", "Set up signing", "Xcode archive",
-                        "Verify analytics credentials", "Verify crash reporting DSN", "Verify marketplace build",
-                        "Upload dSYMs", "Keep the dSYMs", "Export .ipa file", "Upload to App Store Connect"]
+                        "Verify analytics credentials", "Verify crash reporting DSN", "Verify AirFeedback App Key",
+                        "Verify marketplace build", "Upload dSYMs", "Keep the dSYMs", "Export .ipa file",
+                        "Upload to App Store Connect"]
 PAL_SKIPPED_FOR_REUSE = "${{ inputs.build == '' }}"
 PAL_ALWAYS_STEPS = ["Remove the key before the build", "Tear down signing", "Upload the call record",
                     "Remove the API key"]
@@ -1347,7 +1350,7 @@ class PalUploadJobTests(unittest.TestCase):
 
     def test_the_checks_see_no_signing_secret(self):
         for name in ("Read the version", "Check the release notes", "Install iOS 27 Platform",
-                     "Verify analytics credentials", "Verify crash reporting DSN"):
+                     "Verify analytics credentials", "Verify crash reporting DSN", "Verify AirFeedback App Key"):
             with self.subTest(step=name):
                 self.assertNotIn("secrets.", json.dumps(step_named(self.job, name).get("env", {})))
 
@@ -1939,6 +1942,68 @@ class CrashReportingWorkflowTests(unittest.TestCase):
                 else:
                     self.assertNotIn("SENTRY_AUTH_TOKEN", text, step_name)
             self.assertNotIn("SENTRY_", json.dumps(job.get("env", {})))
+
+
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class AppKeyWorkflowTests(unittest.TestCase):
+    STEP = "Verify AirFeedback App Key"
+    INVENTED_KEY = "invented-app-key"
+
+    def each_release(self):
+        for name, job_name, archive, _, _ in CrashReportingWorkflowTests.RELEASES:
+            document = load(WORKFLOWS / name)
+            with self.subTest(workflow=name, job=job_name):
+                yield document["jobs"][job_name], archive
+
+    def test_the_archive_gets_the_app_key_as_a_build_setting(self):
+        for job, _ in self.each_release():
+            archive = step_named(job, "Xcode archive")
+            self.assertEqual(archive["env"]["AIRFEEDBACK_APP_KEY"], "${{ secrets.AIRFEEDBACK_APP_KEY }}")
+            self.assertIn('AIRFEEDBACK_APP_KEY="$AIRFEEDBACK_APP_KEY"', archive["run"])
+            self.assertNotIn("secrets.", archive["run"])
+
+    def test_the_app_key_secret_reaches_only_the_archive(self):
+        for job, _ in self.each_release():
+            for step in steps(job):
+                if step.get("name") != "Xcode archive":
+                    self.assertNotIn("secrets.AIRFEEDBACK_APP_KEY", json.dumps(step), step.get("name"))
+            self.assertNotIn("AIRFEEDBACK_", json.dumps(job.get("env", {})))
+
+    def test_the_archive_is_checked_right_after_the_dsn_and_before_the_dsym_upload(self):
+        for job, archive in self.each_release():
+            names = [step.get("name") for step in steps(job)]
+            step = step_named(job, self.STEP)
+            self.assertEqual(names.index(self.STEP), names.index("Verify crash reporting DSN") + 1)
+            self.assertLess(names.index(self.STEP), names.index("Upload dSYMs"))
+            self.assertEqual(step.get("if"), step_named(job, "Verify crash reporting DSN").get("if"))
+            self.assertIn(f"${archive}/Products/Applications/$SCHEME_NAME.app/Info.plist", code(step["run"]))
+            self.assertNotIn("env", step)
+            self.assertNotIn("secrets.", step["run"])
+
+    @unittest.skipUnless(shutil.which("plutil"), "plutil is not installed")
+    def test_a_release_without_an_app_key_fails_and_no_run_prints_one(self):
+        for job, archive in self.each_release():
+            run = step_named(job, self.STEP)["run"]
+            for key, status in ((None, 1), ("", 1), (self.INVENTED_KEY, 0)):
+                with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
+                    app = pathlib.Path(directory) / "Products" / "Applications" / "EhPanda.app"
+                    app.mkdir(parents=True)
+                    with (app / "Info.plist").open("wb") as handle:
+                        plistlib.dump({} if key is None else {"AirFeedbackAppKey": key}, handle)
+                    env = {"PATH": os.environ.get("PATH", ""), "SCHEME_NAME": "EhPanda", archive: directory}
+                    result = subprocess.run(["bash", "-e", "-c", run], capture_output=True, text=True, timeout=30,
+                                            env=env)
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, status, output)
+                    self.assertNotIn(self.INVENTED_KEY, output)
+                    if status:
+                        self.assertIn("::error::", output)
+                        self.assertIn("repository secret AIRFEEDBACK_APP_KEY", output)
+
+    def test_both_info_plists_take_the_app_key_from_the_build_setting(self):
+        for name in ("Info.plist", "Info-macOS.plist"):
+            with self.subTest(plist=name), (ROOT / "App" / name).open("rb") as handle:
+                self.assertEqual(plistlib.load(handle)["AirFeedbackAppKey"], "$(AIRFEEDBACK_APP_KEY)")
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
