@@ -1,5 +1,6 @@
 public import AppModels
 public import ComposableArchitecture
+public import FeedbackFeature
 
 @Reducer
 public struct AboutReducer: Sendable {
@@ -8,13 +9,20 @@ public struct AboutReducer: Sendable {
         /// `nil` until a fetch succeeds, which keeps "not loaded yet" apart from "loaded, nobody eligible".
         public var codeContributors: [GitHubContributor]?
         public var codeContributorsLoadingState: LoadingState = .idle
+        public let isFeedbackAvailable: Bool
+        @Presents public var feedback: FeedbackReducer.State?
 
-        public init() {}
+        public init() {
+            @Dependency(\.feedbackClient) var feedbackClient
+            isFeedbackAvailable = feedbackClient.isAvailable()
+        }
     }
 
     public enum Action: Equatable, Sendable {
         case fetchCodeContributors
         case fetchCodeContributorsDone(Result<[GitHubContributor], AppError>)
+        case feedbackTapped
+        case feedback(PresentationAction<FeedbackReducer.Action>)
     }
 
     @Dependency(\.codeContributorsClient) private var codeContributorsClient
@@ -45,7 +53,18 @@ public struct AboutReducer: Sendable {
                     state.codeContributorsLoadingState = .failed(error)
                 }
                 return .none
+
+            case .feedbackTapped:
+                guard state.isFeedbackAvailable else { return .none }
+                state.feedback = FeedbackReducer.State()
+                return .none
+
+            case .feedback:
+                return .none
             }
+        }
+        .ifLet(\.$feedback, action: \.feedback) {
+            FeedbackReducer()
         }
     }
 }

@@ -1,12 +1,14 @@
 import AppComponents
 import AppModels
 import AppTools
+import AutomationIdentifiers
 import ComposableArchitecture
+import FeedbackFeature
 import Resources
 import SwiftUI
 
 struct AboutView: View {
-    private let store: StoreOf<AboutReducer>
+    @Bindable private var store: StoreOf<AboutReducer>
 
     init(store: StoreOf<AboutReducer>) {
         self.store = store
@@ -22,6 +24,9 @@ struct AboutView: View {
 
     var body: some View {
         Form {
+            if store.isFeedbackAvailable {
+                feedbackSection
+            }
             Section {
                 ForEach(contacts) { contact in
                     LinkRow(destination: contact.destination, title: Text(contact.text))
@@ -52,6 +57,9 @@ struct AboutView: View {
             }
         }
         .platformScrollEdgeEffect(.soft, for: .top)
+        .sheet(item: $store.scope(\.$feedback, action: \.feedback)) { feedbackStore in
+            FeedbackSheet(store: feedbackStore)
+        }
         .navigationTitle(.ehPanda)
         .toolbar {
             #if os(iOS)
@@ -67,6 +75,23 @@ struct AboutView: View {
                 .padding(.vertical, 4)
             }
             #endif
+        }
+    }
+
+    private var feedbackSection: some View {
+        Section {
+            Button {
+                store.send(.feedbackTapped)
+            } label: {
+                Text(.feedbackAboutRow)
+                    .fontWeight(.medium)
+                    .withArrow()
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier(AccessibilityIdentifiers.aboutFeedbackRow)
+            .cellRowHover()
+        } footer: {
+            Text(.feedbackAboutFooter)
         }
     }
 
