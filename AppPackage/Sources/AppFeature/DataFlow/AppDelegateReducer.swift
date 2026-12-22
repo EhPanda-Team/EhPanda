@@ -72,6 +72,7 @@ struct AppDelegateReducer {
         // waits for nor depends on the analytics choice, because crash reports are not analytics data. The
         // start rule itself refuses Debug builds, test hosts and builds without a DSN.
         CrashReporter.start()
+        AirCrashReceiver.start()
         if !AppInfo.isTesting {
             store.send(.appDelegate(.onLaunchFinish))
         }
