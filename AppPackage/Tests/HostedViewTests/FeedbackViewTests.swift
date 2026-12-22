@@ -66,9 +66,7 @@ struct FeedbackViewTests {
     }
 
     private static func store(_ state: FeedbackReducer.State) -> StoreOf<FeedbackReducer> {
-        Store(initialState: state) {
-            FeedbackReducer()
-        } withDependencies: {
+        Store(initialState: state, reducer: FeedbackReducer.init) {
             $0.hapticsClient = .noop
         }
     }

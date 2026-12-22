@@ -1,8 +1,6 @@
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
-import SFSafeSymbols
-import SFSafeSymbolsExt
 public import SwiftUI
 
 public struct FeedbackView: View {
@@ -15,11 +13,7 @@ public struct FeedbackView: View {
     public var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    ForEach(FeedbackTopic.allCases, id: \.self, content: topicRow)
-                } header: {
-                    Text(.feedbackTopicsHeader)
-                }
+                topicsSection
             }
             .formStyle(.grouped)
             .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
@@ -27,58 +21,55 @@ public struct FeedbackView: View {
             .navigationTitle(Text(.feedbackTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .platformTopBarLeading) {
-                    Button(role: .close) {
-                        store.send(.closeTapped)
-                    }
-                    .keyboardShortcut(.cancelAction)
-                    .confirmationDialog($store.scope(\.$discardDialog, action: \.discardDialog))
-                }
+                closeToolbar
             }
             .safeAreaBar(edge: .bottom) {
-                sendButton
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-            }
-        }
-    }
-
-    private func topicRow(_ topic: FeedbackTopic) -> some View {
-        let isChosen = store.topics.contains(topic)
-        return Button {
-            store.send(.topicTapped(topic))
-        } label: {
-            HStack {
-                Label(topic.title, systemSymbol: topic.symbol)
-                Spacer()
-                if isChosen {
-                    Image(systemSymbol: .checkmark)
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+                FeedbackSendButton(isSending: store.isSending) {
+                    store.send(.sendTapped)
                 }
+                .disabled(!store.canSend)
+                .accessibilityIdentifier(AccessibilityIdentifiers.feedbackSend)
+                .confirmationDialog($store.scope(\.$detailsDialog, action: \.detailsDialog))
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
             }
-            .foregroundStyle(Color.primary)
-            .contentShape(.rect)
         }
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-        .accessibilityIdentifier(AccessibilityIdentifiers.feedbackTopic(topic.rawValue))
-        .cellRowHover()
     }
 
-    private var sendButton: some View {
-        Button {
-            store.send(.sendTapped)
-        } label: {
-            Text(.feedbackSend)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
+    private var topicsSection: some View {
+        Section {
+            ForEach(FeedbackTopic.allCases, id: \.self) { topic in
+                FeedbackTopicRow(topic: topic, isChosen: store.topics.contains(topic)) {
+                    store.send(.topicTapped(topic))
+                }
+                .disabled(store.isSending)
+            }
+        } header: {
+            Text(.feedbackTopicsHeader)
         }
-        .platformGlassProminentButtonStyle()
-        .controlSize(.large)
-        .keyboardShortcut(.return, modifiers: .command)
-        .disabled(!store.canSend)
-        .accessibilityIdentifier(AccessibilityIdentifiers.feedbackSend)
-        .confirmationDialog($store.scope(\.$detailsDialog, action: \.detailsDialog))
+    }
+
+    @ToolbarContentBuilder private var closeToolbar: some ToolbarContent {
+        #if os(iOS)
+        if #available(iOS 27.1, *) {
+            closeItem.axisBehavior(.horizontalOnly)
+        } else {
+            closeItem
+        }
+        #else
+        closeItem
+        #endif
+    }
+
+    private var closeItem: some ToolbarContent {
+        ToolbarItem(placement: .platformTopBarLeading) {
+            Button(role: .close) {
+                store.send(.closeTapped)
+            }
+            .keyboardShortcut(.cancelAction)
+            .disabled(store.isSending)
+            .confirmationDialog($store.scope(\.$discardDialog, action: \.discardDialog))
+        }
     }
 }
