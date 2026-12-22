@@ -252,6 +252,14 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
+        "identifier": "FeedbackFeatureTests",
+        "name": "FeedbackFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
         "identifier": "CrashReportingTests",
         "name": "CrashReportingTests"
       },

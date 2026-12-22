@@ -62,6 +62,24 @@ public enum AccessibilityIdentifiers {
         "report_reason_" + type
     }
 
+    // MARK: Feedback
+
+    /// The feedback page's list.
+    public static let feedbackForm = "feedback_form"
+    /// The note field.
+    public static let feedbackNote = "feedback_note"
+    /// The Send button.
+    public static let feedbackSend = "feedback_send"
+    /// The message that tells why a report was not sent.
+    public static let feedbackFailure = "feedback_failure"
+    /// About's Send Feedback row.
+    public static let aboutFeedbackRow = "about_feedback_row"
+
+    /// The row of the topic named `topic`, such as `crash` or `idea`.
+    public static func feedbackTopic(_ topic: String) -> String {
+        "feedback_topic_" + topic
+    }
+
     // MARK: Reader
 
     /// The reader's root view.

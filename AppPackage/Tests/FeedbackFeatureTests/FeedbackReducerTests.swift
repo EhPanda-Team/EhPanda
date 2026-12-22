@@ -1,6 +1,7 @@
 import ComposableArchitecture
 @testable import FeedbackFeature
 import Foundation
+import SFSafeSymbols
 import Testing
 
 // @MainActor sits on members, never on this type: TCA's `TestStore.init` and `.state` are main-actor-isolated.
