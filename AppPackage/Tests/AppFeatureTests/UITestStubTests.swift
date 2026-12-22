@@ -1,9 +1,11 @@
+import AirFeedback
 @testable import AppFeature
 import AppModels
 import ClipboardClient
 import ComposableArchitecture
 import CustomDump
 import DownloadClient
+import FeedbackFeature
 import Foundation
 import Sharing
 import SwiftUI
@@ -777,6 +779,104 @@ extension UITestStubTests {
         let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
         #expect(configuration.reportScenario == scenario.expected)
     }
+}
+
+// MARK: Feedback preset (25.1-08)
+
+extension UITestStubTests {
+    @Test(arguments: [
+        FeedbackKeyCase(value: "sent", answers: [.sent]),
+        FeedbackKeyCase(value: " offline , refused,sent\n", answers: [.offline, .refused, .sent]),
+        FeedbackKeyCase(value: "hold", answers: [.hold])
+    ])
+    func theFeedbackKeyHoldsTheAnswersInOrder(_ key: FeedbackKeyCase) throws {
+        let environment = ["EHPANDA_UITEST_STUB_NETWORK": "1", "EHPANDA_UITEST_FEEDBACK": key.value]
+        let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
+        #expect(configuration.feedback?.answers == key.answers)
+    }
+
+    @Test(arguments: [nil, "", "  ", "nope", "sent,nope", "sent,", "Sent"] as [String?])
+    func anyOtherFeedbackKeyLeavesFeedbackOff(value: String?) throws {
+        var environment = ["EHPANDA_UITEST_STUB_NETWORK": "1"]
+        environment["EHPANDA_UITEST_FEEDBACK"] = value
+        let configuration = try #require(try UITestAutomation.resolve(environment: environment, now: .now))
+        #expect(configuration.feedback == nil)
+    }
+
+    @Test
+    func theFeedbackKeyAloneOptsNothingIn() throws {
+        let environment = ["EHPANDA_UITEST_FEEDBACK": "sent"]
+        #expect(try UITestAutomation.resolve(environment: environment, now: .now) == nil)
+    }
+
+    @Test
+    func theScriptedClientAnswersInOrderAndRepeatsTheLastAnswer() async throws {
+        let client = try #require(UITestAutomation.FeedbackPreset(launchValue: "offline,refused,sent")).client
+        #expect(client.isAvailable())
+        #expect(client.details() == DiagnosticDetails.current())
+
+        var failures: [FeedbackSendFailure?] = []
+        for _ in 0..<4 {
+            failures.append(await Self.failure(sendingThrough: client))
+        }
+        expectNoDifference(failures, [.offline, .notDelivered, nil, nil])
+    }
+
+    @Test
+    func holdNeverAnswers() async throws {
+        let client = try #require(UITestAutomation.FeedbackPreset(launchValue: "hold")).client
+
+        let isStillWaiting = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                _ = await Self.failure(sendingThrough: client)
+                return false
+            }
+            group.addTask {
+                do {
+                    try await Task.sleep(for: .milliseconds(200))
+                    return true
+                } catch {
+                    return false
+                }
+            }
+            let first = await group.next()
+            group.cancelAll()
+            return first == true
+        }
+        #expect(isStillWaiting)
+    }
+
+    @Test
+    func thePresetHasNothingToSendWith() throws {
+        let file = URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "Sources/AppFeature/UITestSupport/UITestAutomation.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+
+        #expect(source.contains("EHPANDA_UITEST_FEEDBACK"))
+        let names = ["FeedbackSender", "AirFeedbackAccess", "URLSession", "FeedbackClient.live", "$0.feedbackClient."]
+        for name in names {
+            #expect(!source.contains(name), "The file of the preset names \(name).")
+        }
+    }
+
+    private static func failure(sendingThrough client: FeedbackClient) async -> FeedbackSendFailure? {
+        do throws(FeedbackSendFailure) {
+            try await client.send(FeedbackDraft(topics: [.other], note: "A note", details: nil))
+            return nil
+        } catch {
+            return error
+        }
+    }
+}
+
+struct FeedbackKeyCase: Sendable, CustomTestStringConvertible {
+    let value: String
+    let answers: [UITestAutomation.FeedbackPreset.Answer]
+
+    var testDescription: String { "\"\(value)\"" }
 }
 
 struct ReportScenarioCase: Sendable, CustomTestStringConvertible {
