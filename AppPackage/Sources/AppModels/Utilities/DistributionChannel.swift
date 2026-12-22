@@ -1,3 +1,4 @@
+import AppTools
 import Foundation
 
 /// Which release this copy of the app is, as one value of a small fixed set: the channel stamped
@@ -32,6 +33,20 @@ public enum DistributionChannel: String, CaseIterable, Sendable {
 
     /// The Info.plist key the release workflows stamp.
     public static let infoPlistKey = "EhPandaDistributionChannel"
+
+    /// The bundle identifier this channel's builds are made with: `app.ehpanda` and the
+    /// `BUNDLE_ID_SUFFIX` of the build's flavor (`Config/Beta.xcconfig`, `Config/Marketplace.xcconfig`).
+    ///
+    /// It can differ from the running app's identifier, because AltStore Classic and SideStore append the
+    /// signer's Apple team identifier to that one, which singles the person out. Signing leaves the stamp
+    /// alone, so this one is the same on every device.
+    public var bundleIdentifier: String {
+        switch self {
+        case .github, .altstore, .sidestore, .source: Defaults.App.identifier
+        case .altstorePAL: "\(Defaults.App.identifier).store"
+        case .beta: "\(Defaults.App.identifier).beta"
+        }
+    }
 
     /// The channel stamped into the running app.
     public static var current: Self {

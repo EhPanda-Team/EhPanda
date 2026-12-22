@@ -70,8 +70,9 @@ public enum CrashReporter {
     ///
     /// Every switch that could record more than the crash is set explicitly, so a changed SDK default
     /// cannot turn it on, and the SDK is pinned exactly so that a new option can only arrive through a
-    /// reviewed bump that rechecks this list. Release and dist stay at the SDK defaults, and no traces
-    /// sample rate, sampler, profiling or replay is configured.
+    /// reviewed bump that rechecks this list. The release has the SDK's own form with the channel's bundle
+    /// identifier, because the bundle's can hold the signer's team identifier. Dist stays at the SDK
+    /// default, and no traces sample rate, sampler, profiling or replay is configured.
     ///
     /// This is nonisolated on purpose. The SDK calls `beforeSend` on its own queue, and a closure
     /// literal formed inside a `@MainActor` function is inferred main-actor-isolated, which Swift 6
@@ -80,6 +81,7 @@ public enum CrashReporter {
         let options = Options()
         options.dsn = dsn
         options.environment = channel.rawValue
+        options.releaseName = "\(channel.bundleIdentifier)@\(AppInfo.version)+\(AppInfo.build)"
 
         // Nothing about the person: no default PII, and no user is ever set.
         options.sendDefaultPii = false
@@ -143,7 +145,7 @@ public enum CrashReporter {
         options.experimental.metrickit.enabledMetricReports = []
 
         // Last, and formed here and never in `start()`: every event passes the scrubber before it is sent.
-        options.beforeSend = { CrashReportScrubber.scrub($0) }
+        options.beforeSend = { CrashReportScrubber.scrub($0, channel: channel) }
         return options
     }
 }
