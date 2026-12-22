@@ -313,10 +313,11 @@ struct FeedbackViewTests {
             anchor: AccessibilityIdentifiers.feedbackSend,
             title: .feedbackDetailsTitle
         ) { actions in
-            #expect(actions.map(\.title) == [
+            let sends = actions.filter({ $0.style != .cancel })
+            #expect(sends.map(\.title) == [
                 String(localized: .feedbackDetailsInclude), String(localized: .feedbackDetailsWordsOnly)
             ])
-            #expect(actions.allSatisfy({ $0.style == .default }))
+            #expect(sends.allSatisfy({ $0.style == .default }))
         }
     }
 
