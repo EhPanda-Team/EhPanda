@@ -6,6 +6,7 @@ import ComposableArchitecture
 import FeedbackFeature
 import Resources
 import SwiftUI
+import SystemNotification
 
 struct AboutView: View {
     @Bindable private var store: StoreOf<AboutReducer>
@@ -60,6 +61,7 @@ struct AboutView: View {
         .sheet(item: $store.scope(\.$feedback, action: \.feedback)) { feedbackStore in
             FeedbackSheet(store: feedbackStore)
         }
+        .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.ehPanda)
         .toolbar {
             #if os(iOS)

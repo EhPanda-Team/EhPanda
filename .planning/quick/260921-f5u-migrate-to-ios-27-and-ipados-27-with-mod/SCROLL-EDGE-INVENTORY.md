@@ -58,6 +58,7 @@ Apply `.platformScrollEdgeEffect(.soft, for: .top)` (the `AppTools` wrapper of `
 | Download settings | `SettingFeature/Components/DownloadSettingView.swift` | Form | DownloadSettingView.swift Form root; direct host. |
 | Laboratory settings | `SettingFeature/Components/LaboratorySettingView.swift` | Form | LaboratorySettingView.swift Form root; direct host. |
 | About | `SettingFeature/Components/AboutView.swift` | Form | AboutView.swift Form root; direct host. |
+| Feedback | `FeedbackFeature/FeedbackView.swift` | Form in its own NavigationStack, presented as a sheet from About | FeedbackView.swift Form; direct host. |
 | Site settings | `SettingFeature/EhSetting/EhSettingView.swift` | Form with menu/inline/segmented pickers; no additional pushed picker pages | EhSettingView.swift Form; direct host. |
 | New Dawn | `AppComponents/NewDawnView.swift` | ScrollView with min-height and based-on-size bounce behavior | NewDawnView.swift single ScrollView content root; direct host. |
 | Error information | `AppComponents/ErrorInfoView.swift` | Form in sheet | ErrorInfoView.swift sheet NavigationStack Form root; direct host. |

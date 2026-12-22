@@ -1,6 +1,8 @@
+public import AppComponents
 public import AppModels
 public import ComposableArchitecture
 public import FeedbackFeature
+import HapticsClient
 
 @Reducer
 public struct AboutReducer: Sendable {
@@ -11,6 +13,7 @@ public struct AboutReducer: Sendable {
         public var codeContributorsLoadingState: LoadingState = .idle
         public let isFeedbackAvailable: Bool
         @Presents public var feedback: FeedbackReducer.State?
+        @Presents public var toast: AppAlertState<Never>?
 
         public init() {
             @Dependency(\.feedbackClient) var feedbackClient
@@ -23,9 +26,11 @@ public struct AboutReducer: Sendable {
         case fetchCodeContributorsDone(Result<[GitHubContributor], AppError>)
         case feedbackTapped
         case feedback(PresentationAction<FeedbackReducer.Action>)
+        case toast(PresentationAction<Never>)
     }
 
     @Dependency(\.codeContributorsClient) private var codeContributorsClient
+    @Dependency(\.hapticsClient) private var hapticsClient
 
     public init() {}
 
@@ -59,13 +64,19 @@ public struct AboutReducer: Sendable {
                 state.feedback = FeedbackReducer.State()
                 return .none
 
-            case .feedback:
+            case .feedback(.presented(.delegate(.sent))):
+                state.feedback = nil
+                state.toast = .success(caption: FeedbackReducer.sentCaption)
+                return .run { _ in await hapticsClient.generateNotificationFeedback(.success) }
+
+            case .feedback, .toast:
                 return .none
             }
         }
         .ifLet(\.$feedback, action: \.feedback) {
             FeedbackReducer()
         }
+        .ifLet(\.$toast, action: \.toast)
     }
 }
 
