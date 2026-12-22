@@ -139,9 +139,7 @@ public struct FilterRuleEditorReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Reduce { state, action in
-            switch action {
-            case .binding(\.text):
+            .onChange(of: \.text) { _, state in
                 if state.text.contains(where: \.isNewline) {
                     state.text = state.text.filter({ !$0.isNewline })
                     return submit(&state)
@@ -150,7 +148,10 @@ public struct FilterRuleEditorReducer: Sendable {
                     state.chosenSuggestion = nil
                 }
                 return scheduleLiveCheck(&state)
+            }
 
+        Reduce { state, action in
+            switch action {
             case .binding(\.focusedField):
                 guard state.focusedField == nil else { return .none }
                 return .merge(.cancel(id: CancelID.liveCheck), show(state.committedError, in: &state))

@@ -172,6 +172,23 @@ struct FilterRuleEditorReducerTests {
 
     @MainActor
     @Test
+    func aFormatErrorStaysUntilTheTextChanges() async {
+        let store = Self.editor()
+        store.exhaustivity = .off
+
+        await store.send(.kindChanged(.tag))
+        await store.send(.binding(.set(\.text, "catgirl")))
+        await store.send(.submitted)
+        await store.send(.binding(.set(\.focusedField, .value)))
+        await store.send(.binding(.set(\.text, "catgirl")))
+        #expect(store.state.error == .invalidTag)
+
+        await store.send(.binding(.set(\.text, "catgir")))
+        #expect(store.state.error == nil)
+    }
+
+    @MainActor
+    @Test
     func anUnknownNamespaceShowsAfterThePauseAndNotBefore() async {
         let clock = TestClock()
         let store = Self.editor(clock: clock)
