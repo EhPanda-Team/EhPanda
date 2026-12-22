@@ -1,22 +1,13 @@
 {
-  "originHash" : "5bd971604457fb5bf98e4791d836acd3ac89ec72a164a9a6b04bf82d7c632cb2",
+  "originHash" : "5d84b2f2ce93278997201cd2673e4fcd16ec5c3db3974299dea34250a77836fd",
   "pins" : [
     {
       "identity" : "colorfulx",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lakr233/ColorfulX",
       "state" : {
-        "revision" : "025be056e59a62d06c6867ad65a7cb03fc63baf1",
-        "version" : "6.2.1"
-      }
-    },
-    {
-      "identity" : "colorvector",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Lakr233/ColorVector.git",
-      "state" : {
-        "revision" : "6dc3839b6060b835aed8dc82d2d620cc3b4ebe33",
-        "version" : "2.0.0"
+        "revision" : "5f3af64f6bd3f4cf1e48d4ae988c24741b9dd8ad",
+        "version" : "7.0.0"
       }
     },
     {

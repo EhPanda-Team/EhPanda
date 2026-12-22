@@ -11,7 +11,7 @@ var dependencies: [PackageDescription.Package.Dependency] = [
     // supply-chain hardening. Replaces the deprecated Colorful package (DEP-07b): Colorful
     // 1.1.x marked `ColorfulView` deprecated on non-watchOS ("This library hurts CPU alot")
     // and pointed here, so the Home gallery-card gradient now renders through ColorfulX.
-    .package(url: "https://github.com/Lakr233/ColorfulX", exact: "6.2.1"),
+    .package(url: "https://github.com/Lakr233/ColorfulX", exact: "7.0.0"),
     .package(url: "https://github.com/SDWebImage/SDWebImageSwiftUI", from: "3.1.4"),
     .package(url: "https://github.com/SDWebImage/SDWebImageWebPCoder", from: "0.15.0"),
     .package(url: "https://github.com/SFSafeSymbols/SFSafeSymbols", from: "7.0.0"),
