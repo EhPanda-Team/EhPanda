@@ -226,7 +226,9 @@ extension CommentModerationReducerTests {
         // Presenting the form is what reads the site's form (no view lifecycle hook).
         await store.receive(\.destination.presented.reportForm.task)
         await store.receive(\.destination.presented.reportForm.loaded, Self.reportForm) {
-            $0.destination?.modify(\.reportForm) { $0.phase = .ready }
+            var readyForm = form
+            readyForm.phase = .ready
+            $0.destination = .reportForm(readyForm)
         }
         #expect(store.state.moderation.alert == nil)
         #expect(form.comment == ReportFormReducer.Comment(
@@ -251,7 +253,9 @@ extension CommentModerationReducerTests {
         // Presenting the form is what reads the site's form (no view lifecycle hook).
         await store.receive(\.destination.presented.reportForm.task)
         await store.receive(\.destination.presented.reportForm.loaded, Self.reportForm) {
-            $0.destination?.modify(\.reportForm) { $0.phase = .ready }
+            var readyForm = form
+            readyForm.phase = .ready
+            $0.destination = .reportForm(readyForm)
         }
         await store.send(.destination(.presented(.reportForm(.closeTapped))))
         await store.receive(\.destination.dismiss) {
@@ -283,7 +287,9 @@ extension CommentModerationReducerTests {
         // Presenting the form is what reads the site's form (no view lifecycle hook).
         await store.receive(\.destination.presented.reportForm.task)
         await store.receive(\.destination.presented.reportForm.loaded, Self.reportForm) {
-            $0.destination?.modify(\.reportForm) { $0.phase = .ready }
+            var readyForm = form
+            readyForm.phase = .ready
+            $0.destination = .reportForm(readyForm)
         }
         #expect(store.state.moderation.alert == nil)
         await store.send(.destination(.presented(.reportForm(.closeTapped))))

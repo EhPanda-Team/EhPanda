@@ -147,7 +147,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, text)))
         #expect(store.state.error == nil)
         #expect(!store.state.canConfirm)
@@ -163,7 +163,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "female:")))
         await store.send(.binding(.set(\.focusedField, nil)))
 
@@ -177,7 +177,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor(clock: clock)
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "femal:cat")))
         await clock.advance(by: .milliseconds(499))
         #expect(store.state.error == nil)
@@ -197,7 +197,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor(clock: clock)
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "F:Catgirl")))
         #expect(store.state.error == nil)
         #expect(!store.state.canConfirm)
@@ -216,7 +216,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor(clock: clock)
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, kind)
+        await store.send(.kindChanged(kind))
         await store.send(.binding(.set(\.text, "femal:")))
         await store.send(.binding(.set(\.focusedField, nil)))
         await clock.advance(by: .milliseconds(500))
@@ -263,15 +263,15 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "f:catgirl")))
-        await store.send(\.kindChanged, .namespace)
+        await store.send(.kindChanged(.namespace))
         #expect(store.state.namespace == .female)
         #expect(store.state.focusedField == nil)
         #expect(store.state.text == "f:catgirl")
         #expect(store.state.canConfirm)
 
-        await store.send(\.kindChanged, .uploader)
+        await store.send(.kindChanged(.uploader))
         #expect(store.state.text == "f:catgirl")
         #expect(store.state.focusedField == .value)
     }
@@ -282,9 +282,9 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "femal:catgirl")))
-        await store.send(\.kindChanged, .namespace)
+        await store.send(.kindChanged(.namespace))
 
         #expect(store.state.namespace == .reclass)
     }
@@ -295,7 +295,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "female:cat")))
         #expect(store.state.showsSuggestions)
 
@@ -316,7 +316,7 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor(clock: clock)
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .tag)
+        await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "femal:c")))
         await clock.advance(by: .milliseconds(400))
         await store.send(.binding(.set(\.text, "femal:ca")))
@@ -339,8 +339,8 @@ struct FilterRuleEditorReducerTests {
         let store = Self.editor()
         store.exhaustivity = .off
 
-        await store.send(\.kindChanged, .namespace)
-        await store.send(\.namespaceChanged, .parody)
+        await store.send(.kindChanged(.namespace))
+        await store.send(.namespaceChanged(.parody))
         await store.send(.confirmTapped)
         await store.receive(\.delegate.saved)
 

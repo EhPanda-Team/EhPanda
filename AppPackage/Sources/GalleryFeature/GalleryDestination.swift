@@ -35,13 +35,13 @@ public func galleryDestination(
 // navigation container decision is centralized in this one type.
 public struct GalleryNavigationContainer<HostState: ObservableState, HostAction, Root: View>: View {
     @Bindable private var store: Store<HostState, HostAction>
-    private let statePath: KeyPath<HostState, StackState<GalleryPath.State>>
+    private let statePath: WritableKeyPath<HostState, StackState<GalleryPath.State>>
     private let actionPath: CaseKeyPath<HostAction, StackActionOf<GalleryPath>>
     private let root: Root
 
     public init(
         store: Store<HostState, HostAction>,
-        state statePath: KeyPath<HostState, StackState<GalleryPath.State>>,
+        state statePath: WritableKeyPath<HostState, StackState<GalleryPath.State>>,
         action actionPath: CaseKeyPath<HostAction, StackActionOf<GalleryPath>>,
         @ContentBuilder root: () -> Root
     ) {
@@ -52,7 +52,7 @@ public struct GalleryNavigationContainer<HostState: ObservableState, HostAction,
     }
 
     public var body: some View {
-        NavigationStack(path: $store.scope( statePath, action: actionPath)) {
+        NavigationStack(path: $store.scope(statePath, action: actionPath)) {
             root
         } destination: { elementStore in
             galleryDestination(elementStore)

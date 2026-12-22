@@ -59,8 +59,9 @@ extension ReadingReducer {
     private func record(isWebtoon: Bool, in state: inout State) {
         let direction = state.readingSetting.readingDirection
         state.isWebtoon = isWebtoon
-        if state.destination?.is(\.readingSetting) == true {
-            state.destination?.modify(\.readingSetting) { $0.galleryIsWebtoon = isWebtoon }
+        if case .readingSetting(var readingSetting) = state.destination {
+            readingSetting.galleryIsWebtoon = isWebtoon
+            state.destination = .readingSetting(readingSetting)
         }
         if state.readingSetting.readingDirection != direction {
             state.toast = .success(title: .webtoonToastTitle, caption: .webtoonToastMessage)
