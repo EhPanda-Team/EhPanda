@@ -8,6 +8,16 @@
 /// names an element per item is a function of the item's ID; its `…Prefix` is there for a test that finds every such
 /// element at once.
 public enum AccessibilityIdentifiers {
+    public static let feedbackForm = "feedback_form"
+    public static let feedbackNote = "feedback_note"
+    public static let feedbackSend = "feedback_send"
+    public static let feedbackFailure = "feedback_failure"
+    public static let aboutFeedbackRow = "about_feedback_row"
+
+    public static func feedbackTopic(_ topic: String) -> String {
+        "feedback_topic_" + topic
+    }
+
     // MARK: Gallery detail and comments
 
     /// The gallery detail page's scroll view.

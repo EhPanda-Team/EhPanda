@@ -97,6 +97,7 @@ enum Module: String {
     case ehSettingClient = "EhSettingClient"
     case favoritesClient = "FavoritesClient"
     case favoritesFeature = "FavoritesFeature"
+    case feedbackFeature = "FeedbackFeature"
     case fileClient = "FileClient"
     case filtersFeature = "FiltersFeature"
     case galleryClient = "GalleryClient"
@@ -167,6 +168,7 @@ enum Module: String {
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
     case volumeButtonClientTests = "VolumeButtonClientTests"
+    case feedbackFeatureTests = "FeedbackFeatureTests"
 }
 
 extension Module {
@@ -283,6 +285,7 @@ let targets: [PackageDescription.Target] = [
     .target(
         module: .appFeature,
         dependencies: [
+            .module(.airFeedback),
             .module(.analyticsClient),
             .module(.appComponents),
             .module(.appLaunchAutomationClient),
@@ -299,6 +302,7 @@ let targets: [PackageDescription.Target] = [
             .module(.downloadClient),
             .module(.downloadsFeature),
             .module(.favoritesFeature),
+            .module(.feedbackFeature),
             .module(.fileClient),
             .module(.filtersFeature),
             .module(.galleryFeature),
@@ -327,6 +331,23 @@ let targets: [PackageDescription.Target] = [
             .module(.logsClient),
             .module(.sfSafeSymbolsExt),
             .targetDependency(.sharing)
+        ],
+        resources: [.process(.resources)]
+    ),
+    .target(
+        module: .feedbackFeature,
+        dependencies: [
+            .module(.airFeedback),
+            .module(.appComponents),
+            .module(.appModels),
+            .module(.appTools),
+            .module(.automationIdentifiers),
+            .module(.downloadClient),
+            .module(.hapticsClient),
+            .module(.resources),
+            .module(.sfSafeSymbolsExt),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sfSafeSymbols)
         ],
         resources: [.process(.resources)]
     ),
@@ -762,6 +783,7 @@ let targets: [PackageDescription.Target] = [
     .target(
         module: .settingFeature,
         dependencies: [
+            .module(.feedbackFeature),
             .module(.analyticsClient),
             .module(.sfSafeSymbolsExt),
             .module(.appComponents),
@@ -1119,6 +1141,7 @@ let targets: [PackageDescription.Target] = [
     .testTarget(
         module: .settingFeatureTests,
         dependencies: [
+            .module(.feedbackFeature),
             .module(.analyticsClient),
             .module(.applicationClient),
             .module(.appModels),
@@ -1292,6 +1315,18 @@ let targets: [PackageDescription.Target] = [
         module: .airFeedbackTests,
         dependencies: [.module(.airFeedback)],
         resources: [.copy(.fixtures)]
+    ),
+    .testTarget(
+        module: .feedbackFeatureTests,
+        dependencies: [
+            .module(.airFeedback),
+            .module(.appComponents),
+            .module(.feedbackFeature),
+            .module(.hapticsClient),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sfSafeSymbols)
+        ]
     ),
     // The `.appTools` edge supplies `Defaults.Cookie`, which the cookie redaction test builds its names from.
     .testTarget(
