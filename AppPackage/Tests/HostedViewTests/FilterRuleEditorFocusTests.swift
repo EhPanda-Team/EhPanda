@@ -8,6 +8,29 @@ import UIKit
 @MainActor
 struct FilterRuleEditorFocusTests {
     @Test
+    func theNewFieldIsFocusedWhenTheKindChangesToAndFromTag() throws {
+        let store = try Self.store()
+        try HostedView.withRoot(of: FilterRuleEditorView(store: store), size: HostedView.sceneSize()) { root in
+            defer { root.endEditing(true) }
+            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextView }))
+
+            store.send(.kindChanged(.tag))
+            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextField }))
+            #expect(store.focusedField == .tag)
+
+            store.send(.kindChanged(.uploader))
+            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextView }))
+            #expect(store.focusedField == .text)
+
+            store.send(.kindChanged(.namespace))
+            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) == nil }))
+            store.send(.kindChanged(.tag))
+            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextField }))
+            #expect(store.focusedField == .tag)
+        }
+    }
+
+    @Test
     func focusingTheFieldAgainKeepsItsFormatError() throws {
         let store = try Self.store()
         store.send(.kindChanged(.tag))
@@ -19,7 +42,7 @@ struct FilterRuleEditorFocusTests {
             #expect(store.error == .invalidTag)
             let field = try #require(Self.views(in: root).lazy.compactMap({ $0 as? UITextField }).first)
             #expect(field.becomeFirstResponder())
-            #expect(Self.turnRunLoop(until: { store.focusedField == .value }))
+            #expect(Self.turnRunLoop(until: { store.focusedField == .tag }))
             #expect(store.text == "catgirl")
             #expect(store.error == .invalidTag)
         }
@@ -41,6 +64,10 @@ struct FilterRuleEditorFocusTests {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         }
         return condition()
+    }
+
+    private static func focusedField(in root: UIView) -> UIView? {
+        views(in: root).first(where: { $0.isFirstResponder && ($0 is UITextField || $0 is UITextView) })
     }
 
     private static func views(in view: UIView) -> [UIView] {

@@ -11,7 +11,8 @@ public struct FilterRuleEditorReducer: Sendable {
     }
 
     public enum Field: Hashable, Sendable {
-        case value
+        case text
+        case tag
     }
 
     public enum ValidationError: Equatable, Sendable {
@@ -38,7 +39,7 @@ public struct FilterRuleEditorReducer: Sendable {
             kind = .titleKeyword
             text = ""
             namespace = .reclass
-            focusedField = .value
+            focusedField = .text
         }
 
         public init(rule: SiteFilterRule) {
@@ -58,6 +59,14 @@ public struct FilterRuleEditorReducer: Sendable {
         public var editedID: UUID? {
             guard case .edit(let id) = mode else { return nil }
             return id
+        }
+
+        var valueField: Field? {
+            switch kind {
+            case .titleKeyword, .uploader: .text
+            case .tag: .tag
+            case .namespace: nil
+            }
         }
 
         public var showsSuggestions: Bool {
@@ -165,7 +174,7 @@ public struct FilterRuleEditorReducer: Sendable {
                     state.namespace = namespace
                 }
                 state.kind = kind
-                state.focusedField = kind == .namespace ? nil : .value
+                state.focusedField = state.valueField
                 return .merge(.cancel(id: CancelID.liveCheck), show(state.liveError, in: &state))
 
             case .namespaceChanged(let namespace):
@@ -175,7 +184,7 @@ public struct FilterRuleEditorReducer: Sendable {
             case .suggestionChosen(let tag):
                 state.text = tag
                 state.chosenSuggestion = tag
-                state.focusedField = .value
+                state.focusedField = state.valueField
                 return .merge(.cancel(id: CancelID.liveCheck), show(state.liveError, in: &state))
 
             case .submitted:

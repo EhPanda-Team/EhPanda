@@ -46,7 +46,7 @@ struct FilterRuleEditorReducerTests {
         #expect(editor.isNew)
         #expect(editor.kind == .titleKeyword)
         #expect(editor.text.isEmpty)
-        #expect(editor.focusedField == .value)
+        #expect(editor.focusedField == .text)
         #expect(!editor.canConfirm)
     }
 
@@ -179,7 +179,7 @@ struct FilterRuleEditorReducerTests {
         await store.send(.kindChanged(.tag))
         await store.send(.binding(.set(\.text, "catgirl")))
         await store.send(.submitted)
-        await store.send(.binding(.set(\.focusedField, .value)))
+        await store.send(.binding(.set(\.focusedField, .tag)))
         await store.send(.binding(.set(\.text, "catgirl")))
         #expect(store.state.error == .invalidTag)
 
@@ -290,7 +290,27 @@ struct FilterRuleEditorReducerTests {
 
         await store.send(.kindChanged(.uploader))
         #expect(store.state.text == "f:catgirl")
-        #expect(store.state.focusedField == .value)
+        #expect(store.state.focusedField == .text)
+    }
+
+    @MainActor
+    @Test
+    func switchingToAndFromTagMovesTheFocusToTheNewField() async {
+        let store = Self.editor()
+        store.exhaustivity = .off
+        #expect(store.state.focusedField == .text)
+
+        await store.send(.kindChanged(.tag))
+        #expect(store.state.focusedField == .tag)
+
+        await store.send(.kindChanged(.titleKeyword))
+        #expect(store.state.focusedField == .text)
+
+        await store.send(.kindChanged(.namespace))
+        #expect(store.state.focusedField == nil)
+
+        await store.send(.kindChanged(.tag))
+        #expect(store.state.focusedField == .tag)
     }
 
     @MainActor
@@ -318,7 +338,7 @@ struct FilterRuleEditorReducerTests {
 
         await store.send(.suggestionChosen("female:catgirl"))
         #expect(store.state.text == "female:catgirl")
-        #expect(store.state.focusedField == .value)
+        #expect(store.state.focusedField == .tag)
         #expect(!store.state.showsSuggestions)
         #expect(store.state.canConfirm)
 
