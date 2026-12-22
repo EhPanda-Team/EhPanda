@@ -181,7 +181,7 @@
   - The row and its page exist only in builds that carry the App Key.
 - [ ] **FEED-02**: User can pick one or more topics and add a note; a topic alone is enough to send.
 - [ ] **FEED-03**: User sees the exact device details (app version and build, device model, system version, language and region) before choosing to send with or without them.
-- [ ] **FEED-04**: User's report carries only what was chosen or typed.
+- [ ] **FEED-04**: User's report carries only what was chosen or typed. It is words only: the page can't attach a picture and the app has no code that sends one.
   - It never adds gallery titles, links, tags, search words, account data, cookies, error texts, logs or an identifier that repeats from one report to the next.
 - [ ] **FEED-05**: User sees progress while sending, a confirmation when the report arrived, and, when it failed, the same report ready for another try; closing the page with something typed asks first.
 - [ ] **FEED-06**: User is told on the page that feedback is anonymous and can't be answered.
@@ -293,7 +293,6 @@ These came out of research and are not settled by the notes:
 - Whether row Remove (single) asks for confirmation. Multi-select Remove and Delete do (SELECT-04, SELECT-05); the heart tap stays without one.
 - Whether block rules are stored through the shared app storage keys or as their own versioned shared model (either keeps them out of `Setting`).
 - Mac gallery detail route (sheet versus push) is set to push by MAC-03; the design proposal and code plan differ and need a designer pass.
-- Whether in-app feedback accepts pictures (Phase 25.1); none is the working value.
 - Image search host and fields: the upload host is read from the page or kept as one constant with a fallback; the ExHentai endpoint is unverified.
 
 ## Traceability

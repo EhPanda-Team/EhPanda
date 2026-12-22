@@ -331,7 +331,7 @@ Plans:
 **Notes**:
 
 - Placed before the Mac phases so that the page is built once on the shared platform vocabulary and Mac and visionOS inherit it.
-- Open decision landing here: whether feedback accepts pictures. Screenshots of this app often show adult content, so a report without pictures is the working value until it is decided.
+- Feedback is words only. Screenshots of this app often show adult content, and no check on the device can keep that out reliably, so the page takes no pictures.
 - Not in this phase: asking for feedback automatically after a crash or repeated failures, a device proof (it would tie one person's reports together), and replies to a report. The community links in About stay the way to get an answer.
 - The App Key follows the crash reporting key: only the release workflows supply it.
 - Existing crash reporting stays; this phase adds a second receiver and replaces nothing.
