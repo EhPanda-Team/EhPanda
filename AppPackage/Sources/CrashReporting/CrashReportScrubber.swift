@@ -1,3 +1,4 @@
+import AppModels
 import Foundation
 import Sentry
 
@@ -15,65 +16,60 @@ enum CrashReportScrubber {
     /// `NSException`'s `userInfo` free text in a context of its own.
     static let keptContexts: Set<String> = ["app", "culture", "device", "os", "trace"]
 
-    /// The most characters any free-text field keeps, so a long message that slipped past a pattern
-    /// still cannot carry a whole document out of the device.
-    static let freeTextLimit = 300
-
-    private static let redactedToken = "[redacted]"
-
     /// Clears or rewrites every field of `event` that could carry data about the person, and returns
     /// the same instance.
     ///
     /// The event is mutated in place, because the SDK's event model is made of reference types and
     /// hands this callback the instance it is about to send. The result is discardable for that reason.
+    ///
+    /// Every string the model can carry is cleaned or dropped here. What is left as it is, the SDK
+    /// makes from itself or the crash's addresses: the platform, type and SDK description, the registers,
+    /// the frame and image addresses and the image's identifiers. `error` is never serialized.
+    ///
+    /// `channel` supplies the app's own bundle identifier, because the one in the event is the signer's.
     @discardableResult
-    static func scrub(_ event: Event) -> Event {
+    static func scrub(_ event: Event, channel: DistributionChannel = .current) -> Event {
         event.user = nil
         event.breadcrumbs = nil
         event.request = nil
         event.tags = nil
         event.extra = nil
+        event.modules = nil
+        // A server name is a computer's name, which people name after themselves.
+        event.serverName = nil
 
-        scrubContexts(of: event)
+        scrubRelease(of: event, bundleIdentifier: channel.bundleIdentifier)
+        scrubContexts(of: event, bundleIdentifier: channel.bundleIdentifier)
         scrubMessage(of: event)
         scrubExceptions(of: event)
-        scrubPaths(of: event)
+        scrubThreads(of: event)
+        scrubStacktrace(event.stacktrace)
+        scrubDebugImages(of: event)
+        scrubGrouping(of: event)
         return event
-    }
-
-    /// Redacts one free-text value.
-    ///
-    /// The order matters. URLs go first so that a home-folder match, which runs later, cannot swallow
-    /// the scheme of a URL that follows it, and so that every later pattern only ever sees what is
-    /// left of a URL, which is nothing. Address patterns (e-mail, IPv4, IPv6) respect token
-    /// boundaries, so a version number, a `v1.2.3.4` tag or a `12:34:56` time of day survives while a
-    /// real address does not. The cut to ``freeTextLimit`` runs last, after every pattern has seen
-    /// the whole text, so a secret that straddles the limit is redacted before the cut and not
-    /// half-kept by it.
-    static func redact(_ text: String) -> String {
-        var result = text.replacing(urlReference, with: redactedToken)
-        result = redactingSiteHosts(in: result)
-        result = result.replacing(credentialCookie, with: redactedToken)
-        result = redactingEmailAddresses(in: result)
-        result = redactingIPv4Addresses(in: result)
-        result = redactingIPv6Addresses(in: result)
-        result = redactHomeFolder(result)
-        return String(result.prefix(freeTextLimit))
-    }
-
-    /// Replaces the account name of a `/Users/<name>` home folder, the only part of a path that names
-    /// the person. Used alone for stack-frame packages and debug-image paths, which are paths and not
-    /// free text, so they are neither URL-redacted nor cut.
-    static func redactHomeFolder(_ path: String) -> String {
-        path.replacing(homeFolder, with: "/Users/_")
     }
 }
 
 // MARK: Event fields
 extension CrashReportScrubber {
-    private static func scrubContexts(of event: Event) {
+    /// The release a crash was stored with is the one of the version that crashed, which an update can
+    /// have replaced since, so its version and build stay and only its identifier is rewritten.
+    private static func scrubRelease(of event: Event, bundleIdentifier: String) {
+        event.releaseName = event.releaseName.flatMap({ release in
+            guard let separator = release.lastIndex(of: "@") else { return nil }
+            return "\(bundleIdentifier)@\(redact(String(release[separator...].dropFirst())))"
+        })
+        event.dist = event.dist.map(redact)
+        event.environment = event.environment.map(redact)
+    }
+
+    private static func scrubContexts(of event: Event, bundleIdentifier: String) {
         guard var contexts = event.context?.filter({ keptContexts.contains($0.key) }) else { return }
         contexts["app"]?.removeValue(forKey: "device_app_hash")
+        contexts = contexts.mapValues({ context in redactStrings(in: context) })
+        if contexts["app"]?["app_identifier"] != nil {
+            contexts["app"]?["app_identifier"] = bundleIdentifier
+        }
         event.context = contexts
     }
 
@@ -88,34 +84,68 @@ extension CrashReportScrubber {
     private static func scrubExceptions(of event: Event) {
         for exception in event.exceptions ?? [] {
             exception.value = exception.value.map(redact)
-            // The Swift runtime's `crash_info_messages` lives here, nested, and carries free text.
-            exception.mechanism?.data = exception.mechanism?.data.map({ data in redactStrings(in: data) })
+            exception.type = exception.type.map(redact)
+            exception.module = exception.module.map(redact)
+            if let mechanism = exception.mechanism {
+                scrubMechanism(mechanism)
+            }
+            scrubStacktrace(exception.stacktrace)
         }
     }
 
-    private static func scrubPaths(of event: Event) {
-        for exception in event.exceptions ?? [] {
-            redactPackages(in: exception.stacktrace)
+    private static func scrubMechanism(_ mechanism: Mechanism) {
+        mechanism.type = redact(mechanism.type)
+        mechanism.desc = mechanism.desc.map(redact)
+        mechanism.helpLink = mechanism.helpLink.map(redact)
+        // The Swift runtime's `crash_info_messages` lives here, nested, and carries free text.
+        mechanism.data = mechanism.data.map({ data in redactStrings(in: data) })
+        guard let meta = mechanism.meta else { return }
+        meta.signal = meta.signal.map({ signal in redactStrings(in: signal) })
+        meta.machException = meta.machException.map({ machException in redactStrings(in: machException) })
+        if let error = meta.error {
+            error.domain = redact(error.domain)
         }
+    }
+
+    private static func scrubThreads(of event: Event) {
         for thread in event.threads ?? [] {
-            redactPackages(in: thread.stacktrace)
-        }
-        redactPackages(in: event.stacktrace)
-        for image in event.debugMeta ?? [] {
-            image.codeFile = image.codeFile.map(redactHomeFolder)
+            thread.name = thread.name.map(redact)
+            scrubStacktrace(thread.stacktrace)
         }
     }
 
-    private static func redactPackages(in stacktrace: SentryStacktrace?) {
+    private static func scrubStacktrace(_ stacktrace: SentryStacktrace?) {
         for frame in stacktrace?.frames ?? [] {
-            frame.package = frame.package.map(redactHomeFolder)
+            frame.fileName = frame.fileName.map(redact)
+            frame.function = frame.function.map(redact)
+            frame.module = frame.module.map(redact)
+            frame.platform = frame.platform.map(redact)
+            frame.contextLine = frame.contextLine.map(redact)
+            frame.preContext = frame.preContext.map({ lines in lines.map(redact) })
+            frame.postContext = frame.postContext.map({ lines in lines.map(redact) })
+            frame.vars = frame.vars.map({ variables in redactStrings(in: variables) })
+            frame.package = frame.package.map(redactCodePath)
         }
     }
 
-    /// Redacts every string at any depth of `value`; other values and every dictionary key are left
-    /// untouched.
+    private static func scrubDebugImages(of event: Event) {
+        for image in event.debugMeta ?? [] {
+            image.codeFile = image.codeFile.map(redactCodePath)
+        }
+    }
+
+    private static func scrubGrouping(of event: Event) {
+        event.fingerprint = event.fingerprint.map({ parts in parts.map(redact) })
+        event.transaction = event.transaction.map(redact)
+        event.logger = event.logger.map(redact)
+    }
+
+    /// Redacts every string at any depth of `data`, dictionary keys included.
     private static func redactStrings(in data: [String: Any]) -> [String: Any] {
-        data.mapValues({ value in redactStrings(inValue: value) })
+        Dictionary(
+            data.map({ key, value in (redact(key), redactStrings(inValue: value)) }),
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     private static func redactStrings(inValue value: Any) -> Any {
@@ -126,69 +156,11 @@ extension CrashReportScrubber {
             redactStrings(in: dictionary)
         case let array as [Any]:
             array.map({ element in redactStrings(inValue: element) })
-        default:
+        case is NSNumber, is NSNull, is Date:
             value
+        // The SDK sends any other value as its description, so that is what gets cleaned.
+        default:
+            redact(String(describing: value))
         }
-    }
-}
-
-// MARK: Patterns
-/// Each pattern is built where it is used, or is a computed property, because `Regex` is not `Sendable`
-/// and so cannot be a stored `static let`. Swift Regex has no lookbehind, so every "not preceded by"
-/// boundary is a leading capture group named `boundary` that the replacement writes back. The regex
-/// of those rules is a function-local `let` so that its capture tuple is read by name and never spelled.
-extension CrashReportScrubber {
-    /// A scheme, `://`, and the rest of the non-whitespace run: every URL, whatever its scheme,
-    /// including `ehpanda://` and `file://` references.
-    private static var urlReference: Regex<Substring> {
-        #/[A-Za-z][A-Za-z0-9+.\-]*:\/\/\S*/#
-    }
-
-    /// A credential cookie written as a `name=value` or JSON-style `"name": "value"` pair. The names
-    /// are `Defaults.Cookie.ipbMemberId`, `.ipbPassHash` and `.igneous`, which a test keeps in step.
-    private static var credentialCookie: Regex<Substring> {
-        #/(?i)\b(?:ipb_member_id|ipb_pass_hash|igneous)["']?\s*[=:]\s*["']?[^;,&"'\s]*/#
-    }
-
-    private static var homeFolder: Regex<Substring> {
-        #/\/Users\/[^\/\s]+/#
-    }
-
-    /// A scheme-less E-Hentai or ExHentai host reference, with any subdomain, port and path.
-    private static func redactingSiteHosts(in text: String) -> String {
-        let siteHost = #/
-            (?<boundary>^|[^\w.\-\/])
-            (?i:(?:[a-z0-9\-]+\.)*(?:e-hentai|exhentai)\.org(?::\d+)?(?:[\/?\#]\S*)?)
-            /#
-        return text.replacing(siteHost, with: { "\($0.output.boundary)\(redactedToken)" })
-    }
-
-    private static func redactingEmailAddresses(in text: String) -> String {
-        let emailAddress = #/(?<boundary>^|[^\w.])[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*/#
-        return text.replacing(emailAddress, with: { "\($0.output.boundary)\(redactedToken)" })
-    }
-
-    private static func redactingIPv4Addresses(in text: String) -> String {
-        let ipv4Address = #/(?<boundary>^|[^\w.:])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)/#
-        return text.replacing(ipv4Address, with: { "\($0.output.boundary)\(redactedToken)" })
-    }
-
-    /// Either all eight groups, or a compressed form that holds `::`, optionally ending in a dotted
-    /// IPv4 tail and a `%zone`.
-    private static func redactingIPv6Addresses(in text: String) -> String {
-        let ipv6Address = #/
-            (?<boundary>^|[^\w:])
-            (?:
-                (?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}
-                |
-                (?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?
-                ::
-                (?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?
-            )
-            (?:\.\d{1,3}){0,3}
-            (?:%[0-9A-Za-z._\-]+)?
-            (?![\w:])
-            /#
-        return text.replacing(ipv6Address, with: { "\($0.output.boundary)\(redactedToken)" })
     }
 }

@@ -1,5 +1,6 @@
 import AppModels
 @testable import CrashReporting
+import Foundation
 import Sentry
 import Testing
 
@@ -25,9 +26,35 @@ struct CrashReporterOptionsTests {
     }
 
     @Test
-    func keepsTheSdkDefaultsForReleaseAndDist() {
-        #expect(options.releaseName == Options().releaseName)
+    func keepsTheSdkDefaultForDist() {
         #expect(options.dist == nil)
+    }
+
+    /// The identifier in the release is the one the channel's flavor is built with, so a build whose
+    /// identifier a signing tool changed reports the same release as every other copy.
+    @Test(arguments: DistributionChannel.allCases)
+    func theReleaseCarriesTheIdentifierTheChannelIsBuiltWith(_ channel: DistributionChannel) throws {
+        let flavor: String? = switch channel {
+        case .beta: "Beta"
+        case .altstorePAL: "Marketplace"
+        case .github, .altstore, .sidestore, .source: nil
+        }
+        let suffix = try flavor.map({ try Self.bundleIdentifierSuffix(flavor: $0) }) ?? ""
+        let options = CrashReporter.options(dsn: Self.dsn, channel: channel)
+
+        #expect(options.releaseName == "app.ehpanda\(suffix)@\(AppInfo.version)+\(AppInfo.build)")
+    }
+
+    private static func bundleIdentifierSuffix(flavor: String) throws -> String {
+        let configuration = URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "Config/\(flavor).xcconfig")
+        let text = try String(contentsOf: configuration, encoding: .utf8)
+        let setting = try #require(text.firstMatch(of: #/(?m)^BUNDLE_ID_SUFFIX = (?<suffix>\S+)$/#))
+        return String(setting.output.suffix)
     }
 
     @Test
