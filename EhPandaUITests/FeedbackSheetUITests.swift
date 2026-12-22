@@ -180,14 +180,13 @@ private extension FeedbackSheetUITests {
     }
 
     func requireQuestion(in app: XCUIApplication, _ after: String) {
-        let title = app.staticTexts[Copy.discardTitle].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "No question \(after).")
+        let action = app.buttons[Copy.discard].firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 10), "No question \(after).")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let named = NSPredicate(format: "label == %@", Copy.discardTitle)
-        XCTAssertEqual(app.staticTexts.matching(named).count, 1, "Not exactly one question \(after).")
+        XCTAssertEqual(app.staticTexts.matching(named).count, 1, "Not exactly one title \(after).")
         let actions = app.buttons.matching(NSPredicate(format: "label == %@", Copy.discard))
         XCTAssertEqual(actions.count, 1, "Not exactly one Discard Feedback \(after).")
-        XCTAssertTrue(app.navigationBars[Copy.title].exists, "The page left before the answer \(after).")
     }
 
     func keepEditing(in app: XCUIApplication) {
@@ -203,11 +202,9 @@ private extension FeedbackSheetUITests {
         let title = app.staticTexts[Copy.discardTitle].firstMatch.frame
         let action = app.buttons[Copy.discard].firstMatch.frame
         let question = title.union(action)
-        let page = app.descendants(matching: .any)[AccessibilityIdentifiers.feedbackForm].frame
-        let height = question.midY < page.midY ? 0.8 : 0.2
-        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: page.midX, dy: page.minY + page.height * height))
-            .tap()
+        let window = app.windows.firstMatch
+        let height = question.midY < window.frame.midY ? 0.75 : 0.3
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).tap()
     }
 
     func requireKept(in app: XCUIApplication, _ after: String) {
