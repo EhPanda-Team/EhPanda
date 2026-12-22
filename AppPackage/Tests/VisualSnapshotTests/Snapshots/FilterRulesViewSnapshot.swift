@@ -55,7 +55,7 @@ enum FilterRulesViewSnapshot: SnapshotProvider {
     @MainActor
     private static func editor(_ editorState: SettingsScenarios.FilterRuleEditorState) -> ScenarioFactory {
         ScenarioFactory(
-            make: { SettingsScenarios.filterRuleEditor(editorState) }, still: GalleryScenarios.holdStillOverKeyboard
+            make: { SettingsScenarios.filterRuleEditor(editorState) }, still: GalleryScenarios.holdFocusWithoutKeyboard
         )
     }
 }

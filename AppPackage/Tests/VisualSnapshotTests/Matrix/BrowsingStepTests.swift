@@ -86,6 +86,24 @@ final class BrowsingStepTests: XCTestCase {
         XCTAssertTrue(KeyboardWatch.finishedFocusing, "The report after the focusing call was not counted")
     }
 
+    @MainActor
+    func testAFocusedFieldIsHeldWithoutTheKeyboard() async throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        let page = SearchPage()
+        let hosted = HostedWindowCapture.host(page, in: window, style: .light)
+        addTeardownBlock { @MainActor in hosted.dispose() }
+        let field = try await page.field()
+        KeyboardWatch.start()
+        XCTAssertTrue(field.becomeFirstResponder())
+        addTeardownBlock { @MainActor in field.resignFirstResponder() }
+        try await GalleryScenarios.holdFocusWithoutKeyboard(window)
+        XCTAssertTrue(field.isFirstResponder)
+        XCTAssertFalse(GalleryScenarios.keyboardIsUp(over: window))
+        let caret = try XCTUnwrap(Self.caret(in: field), "The focused field has no caret")
+        XCTAssertFalse(caret.isHidden)
+        XCTAssertFalse(caret.isBlinking)
+    }
+
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
     /// not once it is announced below the screen, as it is when it goes down.
     @MainActor
@@ -146,6 +164,11 @@ final class BrowsingStepTests: XCTestCase {
         let process = try XCTUnwrap(BrowsingScenarios.processSeconds)
         XCTAssertGreaterThan(process, 0)
         XCTAssertLessThan(process, 24 * 3600)
+    }
+
+    @MainActor
+    private static func caret(in view: UIView) -> (any UIView & UITextCursorView)? {
+        (view as? any UIView & UITextCursorView) ?? view.subviews.lazy.compactMap(caret(in:)).first
     }
 
     @MainActor

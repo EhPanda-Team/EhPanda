@@ -229,6 +229,40 @@ enum GalleryScenarios {
         try freeze(window)
     }
 
+    static func holdFocusWithoutKeyboard(_ window: UIWindow) async throws {
+        var budget = StepBudget(keyboardDeadline)
+        let mark = KeyboardWatch.mark
+        var held = 0
+        weak var editor: UIView?
+        while held < 2 {
+            let focused = focusedEditor(in: window)
+            guard !budget.isSpent else {
+                let state = keyboardState(over: window, focused: focused != nil, since: mark.announcements)
+                throw budget.failure(
+                    "focus-without-keyboard:\(state)" + KeyboardWatch.editing(since: mark, in: window)
+                )
+            }
+            budget.look()
+            if let focused, focused !== editor {
+                editor = focused
+                withholdKeyboard(from: focused)
+            }
+            held = focused != nil && !keyboardIsUp(over: window) ? held + 1 : 0
+            try await ContinuousClock().sleep(for: .milliseconds(300))
+            try await BrowsingScenarios.waitForRest(window)
+        }
+        try await BrowsingScenarios.stopCaretBlink(in: window)
+        try freeze(window)
+    }
+
+    private static func withholdKeyboard(from editor: UIView) {
+        editor.inputAssistantItem.leadingBarButtonGroups = []
+        editor.inputAssistantItem.trailingBarButtonGroups = []
+        (editor as? UITextField)?.inputView = UIView()
+        (editor as? UITextView)?.inputView = UIView()
+        editor.reloadInputViews()
+    }
+
     /// How long ``holdStillOverKeyboard(_:)`` may take before it fails the attempt with `interaction`, in time the
     /// main run loop turned.
     static let keyboardDeadline: Duration = .seconds(30)
