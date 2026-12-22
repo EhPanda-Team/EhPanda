@@ -1,11 +1,12 @@
 """The local snapshot runner's argument checks (19-02, 19-10), its simulator lookup (19-18), its measuring mode
-(19-20), its slice options (19-42) and its capture setting (OQ-7, 19-42)."""
+(19-20), its slice options (19-42), its capture setting (OQ-7, 19-42) and its overlapping runs (25-13)."""
 import json
 import os
 from pathlib import Path
 import subprocess
 import re
 import tempfile
+import time
 import unittest
 
 SCRIPT = Path(__file__).resolve().parent / 'run-snapshot-local.sh'
@@ -53,7 +54,8 @@ def device(name, udid):
 
 
 class StubbedRunnerCase(unittest.TestCase):
-    """The runner runs with stub `xcrun`, `xcodebuild` and `pgrep` first on `PATH`: nothing touches a simulator."""
+    """The runner runs with stub `xcrun` and `xcodebuild` first on `PATH` and its locks in the case's own directory:
+    nothing touches a simulator or waits for a run outside the case."""
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -64,7 +66,6 @@ class StubbedRunnerCase(unittest.TestCase):
         self.arguments = self.root / 'xcodebuild-arguments'
         self.devices = self.root / 'devices.json'
         self.stub('xcrun', f'if [ "$2" = list ]; then cat "{self.devices}"; fi')
-        self.stub('pgrep', 'exit 1')
         self.stub('xcodebuild', f'echo "$@" >>"{self.arguments}"\necho "Executed 0 tests"')
 
     def stub(self, name, body):
@@ -72,15 +73,17 @@ class StubbedRunnerCase(unittest.TestCase):
         path.write_text('#!/bin/bash\n' + body + '\n')
         path.chmod(0o755)
 
+    def environment(self):
+        return dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}', TMPDIR=str(self.root))
+
 
 class SimulatorLookupTests(StubbedRunnerCase):
     def run_script(self, devices, *extra):
         self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': devices}}))
-        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
         return subprocess.run(
             ['bash', str(SCRIPT), '--device', 'phone', '--config', 'en-large', '--classes', 'AppWideSnapshotTests',
              '--mode', 'candidate', '--out', str(self.root / 'out'), *extra],
-            capture_output=True, text=True, timeout=60, env=environment)
+            capture_output=True, text=True, timeout=60, env=self.environment())
 
     def test_a_prefix_match_is_not_a_match(self):
         result = self.run_script([device('EhPanda iPhone Air (other)', OTHER)])
@@ -113,11 +116,10 @@ class SliceOptionTests(StubbedRunnerCase):
                   'echo "Executed 5 tests"\necho "** TEST SUCCEEDED **"')
         self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [
             device('EhPanda iPhone Air', EXACT)]}}))
-        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
         return subprocess.run(
             ['bash', str(SCRIPT), '--device', 'phone', '--config', 'en-large', '--classes', 'SettingsSnapshotTests',
              '--mode', 'candidate', '--out', str(self.root / 'out'), *extra],
-            capture_output=True, text=True, timeout=60, env=environment)
+            capture_output=True, text=True, timeout=60, env=self.environment())
 
     def test_scenarios_become_the_only_variable(self):
         result = self.run_slice('--scenarios', 'a,b')
@@ -175,11 +177,10 @@ class CaptureSettingTests(StubbedRunnerCase):
     def run_capture(self, *extra, device_name='phone'):
         name = 'EhPanda iPad Pro 11-inch (M5)' if device_name == 'pad' else 'EhPanda iPhone Air'
         self.prepare(name)
-        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
         return subprocess.run(
             ['bash', str(SCRIPT), '--device', device_name, '--config', 'en-large', '--classes',
              'SettingsSnapshotTests', '--mode', 'candidate', '--out', str(self.root / 'out'), *extra],
-            capture_output=True, text=True, timeout=60, env=environment)
+            capture_output=True, text=True, timeout=60, env=self.environment())
 
     def tree(self, name='tree', project=True, plan=True):
         tree = self.root / name
@@ -224,10 +225,14 @@ class CaptureSettingTests(StubbedRunnerCase):
         tree = self.tree()
         result = self.run_capture('--root', str(tree), device_name='pad')
         self.assertNotEqual(result.returncode, 2, result.stderr)
-        turn, capture = self.capture_lines()
+        turn_build, turn, capture_build, capture = self.capture_lines()
+        self.assertIn('build-for-testing', turn_build)
         self.assertIn('VisualCaptureOrientationUITests', turn)
-        self.assertEqual(Path(turn.partition(': ')[0]).resolve(), SCRIPT.parents[2].resolve())
-        self.assertEqual(Path(capture.partition(': ')[0]).resolve(), tree.resolve())
+        self.assertIn('build-for-testing', capture_build)
+        for line in (turn_build, turn):
+            self.assertEqual(Path(line.partition(': ')[0]).resolve(), SCRIPT.parents[2].resolve())
+        for line in (capture_build, capture):
+            self.assertEqual(Path(line.partition(': ')[0]).resolve(), tree.resolve())
 
     def test_shift_becomes_the_shift_variable(self):
         result = self.run_capture('--shift', 'settings-pages-about')
@@ -300,11 +305,91 @@ class CaptureSettingTests(StubbedRunnerCase):
                 self.assertEqual(deleted.findall(path.read_text()), [])
 
 
+class OverlappingRunTests(StubbedRunnerCase):
+    """Runs on different simulators overlap; runs on one simulator, and builds, go one at a time. The stub `xcodebuild`
+    records when each call begins and ends, and a test holds its call open until the case lets it go."""
+
+    def setUp(self):
+        super().setUp()
+        self.events = self.root / 'events'
+        self.events.touch()
+        self.release = self.root / 'release'
+        self.stub('xcodebuild', f'''products=$(sed -E 's/.*-testProductsPath ([^ ]*).*/\\1/' <<<"$*")
+run=$(basename "$(dirname "$(dirname "$products")")")
+echo "begin $1 $run" >>"{self.events}"
+if [ "$1" = build-for-testing ]; then
+    sleep 0.3
+    mkdir -p "$products"
+else
+    [ -d "$products" ] || echo "missing-products $run" >>"{self.events}"
+    until [ -e "{self.release}" ]; do sleep 0.05; done
+fi
+echo "end $1 $run" >>"{self.events}"
+echo "Executed 5 tests"
+echo "** TEST SUCCEEDED **"''')
+        self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [
+            device('EhPanda iPhone Air', EXACT), device('EhPanda iPhone Air (other)', OTHER)]}}))
+
+    def start(self, out, simulator='EhPanda iPhone Air'):
+        run = subprocess.Popen(
+            ['bash', str(SCRIPT), '--device', 'phone', '--config', 'en-large', '--classes', 'SettingsSnapshotTests',
+             '--mode', 'candidate', '--simulator', simulator, '--out', str(self.root / out)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=self.environment())
+        self.addCleanup(run.stdout.close)
+        self.addCleanup(run.wait)
+        self.addCleanup(self.release.touch)
+        return run
+
+    def wait_for(self, *events):
+        deadline = time.monotonic() + 30
+        while not set(events) <= set(self.events.read_text().splitlines()):
+            self.assertLess(time.monotonic(), deadline, self.events.read_text())
+            time.sleep(0.05)
+
+    def test_runs_on_two_simulators_test_at_the_same_time_and_build_one_after_the_other(self):
+        self.start('first')
+        self.start('second', simulator='EhPanda iPhone Air (other)')
+        self.wait_for('begin test-without-building first', 'begin test-without-building second')
+        events = self.events.read_text().splitlines()
+        self.assertFalse([event for event in events if event.startswith(('end test', 'missing-products'))], events)
+        builds = [event.split()[0] for event in events if ' build-for-testing ' in event]
+        self.assertEqual(builds, ['begin', 'end', 'begin', 'end'])
+
+    def test_a_second_run_on_the_same_simulator_waits_for_the_first(self):
+        first = self.start('first')
+        self.wait_for('begin test-without-building first')
+        second = self.start('second')
+        self.assertEqual(second.stdout.readline(), 'Waiting for another run on EhPanda iPhone Air.\n')
+        self.assertNotIn('second', self.events.read_text())
+        self.release.touch()
+        first.wait(timeout=30)
+        second.wait(timeout=30)
+        events = self.events.read_text().splitlines()
+        self.assertLess(events.index('end test-without-building first'), events.index('begin build-for-testing second'))
+
+    def test_a_run_never_looks_for_another_xcodebuild(self):
+        self.assertNotIn('pgrep', SCRIPT.read_text())
+
+    def test_a_run_removes_its_products(self):
+        self.release.touch()
+        run = self.start('first')
+        run.wait(timeout=30)
+        self.assertFalse((self.root / 'first' / 'products').exists())
+
+    def test_a_failed_build_fails_the_run_before_any_test(self):
+        self.stub('xcodebuild', f'echo "$1" >>"{self.arguments}"\nexit 65')
+        run = self.start('first')
+        self.assertEqual(run.wait(timeout=30), 1)
+        self.assertIn('Could not build the matrix tests', run.stdout.read())
+        self.assertEqual(self.arguments.read_text().split(), ['build-for-testing'])
+
+
 class MeasuringModeTests(StubbedRunnerCase):
     """The measuring run's summary reads `heights.jsonl`; the stub `xcodebuild` writes it where the test host would."""
 
     def run_measuring(self, heights):
         body = (f'echo "$@" >>"{self.arguments}"\n'
+                'if [ "$1" = build-for-testing ]; then exit 0; fi\n'
                 f'echo "$TEST_RUNNER_EHPANDA_SNAPSHOT_MODE" >"{self.root / "mode"}"\n'
                 'echo "Executed 5 tests"\necho "** TEST SUCCEEDED **"\n')
         if heights is not None:
@@ -314,11 +399,10 @@ class MeasuringModeTests(StubbedRunnerCase):
         self.stub('xcodebuild', body)
         self.devices.write_text(json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [
             device('EhPanda iPhone Air', EXACT)]}}))
-        environment = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}')
         return subprocess.run(
             ['bash', str(SCRIPT), '--device', 'phone', '--config', 'en-large', '--classes', 'SettingsSnapshotTests',
              '--measure-heights', '--out', str(self.root / 'out')],
-            capture_output=True, text=True, timeout=60, env=environment)
+            capture_output=True, text=True, timeout=60, env=self.environment())
 
     def line(self, key, status, **fields):
         return {'key': key, 'status': status, 'neededPoints': None, 'screenPoints': None, 'steps': 0, 'reason': None,
