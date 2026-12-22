@@ -70,7 +70,7 @@ The verification of every phase or quick task that changes UI includes one advis
 
 ## GSD Subagent Models And Effort
 
-- Before spawning a GSD role, resolve its model and effort from the repository root using the active runtime's own `gsd-tools.cjs` (`~/.claude` in Claude Code, `~/.codex` in Codex, or `$ANTIGRAVITY_CONFIG_DIR` in Antigravity; never read another runtime's home directory):
+- Before spawning a GSD role, resolve its model and effort from the repository root using the active runtime's own `gsd-tools.cjs` (`~/.claude` in Claude Code, `~/.codex` in Codex). In the agy CLI, use the `~/.claude` copy and put `GSD_RUNTIME=antigravity` in front of the command, so it returns the `pro`, `flash` and `flash_lite` tiers instead of Claude names. Otherwise never read another runtime's home directory:
 
   ```sh
   node <runtime-config-dir>/gsd-core/bin/gsd-tools.cjs query resolve-model gsd-<role> 2>/dev/null
