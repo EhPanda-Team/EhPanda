@@ -1,0 +1,118 @@
+{
+  "README.md": {
+    "text": [
+      "## Usage Analytics, Crash Reports, and Feedback",
+      "EhPanda sends anonymous usage data to [TelemetryDeck](https://telemetrydeck.com) so its maintainers can see how many people use the app and which features matter. **No usage data is sent until you choose how much to share when you first open the app, and you can change your choice at any time in Settings → General → Analytics.** The [Privacy Policy](https://ehpanda.app/en/privacy/) explains exactly what each analytics level sends and what is never collected.",
+      "Released builds, the ones you download from GitHub, AltStore, SideStore, or AltStore PAL, also send crash reports to [Sentry](https://sentry.io) and AirFeedback (AirBuild's crash and feedback service) so the maintainers can find and fix crashes. A report is sent only after the app has crashed, the next time you open it. Crash reporting sends nothing else: no usage data, no record of which screens you look at, and no performance data. Before a report leaves your device for either service, your account, cookies, gallery names, links, search text, and file paths are removed from it. What's left is where in the app's code the crash happened, along with your device model, iOS or iPadOS version, app version, and language and region. Reports sent to AirFeedback also include a random ID created once per install solely to count how many installs a crash affects; it identifies no one and is not linked to usage data or feedback, while reports to Sentry carry no such ID.",
+      "Crash reporting doesn't depend on your analytics choice. It's on from the first launch at every analytics level, and there's no setting to turn it off.",
+      "In-app feedback goes to AirFeedback and is sent only when you open Send Feedback and tap Send. It contains only the topics you pick and any note you choose to write (words only: no pictures and no browsing history). Your app version and build, device model, system version, and language and region are included only if you choose Send with Details in the prompt that follows. No name, account, or email address is asked for or sent, so the maintainers cannot reply; please do not write personal details in your note.",
+      "Builds made from source, including forks, send no usage data, no crash reports, and no feedback."
+    ],
+    "facts": {
+      "services": "Released builds, the ones you download from GitHub, AltStore, SideStore, or AltStore PAL, also send crash reports to [Sentry](https://sentry.io) and AirFeedback (AirBuild's crash and feedback service) so the maintainers can find and fix crashes.",
+      "cleaning": "Before a report leaves your device for either service, your account, cookies, gallery names, links, search text, and file paths are removed from it.",
+      "install_id": "Reports sent to AirFeedback also include a random ID created once per install solely to count how many installs a crash affects; it identifies no one and is not linked to usage data or feedback, while reports to Sentry carry no such ID.",
+      "always_on": "It's on from the first launch at every analytics level, and there's no setting to turn it off.",
+      "feedback": "In-app feedback goes to AirFeedback and is sent only when you open Send Feedback and tap Send.",
+      "anonymous": "No name, account, or email address is asked for or sent, so the maintainers cannot reply; please do not write personal details in your note.",
+      "own_builds": "Builds made from source, including forks, send no usage data, no crash reports, and no feedback."
+    }
+  },
+  "READMEs/README.chs.md": {
+    "text": [
+      "## 使用分析、崩溃报告与反馈",
+      "EhPanda 会向 [TelemetryDeck](https://telemetrydeck.com) 发送匿名使用数据，让维护者了解有多少人在用这个应用，以及哪些功能比较重要。**首次打开应用时，你可以选择分享多少使用数据，做出选择之前不会发送任何使用数据；之后也可以随时在“设置 → 通用 → 分析”中更改。**",
+      "各分析级别会发送哪些内容、哪些信息绝不收集，都写在[隐私政策](https://ehpanda.app/zh-Hans/privacy/)里。",
+      "正式发布的版本（也就是从 GitHub、AltStore、SideStore 或 AltStore PAL 下载的版本）还会向 [Sentry](https://sentry.io) 和 AirFeedback（AirBuild 的崩溃与反馈服务）发送崩溃报告，方便维护者找到并修复崩溃问题。只有在应用崩溃后，下次打开时才会发送崩溃报告。崩溃报告功能不会发送其他任何内容，使用数据、你看过的界面和性能数据都不会发送。在离开设备前，发送给这两项服务的报告都会去掉账号、Cookie、链接、你搜索过的内容、文件路径和画廊名称。发送给 AirFeedback 的崩溃报告会附带一个每次安装仅生成一次的随机标识符，仅用于统计受同一崩溃影响的安装数量；该标识符不会识别任何个人身份，也不会与使用数据或反馈关联。发送给 Sentry 的崩溃报告不附带此类标识符。报告只保留必要的诊断信息，包括应用代码中崩溃发生的位置，以及设备型号、系统版本、应用版本、语言和地区。",
+      "崩溃报告功能不受使用分析选项影响：不管你选择哪个分析级别，它从第一次启动起就是开启的，应用里也没有能关闭它的设置。",
+      "应用内反馈仅在你打开“发送反馈”并轻点“发送”后才会发送至 AirFeedback。反馈仅包含你选择的主题以及选填的文字说明（纯文字内容：不含图片，也不含浏览记录）。只有在随后的提示中选择“附带设备信息发送”时，才会一并发送应用版本和构建号、设备型号、系统版本、语言和地区。应用不会要求也不会发送姓名、账号或电子邮箱地址，因此维护者无法回复；请勿在补充说明中填写个人信息。",
+      "从源代码自行构建的版本（包括 fork）不会发送任何使用数据、崩溃报告或反馈。"
+    ],
+    "facts": {
+      "services": "正式发布的版本（也就是从 GitHub、AltStore、SideStore 或 AltStore PAL 下载的版本）还会向 [Sentry](https://sentry.io) 和 AirFeedback（AirBuild 的崩溃与反馈服务）发送崩溃报告，方便维护者找到并修复崩溃问题。",
+      "cleaning": "在离开设备前，发送给这两项服务的报告都会去掉账号、Cookie、链接、你搜索过的内容、文件路径和画廊名称。",
+      "install_id": "发送给 AirFeedback 的崩溃报告会附带一个每次安装仅生成一次的随机标识符，仅用于统计受同一崩溃影响的安装数量；该标识符不会识别任何个人身份，也不会与使用数据或反馈关联。",
+      "always_on": "崩溃报告功能不受使用分析选项影响：不管你选择哪个分析级别，它从第一次启动起就是开启的，应用里也没有能关闭它的设置。",
+      "feedback": "应用内反馈仅在你打开“发送反馈”并轻点“发送”后才会发送至 AirFeedback。",
+      "anonymous": "应用不会要求也不会发送姓名、账号或电子邮箱地址，因此维护者无法回复；请勿在补充说明中填写个人信息。",
+      "own_builds": "从源代码自行构建的版本（包括 fork）不会发送任何使用数据、崩溃报告或反馈。"
+    }
+  },
+  "READMEs/README.cht.md": {
+    "text": [
+      "## 使用分析、當機報告與意見回饋",
+      "EhPanda 會向 [TelemetryDeck](https://telemetrydeck.com) 傳送匿名使用資料，讓維護者了解有多少人在用這個 App，以及哪些功能比較重要。**首次開啟 App 時，你可以選擇要分享多少使用資料，在你做出選擇之前不會傳送任何使用資料；之後也可以隨時在「設定 → 一般 → 分析」中更改。**",
+      "每個分析層級會傳送什麼、哪些資訊絕對不會收集，都寫在[隱私權政策](https://ehpanda.app/zh-Hant/privacy/)裡。",
+      "正式發布的版本（也就是從 GitHub、AltStore、SideStore 或 AltStore PAL 下載的版本）會把當機報告傳送到兩項服務：[Sentry](https://sentry.io) 與 AirFeedback（AirBuild 的當機回報與意見回饋服務），方便維護者找出並修正當機問題。只有在 App 當機之後，下次開啟時才會送出報告。當機回報功能不會傳送其他任何資料，使用資料、你瀏覽過的畫面紀錄和效能資料都不會傳送。在離開裝置之前，傳送給這兩項服務的當機報告都會先移除檔案路徑和畫廊名稱，以及帳號、Cookie、連結和你搜尋過的文字。傳送給 AirFeedback 的當機報告會附帶一個每次安裝只建立一次的隨機識別碼，僅用來統計某次當機影響了多少次安裝；這個識別碼無法辨識任何人的身分，也不會與使用資料或意見回饋關聯。傳送給 Sentry 的當機報告則不包含這類識別碼。報告裡只會保留診斷所需的必要資訊：當機在 App 程式碼中發生的位置、裝置型號、系統版本、App 版本、語言和地區。",
+      "當機回報功能不受你的分析選擇影響：不論選哪個分析層級，從第一次開啟 App 起都會啟用，App 裡也沒有可以關閉它的設定。",
+      "App 內的意見回饋只會在你開啟「傳送意見回饋」並點選「傳送」時，才會傳送給 AirFeedback。意見回饋只包含你選擇的主題與選填的文字說明（僅限文字，不包含圖片或瀏覽紀錄）。只有在你於接下來的提示中選擇「附上裝置資訊並傳送」時，才會一併傳送 App 版本與建置編號、裝置型號、系統版本、語言和地區。App 不會要求或傳送你的姓名、帳號或電子郵件地址，因此維護者無法回覆；也請不要在說明中填寫個人資料。",
+      "從原始碼自行建置的版本（包括 fork）不會傳送使用資料、當機報告或意見回饋。"
+    ],
+    "facts": {
+      "services": "正式發布的版本（也就是從 GitHub、AltStore、SideStore 或 AltStore PAL 下載的版本）會把當機報告傳送到兩項服務：[Sentry](https://sentry.io) 與 AirFeedback（AirBuild 的當機回報與意見回饋服務），方便維護者找出並修正當機問題。",
+      "cleaning": "在離開裝置之前，傳送給這兩項服務的當機報告都會先移除檔案路徑和畫廊名稱，以及帳號、Cookie、連結和你搜尋過的文字。",
+      "install_id": "傳送給 AirFeedback 的當機報告會附帶一個每次安裝只建立一次的隨機識別碼，僅用來統計某次當機影響了多少次安裝；這個識別碼無法辨識任何人的身分，也不會與使用資料或意見回饋關聯。",
+      "always_on": "當機回報功能不受你的分析選擇影響：不論選哪個分析層級，從第一次開啟 App 起都會啟用，App 裡也沒有可以關閉它的設定。",
+      "feedback": "App 內的意見回饋只會在你開啟「傳送意見回饋」並點選「傳送」時，才會傳送給 AirFeedback。",
+      "anonymous": "App 不會要求或傳送你的姓名、帳號或電子郵件地址，因此維護者無法回覆；也請不要在說明中填寫個人資料。",
+      "own_builds": "從原始碼自行建置的版本（包括 fork）不會傳送使用資料、當機報告或意見回饋。"
+    }
+  },
+  "READMEs/README.de.md": {
+    "text": [
+      "## Nutzungsanalyse, Absturzberichte und Feedback",
+      "EhPanda sendet anonyme Nutzungsdaten an [TelemetryDeck](https://telemetrydeck.com), damit die Entwickler erkennen können, wie viele Menschen die App nutzen und welche Funktionen wichtig sind. **Bevor du beim ersten Öffnen der App gewählt hast, wie viel du teilen möchtest, werden keine Nutzungsdaten gesendet, und du kannst deine Wahl jederzeit unter Einstellungen → Allgemein → Analyse ändern.** Was jede Analysestufe genau sendet und was nie erfasst wird, steht in der [Datenschutzerklärung](https://ehpanda.app/de/privacy/).",
+      "Die offiziellen Ausgaben, die du von GitHub, AltStore, SideStore oder AltStore PAL herunterlädst, senden außerdem Absturzberichte an zwei Dienste: [Sentry](https://sentry.io) und AirFeedback (den Absturz- und Feedback-Dienst von AirBuild), damit die Entwickler Abstürze finden und beheben können. Ein Bericht wird ausschließlich nach einem Absturz gesendet, und zwar beim nächsten Öffnen der App. Darüber hinaus sendet die Absturzerfassung nichts: keine Nutzungsdaten, keine Leistungsdaten und keine Aufzeichnung darüber, welche Ansichten du in der App geöffnet hast. Bevor ein Bericht dein Gerät verlässt, werden für beide Dienste Dateipfade und Galerienamen sowie Kontodaten, Cookies, Links und Suchbegriffe entfernt. Ein Absturzbericht an AirFeedback enthält eine zufällige Kennung, die einmal pro Installation erzeugt wird und allein dazu dient zu zählen, wie viele Installationen von einem Absturz betroffen sind; sie identifiziert niemanden und wird weder mit Nutzungsdaten noch mit Feedback verknüpft. Absturzberichte an Sentry enthalten keine solche Kennung. Im Bericht bleiben nur die für die Fehleranalyse nötigen Angaben: die Stelle im Code der App, an der der Absturz aufgetreten ist, sowie Gerätemodell, Systemversion, App-Version, Sprache und Region.",
+      "Die Absturzberichte hängen nicht von deiner Wahl bei der Analyse ab: Sie sind ab dem ersten Start aktiv, egal welche Analysestufe du gewählt hast, und die App hat keine Einstellung, um sie abzuschalten.",
+      "Feedback in der App wird nur gesendet, wenn du „Feedback senden“ öffnest und auf „Senden“ tippst. Es geht an AirFeedback und enthält ausschließlich die von dir ausgewählten Themen sowie eine optionale schriftliche Nachricht (nur Text: keine Bilder und kein Browserverlauf). App-Version und Build, Gerätemodell, Systemversion, Sprache und Region werden nur dann mitgesendet, wenn du in der anschließenden Abfrage „Mit Details senden“ wählst. Es werden weder Name noch Konto oder E-Mail-Adresse abgefragt oder gesendet, sodass die Entwickler nicht antworten können; bitte schreibe daher keine persönlichen Daten in deine Nachricht.",
+      "Versionen, die aus dem Quellcode erstellt werden, auch Forks, senden keine Nutzungsdaten, keine Absturzberichte und kein Feedback."
+    ],
+    "facts": {
+      "services": "Die offiziellen Ausgaben, die du von GitHub, AltStore, SideStore oder AltStore PAL herunterlädst, senden außerdem Absturzberichte an zwei Dienste: [Sentry](https://sentry.io) und AirFeedback (den Absturz- und Feedback-Dienst von AirBuild), damit die Entwickler Abstürze finden und beheben können.",
+      "cleaning": "Bevor ein Bericht dein Gerät verlässt, werden für beide Dienste Dateipfade und Galerienamen sowie Kontodaten, Cookies, Links und Suchbegriffe entfernt.",
+      "install_id": "Ein Absturzbericht an AirFeedback enthält eine zufällige Kennung, die einmal pro Installation erzeugt wird und allein dazu dient zu zählen, wie viele Installationen von einem Absturz betroffen sind; sie identifiziert niemanden und wird weder mit Nutzungsdaten noch mit Feedback verknüpft.",
+      "always_on": "Die Absturzberichte hängen nicht von deiner Wahl bei der Analyse ab: Sie sind ab dem ersten Start aktiv, egal welche Analysestufe du gewählt hast, und die App hat keine Einstellung, um sie abzuschalten.",
+      "feedback": "Feedback in der App wird nur gesendet, wenn du „Feedback senden“ öffnest und auf „Senden“ tippst.",
+      "anonymous": "Es werden weder Name noch Konto oder E-Mail-Adresse abgefragt oder gesendet, sodass die Entwickler nicht antworten können; bitte schreibe daher keine persönlichen Daten in deine Nachricht.",
+      "own_builds": "Versionen, die aus dem Quellcode erstellt werden, auch Forks, senden keine Nutzungsdaten, keine Absturzberichte und kein Feedback."
+    }
+  },
+  "READMEs/README.jpn.md": {
+    "text": [
+      "## 利用状況の分析、クラッシュレポート、フィードバック",
+      "EhPanda は、どれだけの人がアプリを使い、どの機能が重要なのかを開発者が把握できるよう、匿名の利用データを [TelemetryDeck](https://telemetrydeck.com) に送信します。**利用データは、アプリを初めて開いたときにどこまで共有するかを選ぶまで送信されず、選んだ内容は「設定」→「一般」→「分析」からいつでも変更できます。** 分析の各レベルで送信される内容と、一切収集しない情報については、[プライバシーポリシー](https://ehpanda.app/ja/privacy/)で詳しく説明しています。",
+      "また、GitHub、AltStore、SideStore、AltStore PAL で配布している公式のリリース版は、開発者がクラッシュを見つけて修正できるよう、[Sentry](https://sentry.io) と AirFeedback（AirBuild のクラッシュおよびフィードバックサービス）の 2 つのサービスにクラッシュレポートを送信します。レポートが送信されるのは、アプリがクラッシュしたあと、次にアプリを起動したときだけです。クラッシュレポート機能が送信するのはこのレポートだけで、利用データや閲覧した画面の記録、パフォーマンスのデータは送信しません。どちらのサービスに送る場合も、端末から送信する前に、ファイルのパスとギャラリー名（およびアカウント、Cookie、リンク、検索文字列）はレポートから取り除きます。AirFeedback へのクラッシュレポートには、1 つのクラッシュが何件のインストールに影響しているかを数えるためだけに、インストールごとに 1 回作成されるランダムな ID が含まれます。この ID から個人が特定されることはなく、利用データやフィードバックと関連付けられることもありません。Sentry へのクラッシュレポートにはこのような ID は含まれません。診断情報として残るのは、クラッシュが起きたアプリのコード上の箇所、端末の機種、OS のバージョン、アプリのバージョン、言語と地域です。",
+      "クラッシュレポートは分析の設定とは関係なく、どのレベルを選んでいても初回起動時から有効で、オフにする設定はありません。",
+      "アプリ内のフィードバックは、「フィードバックを送信」を開いて「送信」をタップしたときだけ AirFeedback に送信されます。送信されるのは、選択した項目と任意のメッセージ（文章のみで、画像や閲覧履歴は含まれません）だけです。アプリのバージョンとビルド番号、端末の機種、OS のバージョン、言語と地域は、続いて表示される確認画面で「デバイス情報を含めて送信」を選んだ場合に限り送信されます。氏名、アカウント、メールアドレスの入力を求めたり送信したりすることはないため、開発者から返信することはできません。メッセージには個人情報を書かないようご注意ください。",
+      "フォーク版を含め、ソースコードからビルドしたアプリは、利用データ、クラッシュレポート、フィードバックのいずれも送信しません。"
+    ],
+    "facts": {
+      "services": "また、GitHub、AltStore、SideStore、AltStore PAL で配布している公式のリリース版は、開発者がクラッシュを見つけて修正できるよう、[Sentry](https://sentry.io) と AirFeedback（AirBuild のクラッシュおよびフィードバックサービス）の 2 つのサービスにクラッシュレポートを送信します。",
+      "cleaning": "どちらのサービスに送る場合も、端末から送信する前に、ファイルのパスとギャラリー名（およびアカウント、Cookie、リンク、検索文字列）はレポートから取り除きます。",
+      "install_id": "AirFeedback へのクラッシュレポートには、1 つのクラッシュが何件のインストールに影響しているかを数えるためだけに、インストールごとに 1 回作成されるランダムな ID が含まれます。",
+      "always_on": "クラッシュレポートは分析の設定とは関係なく、どのレベルを選んでいても初回起動時から有効で、オフにする設定はありません。",
+      "feedback": "アプリ内のフィードバックは、「フィードバックを送信」を開いて「送信」をタップしたときだけ AirFeedback に送信されます。",
+      "anonymous": "氏名、アカウント、メールアドレスの入力を求めたり送信したりすることはないため、開発者から返信することはできません。",
+      "own_builds": "フォーク版を含め、ソースコードからビルドしたアプリは、利用データ、クラッシュレポート、フィードバックのいずれも送信しません。"
+    }
+  },
+  "READMEs/README.ko.md": {
+    "text": [
+      "## 사용 분석, 충돌 보고서 및 피드백",
+      "EhPanda는 얼마나 많은 사람이 앱을 사용하는지, 어떤 기능이 중요한지 개발자가 파악할 수 있도록 익명 사용 데이터를 [TelemetryDeck](https://telemetrydeck.com)에 전송합니다. **사용 데이터는 앱을 처음 열 때 공유 수준을 선택하기 전에는 전혀 전송되지 않으며, 선택한 수준은 설정 → 일반 → 분석에서 언제든지 바꿀 수 있습니다.** 수준별로 어떤 내용이 전송되는지, 어떤 정보는 절대 수집하지 않는지는 [개인정보 처리방침](https://ehpanda.app/ko/privacy/)에서 자세히 확인할 수 있습니다.",
+      "GitHub, AltStore, SideStore, AltStore PAL에서 내려받는 공식 배포 버전은 개발자가 충돌 원인을 찾아 고칠 수 있도록 [Sentry](https://sentry.io)와 AirBuild의 충돌 및 피드백 서비스인 AirFeedback 두 서비스에 충돌 보고서를 전송합니다. 충돌 보고서는 앱이 충돌한 경우에만 다음에 앱을 열 때 전송됩니다. 충돌 보고로 전송되는 것은 이 보고서뿐이며, 사용 데이터나 열어 본 화면 기록, 성능 데이터는 일절 포함되지 않습니다. 두 서비스로 전송되기 전에 기기에서 파일 경로와 갤러리 이름을 비롯해 계정, 쿠키, 링크, 검색어가 보고서에서 모두 제거되며, 진단에 꼭 필요한 정보(충돌이 일어난 앱 코드의 위치, 기기 모델, 운영 체제 버전, 앱 버전, 언어 및 지역)만 남습니다. AirFeedback으로 보내는 충돌 보고서에는 한 충돌이 몇 건의 설치에 영향을 미쳤는지 집계하기 위해서만 설치당 한 번 생성되는 임의의 식별자가 포함됩니다. 이 식별자는 누구도 식별하지 않으며 사용 데이터나 피드백과도 연결되지 않습니다. Sentry로 보내는 충돌 보고서에는 이러한 식별자가 포함되지 않습니다.",
+      "충돌 보고는 사용 데이터의 공유 수준과 관계없이 앱을 처음 열 때부터 항상 켜져 있으며, 앱에는 이를 끄는 설정이 없습니다.",
+      "앱 내 피드백은 ‘피드백 보내기’를 열고 ‘보내기’를 눌렀을 때만 AirFeedback으로 전송됩니다. 피드백에는 선택한 항목과 선택적으로 작성한 내용만 담기며, 글로만 전송되고 사진이나 열람 기록은 포함되지 않습니다. 앱 버전과 빌드 번호, 기기 모델, 시스템 버전, 언어 및 지역은 이어지는 안내 창에서 ‘기기 정보와 함께 보내기’를 선택한 경우에만 전송됩니다. 이름, 계정, 이메일 주소는 요청하거나 보내지 않으므로 개발자가 답장할 수 없습니다. 작성하는 내용에 개인 정보를 적지 마세요.",
+      "포크를 포함해 소스 코드로 직접 빌드한 앱은 사용 데이터도, 충돌 보고서도, 피드백도 전송하지 않습니다."
+    ],
+    "facts": {
+      "services": "GitHub, AltStore, SideStore, AltStore PAL에서 내려받는 공식 배포 버전은 개발자가 충돌 원인을 찾아 고칠 수 있도록 [Sentry](https://sentry.io)와 AirBuild의 충돌 및 피드백 서비스인 AirFeedback 두 서비스에 충돌 보고서를 전송합니다.",
+      "cleaning": "두 서비스로 전송되기 전에 기기에서 파일 경로와 갤러리 이름을 비롯해 계정, 쿠키, 링크, 검색어가 보고서에서 모두 제거되며, 진단에 꼭 필요한 정보(충돌이 일어난 앱 코드의 위치, 기기 모델, 운영 체제 버전, 앱 버전, 언어 및 지역)만 남습니다.",
+      "install_id": "AirFeedback으로 보내는 충돌 보고서에는 한 충돌이 몇 건의 설치에 영향을 미쳤는지 집계하기 위해서만 설치당 한 번 생성되는 임의의 식별자가 포함됩니다.",
+      "always_on": "충돌 보고는 사용 데이터의 공유 수준과 관계없이 앱을 처음 열 때부터 항상 켜져 있으며, 앱에는 이를 끄는 설정이 없습니다.",
+      "feedback": "앱 내 피드백은 ‘피드백 보내기’를 열고 ‘보내기’를 눌렀을 때만 AirFeedback으로 전송됩니다.",
+      "anonymous": "이름, 계정, 이메일 주소는 요청하거나 보내지 않으므로 개발자가 답장할 수 없습니다.",
+      "own_builds": "포크를 포함해 소스 코드로 직접 빌드한 앱은 사용 데이터도, 충돌 보고서도, 피드백도 전송하지 않습니다."
+    }
+  }
+}

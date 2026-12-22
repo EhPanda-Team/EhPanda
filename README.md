@@ -31,11 +31,14 @@ All content in this app comes from E-Hentai and is uploaded by its users.
 
 **You access E-Hentai content at your own risk.**
 
-## Usage Analytics and Crash Reports
+## Usage Analytics, Crash Reports, and Feedback
+
 EhPanda sends anonymous usage data to [TelemetryDeck](https://telemetrydeck.com) so its maintainers can see how many people use the app and which features matter. **No usage data is sent until you choose how much to share when you first open the app, and you can change your choice at any time in Settings → General → Analytics.** The [Privacy Policy](https://ehpanda.app/en/privacy/) explains exactly what each analytics level sends and what is never collected.
 
-Released builds, the ones you download from GitHub, AltStore, SideStore or AltStore PAL, also send crash reports to [Sentry](https://sentry.io) so the maintainers can find and fix crashes. A report is sent only after the app has crashed, the next time you open it. Crash reporting sends nothing else: no usage data, no record of which screens you look at, and no performance data. Before a report leaves your device, everything about you is stripped from it (your account, cookies, gallery names and links, search text and file paths). What's left is where in the app's code the crash happened, along with your device model, iOS or iPadOS version, app version, and language and region.
+Released builds, the ones you download from GitHub, AltStore, SideStore, or AltStore PAL, also send crash reports to [Sentry](https://sentry.io) and AirFeedback (AirBuild's crash and feedback service) so the maintainers can find and fix crashes. A report is sent only after the app has crashed, the next time you open it. Crash reporting sends nothing else: no usage data, no record of which screens you look at, and no performance data. Before a report leaves your device for either service, your account, cookies, gallery names, links, search text, and file paths are removed from it. What's left is where in the app's code the crash happened, along with your device model, iOS or iPadOS version, app version, and language and region. Reports sent to AirFeedback also include a random ID created once per install solely to count how many installs a crash affects; it identifies no one and is not linked to usage data or feedback, while reports to Sentry carry no such ID.
 
 Crash reporting doesn't depend on your analytics choice. It's on from the first launch at every analytics level, and there's no setting to turn it off.
 
-Builds made from source, including forks, send neither usage data nor crash reports.
+In-app feedback goes to AirFeedback and is sent only when you open Send Feedback and tap Send. It contains only the topics you pick and any note you choose to write (words only: no pictures and no browsing history). Your app version and build, device model, system version, and language and region are included only if you choose Send with Details in the prompt that follows. No name, account, or email address is asked for or sent, so the maintainers cannot reply; please do not write personal details in your note.
+
+Builds made from source, including forks, send no usage data, no crash reports, and no feedback.
