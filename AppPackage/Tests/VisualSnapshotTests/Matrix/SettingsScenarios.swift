@@ -139,7 +139,7 @@ enum SettingsScenarios {
     ) -> [FilterRuleEditorReducer.Action] {
         switch editorState {
         case .newTag:
-            [.kindChanged(.tag), .binding(.set(\.text, "other:visual"))]
+            [.kindChanged(.tag)]
         case .editKeyword:
             []
         case .namespace:

@@ -160,9 +160,13 @@ enum GalleryScenarios {
     }
 
     private static func freeze(_ window: UIWindow) throws {
+        try setClocks(of: window, speed: 0)
+    }
+
+    private static func setClocks(of window: UIWindow, speed: Float) throws {
         var controller = try XCTUnwrap(window.rootViewController)
         while true {
-            controller.view.layer.speed = 0
+            controller.view.layer.speed = speed
             controller.view.layer.timeOffset = 0
             guard let presented = controller.presentedViewController else { return }
             controller = presented
@@ -253,6 +257,19 @@ enum GalleryScenarios {
         }
         try await BrowsingScenarios.stopCaretBlink(in: window)
         try freeze(window)
+    }
+
+    nonisolated static func type(_ text: String) -> ScenarioFactory.Interact {
+        { window in
+            guard let editor = focusedEditor(in: window) as? any UIKeyInput else {
+                throw BrowsingScenarios.StepFailure(reason: "field-unfocused")
+            }
+            try setClocks(of: window, speed: 1)
+            editor.insertText(text)
+            try await BrowsingScenarios.waitForRest(window)
+            try await BrowsingScenarios.stopCaretBlink(in: window)
+            try freeze(window)
+        }
     }
 
     private static func withholdKeyboard(from editor: UIView) {

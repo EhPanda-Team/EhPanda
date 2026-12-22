@@ -17,7 +17,7 @@ enum FilterRulesViewSnapshot: SnapshotProvider {
             SnapshotState(
                 id: "filter-rule-editor-new-tag",
                 heights: .screen,
-                factory: editor(.newTag)
+                factory: editor(.newTag, interact: GalleryScenarios.type("other:visual"))
             ),
             SnapshotState(
                 id: "filter-rule-editor-edit-keyword",
@@ -53,9 +53,12 @@ enum FilterRulesViewSnapshot: SnapshotProvider {
     }
 
     @MainActor
-    private static func editor(_ editorState: SettingsScenarios.FilterRuleEditorState) -> ScenarioFactory {
+    private static func editor(
+        _ editorState: SettingsScenarios.FilterRuleEditorState, interact: ScenarioFactory.Interact? = nil
+    ) -> ScenarioFactory {
         ScenarioFactory(
-            make: { SettingsScenarios.filterRuleEditor(editorState) }, still: GalleryScenarios.holdFocusWithoutKeyboard
+            make: { SettingsScenarios.filterRuleEditor(editorState) },
+            still: GalleryScenarios.holdFocusWithoutKeyboard, interact: interact
         )
     }
 }

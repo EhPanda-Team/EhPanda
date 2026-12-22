@@ -104,6 +104,26 @@ final class BrowsingStepTests: XCTestCase {
         XCTAssertFalse(caret.isBlinking)
     }
 
+    @MainActor
+    func testTypingAddsTheTextToTheHeldFieldAndHoldsItAgain() async throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        let page = SearchPage()
+        let hosted = HostedWindowCapture.host(page, in: window, style: .light)
+        addTeardownBlock { @MainActor in hosted.dispose() }
+        let field = try await page.field()
+        KeyboardWatch.start()
+        XCTAssertTrue(field.becomeFirstResponder())
+        addTeardownBlock { @MainActor in field.resignFirstResponder() }
+        try await GalleryScenarios.holdFocusWithoutKeyboard(window)
+        try await GalleryScenarios.type(" typed")(window)
+        XCTAssertEqual(field.text, "keyword typed")
+        XCTAssertTrue(field.isFirstResponder)
+        let caret = try XCTUnwrap(Self.caret(in: field), "The focused field has no caret")
+        XCTAssertFalse(caret.isHidden)
+        XCTAssertFalse(caret.isBlinking)
+        XCTAssertEqual(window.rootViewController?.view.layer.speed, 0)
+    }
+
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
     /// not once it is announced below the screen, as it is when it goes down.
     @MainActor
