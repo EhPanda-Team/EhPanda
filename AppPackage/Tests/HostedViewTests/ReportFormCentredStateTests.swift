@@ -14,7 +14,9 @@ import UIKit
 @MainActor
 @Suite(.accessibilityRuntime)
 struct ReportFormCentredStateTests {
-    private static let iPhoneLandscape = CGSize(width: 912, height: 420)
+    /// An iPhone Air in landscape, one point narrower. At exactly 912 by 420, the screen's own landscape size, UIKit
+    /// on iOS 27.3 takes the window for a full-screen one and resizes it to its portrait scene.
+    private static let iPhoneLandscape = CGSize(width: 911, height: 420)
     private static let iPhonePortrait = CGSize(width: 420, height: 912)
     private static let taller = CGSize(width: 420, height: 1012)
 

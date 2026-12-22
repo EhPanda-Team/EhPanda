@@ -15,18 +15,24 @@ enum HostedView {
     enum Failure: Error, CustomStringConvertible {
         /// The laid-out frames were still changing when the settle timeout ran out.
         case didNotSettle(size: CGSize, timeout: TimeInterval)
+        /// UIKit gave the window another size than the one asked for.
+        case resized(from: CGSize, to: CGSize)
 
         var description: String {
             switch self {
             case let .didNotSettle(size, timeout):
                 "The view hosted in a \(size.width) by \(size.height) window was still changing its layout "
                     + "after \(timeout) s."
+            case let .resized(size, actual):
+                "The window asked for at \(size.width) by \(size.height) was resized to \(actual.width) by "
+                    + "\(actual.height)."
             }
         }
     }
 
     /// Lays `view` out in a window of `size`, gives it a moment to settle, and hands its root view to `body`. The
-    /// window is hidden again when `body` returns.
+    /// window is hidden again when `body` returns. Throws ``Failure/resized(from:to:)`` when UIKit did not keep `size`:
+    /// iOS 27.3 resizes a window as large as the screen in the other orientation to its scene.
     static func withRoot<Result>(
         of view: some View, size: CGSize, settleTimeout: TimeInterval = 2, _ body: (UIView) throws -> Result
     ) throws -> Result {
@@ -39,6 +45,7 @@ enum HostedView {
         controller.view.frame = window.bounds
         controller.view.layoutIfNeeded()
         try settle(controller.view, size: size, timeout: settleTimeout)
+        guard window.bounds.size == size else { throw Failure.resized(from: size, to: window.bounds.size) }
         return try body(controller.view)
     }
 
