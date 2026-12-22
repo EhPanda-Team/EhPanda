@@ -70,6 +70,22 @@ final class BrowsingStepTests: XCTestCase {
         XCTAssertFalse(caret.isBlinking, "The system set the stopped caret blinking again")
     }
 
+    @MainActor
+    func testTheKeyboardsReportCountsOnceTheFocusingCallHasReturned() throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        KeyboardWatch.start()
+        let field = ReportingField(frame: CGRect(x: 20, y: 120, width: 280, height: 36))
+        window.addSubview(field)
+        addTeardownBlock { @MainActor in
+            field.resignFirstResponder()
+            field.removeFromSuperview()
+        }
+        XCTAssertTrue(field.becomeFirstResponder())
+        XCTAssertFalse(KeyboardWatch.finishedFocusing, "A report from inside the focusing call was counted")
+        ReportingField.reportEmptyQueue()
+        XCTAssertTrue(KeyboardWatch.finishedFocusing, "The report after the focusing call was not counted")
+    }
+
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
     /// not once it is announced below the screen, as it is when it goes down.
     @MainActor
@@ -138,6 +154,18 @@ final class BrowsingStepTests: XCTestCase {
             name: UIResponder.keyboardDidChangeFrameNotification, object: nil,
             userInfo: [UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame)]
         )
+    }
+}
+
+private final class ReportingField: UITextField {
+    static func reportEmptyQueue() {
+        NotificationCenter.default.post(name: KeyboardWatch.tasksDoneName, object: nil)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let isFocused = super.becomeFirstResponder()
+        Self.reportEmptyQueue()
+        return isFocused
     }
 }
 
