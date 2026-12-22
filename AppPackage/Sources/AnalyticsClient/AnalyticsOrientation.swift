@@ -6,9 +6,9 @@ import Synchronization
 /// Supplies `TelemetryDeck.Device.orientation`, which the SDK itself reports as `"Unknown"` on
 /// every signal this app sends.
 ///
-/// The vendor reads `UIDevice.current.orientation` (SwiftSDK 2.14.1,
-/// `Signals/Signal+Helpers.swift`) and maps anything that is not a portrait or landscape case to
-/// `"Unknown"`. Apple documents that property as always returning `.unknown` until something calls
+/// The vendor reads `UIDevice.current.orientation` (SwiftSDK 3.0.1,
+/// `Processors/AccessibilityProcessor.swift`) and maps anything that is not a portrait or landscape
+/// case to `"Unknown"`. Apple documents that property as always returning `.unknown` until something calls
 /// `beginGeneratingDeviceOrientationNotifications()`; neither the SDK nor this app ever does, so
 /// the default arm always wins. The read has been in the SDK since 2024-04-25 and survived four
 /// refactors, including the V3 rewrite, so it is not about to change on its own — no issue upstream
@@ -20,14 +20,14 @@ import Synchronization
 /// orientation is where the *device* is pointing, so a tablet flat on a desk reports `.faceUp` and
 /// lands back on `"Unknown"`. ``InterfaceOrientation`` reads the window scene instead.
 ///
-/// A `SignalEnricher` is the seam that works. The SDK assembles each payload as
-/// `builtIns.applying(enrichedMetadata).applying(perSignalParameters)` (`SignalManager.swift`), and
-/// `applying` lets the argument win, so an enricher overrides a built-in. `Config.defaultParameters`
-/// would not: it is screened for the reserved `TelemetryDeck.` prefix and logs an error for any key
-/// carrying it.
+/// An `EventProcessor` placed last in the pipeline is the seam that works. The SDK merges each
+/// processor's context metadata in pipeline order and the event's own parameters over it
+/// (`Pipeline/EventFinalizer.swift`), so a later processor overrides an earlier one. The default
+/// parameters would not: they are screened for the reserved `TelemetryDeck.` prefix and logs an error
+/// for any key carrying it.
 ///
-/// The class is declared without the SDK; its `SignalEnricher` conformance is in `TelemetrySDK.swift`,
-/// the one file importing it.
+/// The class is declared without the SDK; the processor that uses it is `OrientationProcessor` in
+/// `TelemetrySDK.swift`, the one file importing it.
 final class OrientationEnricher: Sendable {
     /// The vendor's own spellings, matched exactly.
     ///
@@ -53,12 +53,11 @@ final class OrientationEnricher: Sendable {
 
     /// Reads the scene graph and stores the answer for the next `enrich` call.
     ///
-    /// The hop exists because `enrich` is called on a utility queue while the scene graph is
-    /// main-actor state, so the value cannot be fetched where it is needed. Refreshing per signal
-    /// rather than observing rotation keeps this free of notification plumbing; the cost is that a
-    /// device rotated between two signals is reported from the next signal on. In practice even
-    /// that gap closes, because the SDK's own payload assembly hops through the main queue after
-    /// this refresh is enqueued, and the queue is FIFO.
+    /// The hop exists because `enrich` is called off the main actor while the scene graph is
+    /// main-actor state, so the value cannot be fetched where it is needed. Refreshing per event
+    /// rather than observing rotation keeps this free of notification plumbing; the pipeline's
+    /// orientation processor refreshes on the main actor right before it enriches, so the value is
+    /// the one at the moment the event is processed.
     func refresh() {
         if Thread.isMainThread {
             MainActor.assumeIsolated({ store() })

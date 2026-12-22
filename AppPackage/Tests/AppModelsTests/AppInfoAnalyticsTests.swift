@@ -15,6 +15,11 @@ struct AppInfoAnalyticsTests {
     }
 
     @Test
+    func namespaceIsNilUnderTestHost() {
+        #expect(AppInfo.telemetryDeckNamespace == nil)
+    }
+
+    @Test
     func saltIsNilUnderTestHost() {
         #expect(AppInfo.telemetryDeckSalt == nil)
     }

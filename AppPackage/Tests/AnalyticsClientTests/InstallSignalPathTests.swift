@@ -32,7 +32,7 @@ struct InstallSignalPathTests {
         harness.apply(.basic)
 
         #expect(harness.sdk.calls.value == [
-            .initialize(appID: GateHarness.appID, salt: GateHarness.salt),
+            GateHarness.initialized,
             Self.installed
         ])
         // Not by hand: the SDK's user is the one it counts under.

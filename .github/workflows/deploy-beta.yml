@@ -137,6 +137,7 @@ jobs:
       - name: Xcode archive
         env:
           TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
+          TELEMETRYDECK_NAMESPACE: ${{ secrets.TELEMETRYDECK_NAMESPACE }}
           TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: xcodebuild archive
@@ -153,14 +154,17 @@ jobs:
           GCC_OPTIMIZATION_LEVEL=s
           SWIFT_OPTIMIZATION_LEVEL=-O
           TELEMETRYDECK_APP_ID="$TELEMETRYDECK_APP_ID"
+          TELEMETRYDECK_NAMESPACE="$TELEMETRYDECK_NAMESPACE"
           TELEMETRYDECK_SALT="$TELEMETRYDECK_SALT"
           SENTRY_DSN="$SENTRY_DSN"
       - name: Verify analytics credentials
         run: |
           app_info_plist="$ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Info.plist"
           app_id="$(plutil -extract TelemetryDeckAppID raw -o - "$app_info_plist")"
+          namespace="$(plutil -extract TelemetryDeckNamespace raw -o - "$app_info_plist")"
           salt="$(plutil -extract TelemetryDeckSalt raw -o - "$app_info_plist")"
           [[ ! -z "$app_id" ]] || exit 1
+          [[ ! -z "$namespace" ]] || exit 1
           [[ ! -z "$salt" ]] || exit 1
       - name: Verify crash reporting DSN
         run: |

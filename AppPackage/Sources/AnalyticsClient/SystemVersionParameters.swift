@@ -1,18 +1,17 @@
 import Foundation
 
 /// The four operating-system-version parameters the install signal carries under Minimal, spelled and
-/// valued the way TelemetryDeck SwiftSDK 2.14.2 spells and values them on its own signals, so the
-/// dashboard's version charts count the Minimal install with every other signal.
+/// valued the way TelemetryDeck SwiftSDK 3.0.1 spells and values the two `TelemetryDeck.Device.*` names
+/// on its own events, with the two legacy flat names the earlier SDK also sent, so the dashboard's
+/// version charts count the Minimal install with every other signal.
 ///
-/// The SDK's helpers are internal, and its public `DefaultSignalPayload.parameters` builds the whole
-/// device payload and starts the SDK's session bookkeeping, neither of which may happen under Minimal.
-/// So the logic is repeated here: `Signals/Signal+Helpers.swift` lines 142 to 151 (`majorSystemVersion`
-/// is `"\(platform) \(major)"`, `majorMinorSystemVersion` is `"\(platform) \(major).\(minor)"`, both from
-/// `ProcessInfo.operatingSystemVersion`) and lines 257 to 277 (`platform`: `iOS`, `macCatalyst` under
-/// Catalyst, `isiOSAppOnMac` when `ProcessInfo.isiOSAppOnMac`); the key names are in
-/// `Signals/Signal.swift` lines 50, 51, 81 and 82.
-/// `SystemVersionParametersTests` pins the result equal to the SDK's own payload on the running system.
-/// An SDK upgrade must re-read those files (Pitfall P-12).
+/// The SDK's device processor belongs to a running SDK, which may not start under Minimal. So the logic
+/// is repeated here: `Processors/DeviceProcessor.swift` renders `systemMajorVersion` as
+/// `"\(operatingSystem) \(major)"` and `systemMajorMinorVersion` as `"\(operatingSystem) \(major).\(minor)"`,
+/// both from `ProcessInfo.operatingSystemVersion`; this type names the platform `iOS`, `macCatalyst` under
+/// Catalyst and `isiOSAppOnMac` when `ProcessInfo.isiOSAppOnMac`.
+/// `SystemVersionParametersTests` pins the result equal to the SDK's own on the running system.
+/// An SDK upgrade must re-read that file (Pitfall P-12).
 ///
 /// Only the platform and the major and minor version: no patch version, model, locale, region or
 /// anything else about the device.

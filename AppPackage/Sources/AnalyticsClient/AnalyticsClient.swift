@@ -48,15 +48,18 @@ public struct AnalyticsClient: Sendable {
 }
 
 extension AnalyticsClient {
-    /// The live client. A nil ``AppInfo/telemetryDeckAppID`` resolves this entire value to ``noop``
-    /// and neither the SDK nor the install sender is ever referenced — one check that covers
-    /// contributor clones, forks, CI, the test host and previews at once (D-13).
+    /// The live client. A nil ``AppInfo/telemetryDeckAppID`` or ``AppInfo/telemetryDeckNamespace``
+    /// resolves this entire value to ``noop`` and neither the SDK nor the install sender is ever
+    /// referenced — one check that covers contributor clones, forks, CI, the test host and previews
+    /// at once (D-13).
     ///
     /// The gate lives here rather than at each call site on purpose: because a nil app ID makes the
     /// whole client a no-op, a signal can never reach an uninitialized SDK — the one behavior that
     /// would trip the SDK's assertion in debug builds. Do not "simplify" this into a call-site check.
     public static let live: Self = {
-        guard let appID = AppInfo.telemetryDeckAppID else { return .noop }
+        guard let appID = AppInfo.telemetryDeckAppID,
+              let namespace = AppInfo.telemetryDeckNamespace
+        else { return .noop }
         let salt = AppInfo.telemetryDeckSalt
 
         let sender = InstallSignalSender(
@@ -69,13 +72,14 @@ extension AnalyticsClient {
             distributionChannel: { DistributionChannel.current },
             systemVersion: SystemVersionParameters.current
         )
-        return live(appID: appID, salt: salt, sdk: .live, installSignal: .live(sender))
+        return live(appID: appID, namespace: namespace, salt: salt, sdk: .live, installSignal: .live(sender))
     }()
 
     /// The level gate over an SDK and an install-signal trigger; `live` passes the real ones, tests pass
     /// recorders. `distributionChannel` is read when the install signal goes through the SDK.
     static func live(
         appID: String,
+        namespace: String,
         salt: String?,
         sdk: TelemetrySDK,
         installSignal: InstallSignalTrigger,
@@ -105,6 +109,7 @@ extension AnalyticsClient {
                         if !isRunning {
                             sdk.initialize(TelemetrySDK.Configuration(
                                 appID: appID,
+                                namespace: namespace,
                                 salt: salt,
                                 defaultParameters: AnalyticsDefaultParameters.live
                             ))

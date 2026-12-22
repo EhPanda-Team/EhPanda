@@ -4,18 +4,19 @@ import Testing
 import TestingSupport
 
 // The install signal Minimal posts by hand carries the system version under the four names and in the
-// format the SDK uses on its own signals. The SDK's helpers are internal, so the logic is repeated in
-// `SystemVersionParameters` and pinned here against the SDK's public default payload, read on the same
-// running system.
+// format the SDK uses on its own events. The SDK's pipeline belongs to a running SDK, so the logic is
+// repeated in `SystemVersionParameters` and pinned here against the SDK's public device processor, read on
+// the same running system.
 @Suite(.isolatedAppStorage)
 struct SystemVersionParametersTests {
     @Test
     func theParametersEqualWhatTheSDKPutsUnderTheSameKeys() async {
-        let sdk = await MainActor.run { TelemetrySDK.sdkSystemVersionParameters() }
+        let sdk = await TelemetrySDK.sdkSystemVersionParameters()
+        let sdkKeys = SystemVersionParameters.keys.filter({ $0.hasPrefix("TelemetryDeck.") })
 
-        #expect(sdk.count == 4)
-        #expect(Set(sdk.keys) == SystemVersionParameters.keys)
-        #expect(SystemVersionParameters.current() == sdk)
+        #expect(sdk.count == 2)
+        #expect(Set(sdk.keys) == sdkKeys)
+        #expect(SystemVersionParameters.current().filter({ sdkKeys.contains($0.key) }) == sdk)
     }
 
     @Test

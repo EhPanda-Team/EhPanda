@@ -11,17 +11,20 @@
 //   * Local development — `Config/Analytics.local.xcconfig`, gitignored and optionally included
 //     at the bottom of this file. Order matters — a later assignment wins, so the empty defaults
 //     must come first and the optional include last.
-//   * Release CI — `.github/workflows/deploy.yml` and `deploy-beta.yml` pass both values
+//   * Release CI — `.github/workflows/deploy.yml` and `deploy-beta.yml` pass all three values
 //     to `xcodebuild archive` as command-line build settings, sourced from repository secrets.
 //     Command-line settings outrank an xcconfig, so they win over the empty defaults below
 //     without any local file existing. Each workflow then reads the archived Info.plist back and
-//     fails the build if either key came out empty.
+//     fails the build if any key came out empty.
 //
 // So a release IS credentialed, and the runtime opt-out — not the absence of this file — is what
 // an installed release's users control.
 
 // TelemetryDeck's write-only ingestion key. Absent here; supplied by the local override.
 TELEMETRYDECK_APP_ID =
+
+// TelemetryDeck's ingestion namespace, shown beside the app ID in the vendor's dashboard. Absent here too.
+TELEMETRYDECK_NAMESPACE =
 
 // The identifier salt. This value is write-once: changing it after a release re-derives every
 // anonymized identifier, so every existing install looks new to the vendor and all retention

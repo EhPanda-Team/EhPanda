@@ -187,18 +187,28 @@ struct AnalyticsSignalRenderingTests {
     }
 
     // The SDK reserves the `TelemetryDeck.` name prefix and this exact parameter-key set, matched
-    // case-insensitively (copied verbatim from research §Common Pitfalls, Pitfall 2). A collision
+    // case-insensitively (the SDK's `ValidationProcessor`, SwiftSDK 3.0.1). A collision
     // is only *logged* by the SDK — the signal is still sent, silently shadowing device metadata —
     // so it has to be caught here rather than at runtime.
     private static let reservedKeys = [
-        "type", "clientUser", "appID", "sessionID", "floatValue", "newSessionBegan", "platform",
+        "type", "clientUser", "appID", "sessionID", "floatValue", "receivedAt", "isTestMode",
+        "newSessionBegan", "platform",
         "systemVersion", "majorSystemVersion", "majorMinorSystemVersion", "appVersion",
         "buildNumber", "isSimulator", "isDebug", "isTestFlight", "isAppStore", "modelName",
         "architecture", "operatingSystem", "targetEnvironment", "locale", "region", "appLanguage",
-        "preferredLanguage", "telemetryClientVersion"
+        "preferredLanguage", "telemetryClientVersion", "extensionIdentifier"
     ]
 
     private static let reservedNamePrefix = "TelemetryDeck."
+
+    private static func isIngestIdentifier(_ value: String) -> Bool {
+        !value.isEmpty && value.unicodeScalars.allSatisfy({
+            switch $0 {
+            case "A"..."Z", "a"..."z", "0"..."9", ".", "_", "-": true
+            default: false
+            }
+        })
+    }
 
     @Test
     func noRenderedKeyCollidesWithAReservedKeyAndNoNameCarriesTheReservedPrefix() {
@@ -212,12 +222,14 @@ struct AnalyticsSignalRenderingTests {
             let rendered = fixture.signal.rendered
 
             #expect(Self.name(of: rendered)?.hasPrefix(Self.reservedNamePrefix) != true)
+            #expect(Self.name(of: rendered).map(Self.isIngestIdentifier) != false)
 
             for key in Self.parameterKeys(of: rendered) {
                 #expect(
                     lowercasedReserved.contains(key.lowercased()) == false,
                     "rendered key \(key) collides with a reserved SDK key"
                 )
+                #expect(Self.isIngestIdentifier(key), "rendered key \(key) is not a legal SDK identifier")
             }
         }
     }

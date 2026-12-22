@@ -19,6 +19,15 @@ public enum AppInfo {
         nonEmptyInfoDictionaryString(forKey: "TelemetryDeckAppID")
     }
 
+    /// The namespace TelemetryDeck routes the app's ingestion by, substituted into the bundle from the
+    /// same untracked local build configuration as ``telemetryDeckAppID``.
+    ///
+    /// `nil` is the intended state on any build that supplied no credential, and the SDK cannot start
+    /// without it, so analytics no-ops on it exactly as on a missing app ID.
+    public static var telemetryDeckNamespace: String? {
+        nonEmptyInfoDictionaryString(forKey: "TelemetryDeckNamespace")
+    }
+
     /// The salt TelemetryDeck hashes the anonymized identifier with, substituted into the bundle
     /// from the same untracked local build configuration as ``telemetryDeckAppID``.
     ///

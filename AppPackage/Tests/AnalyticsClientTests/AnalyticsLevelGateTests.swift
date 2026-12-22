@@ -106,7 +106,7 @@ struct AnalyticsLevelGateTests {
         harness.apply(.basic)
 
         #expect(harness.sdk.initializeCount == 1)
-        #expect(harness.sdk.calls.value.first == .initialize(appID: GateHarness.appID, salt: GateHarness.salt))
+        #expect(harness.sdk.calls.value.first == GateHarness.initialized)
         #expect(harness.sdk.installSignalCount == 1)
         #expect(harness.installSignals.value == 0)
     }
@@ -247,7 +247,7 @@ struct AnalyticsLevelGateTests {
 
 /// One SDK call, as the recording fake saw it.
 enum SDKCall: Equatable, Sendable {
-    case initialize(appID: String, salt: String?)
+    case initialize(appID: String, namespace: String, salt: String?)
     case terminate
     case signal(name: String, parameters: [String: String], defaultParameters: [String: String])
     case errorOccurred(id: String, defaultParameters: [String: String])
@@ -297,7 +297,9 @@ final class RecordingSDK: Sendable {
         TelemetrySDK(
             initialize: { [calls, configuration] config in
                 configuration.setValue(config)
-                calls.withValue({ $0.append(.initialize(appID: config.appID, salt: config.salt)) })
+                calls.withValue({
+                    $0.append(.initialize(appID: config.appID, namespace: config.namespace, salt: config.salt))
+                })
             },
             terminate: { [calls, configuration] in
                 configuration.setValue(nil)
@@ -321,8 +323,10 @@ final class RecordingSDK: Sendable {
 /// whose SDK claim is the real one, over the case's own storage.
 struct GateHarness {
     static let appID = "TEST-APP-ID"
+    static let namespace = "TEST-NAMESPACE"
     static let salt = "test-salt"
     static let channel = DistributionChannel.altstore
+    static let initialized = SDKCall.initialize(appID: appID, namespace: namespace, salt: salt)
 
     let sdk: RecordingSDK
     let installSignals: LockIsolated<Int>
@@ -337,6 +341,7 @@ struct GateHarness {
         self.installSignals = installSignals
         client = AnalyticsClient.live(
             appID: Self.appID,
+            namespace: Self.namespace,
             salt: Self.salt,
             sdk: sdk.sdk,
             installSignal: InstallSignalTrigger(

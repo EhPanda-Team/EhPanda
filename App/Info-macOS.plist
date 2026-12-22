@@ -137,6 +137,8 @@
 	<string>$(SENTRY_DSN)</string>
 	<key>TelemetryDeckAppID</key>
 	<string>$(TELEMETRYDECK_APP_ID)</string>
+	<key>TelemetryDeckNamespace</key>
+	<string>$(TELEMETRYDECK_NAMESPACE)</string>
 	<key>TelemetryDeckSalt</key>
 	<string>$(TELEMETRYDECK_SALT)</string>
 	<key>UIApplicationSceneManifest</key>

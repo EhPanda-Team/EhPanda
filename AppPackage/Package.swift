@@ -18,8 +18,8 @@ var dependencies: [PackageDescription.Package.Dependency] = [
     .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", from: "0.65.1"),
     // TelemetryDeck's Swift SDK. The repository is named `SwiftSDK` while the product it vends is
     // named `TelemetryDeck`, so the `.product(name:package:)` alias below cannot use one name for
-    // both. Keep the stable 2.x release series; upstream 3.0.0 tags are still prereleases.
-    .package(url: "https://github.com/TelemetryDeck/SwiftSDK", .upToNextMajor(from: "2.14.2")),
+    // both.
+    .package(url: "https://github.com/TelemetryDeck/SwiftSDK", .upToNextMajor(from: "3.0.1")),
     .package(url: "https://github.com/apple/swift-markdown", from: "0.9.0"),
     // The crash reporting SDK, pinned exactly so that a new SDK option, possibly one that records more
     // than the crash, can only arrive through a reviewed bump that rechecks CrashReporter's explicit options.
