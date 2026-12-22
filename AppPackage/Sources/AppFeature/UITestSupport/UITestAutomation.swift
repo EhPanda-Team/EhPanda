@@ -1,3 +1,4 @@
+import AirFeedback
 import AnalyticsClient
 import AppLaunchAutomationClient
 import ApplicationClient
@@ -9,6 +10,7 @@ public import CookieClient
 import DeviceClient
 import DFClient
 import DownloadClient
+import FeedbackFeature
 import Foundation
 import HapticsClient
 import LibraryClient
@@ -67,6 +69,51 @@ public enum UITestAutomation {
             case .notFound: .notFound
             case .unknown: .unknown
             }
+        }
+    }
+
+    enum FeedbackAnswer: String, Sendable {
+        case sent
+        case offline
+        case refused
+        case hold
+    }
+
+    struct FeedbackPreset: Equatable, Sendable {
+        static let environmentKey = "EHPANDA_UITEST_FEEDBACK"
+
+        let answers: [FeedbackAnswer]
+
+        init?(launchValue: String?) {
+            guard let launchValue else { return nil }
+            let words = launchValue.split(separator: ",", omittingEmptySubsequences: false)
+            let answers = words.compactMap({ FeedbackAnswer(rawValue: $0.trimmingCharacters(in: .whitespaces)) })
+            guard answers.count == words.count else { return nil }
+            self.answers = answers
+        }
+
+        var client: FeedbackClient {
+            let remaining = LockIsolated(answers)
+            return FeedbackClient(
+                isAvailable: { true },
+                details: { DiagnosticDetails.current() },
+                send: { (_: FeedbackDraft) async throws(FeedbackSendFailure) in
+                    let answer = remaining.withValue({ answers in
+                        answers.count > 1 ? answers.removeFirst() : answers.first
+                    })
+                    switch answer {
+                    case .sent:
+                        return
+                    case .offline:
+                        throw .offline
+                    case .refused, .none:
+                        throw .notDelivered
+                    case .hold:
+                        for await _ in AsyncStream<Never>.makeStream().stream {}
+                        throw .notDelivered
+                    }
+                }
+            )
         }
     }
 
@@ -195,6 +242,7 @@ public enum UITestAutomation {
         /// seen with loaded pages. Without it no page of a stubbed reader loads, which the reader UI tests rely on
         /// (`ReaderPageProbe`). Only a stubbed-network launch reads it.
         var servesReaderPages = false
+        var feedback: FeedbackPreset?
         #if DEBUG && canImport(Appshot) && canImport(AppshotProtocol)
         var appshotScene: AppshotProtocol.CaptureScene?
         #endif
@@ -274,6 +322,9 @@ public enum UITestAutomation {
                 }
                 if let refusal = configuration.pauseRefusal {
                     $0.downloadClient.togglePause = { _ in throw refusal.error }
+                }
+                if let feedback = configuration.feedback {
+                    $0.feedbackClient = feedback.client
                 }
             }
         }
@@ -515,7 +566,12 @@ public enum UITestAutomation {
                     : nil
             ),
             servesReaderPages: shouldStubNetwork
-                && trimmedValue(environment: environment, key: "EHPANDA_UITEST_READER_PAGES") == "1"
+                && trimmedValue(environment: environment, key: "EHPANDA_UITEST_READER_PAGES") == "1",
+            feedback: shouldStubNetwork
+                ? FeedbackPreset(
+                    launchValue: trimmedValue(environment: environment, key: FeedbackPreset.environmentKey)
+                )
+                : nil
         )
         #if DEBUG && canImport(Appshot) && canImport(AppshotProtocol)
         configuration.appshotScene = appshot

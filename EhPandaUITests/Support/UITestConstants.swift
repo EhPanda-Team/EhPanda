@@ -37,6 +37,7 @@ enum UITestConstants {
     /// How the stub answers the Report form: `ready` (absent or unknown), `slowLoad`, `holdSend`, `failSend` or
     /// `unavailable`.
     static let reportScenarioEnvironmentKey = "EHPANDA_UITEST_REPORT_SCENARIO"
+    static let feedbackEnvironmentKey = "EHPANDA_UITEST_FEEDBACK"
 
     /// UIKit names a toolbar's More button itself, and the name depends on the bar holding it:
     /// iOS 27 calls a navigation bar's `TopOverflowBarButtonItem`.

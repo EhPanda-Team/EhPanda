@@ -2587,6 +2587,88 @@
         }
       }
     },
+    "feedback.about_footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback ist anonym, daher können die Entwickler nicht antworten. Für eine Antwort nutze die Community-Links auf dieser Seite."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback is anonymous, so the developers can’t reply. For a response, use the community links on this page."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィードバックは匿名のため、開発者からの返信はできません。返信が必要な場合は、このページのコミュニティリンクからご連絡ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기서 보내는 피드백은 익명으로 전달되어 개발자가 답장할 수 없습니다. 답장이 필요하거나 직접 연락하려면 이 정보 화면의 커뮤니티 링크를 이용하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此发送的反馈完全匿名，开发者无法回复。如需回复或直接联系，请使用本页的社区链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過這裡傳送的意見回饋完全匿名，開發者無法回覆。如需回覆或直接聯絡，請使用本頁的社群連結。"
+          }
+        }
+      }
+    },
+    "feedback.about_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Feedback"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィードバックを送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피드백 보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送反馈"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送意見回饋"
+          }
+        }
+      }
+    },
     "filtered_removal_count" : {
       "extractionState" : "manual",
       "localizations" : {
