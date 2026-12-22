@@ -1,4 +1,6 @@
 """The lint gate's reading of build and SwiftLint output, and what it covers."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
 from pathlib import Path
 import subprocess
 import tempfile
@@ -338,6 +340,126 @@ class CoverageTests(unittest.TestCase):
         self.assertFalse(lint_check.is_linted('AppPackage/Sources/Stray.swift'))
         self.assertFalse(lint_check.is_linted('NewExtension/Entry.swift'))
         self.assertFalse(lint_check.is_linted('AppFoo/Entry.swift'))
+
+
+class SwiftLintOnlyTests(unittest.TestCase):
+    """SwiftLint without a build: what it lints, which binary it takes and when it fails."""
+
+    def repository(self, *files):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name).resolve() / 'checkout'
+        for name in files:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('')
+        root.mkdir(exist_ok=True)
+        return root
+
+    def git(self, root, *arguments):
+        isolated = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false',
+                    '-c', 'core.hooksPath=/dev/null']
+        subprocess.run(['git', *isolated, *arguments], cwd=root, check=True, capture_output=True)
+
+    def binary(self, packages, version):
+        path = packages / 'artifacts' / 'x' / 'SwiftLintBinary.artifactbundle' / 'macos' / 'swiftlint'
+        path.parent.mkdir(parents=True)
+        path.write_text(f'#!/bin/sh\necho {version}\n')
+        path.chmod(0o755)
+        return path
+
+    def linted(self, changed):
+        """The directories SwiftLint is run in for `changed`, each with the paths it is given."""
+        root = self.repository(*(
+            f'{module}/{name}'
+            for module in ('AppPackage/Sources/One', 'AppPackage/Tests/OneTests', 'EhPandaUITests')
+            for name in ('.swiftlint.yml', 'A.swift')
+        ))
+        runs = []
+
+        def fake_run(command, **options):
+            runs.append((str(Path(options['cwd']).relative_to(root)), command[3:]))
+            return subprocess.CompletedProcess(command, 0, '', '')
+
+        with mock.patch.object(lint_check, 'ROOT', root), \
+                mock.patch.object(lint_check.subprocess, 'run', side_effect=fake_run):
+            self.assertEqual(lint_check.lint(Path('swiftlint'), changed=changed), set())
+        return sorted(runs)
+
+    def test_only_the_modules_that_hold_a_change_are_linted(self):
+        self.assertEqual(self.linted(['AppPackage/Sources/One/Nested/B.swift']), [('AppPackage/Sources/One', [])])
+        self.assertEqual(self.linted(['EhPandaUITests/.swiftlint.yml']), [('EhPandaUITests', [])])
+        self.assertEqual(self.linted(['App/EhPandaApp.swift', 'AppPackage/Package.swift']), [
+            ('.', ['App', 'AppPackage/Package.swift'])
+        ])
+
+    def test_a_change_to_the_root_configuration_or_no_list_of_changes_lints_everything(self):
+        everything = [
+            ('.', list(lint_check.ROOT_PATHS)), ('AppPackage/Sources/One', []), ('AppPackage/Tests/OneTests', []),
+            ('EhPandaUITests', [])
+        ]
+        self.assertEqual(self.linted(['.swiftlint.yml']), everything)
+        self.assertEqual(self.linted(None), everything)
+
+    def test_the_staged_swift_files_and_configurations_are_the_changes(self):
+        root = self.repository('Kept.swift', 'Gone.swift', 'Unstaged.swift', 'note.md', 'Module/.swiftlint.yml')
+        self.git(root, 'init', '-q')
+        self.git(root, 'add', 'Gone.swift')
+        self.git(root, 'commit', '-q', '-m', 'a')
+        self.git(root, 'rm', '-q', 'Gone.swift')
+        self.git(root, 'add', 'Kept.swift', 'note.md', 'Module/.swiftlint.yml')
+        self.assertEqual(lint_check.staged_swift_changes(root), ['Kept.swift', 'Module/.swiftlint.yml'])
+
+    def test_a_linked_worktree_without_a_build_takes_the_main_checkouts_binary_of_the_pinned_version(self):
+        root = self.repository()
+        self.git(root, 'init', '-q')
+        self.git(root, 'commit', '-q', '--allow-empty', '-m', 'a')
+        worktree = root.parent / 'worktree'
+        self.git(root, 'worktree', 'add', '-q', str(worktree))
+        home = root.parent / 'home'
+        self.assertIsNone(lint_check.local_swiftlint(worktree, home, '2.0'))
+        self.binary(worktree / 'AppPackage' / '.build', '1.0')
+        xcode = self.binary(
+            home / 'Library/Developer/Xcode/DerivedData/EhPanda-abc/SourcePackages', '2.0'
+        )
+        self.assertEqual(lint_check.local_swiftlint(worktree, home, '2.0'), xcode)
+        main = self.binary(root / 'AppPackage' / '.build', '2.0')
+        self.assertEqual(lint_check.local_swiftlint(worktree, home, '2.0'), main)
+
+    def test_the_pinned_version_is_read_from_the_package_resolution(self):
+        self.assertRegex(lint_check.pinned_swiftlint_version(ROOT), r'^\d+\.\d+\.\d+$')
+
+    def run_only(self, scope, changed=('A.swift',), binary=Path('swiftlint'), found=()):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(lint_check, 'staged_swift_changes', return_value=list(changed)), \
+                mock.patch.object(lint_check, 'local_swiftlint', return_value=binary), \
+                mock.patch.object(lint_check, 'lint', return_value=set(found)) as lint, \
+                redirect_stdout(out), redirect_stderr(err):
+            status = lint_check.main(['--swiftlint', scope])
+        return status, lint, out.getvalue() + err.getvalue()
+
+    def test_a_violation_of_warning_severity_fails(self):
+        finding = Finding('App/A.swift', 19, 36, 'warning', 'Identifier Name Violation')
+        status, _, text = self.run_only('staged', found=[finding])
+        self.assertEqual(status, 1)
+        self.assertIn('App/A.swift:19:36: warning: Identifier Name Violation', text)
+
+    def test_all_lints_everything_and_staged_lints_the_staged_changes(self):
+        for scope, changed in (('all', None), ('staged', ['A.swift'])):
+            status, lint, _ = self.run_only(scope)
+            self.assertEqual((status, lint.call_args.kwargs['changed']), (0, changed))
+
+    def test_without_a_binary_it_says_swiftlint_did_not_run_and_fails(self):
+        status, lint, text = self.run_only('staged', binary=None)
+        self.assertEqual(status, 1)
+        lint.assert_not_called()
+        self.assertIn('SwiftLint did not run', text)
+        self.assertIn('swift package --package-path AppPackage resolve', text)
+
+    def test_a_commit_without_swift_changes_needs_no_binary(self):
+        status, lint, _ = self.run_only('staged', changed=(), binary=None)
+        self.assertEqual(status, 0)
+        lint.assert_not_called()
 
 
 class AppStorageIsolationTests(unittest.TestCase):

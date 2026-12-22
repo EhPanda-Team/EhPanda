@@ -40,9 +40,20 @@ on the iOS Simulator app: `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInP
 Everything found is printed as `path:line:column: severity: message`, once each, and the exit status is 1 when
 anything fails. A build that fails, a module without a `.swiftlint.yml`, and a SwiftLint run that ends without a
 result count as findings too, so the gate cannot pass by not having looked. The logs stay in the output directory.
+
+    python3 Scripts/lint/lint_check.py --swiftlint {all,staged}
+
+runs SwiftLint alone and builds nothing: over every module and the root paths (`all`), or over those that hold a staged
+Swift file or `.swiftlint.yml` (`staged`, what the pre-commit hook runs; a staged root `.swiftlint.yml` means all of
+them). It reads the files as they are in the working tree. A violation of any severity fails it. The binary is a
+build's own, of the version `AppPackage/Package.resolved` pins, taken from this checkout or, in a linked worktree, the
+main checkout: from `AppPackage/.build`, `.derivedData` or, last, Xcode's DerivedData. Without one it says that
+SwiftLint did not run and how to get the binary, and fails.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import platform
@@ -58,6 +69,10 @@ import app_storage_isolation
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = 'EhPanda.xcodeproj'
 SCHEME = 'EhPanda'
+RESOLVED = 'AppPackage/Package.resolved'
+# Where a checkout keeps the packages a build of its own fetched, and Xcode's build folders of projects of this name.
+LOCAL_PACKAGES = ('AppPackage/.build', '.derivedData/SourcePackages')
+XCODE_PACKAGES = f'Library/Developer/Xcode/DerivedData/{SCHEME}-*/SourcePackages'
 
 # Each directory here is linted from inside, under its own `.swiftlint.yml`: one per module and test target.
 MODULE_PARENTS = ('AppPackage/Sources', 'AppPackage/Tests')
@@ -260,29 +275,107 @@ def swiftlint_binary(packages):
     return matches[0] if matches else None
 
 
-def lint(binary, output):
-    """Runs SwiftLint over every module and the root paths. Returns its findings."""
+def holds(directory, paths):
+    """Whether one of `paths` is `directory` or a file inside it, all relative to the repository."""
+    return any(path == directory or path.startswith(directory + '/') for path in paths)
+
+
+def lint(binary, output=None, changed=None):
+    """Runs SwiftLint over every module and the root paths, or only over those that hold a path of `changed`. The root
+    configuration is every module's parent, so a change to it lints all of them. Returns its findings; with `output`,
+    what SwiftLint printed goes to a log there."""
     configured, missing = swift_modules(ROOT)
+    root_paths = list(ROOT_PATHS)
+    if changed is not None and '.swiftlint.yml' not in changed:
+        configured = [directory for directory in configured if holds(relative(str(directory), ROOT), changed)]
+        missing = [directory for directory in missing if holds(relative(str(directory), ROOT), changed)]
+        root_paths = [path for path in root_paths if holds(path, changed)]
     found = {
         Finding(relative(str(directory), ROOT), 0, 0, 'error', 'This module has Swift files and no .swiftlint.yml.')
         for directory in missing
     }
-    runs = [(directory, []) for directory in configured] + [(ROOT, list(ROOT_PATHS))]
-    with (output / 'swiftlint.txt').open('w') as stream:
-        for directory, paths in runs:
-            result = subprocess.run(
-                [str(binary), 'lint', '--quiet'] + paths, cwd=directory, capture_output=True, text=True, check=False
-            )
-            text = result.stdout + result.stderr
-            stream.write(text)
-            reported = findings(text, ROOT)
-            found |= reported
-            if result.returncode != 0 and not reported:
-                found.add(Finding(
-                    relative(str(directory), ROOT), 0, 0, 'error',
-                    f'SwiftLint ended with status {result.returncode} and no finding: {text.strip() or "no output"}'
-                ))
+    runs = [(directory, []) for directory in configured] + ([(ROOT, root_paths)] if root_paths else [])
+
+    def run(job):
+        directory, paths = job
+        return directory, subprocess.run(
+            [str(binary), 'lint', '--quiet'] + paths, cwd=directory, capture_output=True, text=True, check=False
+        )
+
+    # One process for each module: run one after another they take several times as long.
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        results = list(pool.map(run, runs))
+    printed = []
+    for directory, result in results:
+        text = result.stdout + result.stderr
+        printed.append(text)
+        reported = findings(text, ROOT)
+        found |= reported
+        if result.returncode != 0 and not reported:
+            found.add(Finding(
+                relative(str(directory), ROOT), 0, 0, 'error',
+                f'SwiftLint ended with status {result.returncode} and no finding: {text.strip() or "no output"}'
+            ))
+    if output:
+        (output / 'swiftlint.txt').write_text(''.join(printed))
     return found
+
+
+def git_output(root, *arguments):
+    return subprocess.run(['git', *arguments], cwd=root, capture_output=True, text=True, check=True).stdout
+
+
+def staged_swift_changes(root):
+    """The staged Swift files and SwiftLint configurations that are still there, relative to the repository."""
+    names = git_output(root, 'diff', '--cached', '--name-only', '--no-renames', '--diff-filter=d', '-z').split('\0')
+    return [name for name in names if name.endswith('.swift') or Path(name).name == '.swiftlint.yml']
+
+
+def pinned_swiftlint_version(root):
+    """The SwiftLint version of the plug-in the package resolution pins, which is the plug-in's own version."""
+    pins = json.loads((root / RESOLVED).read_text(encoding='utf-8'))['pins']
+    return next(pin['state']['version'] for pin in pins if pin['identity'] == 'swiftlintplugins')
+
+
+def local_swiftlint(root, home, version):
+    """The SwiftLint binary of `version` that a build on this Mac left behind, or None."""
+    common = git_output(root, 'rev-parse', '--path-format=absolute', '--git-common-dir').strip()
+    checkouts = [root, Path(common).parent]
+    places = [checkout / place for checkout in checkouts for place in LOCAL_PACKAGES]
+    places += sorted(home.glob(XCODE_PACKAGES))
+    for packages in places:
+        binary = swiftlint_binary(packages)
+        if binary and subprocess.run(
+            [str(binary), 'version'], capture_output=True, text=True, check=False
+        ).stdout.strip() == version:
+            return binary
+    return None
+
+
+def swiftlint_only(scope):
+    """SwiftLint without a build, over `all` of the repository or what holds the `staged` changes. Returns the exit
+    status."""
+    changed = staged_swift_changes(ROOT) if scope == 'staged' else None
+    if changed == []:
+        print('SwiftLint: no Swift file or SwiftLint configuration is staged.')
+        return 0
+    version = pinned_swiftlint_version(ROOT)
+    binary = local_swiftlint(ROOT, Path.home(), version)
+    if not binary:
+        print(
+            f'error: SwiftLint did not run: no build has left its {version} binary in this checkout, the main '
+            "checkout or Xcode's DerivedData. Fetch it with `swift package --package-path AppPackage resolve`, then "
+            'try again.', file=sys.stderr
+        )
+        return 1
+    found = ordered(lint(binary, changed=changed))
+    for item in found:
+        print(item)
+    if found:
+        print(f'SwiftLint: {len(found)} finding(s): each one fails.')
+        return 1
+    print('SwiftLint: no violation.')
+    return 0
 
 
 def app_storage_findings(root):
@@ -380,7 +473,11 @@ def summary(failing, allowed=(), clean=CLEAN):
 
 def main(argv: Optional[list] = None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--output', required=True, type=Path, help='where the build folder and the logs go')
+    parser.add_argument('--output', type=Path, help='where the build folder and the logs go')
+    parser.add_argument(
+        '--swiftlint', choices=('all', 'staged'),
+        help='only run SwiftLint, without a build: over every module, or over those with staged changes'
+    )
     parser.add_argument(
         '--destination', default='generic/platform=iOS Simulator', help='the destination every plan is built for'
     )
@@ -389,6 +486,10 @@ def main(argv: Optional[list] = None):
         help='a directory of package checkouts to reuse (xcodebuild -clonedSourcePackagesDirPath), for a local run'
     )
     arguments = parser.parse_args(argv)
+    if arguments.swiftlint:
+        return swiftlint_only(arguments.swiftlint)
+    if not arguments.output:
+        parser.error('the following arguments are required: --output')
     output = arguments.output.resolve()
     shutil.rmtree(output / 'derived-data', ignore_errors=True)
     output.mkdir(parents=True, exist_ok=True)

@@ -40,7 +40,13 @@ python3 Scripts/lint/check_repo.py
 echo "==> Checking the string catalogs"
 python3 Scripts/catalog/check_catalogs.py >/dev/null
 
-if [ "$RUN_TESTS" -eq 1 ]; then
+# A hook in a linked worktree is handed GIT_DIR and GIT_INDEX_FILE of this repository, and a test's `git init` and
+# `git add` in a temporary directory would then write to it. So the tests run without git's variables.
+run_tests() (
+    while IFS= read -r name; do
+        unset "$name"
+    done < <(git rev-parse --local-env-vars)
+
     echo "==> Testing the scripts"
     failed=0
     while IFS= read -r directory; do
@@ -53,6 +59,10 @@ if [ "$RUN_TESTS" -eq 1 ]; then
     echo "==> Checking that no cookie is logged in the clear"
     Scripts/Tests/check-cookie-logging-tests.sh
     Scripts/check-cookie-logging.sh
+)
+
+if [ "$RUN_TESTS" -eq 1 ]; then
+    run_tests
 fi
 
 echo "==> Checking for lint suppression comments"
