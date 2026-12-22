@@ -267,6 +267,17 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, surface: "Settings › About")
     }
 
+    func testFeedbackPageAudit() throws {
+        try auditFeedbackPage(surface: "Feedback")
+    }
+
+    func testPadFeedbackPageAudit() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("The feedback form sheet over Settings is iPad-exclusive.")
+        }
+        try auditFeedbackPage(surface: "Feedback (iPad sheet)")
+    }
+
     // MARK: Gallery detail and its children
 
     func testGalleryDetailAudit() throws {
@@ -515,15 +526,44 @@ private extension AccessibilityAuditUITests {
 
     func launch(
         tab: String,
-        preferredContentSizeCategory: UIContentSizeCategory? = nil
+        preferredContentSizeCategory: UIContentSizeCategory? = nil,
+        environment: [String: String] = [:]
     ) throws -> XCUIApplication {
         let app = XCUIApplication()
         if let preferredContentSizeCategory {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", preferredContentSizeCategory.rawValue]
         }
-        try app.launchStubbed(extraEnvironment: ["EHPANDA_AUTOMATION_TAB": tab])
+        let tabEnvironment = ["EHPANDA_AUTOMATION_TAB": tab]
+        try app.launchStubbed(extraEnvironment: tabEnvironment.merging(environment, uniquingKeysWith: { $1 }))
         app.requireForeground()
         return app
+    }
+
+    func auditFeedbackPage(surface: String) throws {
+        let sizes: [(category: UIContentSizeCategory, name: String)] = [
+            (.large, "Large"),
+            (.accessibilityExtraExtraExtraLarge, "AX5")
+        ]
+        for size in sizes {
+            let app = try launch(
+                tab: "setting",
+                preferredContentSizeCategory: size.category,
+                environment: [UITestConstants.feedbackEnvironmentKey: "offline"]
+            )
+            try pushSettingRow("About", titled: "EhPanda", in: app)
+            try tapScrolling(app.buttons[AccessibilityIdentifiers.aboutFeedbackRow], in: app)
+            requireNavigationTitle("Feedback", in: app)
+            for topic in ["actionFailed", "connection"] {
+                try tapScrolling(app.buttons[AccessibilityIdentifiers.feedbackTopic(topic)], in: app)
+            }
+            try audit(app, surface: "\(surface), filled, \(size.name)")
+            app.buttons[AccessibilityIdentifiers.feedbackSend].tapWhenHittable("Send")
+            app.buttons["Send Without Details"].firstMatch.tapWhenHittable("Send Without Details")
+            app.requireElement(AccessibilityIdentifiers.feedbackFailure)
+            settle(app, for: 1)
+            try audit(app, surface: "\(surface), after a failure, \(size.name)")
+            app.terminate()
+        }
     }
 
     func requireNavigationTitle(
