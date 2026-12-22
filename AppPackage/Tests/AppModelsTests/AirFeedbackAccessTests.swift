@@ -58,6 +58,8 @@ struct AirFeedbackAccessTests {
 
     @Test
     func theUserAgentSentWithRequestsIsTheAppName() {
-        #expect(AirFeedbackAccess.userAgent == "EhPanda")
+        let userAgent: StaticString = AirFeedbackAccess.userAgent
+
+        #expect(userAgent.description == "EhPanda")
     }
 }

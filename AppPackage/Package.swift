@@ -1297,6 +1297,7 @@ let targets: [PackageDescription.Target] = [
     .testTarget(
         module: .crashReportingTests,
         dependencies: [
+            .module(.airFeedback),
             .module(.appModels),
             .module(.appTools),
             .module(.crashReporting),
