@@ -51,6 +51,10 @@ public enum AppInfo {
         nonEmptyInfoDictionaryString(forKey: "SentryDSN")
     }
 
+    public static var airFeedbackAppKey: String? {
+        nonEmptyInfoDictionaryString(forKey: "AirFeedbackAppKey")
+    }
+
     /// Reads a bundle metadata string, collapsing the three absent-value shapes onto one `nil`: a
     /// missing key, a value that is not a string, and the empty string that an unfilled `$(VAR)`
     /// substitution leaves behind. One nil condition is what lets callers gate on a single check.
