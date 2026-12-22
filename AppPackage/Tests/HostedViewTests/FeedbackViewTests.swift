@@ -1,3 +1,4 @@
+import AirFeedback
 import AutomationIdentifiers
 import ComposableArchitecture
 @testable import FeedbackFeature
@@ -213,9 +214,134 @@ struct FeedbackViewTests {
         }
     }
 
+    @Test
+    func thePageReadsFromCloseDownToSend() throws {
+        var state = FeedbackReducer.State()
+        state.failure = .offline
+        state.topics = [.idea]
+        state.note = String(repeating: "i", count: 3_700)
+        try Self.read(Self.page(Self.store(state)), size: Self.tallSize) { elements, _ in
+            let close = try #require(Self.buttons(labelled: "Close", in: elements).first)
+            let title = try #require(Self.header(.feedbackTitle, in: elements))
+            #expect(close.accessibilityFrame.minX < title.accessibilityFrame.minX)
+
+            var order = [
+                title,
+                try #require(Self.identified(AccessibilityIdentifiers.feedbackFailure, in: elements).first),
+                try #require(Self.header(.feedbackTopicsHeader, in: elements))
+            ]
+            for topic in FeedbackTopic.allCases {
+                order.append(try #require(Self.rows(of: topic, in: elements).first))
+            }
+            let remaining = try #require(state.remainingCharacters)
+            order += [
+                try #require(Self.header(.feedbackNoteHeader, in: elements)),
+                try #require(Self.identified(AccessibilityIdentifiers.feedbackNote, in: elements).first),
+                try #require(
+                    Self.labelled(
+                        String(localized: .feedbackMessageRemaining(remaining: remaining)), in: elements
+                    )
+                    .first
+                ),
+                try #require(Self.labelled(String(localized: .feedbackAnonymousNote), in: elements).first),
+                try #require(Self.identified(AccessibilityIdentifiers.feedbackSend, in: elements).first)
+            ]
+            Self.expectDownward(order)
+        }
+    }
+
+    enum SendState: CaseIterable {
+        case empty
+        case ready
+        case sending
+
+        var state: FeedbackReducer.State {
+            var state = FeedbackReducer.State()
+            if self != .empty {
+                state.topics = [.other]
+            }
+            state.isSending = self == .sending
+            return state
+        }
+    }
+
+    @Test(arguments: SendState.allCases)
+    func sendSaysWhyItIsDisabledAndThatItIsSending(state: SendState) throws {
+        try Self.read(Self.page(Self.store(state.state))) { elements, _ in
+            let sends = Self.identified(AccessibilityIdentifiers.feedbackSend, in: elements)
+            #expect(sends.count == 1)
+            let send = try #require(sends.first)
+            let label: LocalizedStringResource = state == .sending ? .feedbackSending : .feedbackSend
+            #expect(send.accessibilityLabel == String(localized: label))
+            let hint = state == .empty ? String(localized: .feedbackSendHint) : ""
+            #expect((send.accessibilityHint ?? "") == hint)
+            #expect(send.accessibilityTraits.contains(.button))
+            #expect(send.accessibilityTraits.contains(.notEnabled) == (state != .ready))
+        }
+    }
+
+    struct CountdownChange: Sendable {
+        let previous: Int?
+        let current: Int?
+        let announced: Int?
+    }
+
+    @Test(arguments: [
+        CountdownChange(previous: nil, current: nil, announced: nil),
+        CountdownChange(previous: nil, current: 200, announced: 200),
+        CountdownChange(previous: nil, current: 37, announced: 37),
+        CountdownChange(previous: 200, current: 199, announced: nil),
+        CountdownChange(previous: 2, current: 1, announced: nil),
+        CountdownChange(previous: 1, current: 0, announced: 0),
+        CountdownChange(previous: 150, current: 0, announced: 0),
+        CountdownChange(previous: nil, current: 0, announced: 0),
+        CountdownChange(previous: 0, current: 0, announced: nil),
+        CountdownChange(previous: 0, current: 1, announced: nil),
+        CountdownChange(previous: 200, current: nil, announced: nil)
+    ])
+    func theCountdownIsAnnouncedWhenItAppearsAndAtZero(change: CountdownChange) {
+        #expect(FeedbackView.announcedRemaining(from: change.previous, to: change.current) == change.announced)
+    }
+
+    @Test
+    func theDeviceDetailsAreAskedFromSendByTwoEqualButtons() throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        try Self.expectDialog(
+            from: state,
+            action: .sendTapped,
+            anchor: AccessibilityIdentifiers.feedbackSend,
+            title: .feedbackDetailsTitle
+        ) { actions in
+            #expect(actions.map(\.title) == [
+                String(localized: .feedbackDetailsInclude), String(localized: .feedbackDetailsWordsOnly)
+            ])
+            #expect(actions.allSatisfy({ $0.style == .default }))
+        }
+    }
+
+    @Test
+    func discardingIsAskedFromCloseByADestructiveButton() throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        try Self.expectDialog(from: state, action: .closeTapped, anchor: nil, title: .feedbackDiscardTitle) { actions in
+            let discard = actions.first(where: { $0.title == String(localized: .feedbackDiscardAction) })
+            #expect(discard?.style == .destructive)
+        }
+    }
+
     private static func store(_ state: FeedbackReducer.State) -> StoreOf<FeedbackReducer> {
         Store(initialState: state, reducer: FeedbackReducer.init) {
             $0.hapticsClient = .noop
+            $0.feedbackClient.details = {
+                DiagnosticDetails(
+                    appVersion: "3.0.0",
+                    appBuild: "163",
+                    deviceModel: "iPhone18,4",
+                    osVersion: "iOS 27.3",
+                    locale: "en_US"
+                )
+            }
         }
     }
 
@@ -248,6 +374,53 @@ struct FeedbackViewTests {
                 "\(above.accessibilityLabel ?? "?") is not above \(below.accessibilityLabel ?? "?")."
             )
         }
+    }
+
+    private static func header(_ title: LocalizedStringResource, in elements: [NSObject]) -> NSObject? {
+        labelled(String(localized: title), in: elements)
+            .first(where: { $0.accessibilityTraits.contains(.header) })
+    }
+
+    private static func expectDialog(
+        from state: FeedbackReducer.State,
+        action: FeedbackReducer.Action,
+        anchor identifier: String?,
+        title: LocalizedStringResource,
+        check: ([UIAlertAction]) -> Void
+    ) throws {
+        let store = store(state)
+        let size = try HostedView.sceneSize()
+        try AccessibilityElements.read(of: page(store), size: size, withRoot: { elements, root in
+            let trigger = identifier.map({ identified($0, in: elements) }) ?? buttons(labelled: "Close", in: elements)
+            let source = try #require(trigger.first).accessibilityFrame
+            store.send(action)
+            let alert = try presentedAlert(from: root)
+            #expect(alert.title == String(localized: title))
+            check(alert.actions)
+            guard root.traitCollection.horizontalSizeClass == .regular else { return }
+            let popover = try #require(alert.popoverPresentationController, "The dialog is not a popover.")
+            let window = try #require(root.window)
+            let anchor = try #require(popover.sourceItem?.frame(in: window), "The popover has no source.")
+            let middle = CGPoint(x: anchor.midX, y: anchor.midY)
+            #expect(source.contains(middle), "The popover points at \(middle), outside its button, \(source).")
+        })
+    }
+
+    private static func presentedAlert(from root: UIView) throws -> UIAlertController {
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while alert(presentedOver: root) == nil, Date() < deadline {
+            spin()
+        }
+        return try #require(alert(presentedOver: root), "No alert controller was presented within 5 seconds.")
+    }
+
+    private static func alert(presentedOver root: UIView) -> UIAlertController? {
+        var controller = root.window?.rootViewController
+        while let presented = controller?.presentedViewController {
+            if let alert = presented as? UIAlertController { return alert }
+            controller = presented
+        }
+        return nil
     }
 
     private static func withNote(
