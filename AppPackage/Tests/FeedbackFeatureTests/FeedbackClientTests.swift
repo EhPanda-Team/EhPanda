@@ -41,6 +41,15 @@ struct FeedbackClientTests {
     }
 
     @Test
+    func readingTheDetailsStartsTheConnectionMonitor() throws {
+        let harness = try Harness()
+
+        _ = harness.client.details()
+
+        #expect(harness.events.value == [.probe])
+    }
+
+    @Test
     func theTopicsArriveUnderTheirEnglishNamesAndTheNoteAsTyped() async throws {
         let harness = try Harness()
 
@@ -128,7 +137,7 @@ struct FeedbackClientTests {
         let names = Set(files.map(\.lastPathComponent))
         try #require(names.isSuperset(of: ["FeedbackClient+Live.swift", "FeedbackReducer.swift"]))
 
-        let forbidden = #/(?m)^[^/\n]*\bimport\s+(?:\w+\s+)?(?:AnalyticsClient|OSLogExt|OSLog|os)\b/#
+        let forbidden = #/(?m)^[^/\n]*\bimport\s+(?:\w+\s+)?(?:AnalyticsClient|OSLogExt|OSLog|os)(?!\w)/#
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
             #expect(source.firstMatch(of: forbidden) == nil, "\(file.lastPathComponent)")
