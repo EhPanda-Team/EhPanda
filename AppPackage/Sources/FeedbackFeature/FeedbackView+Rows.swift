@@ -1,5 +1,6 @@
 import AppTools
 import AutomationIdentifiers
+import ComposableArchitecture
 import SFSafeSymbols
 import SFSafeSymbolsExt
 import SwiftUI
@@ -56,6 +57,99 @@ struct FeedbackTopicRow: View {
             Image(systemSymbol: .checkmark)
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+struct FeedbackNoteField: View {
+    private let store: StoreOf<FeedbackReducer>
+    private let focus: FocusState<FeedbackReducer.Field?>.Binding
+    @State private var text: String
+
+    init(store: StoreOf<FeedbackReducer>, focus: FocusState<FeedbackReducer.Field?>.Binding) {
+        self.store = store
+        self.focus = focus
+        _text = State(initialValue: store.note)
+    }
+
+    var body: some View {
+        TextField(text: $text, prompt: Text(.feedbackNotePlaceholder), axis: .vertical) {
+            Text(.feedbackNoteHeader)
+        }
+        .labelsHidden()
+        .lineLimit(4...)
+        .focused(focus, equals: .note)
+        .accessibilityLabel(.feedbackNoteHeader)
+        .accessibilityIdentifier(AccessibilityIdentifiers.feedbackNote)
+        .onChange(of: text) {
+            store.send(.binding(.set(\.note, text)))
+            text = store.note
+        }
+        .onChange(of: store.note) {
+            text = store.note
+        }
+    }
+}
+
+struct FeedbackCountdown: View {
+    let remaining: Int
+
+    var body: some View {
+        if remaining == 0 {
+            Label(.feedbackMessageRemaining(remaining: remaining), systemSymbol: .exclamationmarkCircle)
+                .foregroundStyle(.red)
+        } else {
+            Text(.feedbackMessageRemaining(remaining: remaining))
+        }
+    }
+}
+
+struct FeedbackFailureMessage: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let failure: FeedbackSendFailure
+
+    static func text(for failure: FeedbackSendFailure) -> LocalizedStringResource {
+        switch failure {
+        case .offline: .feedbackFailedOffline
+        case .notDelivered: .feedbackFailedRefused
+        }
+    }
+
+    var body: some View {
+        content
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(AccessibilityIdentifiers.feedbackFailure)
+    }
+
+    @ViewBuilder private var content: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                symbol
+                texts
+            }
+        } else {
+            Label {
+                texts
+            } icon: {
+                symbol
+            }
+        }
+    }
+
+    private var symbol: some View {
+        Image(systemSymbol: .exclamationmarkTriangle)
+            .foregroundStyle(.red)
+            .accessibilityHidden(true)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(.feedbackFailedTitle)
+                .font(.headline)
+            Text(Self.text(for: failure))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
     }
 }

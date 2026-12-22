@@ -5,6 +5,7 @@ public import SwiftUI
 
 public struct FeedbackView: View {
     @Bindable private var store: StoreOf<FeedbackReducer>
+    @FocusState private var focus: FeedbackReducer.Field?
 
     public init(store: StoreOf<FeedbackReducer>) {
         self.store = store
@@ -12,12 +13,23 @@ public struct FeedbackView: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
-                topicsSection
+            ScrollViewReader { proxy in
+                Form {
+                    failureSection
+                    topicsSection
+                    noteSection
+                }
+                .formStyle(.grouped)
+                #if !os(visionOS)
+                .scrollDismissesKeyboard(.interactively)
+                #endif
+                .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
+                .accessibilityIdentifier(AccessibilityIdentifiers.feedbackForm)
+                .onChange(of: store.failure) { _, failure in
+                    guard let failure else { return }
+                    proxy.scrollTo(failure, anchor: .top)
+                }
             }
-            .formStyle(.grouped)
-            .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
-            .accessibilityIdentifier(AccessibilityIdentifiers.feedbackForm)
             .navigationTitle(Text(.feedbackTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -35,6 +47,17 @@ public struct FeedbackView: View {
                 .padding(.bottom, 16)
             }
         }
+        .bind($store.focus, to: $focus)
+    }
+
+    @ViewBuilder private var failureSection: some View {
+        if let failure = store.failure {
+            Section {
+                ForEach([failure], id: \.self) { failure in
+                    FeedbackFailureMessage(failure: failure)
+                }
+            }
+        }
     }
 
     private var topicsSection: some View {
@@ -47,6 +70,22 @@ public struct FeedbackView: View {
             }
         } header: {
             Text(.feedbackTopicsHeader)
+        }
+    }
+
+    private var noteSection: some View {
+        Section {
+            FeedbackNoteField(store: store, focus: $focus)
+                .disabled(store.isSending)
+        } header: {
+            Text(.feedbackNoteHeader)
+        } footer: {
+            VStack(alignment: .leading, spacing: 14) {
+                if let remaining = store.remainingCharacters {
+                    FeedbackCountdown(remaining: remaining)
+                }
+                Text(.feedbackAnonymousNote)
+            }
         }
     }
 
