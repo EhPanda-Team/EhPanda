@@ -4,7 +4,9 @@ import DownloadClient
 @testable import FeedbackFeature
 import Foundation
 import Testing
+import TestingSupport
 
+@Suite(.isolatedAppStorage)
 struct FeedbackClientTests {
     private static let note = "  It stopped \u{1F600}\non the second page.\n\nTwice.  "
     private static let details = DiagnosticDetails(
