@@ -70,10 +70,10 @@ The verification of every phase or quick task that changes UI includes one advis
 
 ## GSD Subagent Models And Effort
 
-- Before spawning a GSD role, resolve its model and effort from the repository root using the active runtime's own `gsd-tools.cjs` (`~/.claude` in Claude Code, `~/.codex` in Codex). In the agy CLI, use the `~/.claude` copy and put `GSD_RUNTIME=antigravity` in front of the command, so it returns the `pro`, `flash` and `flash_lite` tiers instead of Claude names. Otherwise never read another runtime's home directory:
+- Before spawning a GSD role, resolve its model and effort from the repository root using the active runtime's own `gsd-tools.cjs` (`~/.claude` in Claude Code and the agy CLI, `~/.codex` in Codex; never read another runtime's home directory). Always name the runtime you are running on: `claude`, `codex`, or `antigravity` for the agy CLI. For `antigravity` it returns the `pro`, `flash` and `flash_lite` tiers:
 
   ```sh
-  node <runtime-config-dir>/gsd-core/bin/gsd-tools.cjs query resolve-model gsd-<role> 2>/dev/null
+  GSD_RUNTIME=<runtime> node <runtime-config-dir>/gsd-core/bin/gsd-tools.cjs query resolve-model gsd-<role> 2>/dev/null
   ```
 
 - Pass the returned `model` exactly; omit it only when it is `inherit` or empty. Check the spawning tool's parameters at each dispatch: if it has an effort parameter, pass the returned `effort`; if not, the subagent runs at `inherit`.
