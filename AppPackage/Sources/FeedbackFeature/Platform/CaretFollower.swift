@@ -23,6 +23,12 @@ struct CaretFollower: UIViewRepresentable {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(textDidChange), name: UITextView.textDidChangeNotification, object: nil
             )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(keyboardDidChangeFrame),
+                name: UIResponder.keyboardDidChangeFrameNotification,
+                object: nil
+            )
         }
 
         @available(*, unavailable)
@@ -37,6 +43,16 @@ struct CaretFollower: UIViewRepresentable {
             guard bounds.height != height else { return }
             height = bounds.height
             showCaret()
+            scheduleShowCaret()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            scheduleShowCaret()
+        }
+
+        @objc private func keyboardDidChangeFrame(_ notification: Notification) {
+            guard field?.isFirstResponder == true else { return }
             scheduleShowCaret()
         }
 

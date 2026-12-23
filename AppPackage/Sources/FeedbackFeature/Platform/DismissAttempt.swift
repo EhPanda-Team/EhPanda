@@ -45,10 +45,33 @@ private struct DismissAttemptBridge: UIViewControllerRepresentable {
             fatalError("init(coder:) is unavailable")
         }
 
+        override var canBecomeFirstResponder: Bool { true }
+
+        override var keyCommands: [UIKeyCommand]? {
+            let command = UIKeyCommand(
+                input: UIKeyCommand.inputEscape,
+                modifierFlags: [],
+                action: #selector(handleEscape)
+            )
+            command.wantsPriorityOverSystemBehavior = true
+            return [command]
+        }
+
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            if action == #selector(handleEscape) {
+                guard let presented = presentedSheet()?.presentedViewController.presentedViewController else {
+                    return true
+                }
+                return presented is UIAlertController
+            }
+            return super.canPerformAction(action, withSender: sender)
+        }
+
         override func viewDidLoad() {
             super.viewDidLoad()
             view.backgroundColor = .clear
             view.isUserInteractionEnabled = false
+            view.accessibilityElementsHidden = true
         }
 
         override func viewWillAppear(_ animated: Bool) {
@@ -59,6 +82,19 @@ private struct DismissAttemptBridge: UIViewControllerRepresentable {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             attach()
+            if presentedSheet()?.presentedViewController.presentedViewController == nil, !isFirstResponder {
+                becomeFirstResponder()
+            }
+        }
+
+        @objc private func handleEscape() {
+            if let presented = presentedSheet()?.presentedViewController.presentedViewController {
+                if let alert = presented as? UIAlertController {
+                    alert.dismiss(animated: true)
+                }
+                return
+            }
+            action()
         }
 
         func attach() {

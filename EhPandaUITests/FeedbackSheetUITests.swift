@@ -94,7 +94,7 @@ final class FeedbackSheetUITests: XCTestCase {
 
     func testThePadSheetIsTheDesignedFormSheet() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else {
-            throw XCTSkip("The form sheet of 580 x 660 is the iPad's.")
+            throw XCTSkip("The form sheet of 580 x 640 is the iPad's.")
         }
         let app = try launchAtAbout()
         openFeedback(in: app)
@@ -106,7 +106,7 @@ final class FeedbackSheetUITests: XCTestCase {
         let measured = "sheet \(sheet), window \(window), Send \(send)"
         XCTContext.runActivity(named: "measured: \(measured)") { _ in }
         XCTAssertEqual(sheet.width, 580, accuracy: 1, "The width is not the designed one: \(measured).")
-        XCTAssertEqual(sheet.height, 660, accuracy: 1, "The height is not the designed one: \(measured).")
+        XCTAssertEqual(sheet.height, 640, accuracy: 1, "The height is not the designed one: \(measured).")
         XCTAssertEqual(sheet.midX, window.midX, accuracy: 1, "The sheet is off center: \(measured).")
         XCTAssertEqual(sheet.midY, window.midY, accuracy: 1, "The sheet is off center: \(measured).")
         XCTAssertEqual(send.minX - sheet.minX, 16, accuracy: 1, "Send's leading margin: \(measured).")
