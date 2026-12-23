@@ -9,10 +9,10 @@ import TagTranslationFeature
 
 /// Tag suggestions for a `searchSuggestions` closure, or for one tag typed in a form.
 ///
-/// The system shows suggestions either in a menu attached to the search field or inline with the
-/// content, choosing by the room around the field, so each view reads that placement rather than
-/// the device. A menu row is a plain completion the system applies; inline, a count heads the rows
-/// and each row completes the keyword itself.
+/// The system shows a search field's suggestions either in a menu attached to the field or inline with
+/// the content, choosing by the room around the field, so a search field's rows follow that placement
+/// rather than the device; a form's rows are always inline. A menu row is a plain completion the system
+/// applies; inline, a count heads the rows and each row completes the keyword itself.
 public struct TagSuggestionView: View {
     /// Where the keyword being completed is typed.
     public enum Source {
@@ -22,6 +22,13 @@ public struct TagSuggestionView: View {
         /// marked (CJK composition) range and move the cursor, and the suggestion rows stay out of the way until
         /// there is something to suggest.
         case multilineField
+
+        func rowStyle(in placement: SearchSuggestionsPlacement) -> SuggestionRowStyle {
+            switch self {
+            case .searchField: placement == .menu ? .menu : .inline
+            case .multilineField: .inline
+            }
+        }
     }
 
     /// What the rows complete.
@@ -78,7 +85,8 @@ public struct TagSuggestionView: View {
 
     @ViewBuilder
     private func keywordRows(keyword: Binding<String>, source: Source) -> some View {
-        if searchSuggestionsPlacement != .menu, source == .searchField || !translationHandler.suggestions.isEmpty {
+        let rowStyle = source.rowStyle(in: searchSuggestionsPlacement)
+        if rowStyle == .inline, source == .searchField || !translationHandler.suggestions.isEmpty {
             Text(.matchesCount(count: translationHandler.suggestions.count))
                 .foregroundStyle(.secondary)
                 .font(.subheadline)
@@ -89,6 +97,7 @@ public struct TagSuggestionView: View {
             SuggestionCell(
                 suggestion: suggestion,
                 alias: nil,
+                style: rowStyle,
                 showsImages: showsImages,
                 action: { translationHandler.autoComplete(suggestion: suggestion, keyword: &keyword.wrappedValue) }
             )
@@ -115,7 +124,7 @@ public struct TagSuggestionView: View {
             tag: tag,
             translations: translations
         )
-        if searchSuggestionsPlacement != .menu, !rows.isEmpty {
+        if !rows.isEmpty {
             Text(.matchesCount(count: rows.count))
                 .foregroundStyle(.secondary)
                 .font(.subheadline)
@@ -125,6 +134,7 @@ public struct TagSuggestionView: View {
             SuggestionCell(
                 suggestion: row.suggestion,
                 alias: row.alias,
+                style: .inline,
                 showsImages: showsImages,
                 action: { choose(row.insertedName) }
             )
@@ -135,19 +145,32 @@ public struct TagSuggestionView: View {
     }
 }
 
+// MARK: SuggestionRowStyle
+enum SuggestionRowStyle {
+    case inline
+    case menu
+}
+
 // MARK: SuggestionCell
 private struct SuggestionCell: View {
-    @Environment(\.searchSuggestionsPlacement) private var searchSuggestionsPlacement
     private let suggestion: TagSuggestion
     /// The alias the site found the tag through, as `namespace:tag`, named on a third line (G-1 of quick 261126-wzg).
     /// Only a form's tag rows have one, and they never show in a search field's menu.
     private let alias: String?
+    private let style: SuggestionRowStyle
     private let showsImages: Bool
     private let action: () -> Void
 
-    init(suggestion: TagSuggestion, alias: String?, showsImages: Bool, action: @escaping () -> Void) {
+    init(
+        suggestion: TagSuggestion,
+        alias: String?,
+        style: SuggestionRowStyle,
+        showsImages: Bool,
+        action: @escaping () -> Void
+    ) {
         self.suggestion = suggestion
         self.alias = alias
+        self.style = style
         self.showsImages = showsImages
         self.action = action
     }
@@ -180,7 +203,7 @@ private struct SuggestionCell: View {
     }
 
     var body: some View {
-        if searchSuggestionsPlacement != .menu {
+        if style == .inline {
             // A real `Button`, so the row is a named, activatable control for VoiceOver and Voice
             // Control; `.unhighlighted` keeps the designed row look. Its two texts name it, so the glyphs are
             // decoration: the search symbol restates the row's purpose and the photo symbol only
