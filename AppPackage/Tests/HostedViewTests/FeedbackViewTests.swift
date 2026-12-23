@@ -254,6 +254,40 @@ struct FeedbackViewTests {
     }
 
     @Test
+    func theCaretStaysAboveSendWhileTheNoteGrows() async throws {
+        let size = try HostedView.sceneSize()
+        try await Self.withNote("", size: size) { store, field, window in
+            try await Self.type(in: field, of: window, for: store)
+            let form = try #require(Self.views(UICollectionView.self, in: window).first, "The page has no form.")
+            for line in 1...40 {
+                field.insertText("Line \(line)\n")
+                let isStored = try await Self.wait(until: { store.note == field.text })
+                #expect(isStored)
+            }
+            let isInView = try await Self.wait(until: { Self.caretIsInView(of: form, in: field) })
+            #expect(
+                isInView,
+                """
+                The caret is at \(Self.caret(of: field, in: form)), the form shows \(form.bounds), \
+                inset \(form.adjustedContentInset), contentSize \(form.contentSize).
+                """
+            )
+
+            field.insertText("\n" + String(repeating: "A pasted sentence. ", count: 100))
+            let isStillInView = try await Self.wait(until: {
+                store.note == field.text && Self.caretIsInView(of: form, in: field)
+            })
+            #expect(
+                isStillInView,
+                """
+                The caret is at \(Self.caret(of: field, in: form)), the form shows \(form.bounds), \
+                inset \(form.adjustedContentInset), contentSize \(form.contentSize).
+                """
+            )
+        }
+    }
+
+    @Test
     func thePageReadsFromCloseDownToSend() throws {
         var state = FeedbackReducer.State()
         state.failure = .offline
@@ -370,6 +404,39 @@ struct FeedbackViewTests {
         }
     }
 
+    @Test
+    func aSwipeWithSomethingToLoseAsksWhatCloseAsks() async throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        try await Self.withSheet(state) { store, sheet in
+            #expect(sheet.presentedViewController.isModalInPresentation)
+            sheet.delegate?.presentationControllerDidAttemptToDismiss?(sheet)
+            let isAsked = try await Self.wait(until: {
+                sheet.presentedViewController.presentedViewController is UIAlertController
+            })
+            #expect(isAsked, "The swipe asked nothing.")
+            let alert = sheet.presentedViewController.presentedViewController as? UIAlertController
+            #expect(alert?.title == String(localized: .feedbackDiscardTitle))
+
+            store.send(.discardDialog(.dismiss))
+            store.send(.topicTapped(.crash))
+            let isFree = try await Self.wait(until: { !sheet.presentedViewController.isModalInPresentation })
+            #expect(isFree, "The sheet stays locked with nothing to lose.")
+        }
+    }
+
+    @Test
+    func aSwipeWhileSendingIsRefusedWithoutAQuestion() async throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        state.isSending = true
+        try await Self.withSheet(state) { store, sheet in
+            #expect(sheet.presentedViewController.isModalInPresentation)
+            sheet.delegate?.presentationControllerDidAttemptToDismiss?(sheet)
+            #expect(store.discardDialog == nil)
+        }
+    }
+
     private static func store(_ state: FeedbackReducer.State) -> StoreOf<FeedbackReducer> {
         Store(initialState: state, reducer: FeedbackReducer.init) {
             $0.hapticsClient = .noop
@@ -440,11 +507,32 @@ struct FeedbackViewTests {
             guard root.traitCollection.horizontalSizeClass == .regular else { return }
             let popover = try #require(alert.popoverPresentationController, "The dialog is not a popover.")
             let window = try #require(root.window)
-            let anchor = try #require(popover.sourceItem?.frame(in: window), "The popover has no source.")
+            let anchor = try anchorFrame(of: popover, in: window)
             let middle = CGPoint(x: anchor.midX, y: anchor.midY)
             #expect(source.contains(middle), "The popover points at \(middle), outside its button, \(source).")
         })
     }
+
+    private static func anchorFrame(of popover: UIPopoverPresentationController, in window: UIWindow) throws -> CGRect {
+        if let item = popover.sourceItem, let frame = item.frame(in: window) {
+            return frame
+        }
+        if let view = popover.sourceView {
+            let rect = popover.sourceRect.isNull || popover.sourceRect.isEmpty ? view.bounds : popover.sourceRect
+            return view.convert(rect, to: window)
+        }
+        Issue.record(
+            """
+            The popover has no source item or source view: \
+            sourceRect=\(popover.sourceRect), \
+            barButtonItem=\(String(describing: popover.barButtonItem)), \
+            arrowDirection=\(popover.arrowDirection.rawValue).
+            """
+        )
+        throw AnchorMissingError()
+    }
+
+    private struct AnchorMissingError: Error {}
 
     private static func presentedAlert(from root: UIView) throws -> UIAlertController {
         let deadline = Date(timeIntervalSinceNow: 5)
@@ -463,8 +551,41 @@ struct FeedbackViewTests {
         return nil
     }
 
+    private static func withSheet(
+        _ state: FeedbackReducer.State,
+        _ body: (StoreOf<FeedbackReducer>, UISheetPresentationController) async throws -> Void
+    ) async throws {
+        let store = store(state)
+        let presenter = Color.clear.sheet(isPresented: .constant(true)) {
+            FeedbackSheet(store: store)
+        }
+        try await HostedView.withRoot(of: presenter, size: HostedView.sceneSize()) { root in
+            let controller = try #require(root.window?.rootViewController)
+            let isPresented = try await wait(until: {
+                controller.presentedViewController?.viewIfLoaded?.window != nil
+                    && controller.transitionCoordinator == nil
+            })
+            #expect(isPresented, "The sheet did not open.")
+            let sheet = try #require(
+                controller.presentedViewController?.presentationController as? UISheetPresentationController
+            )
+            try await body(store, sheet)
+        }
+    }
+
+    private static func caret(of field: UITextView, in form: UICollectionView) -> CGRect {
+        guard let end = field.selectedTextRange?.end else { return .null }
+        return field.convert(field.caretRect(for: end), to: form)
+    }
+
+    private static func caretIsInView(of form: UICollectionView, in field: UITextView) -> Bool {
+        form.bounds.inset(by: form.adjustedContentInset).insetBy(dx: 0, dy: -1).contains(caret(of: field, in: form))
+    }
+
     private static func withNote(
-        _ note: String, _ body: (StoreOf<FeedbackReducer>, UITextView, UIWindow) async throws -> Void
+        _ note: String,
+        size: CGSize = size,
+        _ body: (StoreOf<FeedbackReducer>, UITextView, UIWindow) async throws -> Void
     ) async throws {
         var state = FeedbackReducer.State()
         state.note = note

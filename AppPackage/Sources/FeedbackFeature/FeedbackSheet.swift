@@ -12,17 +12,9 @@ public struct FeedbackSheet: View {
         FeedbackView(store: store)
             .presentationDetents([.large])
             .presentationDragIndicator(.hidden)
-            #if os(visionOS)
             .interactiveDismissDisabled(store.isSending || store.hasInput)
-            #else
-            .interactiveDismissDisabled(store.isSending)
-            .dismissalConfirmationDialog(
-                Text(.feedbackDiscardTitle),
-                shouldPresent: store.hasInput && !store.isSending
-            ) {
-                Button(.feedbackDiscardAction, role: .destructive) {}
-                Button(.feedbackDiscardKeep, role: .cancel) {}
+            .onDismissAttempt {
+                store.send(.closeTapped)
             }
-            #endif
     }
 }

@@ -80,6 +80,9 @@ struct FeedbackNoteField: View {
                 return store.note
             }
         }
+        .background {
+            CaretFollower()
+        }
     }
 }
 
