@@ -155,8 +155,8 @@ struct FeedbackViewTests {
     }
 
     @Test
-    func anEmptyNoteIsAFourLineFieldThatTakesTheTouch() throws {
-        try Self.withNote("") { _, field, window in
+    func anEmptyNoteIsAFourLineFieldThatTakesTheTouch() async throws {
+        try await Self.withNote("") { _, field, window in
             let line = try #require(field.font).lineHeight
             #expect(field.bounds.height >= line * 4 - 0.5, "The field is \(field.bounds.height) pt tall.")
             for index in [0, 3] {
@@ -170,47 +170,86 @@ struct FeedbackViewTests {
     }
 
     @Test
-    func aWordBelowTheLimitStaysOpenForConversion() throws {
-        try Self.withNote("a") { store, field, window in
-            Self.type(in: field, of: window)
+    func aWordBelowTheLimitStaysOpenForConversion() async throws {
+        try await Self.withNote("a") { store, field, window in
+            try await Self.type(in: field, of: window, for: store)
             field.setMarkedText("かな", selectedRange: NSRange(location: 2, length: 0))
-            Self.spin()
+            let isTaken = try await Self.wait(until: { store.note == "aかな" })
+            #expect(isTaken)
             #expect(field.markedTextRange != nil)
 
             field.unmarkText()
-            Self.spin()
-
-            #expect(store.state.note == "aかな")
-            #expect(field.text == "aかな")
+            let isConfirmed = try await Self.wait(until: { field.markedTextRange == nil && field.text == "aかな" })
+            #expect(isConfirmed)
+            #expect(store.note == "aかな")
         }
     }
 
     @Test
-    func aWordThatPassesTheLimitIsCutAndWhatStoodStays() throws {
+    func aWordThatPassesTheLimitIsCutAndWhatStoodStays() async throws {
         let before = String(repeating: "a", count: FeedbackReducer.noteLimit - 3)
-        try Self.withNote(before) { store, field, window in
-            Self.type(in: field, of: window)
+        try await Self.withNote(before) { store, field, window in
+            try await Self.type(in: field, of: window, for: store)
             field.setMarkedText("あいうえお", selectedRange: NSRange(location: 5, length: 0))
-            Self.spin()
-            field.unmarkText()
-            Self.spin()
+            let isCut = try await Self.wait(until: { store.note == before + "あいう" && field.text == store.note })
+            #expect(isCut, "The note has \(store.note.count) characters, the field \(field.text.count).")
+            #expect(store.note.utf16.count == FeedbackReducer.noteLimit)
 
-            #expect(store.state.note == before + "あいう")
-            #expect(store.state.note.utf16.count == FeedbackReducer.noteLimit)
-            #expect(field.text == store.state.note)
+            field.unmarkText()
+            let isConfirmed = try await Self.wait(until: { field.markedTextRange == nil })
+            #expect(isConfirmed)
+            #expect(store.note == before + "あいう")
+            #expect(field.text == store.note)
         }
     }
 
     @Test
-    func aFullNoteTakesNoMoreTyping() throws {
+    func aFullNoteTakesNoMoreTyping() async throws {
         let full = String(repeating: "a", count: FeedbackReducer.noteLimit)
-        try Self.withNote(full) { store, field, window in
-            Self.type(in: field, of: window)
-            field.insertText("b")
-            Self.spin()
+        try await Self.withNote(full) { store, field, window in
+            try await Self.type(in: field, of: window, for: store)
+            for caret in [FeedbackReducer.noteLimit, 10] {
+                field.selectedRange = NSRange(location: caret, length: 0)
+                for letter in ["b", "c"] {
+                    field.insertText(letter)
+                    let isRefused = try await Self.wait(until: { field.text == full })
+                    #expect(isRefused, "The field has \(field.text.count) characters after \(letter) at \(caret).")
+                    #expect(store.note == full)
+                    #expect(field.selectedRange == NSRange(location: caret, length: 0))
+                }
+            }
+        }
+    }
 
-            #expect(store.state.note == full)
-            #expect(field.text == full)
+    @Test
+    func aPasteThatPassesTheLimitIsCutWhereItWasPasted() async throws {
+        let before = String(repeating: "a", count: FeedbackReducer.noteLimit - 3)
+        let cut = "aabcd" + before.dropFirst(2)
+        try await Self.withNote(before) { store, field, window in
+            try await Self.type(in: field, of: window, for: store)
+            field.selectedRange = NSRange(location: 2, length: 0)
+            field.insertText("bcdefg")
+            let isCut = try await Self.wait(until: { store.note == cut && field.text == cut })
+            #expect(isCut, "The note has \(store.note.count) characters, the field \(field.text.count).")
+            #expect(field.selectedRange == NSRange(location: 5, length: 0))
+        }
+    }
+
+    @Test
+    func twoFullNotesInTwoWindowsStayApart() async throws {
+        let first = String(repeating: "a", count: FeedbackReducer.noteLimit)
+        let second = String(repeating: "o", count: FeedbackReducer.noteLimit)
+        try await Self.withNote(first) { firstStore, firstField, firstWindow in
+            try await Self.withNote(second) { secondStore, secondField, secondWindow in
+                try await Self.type(in: secondField, of: secondWindow, for: secondStore)
+                secondField.insertText("b")
+                try await Self.type(in: firstField, of: firstWindow, for: firstStore)
+                firstField.insertText("b")
+                let isRefused = try await Self.wait(until: { firstField.text == first && secondField.text == second })
+                #expect(isRefused)
+                #expect(firstStore.note == first)
+                #expect(secondStore.note == second)
+            }
         }
     }
 
@@ -425,23 +464,34 @@ struct FeedbackViewTests {
     }
 
     private static func withNote(
-        _ note: String, _ body: (StoreOf<FeedbackReducer>, UITextView, UIWindow) throws -> Void
-    ) throws {
+        _ note: String, _ body: (StoreOf<FeedbackReducer>, UITextView, UIWindow) async throws -> Void
+    ) async throws {
         var state = FeedbackReducer.State()
         state.note = note
         let store = store(state)
-        try HostedView.withRoot(of: page(store), size: size) { root in
+        try await HostedView.withRoot(of: page(store), size: size) { root in
+            defer { root.endEditing(true) }
             let field = try #require(views(UITextView.self, in: root).first, "The page has no text view.")
             let window = try #require(root.window)
-            try body(store, field, window)
+            try await body(store, field, window)
         }
     }
 
-    private static func type(in field: UITextView, of window: UIWindow) {
+    private static func type(
+        in field: UITextView, of window: UIWindow, for store: StoreOf<FeedbackReducer>
+    ) async throws {
         window.makeKey()
         #expect(field.becomeFirstResponder())
-        spin()
+        let isFocused = try await wait(until: { store.focus == .note })
+        #expect(isFocused)
         field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
+    }
+
+    private static func wait(until condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<200 where !condition() {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return condition()
     }
 
     private static func spin() {

@@ -36,17 +36,31 @@ enum HostedView {
     static func withRoot<Result>(
         of view: some View, size: CGSize, settleTimeout: TimeInterval = 2, _ body: (UIView) throws -> Result
     ) throws -> Result {
-        let controller = UIHostingController(rootView: view)
         let window = try UIWindow(windowScene: foregroundScene())
+        defer { window.isHidden = true }
+        return try body(show(view, in: window, size: size, settleTimeout: settleTimeout))
+    }
+
+    static func withRoot<Result>(
+        of view: some View, size: CGSize, settleTimeout: TimeInterval = 2, _ body: (UIView) async throws -> Result
+    ) async throws -> Result {
+        let window = try UIWindow(windowScene: foregroundScene())
+        defer { window.isHidden = true }
+        return try await body(show(view, in: window, size: size, settleTimeout: settleTimeout))
+    }
+
+    private static func show(
+        _ view: some View, in window: UIWindow, size: CGSize, settleTimeout: TimeInterval
+    ) throws -> UIView {
+        let controller = UIHostingController(rootView: view)
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.isHidden = false
-        defer { window.isHidden = true }
         controller.view.frame = window.bounds
         controller.view.layoutIfNeeded()
         try settle(controller.view, size: size, timeout: settleTimeout)
         guard window.bounds.size == size else { throw Failure.resized(asked: size, actual: window.bounds.size) }
-        return try body(controller.view)
+        return controller.view
     }
 
     /// Turns the main run loop for 0.2 s, then samples the geometry of the view's layers every 0.05 s until two
