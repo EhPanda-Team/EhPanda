@@ -9,41 +9,58 @@ import UIKit
 @MainActor
 struct FilterRuleEditorFocusTests {
     @Test
-    func theNewFieldIsFocusedWhenTheKindChangesToAndFromTag() throws {
+    func theNewFieldIsFocusedWhenTheKindChangesToAndFromTag() async throws {
         let store = try Self.store()
-        try HostedView.withRoot(of: FilterRuleEditorView(store: store), size: HostedView.sceneSize()) { root in
+        try await HostedView.withRoot(
+            of: FilterRuleEditorView(store: store), size: HostedView.sceneSize()
+        ) { root in
             defer { root.endEditing(true) }
-            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextView }))
+            let opensOnText = try await Self.wait(until: {
+                Self.focusedField(in: root) is UITextView && store.focusedField == .text
+            })
+            #expect(opensOnText)
 
             store.send(.kindChanged(.tag))
-            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextField }))
-            #expect(store.focusedField == .tag)
+            let movesToTag = try await Self.wait(until: {
+                Self.focusedField(in: root) is UITextField && store.focusedField == .tag
+            })
+            #expect(movesToTag)
 
             store.send(.kindChanged(.uploader))
-            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextView }))
-            #expect(store.focusedField == .text)
+            let movesToUploader = try await Self.wait(until: {
+                Self.focusedField(in: root) is UITextView && store.focusedField == .text
+            })
+            #expect(movesToUploader)
 
             store.send(.kindChanged(.namespace))
-            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) == nil }))
+            let leavesTheField = try await Self.wait(until: {
+                Self.focusedField(in: root) == nil && store.focusedField == nil
+            })
+            #expect(leavesTheField)
+
             store.send(.kindChanged(.tag))
-            #expect(Self.turnRunLoop(until: { Self.focusedField(in: root) is UITextField }))
-            #expect(store.focusedField == .tag)
+            let returnsToTag = try await Self.wait(until: {
+                Self.focusedField(in: root) is UITextField && store.focusedField == .tag
+            })
+            #expect(returnsToTag)
         }
     }
 
     @Test
-    func focusingTheFieldAgainKeepsItsFormatError() throws {
+    func focusingTheFieldAgainKeepsItsFormatError() async throws {
         let store = try Self.store()
         store.send(.kindChanged(.tag))
         store.send(.binding(.set(\.text, "catgirl")))
         store.send(.submitted)
         store.send(.binding(.set(\.focusedField, nil)))
-        try HostedView.withRoot(of: FilterRuleEditorView(store: store), size: HostedView.sceneSize()) { root in
+        try await HostedView.withRoot(
+            of: FilterRuleEditorView(store: store), size: HostedView.sceneSize()
+        ) { root in
             defer { root.endEditing(true) }
             #expect(store.error == .invalidTag)
             let field = try #require(Self.views(in: root).lazy.compactMap({ $0 as? UITextField }).first)
             #expect(field.becomeFirstResponder())
-            let storeTookFocus = Self.turnRunLoop(until: { store.focusedField == .tag })
+            let storeTookFocus = try await Self.wait(until: { store.focusedField == .tag })
             #expect(storeTookFocus)
             #expect(store.text == "catgirl")
             #expect(store.error == .invalidTag)
@@ -60,10 +77,9 @@ struct FilterRuleEditorFocusTests {
         }
     }
 
-    private static func turnRunLoop(until condition: () -> Bool) -> Bool {
-        let deadline = Date(timeIntervalSinceNow: 10)
-        while !condition(), Date() < deadline {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    private static func wait(until condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<200 where !condition() {
+            try await Task.sleep(for: .milliseconds(50))
         }
         return condition()
     }
