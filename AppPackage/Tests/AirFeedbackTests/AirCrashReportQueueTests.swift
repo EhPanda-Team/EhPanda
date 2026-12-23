@@ -1,12 +1,30 @@
 @testable import AirFeedback
 import Foundation
+import Synchronization
 import Testing
 
 struct AirCrashReportQueueTests {
+    private final class Clock: Sendable {
+        private let time: Mutex<Date>
+
+        init(_ start: Date) {
+            time = Mutex(start)
+        }
+
+        var now: Date {
+            time.withLock({ $0 })
+        }
+
+        func advance(by seconds: TimeInterval) {
+            time.withLock({ $0 += seconds })
+        }
+    }
+
     private static let notBeforeKey = "AirCrashReports.notBefore"
 
     private static func reports(
-        in store: ScratchStore, appKey: String? = "test-key", endpoint: String? = nil, folder: URL?
+        in store: ScratchStore, appKey: String? = "test-key", endpoint: String? = nil, folder: URL?,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) -> AirCrashReports {
         AirCrashReports(
             settings: AirCrashReportSettings(
@@ -16,15 +34,17 @@ struct AirCrashReportQueueTests {
                 bundleID: "example.app",
                 folder: folder,
                 defaults: store.defaults,
+                now: now,
                 redactingText: { $0 }
             )
         )
     }
 
     private static func filled(
-        _ ids: [String], in store: ScratchStore, appKey: String? = "test-key", endpoint: String?
+        _ ids: [String], in store: ScratchStore, appKey: String? = "test-key", endpoint: String?,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) -> AirCrashReports {
-        let queue = reports(in: store, appKey: appKey, endpoint: endpoint, folder: store.folder)
+        let queue = reports(in: store, appKey: appKey, endpoint: endpoint, folder: store.folder, now: now)
         for id in ids {
             queue.enqueue(Data(#"{"id":"\#(id)"}"#.utf8), id: id)
         }
@@ -137,15 +157,22 @@ struct AirCrashReportQueueTests {
             "c1": .init(status: 429, headers: ["Retry-After": "5"]), "c2": .init(status: 200)
         ]))
         defer { server.stop() }
-        let queue = Self.filled(["c1", "c2"], in: store, endpoint: server.url("/v1/ingest/crashes"))
-        let before = Date()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = Clock(start)
+        let queue = Self.filled(
+            ["c1", "c2"], in: store, endpoint: server.url("/v1/ingest/crashes"), now: { clock.now }
+        )
         await queue.sendPass()
         #expect(server.requests.count == 1)
         #expect(queue.queued().count == 2)
         let notBefore = try #require(store.defaults().object(forKey: Self.notBeforeKey) as? Date)
-        #expect((4.0...7.0).contains(notBefore.timeIntervalSince(before)))
+        #expect(notBefore == start.addingTimeInterval(5))
+        clock.advance(by: 4)
         await queue.sendPass()
         #expect(server.requests.count == 1)
+        clock.advance(by: 1)
+        await queue.sendPass()
+        #expect(server.requests.count == 2)
         try store.remove()
     }
 

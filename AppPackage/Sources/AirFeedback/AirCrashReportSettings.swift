@@ -7,6 +7,7 @@ public nonisolated struct AirCrashReportSettings: Sendable {
     public var bundleID: String
     public var folder: URL?
     public var defaults: @Sendable () -> UserDefaults
+    public var now: @Sendable () -> Date
     public var session: URLSession
     public var redactingText: @Sendable (String) -> String
 
@@ -17,6 +18,7 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         bundleID: String,
         folder: URL? = Self.defaultFolder(),
         defaults: @escaping @Sendable () -> UserDefaults = { .standard },
+        now: @escaping @Sendable () -> Date = { Date() },
         session: URLSession = Self.makeDefaultSession(),
         redactingText: @escaping @Sendable (String) -> String
     ) {
@@ -26,6 +28,7 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         self.bundleID = bundleID
         self.folder = folder
         self.defaults = defaults
+        self.now = now
         self.session = session
         self.redactingText = redactingText
     }
