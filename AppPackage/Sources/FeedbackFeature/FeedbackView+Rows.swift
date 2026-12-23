@@ -62,18 +62,11 @@ struct FeedbackTopicRow: View {
 }
 
 struct FeedbackNoteField: View {
-    private let store: StoreOf<FeedbackReducer>
-    private let focus: FocusState<FeedbackReducer.Field?>.Binding
-    @State private var text: String
-
-    init(store: StoreOf<FeedbackReducer>, focus: FocusState<FeedbackReducer.Field?>.Binding) {
-        self.store = store
-        self.focus = focus
-        _text = State(initialValue: store.note)
-    }
+    @Bindable var store: StoreOf<FeedbackReducer>
+    let focus: FocusState<FeedbackReducer.Field?>.Binding
 
     var body: some View {
-        TextField(text: $text, prompt: Text(.feedbackNotePlaceholder), axis: .vertical) {
+        TextField(text: $store.note, prompt: Text(.feedbackNotePlaceholder), axis: .vertical) {
             Text(.feedbackNoteHeader)
         }
         .labelsHidden()
@@ -81,12 +74,11 @@ struct FeedbackNoteField: View {
         .focused(focus, equals: .note)
         .accessibilityLabel(.feedbackNoteHeader)
         .accessibilityIdentifier(AccessibilityIdentifiers.feedbackNote)
-        .onChange(of: text) {
-            store.send(.binding(.set(\.note, text)))
-            text = store.note
-        }
-        .onChange(of: store.note) {
-            text = store.note
+        .background {
+            OverlongTextTrim(limit: FeedbackReducer.noteLimit) { edited in
+                store.send(.binding(.set(\.note, edited)))
+                return store.note
+            }
         }
     }
 }
