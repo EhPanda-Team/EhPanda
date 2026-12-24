@@ -113,4 +113,31 @@ struct FilterRulesReducerTests {
         #expect(FilterRulesReducer.focusTarget(afterDeleting: first.id, in: [first]) == .empty)
         #expect(FilterRulesReducer.focusTarget(afterDeleting: UUID(), in: rules) == nil)
     }
+
+    @Test
+    func focusedRuleResolvesOnlyWhenARuleIsFocusedAndTheEditorIsClosed() throws {
+        let first = try Self.rule(.titleKeyword, "Alpha")
+        let second = try Self.rule(.tag, "female:catgirl")
+        let rules = [first, second]
+
+        #expect(FilterRulesReducer.focusedRule(for: .rule(second.id), in: rules, editorPresented: false) == second)
+        #expect(FilterRulesReducer.focusedRule(for: .rule(second.id), in: rules, editorPresented: true) == nil)
+        #expect(FilterRulesReducer.focusedRule(for: .add, in: rules, editorPresented: false) == nil)
+        #expect(FilterRulesReducer.focusedRule(for: .empty, in: rules, editorPresented: false) == nil)
+        #expect(FilterRulesReducer.focusedRule(for: .emptyAdd, in: rules, editorPresented: false) == nil)
+        #expect(FilterRulesReducer.focusedRule(for: nil, in: rules, editorPresented: false) == nil)
+        #expect(FilterRulesReducer.focusedRule(for: .rule(UUID()), in: rules, editorPresented: false) == nil)
+    }
+
+    @Test
+    func ruleRowFocusIdentifierRoundTripsValidUUIDsOnly() {
+        let id = UUID()
+        let identifier = FilterRulesReducer.ruleRowIdentifier(for: id)
+
+        #expect(FilterRulesReducer.ruleID(forFocusIdentifier: identifier) == id)
+        #expect(FilterRulesReducer.ruleID(forFocusIdentifier: nil) == nil)
+        #expect(FilterRulesReducer.ruleID(forFocusIdentifier: "other-\(id.uuidString)") == nil)
+        let invalid = "\(FilterRulesReducer.ruleRowIdentifierPrefix)bad"
+        #expect(FilterRulesReducer.ruleID(forFocusIdentifier: invalid) == nil)
+    }
 }

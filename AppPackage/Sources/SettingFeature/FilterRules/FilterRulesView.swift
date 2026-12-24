@@ -11,6 +11,8 @@ struct FilterRulesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var accessibilityFocus: FilterRulesFocusTarget?
     @FocusState private var keyboardFocus: FilterRulesFocusTarget?
+    @State private var focusedRuleTracker = FocusedRuleTracker()
+    @State private var hasSystemFocusedRule = false
     @Bindable private var store: StoreOf<FilterRulesReducer>
 
     init(store: StoreOf<FilterRulesReducer>) {
@@ -24,11 +26,11 @@ struct FilterRulesView: View {
                     ForEach(store.rules) { rule in
                         FilterRuleRow(
                             rule: rule,
+                            accessibilityFocus: $accessibilityFocus,
+                            keyboardFocus: $keyboardFocus,
                             editAction: { store.send(.editTapped(id: rule.id)) },
                             deleteAction: { delete(rule) }
                         )
-                        .focused($keyboardFocus, equals: .rule(rule.id))
-                        .accessibilityFocused($accessibilityFocus, equals: .rule(rule.id))
                     }
                 } footer: {
                     Text(.filterRulesFooter)
@@ -44,6 +46,7 @@ struct FilterRulesView: View {
                 )
             }
         }
+        .background { focusedRuleDeleteShortcut }
         .animation(reduceMotion ? nil : .default, value: store.rules)
         .scrollContentBackground(.hidden)
         .background(Color(system: .groupedBackground))
@@ -78,12 +81,55 @@ struct FilterRulesView: View {
         accessibilityFocus = target
         keyboardFocus = target
     }
+
+    private var canDeleteFocusedRule: Bool {
+        #if os(iOS)
+        store.editor == nil && !store.isEmpty && hasSystemFocusedRule
+        #else
+        FilterRulesReducer.focusedRule(for: keyboardFocus, in: store.rules, editorPresented: store.editor != nil) != nil
+        #endif
+    }
+
+    private func deleteFocusedRule() {
+        guard store.editor == nil else { return }
+        #if os(iOS)
+        let id = focusedRuleTracker.currentRuleID()
+        let rule = id.flatMap({ targetID in store.rules.first(where: { $0.id == targetID }) })
+        #else
+        let rule = FilterRulesReducer.focusedRule(
+            for: keyboardFocus, in: store.rules, editorPresented: store.editor != nil
+        )
+        #endif
+        guard let rule else { return }
+        delete(rule)
+    }
+
+    private var focusedRuleDeleteShortcut: some View {
+        ZStack {
+            FocusedRuleObserver(
+                tracker: focusedRuleTracker,
+                isEnabled: store.editor == nil && !store.isEmpty,
+                resolveID: FilterRulesReducer.ruleID(forFocusIdentifier:),
+                onFocusPresenceChange: { hasSystemFocusedRule = $0 }
+            )
+            if canDeleteFocusedRule {
+                Button(.RLocalizable.delete, action: deleteFocusedRule)
+                    .keyboardShortcut(.delete, modifiers: .command)
+                    .frame(width: 0, height: 0)
+                    .opacity(0.01)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 private struct FilterRuleRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let rule: SiteFilterRule
+    let accessibilityFocus: AccessibilityFocusState<FilterRulesFocusTarget?>.Binding
+    let keyboardFocus: FocusState<FilterRulesFocusTarget?>.Binding
     let editAction: () -> Void
     let deleteAction: () -> Void
 
@@ -104,16 +150,14 @@ private struct FilterRuleRow: View {
         }
         .foregroundStyle(.primary)
         .cellRowHover()
+        .focused(keyboardFocus, equals: .rule(rule.id))
+        .accessibilityFocused(accessibilityFocus, equals: .rule(rule.id))
+        .accessibilityIdentifier(FilterRulesReducer.ruleRowIdentifier(for: rule.id))
         .accessibilityLabel(rule.kind.label)
         .accessibilityValue(accessibilityValue)
         .accessibilityHint(.filterRulesAccessibilityRowHint)
         .accessibilityAction(named: .RLocalizable.edit, editAction)
         .accessibilityAction(named: .RLocalizable.delete, deleteAction)
-        .onKeyPress(.delete, phases: .down) { press in
-            guard press.modifiers.contains(.command) else { return .ignored }
-            deleteAction()
-            return .handled
-        }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive, action: deleteAction) {
                 Label(.RLocalizable.delete, systemSymbol: .trash)

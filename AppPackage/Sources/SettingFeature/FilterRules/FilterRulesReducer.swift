@@ -106,4 +106,22 @@ public struct FilterRulesReducer: Sendable {
         }
         return remaining.last.map({ .rule($0.id) }) ?? .empty
     }
+
+    public static let ruleRowIdentifierPrefix = "filter-rule-row-"
+
+    public static func ruleRowIdentifier(for id: UUID) -> String {
+        "\(ruleRowIdentifierPrefix)\(id.uuidString)"
+    }
+
+    public static func ruleID(forFocusIdentifier identifier: String?) -> UUID? {
+        guard let identifier, identifier.hasPrefix(ruleRowIdentifierPrefix) else { return nil }
+        return UUID(uuidString: String(identifier.dropFirst(ruleRowIdentifierPrefix.count)))
+    }
+
+    public static func focusedRule(
+        for target: FilterRulesFocusTarget?, in rules: [SiteFilterRule], editorPresented: Bool
+    ) -> SiteFilterRule? {
+        guard !editorPresented, case .rule(let id) = target else { return nil }
+        return rules.first(where: { $0.id == id })
+    }
 }
