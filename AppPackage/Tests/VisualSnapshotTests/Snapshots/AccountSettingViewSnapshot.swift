@@ -12,12 +12,12 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 id: "settings-account-signed-in",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 1005, large: 1048, accessibility5: 2856),
-                        landscape: .init(xSmall: 930, large: 973, accessibility5: 2086)
+                        portrait: .init(xSmall: 1055, large: 1100, accessibility5: 2950),
+                        landscape: .init(xSmall: 980, large: 1025, accessibility5: 2180)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2077),
-                        landscape: .init(xSmall: 962, large: 1005, accessibility5: 1954)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2171),
+                        landscape: .init(xSmall: 1012, large: 1058, accessibility5: 2048)
                     )
                 ),
                 factory: .init(
@@ -31,12 +31,12 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 id: "settings-account-invalid-cookies",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 1005, large: 1048, accessibility5: 2610),
-                        landscape: .init(xSmall: 930, large: 973, accessibility5: 1964)
+                        portrait: .init(xSmall: 1055, large: 1100, accessibility5: 2703),
+                        landscape: .init(xSmall: 980, large: 1025, accessibility5: 2057)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1954),
-                        landscape: .init(xSmall: 962, large: 1005, accessibility5: 1954)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2048),
+                        landscape: .init(xSmall: 1012, large: 1058, accessibility5: 2048)
                     )
                 ),
                 factory: .init(
@@ -49,12 +49,12 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 id: "settings-account-signed-out",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2144),
-                        landscape: .init(xSmall: 796, large: 816, accessibility5: 1622)
+                        portrait: .init(xSmall: 920, large: 943, accessibility5: 2245),
+                        landscape: .init(xSmall: 845, large: 868, accessibility5: 1715)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1674),
-                        landscape: .init(xSmall: 834, large: 848, accessibility5: 1674)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1767),
+                        landscape: .init(xSmall: 876, large: 900, accessibility5: 1767)
                     )
                 ),
                 factory: .init(signedIn: false, make: { SettingsScenarios.account(confirmingLogout: false) })
