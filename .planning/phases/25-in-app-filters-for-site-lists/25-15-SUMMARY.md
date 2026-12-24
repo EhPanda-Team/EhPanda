@@ -28,7 +28,7 @@ key-files:
     - AppPackage/Sources/SettingFeature/FilterRules/FilterRulesReducer.swift
     - AppPackage/Sources/SettingFeature/FilterRules/FilterRulesView.swift
     - AppPackage/Sources/SettingFeature/Platform/FocusedRuleObserver.swift
-    - AppPackage/Tests/SettingFeatureTests/FilterRulesKeyboardDeleteTests.swift
+    - AppPackage/Tests/HostedViewTests/FilterRulesKeyboardDeleteTests.swift
     - AppPackage/Tests/SettingFeatureTests/FilterRulesReducerTests.swift
 requirements-completed: [FILTER-01, FILTER-02, FILTER-03, FILTER-04, FILTER-05, FILTER-06, FILTER-07, FILTER-08, FILTER-09, FILTER-10, FILTER-11, FILTER-12]
 completed: 2026-12-25

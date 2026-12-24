@@ -111,6 +111,7 @@ covered_files:
   - AppPackage/Tests/HomeFeatureTests/ToplistsSectionSliceTests.swift
   - AppPackage/Tests/HomeFeatureTests/WatchedFilteringTests.swift
   - AppPackage/Tests/HostedViewTests/FilterRuleEditorFocusTests.swift
+  - AppPackage/Tests/HostedViewTests/FilterRulesKeyboardDeleteTests.swift
   - AppPackage/Tests/HostedViewTests/FilteredEmptyStateTests.swift
   - AppPackage/Tests/HostedViewTests/HomeAccessibilitySizeLayoutTests.swift
   - AppPackage/Tests/HostedViewTests/HomeCarouselCardLayoutTests.swift
@@ -121,7 +122,6 @@ covered_files:
   - AppPackage/Tests/NetworkingFeatureTests/GalleryTitlesEnrichmentTests.swift
   - AppPackage/Tests/SearchFeatureTests/SearchFilteringTests.swift
   - AppPackage/Tests/SettingFeatureTests/FilterRuleEditorReducerTests.swift
-  - AppPackage/Tests/SettingFeatureTests/FilterRulesKeyboardDeleteTests.swift
   - AppPackage/Tests/SettingFeatureTests/FilterRulesReducerTests.swift
   - AppPackage/Tests/VisualSnapshotTests/Matrix/BrowsingScenarios.swift
   - AppPackage/Tests/VisualSnapshotTests/Matrix/BrowsingSnapshotTests.swift
