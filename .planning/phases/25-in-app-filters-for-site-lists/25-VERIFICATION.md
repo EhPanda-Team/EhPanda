@@ -1,8 +1,9 @@
 ---
 phase: 25-in-app-filters-for-site-lists
-verified: 2026-12-25T07:28:00+08:00
+verified: 2026-12-25T07:53:21+08:00
 status: passed
 score: "12/12 requirements verified"
+covered_digest: v4:sha256:f1b497cc33f7d59be8d2b3a56b27090fec602599bc9b718eb356a924ed60c090
 covered_files:
   - .planning/phases/25-in-app-filters-for-site-lists/25-01-PLAN.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-01-SUMMARY.md
@@ -29,6 +30,7 @@ covered_files:
   - .planning/phases/25-in-app-filters-for-site-lists/25-12-PLAN.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-12-SUMMARY.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-13-PLAN.md
+  - .planning/phases/25-in-app-filters-for-site-lists/25-13-SUMMARY.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-14-PLAN.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-14-SUMMARY.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-15-PLAN.md
@@ -36,7 +38,6 @@ covered_files:
   - .planning/phases/25-in-app-filters-for-site-lists/25-RESEARCH.md
   - .planning/phases/25-in-app-filters-for-site-lists/25-STRINGS.json
   - .planning/phases/25-in-app-filters-for-site-lists/25-UI-SPEC.md
-  - .planning/phases/25-in-app-filters-for-site-lists/25-VERIFICATION.md
   - .planning/quick/260921-f5u-migrate-to-ios-27-and-ipados-27-with-mod/SCROLL-EDGE-INVENTORY.md
   - AppPackage/Package.swift
   - AppPackage/Sources/AppComponents/StateViews.swift
@@ -151,9 +152,9 @@ covered_files:
 # Phase 25: In-App Filters for Site Lists Verification Report
 
 **Phase Goal:** Let users define local rules (title keyword, uploader, tag, namespace) and combine them with signed-in My Tags Hidden sets and Popular rating/page filters across all site lists and Home without filtering Favorites, History, or Downloads, while preserving scroll position and live re-filtering without reloads.
-**Verified:** 2026-12-25T07:28:00+08:00
+**Verified:** 2026-12-25T07:53:21+08:00
 **Status:** passed
-**Branch / Code HEAD:** `25-14-heights` at `d483bc74d` (initial full gate + advisory baseline `51d5ae09b`, plus `Command-Delete` FKA fix in `d483bc74d`)
+**Branch / Code HEAD:** `develop` at `6961b55cd` (zero diff in `App/`, `AppPackage/`, `EhPandaUITests/`, or `Scripts/` relative to `d483bc74d`; `25-13-SUMMARY.md` merged cleanly via `8ecc08c22`)
 
 ## Summary Verdict
 
