@@ -13,12 +13,12 @@ enum GalleryViewSnapshot: SnapshotProvider {
                 id: "gallery-detail-loaded",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2208),
-                        landscape: .init(xSmall: 629, large: 656, accessibility5: 1668)
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2183),
+                        landscape: .init(xSmall: 626, large: 652, accessibility5: 1642)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1684),
-                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1611)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1658),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1585)
                     )
                 ),
                 factory: .init(make: { try LibraryScenarios.detail(.loaded) }, prepare: artwork)
@@ -27,12 +27,12 @@ enum GalleryViewSnapshot: SnapshotProvider {
                 id: "gallery-detail-loading",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1567),
-                        landscape: .init(xSmall: 542, large: 562, accessibility5: 1164)
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1541),
+                        landscape: .init(xSmall: 539, large: 558, accessibility5: 1138)
                     ),
                     ipad: .init(
                         portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1210),
-                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1180)
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1154)
                     )
                 ),
                 factory: .init(
@@ -44,12 +44,12 @@ enum GalleryViewSnapshot: SnapshotProvider {
                 id: "gallery-detail-error",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1567),
-                        landscape: .init(xSmall: 542, large: 562, accessibility5: 1164)
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1541),
+                        landscape: .init(xSmall: 539, large: 558, accessibility5: 1138)
                     ),
                     ipad: .init(
                         portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1210),
-                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1180)
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1154)
                     )
                 ),
                 factory: .init(make: { try LibraryScenarios.detail(.error) }, prepare: artwork)
@@ -63,12 +63,12 @@ enum GalleryViewSnapshot: SnapshotProvider {
                 id: "gallery-detail-rating",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2319),
-                        landscape: .init(xSmall: 672, large: 705, accessibility5: 1779)
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2293),
+                        landscape: .init(xSmall: 669, large: 701, accessibility5: 1753)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1794),
-                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1722)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1768),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1696)
                     )
                 ),
                 factory: .init(
@@ -85,12 +85,12 @@ enum GalleryViewSnapshot: SnapshotProvider {
                 id: "gallery-detail-downloading",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2208),
-                        landscape: .init(xSmall: 629, large: 656, accessibility5: 1668)
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2183),
+                        landscape: .init(xSmall: 626, large: 652, accessibility5: 1642)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1684),
-                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1611)
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1658),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1585)
                     )
                 ),
                 factory: .init(

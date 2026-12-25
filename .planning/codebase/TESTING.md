@@ -17,7 +17,7 @@
 ```bash
 # Run all package tests (use the AppPackage-Package scheme)
 xcodebuild test -scheme AppPackage-Package -destination 'platform=iOS Simulator,name=iPhone 16'
-# Run ONE test invocation at a time — never run overlapping xcodebuild test (wedges testmanagerd; memory)
+# One test invocation per simulator: runs on different simulators may overlap, two on one simulator must not
 ```
 
 ## Test File Organization
@@ -152,7 +152,8 @@ func example() async {
 **Determinism:**
 - A previously flaky suite (`DownloadSchedulingTests`) was made deterministic
   (commit d9fc1993dd); a failure there now signals a REAL regression, not flake (memory).
-- Never run overlapping `xcodebuild test`; run one invocation at a time (memory).
+- Test runs may overlap when each uses its own simulator, and never share one. `Scripts/visual/run-snapshot-local.sh`
+  keeps to this itself: it locks its simulator for the run and only the build step against other runs.
 
 ---
 

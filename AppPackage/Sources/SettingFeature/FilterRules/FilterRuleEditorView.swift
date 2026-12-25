@@ -97,11 +97,21 @@ struct FilterRuleEditorView: View {
         }
     }
 
-    private var valueField: some View {
+    @ViewBuilder private var valueField: some View {
+        if store.kind == .tag {
+            textField(axis: .horizontal)
+                .focused($focusedField, equals: .tag)
+        } else {
+            textField(axis: .vertical)
+                .focused($focusedField, equals: .text)
+        }
+    }
+
+    private func textField(axis: Axis) -> some View {
         TextField(
             text: $store.text,
             prompt: Text(store.kind.prompt),
-            axis: store.kind == .tag ? .horizontal : .vertical
+            axis: axis
         ) {
             Text(store.kind.fieldLabel)
         }
@@ -109,7 +119,6 @@ struct FilterRuleEditorView: View {
         .platformTextInputAutocapitalization(.never)
         .autocorrectionDisabled(true)
         .submitLabel(.done)
-        .focused($focusedField, equals: .value)
         .onSubmit {
             store.send(.submitted)
         }

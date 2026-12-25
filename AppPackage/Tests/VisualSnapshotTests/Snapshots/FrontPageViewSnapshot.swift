@@ -72,17 +72,44 @@ enum FrontPageViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "front-page-filtered-empty-more",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1452),
+                        landscape: .init(xSmall: 420, large: 420, accessibility5: 965)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1210),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 869)
+                    )
+                ),
                 factory: .init(make: { BrowsingScenarios.frontPageFiltered(.moreAvailable) })
             ),
             SnapshotState(
                 id: "front-page-filtered-empty-end",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 1220),
+                        landscape: .init(xSmall: 420, large: 420, accessibility5: 907)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1210),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 834)
+                    )
+                ),
                 factory: .init(make: { BrowsingScenarios.frontPageFiltered(.endOfList) })
             ),
             SnapshotState(
                 id: "front-page-skip-capped",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2723),
+                        landscape: .init(xSmall: 713, large: 714, accessibility5: 1309)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1398),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1346)
+                    )
+                ),
                 factory: .init(make: { BrowsingScenarios.frontPageFiltered(.skipCapped) }, prepare: artwork)
             )
         ]

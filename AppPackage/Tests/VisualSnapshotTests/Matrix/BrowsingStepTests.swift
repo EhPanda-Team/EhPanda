@@ -70,6 +70,60 @@ final class BrowsingStepTests: XCTestCase {
         XCTAssertFalse(caret.isBlinking, "The system set the stopped caret blinking again")
     }
 
+    @MainActor
+    func testTheKeyboardsReportCountsOnceTheFocusingCallHasReturned() throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        KeyboardWatch.start()
+        let field = ReportingField(frame: CGRect(x: 20, y: 120, width: 280, height: 36))
+        window.addSubview(field)
+        addTeardownBlock { @MainActor in
+            field.resignFirstResponder()
+            field.removeFromSuperview()
+        }
+        XCTAssertTrue(field.becomeFirstResponder())
+        XCTAssertFalse(KeyboardWatch.finishedFocusing, "A report from inside the focusing call was counted")
+        ReportingField.reportEmptyQueue()
+        XCTAssertTrue(KeyboardWatch.finishedFocusing, "The report after the focusing call was not counted")
+    }
+
+    @MainActor
+    func testAFocusedFieldIsHeldWithoutTheKeyboard() async throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        let page = SearchPage()
+        let hosted = HostedWindowCapture.host(page, in: window, style: .light)
+        addTeardownBlock { @MainActor in hosted.dispose() }
+        let field = try await page.field()
+        KeyboardWatch.start()
+        XCTAssertTrue(field.becomeFirstResponder())
+        addTeardownBlock { @MainActor in field.resignFirstResponder() }
+        try await GalleryScenarios.holdFocusWithoutKeyboard(window)
+        XCTAssertTrue(field.isFirstResponder)
+        XCTAssertFalse(GalleryScenarios.keyboardIsUp(over: window))
+        let caret = try XCTUnwrap(Self.caret(in: field), "The focused field has no caret")
+        XCTAssertFalse(caret.isHidden)
+        XCTAssertFalse(caret.isBlinking)
+    }
+
+    @MainActor
+    func testTypingAddsTheTextToTheHeldFieldAndHoldsItAgain() async throws {
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        let page = SearchPage()
+        let hosted = HostedWindowCapture.host(page, in: window, style: .light)
+        addTeardownBlock { @MainActor in hosted.dispose() }
+        let field = try await page.field()
+        KeyboardWatch.start()
+        XCTAssertTrue(field.becomeFirstResponder())
+        addTeardownBlock { @MainActor in field.resignFirstResponder() }
+        try await GalleryScenarios.holdFocusWithoutKeyboard(window)
+        try await GalleryScenarios.type(" typed")(window)
+        XCTAssertEqual(field.text, "keyword typed")
+        XCTAssertTrue(field.isFirstResponder)
+        let caret = try XCTUnwrap(Self.caret(in: field), "The focused field has no caret")
+        XCTAssertFalse(caret.isHidden)
+        XCTAssertFalse(caret.isBlinking)
+        XCTAssertEqual(window.rootViewController?.view.layer.speed, 0)
+    }
+
     /// The keyboard counts as up while the frame UIKit last announced for it covers the bottom of the screen, and
     /// not once it is announced below the screen, as it is when it goes down.
     @MainActor
@@ -133,11 +187,28 @@ final class BrowsingStepTests: XCTestCase {
     }
 
     @MainActor
+    private static func caret(in view: UIView) -> (any UIView & UITextCursorView)? {
+        (view as? any UIView & UITextCursorView) ?? view.subviews.lazy.compactMap(caret(in:)).first
+    }
+
+    @MainActor
     private static func announceKeyboard(_ frame: CGRect) {
         NotificationCenter.default.post(
             name: UIResponder.keyboardDidChangeFrameNotification, object: nil,
             userInfo: [UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame)]
         )
+    }
+}
+
+private final class ReportingField: UITextField {
+    static func reportEmptyQueue() {
+        NotificationCenter.default.post(name: KeyboardWatch.tasksDoneName, object: nil)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let isFocused = super.becomeFirstResponder()
+        Self.reportEmptyQueue()
+        return isFocused
     }
 }
 

@@ -13,8 +13,7 @@
 # needs EhPanda.xcodeproj and AppPackage/Tests/SnapshotMatrix.xctestplan), so one script drives the capture of two
 # commits' trees; these options change only what is captured, never the mode or the references.
 #
-# Only one xcodebuild runs on this host at a time (.planning/codebase/TESTING.md): the script waits for any other
-# run to finish first. The simulator settings follow 19-01-MEASURE.md: Reduce Motion and the app accessibility
+# The simulator settings follow 19-01-MEASURE.md: Reduce Motion and the app accessibility
 # runtime on before every run. An iPad process captures one orientation (iPadOS refuses in-process rotation), so
 # on iPad the device is turned first with VisualCaptureOrientationUITests; the iPhone captures both in process.
 # Several configurations run in one invocation, one after another. --workers N runs the classes on N simulator clones;
@@ -169,13 +168,30 @@ case "$(printf '%s' "$MATCHES" | grep -c .)" in
 esac
 mkdir -p "$OUT"
 OUT=$(CDPATH='' cd "$OUT" && pwd)
+LOCKS=${TMPDIR:-/tmp}/ehpanda-snapshot-locks
+mkdir -p "$LOCKS"
+exec 9>"$LOCKS/$UDID"
+if ! lockf -s -t 0 9; then
+    echo "Waiting for another run on $NAME."
+    lockf 9
+fi
 LOG="$OUT/xcodebuild.log"
 RESULTS="$OUT/results.jsonl"
 HEIGHTS="$OUT/heights.jsonl"
 rm -rf "$RESULTS" "$HEIGHTS" "$OUT/run.xcresult"
+PRODUCTS="$OUT/products"
+trap 'rm -rf "$PRODUCTS"' EXIT
 
-wait_for_host() {
-    while pgrep -x xcodebuild >/dev/null; do sleep 15; done
+build_tests() {
+    local tree=$1 plan=$2 log=$3
+    mkdir -p "$PRODUCTS"
+    rm -rf "$PRODUCTS/$plan.xctestproducts"
+    (
+        cd "$tree"
+        lockf -k "$LOCKS/build" xcodebuild build-for-testing -project EhPanda.xcodeproj -scheme EhPanda \
+            -testPlan "$plan" -destination "platform=iOS Simulator,id=$UDID" \
+            -testProductsPath "$PRODUCTS/$plan.xctestproducts"
+    ) >"$log" 2>&1 9>&-
 }
 
 prepare_simulator() {
@@ -188,15 +204,18 @@ prepare_simulator() {
 if [ "$DEVICE" = pad ]; then
     TURN=testRotateToPortrait
     [ "$ORIENTATION" = landscape ] && TURN=testRotateToLandscape
-    wait_for_host
+    if ! build_tests "$ROOT" UITests "$OUT/orientation-build.log"; then
+        echo "Could not build the iPad's turn ($OUT/orientation-build.log)." >&2
+        exit 1
+    fi
     prepare_simulator
     # The turn must act on the device that captures: a parallel-testing clone boots in portrait and turns itself, not
     # this device. Serial for this one UI test only, approved by the owner on 2026-11-22; every other test stays
     # parallel.
-    if ! xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan UITests \
+    if ! xcodebuild test-without-building -testProductsPath "$PRODUCTS/UITests.xctestproducts" -testPlan UITests \
         -destination "platform=iOS Simulator,id=$UDID" -collect-test-diagnostics never \
         -parallel-testing-enabled NO \
-        -only-testing:"EhPandaUITests/VisualCaptureOrientationUITests/$TURN" >"$OUT/orientation.log" 2>&1; then
+        -only-testing:"EhPandaUITests/VisualCaptureOrientationUITests/$TURN" >"$OUT/orientation.log" 2>&1 9>&-; then
         echo "Could not turn the iPad ($OUT/orientation.log)." >&2
         exit 1
     fi
@@ -214,7 +233,7 @@ for NAME_ in "${NAMES[@]}"; do
     CONFIGURATIONS+=(-only-test-configuration "$NAME_")
 done
 # Owner approval (2026-11-30, OQ-7), in the owner's words "One at a time": serial testing for the advisory and
-# acceptance capture invocations only, that is, this one `xcodebuild test -testPlan SnapshotMatrix` and no other test.
+# acceptance capture invocations only, that is, this one test run of the SnapshotMatrix plan and no other test.
 # Reason: a capture session must control one simulator's settled window, and two parallel-testing clones overloaded
 # the hosted runner and were no faster (2026-11-15 measurements). Every other test stays parallel; --workers N still
 # runs this capture on N clones, and the iPad turn above keeps its own approval of 2026-11-22.
@@ -223,7 +242,10 @@ if [ -n "$WORKERS" ]; then
     PARALLEL=(-parallel-testing-enabled YES -parallel-testing-worker-count "$WORKERS")
 fi
 
-wait_for_host
+if ! build_tests "$CAPTURE_ROOT" SnapshotMatrix "$OUT/build.log"; then
+    echo "Could not build the matrix tests ($OUT/build.log)." >&2
+    exit 1
+fi
 prepare_simulator
 VARIABLES=(TEST_RUNNER_EHPANDA_SNAPSHOT_MODE="$MODE" TEST_RUNNER_EHPANDA_SNAPSHOT_OUTPUT="$OUT")
 if [ -n "$REFS" ]; then
@@ -244,11 +266,12 @@ fi
 STATUS=0
 (
     cd "$CAPTURE_ROOT"
-    env "${VARIABLES[@]}" xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan SnapshotMatrix \
+    env "${VARIABLES[@]}" xcodebuild test-without-building \
+        -testProductsPath "$PRODUCTS/SnapshotMatrix.xctestproducts" -testPlan SnapshotMatrix \
         "${CONFIGURATIONS[@]}" -destination "platform=iOS Simulator,id=$UDID" -collect-test-diagnostics never \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
         -maximum-test-execution-time-allowance 600 \
-        -resultBundlePath "$OUT/run.xcresult" ${PARALLEL[@]+"${PARALLEL[@]}"} "${ONLY[@]}" >"$LOG" 2>&1
+        -resultBundlePath "$OUT/run.xcresult" ${PARALLEL[@]+"${PARALLEL[@]}"} "${ONLY[@]}" >"$LOG" 2>&1 9>&-
 ) || STATUS=$?
 
 grep -E 'Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' "$LOG" | sort -u || true
