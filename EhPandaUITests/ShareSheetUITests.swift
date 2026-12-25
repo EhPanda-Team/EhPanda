@@ -87,6 +87,12 @@ final class ShareSheetUITests: XCTestCase {
         )
         addressField.tap()
 
+        let searchOnboardingContinue = safari.scrollViews["UniversalSearchFirstTimeExperienceView"]
+            .buttons["Continue"].firstMatch
+        if searchOnboardingContinue.waitForExistence(timeout: 2) {
+            searchOnboardingContinue.tap()
+        }
+
         let focusedField = focusedAddressField(in: safari)
         focusedField.typeText(sharePageServer.url.absoluteString + "\n")
 
@@ -180,8 +186,12 @@ final class ShareSheetUITests: XCTestCase {
     /// editor expects to be focused. No other element is re-tapped. If focus still never arrives,
     /// the test fails with the focus query and the full hierarchy.
     private func focusedAddressField(in safari: XCUIApplication) -> XCUIElement {
-        let focusedField = safari.textFields
-            .matching(NSPredicate(format: "hasKeyboardFocus == true"))
+        let focusedField = safari.descendants(matching: .any)
+            .matching(NSPredicate(
+                format: "(elementType == %d OR elementType == %d) AND hasKeyboardFocus == true",
+                XCUIElement.ElementType.textField.rawValue,
+                XCUIElement.ElementType.textView.rawValue
+            ))
             .firstMatch
         if focusedField.waitForExistence(timeout: 10) {
             return focusedField

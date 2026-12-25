@@ -133,13 +133,13 @@ final class LibraryPresentationUITests: XCTestCase {
 
     func testDownloadManagementInBothLayouts() throws {
         XCUIDevice.shared.orientation = .portrait
-        let originalOrientation = XCUIDevice.shared.orientation
         XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         let root = try makeDownloads()
         let app = XCUIApplication()
         defer {
             app.terminate()
-            XCUIDevice.shared.orientation = originalOrientation
+            XCUIDevice.shared.orientation = .portrait
             do {
                 try FileManager.default.removeItem(at: root)
             } catch {
@@ -183,7 +183,7 @@ final class LibraryPresentationUITests: XCTestCase {
         menuScreenshot.name = "Library Downloads grid context menu"
         menuScreenshot.lifetime = .keepAlways
         add(menuScreenshot)
-        app.buttons["Move to Folder"].tapWhenHittable("Move downloaded gallery")
+        app.buttons["Move to"].tapWhenHittable("Move downloaded gallery")
         // The sidebar also contains Reading; target the menu action, not query ordering.
         app.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier == %@", "Reading", ""
