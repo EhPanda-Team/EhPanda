@@ -36,7 +36,7 @@ Full phase details: [milestones/v3.0.0-ROADMAP.md](milestones/v3.0.0-ROADMAP.md)
 
 </details>
 
-### 🚧 New Platforms & Requested Features (In Progress)
+### 🚧 new-platforms-and-requested-features: New Platforms & Requested Features (In Progress)
 
 **Milestone Goal:** Bring EhPanda to Mac and Apple Vision Pro as native apps, and ship the reader, gallery detail, favorites, list, account and language improvements chosen from the open GitHub issues, reported problems and other clients, while the load-bearing paths (fetch, parse, read, download) keep working on every platform.
 
