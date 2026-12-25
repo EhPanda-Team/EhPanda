@@ -60,7 +60,8 @@ MEASURING_MODE = re.compile(r'MODE="?measure|mode=measure|measure-heights')
 # major that .github/workflows/actions.lock records (`@v7.0.1`), and the lockfile holds its commit. A new action, or a
 # major bump that misses this list, fails here, so a change is a decision and never a side effect.
 ALLOWED_ACTIONS = ("actions/checkout@v7", "actions/download-artifact@v8", "actions/upload-artifact@v7",
-                   "nick-fields/retry@v4", "peter-evans/create-pull-request@v8", "softprops/action-gh-release@v3")
+                   "getplumber/plumber@v0", "nick-fields/retry@v4", "peter-evans/create-pull-request@v8",
+                   "softprops/action-gh-release@v3")
 
 
 def action_major(ref):
