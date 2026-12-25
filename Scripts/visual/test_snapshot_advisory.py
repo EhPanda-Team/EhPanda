@@ -179,7 +179,7 @@ class SelectionTests(AdvisoryCase):
     def test_groups_select_that_inventory_groups_scenarios(self):
         rows = advisory.inventory_of(snapshot_matrix.INVENTORY)
         group = [name for name, found in rows if found == 'settings-pages']
-        self.assertEqual(len(group), 17)
+        self.assertEqual(len(group), 26)
         self.assertEqual(advisory.selection_ids(rows, ['settings-pages'], None, False), group)
         self.assertEqual(len(advisory.selection_ids(rows, None, None, True)), len(rows))
         self.assertEqual(advisory.selection_ids(rows, None, [ABOUT], False), [ABOUT])

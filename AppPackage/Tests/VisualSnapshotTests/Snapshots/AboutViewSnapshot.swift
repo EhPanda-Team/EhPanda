@@ -22,7 +22,16 @@ enum AboutViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "settings-pages-about-feedback",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1873, large: 1973, accessibility5: 4755),
+                        landscape: .init(xSmall: 1743, large: 1841, accessibility5: 3415)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1805, large: 1917, accessibility5: 3462),
+                        landscape: .init(xSmall: 1805, large: 1901, accessibility5: 3350)
+                    )
+                ),
                 factory: .init(make: { FeedbackScenarios.about() })
             )
         ]
