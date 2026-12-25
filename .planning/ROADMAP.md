@@ -53,7 +53,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [x] **Phase 22: Gallery Detail Copy & iPad Tag Search** - Copy tag names, translations, search URLs and titles from a gallery page; the iPad gallery sheet grows while a tag search is pushed (completed 2026-12-18)
 - [x] **Phase 23: Reader Improvements** - Thumbnail opens recorded in history, edge animations play, a landscape page width for vertical reading, swipe to close with the bubble, and volume-button paging (completed 2026-12-19)
 - [x] **Phase 24: Favorites Actions** - Add, move and remove favorites from the heart menu and from any row or grid cell, keeping the favorite note (completed 2026-12-19)
-- [ ] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination
+- [x] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination (completed 2026-12-25)
 - [ ] **Phase 25.1: In-App Feedback and Crash Reports (INSERTED)** - Send Feedback in About sends an anonymous report to the project's AirFeedback inbox, and crash reports reach the same inbox next to the existing crash reporting
 - [ ] **Phase 26: Mac App Shell** - A native Mac app with one sidebar window, pushed gallery pages, a Settings window, sign-in, downloads, links and sandboxed app data
 - [ ] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans
@@ -271,7 +271,7 @@ Plans:
 - Signed-in check while planning: whether the site already hides My Tags Hidden tags on Popular and Toplists (hiding twice is harmless).
 - Phase 29's image search results inherit these rules.
 
-**Plans**: 3/15 plans executed
+**Plans**: 15/15 plans complete
 **UI hint**: yes
 
 Plans:
@@ -287,33 +287,33 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 25-03-PLAN.md - Filter Rules page and its Account row (`FILTER-01`, `FILTER-07`, `FILTER-09`, `FILTER-11`)
-- [ ] 25-06-PLAN.md - Front Page and Watched filtering with the skip cap and live re-filtering (`FILTER-06`, `FILTER-07`, `FILTER-10`, `FILTER-11`, `FILTER-12`)
-- [ ] 25-07-PLAN.md - Search and Detail Search filtering, and the Favorites, History and Downloads exclusion audit (`FILTER-06`, `FILTER-09`, `FILTER-10`, `FILTER-12`)
-- [ ] 25-08-PLAN.md - Popular with on-device rating and page range, and per-period Toplists filtering (`FILTER-06`, `FILTER-08`, `FILTER-10`, `FILTER-12`)
-- [ ] 25-09-PLAN.md - Home data: carousel fill, Front Page dedupe order, empty-Popular crash fix and section visibility (`FILTER-06`, `FILTER-07`, `FILTER-08`, `FILTER-12`)
+- [x] 25-03-PLAN.md - Filter Rules page and its Account row (`FILTER-01`, `FILTER-07`, `FILTER-09`, `FILTER-11`)
+- [x] 25-06-PLAN.md - Front Page and Watched filtering with the skip cap and live re-filtering (`FILTER-06`, `FILTER-07`, `FILTER-10`, `FILTER-11`, `FILTER-12`)
+- [x] 25-07-PLAN.md - Search and Detail Search filtering, and the Favorites, History and Downloads exclusion audit (`FILTER-06`, `FILTER-09`, `FILTER-10`, `FILTER-12`)
+- [x] 25-08-PLAN.md - Popular with on-device rating and page range, and per-period Toplists filtering (`FILTER-06`, `FILTER-08`, `FILTER-10`, `FILTER-12`)
+- [x] 25-09-PLAN.md - Home data: carousel fill, Front Page dedupe order, empty-Popular crash fix and section visibility (`FILTER-06`, `FILTER-07`, `FILTER-08`, `FILTER-12`)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 25-05-PLAN.md - New Rule and Edit Rule sheets with validation, suggestions, keyboard and VoiceOver (`FILTER-01`, `FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`)
-- [ ] 25-10-PLAN.md - Home view: emptied sections left out and Home's filtered-empty view (`FILTER-06`, `FILTER-08`, `FILTER-12`)
+- [x] 25-05-PLAN.md - New Rule and Edit Rule sheets with validation, suggestions, keyboard and VoiceOver (`FILTER-01`, `FILTER-02`, `FILTER-03`, `FILTER-04`, `FILTER-05`)
+- [x] 25-10-PLAN.md - Home view: emptied sections left out and Home's filtered-empty view (`FILTER-06`, `FILTER-08`, `FILTER-12`)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 25-11-PLAN.md - Home at accessibility sizes, part 1: section headers, Toplists and More (`FILTER-06`, UI-SPEC section 8)
-- [ ] 25-13-PLAN.md - Visual snapshot scenarios for the new pages and states (`FILTER-01`..`FILTER-06`, `FILTER-10`)
+- [x] 25-11-PLAN.md - Home at accessibility sizes, part 1: section headers, Toplists and More (`FILTER-06`, UI-SPEC section 8)
+- [x] 25-13-PLAN.md - Visual snapshot scenarios for the new pages and states (`FILTER-01`..`FILTER-06`, `FILTER-10`)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 25-12-PLAN.md - Home at accessibility sizes, part 2: the carousel card (`FILTER-06`, UI-SPEC section 8)
+- [x] 25-12-PLAN.md - Home at accessibility sizes, part 2: the carousel card (`FILTER-06`, UI-SPEC section 8)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 25-14-PLAN.md - Measured snapshot heights and matrix totals (`FILTER-01`, `FILTER-06`, `FILTER-10`)
+- [x] 25-14-PLAN.md - Measured snapshot heights and matrix totals (`FILTER-01`, `FILTER-06`, `FILTER-10`)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
-- [ ] 25-15-PLAN.md - Phase verification gate (`FILTER-01`..`FILTER-12`)
+- [x] 25-15-PLAN.md - Phase verification gate (`FILTER-01`..`FILTER-12`)
 
 ### Phase 25.1: In-App Feedback and Crash Reports (INSERTED)
 
@@ -572,7 +572,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 22. Gallery Detail Copy & iPad Tag Search | New Platforms & Requested Features | 3/3 | Complete    | 2026-12-18 |
 | 23. Reader Improvements | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-19 |
 | 24. Favorites Actions | New Platforms & Requested Features | 4/4 | Complete    | 2026-12-19 |
-| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 3/15 | In Progress | - |
+| 25. In-App Filters for Site Lists | New Platforms & Requested Features | 15/15 | Complete    | 2026-12-25 |
 | 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |

@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "new-platforms-and-requested-features",
+  "milestone": "new-platforms-and-requested-features — New Platforms & Requested Features (In Progress)",
   "phases": [
     {
       "number": "1",
@@ -131,7 +131,12 @@
     {
       "number": "25",
       "name": "In-App Filters for Site Lists",
-      "status": "in_progress"
+      "status": "complete"
+    },
+    {
+      "number": "25.1",
+      "name": "In-App Feedback and Crash Reports (INSERTED)",
+      "status": "pending"
     },
     {
       "number": "26",
@@ -181,8 +186,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 5 of 15 · executing"
+    "label": "Advance to the next step (plan phase 25.1)",
+    "reason": "Phase 6 of 15 — needs a plan"
   },
-  "updated_at": "2026-12-22T09:24:18.646Z"
+  "updated_at": "2026-12-25T00:08:02.312Z"
 }

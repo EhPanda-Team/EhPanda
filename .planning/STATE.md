@@ -1,21 +1,22 @@
 ---
 gsd_state_version: "1.0"
 milestone: new-platforms-and-requested-features
-current_phase: 25
-current_phase_name: In-App Filters for Site Lists
-current_plan: 13
-status: executing
-stopped_at: Completed 25-12-PLAN.md
-last_updated: "2026-12-20T12:58:28.251Z"
-last_activity: 2026-12-19
-last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: c1e43dd3fb34b06eabfa5e8908767b4a5e8b4771
+milestone_name: New Platforms & Requested Features (In Progress)
+current_phase: "25.1"
+current_phase_name: In-App Feedback and Crash Reports
+current_plan: Not started
+status: planning
+stopped_at: Phase 25 complete, ready to plan Phase 25.1
+last_updated: "2026-12-25T00:08:02.230Z"
+last_activity: 2026-12-25
+last_activity_desc: Phase 25 complete, transitioned to Phase 25.1
+state_head: ccbdf774dc65d3f8dbfc79846b7be6429f4ee8f5
 progress:
-  total_phases: 14
-  completed_phases: 0
-  total_plans: 29
-  completed_plans: 28
-milestone_name: New Platforms & Requested Features
+  total_phases: 15
+  completed_phases: 1
+  total_plans: 68
+  completed_plans: 68
+  percent: 7
 ---
 
 # Project State
@@ -1388,13 +1389,13 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 ## Current Position
 
-Phase: 25 of 14 (In-App Filters for Site Lists)
-Current Plan: 13
+Phase: 25.1 of 14 (In-App Feedback and Crash Reports)
+Current Plan: Not started
 Total Plans in Phase: 15
-Status: Ready to execute
-Last activity: 2026-12-19 — Phase 24 complete, transitioned to Phase 25
+Status: Ready to plan
+Last activity: 2026-12-25 — Phase 25 complete, transitioned to Phase 25.1
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 7%
 
 
 ## Historical round-2 status snapshots
@@ -1447,7 +1448,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 383
+- Total plans completed: 398
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1476,6 +1477,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | 22 | 3 | - | - |
 | 23 | 5 | - | - |
 | 24 | 4 | - | - |
+| 25 | 15 | - | - |
 
 **Recent Trend:**
 
@@ -2646,7 +2648,7 @@ listed here):
 ## Session Continuity
 
 Last session: 2026-12-20T12:58:20.320Z
-Stopped at: Completed 25-12-PLAN.md
+Stopped at: Phase 25 complete, ready to plan Phase 25.1
 Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
