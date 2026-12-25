@@ -102,6 +102,7 @@ enum ScenarioCatalog {
             DownloadSettingViewSnapshot.self,
             LaboratorySettingViewSnapshot.self,
             AboutViewSnapshot.self,
+            FeedbackViewSnapshot.self,
             EhSettingViewSnapshot.self,
             ErrorInfoViewSnapshot.self,
             ToastMessageViewSnapshot.self

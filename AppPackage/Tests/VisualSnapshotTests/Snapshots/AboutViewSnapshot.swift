@@ -19,6 +19,11 @@ enum AboutViewSnapshot: SnapshotProvider {
                     )
                 ),
                 factory: .init(make: { SettingsScenarios.settings([.about(SettingsScenarios.aboutState)]) })
+            ),
+            SnapshotState(
+                id: "settings-pages-about-feedback",
+                heights: .screen,
+                factory: .init(make: { FeedbackScenarios.about() })
             )
         ]
     }
