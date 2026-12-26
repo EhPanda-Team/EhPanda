@@ -58,7 +58,8 @@ struct AirRequestHeadersTests {
                 bundleID: "example.app",
                 folder: store.folder,
                 defaults: store.defaults,
-                redactingText: { $0 }
+                redactingText: { $0 },
+                reportingRefusal: { _ in }
             )
         )
         queue.enqueue(Data("{}".utf8), id: "one")

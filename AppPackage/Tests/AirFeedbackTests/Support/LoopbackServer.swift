@@ -24,6 +24,7 @@ final class LoopbackServer: Sendable {
     struct Answer: Sendable {
         var status: Int
         var headers: [String: String] = [:]
+        var body = Data()
     }
 
     private let listener: NWListener
@@ -94,12 +95,15 @@ final class LoopbackServer: Sendable {
     }
 
     private func respond(to connection: NWConnection, with answer: Answer) {
-        var head = "HTTP/1.1 \(answer.status) Scripted\r\nContent-Length: 0\r\nConnection: close\r\n"
+        var head = "HTTP/1.1 \(answer.status) Scripted\r\nConnection: close\r\n"
+        head += "Content-Length: \(answer.body.count)\r\n"
         for (name, value) in answer.headers.sorted(by: { $0.key < $1.key }) {
             head += "\(name): \(value)\r\n"
         }
         head += "\r\n"
-        connection.send(content: Data(head.utf8), completion: .contentProcessed({ _ in connection.cancel() }))
+        connection.send(
+            content: Data(head.utf8) + answer.body, completion: .contentProcessed({ _ in connection.cancel() })
+        )
     }
 
     private static func parse(_ buffer: Data) -> Request? {

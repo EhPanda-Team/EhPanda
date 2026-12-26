@@ -24,7 +24,8 @@ struct AirCrashReportQueueTests {
 
     private static func reports(
         in store: ScratchStore, appKey: String? = "test-key", endpoint: String? = nil, folder: URL?,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        reportingRefusal: @escaping @Sendable (AirCrashReportRefusal) -> Void = { _ in }
     ) -> AirCrashReports {
         AirCrashReports(
             settings: AirCrashReportSettings(
@@ -35,16 +36,21 @@ struct AirCrashReportQueueTests {
                 folder: folder,
                 defaults: store.defaults,
                 now: now,
-                redactingText: { $0 }
+                redactingText: { $0 },
+                reportingRefusal: reportingRefusal
             )
         )
     }
 
     private static func filled(
         _ ids: [String], in store: ScratchStore, appKey: String? = "test-key", endpoint: String?,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        reportingRefusal: @escaping @Sendable (AirCrashReportRefusal) -> Void = { _ in }
     ) -> AirCrashReports {
-        let queue = reports(in: store, appKey: appKey, endpoint: endpoint, folder: store.folder, now: now)
+        let queue = reports(
+            in: store, appKey: appKey, endpoint: endpoint, folder: store.folder, now: now,
+            reportingRefusal: reportingRefusal
+        )
         for id in ids {
             queue.enqueue(Data(#"{"id":"\#(id)"}"#.utf8), id: id)
         }
@@ -133,6 +139,47 @@ struct AirCrashReportQueueTests {
             #expect(request.headers["content-type"] == "application/json")
         }
         #expect(queue.queued().isEmpty)
+        try store.remove()
+    }
+
+    @Test
+    func aRefusedReportIsDroppedAndItsRefusalIsReportedOnce() async throws {
+        let store = ScratchStore()
+        let body = Data(#"{"error":true,"code":"bundle_mismatch","reason":"Not this app's bundle ID."}"#.utf8)
+        let server = try await LoopbackServer(answer: Self.script(["a1": .init(status: 400, body: body)]))
+        defer { server.stop() }
+        let refusals = Mutex([AirCrashReportRefusal]())
+        let queue = Self.filled(
+            ["a1"], in: store, endpoint: server.url("/v1/ingest/crashes"),
+            reportingRefusal: { refusal in refusals.withLock({ $0.append(refusal) }) }
+        )
+        await queue.sendPass()
+        await queue.sendPass()
+        #expect(server.requests.count == 1)
+        #expect(queue.queued().isEmpty)
+        #expect(refusals.withLock({ $0.map(\.status) }) == [400])
+        #expect(refusals.withLock({ $0.map(\.code) }) == ["bundle_mismatch"])
+        try store.remove()
+    }
+
+    @Test(arguments: [
+        (status: 200, isRefusal: false), (status: 202, isRefusal: false), (status: 299, isRefusal: false),
+        (status: 400, isRefusal: true), (status: 407, isRefusal: true), (status: 408, isRefusal: false),
+        (status: 409, isRefusal: true), (status: 428, isRefusal: true), (status: 429, isRefusal: false),
+        (status: 430, isRefusal: true), (status: 499, isRefusal: true), (status: 500, isRefusal: false)
+    ])
+    func onlyAnAnswerThatDropsAReportUnstoredIsARefusal(status: Int, isRefusal: Bool) async throws {
+        let store = ScratchStore()
+        let server = try await LoopbackServer(answer: Self.script(["a1": .init(status: status)]))
+        defer { server.stop() }
+        let refusals = Mutex([AirCrashReportRefusal]())
+        let queue = Self.filled(
+            ["a1"], in: store, endpoint: server.url("/v1/ingest/crashes"),
+            reportingRefusal: { refusal in refusals.withLock({ $0.append(refusal) }) }
+        )
+        await queue.sendPass()
+        #expect(server.requests.count == 1)
+        #expect(refusals.withLock({ $0.map(\.status) }) == (isRefusal ? [status] : []))
         try store.remove()
     }
 

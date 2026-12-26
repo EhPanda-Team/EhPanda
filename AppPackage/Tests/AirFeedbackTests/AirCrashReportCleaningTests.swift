@@ -41,7 +41,8 @@ struct AirCrashReportCleaningTests {
                 endpoint: nil,
                 userAgent: "Example",
                 bundleID: "example.fixed",
-                redactingText: { $0 }
+                redactingText: { $0 },
+                reportingRefusal: { _ in }
             )
         )
         let body = try #require(bodies.first)

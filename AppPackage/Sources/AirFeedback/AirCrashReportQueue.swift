@@ -3,6 +3,11 @@ import Foundation
 nonisolated extension AirCrashReports {
     static let notBeforeKey = "AirCrashReports.notBefore"
 
+    private struct Answer {
+        let body: Data
+        let response: HTTPURLResponse
+    }
+
     func enqueue(_ json: Data, id: String) {
         guard let folder = settings.folder else { return }
         Self.createIfMissing(folder)
@@ -45,11 +50,16 @@ nonisolated extension AirCrashReports {
                 continue
             }
             guard let answer = await post(body, to: destination) else { return }
-            switch answer.statusCode {
-            case 200 ..< 300, 400 ..< 408, 409 ..< 429, 430 ..< 500:
+            switch answer.response.statusCode {
+            case 200 ..< 300:
+                remove(file)
+            case 400 ..< 408, 409 ..< 429, 430 ..< 500:
+                settings.reportingRefusal(
+                    AirCrashReportRefusal(status: answer.response.statusCode, body: answer.body)
+                )
                 remove(file)
             case 429:
-                holdBack(for: answer.value(forHTTPHeaderField: "Retry-After"))
+                holdBack(for: answer.response.value(forHTTPHeaderField: "Retry-After"))
                 return
             default:
                 continue
@@ -57,13 +67,14 @@ nonisolated extension AirCrashReports {
         }
     }
 
-    private func post(_ body: Data, to destination: AirCrashReportDestination) async -> HTTPURLResponse? {
+    private func post(_ body: Data, to destination: AirCrashReportDestination) async -> Answer? {
         var request = AirRequest.post(
             to: destination.endpoint, appKey: destination.appKey, userAgent: settings.userAgent
         )
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         do {
-            return try await settings.session.upload(for: request, from: body).1 as? HTTPURLResponse
+            let (answer, response) = try await settings.session.upload(for: request, from: body)
+            return (response as? HTTPURLResponse).map({ Answer(body: answer, response: $0) })
         } catch {
             return nil
         }

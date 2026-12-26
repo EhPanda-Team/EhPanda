@@ -104,7 +104,8 @@ struct AirCrashReportSourcesTests {
                 bundleID: "example.app",
                 folder: store.folder,
                 defaults: store.defaults,
-                redactingText: { $0 }
+                redactingText: { $0 },
+                reportingRefusal: { _ in }
             )
         )
         let report = try Self.diagnosticReport(endingAt: 0)

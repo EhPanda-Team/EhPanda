@@ -465,6 +465,7 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.airFeedback),
             .module(.appModels),
+            .module(.osLogExt),
             .targetDependency(.sentry)
         ]
     ),

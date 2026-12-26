@@ -68,7 +68,8 @@ enum CrashFixtures {
                 endpoint: nil,
                 userAgent: "Example",
                 bundleID: Bundle.main.bundleIdentifier ?? "",
-                redactingText: redactingText
+                redactingText: redactingText,
+                reportingRefusal: { _ in }
             )
         )
     }

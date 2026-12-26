@@ -1,5 +1,8 @@
 import AirFeedback
 import AppModels
+import OSLogExt
+
+private let logger = Logger(category: .init(describing: AirCrashReceiver.self))
 
 public enum AirCrashReceiver {
     @MainActor
@@ -29,7 +32,16 @@ public enum AirCrashReceiver {
             endpoint: AirFeedbackAccess.crashEndpoint,
             userAgent: AirFeedbackAccess.userAgent,
             bundleID: channel.bundleIdentifier,
-            redactingText: { CrashReportScrubber.redact($0) }
+            redactingText: { CrashReportScrubber.redact($0) },
+            reportingRefusal: { refusal in
+                logger.error(
+                    """
+                    The inbox refused a crash report, and it was dropped. \
+                    status=\(refusal.status, privacy: .public) \
+                    code=\(refusal.code ?? "none", privacy: .public)
+                    """
+                )
+            }
         )
     }
 }

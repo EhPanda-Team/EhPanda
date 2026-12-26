@@ -10,6 +10,7 @@ public nonisolated struct AirCrashReportSettings: Sendable {
     public var now: @Sendable () -> Date
     public var session: URLSession
     public var redactingText: @Sendable (String) -> String
+    public var reportingRefusal: @Sendable (AirCrashReportRefusal) -> Void
 
     public init(
         appKey: String?,
@@ -20,7 +21,8 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         defaults: @escaping @Sendable () -> UserDefaults = { .standard },
         now: @escaping @Sendable () -> Date = { Date() },
         session: URLSession = Self.makeDefaultSession(),
-        redactingText: @escaping @Sendable (String) -> String
+        redactingText: @escaping @Sendable (String) -> String,
+        reportingRefusal: @escaping @Sendable (AirCrashReportRefusal) -> Void
     ) {
         self.appKey = appKey
         self.endpoint = endpoint
@@ -31,6 +33,7 @@ public nonisolated struct AirCrashReportSettings: Sendable {
         self.now = now
         self.session = session
         self.redactingText = redactingText
+        self.reportingRefusal = reportingRefusal
     }
 
     public static func defaultFolder() -> URL? {
