@@ -438,7 +438,7 @@ struct FeedbackViewTests {
     }
 
     // XCTest cannot send Escape on the iOS simulator: its keyboard has no key for it and generates no event. These
-    // two tests run the key command a hardware keyboard's Escape runs, found from the sheet's first responder.
+    // tests run the key command a hardware keyboard's Escape runs, found among the sheet's responders.
     @Test
     func escapeWithSomethingToLoseAsksWhatCloseAsks() async throws {
         var state = FeedbackReducer.State()
@@ -467,28 +467,45 @@ struct FeedbackViewTests {
         }
     }
 
+    // Close and its shortcut are disabled while a report is sending, and the system's Escape closes even a locked
+    // sheet, so the sheet has to answer the key itself then.
+    @Test
+    func escapeWhileSendingLeavesThePageOpen() async throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        state.isSending = true
+        let dismissals = LockIsolated(0)
+        try await Self.withSheet(state, dismissals: dismissals) { _, sheet in
+            try await Self.pressEscape(in: sheet)
+            #expect(dismissals.value == 0)
+        }
+    }
+
     private static func pressEscape(in sheet: UISheetPresentationController) async throws {
-        let isFocused = try await wait(until: { firstResponder(in: sheet.presentedViewController) != nil })
-        #expect(isFocused, "Nothing in the sheet takes the keyboard.")
-        let responder = try #require(firstResponder(in: sheet.presentedViewController))
-        let command = try #require(
-            sequence(first: responder, next: { $0.next })
+        var found: (responder: UIResponder, command: UIKeyCommand)?
+        _ = try await wait(until: {
+            found = responders(under: sheet.presentedViewController)
                 .lazy
-                .flatMap({ $0.keyCommands ?? [] })
-                .first(where: { $0.input == UIKeyCommand.inputEscape && $0.modifierFlags.isEmpty }),
-            "The sheet has no Escape key command."
-        )
+                .compactMap({ responder in escapeCommand(of: responder).map({ (responder, $0) }) })
+                .first
+            return found != nil
+        })
+        let (responder, command) = try #require(found, "The sheet has no Escape key command.")
         let action = try #require(command.action)
         let target = try #require(responder.target(forAction: action, withSender: command))
         #expect(UIApplication.shared.sendAction(action, to: target, from: command, for: nil))
     }
 
-    private static func firstResponder(in controller: UIViewController) -> UIResponder? {
-        if controller.isFirstResponder { return controller }
-        return controller.children
-            .lazy
-            .compactMap({ firstResponder(in: $0) })
-            .first
+    private static func escapeCommand(of responder: UIResponder) -> UIKeyCommand? {
+        responder.keyCommands?.first(where: {
+            $0.input == UIKeyCommand.inputEscape && $0.modifierFlags.isEmpty && !$0.attributes.contains(.disabled)
+        })
+    }
+
+    private static func responders(under controller: UIViewController) -> [UIResponder] {
+        [controller]
+            + views(UIView.self, in: controller.view)
+            + controller.children.flatMap({ responders(under: $0) })
     }
 
     private static func store(
