@@ -20,7 +20,7 @@ import UIKit
 /// content) passes the chrome's height as `bottomInset`, and the toast stands that much higher. All of this is layout,
 /// so it is read from a hosted window (``HostedView``).
 @MainActor
-@Suite(.accessibilityRuntime)
+@Suite(.accessibilityRuntime, .sceneKeyboard)
 struct ToastPlacementTests {
     private static let windowSize = CGSize(width: 420, height: 912)
 

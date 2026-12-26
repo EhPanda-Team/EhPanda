@@ -112,6 +112,76 @@ enum HostedView {
     }
 }
 
+/// The turn to use the software keyboard of the host app's scene, which every hosted window shares. A test that focuses
+/// a field and then waits leaves the keyboard up for whatever runs on the main actor meanwhile: a toast measured then
+/// stood 280 pt above the tab bar, on another test's keyboard.
+actor SceneKeyboardTurn {
+    static let shared = SceneKeyboardTurn()
+
+    private var isTaken = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func take() async {
+        guard isTaken else {
+            isTaken = true
+            return
+        }
+        await withCheckedContinuation({ waiters.append($0) })
+    }
+
+    func giveBack() {
+        if waiters.isEmpty {
+            isTaken = false
+        } else {
+            waiters.removeFirst().resume()
+        }
+    }
+}
+
+/// Runs each test of the suite in its own ``SceneKeyboardTurn``: for the suites that raise the keyboard, and for those
+/// whose measurement a keyboard would move.
+struct SceneKeyboardTrait: SuiteTrait, TestTrait, TestScoping {
+    var isRecursive: Bool { true }
+
+    @concurrent
+    func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @concurrent @Sendable () async throws -> Void
+    ) async throws {
+        await SceneKeyboardTurn.shared.take()
+        do {
+            try await function()
+        } catch {
+            await SceneKeyboardTurn.shared.giveBack()
+            throw error
+        }
+        await SceneKeyboardTurn.shared.giveBack()
+    }
+}
+
+extension Trait where Self == SceneKeyboardTrait {
+    /// No two tests with this trait run at the same time.
+    static var sceneKeyboard: Self { Self() }
+}
+
+@MainActor
+struct SceneKeyboardTurnTests {
+    @Test
+    func aSecondTurnStartsOnlyWhenTheFirstIsGivenBack() async throws {
+        let turn = SceneKeyboardTurn()
+        var hasSecond = false
+        await turn.take()
+        let second = Task {
+            await turn.take()
+            hasSecond = true
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!hasSecond, "The second turn started while the first was still held.")
+        await turn.giveBack()
+        await second.value
+        #expect(hasSecond)
+    }
+}
+
 /// A view that never stops moving: a UIKit view whose frame a timer keeps changing.
 private struct Restless: UIViewRepresentable {
     final class Ticker: UIView {

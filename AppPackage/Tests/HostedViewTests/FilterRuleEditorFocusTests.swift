@@ -7,6 +7,7 @@ import Testing
 import UIKit
 
 @MainActor
+@Suite(.sceneKeyboard)
 struct FilterRuleEditorFocusTests {
     @Test
     func theNewFieldIsFocusedWhenTheKindChangesToAndFromTag() async throws {

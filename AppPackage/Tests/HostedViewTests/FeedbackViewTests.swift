@@ -9,7 +9,7 @@ import Testing
 import UIKit
 
 @MainActor
-@Suite(.accessibilityRuntime)
+@Suite(.accessibilityRuntime, .sceneKeyboard)
 struct FeedbackViewTests {
     private static let size = CGSize(width: 420, height: 1200)
     private static let tallSize = CGSize(width: 420, height: 2400)
