@@ -271,6 +271,46 @@ final class AccessibilityAuditUITests: XCTestCase {
         try auditFeedbackPage(surface: "Feedback")
     }
 
+    /// The audits' own scrolling: a swipe carries on after the finger lifts, so it can take a row
+    /// past the top of a page, where a lazy form then drops it. The helper comes back for both.
+    func testScrollingReturnsToARowItPassed() throws {
+        let app = try launch(
+            tab: "setting",
+            preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge,
+            environment: [UITestConstants.feedbackEnvironmentKey: "offline"]
+        )
+        try pushSettingRow("About", titled: "EhPanda", in: app)
+        try tapScrolling(app.buttons[AccessibilityIdentifiers.aboutFeedbackRow], in: app)
+        requireNavigationTitle("Feedback", in: app)
+        let topic = app.buttons[AccessibilityIdentifiers.feedbackTopic("connection")]
+        XCTAssertTrue(topic.waitForExistence(timeout: 15), "The feedback form did not list its topics.")
+
+        // A swipe carries on by itself, too far to leave the row half off the page; a drag held
+        // before it lifts stops where it is told to.
+        let bounds = SurfaceInventory.visibleBounds(in: try app.snapshot())
+        let middle = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: bounds.midX, dy: bounds.midY))
+        for _ in 0..<8 where topic.exists && topic.frame.minY >= bounds.minY {
+            let distance = min(topic.frame.minY - bounds.minY + 30, 250)
+            middle.press(
+                forDuration: 0.05,
+                thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -distance)),
+                withVelocity: .slow,
+                thenHoldForDuration: 0.5
+            )
+        }
+        XCTAssertTrue(topic.exists && topic.frame.minY < bounds.minY, "The row never crossed the top edge.")
+        try tapScrolling(topic, in: app)
+        XCTAssertTrue(topic.isSelected, "The topic was not picked.")
+
+        for _ in 0..<8 where topic.exists {
+            app.swipeUp()
+        }
+        XCTAssertFalse(topic.exists, "The form kept the row, so it was never dropped.")
+        try scrollUntilHittable(topic, in: app, of: app, direction: .upward)
+        XCTAssertTrue(topic.isHittable, "The dropped row never became hittable again.")
+    }
+
     func testPadFeedbackPageAudit() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else {
             throw XCTSkip("The feedback form sheet over Settings is iPad-exclusive.")
@@ -817,7 +857,12 @@ private extension AccessibilityAuditUITests {
     }
 
     /// Swipes the container until the element lies inside what is shown along the swipe's axis,
-    /// or gives up after a screenful of swipes.
+    /// or gives up after a screenful of swipes. The element exists on entry.
+    ///
+    /// A swipe carries on after the finger lifts, so it can take the element past what is shown:
+    /// across the edge the content moves toward, or so far that a lazy container drops it. Either
+    /// way the helper swipes back, slowly so as not to pass it again. Swiping one way only, it
+    /// scrolled the iPad feedback sheet at AX5 on until the form dropped the topic it was after.
     ///
     /// What is shown is the presented sheet's frame, or the window's when none is presented
     /// (`SurfaceInventory.visibleBounds(in:)`): on the iPad the Detail form sheet is 580 points
@@ -839,15 +884,21 @@ private extension AccessibilityAuditUITests {
         let bounds = SurfaceInventory.visibleBounds(in: try app.snapshot())
         var remainingSwipes = 8
         while remainingSwipes > 0 {
-            let frame = element.frame
-            if !frame.isEmpty, direction.axisSpan(of: frame, liesWithin: bounds) {
+            // It existed on entry, so an element that is gone now was dropped after being passed.
+            let frame = element.exists ? element.frame : nil
+            if let frame, !frame.isEmpty, direction.axisSpan(of: frame, liesWithin: bounds) {
                 if !bounds.contains(frame) || element.isHittable {
                     return
                 }
             }
+            let isPassed = frame.map({ !$0.isEmpty && direction.hasPassed($0, bounds) }) ?? true
             switch direction {
+            case .upward where isPassed:
+                container.swipeDown(velocity: .slow)
             case .upward:
                 container.swipeUp()
+            case .leftward where isPassed:
+                container.swipeRight(velocity: .slow)
             case .leftward:
                 container.swipeLeft()
             }
@@ -857,6 +908,16 @@ private extension AccessibilityAuditUITests {
 }
 
 private extension AccessibilityAuditUITests.SwipeDirection {
+    /// Whether the frame has crossed the edge of the bounds that this direction moves content toward.
+    func hasPassed(_ frame: CGRect, _ bounds: CGRect) -> Bool {
+        switch self {
+        case .upward:
+            frame.minY < bounds.minY
+        case .leftward:
+            frame.minX < bounds.minX
+        }
+    }
+
     /// Whether the frame lies within the bounds along the axis this direction scrolls.
     func axisSpan(of frame: CGRect, liesWithin bounds: CGRect) -> Bool {
         switch self {
