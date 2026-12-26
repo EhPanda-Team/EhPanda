@@ -64,6 +64,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [ ] **Phase 32: Mac Distribution** - A notarized Developer ID DMG on GitHub and the website, Sparkle updates from an appcast, and a protected release job
 - [ ] **Phase 33: visionOS App** - A native visionOS app for browsing, reading and downloading, released as an unsigned `.ipa` listed as its own entry in the existing source
 - [ ] **Phase 34: More Languages** - 47 languages with reviewed native text, correct plurals, and right-to-left checks on iOS, Mac and visionOS
+- [ ] **Phase 35: Skeleton Loading and Hero Transitions** - Initial-load skeleton placeholders (LOAD-01, never shown on manual refresh) and native hero transitions across iOS, iPadOS, macOS, and visionOS
 
 ## Phase Details
 
@@ -564,6 +565,19 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 35: Skeleton Loading and Hero Transitions
+**Goal:** Add initial-load skeleton placeholders (promoting LOAD-01) and native SwiftUI hero transitions across gallery lists, gallery detail, and reader entry on iOS, iPadOS, macOS, and visionOS.
+**Depends on:** Phase 34
+**Requirements:** LOAD-01 (plus hero transition requirements TBD in planning)
+**Success Criteria** (what must be TRUE):
+  1. Initial loading states with no galleries or detail content loaded yet show matched-layout skeleton placeholders that respect Reduce Motion; manual refresh (pull-to-refresh or toolbar refresh) keeps existing content visible and never reverts the UI back to skeleton placeholders.
+  2. Opening gallery detail and reader surfaces uses native hero transitions where supported on iOS, iPadOS, macOS, and visionOS with clean dismissal and Reduce Motion fallback.
+**Plans:** 0 plans
+**UI hint**: yes
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 35 to break down)
+
 ## Future candidates
 
 Deferred items and their reasons are listed under Future Requirements in `REQUIREMENTS.md`. In short: sync between devices (waits for the picked-folder sync spike on a test iPhone), loading skeletons (LOAD-01), a hidden-galleries count with reveal, hiding commenters, editing favorite notes, more image search sources, Mac drag and drop, a Mac share extension and a user-chosen download folder, Mac and visionOS pixel baselines, and inverted volume mapping. The native My Tags page (TAG-01) shipped with the #462 port; the tag menu (TAG-02) shipped in part and is extended by DETAIL-01 to DETAIL-03.
@@ -571,7 +585,7 @@ Deferred items and their reasons are listed under Future Requirements in `REQUIR
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 → 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34. Phase 21 comes first and Phase 34 last. Phases 22, 23, 24, 25, 25.1, 26 and 31 depend only on Phase 21; the other dependencies are listed in each phase's details.
+Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 → 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34 → 35. Phase 21 comes first and Phase 34 last. Phases 22, 23, 24, 25, 25.1, 26 and 31 depend only on Phase 21; the other dependencies are listed in each phase's details.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -611,3 +625,5 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 32. Mac Distribution | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 33. visionOS App | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 34. More Languages | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 35. Skeleton Loading and Hero Transitions | New Platforms & Requested Features | 0/TBD | Not started | - |
+
