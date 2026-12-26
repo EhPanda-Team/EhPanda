@@ -438,7 +438,8 @@ struct FeedbackViewTests {
     }
 
     // XCTest cannot send Escape on the iOS simulator: its keyboard has no key for it and generates no event. These
-    // tests run the key command a hardware keyboard's Escape runs, found among the sheet's responders.
+    // tests run the key command a hardware keyboard's Escape runs: the first one up the chain from whatever has the
+    // keyboard, and from the topmost controller when nothing has it.
     @Test
     func escapeWithSomethingToLoseAsksWhatCloseAsks() async throws {
         var state = FeedbackReducer.State()
@@ -476,7 +477,50 @@ struct FeedbackViewTests {
         state.isSending = true
         let dismissals = LockIsolated(0)
         try await Self.withSheet(state, dismissals: dismissals) { _, sheet in
+            let page = sheet.presentedViewController
             try await Self.pressEscape(in: sheet)
+            let isGone = try await Self.wait(until: { page.presentingViewController == nil }, attempts: 20)
+            #expect(!isGone, "Escape closed the sheet in the middle of a send.")
+            #expect(dismissals.value == 0)
+        }
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func keepingEverythingGivesTheNoteBackAsItWas(isTyping: Bool, isAnsweredByEscape: Bool) async throws {
+        var state = FeedbackReducer.State()
+        state.note = "hello"
+        let dismissals = LockIsolated(0)
+        try await Self.withSheet(state, dismissals: dismissals) { store, sheet in
+            let page = sheet.presentedViewController
+            let field = try #require(Self.views(UITextView.self, in: page.view).first, "The page has no text view.")
+            if isTyping {
+                try await Self.type(in: field, of: try #require(page.view.window), for: store)
+                field.selectedRange = NSRange(location: 2, length: 0)
+            }
+            try await Self.pressEscape(in: sheet)
+            let isAsked = try await Self.wait(until: {
+                page.presentedViewController is UIAlertController && page.transitionCoordinator == nil
+            })
+            #expect(isAsked, "Escape asked nothing.")
+
+            if isAnsweredByEscape {
+                try await Self.pressEscape(in: sheet)
+            } else {
+                store.send(.discardDialog(.dismiss))
+            }
+            let isAnswered = try await Self.wait(until: {
+                page.presentedViewController == nil && store.discardDialog == nil
+            })
+            #expect(isAnswered, "The question stayed.")
+
+            let isBack = try await Self.wait(until: {
+                field.isFirstResponder == isTyping && (store.focus == .note) == isTyping
+            })
+            #expect(isBack, "The note's keyboard focus is \(field.isFirstResponder), it was \(isTyping).")
+            #expect(field.text == "hello")
+            if isTyping {
+                #expect(field.selectedRange == NSRange(location: 2, length: 0))
+            }
             #expect(dismissals.value == 0)
         }
     }
@@ -484,28 +528,34 @@ struct FeedbackViewTests {
     private static func pressEscape(in sheet: UISheetPresentationController) async throws {
         var found: (responder: UIResponder, command: UIKeyCommand)?
         _ = try await wait(until: {
-            found = responders(under: sheet.presentedViewController)
+            found = escapeRoute(from: sheet.presentedViewController)
                 .lazy
                 .compactMap({ responder in escapeCommand(of: responder).map({ (responder, $0) }) })
                 .first
             return found != nil
         })
-        let (responder, command) = try #require(found, "The sheet has no Escape key command.")
+        let (responder, command) = try #require(found, "Nothing on the way answers Escape.")
         let action = try #require(command.action)
         let target = try #require(responder.target(forAction: action, withSender: command))
         #expect(UIApplication.shared.sendAction(action, to: target, from: command, for: nil))
+    }
+
+    private static func escapeRoute(from sheet: UIViewController) -> [UIResponder] {
+        var top = sheet
+        while let next = top.presentedViewController, next.presentingViewController === top {
+            top = next
+        }
+        let focused = sheet.view.window.flatMap({ window in
+            views(UIView.self, in: window).first(where: \.isFirstResponder)
+        })
+        guard let start = focused ?? top.viewIfLoaded else { return [] }
+        return Array(sequence(first: start as UIResponder, next: \.next))
     }
 
     private static func escapeCommand(of responder: UIResponder) -> UIKeyCommand? {
         responder.keyCommands?.first(where: {
             $0.input == UIKeyCommand.inputEscape && $0.modifierFlags.isEmpty && !$0.attributes.contains(.disabled)
         })
-    }
-
-    private static func responders(under controller: UIViewController) -> [UIResponder] {
-        [controller]
-            + views(UIView.self, in: controller.view)
-            + controller.children.flatMap({ responders(under: $0) })
     }
 
     private static func store(
@@ -685,8 +735,8 @@ struct FeedbackViewTests {
         field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
     }
 
-    private static func wait(until condition: () -> Bool) async throws -> Bool {
-        for _ in 0..<200 where !condition() {
+    private static func wait(until condition: () -> Bool, attempts: Int = 200) async throws -> Bool {
+        for _ in 0..<attempts where !condition() {
             try await Task.sleep(for: .milliseconds(50))
         }
         return condition()

@@ -40,6 +40,7 @@ public struct FeedbackReducer: Sendable {
         public var isSending = false
         public var failure: FeedbackSendFailure?
         var answer: DetailsAnswer?
+        var focusUnderQuestion: Field?
         var storedNote = ""
         @Presents public var detailsDialog: ConfirmationDialogState<DetailsAnswer>?
         @Presents public var discardDialog: ConfirmationDialogState<DiscardDialog>?
@@ -127,11 +128,22 @@ public struct FeedbackReducer: Sendable {
             case .closeTapped:
                 guard !state.isSending else { return .none }
                 guard state.hasInput else { return close() }
+                #if !os(macOS)
+                // The question hears Escape only while the note has let go of the keyboard: the key starts from the
+                // first responder, and the note lies outside the dialog. The Mac's alert takes the keys itself.
+                state.focusUnderQuestion = state.focus ?? state.focusUnderQuestion
+                state.focus = nil
+                #endif
                 state.discardDialog = Self.discardDialog()
                 return .none
 
             case .discardDialog(.presented(.discardTapped)):
                 return close()
+
+            case .discardDialog(.dismiss):
+                state.focus = state.focusUnderQuestion ?? state.focus
+                state.focusUnderQuestion = nil
+                return .none
 
             case .sendFinished(let failure):
                 guard let failure else { return .send(.delegate(.sent)) }
@@ -139,7 +151,7 @@ public struct FeedbackReducer: Sendable {
                 state.failure = failure
                 return .run { _ in await hapticsClient.generateNotificationFeedback(.error) }
 
-            case .binding, .detailsDialog, .discardDialog, .delegate:
+            case .binding, .detailsDialog, .delegate:
                 return .none
             }
         }

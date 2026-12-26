@@ -446,6 +446,27 @@ struct FeedbackReducerTests {
     }
 
     @MainActor
+    @Test(arguments: [FeedbackReducer.Field.note, nil])
+    func theQuestionTakesTheKeyboardFromTheNoteAndKeepingGivesItBack(focus: FeedbackReducer.Field?) async {
+        var state = FeedbackReducer.State()
+        state.note = "a"
+        state.focus = focus
+        let store = Recorder().store(state)
+
+        await store.send(.closeTapped) {
+            $0.focus = nil
+            $0.focusUnderQuestion = focus
+            $0.discardDialog = Self.discardDialog
+        }
+        await store.send(.closeTapped)
+        await store.send(.discardDialog(.dismiss)) {
+            $0.focus = focus
+            $0.focusUnderQuestion = nil
+            $0.discardDialog = nil
+        }
+    }
+
+    @MainActor
     @Test
     func aPageOpenedAfterADraftStartsEmpty() async {
         let recorder = Recorder(failure: .notDelivered)
