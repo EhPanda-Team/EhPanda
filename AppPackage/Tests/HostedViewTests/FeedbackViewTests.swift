@@ -437,8 +437,67 @@ struct FeedbackViewTests {
         }
     }
 
-    private static func store(_ state: FeedbackReducer.State) -> StoreOf<FeedbackReducer> {
+    // XCTest cannot send Escape on the iOS simulator: its keyboard has no key for it and generates no event. These
+    // two tests run the key command a hardware keyboard's Escape runs, found from the sheet's first responder.
+    @Test
+    func escapeWithSomethingToLoseAsksWhatCloseAsks() async throws {
+        var state = FeedbackReducer.State()
+        state.topics = [.crash]
+        let dismissals = LockIsolated(0)
+        try await Self.withSheet(state, dismissals: dismissals) { _, sheet in
+            try await Self.pressEscape(in: sheet)
+            let isAsked = try await Self.wait(until: {
+                sheet.presentedViewController.presentedViewController is UIAlertController
+            })
+            #expect(isAsked, "Escape asked nothing.")
+            let alert = sheet.presentedViewController.presentedViewController as? UIAlertController
+            #expect(alert?.title == String(localized: .feedbackDiscardTitle))
+            #expect(dismissals.value == 0)
+        }
+    }
+
+    @Test
+    func escapeWithNothingToLoseClosesWithoutAQuestion() async throws {
+        let dismissals = LockIsolated(0)
+        try await Self.withSheet(FeedbackReducer.State(), dismissals: dismissals) { store, sheet in
+            try await Self.pressEscape(in: sheet)
+            let isClosed = try await Self.wait(until: { dismissals.value == 1 })
+            #expect(isClosed, "Escape did not close the page.")
+            #expect(store.discardDialog == nil)
+        }
+    }
+
+    private static func pressEscape(in sheet: UISheetPresentationController) async throws {
+        let isFocused = try await wait(until: { firstResponder(in: sheet.presentedViewController) != nil })
+        #expect(isFocused, "Nothing in the sheet takes the keyboard.")
+        let responder = try #require(firstResponder(in: sheet.presentedViewController))
+        let command = try #require(
+            sequence(first: responder, next: { $0.next })
+                .lazy
+                .flatMap({ $0.keyCommands ?? [] })
+                .first(where: { $0.input == UIKeyCommand.inputEscape && $0.modifierFlags.isEmpty }),
+            "The sheet has no Escape key command."
+        )
+        let action = try #require(command.action)
+        let target = try #require(responder.target(forAction: action, withSender: command))
+        #expect(UIApplication.shared.sendAction(action, to: target, from: command, for: nil))
+    }
+
+    private static func firstResponder(in controller: UIViewController) -> UIResponder? {
+        if controller.isFirstResponder { return controller }
+        return controller.children
+            .lazy
+            .compactMap({ firstResponder(in: $0) })
+            .first
+    }
+
+    private static func store(
+        _ state: FeedbackReducer.State, dismissals: LockIsolated<Int> = LockIsolated(0)
+    ) -> StoreOf<FeedbackReducer> {
         Store(initialState: state, reducer: FeedbackReducer.init) {
+            $0.dismiss = DismissEffect {
+                dismissals.withValue({ $0 += 1 })
+            }
             $0.hapticsClient = .noop
             $0.feedbackClient.details = {
                 DiagnosticDetails(
@@ -553,9 +612,10 @@ struct FeedbackViewTests {
 
     private static func withSheet(
         _ state: FeedbackReducer.State,
+        dismissals: LockIsolated<Int> = LockIsolated(0),
         _ body: (StoreOf<FeedbackReducer>, UISheetPresentationController) async throws -> Void
     ) async throws {
-        let store = store(state)
+        let store = store(state, dismissals: dismissals)
         let presenter = Color.clear.sheet(isPresented: .constant(true)) {
             FeedbackSheet(store: store)
         }

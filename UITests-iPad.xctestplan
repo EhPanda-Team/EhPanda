@@ -26,7 +26,7 @@
         "AccessibilityAuditUITests/testPadFeedbackPageAudit()",
         "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
-        "FeedbackSheetUITests/testEscAsksTheSameQuestionAsClose()",
+        "FeedbackSheetUITests/testATapOutsideThePadsQuestionKeepsEverything()",
         "FeedbackSheetUITests/testThePadSheetIsTheDesignedFormSheet()",
         "FeedbackUITests/testAboutHasNoFeedbackRowWithoutTheLaunchKey()",
         "FeedbackUITests/testAnOfflineSendKeepsEverythingAndSendsAgainWithoutAsking()",

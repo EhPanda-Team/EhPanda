@@ -16,7 +16,6 @@ final class FeedbackSheetUITests: XCTestCase {
     private enum Way: CaseIterable {
         case close
         case swipe
-        case escape
     }
 
     private static let topic = AccessibilityIdentifiers.feedbackTopic("connection")
@@ -28,9 +27,8 @@ final class FeedbackSheetUITests: XCTestCase {
 
     func testCloseAndSwipeAskTheSameQuestion() throws {
         let app = try launchAtAbout()
-        let ways: [Way] = [.close, .swipe]
 
-        for way in ways {
+        for way in Way.allCases {
             openFeedback(in: app)
             leave(by: way, app)
             requireClosed(app, "\(way) with nothing chosen")
@@ -38,7 +36,7 @@ final class FeedbackSheetUITests: XCTestCase {
 
         openFeedback(in: app)
         chooseTopic(in: app)
-        for way in ways {
+        for way in Way.allCases {
             leave(by: way, app)
             requireQuestion(in: app, "after \(way)")
             keepScreenshot("feedback-question-\(way)", app: app)
@@ -46,7 +44,7 @@ final class FeedbackSheetUITests: XCTestCase {
             requireKept(in: app, "Keep Editing after \(way)")
         }
 
-        for way in ways {
+        for way in Way.allCases {
             leave(by: way, app)
             requireQuestion(in: app, "after \(way)")
             app.buttons[Copy.discard].firstMatch.tapWhenHittable("Discard Feedback")
@@ -58,9 +56,11 @@ final class FeedbackSheetUITests: XCTestCase {
         app.terminate()
     }
 
-    func testEscAsksTheSameQuestionAsClose() throws {
+    // Escape is not sent from here: XCTest's keyboard has no key for it on the iOS simulator and generates no event.
+    // `FeedbackViewTests` runs the sheet's Escape key command in the app.
+    func testATapOutsideThePadsQuestionKeepsEverything() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else {
-            throw XCTSkip("Esc comes from the iPad's hardware keyboard.")
+            throw XCTSkip("The question is a popover on the iPad.")
         }
         let app = try launchAtAbout()
 
@@ -76,19 +76,14 @@ final class FeedbackSheetUITests: XCTestCase {
             leave(by: way, app)
             requireQuestion(in: app, "after \(way)")
             keepScreenshot("feedback-ipad-question-\(way)", app: app)
-            app.typeKey(.escape, modifierFlags: [])
-            requireKept(in: app, "Esc in the question after \(way)")
-
-            leave(by: way, app)
-            requireQuestion(in: app, "after \(way)")
             tapOutsideTheQuestion(in: app)
             requireKept(in: app, "a tap outside the question after \(way)")
         }
 
-        leave(by: .escape, app)
-        requireQuestion(in: app, "after Esc")
+        leave(by: .close, app)
+        requireQuestion(in: app, "after Close")
         app.buttons[Copy.discard].firstMatch.tapWhenHittable("Discard Feedback")
-        requireClosed(app, "Discard Feedback after Esc")
+        requireClosed(app, "Discard Feedback after Close")
         app.terminate()
     }
 
@@ -167,8 +162,6 @@ private extension FeedbackSheetUITests {
             let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             let distance = app.windows.firstMatch.frame.height * 0.6
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
-        case .escape:
-            app.typeKey(.escape, modifierFlags: [])
         }
     }
 
