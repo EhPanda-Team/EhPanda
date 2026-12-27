@@ -1,10 +1,11 @@
 ---
 phase: "31"
 slug: "site-profile-copy"
-status: draft
+status: partial
 nyquist_compliant: true
 wave_0_complete: false
 created: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 # Phase 31 - Validation Strategy
@@ -38,25 +39,25 @@ created: "2026-12-27"
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | What Is Proven | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|----------------|-----------|-------------------|-------------|--------|
-| 31-01-01 | 01 | 1 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-02 | `SiteProfileFormField` Codable fidelity (`vp=""`) and `SiteProfileSnapshot.matchesCopiedSettings(from:)` | unit | `-only-testing:AppModelsTests/SiteProfileSnapshotTests` | new in 31-01 | pending |
-| 31-01-02 | 01 | 1 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-01 | Raw `uconfig.php` form extraction (51 active controls, unmodeled inputs, disabled/unnamed skipped, zero `#profile_form` leak, `apply=Apply`) | unit | `-only-testing:ParserFeatureTests/EhSettingParserTests` | extend | pending |
-| 31-02-01 | 02 | 2 | PROFILE-01, PROFILE-03 | T-31-03, T-31-04 | `EhProfileRequest` and `SubmitSiteProfileFormRequest` use `attempts: 1`, `requireSuccessStatus`, ordered `formURLEncodedString()`, and reject wrong 2xx pages; `SiteProfileSnapshotRequest` GET parsing | unit | `-only-testing:NetworkingFeatureTests/AccountRequestBaselineTests` | extend | pending |
-| 31-02-02 | 02 | 2 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-03 | `EhSettingClient` exposes `fetchProfileSnapshot` and `submitRawChanges` without breaking `EhSettingReducer` | unit | `-only-testing:SettingFeatureTests/EhSettingReducerTests` | existing | pending |
-| 31-03-01 | 03 | 2 | PROFILE-03 | T-31-05, T-31-06 | `SiteProfileCopyState` persists outside `Setting` under `@Shared(.siteProfileCopy)`, scoped by `(host, memberID)`, with strict decode and isolation | unit, lint | `-only-testing:AppModelsTests/SiteProfileCopyStateTests` + `app_storage_isolation.py check` | new in 31-03 | pending |
-| 31-03-02 | 03 | 2 | PROFILE-03 | T-31-05 | `SiteProfileCopyState.hasWellFormedSchemas` verified | unit | `-only-testing:AppModelsTests/SchemaMigrationTests` | extend | pending |
-| 31-04-01 | 04 | 3 | PROFILE-01, PROFILE-04 | - | Existing signed-in launch tests stub `ehSettingClient` cleanly | unit | `-only-testing:SettingFeatureTests/MyTagsLaunchFetchTests -only-testing:DownloadsFeatureTests/DownloadAutomationTests` | extend | pending |
-| 31-04-02 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | `SettingReducer` orchestration on `EhSettingClient`, `isSyncingEhProfile`, `CancelID.siteProfileSync`, `sp` cookie ordering, logout cleanup/cancellation, originating host | unit | `-only-testing:SettingFeatureTests/SettingReducerTests -only-testing:SettingFeatureTests/SettingReducerNavigationTests` | extend | pending |
-| 31-04-03 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | Full edge-case matrix: 1-profile copy (both auto-selected and explicit `profile_set`), >1 no-copy, already EhPanda, incapable, retry without duplicate, fetch failure reset, logout mid-sync cancellation, failure preservation, in-flight guard, empty profiles guard, stale cleanup, host preservation, signed-out no-op | unit | `-only-testing:SettingFeatureTests/SiteProfileCopyTests` | new in 31-04 | pending |
-| 31-05-01 | 05 | 4 | PROFILE-01..PROFILE-04 | - | Full touched test targets, isolation check, `fast_check.sh`, SwiftLint all, macOS and visionOS builds | all automated | see `31-05-PLAN.md` Task 1 | existing | pending |
+| 31-01-01 | 01 | 1 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-02 | `SiteProfileFormField` Codable fidelity (`vp=""`) and `SiteProfileSnapshot.matchesCopiedSettings(from:)` | unit | `-only-testing:AppModelsTests/SiteProfileSnapshotTests` | green (5/5) | green |
+| 31-01-02 | 01 | 1 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-01 | Raw `uconfig.php` form extraction (51 active controls, unmodeled inputs, disabled/unnamed skipped, zero `#profile_form` leak, `apply=Apply`) | unit | `-only-testing:ParserFeatureTests/EhSettingParserTests` | green (7/7) | green |
+| 31-02-01 | 02 | 2 | PROFILE-01, PROFILE-03 | T-31-03, T-31-04 | `EhProfileRequest` and `SubmitSiteProfileFormRequest` use `attempts: 1`, `requireSuccessStatus`, ordered `formURLEncodedString()`, and reject wrong 2xx pages; `SiteProfileSnapshotRequest` GET parsing | unit | `-only-testing:NetworkingFeatureTests/AccountRequestBaselineTests` | green (35/35 cases, 87 runs) | green |
+| 31-02-02 | 02 | 2 | PROFILE-01, PROFILE-02, PROFILE-03 | T-31-03 | `EhSettingClient` exposes `fetchProfileSnapshot` and `submitRawChanges` without breaking `EhSettingReducer` | unit | `-only-testing:SettingFeatureTests/EhSettingReducerTests` | green (19/19) | green |
+| 31-03-01 | 03 | 2 | PROFILE-03 | T-31-05, T-31-06 | `SiteProfileCopyState` persists outside `Setting` under `@Shared(.siteProfileCopy)`, scoped by `(host, memberID)`, with strict decode and isolation | unit, lint | `-only-testing:AppModelsTests/SiteProfileCopyStateTests` + `app_storage_isolation.py check` | green (6/6 cases, 9 runs; 0 isolation breaks) | green |
+| 31-03-02 | 03 | 2 | PROFILE-03 | T-31-05 | `SiteProfileCopyState.hasWellFormedSchemas` verified | unit | `-only-testing:AppModelsTests/SchemaMigrationTests` | green (19/19) | green |
+| 31-04-01 | 04 | 3 | PROFILE-01, PROFILE-04 | - | Existing signed-in launch tests stub `ehSettingClient` cleanly | unit | `-only-testing:SettingFeatureTests/MyTagsLaunchFetchTests -only-testing:DownloadsFeatureTests/DownloadAutomationTests` | green (5/5 + 8/8) | green |
+| 31-04-02 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | `SettingReducer` orchestration on `EhSettingClient`, `isSyncingEhProfile`, `CancelID.siteProfileSync`, `sp` cookie ordering, logout cleanup/cancellation, originating host | unit | `-only-testing:SettingFeatureTests/SettingReducerTests -only-testing:SettingFeatureTests/SettingReducerNavigationTests` | green (3/3 + 13/13) | green |
+| 31-04-03 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | Full edge-case matrix: 1-profile copy (both auto-selected and explicit `profile_set`), >1 no-copy, already EhPanda, incapable, retry without duplicate, fetch failure reset, logout mid-sync cancellation, failure preservation, in-flight guard, empty profiles guard, stale cleanup, host preservation, signed-out no-op, `.exhentai` alternate-host `memberID` fallback, empty `memberID` abort | unit | `-only-testing:SettingFeatureTests/SiteProfileCopyTests` | green (24/24) | green |
+| 31-05-01 | 05 | 4 | PROFILE-01..PROFILE-04 | - | Full touched test targets, isolation check, `fast_check.sh`, SwiftLint all, macOS and visionOS builds | all automated | see `31-05-PLAN.md` Task 1 | green (1412 passed, 0 failed, 7 expectedFailures across 1419 total; lint/macOS/visionOS exit 0) | green |
 | 31-05-02 | 05 | 4 | PROFILE-01 | T-31-11 | Signed-in live `uconfig.php` capture (`create`, `profile_set`, `apply`, cross-host) with sanitized fixture round-trip | signed-in check + unit | `-only-testing:ParserFeatureTests/EhSettingParserTests -only-testing:AppModelsTests/SiteProfileSnapshotTests` | checkpoint | pending |
 
 ## Wave 0 Requirements
 
 Test-first creation lives inside the owning plan (no separate Wave 0 plan; no new packages):
 
-- [ ] `AppPackage/Tests/AppModelsTests/SiteProfileSnapshotTests.swift` (31-01 Task 1)
-- [ ] `AppPackage/Tests/AppModelsTests/SiteProfileCopyStateTests.swift` (31-03 Task 1)
-- [ ] `AppPackage/Tests/SettingFeatureTests/SiteProfileCopyTests.swift` (31-04 Task 3)
+- [x] `AppPackage/Tests/AppModelsTests/SiteProfileSnapshotTests.swift` (31-01 Task 1)
+- [x] `AppPackage/Tests/AppModelsTests/SiteProfileCopyStateTests.swift` (31-03 Task 1)
+- [x] `AppPackage/Tests/SettingFeatureTests/SiteProfileCopyTests.swift` + `SiteProfileCopyTests+Support.swift` (31-04 Task 3, extended in 31-05 Task 1)
 - [ ] Sanitized live `uconfig.php` fixture(s) under `AppPackage/Sources/TestingSupport/Resources/Parser/Other/` (31-05 Task 2)
 
 ## Manual-Only / Signed-In Verifications
