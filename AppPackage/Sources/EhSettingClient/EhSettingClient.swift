@@ -26,6 +26,13 @@ public struct EhSettingClient: Sendable {
         _ name: String?,
         _ set: Int?
     ) async throws(AppError) -> EhSetting
+    public var fetchProfileSnapshot: @Sendable (
+        _ host: GalleryHost
+    ) async throws(AppError) -> SiteProfileSnapshot
+    public var submitRawChanges: @Sendable (
+        _ host: GalleryHost,
+        _ fields: [SiteProfileFormField]
+    ) async throws(AppError) -> SiteProfileSnapshot
 }
 
 extension EhSettingClient {
@@ -33,7 +40,9 @@ extension EhSettingClient {
     public static let live = Self(
         fetchSettings: settings,
         submitChanges: changes,
-        performProfileAction: profileAction
+        performProfileAction: profileAction,
+        fetchProfileSnapshot: profileSnapshot,
+        submitRawChanges: rawChanges
     )
 
     private static func settings(
@@ -56,6 +65,19 @@ extension EhSettingClient {
         set: Int?
     ) async throws(AppError) -> EhSetting {
         try await EhProfileRequest(host: host, action: action, name: name, set: set).response()
+    }
+
+    private static func profileSnapshot(
+        host: GalleryHost
+    ) async throws(AppError) -> SiteProfileSnapshot {
+        try await SiteProfileSnapshotRequest(host: host).response()
+    }
+
+    private static func rawChanges(
+        host: GalleryHost,
+        fields: [SiteProfileFormField]
+    ) async throws(AppError) -> SiteProfileSnapshot {
+        try await SubmitSiteProfileFormRequest(host: host, fields: fields).response()
     }
 }
 
@@ -86,6 +108,12 @@ extension EhSettingClient {
         },
         performProfileAction: { (_, _, _, _) async throws(AppError) -> EhSetting in
             .empty
+        },
+        fetchProfileSnapshot: { (_: GalleryHost) async throws(AppError) -> SiteProfileSnapshot in
+            SiteProfileSnapshot(ehSetting: .empty, formFields: [])
+        },
+        submitRawChanges: { (_, fields) async throws(AppError) -> SiteProfileSnapshot in
+            SiteProfileSnapshot(ehSetting: .empty, formFields: fields)
         }
     )
 
@@ -100,6 +128,12 @@ extension EhSettingClient {
         ),
         performProfileAction: IssueReporting.unimplemented(
             "EhSettingClient.performProfileAction", throwing: AppError.unknown
+        ),
+        fetchProfileSnapshot: IssueReporting.unimplemented(
+            "EhSettingClient.fetchProfileSnapshot", throwing: AppError.unknown
+        ),
+        submitRawChanges: IssueReporting.unimplemented(
+            "EhSettingClient.submitRawChanges", throwing: AppError.unknown
         )
     )
 
@@ -114,6 +148,12 @@ extension EhSettingClient {
                 throw error
             },
             performProfileAction: { (_, _, _, _) async throws(AppError) -> EhSetting in
+                throw error
+            },
+            fetchProfileSnapshot: { (_: GalleryHost) async throws(AppError) -> SiteProfileSnapshot in
+                throw error
+            },
+            submitRawChanges: { (_, _) async throws(AppError) -> SiteProfileSnapshot in
                 throw error
             }
         )
