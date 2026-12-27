@@ -14,6 +14,10 @@ import OSLogExt
 
 private let logger = Logger(category: .init(describing: SettingReducer.self))
 
+private enum CancelID {
+    case siteProfileSync
+}
+
 extension SettingReducer {
     @ReducerBuilder<State, Action>
     var reducerBody: some Reducer<State, Action> {
@@ -126,14 +130,70 @@ extension SettingReducer {
                 state.hasLoadedInitialSetting = true
                 return .none
 
-            case .createDefaultEhProfile(let host):
-                return .run { _ in
-                    do throws(AppError) {
-                        _ = try await ehSettingClient.performProfileAction(host, .create, "EhPanda", nil)
-                    } catch {
-                        return
-                    }
+            case .createDefaultEhProfile(let host, let memberID):
+                guard cookieClient.didLogin else {
+                    state.isSyncingEhProfile = false
+                    return .none
                 }
+                return .run { send in
+                    let result = await Result.Swift::init { () async throws(AppError) in
+                        try await ehSettingClient.performProfileAction(host, .create, "EhPanda", nil)
+                    }
+                    await send(.createDefaultEhProfileDone(host: host, memberID: memberID, result: result))
+                }
+                .cancellable(id: CancelID.siteProfileSync, cancelInFlight: true)
+
+            case let .createDefaultEhProfileDone(host, memberID, result):
+                return handleCreateDefaultEhProfileDone(&state, host: host, memberID: memberID, result: result)
+
+            case let .applyCopiedEhProfileSettings(host, memberID, targetProfile, fields):
+                guard cookieClient.didLogin else {
+                    state.isSyncingEhProfile = false
+                    return .none
+                }
+                return .run { send in
+                    let result: Result<Void, AppError>
+                    do throws(AppError) {
+                        cookieClient.setOrEditCookie(
+                            for: host.url,
+                            key: Defaults.Cookie.selectedProfile,
+                            value: String(targetProfile.value)
+                        )
+                        if !targetProfile.isSelected {
+                            let switched = try await ehSettingClient.performProfileAction(
+                                host, nil, nil, targetProfile.value
+                            )
+                            guard switched.ehpandaProfile?.isSelected == true else {
+                                throw AppError.parseFailed
+                            }
+                        }
+                        let submitted = try await ehSettingClient.submitRawChanges(host, fields)
+                        guard submitted.ehpandaProfile?.isSelected == true,
+                              submitted.matchesCopiedSettings(from: fields)
+                        else {
+                            throw AppError.parseFailed
+                        }
+                        result = .success(())
+                    } catch {
+                        result = .failure(error)
+                    }
+                    await send(
+                        .applyCopiedEhProfileSettingsDone(
+                            host: host,
+                            memberID: memberID,
+                            result: result
+                        )
+                    )
+                }
+                .cancellable(id: CancelID.siteProfileSync, cancelInFlight: true)
+
+            case let .applyCopiedEhProfileSettingsDone(host, memberID, result):
+                return handleApplyCopiedEhProfileSettingsDone(
+                    &state,
+                    host: host,
+                    memberID: memberID,
+                    result: result
+                )
 
             case .fetchIgneous:
                 guard cookieClient.didLogin else { return .none }
@@ -234,17 +294,20 @@ extension SettingReducer {
                 return .none
 
             case .fetchEhProfileIndex:
-                guard cookieClient.didLogin else { return .none }
+                guard cookieClient.didLogin, !state.isSyncingEhProfile else { return .none }
+                state.isSyncingEhProfile = true
                 let host = state.setting.galleryHost
+                let memberID = cookieClient.apiuid(host: host)
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await VerifyEhProfileRequest(host: host).response()
+                        try await ehSettingClient.fetchProfileSnapshot(host)
                     }
-                    await send(.fetchEhProfileIndexDone(host: host, result: result))
+                    await send(.fetchEhProfileIndexDone(host: host, memberID: memberID, result: result))
                 }
+                .cancellable(id: CancelID.siteProfileSync, cancelInFlight: true)
 
-            case .fetchEhProfileIndexDone(let host, let result):
-                return handleFetchEhProfileIndexDone(&state, host, result)
+            case let .fetchEhProfileIndexDone(host, memberID, result):
+                return handleFetchEhProfileIndexDone(&state, host: host, memberID: memberID, result: result)
 
             case .fetchFavoriteCategories:
                 guard cookieClient.didLogin else { return .none }
@@ -303,7 +366,10 @@ extension SettingReducer {
             case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))):
                 state.$user.withLock({ $0 = User() })
                 state.$favoriteMarks.withLock({ $0.removeAll() })
+                state.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
+                state.isSyncingEhProfile = false
                 return .merge(
+                    .cancel(id: CancelID.siteProfileSync),
                     .run(operation: { _ in cookieClient.clearAll() }),
                     .run(operation: { _ in await libraryClient.removeAllCachedImages() }),
                     .run { _ in logger.notice("Logged out.") }

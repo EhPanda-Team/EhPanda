@@ -62,8 +62,10 @@ public struct SettingReducer: Sendable {
         @Shared(.user) public var user: User
         @Shared(.greeting) public var greeting: Greeting?
         @Shared(.favoriteMarks) public var favoriteMarks: [String: FavoriteMark]
+        @Shared(.siteProfileCopy) public var siteProfileCopy: SiteProfileCopyState
 
         public var hasLoadedInitialSetting = false
+        public var isSyncingEhProfile = false
 
         public var path = StackState<SettingPath.State>()
         public var tagTranslatorLoadingState: LoadingState = .idle
@@ -102,7 +104,6 @@ public struct SettingReducer: Sendable {
 
         case loadUserSettings
         case loadUserSettingsDone
-        case createDefaultEhProfile(GalleryHost)
         case fetchIgneous
         case fetchIgneousDone(Result<HTTPURLResponse, AppError>)
         case fetchUserInfo
@@ -114,7 +115,20 @@ public struct SettingReducer: Sendable {
         case rebuildTagTranslator
         case tagTranslatorRebuilt(TagTranslator)
         case fetchEhProfileIndex
-        case fetchEhProfileIndexDone(host: GalleryHost, result: Result<VerifyEhProfileResponse, AppError>)
+        case fetchEhProfileIndexDone(
+            host: GalleryHost,
+            memberID: String,
+            result: Result<SiteProfileSnapshot, AppError>
+        )
+        case createDefaultEhProfile(host: GalleryHost, memberID: String)
+        case createDefaultEhProfileDone(host: GalleryHost, memberID: String, result: Result<EhSetting, AppError>)
+        case applyCopiedEhProfileSettings(
+            host: GalleryHost,
+            memberID: String,
+            targetProfile: EhProfile,
+            fields: [SiteProfileFormField]
+        )
+        case applyCopiedEhProfileSettingsDone(host: GalleryHost, memberID: String, result: Result<Void, AppError>)
         case fetchFavoriteCategories
         case fetchFavoriteCategoriesDone(Result<[Int: String], AppError>)
         case fetchMyTags

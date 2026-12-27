@@ -6,10 +6,7 @@ import DFClient
 import FileClient
 import Foundation
 import NetworkingFeature
-import OSLogExt
 import Sharing
-
-private let logger = Logger(category: .init(describing: SettingReducer.self))
 
 extension SettingReducer.State {
     /// What the tag database update check compares against: the loaded table, not the persisted metadata.
@@ -125,35 +122,138 @@ extension SettingReducer {
 
     func handleFetchEhProfileIndexDone(
         _ state: inout State,
-        _ host: GalleryHost,
-        _ result: Result<VerifyEhProfileResponse, AppError>
+        host: GalleryHost,
+        memberID: String,
+        result: Result<SiteProfileSnapshot, AppError>
     ) -> Effect<Action> {
-        var effects = [Effect<Action>]()
-
-        if case .success(let response) = result {
-            if let profileValue = response.profileValue {
-                let hostURL = host.url
-                let profileValueString = String(profileValue)
-                let selectedProfileKey = Defaults.Cookie.selectedProfile
-
-                let cookieValue = cookieClient.getCookie(hostURL, selectedProfileKey)
-                if cookieValue.rawValue != profileValueString {
-                    effects.append(
-                        .run { _ in
-                            cookieClient.setOrEditCookie(
-                                for: hostURL, key: selectedProfileKey, value: profileValueString
-                            )
-                        }
-                    )
-                }
-            } else if response.isProfileNotFound {
-                effects.append(.send(.createDefaultEhProfile(host)))
-            } else {
-                effects.append(.run { _ in
-                    logger.error("Found profile but failed in parsing value.")
-                })
-            }
+        guard case .success(let snapshot) = result else {
+            state.isSyncingEhProfile = false
+            return .none
         }
-        return effects.isEmpty ? .none : .merge(effects)
+        if let existingPending = state.siteProfileCopy.pending(for: host),
+           memberID.isEmpty || existingPending.memberID != memberID {
+            state.$siteProfileCopy.withLock({ $0.clearPending(for: host) })
+        }
+        if let target = snapshot.ehpandaProfile {
+            guard let pending = state.siteProfileCopy.pending(for: host) else {
+                state.isSyncingEhProfile = false
+                return setSelectedProfileCookieEffect(host: host, value: target.value)
+            }
+            guard isValidPendingCopy(
+                pending,
+                memberID: memberID,
+                profiles: snapshot.ehProfiles,
+                target: target
+            ) else {
+                state.$siteProfileCopy.withLock({ $0.clearPending(for: host) })
+                state.isSyncingEhProfile = false
+                return setSelectedProfileCookieEffect(host: host, value: target.value)
+            }
+            state.isSyncingEhProfile = true
+            return .send(
+                .applyCopiedEhProfileSettings(
+                    host: host,
+                    memberID: memberID,
+                    targetProfile: target,
+                    fields: pending.fields
+                )
+            )
+        }
+        if state.siteProfileCopy.pending(for: host) != nil {
+            state.$siteProfileCopy.withLock({ $0.clearPending(for: host) })
+        }
+        guard snapshot.isCapableOfCreatingNewProfile, !snapshot.ehProfiles.isEmpty else {
+            state.isSyncingEhProfile = false
+            return .none
+        }
+        if snapshot.ehProfiles.count == 1,
+           let sourceProfile = snapshot.ehProfiles.first,
+           !memberID.isEmpty,
+           !snapshot.formFields.isEmpty {
+            let pending = PendingSiteProfileCopy(
+                memberID: memberID,
+                sourceProfileValue: sourceProfile.value,
+                fields: snapshot.formFields
+            )
+            state.$siteProfileCopy.withLock({ $0.setPending(pending, for: host) })
+        }
+        state.isSyncingEhProfile = true
+        return .send(.createDefaultEhProfile(host: host, memberID: memberID))
+    }
+
+    func handleCreateDefaultEhProfileDone(
+        _ state: inout State,
+        host: GalleryHost,
+        memberID: String,
+        result: Result<EhSetting, AppError>
+    ) -> Effect<Action> {
+        guard case .success(let createdSetting) = result,
+              let target = createdSetting.ehpandaProfile
+        else {
+            state.isSyncingEhProfile = false
+            return .none
+        }
+        if let pending = state.siteProfileCopy.pending(for: host),
+           isValidPendingCopy(
+               pending,
+               memberID: memberID,
+               profiles: createdSetting.ehProfiles,
+               target: target
+           ) {
+            state.isSyncingEhProfile = true
+            return .send(
+                .applyCopiedEhProfileSettings(
+                    host: host,
+                    memberID: memberID,
+                    targetProfile: target,
+                    fields: pending.fields
+                )
+            )
+        }
+        if state.siteProfileCopy.pending(for: host) != nil {
+            state.$siteProfileCopy.withLock({ $0.clearPending(for: host) })
+        }
+        state.isSyncingEhProfile = false
+        return setSelectedProfileCookieEffect(host: host, value: target.value)
+    }
+
+    func handleApplyCopiedEhProfileSettingsDone(
+        _ state: inout State,
+        host: GalleryHost,
+        memberID: String,
+        result: Result<Void, AppError>
+    ) -> Effect<Action> {
+        state.isSyncingEhProfile = false
+        if case .success = result,
+           let pending = state.siteProfileCopy.pending(for: host),
+           pending.memberID == memberID {
+            state.$siteProfileCopy.withLock({ $0.clearPending(for: host) })
+        }
+        return .none
+    }
+
+    private func isValidPendingCopy(
+        _ pending: PendingSiteProfileCopy,
+        memberID: String,
+        profiles: [EhProfile],
+        target: EhProfile
+    ) -> Bool {
+        !memberID.isEmpty
+            && pending.memberID == memberID
+            && profiles.count == 2
+            && profiles.contains(where: { $0.value == pending.sourceProfileValue && $0.value != target.value })
+    }
+
+    private func setSelectedProfileCookieEffect(host: GalleryHost, value: Int) -> Effect<Action> {
+        let hostURL = host.url
+        let profileValueString = String(value)
+        let selectedProfileKey = Defaults.Cookie.selectedProfile
+        let cookieValue = cookieClient.getCookie(hostURL, selectedProfileKey)
+        guard cookieValue.rawValue != profileValueString else { return .none }
+        return .run { _ in
+            cookieClient.setOrEditCookie(
+                for: hostURL, key: selectedProfileKey, value: profileValueString
+            )
+        }
     }
 }
