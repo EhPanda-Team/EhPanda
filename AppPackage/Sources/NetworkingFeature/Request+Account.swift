@@ -179,27 +179,85 @@ public struct EhProfileRequest: Request {
     public let urlSession: URLSession
 
     public func response() async throws(AppError) -> EhSetting {
-        var params = [String: String]()
+        var fields = [URLQueryItem]()
 
-        if let action = action {
-            params["profile_action"] = action.rawValue
+        if let action {
+            fields.append(URLQueryItem(name: "profile_action", value: action.rawValue))
         }
-        if let name = name {
-            params["profile_name"] = name
+        if let name {
+            fields.append(URLQueryItem(name: "profile_name", value: name))
         }
-        if let set = set {
-            params["profile_set"] = "\(set)"
+        if let set {
+            fields.append(URLQueryItem(name: "profile_set", value: "\(set)"))
         }
 
         var request = URLRequest(url: Defaults.URL.uConfig(host: host))
         request.httpMethod = "POST"
-        request.httpBody = params.dictString().data(using: .utf8)
+        request.httpBody = Data(fields.formURLEncodedString().utf8)
         request.setURLEncodedContentType()
 
-        let (data, _) = try await fetch(request, in: urlSession)
+        let (data, response) = try await fetch(request, in: urlSession, attempts: 1)
+        try requireSuccessStatus(response)
         do {
             let document = try htmlDocument(data: data)
             return try parseResponse(doc: document, Parser.parseEhSetting)
+        } catch {
+            throw mapAppError(error: error)
+        }
+    }
+}
+
+public struct SiteProfileSnapshotRequest: Request {
+    public init(
+        host: GalleryHost,
+        urlSession: URLSession = .shared
+    ) {
+        self.host = host
+        self.urlSession = urlSession
+    }
+    public let host: GalleryHost
+    public let urlSession: URLSession
+
+    public func response() async throws(AppError) -> SiteProfileSnapshot {
+        let (data, response) = try await fetch(
+            URLRequest(url: Defaults.URL.uConfig(host: host)),
+            in: urlSession
+        )
+        try requireSuccessStatus(response)
+        do {
+            let document = try htmlDocument(data: data)
+            return try parseResponse(doc: document, Parser.parseSiteProfileSnapshot)
+        } catch {
+            throw mapAppError(error: error)
+        }
+    }
+}
+
+public struct SubmitSiteProfileFormRequest: Request {
+    public init(
+        host: GalleryHost,
+        fields: [SiteProfileFormField],
+        urlSession: URLSession = .shared
+    ) {
+        self.host = host
+        self.fields = fields
+        self.urlSession = urlSession
+    }
+    public let host: GalleryHost
+    public let fields: [SiteProfileFormField]
+    public let urlSession: URLSession
+
+    public func response() async throws(AppError) -> SiteProfileSnapshot {
+        var request = URLRequest(url: Defaults.URL.uConfig(host: host))
+        request.httpMethod = "POST"
+        request.httpBody = Data(fields.map(\.queryItem).formURLEncodedString().utf8)
+        request.setURLEncodedContentType()
+
+        let (data, response) = try await fetch(request, in: urlSession, attempts: 1)
+        try requireSuccessStatus(response)
+        do {
+            let document = try htmlDocument(data: data)
+            return try parseResponse(doc: document, Parser.parseSiteProfileSnapshot)
         } catch {
             throw mapAppError(error: error)
         }

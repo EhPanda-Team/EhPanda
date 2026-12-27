@@ -139,14 +139,11 @@ struct AccountRequestBaselineTests {
         let request = try #require(handle.receivedRequests.first)
 
         #expect(setting.ehProfiles.first?.name == "EhPanda")
-        expectFormRequest(
+        #expect(handle.attempts(for: url) == 1)
+        expectOrderedFormRequest(
             request,
             url: url,
-            fields: [
-                "profile_action": "rename",
-                "profile_name": "Baseline Profile",
-                "profile_set": "2"
-            ]
+            expectedBody: "profile_action=rename&profile_name=Baseline%20Profile&profile_set=2"
         )
     }
 
@@ -793,19 +790,50 @@ struct AccountRequestBaselineTests {
     }
 }
 
-private func cleanUp(session: URLSession, handle: StubHandle) {
-    session.invalidateAndCancel()
-    handle.tearDown()
-}
+extension AccountRequestBaselineTests {
+    func cleanUp(session: URLSession, handle: StubHandle) {
+        session.invalidateAndCancel()
+        handle.tearDown()
+    }
 
-private func expectGETRequest(
-    _ request: URLRequest,
-    url: URL,
-    sourceLocation: SourceLocation = #_sourceLocation
-) {
-    expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
-    #expect(request.httpMethod == "GET", sourceLocation: sourceLocation)
-    #expect(request.httpBody == nil, sourceLocation: sourceLocation)
+    func expectGETRequest(
+        _ request: URLRequest,
+        url: URL,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
+        #expect(request.httpMethod == "GET", sourceLocation: sourceLocation)
+        #expect(request.httpBody == nil, sourceLocation: sourceLocation)
+    }
+
+    func expectFailure<Value>(
+        _ result: Result<Value, AppError>,
+        error expectedError: AppError,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        switch result {
+        case .success:
+            Issue.record("Expected failure \(expectedError), got success", sourceLocation: sourceLocation)
+        case .failure(let actualError):
+            #expect(actualError == expectedError, sourceLocation: sourceLocation)
+        }
+    }
+
+    func expectOrderedFormRequest(
+        _ request: URLRequest,
+        url: URL,
+        expectedBody: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
+        #expect(request.httpMethod == "POST", sourceLocation: sourceLocation)
+        #expect(
+            request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded",
+            sourceLocation: sourceLocation
+        )
+        let body = request.httpBody.flatMap({ String(data: $0, encoding: .utf8) })
+        #expect(body == expectedBody, sourceLocation: sourceLocation)
+    }
 }
 
 private let addFavoriteSuccessHTML = Data(
@@ -817,35 +845,6 @@ private let addFavoriteSuccessHTML = Data(
 private let modifyFavoritesSuccessHTML = Data(
     "<html><body><form id=\"favform\"><select id=\"favsel\"></select></form></body></html>".utf8
 )
-
-private func expectFailure<Value>(
-    _ result: Result<Value, AppError>,
-    error expectedError: AppError,
-    sourceLocation: SourceLocation = #_sourceLocation
-) {
-    switch result {
-    case .success:
-        Issue.record("Expected failure \(expectedError), got success", sourceLocation: sourceLocation)
-    case .failure(let actualError):
-        #expect(actualError == expectedError, sourceLocation: sourceLocation)
-    }
-}
-
-private func expectOrderedFormRequest(
-    _ request: URLRequest,
-    url: URL,
-    expectedBody: String,
-    sourceLocation: SourceLocation = #_sourceLocation
-) {
-    expectEquivalentURL(request.url, url, sourceLocation: sourceLocation)
-    #expect(request.httpMethod == "POST", sourceLocation: sourceLocation)
-    #expect(
-        request.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded",
-        sourceLocation: sourceLocation
-    )
-    let body = request.httpBody.flatMap({ String(data: $0, encoding: .utf8) })
-    #expect(body == expectedBody, sourceLocation: sourceLocation)
-}
 
 private func expectFormRequest(
     _ request: URLRequest,
@@ -898,61 +897,63 @@ private func jsonFields(from request: URLRequest) -> [String: String] {
     return object.mapValues { String(describing: $0) }
 }
 
-private func makeEhSettingFixture() -> Data {
-    let categories = EhSetting.categoryNames.map { name in
-        "<input name='ct_\(name)' value='0'>"
+extension AccountRequestBaselineTests {
+    func makeEhSettingFixture(vpValue: String = "0") -> Data {
+        let categories = EhSetting.categoryNames.map { name in
+            "<input name='ct_\(name)' value='0'>"
+        }
+        .joined()
+        let favorites = (0...9).map { index in
+            "<input name='favorite_\(index)' value=''>"
+        }
+        .joined()
+        let languages = EhSetting.languageValues.map { value in
+            "<input name='xl_\(value)' type='checkbox'>"
+        }
+        .joined()
+        return Data(
+            """
+            <html><body>
+            <div id='profile_outer'>
+              <select name='profile_set'><option value='1' selected='selected'>EhPanda</option></select>
+              <input type='button' value='Create New'>
+            </div>
+            <form method='post'>
+              <div class='optouter'><input name='uh' value='0' checked='checked'></div>
+              <div class='optouter'><select name='co'><option value='' selected='selected'>Auto</option></select>
+                <p>You appear to be browsing the site from Japan or use a VPN or proxy in this country</p></div>
+              <div class='optouter'><input name='xr' value='0' checked='checked'></div>
+              <div class='optouter'><input name='rx' value='0'></div>
+              <div class='optouter'><input name='ry' value='0'></div>
+              <div class='optouter'><input name='tl' value='0' checked='checked'></div>
+              <div class='optouter'><input name='ar' value='3' checked='checked'></div>
+              <div class='optouter'><input name='dm' value='0' checked='checked'></div>
+              <div class='optouter'><input name='pp' value='0' checked='checked'></div>
+              <div class='optouter'><input name='xn_0' type='checkbox'></div>
+              <div class='optouter'><div id='catsel'>\(categories)</div></div>
+              <div class='optouter'><div id='favsel'>\(favorites)</div></div>
+              <div class='optouter'><input name='fs' value='1' checked='checked'></div>
+              <div class='optouter'><input name='ru' value=''></div>
+              <div class='optouter'><input name='ft' value='0'></div>
+              <div class='optouter'><input name='wt' value='0'></div>
+              <div class='optouter'><input name='tf' value='0' checked='checked'></div>
+              <div class='optouter'><div id='xlasel'>\(languages)</div></div>
+              <div class='optouter'><textarea name='xu'></textarea></div>
+              <div class='optouter'><input name='rc' value='1' checked='checked'></div>
+              <div class='optouter'><input name='lt' value='0' checked='checked'></div>
+              <div class='optouter'><input name='ts' value='1' checked='checked'></div>
+              <div class='optouter'><input name='tr' value='2' checked='checked'></div>
+              <div class='optouter'><input name='tp' value='0'></div>
+              <div class='optouter'><input name='vp' value='\(vpValue)'></div>
+              <div class='optouter'><input name='cs' value='1' checked='checked'></div>
+              <div class='optouter'><input name='sc' value='1' checked='checked'></div>
+              <div class='optouter'><input name='tb' value='0' checked='checked'></div>
+              <div class='optouter'><input name='pn' value='0' checked='checked'></div>
+            </form>
+            </body></html>
+            """.utf8
+        )
     }
-    .joined()
-    let favorites = (0...9).map { index in
-        "<input name='favorite_\(index)' value=''>"
-    }
-    .joined()
-    let languages = EhSetting.languageValues.map { value in
-        "<input name='xl_\(value)' type='checkbox'>"
-    }
-    .joined()
-    return Data(
-        """
-        <html><body>
-        <div id='profile_outer'>
-          <select name='profile_set'><option value='1' selected='selected'>EhPanda</option></select>
-          <input type='button' value='Create New'>
-        </div>
-        <form method='post'>
-          <div class='optouter'><input name='uh' value='0' checked='checked'></div>
-          <div class='optouter'><select name='co'><option value='' selected='selected'>Auto</option></select>
-            <p>You appear to be browsing the site from Japan or use a VPN or proxy in this country</p></div>
-          <div class='optouter'><input name='xr' value='0' checked='checked'></div>
-          <div class='optouter'><input name='rx' value='0'></div>
-          <div class='optouter'><input name='ry' value='0'></div>
-          <div class='optouter'><input name='tl' value='0' checked='checked'></div>
-          <div class='optouter'><input name='ar' value='3' checked='checked'></div>
-          <div class='optouter'><input name='dm' value='0' checked='checked'></div>
-          <div class='optouter'><input name='pp' value='0' checked='checked'></div>
-          <div class='optouter'><input name='xn_0' type='checkbox'></div>
-          <div class='optouter'><div id='catsel'>\(categories)</div></div>
-          <div class='optouter'><div id='favsel'>\(favorites)</div></div>
-          <div class='optouter'><input name='fs' value='1' checked='checked'></div>
-          <div class='optouter'><input name='ru' value=''></div>
-          <div class='optouter'><input name='ft' value='0'></div>
-          <div class='optouter'><input name='wt' value='0'></div>
-          <div class='optouter'><input name='tf' value='0' checked='checked'></div>
-          <div class='optouter'><div id='xlasel'>\(languages)</div></div>
-          <div class='optouter'><textarea name='xu'></textarea></div>
-          <div class='optouter'><input name='rc' value='1' checked='checked'></div>
-          <div class='optouter'><input name='lt' value='0' checked='checked'></div>
-          <div class='optouter'><input name='ts' value='1' checked='checked'></div>
-          <div class='optouter'><input name='tr' value='2' checked='checked'></div>
-          <div class='optouter'><input name='tp' value='0'></div>
-          <div class='optouter'><input name='vp' value='0'></div>
-          <div class='optouter'><input name='cs' value='1' checked='checked'></div>
-          <div class='optouter'><input name='sc' value='1' checked='checked'></div>
-          <div class='optouter'><input name='tb' value='0' checked='checked'></div>
-          <div class='optouter'><input name='pn' value='0' checked='checked'></div>
-        </form>
-        </body></html>
-        """.utf8
-    )
 }
 
 private final class NonHTTPResponseProtocol: URLProtocol {
