@@ -297,7 +297,9 @@ extension SettingReducer {
                 guard cookieClient.didLogin, !state.isSyncingEhProfile else { return .none }
                 state.isSyncingEhProfile = true
                 let host = state.setting.galleryHost
-                let memberID = cookieClient.apiuid(host: host)
+                let alternateHost: GalleryHost = host == .ehentai ? .exhentai : .ehentai
+                let primaryID = cookieClient.apiuid(host: host)
+                let memberID = primaryID.isEmpty ? cookieClient.apiuid(host: alternateHost) : primaryID
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
                         try await ehSettingClient.fetchProfileSnapshot(host)

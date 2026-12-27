@@ -18,16 +18,6 @@ import TestingSupport
 
 @Suite(.isolatedAppStorage)
 struct SiteProfileCopyTests {
-    private static let memberID = "1234567"
-    private static let passHash = "0123456789abcdef0123456789abcdef"
-
-    private static let sourceFields: [SiteProfileFormField] = [
-        SiteProfileFormField(name: "uh", value: "0"),
-        SiteProfileFormField(name: "vp", value: ""),
-        SiteProfileFormField(name: "xn_9", value: "on"),
-        SiteProfileFormField(name: "apply", value: "Apply")
-    ]
-
     @MainActor
     @Test
     func singleProfileAutoSelectedCreateCopiesRawFieldsAndClearsPending() async throws {
@@ -523,7 +513,6 @@ struct SiteProfileCopyTests {
         let fetchCount = LockIsolated(0)
         let (enteredStream, enteredContinuation) = AsyncStream<Void>.makeStream()
         let (releaseStream, releaseContinuation) = AsyncStream<Void>.makeStream()
-        let (submitGate, releaseSubmit) = AsyncStream<Void>.makeStream()
 
         let snapshot = Self.snapshot(
             profiles: [EhProfile(value: 2, name: "EhPanda", isSelected: true)],
@@ -620,7 +609,6 @@ struct SiteProfileCopyTests {
         let pending = Self.defaultPending()
         let (enteredStream, enteredContinuation) = AsyncStream<Void>.makeStream()
         let (releaseStream, releaseContinuation) = AsyncStream<Void>.makeStream()
-        let (submitGate, releaseSubmit) = AsyncStream<Void>.makeStream()
         let attempt = LockIsolated(0)
         let postReloginSnapshot = Self.snapshot(
             profiles: [EhProfile(value: 2, name: "EhPanda", isSelected: true)],
@@ -834,161 +822,5 @@ struct SiteProfileCopyTests {
             cookieClient.getCookie(GalleryHost.exhentai.url, Defaults.Cookie.selectedProfile).rawValue.isEmpty
         )
         #expect(store.state.siteProfileCopy == SiteProfileCopyState())
-    }
-
-    @MainActor
-    @Test
-    func signedOutLaunchesAndFailedLoginTriggerZeroProfileCalls() async throws {
-        let cookieClient = CookieClient.testing()
-        let store = Self.makeStore(cookieClient: cookieClient, ehSettingClient: .unimplemented)
-        store.exhaustivity = .off
-
-        await store.send(.loadUserSettings)
-        await store.send(.fetchEhProfileIndex)
-        await store.send(.pushLogin)
-        let loginID = try #require(store.state.path.ids.last)
-        await store.send(.path(.element(id: loginID, action: .login(.loginDone(.failure(.networkingFailed))))))
-        await store.send(.path(.element(id: loginID, action: .login(.loginDone(.success(nil))))))
-        await store.finish()
-
-        #expect(store.state.isSyncingEhProfile == false)
-        #expect(store.state.siteProfileCopy == SiteProfileCopyState())
-    }
-
-    @MainActor
-    private static func assertExistingEhPandaProfileNoOp(name: String, value: Int) async {
-        let cookieClient = signedInCookieClient()
-        let snapshot = snapshot(
-            profiles: [EhProfile(value: value, name: name, isSelected: true)],
-            fields: sourceFields
-        )
-        var ehSettingClient = EhSettingClient.unimplemented
-        ehSettingClient.fetchProfileSnapshot = { _ in snapshot }
-
-        let store = makeStore(cookieClient: cookieClient, ehSettingClient: ehSettingClient)
-        await store.send(.fetchEhProfileIndex) {
-            $0.isSyncingEhProfile = true
-        }
-        await store.receive(\.fetchEhProfileIndexDone) {
-            $0.isSyncingEhProfile = false
-        }
-        await store.finish()
-
-        #expect(store.state.siteProfileCopy == SiteProfileCopyState())
-        #expect(
-            cookieClient.getCookie(GalleryHost.ehentai.url, Defaults.Cookie.selectedProfile).rawValue == String(value)
-        )
-    }
-
-    @MainActor
-    private static func assertApplyFailurePreservesPending(
-        snapshot: SiteProfileSnapshot,
-        configureClient: (inout EhSettingClient) -> Void
-    ) async {
-        let cookieClient = signedInCookieClient()
-        let pending = defaultPending()
-
-        @Shared(.siteProfileCopy) var sharedCopy
-        $sharedCopy.withLock({ $0.setPending(pending, for: .ehentai) })
-
-        var ehSettingClient = EhSettingClient.unimplemented
-        ehSettingClient.fetchProfileSnapshot = { _ in snapshot }
-        configureClient(&ehSettingClient)
-
-        let store = makeStore(cookieClient: cookieClient, ehSettingClient: ehSettingClient)
-        await store.send(.fetchEhProfileIndex) {
-            $0.isSyncingEhProfile = true
-        }
-        await store.receive(\.fetchEhProfileIndexDone)
-        await store.receive(\.applyCopiedEhProfileSettings)
-        await store.receive(\.applyCopiedEhProfileSettingsDone) {
-            $0.isSyncingEhProfile = false
-        }
-        await store.finish()
-
-        #expect(store.state.siteProfileCopy.pending(for: .ehentai) == pending)
-    }
-
-    @MainActor
-    private static func assertStalePendingClearsWithoutSubmit(
-        stalePending: PendingSiteProfileCopy,
-        snapshot: SiteProfileSnapshot,
-        expectedSelectedValue: String
-    ) async {
-        let cookieClient = signedInCookieClient()
-
-        @Shared(.siteProfileCopy) var sharedCopy
-        $sharedCopy.withLock({ $0.setPending(stalePending, for: .ehentai) })
-
-        var ehSettingClient = EhSettingClient.unimplemented
-        ehSettingClient.fetchProfileSnapshot = { _ in snapshot }
-
-        let store = makeStore(cookieClient: cookieClient, ehSettingClient: ehSettingClient)
-        await store.send(.fetchEhProfileIndex) {
-            $0.isSyncingEhProfile = true
-        }
-        await store.receive(\.fetchEhProfileIndexDone) {
-            $0.$siteProfileCopy.withLock({ $0.clearPending(for: .ehentai) })
-            $0.isSyncingEhProfile = false
-        }
-        await store.finish()
-
-        #expect(store.state.siteProfileCopy == SiteProfileCopyState())
-        #expect(
-            cookieClient.getCookie(GalleryHost.ehentai.url, Defaults.Cookie.selectedProfile).rawValue
-                == expectedSelectedValue
-        )
-    }
-
-    private static func defaultPending() -> PendingSiteProfileCopy {
-        PendingSiteProfileCopy(memberID: memberID, sourceProfileValue: 1, fields: sourceFields)
-    }
-
-    private static func signedInCookieClient() -> CookieClient {
-        CookieClient.testing(memberID: memberID, passHash: passHash)
-    }
-
-    private static func snapshot(profiles: [EhProfile], fields: [SiteProfileFormField]) -> SiteProfileSnapshot {
-        SiteProfileSnapshot(ehSetting: setting(profiles: profiles), formFields: fields)
-    }
-
-    private static func setting(profiles: [EhProfile], isCapableOfCreatingNewProfile: Bool = true) -> EhSetting {
-        guard !isCapableOfCreatingNewProfile else { return .empty(ehProfiles: profiles) }
-        return EhSetting(
-            ehProfiles: profiles, isCapableOfCreatingNewProfile: false,
-            capableLoadThroughHathSetting: .anyClient, capableImageResolution: .auto,
-            capableSearchResultCount: .fifty, capableThumbnailConfigRowCount: .forty,
-            capableThumbnailConfigSizes: [], loadThroughHathSetting: .anyClient, hahRegion: .autoDetect,
-            imageResolution: .auto, imageSizeWidth: 0, imageSizeHeight: 0, galleryName: .default,
-            archiverBehavior: .autoSelectOriginalAutoStart, displayMode: .compact,
-            searchRangeIndicatorStyle: .normal, enableGalleryThumbnailSelector: false,
-            disabledCategories: Array(repeating: false, count: 10),
-            favoriteCategories: Array(repeating: "", count: 10), favoritesSortOrder: .favoritedTime,
-            ratingsColor: "", tagFilteringThreshold: 0, tagWatchingThreshold: 0, showFilteredRemovalCount: true,
-            excludedLanguages: Array(repeating: false, count: 50), excludedUploaders: "",
-            searchResultCount: .fifty, thumbnailLoadTiming: .onPageLoad, thumbnailConfigSize: .normal,
-            thumbnailConfigRows: .ten, coverScaleFactor: 0, viewportVirtualWidth: 0,
-            commentsSortOrder: .recent, commentVotesShowTiming: .always,
-            tagsSortOrder: .alphabetical, galleryPageNumbering: .none
-        )
-    }
-
-    @MainActor
-    private static func makeStore(
-        cookieClient: CookieClient,
-        ehSettingClient: EhSettingClient,
-        opensAccount: Bool = false
-    ) -> TestStoreOf<SettingReducer> {
-        var state = SettingReducer.State()
-        state.$setting.withLock({ $0.galleryHost = .ehentai })
-        if opensAccount {
-            state.path.append(.account(.init()))
-        }
-        return TestStore(initialState: state, reducer: SettingReducer.init) {
-            $0.analyticsClient = .noop; $0.applicationClient = .noop
-            $0.cookieClient = cookieClient; $0.dfClient = .noop
-            $0.ehSettingClient = ehSettingClient; $0.fileClient = .noop
-            $0.hapticsClient = .noop; $0.libraryClient = .noop; $0.myTagsClient = .noop
-        }
     }
 }

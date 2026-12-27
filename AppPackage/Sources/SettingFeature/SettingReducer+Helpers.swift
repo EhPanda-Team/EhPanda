@@ -168,8 +168,11 @@ extension SettingReducer {
         }
         if snapshot.ehProfiles.count == 1,
            let sourceProfile = snapshot.ehProfiles.first,
-           !memberID.isEmpty,
            !snapshot.formFields.isEmpty {
+            guard !memberID.isEmpty else {
+                state.isSyncingEhProfile = false
+                return .none
+            }
             let pending = PendingSiteProfileCopy(
                 memberID: memberID,
                 sourceProfileValue: sourceProfile.value,
