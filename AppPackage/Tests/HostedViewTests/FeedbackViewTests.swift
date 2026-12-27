@@ -160,12 +160,13 @@ struct FeedbackViewTests {
         state.note = Array(repeating: "line", count: 60).joined(separator: "\n")
         let store = Self.store(state)
         let targets = LockIsolated<[String]>([])
-        let page = Self.page(store).environment(\.pointVoiceOver) { view in
+        let pointer = VoiceOverPointer { view in
             let elements = AccessibilityElements.elements(under: view)
             let messages = Self.identified(AccessibilityIdentifiers.feedbackFailure, in: elements)
             let label = messages.first?.accessibilityLabel ?? "no message"
             targets.withValue({ $0.append(label) })
         }
+        let page = Self.page(store).environment(\.voiceOverPointer, pointer)
         try HostedView.withRoot(of: page, size: CGSize(width: 420, height: 600)) { root in
             Self.spin()
             #expect(targets.value.isEmpty)
@@ -196,9 +197,10 @@ struct FeedbackViewTests {
     func aFailureDuringTheSendingAnnouncementCallsAgainWhenItEnds(isStillFailed: Bool) throws {
         let store = Self.store(FeedbackReducer.State())
         let calls = LockIsolated(0)
-        let page = Self.page(store).environment(\.pointVoiceOver) { _ in
+        let pointer = VoiceOverPointer { _ in
             calls.withValue({ $0 += 1 })
         }
+        let page = Self.page(store).environment(\.voiceOverPointer, pointer)
         let finish = {
             NotificationCenter.default.post(
                 name: UIAccessibility.announcementDidFinishNotification,

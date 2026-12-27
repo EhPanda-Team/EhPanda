@@ -50,11 +50,22 @@ extension View {
 #if canImport(UIKit)
 import UIKit
 
-extension EnvironmentValues {
-    /// Points VoiceOver at a view. A test takes its place to see where it is pointed.
-    @Entry var pointVoiceOver: @MainActor @Sendable (UIView) -> Void = { view in
+/// Points VoiceOver at a view. A class, so that the environment can compare it.
+final class VoiceOverPointer: Sendable {
+    static let system = VoiceOverPointer { view in
         UIAccessibility.post(notification: .layoutChanged, argument: view)
     }
+
+    let point: @MainActor @Sendable (UIView) -> Void
+
+    init(point: @escaping @MainActor @Sendable (UIView) -> Void) {
+        self.point = point
+    }
+}
+
+extension EnvironmentValues {
+    /// A test takes its place to see where VoiceOver is pointed.
+    @Entry var voiceOverPointer = VoiceOverPointer.system
 }
 
 /// An `AccessibilityFocusState` does not do this for a row of a form that appears after a dialog has closed: the
@@ -63,13 +74,13 @@ extension EnvironmentValues {
 /// moment, as "Sending feedback" does when a send fails at once, so a row it did not reach is named again when
 /// VoiceOver says that the announcement is over.
 private struct VoiceOverTarget: ViewModifier {
-    @Environment(\.pointVoiceOver) private var point
+    @Environment(\.voiceOverPointer) private var pointer
 
     let call: VoiceOverCall
 
     func body(content: Content) -> some View {
         content.background {
-            VoiceOverMarker(count: call.count, call: call, point: point)
+            VoiceOverMarker(count: call.count, call: call, pointer: pointer)
                 .accessibilityHidden(true)
         }
     }
@@ -78,10 +89,10 @@ private struct VoiceOverTarget: ViewModifier {
 private struct VoiceOverMarker: UIViewRepresentable {
     let count: Int
     let call: VoiceOverCall
-    let point: @MainActor @Sendable (UIView) -> Void
+    let pointer: VoiceOverPointer
 
     func makeUIView(context: Context) -> MarkerView {
-        MarkerView(call: call, point: point)
+        MarkerView(call: call, pointer: pointer)
     }
 
     func updateUIView(_ view: MarkerView, context: Context) {
@@ -90,11 +101,11 @@ private struct VoiceOverMarker: UIViewRepresentable {
 
     final class MarkerView: UIView {
         private let call: VoiceOverCall
-        private let point: @MainActor @Sendable (UIView) -> Void
+        private let pointer: VoiceOverPointer
 
-        init(call: VoiceOverCall, point: @escaping @MainActor @Sendable (UIView) -> Void) {
+        init(call: VoiceOverCall, pointer: VoiceOverPointer) {
             self.call = call
-            self.point = point
+            self.pointer = pointer
             super.init(frame: .zero)
             isUserInteractionEnabled = false
             NotificationCenter.default.addObserver(
@@ -117,14 +128,14 @@ private struct VoiceOverMarker: UIViewRepresentable {
 
         func answer() {
             guard window != nil, let cell, call.answer() else { return }
-            point(cell)
+            pointer.point(cell)
         }
 
         @objc private func announcementDidFinish(_ notification: Notification) {
             guard window != nil, let cell else { return }
             let text = notification.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
             guard call.finishes(text), !hasCursor(cell) else { return }
-            point(cell)
+            pointer.point(cell)
         }
 
         private func hasCursor(_ cell: UIView) -> Bool {
