@@ -136,7 +136,7 @@
     {
       "number": "25.1",
       "name": "In-App Feedback and Crash Reports (INSERTED)",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "26",
@@ -166,7 +166,7 @@
     {
       "number": "31",
       "name": "Site Profile Copy",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "32",
@@ -182,12 +182,17 @@
       "number": "34",
       "name": "More Languages",
       "status": "pending"
+    },
+    {
+      "number": "35",
+      "name": "Skeleton Loading and Hero Transitions",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 25.1)",
-    "reason": "Phase 6 of 15 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 6 of 16 · 6% · executing"
   },
-  "updated_at": "2026-12-25T00:08:02.312Z"
+  "updated_at": "2026-12-27T21:49:18.647Z"
 }

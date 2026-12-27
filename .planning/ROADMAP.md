@@ -60,7 +60,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [ ] **Phase 28: Selecting Several Galleries** - A selection mode in Favorites and Downloads to move, remove, delete, pause or resume several galleries at once
 - [ ] **Phase 29: Image Search** - Search the site by a picked photo and get an ordinary, filtered gallery list
 - [ ] **Phase 30: Image Limit** - The image limit row with GP and Credits, Reset and 24-hour Unlock after a cost confirmation, the reader's limit error action and `509s.gif` detection
-- [ ] **Phase 31: Site Profile Copy** - The one existing site profile is copied into the EhPanda profile, with a retry and no duplicates
+- [x] **Phase 31: Site Profile Copy** - The one existing site profile is copied into the EhPanda profile, with a retry and no duplicates (completed 2026-12-28)
 - [ ] **Phase 32: Mac Distribution** - A notarized Developer ID DMG on GitHub and the website, Sparkle updates from an appcast, and a protected release job
 - [ ] **Phase 33: visionOS App** - A native visionOS app for browsing, reading and downloading, released as an unsigned `.ipa` listed as its own entry in the existing source
 - [ ] **Phase 34: More Languages** - 47 languages with reviewed native text, correct plurals, and right-to-left checks on iOS, Mac and visionOS
@@ -621,9 +621,8 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 29. Image Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 30. Image Limit | New Platforms & Requested Features | 0/TBD | Not started | - |
-| 31. Site Profile Copy | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 31. Site Profile Copy | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-28 |
 | 32. Mac Distribution | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 33. visionOS App | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 34. More Languages | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 35. Skeleton Loading and Hero Transitions | New Platforms & Requested Features | 0/TBD | Not started | - |
-

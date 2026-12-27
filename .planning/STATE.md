@@ -4,19 +4,19 @@ milestone: new-platforms-and-requested-features
 milestone_name: New Platforms & Requested Features (In Progress)
 current_phase: "25.1"
 current_phase_name: In-App Feedback and Crash Reports
-current_plan: Not started
-status: planning
-stopped_at: Phase 25 complete, ready to plan Phase 25.1
-last_updated: "2026-12-25T00:08:02.230Z"
-last_activity: 2026-12-25
-last_activity_desc: Phase 25 complete, transitioned to Phase 25.1
-state_head: ccbdf774dc65d3f8dbfc79846b7be6429f4ee8f5
+current_plan: 12
+status: executing
+stopped_at: Phase 31 complete, ready to execute Phase 25.1
+last_updated: "2026-12-27T21:49:18.361Z"
+last_activity: 2026-12-28
+last_activity_desc: Phase 31 complete, transitioned to Phase 25.1
+state_head: f439e299e4c446a13c41e3a18aba4af0152ea460
 progress:
-  total_phases: 15
+  total_phases: 16
   completed_phases: 1
-  total_plans: 68
-  completed_plans: 68
-  percent: 7
+  total_plans: 85
+  completed_plans: 84
+  percent: 6
 ---
 
 # Project State
@@ -1390,12 +1390,12 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 25.1 of 14 (In-App Feedback and Crash Reports)
-Current Plan: Not started
+Current Plan: 12
 Total Plans in Phase: 15
-Status: Ready to plan
-Last activity: 2026-12-25 — Phase 25 complete, transitioned to Phase 25.1
+Status: Ready to execute
+Last activity: 2026-12-28 - Phase 31 complete, transitioned to Phase 25.1
 
-Progress: [█░░░░░░░░░] 7%
+Progress: [█░░░░░░░░░] 6%
 
 
 ## Historical round-2 status snapshots
@@ -1448,7 +1448,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 
 **Velocity:**
 
-- Total plans completed: 398
+- Total plans completed: 403
 - Average duration: — min
 - Total execution time: 0.0 hours
 
@@ -1478,6 +1478,7 @@ Phase 18 verification passed 10/10 on 2026-11-05 at `00a9e2c27` (tested source `
 | 23 | 5 | - | - |
 | 24 | 4 | - | - |
 | 25 | 15 | - | - |
+| 31 | 5 | - | - |
 
 **Recent Trend:**
 
@@ -2650,7 +2651,7 @@ listed here):
 ## Session Continuity
 
 Last session: 2026-12-20T12:58:20.320Z
-Stopped at: Phase 25 complete, ready to plan Phase 25.1
+Stopped at: Phase 31 complete, ready to execute Phase 25.1
 Resume file: None
 
 Earlier stop (2026-12-13): Roadmap created for milestone New Platforms & Requested Features (Phases 21 to 34); awaiting owner approval, since approved.
