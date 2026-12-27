@@ -113,4 +113,154 @@ struct EhSettingParserTests: TestHelper {
         #expect(ehSetting.multiplePageViewerStyle == .alignCenterAlwaysScale)
         #expect(ehSetting.multiplePageViewerShowThumbnailPane == false)
     }
+
+    @Test
+    func parseEhSettingFormFieldsExtractsAllFiftyOneControlsFromBundledFixture() throws {
+        let document = try htmlDocument(filename: .ehSetting)
+        let fields = try Parser.parseEhSettingFormFields(doc: document)
+
+        #expect(fields.count == 51)
+        #expect(Array(fields.prefix(5)) == [
+            SiteProfileFormField(name: "uh", value: "0"),
+            SiteProfileFormField(name: "co", value: ""),
+            SiteProfileFormField(name: "xr", value: "0"),
+            SiteProfileFormField(name: "oi", value: "0"),
+            SiteProfileFormField(name: "rx", value: "0")
+        ])
+        #expect(Array(fields.suffix(5)) == [
+            SiteProfileFormField(name: "pn", value: "0"),
+            SiteProfileFormField(name: "qb", value: "0"),
+            SiteProfileFormField(name: "ms", value: "2"),
+            SiteProfileFormField(name: "mt", value: "1"),
+            SiteProfileFormField(name: "apply", value: "Apply")
+        ])
+        #expect(fields.first(where: { $0.name == "vp" })?.value == "")
+        #expect(fields.first(where: { $0.name == "xn_0" })?.value == "on")
+        #expect(fields.filter({ $0.name.hasPrefix("xl_") }).isEmpty)
+        #expect(fields.contains(where: { $0.name == "profile_action" }) == false)
+        #expect(fields.contains(where: { $0.name == "profile_name" }) == false)
+        #expect(fields.contains(where: { $0.name == "profile_set" }) == false)
+    }
+
+    @Test
+    func parseEhSettingFormFieldsPreservesUnmodeledControlsAndSkipsNonSubmittableInputs() throws {
+        let html = """
+        <html><body>
+        <form id="profile_form" method="post">
+            <input type="hidden" name="profile_action" value="create" />
+            <input type="hidden" name="profile_name" value="Leak" />
+            <select name="profile_set"><option value="1" selected="selected">Default</option></select>
+        </form>
+        <form action="" method="post">
+            <input type="checkbox" name="xn_9" checked="checked" />
+            <input type="checkbox" name="xn_unchecked" />
+            <input type="radio" name="opt_radio" value="1" />
+            <input type="radio" name="opt_radio" value="2" checked="checked" />
+            <input name="future_opt" value="abc" />
+            <input type="text" name="disabled_empty" value="x" disabled />
+            <input type="text" name="disabled_attr" value="y" disabled="disabled" />
+            <select name="disabled_select" disabled="disabled"><option value="z" selected>Z</option></select>
+            <textarea name="disabled_ta" disabled>ignored</textarea>
+            <input type="checkbox" checked="checked" />
+            <input type="text" name="" value="blank_name" />
+            <input type="button" name="btn" value="Btn" />
+            <input type="reset" name="rst" value="Rst" />
+            <input type="image" name="img" value="Img" />
+            <input type="file" name="upload" value="File" />
+            <input type="submit" name="other_submit" value="Other" />
+            <input type="submit" name="apply" value="Apply" />
+        </form>
+        </body></html>
+        """
+        let doc = try Kanna.HTML(html: html, encoding: .utf8)
+        let fields = try Parser.parseEhSettingFormFields(doc: doc)
+
+        #expect(fields == [
+            SiteProfileFormField(name: "xn_9", value: "on"),
+            SiteProfileFormField(name: "opt_radio", value: "2"),
+            SiteProfileFormField(name: "future_opt", value: "abc"),
+            SiteProfileFormField(name: "apply", value: "Apply")
+        ])
+    }
+
+    @Test
+    func parseEhSettingFormFieldsHandlesSelectFallbackEmptySelectAndMultilineTextarea() throws {
+        let html = """
+        <html><body>
+        <form method="post">
+            <select name="co">
+                <option value="">Auto</option>
+                <option value="JP">Asia</option>
+            </select>
+            <select name="co_selected">
+                <option value="">Auto</option>
+                <option value="JP" selected="selected">Asia</option>
+            </select>
+            <select name="co_empty"></select>
+            <textarea name="xu_empty"></textarea>
+            <textarea name="xu">uploader_a
+        uploader_b</textarea>
+            <input type="submit" name="apply" value="Apply" />
+        </form>
+        </body></html>
+        """
+        let doc = try Kanna.HTML(html: html, encoding: .utf8)
+        let fields = try Parser.parseEhSettingFormFields(doc: doc)
+
+        #expect(fields == [
+            SiteProfileFormField(name: "co", value: ""),
+            SiteProfileFormField(name: "co_selected", value: "JP"),
+            SiteProfileFormField(name: "co_empty", value: ""),
+            SiteProfileFormField(name: "xu_empty", value: ""),
+            SiteProfileFormField(name: "xu", value: "uploader_a\nuploader_b"),
+            SiteProfileFormField(name: "apply", value: "Apply")
+        ])
+    }
+
+    @Test
+    func parseEhSettingFormFieldsAppendsApplyOnceAndThrowsWhenFormMissing() throws {
+        let noApplyHTML = """
+        <html><body>
+        <form method="post"><input type="text" name="vp" value="" /></form>
+        </body></html>
+        """
+        let noApplyDoc = try Kanna.HTML(html: noApplyHTML, encoding: .utf8)
+        let fields = try Parser.parseEhSettingFormFields(doc: noApplyDoc)
+        #expect(fields == [
+            SiteProfileFormField(name: "vp", value: ""),
+            SiteProfileFormField(name: "apply", value: "Apply")
+        ])
+
+        let missingFormHTML = """
+        <html><body>
+        <form id="profile_form" method="post">
+            <select name="profile_set"><option value="1" selected>Default</option></select>
+        </form>
+        </body></html>
+        """
+        let missingFormDoc = try Kanna.HTML(html: missingFormHTML, encoding: .utf8)
+        #expect(throws: AppError.parseFailed) {
+            try Parser.parseEhSettingFormFields(doc: missingFormDoc)
+        }
+    }
+
+    @Test
+    func parseSiteProfileSnapshotReturnsSnapshotAndRejectsMalformedDocument() throws {
+        let document = try htmlDocument(filename: .ehSetting)
+        let snapshot = try Parser.parseSiteProfileSnapshot(doc: document)
+        let indexResponse = try Parser.parseProfileIndex(doc: document)
+
+        #expect(snapshot.ehProfiles.count == 4)
+        #expect(snapshot.ehpandaProfile?.value == 2)
+        #expect(snapshot.selectedProfile?.value == 1)
+        #expect(snapshot.isCapableOfCreatingNewProfile == true)
+        #expect(snapshot.formFields.count == 51)
+        #expect(indexResponse.profileValue == 2)
+        #expect(indexResponse.isProfileNotFound == false)
+
+        let loginWallDoc = try Kanna.HTML(html: "<html><body><p>Please log in</p></body></html>", encoding: .utf8)
+        #expect(throws: AppError.parseFailed) {
+            try Parser.parseSiteProfileSnapshot(doc: loginWallDoc)
+        }
+    }
 }

@@ -21,13 +21,8 @@ extension Parser {
     }
 
     public static func parseEhSetting(doc: any HTMLDocument) throws -> EhSetting {
-        var tmpForm: any XMLElement?
-        for link in doc.xpath("//form [@method='post']")
-        where link["id"] == nil {
-            tmpForm = link
-        }
         guard let profileOuter = doc.at_xpath("//div [@id='profile_outer']"),
-              let form = tmpForm else { throw AppError.parseFailed }
+              let form = settingsForm(in: doc) else { throw AppError.parseFailed }
 
         // reason: 40-field profile parser declarations are kept compact on one line.
         // swiftlint:disable line_length
@@ -211,10 +206,69 @@ extension Parser {
         )
         // swiftlint:enable line_length
     }
+
+    public static func parseEhSettingFormFields(doc: any HTMLDocument) throws -> [SiteProfileFormField] {
+        guard let form = settingsForm(in: doc) else { throw AppError.parseFailed }
+
+        var fields = [SiteProfileFormField]()
+        var hasApply = false
+
+        for element in form.xpath(".//input | .//select | .//textarea") {
+            guard element["disabled"] == nil,
+                  let name = element["name"],
+                  !name.isEmpty
+            else { continue }
+
+            switch element.tagName?.lowercased() {
+            case "input":
+                let inputType = (element["type"] ?? "text").lowercased()
+                switch inputType {
+                case "button", "reset", "image", "file":
+                    continue
+                case "checkbox", "radio":
+                    guard element["checked"] != nil else { continue }
+                    fields.append(SiteProfileFormField(name: name, value: element["value"] ?? "on"))
+                case "submit":
+                    guard name == "apply" else { continue }
+                    fields.append(SiteProfileFormField(name: name, value: element["value"] ?? "Apply"))
+                    hasApply = true
+                default:
+                    fields.append(SiteProfileFormField(name: name, value: element["value"] ?? ""))
+                }
+            case "select":
+                let options = element.xpath(".//option")
+                let selected = options.first(where: { $0["selected"] != nil }) ?? options.first
+                fields.append(SiteProfileFormField(name: name, value: selected?["value"] ?? ""))
+            case "textarea":
+                fields.append(SiteProfileFormField(name: name, value: element.text ?? ""))
+            default:
+                continue
+            }
+        }
+
+        if !hasApply {
+            fields.append(SiteProfileFormField(name: "apply", value: "Apply"))
+        }
+
+        return fields
+    }
+
+    public static func parseSiteProfileSnapshot(doc: any HTMLDocument) throws -> SiteProfileSnapshot {
+        let ehSetting = try parseEhSetting(doc: doc)
+        let formFields = try parseEhSettingFormFields(doc: doc)
+        return SiteProfileSnapshot(ehSetting: ehSetting, formFields: formFields)
+    }
 }
 
 // MARK: Helpers
 private extension Parser {
+    static func settingsForm(in doc: any HTMLDocument) -> (any XMLElement)? {
+        var matchedForm: (any XMLElement)?
+        for link in doc.xpath("//form [@method='post']") where link["id"] == nil {
+            matchedForm = link
+        }
+        return matchedForm
+    }
 
     static func parseInt(node: any XMLElement, name: String) -> Int? {
         var value: Int?
