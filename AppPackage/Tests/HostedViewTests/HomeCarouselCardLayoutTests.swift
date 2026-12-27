@@ -85,8 +85,8 @@ struct HomeCarouselCardLayoutTests {
     func noPartOfTheCardLiesOutsideIt(compact: Bool, size: DynamicTypeSize) throws {
         let laid = try Self.read(compact: compact, size: size)
         // The spinner of a cover still loading is no part of the card's layout. The cover lays its placeholder out
-        // larger than itself and clips it, the spinner's element takes that unclipped size, and the element is in the
-        // tree on some reads and not on others.
+        // larger than itself and clips it, and the spinner's element takes that unclipped size. In most test processes
+        // the element never enters the tree, in some it is there for every size, so nothing here waits for it.
         let inside = laid.frames.filter({ !(["Top", "Bottom", "Title line", "In progress"].contains($0.label)) })
         #expect(!inside.isEmpty)
         for (label, frame) in inside {
