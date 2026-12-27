@@ -42,19 +42,16 @@ public struct FeedbackView: View {
             }
             .navigationTitle(Text(.feedbackTitle))
             .toolbarTitleDisplayMode(.inline)
+            #if !os(macOS)
             .toolbar {
                 closeToolbar
             }
+            #endif
             .safeAreaBar(edge: .bottom) {
-                FeedbackSendButton(isSending: store.isSending) {
-                    store.send(.sendTapped)
-                }
-                .disabled(!store.canSend)
-                .accessibilityIdentifier(AccessibilityIdentifiers.feedbackSend)
-                .confirmationDialog($store.scope(\.$detailsDialog, action: \.detailsDialog))
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
+                bottomBar
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
             }
         }
         .bind($store.focus, to: $focus)
@@ -109,6 +106,38 @@ public struct FeedbackView: View {
         }
     }
 
+    // In a Mac sheet a toolbar item runs no keyboard shortcut and presents no dialog, which left a filled page with
+    // no way out. So Close stands beside Send there.
+    @ViewBuilder private var bottomBar: some View {
+        #if os(macOS)
+        HStack(spacing: 12) {
+            closeButton
+            sendButton
+        }
+        #else
+        sendButton
+        #endif
+    }
+
+    private var sendButton: some View {
+        FeedbackSendButton(isSending: store.isSending) {
+            store.send(.sendTapped)
+        }
+        .disabled(!store.canSend)
+        .accessibilityIdentifier(AccessibilityIdentifiers.feedbackSend)
+        .confirmationDialog($store.scope(\.$detailsDialog, action: \.detailsDialog))
+    }
+
+    private var closeButton: some View {
+        Button(role: .close) {
+            store.send(.closeTapped)
+        }
+        .keyboardShortcut(.cancelAction)
+        .disabled(store.isSending)
+        .confirmationDialog($store.scope(\.$discardDialog, action: \.discardDialog))
+    }
+
+    #if !os(macOS)
     @ToolbarContentBuilder private var closeToolbar: some ToolbarContent {
         #if os(iOS)
         if #available(iOS 27.1, *) {
@@ -123,12 +152,8 @@ public struct FeedbackView: View {
 
     private var closeItem: some ToolbarContent {
         ToolbarItem(placement: .platformTopBarLeading) {
-            Button(role: .close) {
-                store.send(.closeTapped)
-            }
-            .keyboardShortcut(.cancelAction)
-            .disabled(store.isSending)
-            .confirmationDialog($store.scope(\.$discardDialog, action: \.discardDialog))
+            closeButton
         }
     }
+    #endif
 }
