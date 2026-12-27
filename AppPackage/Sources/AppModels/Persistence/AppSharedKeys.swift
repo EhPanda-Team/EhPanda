@@ -64,6 +64,12 @@ extension SharedKey where Self == AppStorageKey<User>.Default {
     }
 }
 
+extension SharedKey where Self == AppStorageKey<SiteProfileCopyState>.Default {
+    public static var siteProfileCopy: Self {
+        Self[.appStorage("siteProfileCopy"), default: SiteProfileCopyState()]
+    }
+}
+
 // The daily "New Dawn" greeting is an ephemeral reward, not durable account identity, so it lives in
 // memory only and resets to `nil` on the next launch. Two features write it — the Setting daily fetch
 // and the Detail-page parse — through the newer-only `mergeNewer(_:)` rule (see `Greeting`).
