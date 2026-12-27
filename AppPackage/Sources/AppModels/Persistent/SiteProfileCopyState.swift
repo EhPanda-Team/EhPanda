@@ -1,4 +1,4 @@
-public import Foundation
+import Foundation
 
 public struct PendingSiteProfileCopy: Codable, Equatable, Sendable {
     public var memberID: String
