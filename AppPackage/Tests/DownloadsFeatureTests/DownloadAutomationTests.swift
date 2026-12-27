@@ -9,6 +9,7 @@ import CookieClient
 import DFClient
 import DownloadClient
 import DownloadsFeature
+import EhSettingClient
 import FileClient
 import Foundation
 import HapticsClient
@@ -255,6 +256,7 @@ struct DownloadAutomationTests: DownloadFeatureTestCase {
                 $0.logsClient = .noop
                 // The signed-in launch also fetches My Tags, failed here as an offline device would fail it.
                 $0.myTagsClient = .failing(.networkingFailed)
+                $0.ehSettingClient = .failing(.networkingFailed)
                 // The launch effect also subscribes to the continued-session liveness stream, whose
                 // no-op value finishes immediately and leaves the pump's background rule inert here.
                 $0.downloadClient = .noop

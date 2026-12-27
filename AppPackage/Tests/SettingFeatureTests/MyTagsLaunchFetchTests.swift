@@ -4,6 +4,7 @@ import AppModels
 import ComposableArchitecture
 import CookieClient
 import DFClient
+import EhSettingClient
 import FileClient
 import Foundation
 import HapticsClient
@@ -127,6 +128,7 @@ struct MyTagsLaunchFetchTests {
             $0.applicationClient = .noop
             $0.cookieClient = cookieClient
             $0.dfClient = .noop
+            $0.ehSettingClient = .failing(.networkingFailed)
             $0.fileClient = .noop
             $0.hapticsClient = .noop
             $0.libraryClient = .noop

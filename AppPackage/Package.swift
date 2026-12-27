@@ -1106,6 +1106,7 @@ let targets: [PackageDescription.Target] = [
             .module(.cookieClient),
             .module(.dfClient),
             .module(.downloadClient),
+            .module(.ehSettingClient),
             .module(.favoritesClient),
             .module(.favoritesFeature),
             .module(.galleryClient),
