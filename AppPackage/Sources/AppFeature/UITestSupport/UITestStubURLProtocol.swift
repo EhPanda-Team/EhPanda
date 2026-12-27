@@ -258,6 +258,10 @@ final class UITestStubURLProtocol: URLProtocol {
         if path.hasPrefix("/s/") {
             return "GallerySinglePage.html"
         }
+        // ExHentai has no toplist page and answers it with 404: Toplists are E-Hentai's (#493).
+        if path == "/toplist.php", url.host()?.hasSuffix("exhentai.org") == true {
+            return nil
+        }
         // All three routes use the same gallery-list parser. Serve populated Home rankings too,
         // so layout and navigation tests exercise gallery rows rather than loading placeholders.
         if path == "/" || path == "/popular" || path == "/toplist.php" {

@@ -101,24 +101,18 @@ public struct URLUtil {
         return url
     }
 
-    public static func toplistsList(
-        host: GalleryHost,
-        catIndex: Int,
-        pageNum: Int? = nil
-    ) -> URL {
-        var url = Defaults.URL.toplist(host: host).appending(queryItems: [.topcat: String(catIndex)])
+    /// Toplists are E-Hentai's page whichever site the user browses (ExHentai answers `toplist.php` with 404),
+    /// so no caller names a host.
+    public static func toplistsList(catIndex: Int, pageNum: Int? = nil) -> URL {
+        var url = Defaults.URL.toplist.appending(queryItems: [.topcat: String(catIndex)])
         if let pageNum = pageNum {
             url.append(queryItems: [.letterP: String(pageNum)])
         }
         return url
     }
 
-    public static func moreToplistsList(
-        host: GalleryHost,
-        catIndex: Int,
-        pageNum: Int
-    ) -> URL {
-        Defaults.URL.toplist(host: host)
+    public static func moreToplistsList(catIndex: Int, pageNum: Int) -> URL {
+        Defaults.URL.toplist
             .appending(queryItems: [.topcat: String(catIndex), .letterP: String(pageNum)])
     }
 

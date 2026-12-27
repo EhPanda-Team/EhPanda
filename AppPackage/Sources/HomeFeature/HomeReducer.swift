@@ -95,8 +95,27 @@ public struct HomeReducer: Sendable {
             !visibleToplistsGalleries(index: catIndex).isEmpty
         }
 
+        /// What the Toplists columns show: a loaded period's visible galleries, and nothing for one that failed with
+        /// none loaded, which is left out like any other section without data. A period with no entry is still
+        /// loading and shows placeholders.
+        var toplistsColumnGalleries: [Int: [Gallery]] {
+            let filter = siteListFilter
+            var columns = toplistsGalleries.mapValues({ filter.visible($0) })
+            for (catIndex, loadingState) in toplistsLoadingState
+            where loadingState.failed != nil && columns[catIndex] == nil {
+                columns[catIndex] = []
+            }
+            return columns
+        }
+
         public var showsToplists: Bool {
-            !ToplistsType.allCases.allSatisfy({ isToplistsPeriodHidden(index: $0.categoryIndex) })
+            let columns = toplistsColumnGalleries
+            return !ToplistsType.allCases.allSatisfy({ columns[$0.categoryIndex]?.isEmpty == true })
+        }
+
+        /// Whether the filter rules alone hid every period's galleries.
+        var isToplistsFilteredEmpty: Bool {
+            ToplistsType.allCases.allSatisfy({ isToplistsPeriodHidden(index: $0.categoryIndex) })
         }
 
         public var isFilteredEmpty: Bool {

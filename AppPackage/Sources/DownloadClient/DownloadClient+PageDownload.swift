@@ -346,7 +346,7 @@ extension DownloadCoordinator {
             return true
         case .copyrightClaim, .expunged, .networkingFailed,
              .webImageFailed, .parseFailed, .fileOperationFailed, .noUpdates,
-             .notFound, .unknown, .unsupportedDeepLink:
+             .notFound, .listNotFound, .unknown, .unsupportedDeepLink:
             return false
         }
     }

@@ -49,8 +49,4 @@ extension Defaults.URL {
     public static func favorites(host: GalleryHost) -> Foundation.URL {
         host.url.appending(path: "favorites.php")
     }
-
-    public static func toplist(host: GalleryHost) -> Foundation.URL {
-        host.url.appending(path: "toplist.php")
-    }
 }

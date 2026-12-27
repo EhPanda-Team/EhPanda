@@ -141,7 +141,7 @@ final class LiveCheckOfflineTests: XCTestCase {
 
     // MARK: Support
 
-    private static let toplistsURL = URLUtil.toplistsList(host: .ehentai, catIndex: 15)
+    private static let toplistsURL = URLUtil.toplistsList(catIndex: 15)
 
     private func runner() -> LiveCheckRunner {
         LiveCheckRunner(pause: .zero, protocolClasses: [SavedPageProtocol.self])

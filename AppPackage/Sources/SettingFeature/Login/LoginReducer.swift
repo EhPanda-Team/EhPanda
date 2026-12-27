@@ -106,7 +106,7 @@ public struct LoginReducer: Sendable {
             return .rejected
         case .copyrightClaim, .ipBanned, .expunged, .webImageFailed, .parseFailed, .imageLimitReached,
              .loginRequired, .unsupportedDeepLink, .fileOperationFailed, .noUpdates,
-             .notFound:
+             .notFound, .listNotFound:
             return .other
         }
     }

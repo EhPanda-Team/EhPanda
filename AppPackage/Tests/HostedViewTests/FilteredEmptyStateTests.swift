@@ -105,6 +105,22 @@ struct FilteredEmptyStateTests {
         }
     }
 
+    /// A list the site has no page for is not an empty list, and has no gallery address to check (#493).
+    @Test
+    func aListTheSiteDoesNotHaveSaysToTryAgainLater() throws {
+        let taps = Taps()
+        let view = Self.list(loadingState: .failed(.listNotFound), filteredEmptyState: nil, taps: taps)
+        try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+            let labels = elements.compactMap(\.accessibilityLabel)
+            #expect(labels.contains(where: { $0.contains("Not Found") }))
+            #expect(labels.contains("This list isn’t available right now. Try again later."))
+            #expect(!labels.contains("There seems to be nothing here."))
+            let retry = try #require(Self.buttons(named: "Retry", in: elements).first)
+            #expect(retry.accessibilityActivate())
+        }
+        #expect(taps.fetch == 1)
+    }
+
     @Test(arguments: [FilteredEmptyKind.moreAvailable, .endOfList])
     func voiceOverReadsTheHeadingThenTheDescriptionThenTheButton(kind: FilteredEmptyKind) throws {
         let view = Self.list(filteredEmptyState: kind, taps: Taps())

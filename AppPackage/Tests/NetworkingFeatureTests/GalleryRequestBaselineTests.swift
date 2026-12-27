@@ -265,7 +265,7 @@ struct GalleryRequestBaselineTests {
 
     @Test
     func toplistsGalleriesRequestLocksURLAndParsing() async throws {
-        let expectedURL = URLUtil.toplistsList(host: galleryHost, catIndex: 1, pageNum: 2)
+        let expectedURL = URLUtil.toplistsList(catIndex: 1, pageNum: 2)
         let (session, handle) = listSession(url: expectedURL)
         defer { cleanUp(session: session, handle: handle) }
 
@@ -288,7 +288,7 @@ struct GalleryRequestBaselineTests {
 
     @Test
     func moreToplistsGalleriesRequestLocksURLAndParsing() async throws {
-        let expectedURL = URLUtil.moreToplistsList(host: galleryHost, catIndex: 1, pageNum: 3)
+        let expectedURL = URLUtil.moreToplistsList(catIndex: 1, pageNum: 3)
         let (session, handle) = listSession(url: expectedURL)
         defer { cleanUp(session: session, handle: handle) }
 
