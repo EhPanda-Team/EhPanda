@@ -47,7 +47,12 @@ extension SettingReducer {
 
             // My Tags is read again on the host Account switches to (design approved 2026-11-22).
             case .path(.element(id: _, action: .account(.delegate(.galleryHostChanged)))):
-                return .send(.fetchMyTags)
+                state.isSyncingEhProfile = false
+                return .merge(
+                    .cancel(id: CancelID.siteProfileSync),
+                    .send(.fetchMyTags),
+                    .send(.fetchEhProfileIndex)
+                )
 
             case .path(.element(id: _, action: .account(.delegate(.pushMyTags)))):
                 return present(&state, .myTags(.init()))
