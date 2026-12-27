@@ -7,10 +7,10 @@ current_phase_name: In-App Feedback and Crash Reports
 current_plan: 12
 status: executing
 stopped_at: Phase 31 complete, ready to execute Phase 25.1
-last_updated: "2026-12-27T21:49:18.361Z"
+last_updated: "2026-12-27T22:04:24.842Z"
 last_activity: 2026-12-28
 last_activity_desc: Phase 31 complete, transitioned to Phase 25.1
-state_head: f439e299e4c446a13c41e3a18aba4af0152ea460
+state_head: c7337b464515c26d5c4e4b052857b4f9425047c5
 progress:
   total_phases: 16
   completed_phases: 1
@@ -2518,6 +2518,7 @@ None yet.
 | 261208-gco | Recognize Live Text one page at a time, nearest the reading page first, and never restart a running page | 2026-12-08 | e073ae1fe | [261208-gco-recognize-live-text-one-page-at-a-time-a](./quick/261208-gco-recognize-live-text-one-page-at-a-time-a/) |
 | 261208-li7 | Show the Laboratory option as a quiet card: a grouped Form row with the symbol tile, title and native switch, then the description and cost line | 2026-12-08 | 3147e7d71 | [261208-li7-quiet-card-laboratory-row](./quick/261208-li7-quiet-card-laboratory-row/) |
 | 261222-pz4 | Keep file paths, gallery names, the signer's team ID and the install UUID out of crash reports | 2026-12-22 | c51477e08 | [261222-pz4-crash-reports-never-carry-file-paths-or-](./quick/261222-pz4-crash-reports-never-carry-file-paths-or-/) |
+| 261228-8er | Sync site profile when switching gallery host in Account Settings | 2026-12-28 | c7337b464 | [261228-8er-host-switch-profile-copy](./quick/261228-8er-host-switch-profile-copy/) |
 
 ### Roadmap Evolution
 
