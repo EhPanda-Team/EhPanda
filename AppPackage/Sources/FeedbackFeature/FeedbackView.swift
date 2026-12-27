@@ -6,7 +6,7 @@ public import SwiftUI
 public struct FeedbackView: View {
     @Bindable private var store: StoreOf<FeedbackReducer>
     @FocusState private var focus: FeedbackReducer.Field?
-    @AccessibilityFocusState private var isFailureFocused: Bool
+    @State private var failureCall = VoiceOverCall()
 
     public init(store: StoreOf<FeedbackReducer>) {
         self.store = store
@@ -27,12 +27,16 @@ public struct FeedbackView: View {
                 .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
                 .accessibilityIdentifier(AccessibilityIdentifiers.feedbackForm)
                 .onChange(of: store.failure) { _, failure in
-                    guard let failure else { return }
+                    guard let failure else {
+                        failureCall.cancel()
+                        return
+                    }
                     proxy.scrollTo(failure, anchor: .top)
-                    isFailureFocused = true
+                    failureCall.move()
                 }
                 .onChange(of: store.isSending) { _, isSending in
                     guard isSending else { return }
+                    failureCall.follows(String(localized: .feedbackSending))
                     announce(.feedbackSending)
                 }
                 .onChange(of: store.remainingCharacters) { previous, current in
@@ -71,7 +75,7 @@ public struct FeedbackView: View {
             Section {
                 ForEach([failure], id: \.self) { failure in
                     FeedbackFailureMessage(failure: failure)
-                        .accessibilityFocused($isFailureFocused)
+                        .voiceOverTarget(failureCall)
                 }
             }
         }

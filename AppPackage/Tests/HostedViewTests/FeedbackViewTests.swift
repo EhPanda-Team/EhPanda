@@ -155,6 +155,78 @@ struct FeedbackViewTests {
     }
 
     @Test
+    func eachFailureCallsVoiceOverToItsMessageOnce() throws {
+        var state = FeedbackReducer.State()
+        state.note = Array(repeating: "line", count: 60).joined(separator: "\n")
+        let store = Self.store(state)
+        let targets = LockIsolated<[String]>([])
+        let page = Self.page(store).environment(\.pointVoiceOver) { view in
+            let elements = AccessibilityElements.elements(under: view)
+            let messages = Self.identified(AccessibilityIdentifiers.feedbackFailure, in: elements)
+            let label = messages.first?.accessibilityLabel ?? "no message"
+            targets.withValue({ $0.append(label) })
+        }
+        try HostedView.withRoot(of: page, size: CGSize(width: 420, height: 600)) { root in
+            Self.spin()
+            #expect(targets.value.isEmpty)
+
+            store.send(.sendFinished(.offline))
+            Self.spin()
+            #expect(targets.value.count == 1)
+
+            let form = try #require(Self.views(UICollectionView.self, in: root).first)
+            let top = form.contentOffset
+            form.setContentOffset(CGPoint(x: 0, y: form.contentSize.height - form.bounds.height), animated: false)
+            Self.spin()
+            form.setContentOffset(top, animated: false)
+            Self.spin()
+            #expect(targets.value.count == 1, "Scrolling back to the message called VoiceOver again.")
+
+            store.send(.binding(.set(\.failure, nil)))
+            Self.spin()
+            store.send(.sendFinished(.notDelivered))
+            Self.spin()
+            #expect(targets.value.count == 2)
+        }
+        let title = String(localized: .feedbackFailedTitle)
+        #expect(targets.value.allSatisfy({ $0.hasPrefix(title) }), "\(targets.value)")
+    }
+
+    @Test(arguments: [true, false])
+    func aFailureDuringTheSendingAnnouncementCallsAgainWhenItEnds(isStillFailed: Bool) throws {
+        let store = Self.store(FeedbackReducer.State())
+        let calls = LockIsolated(0)
+        let page = Self.page(store).environment(\.pointVoiceOver) { _ in
+            calls.withValue({ $0 += 1 })
+        }
+        let finish = {
+            NotificationCenter.default.post(
+                name: UIAccessibility.announcementDidFinishNotification,
+                object: nil,
+                userInfo: [
+                    UIAccessibility.announcementStringValueUserInfoKey: String(localized: .feedbackSending)
+                ]
+            )
+        }
+        try HostedView.withRoot(of: page, size: Self.size) { _ in
+            store.send(.binding(.set(\.isSending, true)))
+            Self.spin()
+            store.send(.sendFinished(.offline))
+            Self.spin()
+            #expect(calls.value == 1)
+
+            if !isStillFailed {
+                store.send(.binding(.set(\.failure, nil)))
+                Self.spin()
+            }
+            finish()
+            #expect(calls.value == (isStillFailed ? 2 : 1))
+            finish()
+            #expect(calls.value == (isStillFailed ? 2 : 1))
+        }
+    }
+
+    @Test
     func anEmptyNoteIsAFourLineFieldThatTakesTheTouch() async throws {
         try await Self.withNote("") { _, field, window in
             let line = try #require(field.font).lineHeight
