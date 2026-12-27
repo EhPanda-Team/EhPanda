@@ -400,13 +400,14 @@ public struct ToplistsGalleriesRequest: Request {
     public let urlSession: URLSession
 
     public func response() async throws(AppError) -> (pageNumber: PageNumber, galleries: [Gallery]) {
-        let url = URLUtil.toplistsList(host: host, catIndex: catIndex, pageNum: pageNum)
-        let (data, _) = try await fetch(URLRequest(url: url), in: urlSession)
+        let url = URLUtil.toplistsList(catIndex: catIndex, pageNum: pageNum)
+        let (data, response) = try await fetch(URLRequest(url: url), in: urlSession)
+        try requireSuccessStatus(response, page: data)
         do {
             let document = try htmlDocument(data: data)
             let galleries = try await galleriesWithTitles(doc: document, host: host, in: urlSession)
             return try parseResponse(doc: document) {
-                (Parser.parsePageNum(doc: $0), galleries)
+                (Parser.parsePageNum(doc: $0), toplistGalleries(galleries, openingOn: host))
             }
         } catch {
             throw mapAppError(error: error)
@@ -432,16 +433,29 @@ public struct MoreToplistsGalleriesRequest: Request {
     public let urlSession: URLSession
 
     public func response() async throws(AppError) -> (pageNumber: PageNumber, galleries: [Gallery]) {
-        let url = URLUtil.moreToplistsList(host: host, catIndex: catIndex, pageNum: pageNum)
-        let (data, _) = try await fetch(URLRequest(url: url), in: urlSession)
+        let url = URLUtil.moreToplistsList(catIndex: catIndex, pageNum: pageNum)
+        let (data, response) = try await fetch(URLRequest(url: url), in: urlSession)
+        try requireSuccessStatus(response, page: data)
         do {
             let document = try htmlDocument(data: data)
             let galleries = try await galleriesWithTitles(doc: document, host: host, in: urlSession)
             return try parseResponse(doc: document) {
-                (Parser.parsePageNum(doc: $0), galleries)
+                (Parser.parsePageNum(doc: $0), toplistGalleries(galleries, openingOn: host))
             }
         } catch {
             throw mapAppError(error: error)
+        }
+    }
+}
+
+extension Request {
+    /// A toplist is E-Hentai's page, so its rows link E-Hentai. They open on the site the user browses, like
+    /// every other list's.
+    fileprivate func toplistGalleries(_ galleries: [Gallery], openingOn host: GalleryHost) -> [Gallery] {
+        galleries.map { gallery in
+            var result = gallery
+            result.galleryURL = gallery.galleryURL?.replaceHost(to: host.url.host(percentEncoded: false))
+            return result
         }
     }
 }

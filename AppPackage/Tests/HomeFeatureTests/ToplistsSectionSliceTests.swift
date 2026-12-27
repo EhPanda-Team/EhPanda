@@ -1,4 +1,7 @@
+import AnalyticsClient
 import AppModels
+import ComposableArchitecture
+import CookieClient
 import Foundation
 @testable import HomeFeature
 import Testing
@@ -34,5 +37,42 @@ struct ToplistsSectionSliceTests {
         #expect(ToplistsSection.columnGalleries(index: 15, in: galleries) == nil)
         #expect(ToplistsSection.columnGalleries(index: 13, in: galleries) == visible)
         #expect(ToplistsSection.columnGalleries(index: 12, in: galleries)?.first?.title == "......")
+    }
+
+    @MainActor
+    @Test
+    func periodsThatFailedToLoadLeaveHomeWithoutPlaceholders() async {
+        let store = TestStore(initialState: HomeReducer.State(), reducer: HomeReducer.init) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = .noop
+            $0.homeClient.fetchToplistsGalleries = { (_: GalleryHost, _: Int, _: Int?) async throws(AppError) in
+                throw .notFound
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.fetchAllToplistsGalleries)
+        await store.skipReceivedActions()
+
+        for type in ToplistsType.allCases {
+            #expect(store.state.toplistsLoadingState[type.categoryIndex] == .failed(.notFound))
+        }
+        #expect(!store.state.showsToplists)
+        #expect(!store.state.isToplistsFilteredEmpty)
+    }
+
+    @MainActor
+    @Test
+    func aFailedPeriodHasNoColumnUnlessAnEarlierLoadFilledIt() {
+        let loaded = Self.galleries(2)
+        var state = HomeReducer.State()
+        state.toplistsLoadingState = [15: .failed(.notFound), 13: .failed(.networkingFailed), 12: .loading]
+        state.toplistsGalleries[13] = loaded
+        let columns = state.toplistsColumnGalleries
+
+        #expect(ToplistsSection.columnGalleries(index: 15, in: columns) == nil)
+        #expect(ToplistsSection.columnGalleries(index: 13, in: columns) == loaded)
+        #expect(ToplistsSection.columnGalleries(index: 12, in: columns)?.first?.title == "......")
+        #expect(state.showsToplists)
     }
 }

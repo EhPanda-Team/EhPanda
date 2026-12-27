@@ -108,6 +108,16 @@ extension Request {
         }
     }
 
+    /// ``requireSuccessStatus(_:)`` for a page that would otherwise read as a list without rows. A cause the page
+    /// names, such as a ban, says more than the status and is thrown instead.
+    func requireSuccessStatus(_ response: URLResponse, page data: Data) throws(AppError) {
+        do throws(AppError) {
+            try requireSuccessStatus(response)
+        } catch {
+            throw repairedHTMLDocument(from: data).flatMap(Parser.parseResponseError(doc:)) ?? error
+        }
+    }
+
     public func htmlDocument(data: Data) throws -> any HTMLDocument {
         do {
             return try Kanna.HTML(html: data, encoding: .utf8)

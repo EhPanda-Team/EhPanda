@@ -117,7 +117,7 @@ public struct Gallery: Identifiable, Codable, Equatable, Hashable, Sendable {
     public var pageCount: Int
     public let postedDate: Date
     public let coverURL: URL?
-    public let galleryURL: URL?
+    public var galleryURL: URL?
     public var lastOpenDate: Date?
     /// Whether the site has expunged the gallery: its list rows show the posted date struck through.
     public var isExpunged: Bool = false

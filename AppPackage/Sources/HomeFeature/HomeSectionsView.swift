@@ -27,7 +27,7 @@ struct HomeSectionsView: View {
                 if pane != .left {
                     if store.showsToplists {
                         toplists.padding(.vertical)
-                    } else if pane == .right {
+                    } else if pane == .right && store.isToplistsFilteredEmpty {
                         hiddenToplists
                     }
                 }
@@ -107,7 +107,7 @@ struct HomeSectionsView: View {
 
     private var toplists: some View {
         ToplistsSection(
-            galleries: visibleToplistsGalleries,
+            galleries: store.toplistsColumnGalleries,
             isLoading: !store.toplistsLoadingState.values.allSatisfy({ $0 != .loading }),
             stacksSixGalleries: store.usesSplitLayout,
             showsRichInformation: true,
@@ -116,11 +116,6 @@ struct HomeSectionsView: View {
             showAllAction: { store.send(.sectionTapped(.toplists)) },
             reloadAction: { store.send(.fetchAllToplistsGalleries) }
         )
-    }
-
-    private var visibleToplistsGalleries: [Int: [Gallery]] {
-        let filter = store.siteListFilter
-        return store.toplistsGalleries.mapValues({ filter.visible($0) })
     }
 
     private var other: some View {

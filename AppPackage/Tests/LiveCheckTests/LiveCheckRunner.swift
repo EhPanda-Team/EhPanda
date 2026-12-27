@@ -92,7 +92,7 @@ struct LiveCheckRunner {
             await rest()
         }
         let toplists = await list(
-            .toplists, url: URLUtil.toplistsList(host: host, catIndex: ToplistsType.yesterday.categoryIndex)
+            .toplists, url: URLUtil.toplistsList(catIndex: ToplistsType.yesterday.categoryIndex)
         )
         add([toplists.result])
         await rest()
