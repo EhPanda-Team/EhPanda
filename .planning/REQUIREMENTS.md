@@ -222,10 +222,10 @@
 
 ### PROFILE - Site profile copy
 
-- [ ] **PROFILE-01**: User (signed in) whose account has exactly one site profile gets that profile's values copied into the "EhPanda" profile EhPanda creates. *Signed-in check (profile create response and full settings form need a device capture).*
-- [ ] **PROFILE-02**: User whose account has more than one site profile gets no copy, because the app cannot know which to follow.
-- [ ] **PROFILE-03**: User whose copy failed after the profile was created gets the copy retried on a later launch of the profile check, and sees no duplicate profiles.
-- [ ] **PROFILE-04**: User who is signed out triggers no profile call.
+- [x] **PROFILE-01**: User (signed in) whose account has exactly one site profile gets that profile's values copied into the "EhPanda" profile EhPanda creates. *Signed-in check (profile create response and full settings form need a device capture).*
+- [x] **PROFILE-02**: User whose account has more than one site profile gets no copy, because the app cannot know which to follow.
+- [x] **PROFILE-03**: User whose copy failed after the profile was created gets the copy retried on a later launch of the profile check, and sees no duplicate profiles.
+- [x] **PROFILE-04**: User who is signed out triggers no profile call.
 
 ### LOCALE - More languages
 
@@ -413,10 +413,10 @@ Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none 
 | LIMIT-09 | Phase 30 | Pending |
 | LIMIT-10 | Phase 30 | Pending |
 | LIMIT-11 | Phase 30 | Pending |
-| PROFILE-01 | Phase 31 | Pending |
-| PROFILE-02 | Phase 31 | Pending |
-| PROFILE-03 | Phase 31 | Pending |
-| PROFILE-04 | Phase 31 | Pending |
+| PROFILE-01 | Phase 31 | Complete |
+| PROFILE-02 | Phase 31 | Complete |
+| PROFILE-03 | Phase 31 | Complete |
+| PROFILE-04 | Phase 31 | Complete |
 | LOCALE-01 | Phase 34 | Pending |
 | LOCALE-02 | Phase 34 | Pending |
 | LOCALE-03 | Phase 34 | Pending |

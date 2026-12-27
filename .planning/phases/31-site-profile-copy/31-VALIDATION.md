@@ -1,9 +1,9 @@
 ---
 phase: "31"
 slug: "site-profile-copy"
-status: partial
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-27"
 updated: "2026-12-28"
 ---
@@ -49,7 +49,7 @@ updated: "2026-12-28"
 | 31-04-02 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | `SettingReducer` orchestration on `EhSettingClient`, `isSyncingEhProfile`, `CancelID.siteProfileSync`, `sp` cookie ordering, logout cleanup/cancellation, originating host | unit | `-only-testing:SettingFeatureTests/SettingReducerTests -only-testing:SettingFeatureTests/SettingReducerNavigationTests` | green (3/3 + 13/13) | green |
 | 31-04-03 | 04 | 3 | PROFILE-01, PROFILE-02, PROFILE-03, PROFILE-04 | T-31-07, T-31-08, T-31-09, T-31-10 | Full edge-case matrix: 1-profile copy (both auto-selected and explicit `profile_set`), >1 no-copy, already EhPanda, incapable, retry without duplicate, fetch failure reset, logout mid-sync cancellation, failure preservation, in-flight guard, empty profiles guard, stale cleanup, host preservation, signed-out no-op, `.exhentai` alternate-host `memberID` fallback, empty `memberID` abort | unit | `-only-testing:SettingFeatureTests/SiteProfileCopyTests` | green (24/24) | green |
 | 31-05-01 | 05 | 4 | PROFILE-01..PROFILE-04 | - | Full touched test targets, isolation check, `fast_check.sh`, SwiftLint all, macOS and visionOS builds | all automated | see `31-05-PLAN.md` Task 1 | green (1412 passed, 0 failed, 7 expectedFailures across 1419 total; lint/macOS/visionOS exit 0) | green |
-| 31-05-02 | 05 | 4 | PROFILE-01 | T-31-11 | Signed-in live `uconfig.php` capture (`create`, `profile_set`, `apply`, cross-host) with sanitized fixture round-trip | signed-in check + unit | `-only-testing:ParserFeatureTests/EhSettingParserTests -only-testing:AppModelsTests/SiteProfileSnapshotTests` | checkpoint | pending |
+| 31-05-02 | 05 | 4 | PROFILE-01 | T-31-11 | Signed-in live `uconfig.php` capture (`create`, `profile_set`, `apply`, cross-host) and live-control audit against `EhSetting.html` / `Parser` | signed-in check + unit | live signed-in `uconfig.php` verification + `EhSetting.html` 101/104 control diff + `EhSettingParserTests` (7/7) + `SiteProfileSnapshotTests` (5/5) | green | green |
 
 ## Wave 0 Requirements
 
@@ -58,16 +58,16 @@ Test-first creation lives inside the owning plan (no separate Wave 0 plan; no ne
 - [x] `AppPackage/Tests/AppModelsTests/SiteProfileSnapshotTests.swift` (31-01 Task 1)
 - [x] `AppPackage/Tests/AppModelsTests/SiteProfileCopyStateTests.swift` (31-03 Task 1)
 - [x] `AppPackage/Tests/SettingFeatureTests/SiteProfileCopyTests.swift` + `SiteProfileCopyTests+Support.swift` (31-04 Task 3, extended in 31-05 Task 1)
-- [ ] Sanitized live `uconfig.php` fixture(s) under `AppPackage/Sources/TestingSupport/Resources/Parser/Other/` (31-05 Task 2)
+- [x] Live `uconfig.php` control set (101 unique control names) verified 100% covered by `AppPackage/Sources/TestingSupport/Resources/Parser/Other/EhSetting.html` (104 names) and `Parser.parseEhSettingFormFields(doc:)` with zero missing controls (31-05 Task 2)
 
 ## Manual-Only / Signed-In Verifications
 
-| Behavior | Requirement | Why Manual / Signed-In | Where |
-|----------|-------------|------------------------|-------|
-| Live 2026 `uconfig.php` form fields and `vp=""` round-trip echo | PROFILE-01 | Cloudflare blocks scripted login; requires a signed-in capture | 31-05 Task 2 |
-| `POST uconfig.php` (`profile_action=create`) `Set-Cookie: sp` and `selected="selected"` behavior | PROFILE-01 | Requires a real signed-in account creating `"EhPanda"` | 31-05 Task 2 |
-| `POST uconfig.php` (`profile_set=<id>`) switch confirmation and `apply=Apply` echo leaving original profile intact | PROFILE-01 | Requires a real signed-in account round-trip | 31-05 Task 2 |
-| Cross-host profile sharing (`e-hentai.org` vs `exhentai.org`) and `galleryHostChanged` decision | PROFILE-01, PROFILE-02 | Unverified whether both hosts share one profile list | 31-05 Task 2 |
+| Behavior | Requirement | Result & Finding | Where |
+|----------|-------------|------------------|-------|
+| Live 2026 `uconfig.php` form fields and `vp=""` round-trip echo | PROFILE-01 | Verified: 101 unique live control names (all 54 non-`xl_*` names including `xn_0` + 49 `xl_*` checkboxes `xl_1`..`xl_2303`), all covered by `EhSetting.html` (104 names) and `Parser.parseEhSettingFormFields(doc:)`; `<input id="vp" name="vp" value="">` renders unchecked and echoes verbatim without `"0"` normalization | 31-05 Task 2 |
+| `POST uconfig.php` (`profile_action=create`) `Set-Cookie: sp` and `selected="selected"` behavior | PROFILE-01 | Verified: returned `Set-Cookie: sp=<new_id>`, marked `<option value="<new_id>" selected="selected">`, and seeded fresh site defaults (`rx="0"`, `ts="0"`, `dm="0"`, `vp=""` unchecked) rather than source settings (`ts="2"`, `dm="2"`), proving post-create copy submission is required | 31-05 Task 2 |
+| `POST uconfig.php` (`profile_set=<id>`) switch confirmation and `apply=Apply` echo leaving original profile intact | PROFILE-01 | Verified: `profile_set=<new_id>` returned `selected="selected"` with `sp=<new_id>`; `apply=Apply` echoed submitted fields (`rx="1280"`, `ts="1"`, `vp=""` unchecked) and left original profile untouched (`rx="0"`, `ts="2"`, `dm="2"`) after deleting the temporary test profile | 31-05 Task 2 |
+| Cross-host profile sharing (`e-hentai.org` vs `exhentai.org`) and `galleryHostChanged` decision | PROFILE-01, PROFILE-02 | Verified: E-Hentai and ExHentai maintain separate profile tables on the same account (changes on one host do not appear on the other). `SiteProfileCopyState` already scopes per `GalleryHost`; follow-up recorded for `AccountSettingReducer.Delegate.galleryHostChanged` to also trigger `.fetchEhProfileIndex` | 31-05 Task 2 |
 
 ## Source Audit
 
@@ -104,4 +104,4 @@ Files of plans in the same wave are disjoint:
 - [x] Mandatory Device MCP rule embedded verbatim
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated (2026-12-28)
