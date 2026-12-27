@@ -2,7 +2,8 @@ public import Foundation
 import Resources
 
 public enum AppError: Error, Identifiable, Equatable, Hashable, Sendable {
-    public var id: String { localizedDescription }
+    /// The title alone does not tell `.listNotFound` from `.notFound`, which share it.
+    public var id: String { [localizedDescription, alertText].joined(separator: "\n") }
 
     public init(_ error: any Error) {
         self = error as? AppError ?? .unknown
@@ -34,7 +35,11 @@ public enum AppError: Error, Identifiable, Equatable, Hashable, Sendable {
     case unsupportedDeepLink
     case fileOperationFailed(String)
     case noUpdates
+    /// What was asked for is not there: a gallery the site does not have, or a list it answered with no galleries.
     case notFound
+    /// The site has no page for a whole gallery list, which it says with 404. Unlike `.notFound`, there is no gallery
+    /// address to check and the list is not known to be empty, so the text says to come back later.
+    case listNotFound
     case unknown
 }
 
@@ -44,7 +49,7 @@ extension AppError {
         // `.loginRejected` is retryable: unlike a CAPTCHA gate, a refused credential is exactly the
         // condition a corrected one clears, and it reported as `.unknown` (retryable) until now.
         case .networkingFailed, .parseFailed,
-             .fileOperationFailed, .noUpdates, .unknown, .webImageFailed, .loginRejected:
+             .fileOperationFailed, .noUpdates, .listNotFound, .unknown, .webImageFailed, .loginRejected:
             return true
         case .copyrightClaim, .expunged, .imageLimitReached, .loginRequired, .notFound,
              .ipBanned, .cloudflareChallengeFailed, .loginCaptchaRequired, .unsupportedDeepLink:
@@ -81,7 +86,7 @@ extension AppError {
             return String(localized: .appErrorFileOperationFailed)
         case .noUpdates:
             return String(localized: .appErrorNoUpdatesAvailable)
-        case .notFound:
+        case .notFound, .listNotFound:
             return String(localized: .appErrorNotFound)
         case .unknown:
             return String(localized: .appErrorUnknownError)
@@ -135,6 +140,10 @@ extension AppError {
             return ""
         case .notFound:
             return String(localized: .notFound)
+        case .listNotFound:
+            // The body and not `solution`: a list's error view shows the body only, and this text already says what
+            // to do.
+            return String(localized: .appErrorListNotFoundSolution)
         case .unknown:
             return [String(localized: .unknown), tryLater].joined(separator: "\n")
         }
@@ -171,7 +180,7 @@ extension AppError {
         case .notFound:
             String(localized: .appErrorNotFoundSolution)
         case .copyrightClaim, .expunged, .webImageFailed, .parseFailed, .fileOperationFailed,
-             .noUpdates, .unknown:
+             .noUpdates, .listNotFound, .unknown:
             nil
         }
     }

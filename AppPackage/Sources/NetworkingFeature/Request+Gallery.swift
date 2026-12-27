@@ -402,7 +402,7 @@ public struct ToplistsGalleriesRequest: Request {
     public func response() async throws(AppError) -> (pageNumber: PageNumber, galleries: [Gallery]) {
         let url = URLUtil.toplistsList(catIndex: catIndex, pageNum: pageNum)
         let (data, response) = try await fetch(URLRequest(url: url), in: urlSession)
-        try requireSuccessStatus(response, page: data)
+        try requireSuccessStatus(response, listPage: data)
         do {
             let document = try htmlDocument(data: data)
             let galleries = try await galleriesWithTitles(doc: document, host: host, in: urlSession)
@@ -435,7 +435,7 @@ public struct MoreToplistsGalleriesRequest: Request {
     public func response() async throws(AppError) -> (pageNumber: PageNumber, galleries: [Gallery]) {
         let url = URLUtil.moreToplistsList(catIndex: catIndex, pageNum: pageNum)
         let (data, response) = try await fetch(URLRequest(url: url), in: urlSession)
-        try requireSuccessStatus(response, page: data)
+        try requireSuccessStatus(response, listPage: data)
         do {
             let document = try htmlDocument(data: data)
             let galleries = try await galleriesWithTitles(doc: document, host: host, in: urlSession)

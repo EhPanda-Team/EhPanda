@@ -26,7 +26,7 @@ extension AppError {
             return .exclamationmarkTriangleFill
         case .fileOperationFailed:
             return .folderFill
-        case .notFound, .unknown, .noUpdates, .webImageFailed:
+        case .notFound, .listNotFound, .unknown, .noUpdates, .webImageFailed:
             return .questionmarkCircleFill
         }
     }

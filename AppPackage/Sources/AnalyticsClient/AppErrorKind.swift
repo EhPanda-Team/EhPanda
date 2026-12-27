@@ -14,7 +14,7 @@ public import AppModels
 // wording could travel.
 //
 // `init(_:)` switches exhaustively and binds nothing. The absence of a catch-all arm is the whole
-// guarantee: a seventeenth `AppError` case is a compile error here, raised at exactly the moment
+// guarantee: an eighteenth `AppError` case is a compile error here, raised at exactly the moment
 // someone has to decide whether it is safe to count and what to call it. A catch-all would have
 // absorbed it silently into a neighbouring bucket instead, and nothing in the collected data
 // would ever have shown that it happened.
@@ -37,6 +37,7 @@ public enum AppErrorKind: String, CaseIterable, Equatable, Sendable {
     case fileOperationFailed
     case noUpdates
     case notFound
+    case listNotFound
     case unknown
 }
 
@@ -88,6 +89,9 @@ extension AppErrorKind {
         case .notFound:
             self = .notFound
 
+        case .listNotFound:
+            self = .listNotFound
+
         case .unknown:
             self = .unknown
         }
@@ -123,7 +127,7 @@ extension AppErrorKind {
     public var category: AnalyticsErrorCategory {
         switch self {
         case .networkingFailed, .webImageFailed, .parseFailed, .fileOperationFailed,
-             .cloudflareChallengeFailed, .unknown:
+             .cloudflareChallengeFailed, .listNotFound, .unknown:
             .thrownException
 
         // `.loginRejected` is user input: the credential the user typed is what the forum declined,

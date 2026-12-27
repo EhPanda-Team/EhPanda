@@ -110,6 +110,12 @@ struct AppErrorStructuredTests {
             alertText: "There seems to be nothing here."
         ),
         Expectation(
+            error: .listNotFound,
+            isRetryable: true,
+            localizedDescription: "Not Found",
+            alertText: "This list isn’t available right now. Try again later."
+        ),
+        Expectation(
             error: .unknown,
             isRetryable: true,
             localizedDescription: "Unknown Error",
@@ -135,6 +141,16 @@ struct AppErrorStructuredTests {
         #expect(AppError.loginRejected("Bad password.").solution != nil)
         #expect(AppError.loginRejected(nil).solution != nil)
         #expect(AppError.parseFailed.solution == nil)
+    }
+
+    // A missing gallery is told to check its address (#493). A missing list has none to check, and its error view shows
+    // the body, so the body carries the whole text and no solution repeats it.
+    @Test
+    func aMissingListIsNotToldToCheckAGalleryAddress() throws {
+        #expect(AppError.notFound.solution == "Check the gallery address, then try again.")
+        #expect(AppError.listNotFound.solution == nil)
+        #expect(!AppError.listNotFound.alertText.localizedCaseInsensitiveContains("address"))
+        #expect(AppError.listNotFound.id != AppError.notFound.id)
     }
 
     // Every part of an error the detail surface renders must be non-empty and distinct, or the
@@ -209,6 +225,7 @@ struct AppErrorStructuredTests {
             .fileOperationFailed("Disk full."),
             .noUpdates,
             .notFound,
+            .listNotFound,
             .unknown
         ]
 

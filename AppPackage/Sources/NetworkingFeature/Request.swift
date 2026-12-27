@@ -108,13 +108,15 @@ extension Request {
         }
     }
 
-    /// ``requireSuccessStatus(_:)`` for a page that would otherwise read as a list without rows. A cause the page
-    /// names, such as a ban, says more than the status and is thrown instead.
-    func requireSuccessStatus(_ response: URLResponse, page data: Data) throws(AppError) {
+    /// ``requireSuccessStatus(_:)`` for a gallery list's page, which would otherwise read as a list without rows. A
+    /// cause the page names, such as a ban, says more than the status and is thrown instead. A missing page is
+    /// `.listNotFound`, since what is missing is the list and not a gallery.
+    func requireSuccessStatus(_ response: URLResponse, listPage data: Data) throws(AppError) {
         do throws(AppError) {
             try requireSuccessStatus(response)
         } catch {
-            throw repairedHTMLDocument(from: data).flatMap(Parser.parseResponseError(doc:)) ?? error
+            let cause = repairedHTMLDocument(from: data).flatMap(Parser.parseResponseError(doc:)) ?? error
+            throw cause == .notFound ? .listNotFound : cause
         }
     }
 

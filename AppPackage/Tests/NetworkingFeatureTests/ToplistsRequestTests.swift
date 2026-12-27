@@ -98,13 +98,13 @@ struct FailedPage: Sendable, CustomTestStringConvertible {
     var testDescription: String { "\(status): \(error)" }
 
     static let all = [
-        // ExHentai's answer to a page it does not have.
+        // ExHentai's answer to a page it does not have. What is missing is the list, not a gallery.
         FailedPage(
             status: 404,
             body: "<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1></body></html>",
-            error: .notFound
+            error: .listNotFound
         ),
-        FailedPage(status: 404, body: "", error: .notFound),
+        FailedPage(status: 404, body: "", error: .listNotFound),
         FailedPage(status: 503, body: "<html><body></body></html>", error: .networkingFailed),
         // A cause the page names says more than the status does.
         FailedPage(

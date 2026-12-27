@@ -19,15 +19,15 @@ struct AppErrorKindTests {
     // other rendering the mirrored value legitimately carries.
     private static let sentinel = "zqxsentinelerror4718"
 
-    // `AppError` has sixteen cases. Counting them here rather than trusting the mirror to be
-    // complete is the point: if a seventeenth is added, `AppErrorKind.init(_:)` stops compiling and
+    // `AppError` has seventeen cases. Counting them here rather than trusting the mirror to be
+    // complete is the point: if an eighteenth is added, `AppErrorKind.init(_:)` stops compiling and
     // this number stops matching, and both have to be answered deliberately.
     //
     // It has already earned its keep once: `.loginRejected` tripped both halves at the moment it was
     // added, which is exactly when someone had to decide whether its payload was safe to count.
     @Test
     func theMirrorHasOneCasePerAppErrorCase() {
-        #expect(AppErrorKind.allCases.count == 16)
+        #expect(AppErrorKind.allCases.count == 17)
     }
 
     @Test
@@ -36,7 +36,7 @@ struct AppErrorKindTests {
             "copyrightClaim", "ipBanned", "expunged", "networkingFailed", "webImageFailed",
             "parseFailed", "quotaExceeded", "authenticationRequired", "cloudflareChallengeFailed",
             "loginCaptchaRequired", "loginRejected", "unsupportedDeepLink", "fileOperationFailed",
-            "noUpdates", "notFound", "unknown"
+            "noUpdates", "notFound", "listNotFound", "unknown"
         ])
     }
 
@@ -60,6 +60,7 @@ struct AppErrorKindTests {
         ErrorKindFixture(error: .fileOperationFailed(AppErrorKindTests.sentinel), kind: .fileOperationFailed),
         ErrorKindFixture(error: .noUpdates, kind: .noUpdates),
         ErrorKindFixture(error: .notFound, kind: .notFound),
+        ErrorKindFixture(error: .listNotFound, kind: .listNotFound),
         ErrorKindFixture(error: .unknown, kind: .unknown)
     ])
     func everyAppErrorMapsToItsOwnKind(fixture: ErrorKindFixture) {
@@ -113,6 +114,7 @@ struct AppErrorKindTests {
         ErrorCategoryFixture(kind: .fileOperationFailed, category: .thrownException),
         ErrorCategoryFixture(kind: .noUpdates, category: .appState),
         ErrorCategoryFixture(kind: .notFound, category: .userInput),
+        ErrorCategoryFixture(kind: .listNotFound, category: .thrownException),
         ErrorCategoryFixture(kind: .unknown, category: .thrownException)
     ])
     func everyKindCarriesItsPinnedCategory(fixture: ErrorCategoryFixture) {
