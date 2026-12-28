@@ -252,7 +252,7 @@ jobs:
           [[ "$RELEASE_VERSION" == "$RELEASE_TAG_VERSION" ]] || { echo "::error::The build is version '$RELEASE_VERSION' but the release tag was checked for '$RELEASE_TAG_VERSION'."; exit 1; }
       - name: Release to GitHub
         id: release
-        uses: softprops/action-gh-release@v3.0.6
+        uses: softprops/action-gh-release@v3.1.0
         with:
          fail_on_unmatched_files: true
          files: |

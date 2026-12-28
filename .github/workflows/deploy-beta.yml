@@ -259,7 +259,7 @@ jobs:
           echo "BETA_RELEASE_BODY_PATH=$body_path" >> "$GITHUB_ENV"
       - name: Release to GitHub
         id: release
-        uses: softprops/action-gh-release@v3.0.6
+        uses: softprops/action-gh-release@v3.1.0
         with:
          prerelease: true
          fail_on_unmatched_files: true
