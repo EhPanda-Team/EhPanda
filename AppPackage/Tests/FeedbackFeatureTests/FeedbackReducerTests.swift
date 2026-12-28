@@ -453,6 +453,15 @@ struct FeedbackReducerTests {
         state.focus = focus
         let store = Recorder().store(state)
 
+        #if os(macOS)
+        await store.send(.closeTapped) {
+            $0.discardDialog = Self.discardDialog
+        }
+        await store.send(.closeTapped)
+        await store.send(.discardDialog(.dismiss)) {
+            $0.discardDialog = nil
+        }
+        #else
         await store.send(.closeTapped) {
             $0.focus = nil
             $0.focusUnderQuestion = focus
@@ -464,6 +473,7 @@ struct FeedbackReducerTests {
             $0.focusUnderQuestion = nil
             $0.discardDialog = nil
         }
+        #endif
     }
 
     @MainActor

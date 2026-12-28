@@ -11,6 +11,7 @@ import DFClient
 import DownloadClient
 import Foundation
 import HapticsClient
+import HomeFeature
 import LibraryClient
 import LogsClient
 import Resources
@@ -304,6 +305,7 @@ private extension AgeAssuranceTests {
         } operation: {
             var initialState = AppReducer.State()
             initialState.tabBarState.tabBarItemType = .setting
+            initialState.homeState.popularGalleries = [.preview]
             initialState.isAgeAssurancePending = isAgeAssurancePending
             initialState.isAgeRestricted = isAgeRestricted
             initialState.didFinishLaunchPreparation = didFinishLaunchPreparation
@@ -338,6 +340,7 @@ private extension AgeAssuranceTests {
                     $0.dfClient = .noop
                     $0.downloadClient = .noop
                     $0.hapticsClient = .noop
+                    $0.homeClient = .noop
                     $0.libraryClient = .noop
                     $0.logsClient = .noop
                     $0.userDefaultsClient = .noop

@@ -3,7 +3,6 @@ import Foundation
 import SwiftUI
 import Testing
 import TestingSupport
-import UIKit
 
 /// The Login page's backdrop waves (19-10). They slide sideways for as long as the page is open, driven by the wall
 /// clock: a continuous position change, which D-29 gates on Reduce Motion. Under Reduce Motion the waves stand still

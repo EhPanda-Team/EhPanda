@@ -1,15 +1,15 @@
+import CoreGraphics
 import Foundation
 import ImageColors
 import SwiftUI
 import Testing
-import UIKit
 
 // Wave 0 parity lock for DEP-02 (D-16, D-18). These fixtures freeze the deterministic component
 // output of `ImageColors.colors(from:quality:)` so the local ImageColors module can be proven
 // identical on the numbers, not on subjective appearance — final visual judgment stays with user
-// verification per D-19. Fixtures are synthesized as `UIImage`, then fed to the module as their
-// backing `CGImage` (the module's modernized input); results come back as SwiftUI `Color`s and are
-// bridged through `UIColor` to compare exact 0...255 components.
+// verification per D-19. Fixtures are synthesized as sRGB `CGImage`s and fed directly to the
+// module; results come back as SwiftUI `Color`s and are resolved in an sRGB `EnvironmentValues()`
+// to compare exact 0...255 components on both iOS and macOS.
 //
 // The solid fixtures are neutral gray on purpose. A uniform fill collapses to a single counted
 // color, so the algorithm's edge color becomes the background and — since no second color can
@@ -27,66 +27,65 @@ struct ImageColorsParityTests {
         let blue: Int
         let alpha: Int
 
-        var uiColor: UIColor {
-            UIColor(
-                red: CGFloat(red) / 255, green: CGFloat(green) / 255,
+        var cgColor: CGColor {
+            CGColor(
+                srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255,
                 blue: CGFloat(blue) / 255, alpha: CGFloat(alpha) / 255
             )
         }
     }
 
-    private func solidImage(_ color: UIColor, size: CGSize = .init(width: 60, height: 60)) -> UIImage {
-        UIGraphicsImageRenderer(size: size).image { context in
-            color.setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
+    private func solidImage(_ color: CGColor, size: CGSize = .init(width: 60, height: 60)) throws -> CGImage {
+        try stripedImage(background: color, stripes: [], size: size)
     }
 
     private func stripedImage(
-        background: UIColor,
-        stripes: [(color: UIColor, height: CGFloat)],
+        background: CGColor,
+        stripes: [(color: CGColor, height: CGFloat)],
         size: CGSize = .init(width: 60, height: 60)
-    ) -> UIImage {
-        let format = UIGraphicsImageRendererFormat.preferred()
-        format.opaque = true
-        format.preferredRange = .standard
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            background.setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            var originY: CGFloat = 0
-            for stripe in stripes {
-                stripe.color.setFill()
-                context.fill(CGRect(x: 0, y: originY, width: size.width, height: stripe.height))
-                originY += stripe.height
-            }
+    ) throws -> CGImage {
+        let width = Int(size.width)
+        let height = Int(size.height)
+        let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let bitmapInfo = CGBitmapInfo(alpha: .premultipliedLast, byteOrder: .order32Big)
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: colorSpace, bitmapInfo: bitmapInfo.rawValue
+        ))
+        context.setFillColor(background)
+        context.fill(CGRect(origin: .zero, size: size))
+        var originY: CGFloat = 0
+        for stripe in stripes {
+            context.setFillColor(stripe.color)
+            context.fill(CGRect(x: 0, y: originY, width: size.width, height: stripe.height))
+            originY += stripe.height
         }
+        return try #require(context.makeImage())
     }
 
-    private func srgb(_ red: Int, _ green: Int, _ blue: Int) -> UIColor {
-        UIColor(
-            red: CGFloat(red) / 255, green: CGFloat(green) / 255,
+    private func srgb(_ red: Int, _ green: Int, _ blue: Int) -> CGColor {
+        CGColor(
+            srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255,
             blue: CGFloat(blue) / 255, alpha: 1
         )
     }
 
     /// Feeds a fixture through the module the way production does: its backing `CGImage` in, a
-    /// non-optional `Colors` out. Both unwraps must hold for the fixture to be meaningful.
+    /// non-optional `Colors` out.
     private func extractedColors(
-        of image: UIImage,
+        of cgImage: CGImage,
         quality: ImageColors.Quality = .lowest
     ) throws -> Colors {
-        let cgImage = try #require(image.cgImage)
-        return try #require(ImageColors.colors(from: cgImage, quality: quality))
+        try #require(ImageColors.colors(from: cgImage, quality: quality))
     }
 
     private func components(_ color: Color) -> RGBA {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let resolved = color.resolve(in: EnvironmentValues())
         return RGBA(
-            red: Int((red * 255).rounded()),
-            green: Int((green * 255).rounded()),
-            blue: Int((blue * 255).rounded()),
-            alpha: Int((alpha * 255).rounded())
+            red: Int((resolved.red * 255).rounded()),
+            green: Int((resolved.green * 255).rounded()),
+            blue: Int((resolved.blue * 255).rounded()),
+            alpha: Int((resolved.opacity * 255).rounded())
         )
     }
 
@@ -97,17 +96,14 @@ struct ImageColorsParityTests {
             && lhs.alpha == rhs.alpha
     }
 
-    private func gray(_ level: Int) -> UIColor {
-        UIColor(
-            red: CGFloat(level) / 255, green: CGFloat(level) / 255,
-            blue: CGFloat(level) / 255, alpha: 1
-        )
+    private func gray(_ level: Int) -> CGColor {
+        srgb(level, level, level)
     }
 
     /// A light background returns the dominant gray and falls back to black text for every accent slot.
     @Test
     func lightSolidImageLocksBackgroundAndBlackTextFallback() throws {
-        let colors = try extractedColors(of: solidImage(gray(200)))
+        let colors = try extractedColors(of: try solidImage(gray(200)))
 
         let black = RGBA(red: 0, green: 0, blue: 0, alpha: 255)
         #expect(isClose(components(colors.background), RGBA(red: 200, green: 200, blue: 200, alpha: 255)))
@@ -119,7 +115,7 @@ struct ImageColorsParityTests {
     /// A dark background returns the dominant gray and falls back to white text for every accent slot.
     @Test
     func darkSolidImageLocksBackgroundAndWhiteTextFallback() throws {
-        let colors = try extractedColors(of: solidImage(gray(40)))
+        let colors = try extractedColors(of: try solidImage(gray(40)))
 
         let white = RGBA(red: 255, green: 255, blue: 255, alpha: 255)
         #expect(isClose(components(colors.background), RGBA(red: 40, green: 40, blue: 40, alpha: 255)))
@@ -140,7 +136,7 @@ struct ImageColorsParityTests {
     /// later engine/refactor change cannot silently drift them.
     @Test
     func saturatedMultiRegionImageLocksAccentColors() throws {
-        let image = stripedImage(
+        let image = try stripedImage(
             background: srgb(210, 180, 150),
             stripes: [
                 (srgb(150, 20, 20), 15),
@@ -177,16 +173,16 @@ struct ImageColorsParityTests {
     @Test(arguments: TiedColors.all)
     fileprivate func equallyCommonColorsRankByColorValue(_ tied: TiedColors) throws {
         let halves = try extractedColors(
-            of: stripedImage(background: tied.higher.uiColor, stripes: [(tied.lower.uiColor, 30)]),
+            of: try stripedImage(background: tied.higher.cgColor, stripes: [(tied.lower.cgColor, 30)]),
             quality: .highest
         )
         #expect(components(halves.background) == tied.lower)
         #expect(components(halves.primary) == RGBA(red: 255, green: 255, blue: 255, alpha: 255))
 
         let accents = try extractedColors(
-            of: stripedImage(
+            of: try stripedImage(
                 background: gray(220),
-                stripes: [(tied.higher.uiColor, 10), (tied.lower.uiColor, 10)]
+                stripes: [(tied.higher.cgColor, 10), (tied.lower.cgColor, 10)]
             ),
             quality: .highest
         )

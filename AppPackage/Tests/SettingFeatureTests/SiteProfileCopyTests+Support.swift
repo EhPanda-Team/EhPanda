@@ -107,7 +107,7 @@ extension SiteProfileCopyTests {
             fields: Self.sourceFields
         )
 
-        var state = SettingReducer.State()
+        var state = SettingReducer.State(usesMacWindowRouting: false)
         state.$setting.withLock({ $0.galleryHost = .ehentai })
         state.isSyncingEhProfile = true
         let store = TestStore(initialState: state, reducer: SettingReducer.init) {
@@ -270,7 +270,7 @@ extension SiteProfileCopyTests {
         ehSettingClient: EhSettingClient,
         opensAccount: Bool = false
     ) -> TestStoreOf<SettingReducer> {
-        var state = SettingReducer.State()
+        var state = SettingReducer.State(usesMacWindowRouting: false)
         state.$setting.withLock({ $0.galleryHost = .ehentai })
         if opensAccount {
             state.path.append(.account(.init()))

@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import AppComponents
 import AppModels
 import AppTools
@@ -231,3 +232,4 @@ struct GalleryCoverLayoutTests {
         return host.sizeThatFits(in: CGSize(width: width, height: 2000))
     }
 }
+#endif

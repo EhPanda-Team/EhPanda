@@ -7,7 +7,6 @@ import Foundation
 import LibraryClient
 import Testing
 import TestingSupport
-import UIKit
 
 /// Pins how a gallery downloaded before the reader-cache key stopped carrying the per-request
 /// `keystamp` signature behaves afterwards.
@@ -27,12 +26,8 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         ))
     }
 
-    private func makeJPEGData(_ color: UIColor) throws -> Data {
-        let image = UIGraphicsImageRenderer(size: .init(width: 1, height: 1)).image { context in
-            color.setFill()
-            context.fill(.init(x: 0, y: 0, width: 1, height: 1))
-        }
-        return try #require(image.jpegData(compressionQuality: 1))
+    private func makeJPEGData(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) throws -> Data {
+        try makeSolidJPEGData(red: red, green: green, blue: blue)
     }
 
     /// A completed gallery exactly as a 3.0 download leaves it: a manifest plus one file per page.
@@ -77,8 +72,8 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let rootURL = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { removeTemporaryItem(at: rootURL) }
-        let page1 = try makeJPEGData(.systemRed)
-        let page2 = try makeJPEGData(.systemGreen)
+        let page1 = try makeJPEGData(1, 0.23, 0.19)
+        let page2 = try makeJPEGData(0.2, 0.78, 0.35)
         let (folderURL, _) = try writeLegacyDownload(gid: gid, rootURL: rootURL, pages: [1: page1, 2: page2])
 
         let storage = DownloadStore(rootURL: rootURL, fileManager: .default)
@@ -122,7 +117,7 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let dataCache = DataCache(
             configuration: .init(rootURL: rootURL.appending(path: "DataCache", directoryHint: .isDirectory))
         )
-        let data = try makeJPEGData(.systemBlue)
+        let data = try makeJPEGData(0, 0.48, 1)
         let url = try signedURL(host: "alpha", keystamp: "1794510300-c5c7a48fa5")
 
         try await withDependencies {
@@ -149,7 +144,7 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let dataCache = DataCache(
             configuration: .init(rootURL: rootURL.appending(path: "DataCache", directoryHint: .isDirectory))
         )
-        let data = try makeJPEGData(.systemPurple)
+        let data = try makeJPEGData(0.69, 0.32, 0.87)
         let firstVisit = try signedURL(host: "alpha", keystamp: "1794510300-c5c7a48fa5")
         let nextVisit = try signedURL(host: "beta", keystamp: "1794511500-65aa15ecef")
 
@@ -175,7 +170,7 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let dataCache = DataCache(
             configuration: .init(rootURL: rootURL.appending(path: "DataCache", directoryHint: .isDirectory))
         )
-        let data = try makeJPEGData(.systemYellow)
+        let data = try makeJPEGData(1, 0.8, 0)
         let url = try signedURL(host: "alpha", keystamp: "1794510300-c5c7a48fa5")
         let legacyKey = try #require(url.legacyStableImageCacheKey)
 
@@ -197,7 +192,7 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let rootURL = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { removeTemporaryItem(at: rootURL) }
-        let page2 = try makeJPEGData(.systemGreen)
+        let page2 = try makeJPEGData(0.2, 0.78, 0.35)
         let (folderURL, _) = try writeLegacyDownload(gid: gid, rootURL: rootURL, pages: [2: page2])
         // Re-declare the manifest with page 1 missing on disk, as after a partial loss.
         var manifest = try JSONDecoder().decode(
@@ -216,7 +211,7 @@ struct DownloadLegacyCacheKeyTests: DownloadFeatureTestCase {
         let dataCache = DataCache(
             configuration: .init(rootURL: rootURL.appending(path: "DataCache", directoryHint: .isDirectory))
         )
-        let page1 = try makeJPEGData(.systemOrange)
+        let page1 = try makeJPEGData(1, 0.58, 0)
         let url = try signedURL(host: "alpha", keystamp: "1794510300-c5c7a48fa5")
 
         try await withDependencies {

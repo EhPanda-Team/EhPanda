@@ -23,9 +23,17 @@ struct SystemVersionParametersTests {
     func theRunningSystemIsRenderedWithItsMajorAndMinorVersionOnly() {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let parameters = SystemVersionParameters.current()
+        #if os(macOS)
+        let platformName = "macOS"
+        #else
+        let platformName = "iOS"
+        #endif
 
-        #expect(parameters["majorMinorSystemVersion"] == "iOS \(version.majorVersion).\(version.minorVersion)")
-        #expect(parameters["majorSystemVersion"] == "iOS \(version.majorVersion)")
+        #expect(
+            parameters["majorMinorSystemVersion"]
+                == "\(platformName) \(version.majorVersion).\(version.minorVersion)"
+        )
+        #expect(parameters["majorSystemVersion"] == "\(platformName) \(version.majorVersion)")
     }
 
     @Test(arguments: [

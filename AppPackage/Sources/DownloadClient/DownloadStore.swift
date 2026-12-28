@@ -66,7 +66,7 @@ public struct DownloadStore: Sendable {
         rootURL: URL = FileUtil.downloadsDirectoryURL,
         fileManager: sending FileManager = FileManager()
     ) {
-        self.rootURL = rootURL
+        self.rootURL = rootURL.standardizedFileURL
         self.fileManager = DownloadFileManager(fileManager)
     }
 
@@ -542,7 +542,9 @@ public struct DownloadStore: Sendable {
             return nil
         }
 
-        return fileURLs.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+        return fileURLs
+            .map({ $0.standardizedFileURL })
+            .sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
     }
 
     private func existingAssetFileURL(
@@ -666,14 +668,16 @@ public struct DownloadStore: Sendable {
             // directories. Scans run against arbitrary user folders, so this is not logged.
             return []
         }
-        return contents.filter { url in
-            do {
-                return try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
-            } catch {
-                // Entries whose directory metadata cannot be read are excluded from the result.
-                return false
+        return contents
+            .filter { url in
+                do {
+                    return try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+                } catch {
+                    // Entries whose directory metadata cannot be read are excluded from the result.
+                    return false
+                }
             }
-        }
+            .map({ $0.standardizedFileURL })
     }
 
     public func galleryFolderRecord(

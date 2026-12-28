@@ -141,6 +141,7 @@ struct CaptureRouteTests {
         #expect(store.state.presentationState.gallery == nil)
     }
 
+    #if !os(macOS)
     @MainActor
     @Test
     func aGalleryScreenStartsWithATapOnItsCardThatARegularWindowPresents() async {
@@ -159,6 +160,7 @@ struct CaptureRouteTests {
         #expect(store.state.presentationState.gallery?.gallery.gallery == gallery)
         #expect(store.state.homeState.path.isEmpty)
     }
+    #endif
 
     @MainActor
     @Test(arguments: [WindowSizeClasses.compactWidth, .regular])
@@ -193,6 +195,7 @@ struct CaptureRouteTests {
         #expect(store.state.libraryState.selection == .downloads(.all))
     }
 
+    #if !os(macOS)
     @MainActor
     @Test
     func theLaboratoryOpensInTheSettingTabInACompactWindow() async {
@@ -228,6 +231,7 @@ struct CaptureRouteTests {
         #expect(store.state.presentationState.destination?.is(\.setting) == true)
         #expect(store.state.settingState.path.last?.is(\.laboratory) == true)
     }
+    #endif
 
     /// A gallery without a URL, so a pushed detail starts no request.
     private static let gallery = Gallery(

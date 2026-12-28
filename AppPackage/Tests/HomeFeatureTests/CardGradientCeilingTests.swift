@@ -6,6 +6,7 @@ import TestingSupport
 
 @Suite(.isolatedAppStorage)
 struct CardGradientCeilingTests {
+    #if canImport(UIKit)
     @MainActor
     @Test(arguments: [ColorSchemeContrast.standard, .increased])
     func limitedColorsKeepCardTextReadable(_ contrast: ColorSchemeContrast) {
@@ -39,6 +40,7 @@ struct CardGradientCeilingTests {
         let blue = dimmed(Color.Resolved(hex: 0x0000FF), toLightness: ceiling.lightness + 0.05)
         #expect(!isReadable(CardText(.dark, contrast), contrast, over: blue))
     }
+    #endif
 
     @Test(arguments: [CardGradientCeiling.standard, .increased])
     func colorsBelowTheKneeAreUnchanged(_ ceiling: CardGradientCeiling) {
@@ -75,21 +77,13 @@ struct CardGradientCeilingTests {
     }
 }
 
+#if canImport(UIKit)
 /// White text keeps 4.5:1; secondary text keeps 3:1, or 4.5:1 under Increase Contrast.
 private func isReadable(_ text: CardText, _ contrast: ColorSchemeContrast, over background: Color.Resolved) -> Bool {
     text.primary.contrastRatio(over: background) >= 4.5
         && text.secondary.contrastRatio(over: background) >= (contrast == .increased ? 4.5 : 3)
 }
 
-private func luminance(ofLightness lightness: Double) -> Double {
-    pow((lightness + 16) / 116, 3)
-}
-
-private func lightness(of color: Color.Resolved) -> Double {
-    116 * cbrt(color.relativeLuminance) - 16
-}
-
-/// Scales linear light down to `lightness`, the way `CardGradientCeiling` dims a color.
 private func dimmed(_ color: Color.Resolved, toLightness lightness: Double) -> Color.Resolved {
     let scale = Float(luminance(ofLightness: lightness) / color.relativeLuminance)
     return Color.Resolved(
@@ -98,4 +92,13 @@ private func dimmed(_ color: Color.Resolved, toLightness lightness: Double) -> C
         green: color.linearGreen * scale,
         blue: color.linearBlue * scale
     )
+}
+#endif
+
+private func luminance(ofLightness lightness: Double) -> Double {
+    pow((lightness + 16) / 116, 3)
+}
+
+private func lightness(of color: Color.Resolved) -> Double {
+    116 * cbrt(color.relativeLuminance) - 16
 }

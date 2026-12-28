@@ -17,7 +17,10 @@ import Sharing
 import SwiftUI
 import Testing
 import TestingSupport
+
+#if canImport(UIKit)
 import UIKit
+#endif
 
 // Each capture screen identifies itself from the app's navigation state and reads ready only once
 // it shows its configured content and every image it must show. These cases seed the state each
@@ -341,6 +344,7 @@ struct CaptureScreenDiagnosticsTests {
         expectNoDifference(toast.blockers, ["A toast shows"])
     }
 
+    #if canImport(UIKit)
     @MainActor
     @Test
     func renderingNamesEachTraitAsCoordinatesDo() {
@@ -358,6 +362,7 @@ struct CaptureScreenDiagnosticsTests {
         expectNoDifference(rendering.language, Bundle.main.preferredLocalizations.first ?? "none")
         expectNoDifference(rendering.locale, Locale.current.identifier)
     }
+    #endif
 }
 
 extension CaptureRendering {

@@ -40,6 +40,7 @@ struct GalleryDetailRoutingTests {
         #expect(store.state.presentationState.gallery == nil)
     }
 
+    #if !os(macOS)
     @MainActor
     @Test
     func favoritesPresentsInARegularWindow() async {
@@ -54,6 +55,7 @@ struct GalleryDetailRoutingTests {
         #expect(store.state.presentationState.gallery?.gallery.gallery == .preview)
         #expect(store.state.favoritesState.path.isEmpty)
     }
+    #endif
 
     @MainActor
     @Test(arguments: [WindowSizeClasses.compactWidth, .compactHeight])
@@ -70,6 +72,7 @@ struct GalleryDetailRoutingTests {
         #expect(store.state.presentationState.gallery == nil)
     }
 
+    #if !os(macOS)
     @MainActor
     @Test
     func searchPresentsInARegularWindow() async {
@@ -84,6 +87,7 @@ struct GalleryDetailRoutingTests {
         #expect(store.state.presentationState.gallery?.gallery.gallery == .preview)
         #expect(store.state.searchRootState.path.isEmpty)
     }
+    #endif
 }
 
 private extension GalleryDetailRoutingTests {

@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import AppModels
 @testable import GalleryFeature
 import SwiftUI
@@ -126,3 +127,4 @@ final class CommentCardLayoutTests: XCTestCase {
         return try XCTUnwrap(context.data).load(fromByteOffset: 3, as: UInt8.self)
     }
 }
+#endif

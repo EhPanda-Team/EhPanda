@@ -1,6 +1,9 @@
 import Foundation
 import SwiftUI
+
+#if canImport(UIKit)
 import UIKit
+#endif
 
 extension Color.Resolved {
     /// Bright colors real cover palettes produced (the white fallback among them), and the sRGB primaries.
@@ -34,9 +37,11 @@ extension Color.Resolved {
         )
     }
 
+    #if canImport(UIKit)
     init(_ color: UIColor) {
         self = Color(uiColor: color).resolve(in: EnvironmentValues())
     }
+    #endif
 
     /// WCAG relative luminance.
     var relativeLuminance: Double {
@@ -56,6 +61,7 @@ extension Color.Resolved {
     }
 }
 
+#if canImport(UIKit)
 /// The card's text: SwiftUI's `.primary` and `.secondary` render as UIKit's label and secondaryLabel,
 /// which Increase Contrast makes more opaque.
 struct CardText {
@@ -72,3 +78,4 @@ struct CardText {
         secondary = Color.Resolved(UIColor.secondaryLabel.resolvedColor(with: traits))
     }
 }
+#endif

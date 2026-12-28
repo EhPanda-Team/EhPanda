@@ -6,7 +6,6 @@ import DownloadClient
 import Foundation
 import Testing
 import TestingSupport
-import UIKit
 
 /// Zero-page payload coverage for G-15-14.
 ///
@@ -375,11 +374,7 @@ struct DownloadZeroPagePayloadTests: DownloadFeatureTestCase {
         let imageURL = try #require(
             URL(string: "https://ehgt.org/ab/cd/0001-\(UUID().uuidString).jpg")
         )
-        let image = UIGraphicsImageRenderer(size: .init(width: 1, height: 1)).image { context in
-            UIColor.systemGreen.setFill()
-            context.fill(.init(x: 0, y: 0, width: 1, height: 1))
-        }
-        let imageData = try #require(image.jpegData(compressionQuality: 1))
+        let imageData = try makeSolidJPEGData(red: 0.2, green: 0.78, blue: 0.35)
         let cacheKeys = imageURL.imageCacheKeys
         let dataCache = DataCache(
             configuration: .init(

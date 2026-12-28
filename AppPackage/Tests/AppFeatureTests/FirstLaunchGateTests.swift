@@ -10,6 +10,7 @@ import DFClient
 import DownloadClient
 import Foundation
 import HapticsClient
+import HomeFeature
 import LibraryClient
 import LogsClient
 import SettingFeature
@@ -17,7 +18,6 @@ import Sharing
 import SwiftUI
 import Testing
 import TestingSupport
-import UIKit
 import UserDefaultsClient
 
 // The first-launch gate (D-03, D-04, DD-06, DD-07): until the current age declaration is confirmed the
@@ -665,8 +665,10 @@ private extension FirstLaunchGateTests {
         } operation: {
             var initialState = AppReducer.State()
             // The Setting tab presents nothing when the settings load, which keeps the tab fetches
-            // out of the deferred-launch cases.
+            // out of the deferred-launch cases. On macOS, pre-seeding `popularGalleries` keeps the
+            // Home sidebar presentation from emitting fetches or empty-list signals.
             initialState.tabBarState.tabBarItemType = .setting
+            initialState.homeState.popularGalleries = [.preview]
             initialState.settingState.$setting.withLock {
                 // No mask intensity, so an inactive phase leaves the blur where it starts.
                 $0 = Setting(privacyMaskIntensity: 0)
@@ -697,6 +699,7 @@ private extension FirstLaunchGateTests {
                     $0.dfClient = .noop
                     $0.downloadClient = .noop
                     $0.hapticsClient = .noop
+                    $0.homeClient = .noop
                     $0.libraryClient = .noop
                     $0.logsClient = .noop
                     $0.userDefaultsClient = .noop
