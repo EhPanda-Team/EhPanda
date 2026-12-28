@@ -18,7 +18,13 @@ extension ReadingView {
                         // (`onSingleTapGestureEnded`) — no re-inversion here.
                         turnPage(by: $0)
                     },
-                    toggleShowsPanelAction: { store.send(.toggleShowsPanel) }
+                    toggleShowsPanelAction: {
+                        #if os(macOS)
+                        macControls.toggleControls()
+                        #else
+                        store.send(.toggleShowsPanel)
+                        #endif
+                    }
                 )
             }
         )

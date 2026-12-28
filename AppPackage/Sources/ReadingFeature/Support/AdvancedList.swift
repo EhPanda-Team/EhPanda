@@ -41,6 +41,7 @@ where PageView: View, G: Gesture {
     /// heights of earlier widths), and the page's place moves while the offset stays (measured 2026-10-12 on the iPad
     /// simulator: 2 of 9 probes, and 2 of 5 on the list before it positioned the page again on width changes). This is
     /// recorded as a known limitation and not corrected.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: ScrollPosition
     /// The phase of the scroll under way, `.idle` when none is.
     @State private var scrollPhase = ScrollPhase.idle
@@ -58,6 +59,7 @@ where PageView: View, G: Gesture {
     @State private var visibleTargetIDs = [Int]()
     @State private var scrollEdges = StripAnimationVisibility.ScrollEdges.none
     @State private var reportedAnimatablePages = Set<Int>()
+    @State private var scrollViewportMetrics = VerticalScrollViewportMetrics.zero
 
     /// The latest command for the pager (`ReaderPosition.issued`). The list carries out each command once, and only a
     /// command for its own generation.
@@ -75,6 +77,7 @@ where PageView: View, G: Gesture {
     private let activePageID: Int?
     private let animatablePagesChangeAction: ((Set<Int>) -> Void)?
     private let pageWidthFraction: CGFloat
+    private let verticalScrollRequest: VerticalScrollRequest?
     private let content: (Element) -> PageView
 
     /// Builds the list on `placement`'s page, which is the page whose id the element has.
@@ -86,6 +89,7 @@ where PageView: View, G: Gesture {
         activePageID: Int? = nil,
         animatablePagesChangeAction: ((Set<Int>) -> Void)? = nil,
         pageWidthFraction: CGFloat = 1,
+        verticalScrollRequest: VerticalScrollRequest? = nil,
         @ContentBuilder content: @escaping (Element) -> PageView
     ) where Data.Index == Int, Data.Element == Element {
         self.command = command
@@ -99,6 +103,7 @@ where PageView: View, G: Gesture {
         self.activePageID = activePageID
         self.animatablePagesChangeAction = animatablePagesChangeAction
         self.pageWidthFraction = pageWidthFraction
+        self.verticalScrollRequest = verticalScrollRequest
         self.content = content
         _position = State(initialValue: ScrollPosition(id: placement.page, anchor: .top))
         _positionedID = State(initialValue: placement.page)
@@ -171,8 +176,38 @@ where PageView: View, G: Gesture {
             scrollEdges = newValue
             reportAnimatablePages()
         }
+        .onScrollGeometryChange(
+            for: VerticalScrollViewportMetrics.self,
+            of: VerticalScrollViewportMetrics.init(geometry:)
+        ) { _, newValue in
+            scrollViewportMetrics = newValue
+        }
+        .onChange(of: verticalScrollRequest) { _, request in
+            guard let request else { return }
+            performVerticalScroll(request.step)
+        }
         .onChange(of: activePageID) { _, _ in
             reportAnimatablePages()
+        }
+    }
+
+    private func performVerticalScroll(_ step: MacVerticalScrollStep) {
+        let viewportHeight = max(scrollViewportMetrics.viewportHeight, 240)
+        let delta: CGFloat = switch step {
+        case .lineUp: -min(120, viewportHeight * 0.2)
+        case .lineDown: min(120, viewportHeight * 0.2)
+        case .pageUp: -max(viewportHeight * 0.85, 200)
+        case .pageDown: max(viewportHeight * 0.85, 200)
+        }
+        let maxOffset = max(0, scrollViewportMetrics.contentHeight - scrollViewportMetrics.viewportHeight)
+        let targetY = min(max(scrollViewportMetrics.offsetY + delta, 0), maxOffset)
+        positionedID = nil
+        if reduceMotion {
+            position.scrollTo(y: targetY)
+        } else {
+            withAnimation(.easeOut(duration: 0.18)) {
+                position.scrollTo(y: targetY)
+            }
         }
     }
 
@@ -372,5 +407,35 @@ private struct NarrowedStripRow: Layout {
         let childSize = subview.sizeThatFits(childProposal)
         let originX = bounds.minX + (bounds.width - childSize.width) / 2
         subview.place(at: CGPoint(x: originX, y: bounds.minY), proposal: childProposal)
+    }
+}
+
+struct VerticalScrollRequest: Equatable, Sendable {
+    let id: UUID
+    let step: MacVerticalScrollStep
+
+    init(step: MacVerticalScrollStep) {
+        self.id = UUID()
+        self.step = step
+    }
+}
+
+private struct VerticalScrollViewportMetrics: Equatable, Sendable {
+    let offsetY: CGFloat
+    let viewportHeight: CGFloat
+    let contentHeight: CGFloat
+
+    static let zero = VerticalScrollViewportMetrics(offsetY: 0, viewportHeight: 0, contentHeight: 0)
+
+    init(offsetY: CGFloat, viewportHeight: CGFloat, contentHeight: CGFloat) {
+        self.offsetY = offsetY
+        self.viewportHeight = viewportHeight
+        self.contentHeight = contentHeight
+    }
+
+    init(geometry: ScrollGeometry) {
+        self.offsetY = geometry.contentOffset.y
+        self.viewportHeight = geometry.containerSize.height
+        self.contentHeight = geometry.contentSize.height
     }
 }

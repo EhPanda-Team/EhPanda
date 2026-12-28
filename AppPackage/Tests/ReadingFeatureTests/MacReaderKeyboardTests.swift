@@ -1,0 +1,275 @@
+import AppModels
+@testable import ReadingFeature
+import SwiftUI
+import Testing
+import TestingSupport
+
+@Suite(.isolatedAppStorage)
+struct MacReaderKeyboardTests {
+    @Test
+    func leftAndRightArrowsAndSpaceMapForLeftToRight() {
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .leftArrow,
+                modifiers: [],
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: false
+            ) == .turnPage(-1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .rightArrow,
+                modifiers: [],
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: false
+            ) == .turnPage(1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: [],
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: false
+            ) == .turnPage(1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: .shift,
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: false
+            ) == .turnPage(-1)
+        )
+    }
+
+    @Test
+    func leftAndRightArrowsReverseForRightToLeftWhileSpaceStaysLogical() {
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .leftArrow,
+                modifiers: [],
+                readingDirection: .rightToLeft,
+                hasFocusedLiveText: false
+            ) == .turnPage(1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .rightArrow,
+                modifiers: [],
+                readingDirection: .rightToLeft,
+                hasFocusedLiveText: false
+            ) == .turnPage(-1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: [],
+                readingDirection: .rightToLeft,
+                hasFocusedLiveText: false
+            ) == .turnPage(1)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: .shift,
+                readingDirection: .rightToLeft,
+                hasFocusedLiveText: false
+            ) == .turnPage(-1)
+        )
+    }
+
+    @Test
+    func verticalModeMapsArrowsPageKeysAndSpaceToScrollSteps() {
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .upArrow,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.lineUp)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .downArrow,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.lineDown)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .pageUp,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.pageUp)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .pageDown,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.pageDown)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.pageDown)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .space,
+                modifiers: .shift,
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == .scrollVertical(.pageUp)
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: .leftArrow,
+                modifiers: [],
+                readingDirection: .vertical,
+                hasFocusedLiveText: false
+            ) == nil
+        )
+    }
+
+    @Test
+    func escapeDismissesAndCommandCCopiesOnlyFocusedLiveText() {
+        for direction in ReadingDirection.allCases {
+            #expect(
+                MacReaderKeyCommand.map(
+                    key: .escape,
+                    modifiers: [],
+                    readingDirection: direction,
+                    hasFocusedLiveText: false
+                ) == .dismiss
+            )
+        }
+
+        #expect(
+            MacReaderKeyCommand.map(
+                key: KeyEquivalent("c"),
+                modifiers: .command,
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: true
+            ) == .copyLiveText
+        )
+        #expect(
+            MacReaderKeyCommand.map(
+                key: KeyEquivalent("c"),
+                modifiers: .command,
+                readingDirection: .leftToRight,
+                hasFocusedLiveText: false
+            ) == nil
+        )
+    }
+
+    @Test
+    func dualPageSpreadSteppingHonorsShowCoverAlone() {
+        let handler = PageHandler()
+        var settingWithoutCover = Setting()
+        settingWithoutCover.readingDirection = .leftToRight
+        settingWithoutCover.enableDualPageMode = true
+        settingWithoutCover.exceptCover = false
+
+        #expect(
+            handler.page(
+                turningFrom: 1,
+                by: 1,
+                pageCount: 10,
+                setting: settingWithoutCover,
+                isLandscape: true
+            ) == 3
+        )
+        #expect(
+            handler.page(
+                turningFrom: 3,
+                by: -1,
+                pageCount: 10,
+                setting: settingWithoutCover,
+                isLandscape: true
+            ) == 1
+        )
+
+        var settingWithCover = settingWithoutCover
+        settingWithCover.exceptCover = true
+
+        #expect(
+            handler.page(
+                turningFrom: 1,
+                by: 1,
+                pageCount: 10,
+                setting: settingWithCover,
+                isLandscape: true
+            ) == 2
+        )
+        #expect(
+            handler.page(
+                turningFrom: 2,
+                by: 1,
+                pageCount: 10,
+                setting: settingWithCover,
+                isLandscape: true
+            ) == 4
+        )
+        #expect(
+            handler.page(
+                turningFrom: 4,
+                by: -1,
+                pageCount: 10,
+                setting: settingWithCover,
+                isLandscape: true
+            ) == 2
+        )
+        #expect(
+            handler.page(
+                turningFrom: 2,
+                by: -1,
+                pageCount: 10,
+                setting: settingWithCover,
+                isLandscape: true
+            ) == 1
+        )
+    }
+
+    #if os(macOS)
+    @MainActor
+    @Test
+    func thumbnailItemsGroupSpreadsMatchingShowCoverAlone() {
+        let gallery = Gallery(
+            gid: "4217037",
+            token: "abc",
+            title: "Spread Test",
+            rating: 4.0,
+            tags: [],
+            category: .doujinshi,
+            pageCount: 5,
+            postedDate: .init(timeIntervalSince1970: 0),
+            coverURL: nil,
+            galleryURL: nil
+        )
+        let state = ReadingReducer.State(gallery: gallery)
+        var setting = Setting()
+        setting.readingDirection = .leftToRight
+        setting.enableDualPageMode = true
+        setting.exceptCover = true
+
+        let positions = state.containerDataSource(setting: setting, isLandscape: true)
+        let items = MacReaderThumbnailItem.items(
+            positions: positions,
+            state: state,
+            setting: setting,
+            isLandscape: true
+        )
+
+        #expect(items.map(\.badgeText) == ["1", "2-3", "4-5"])
+        #expect(items.first?.isSpread == false)
+        #expect(items.last?.isSpread == true)
+    }
+    #endif
+}

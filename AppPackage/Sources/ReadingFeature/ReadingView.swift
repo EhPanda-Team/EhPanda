@@ -1,6 +1,6 @@
 import AnimatedImageFeature
 import AppComponents
-import AppModels
+public import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
@@ -24,7 +24,7 @@ private let logger = Logger(category: .init(describing: ReadingView.self))
 public struct ReadingView: View {
     @Dependency(\.dataCache) private var dataCache
     @Dependency(\.hapticsClient) private var hapticsClient
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -37,29 +37,41 @@ public struct ReadingView: View {
     // `@Shared(.setting)`. The reader lays its pages out and turns them with `store.readingSetting`, which reads a
     // webtoon vertically (D-02), and reads every other value through `store.setting`. Same underlying storage — the
     // model clamps keep every write safe.
-    @Shared(.setting) private var setting: Setting
+    @Shared(.setting) var setting: Setting
 
-    @State private var liveTextHandler = LiveTextHandler()
-    @State private var autoPlayHandler = AutoPlayHandler()
+    @State var liveTextHandler = LiveTextHandler()
+    @State var autoPlayHandler = AutoPlayHandler()
     @State var gestureHandler = GestureHandler()
     @State var closeSwipeController = CloseSwipeController()
-    @State private var deviceState: WindowDevice?
-    @State private var pagerSeed = PagerSeed()
+    @State var deviceState: WindowDevice?
+    @State var pagerSeed = PagerSeed()
     @State private var lowerPanelHeight: CGFloat = 0
-    @State private var verticalAnimatablePages = Set<Int>()
-    private let pageHandler = PageHandler()
+    @State var verticalAnimatablePages = Set<Int>()
+    #if os(macOS)
+    @State var macControls = MacReaderControlsState()
+    @FocusState var macFocusTarget: MacReaderFocusTarget?
+    #endif
+    let macPresentationMode: MacReaderPresentationMode
+    let onErrorTap: (@MainActor @Sendable (ErrorInfo) -> Void)?
+    let pageHandler = PageHandler()
 
     // The reader opens on the resume page the reducer computed in `State.init`: the first pager is
     // built placed on `store.position`, once the reading area is measured (`PagerSeed`).
-    public init(store: StoreOf<ReadingReducer>) {
+    public init(
+        store: StoreOf<ReadingReducer>,
+        macPresentationMode: MacReaderPresentationMode = .inWindow,
+        onErrorTap: (@MainActor @Sendable (ErrorInfo) -> Void)? = nil
+    ) {
         self.store = store
+        self.macPresentationMode = macPresentationMode
+        self.onErrorTap = onErrorTap
     }
 
-    private var backgroundColor: Color {
+    var backgroundColor: Color {
         colorScheme == .light ? Color(system: .gray4) : Color(system: .gray6)
     }
 
-    private var isLandscape: Bool {
+    var isLandscape: Bool {
         gestureHandler.containerSize.width > gestureHandler.containerSize.height
     }
 
@@ -69,7 +81,7 @@ public struct ReadingView: View {
             : 1
     }
 
-    private var effectiveStripWidthFraction: CGFloat {
+    var effectiveStripWidthFraction: CGFloat {
         Self.effectiveStripWidthFraction(readingSetting: store.readingSetting, isLandscape: isLandscape)
     }
 
@@ -86,24 +98,22 @@ public struct ReadingView: View {
         return store.showsPanel ? .automatic : .hidden
     }
 
+    private var effectiveToastBottomInset: CGFloat {
+        #if os(macOS)
+        (macControls.showsControls && macControls.pinsThumbnailStrip) ? macControls.lowerPanelHeight : 0
+        #else
+        store.showsPanel ? lowerPanelHeight : 0
+        #endif
+    }
+
     public var body: some View {
-        NavigationStack {
-            content
-                .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
-                // The bottom edge softens only under the shown control panel; a hidden panel
-                // leaves the page edge to edge.
-                .platformScrollEdgeEffectHidden(!store.showsPanel, for: .bottom)
-                .toolbar(content: readingToolbar)
-                .toolbarTitleDisplayMode(.inline)
-                .platformNavigationBarMinimizationBehavior(.never)
-                .platformNavigationBarVisibility(store.showsPanel ? .visible : .hidden)
-                .platformStatusBarVisibility(store.showsPanel ? .visible : .hidden)
-                .platformNavigationBarBackground(.hidden)
-                // Outside captures, the home indicator follows the controls like the status bar.
-                // The system still answers a swipe from the edge when its indicator is hidden.
-                .persistentSystemOverlays(systemOverlayVisibility)
+        Group {
+            #if os(macOS)
+            macReaderBody
+            #else
+            iosReaderBody
+            #endif
         }
-        .allowsHitTesting(!closeSwipeController.isPopping)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingView)
         .accessibilityAction(.escape) {
@@ -139,20 +149,28 @@ public struct ReadingView: View {
         ) { readingSettingStore in
             NavigationStack {
                 ReadingSettingView(store: readingSettingStore)
-                .toolbar {
-                    // In a window compact in height the sheet covers the whole screen, so it carries
-                    // its own close button.
-                    if verticalSizeClass == .compact {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button {
-                                store.send(.destination(.dismiss))
-                            } label: {
-                                Label(.close, systemSymbol: .chevronDown)
+                #if os(macOS)
+                    .formStyle(.grouped)
+                #else
+                    .toolbar {
+                        // In a window compact in height the sheet covers the whole screen, so it carries
+                        // its own close button.
+                        if verticalSizeClass == .compact {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button {
+                                    store.send(.destination(.dismiss))
+                                } label: {
+                                    Label(.close, systemSymbol: .chevronDown)
+                                }
                             }
                         }
                     }
-                }
+                #endif
             }
+            #if os(macOS)
+            .frame(minWidth: 480, minHeight: 500)
+            .onExitCommand { store.send(.destination(.dismiss)) }
+            #endif
             .privacyMask()
         }
         .sheet(item: $store.destination.share, id: \.id) { shareItemBox in
@@ -160,10 +178,27 @@ public struct ReadingView: View {
                 .platformScrollEdgeEffect(.soft, for: .top)
                 .privacyMask()
         }
+        .sheet(item: $store.destination.errorInfo) { errorInfo in
+            ErrorInfoView(errorInfo: errorInfo.wrappedValue)
+                #if os(macOS)
+                .frame(minWidth: 460, minHeight: 380)
+                #endif
+                .privacyMask()
+        }
         // The control panel is an overlay, outside the safe area the toast stands on, so while it shows the toast
         // stands above its measured lower panel, and with the panel hidden on the bottom edge; the panel's own
         // animation carries the toast with it (T-1).
-        .toast($store.scope(\.$toast, action: \.toast), bottomInset: store.showsPanel ? lowerPanelHeight : 0)
+        .toast(
+            $store.scope(\.$toast, action: \.toast),
+            bottomInset: effectiveToastBottomInset,
+            onErrorTap: { errorInfo in
+                if let onErrorTap {
+                    onErrorTap(errorInfo)
+                } else {
+                    store.send(.presentErrorInfo(errorInfo))
+                }
+            }
+        )
         .environment(liveTextHandler.translator)
         .liveTextTranslations(for: liveTextHandler.translator)
 
@@ -190,7 +225,30 @@ public struct ReadingView: View {
         .onDisappear {
             liveTextHandler.cancelRequests()
             autoPlayHandler.policy = .off
+            #if os(macOS)
+            macControls.cancelAutoHide()
+            #endif
         }
+    }
+
+    private var iosReaderBody: some View {
+        NavigationStack {
+            content
+                .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
+                // The bottom edge softens only under the shown control panel; a hidden panel
+                // leaves the page edge to edge.
+                .platformScrollEdgeEffectHidden(!store.showsPanel, for: .bottom)
+                .toolbar(content: readingToolbar)
+                .toolbarTitleDisplayMode(.inline)
+                .platformNavigationBarMinimizationBehavior(.never)
+                .platformNavigationBarVisibility(store.showsPanel ? .visible : .hidden)
+                .platformStatusBarVisibility(store.showsPanel ? .visible : .hidden)
+                .platformNavigationBarBackground(.hidden)
+                // Outside captures, the home indicator follows the controls like the status bar.
+                // The system still answers a swipe from the edge when its indicator is hidden.
+                .persistentSystemOverlays(systemOverlayVisibility)
+        }
+        .allowsHitTesting(!closeSwipeController.isPopping)
     }
 
     private func readingToolbar() -> some ToolbarContent {
@@ -210,7 +268,7 @@ public struct ReadingView: View {
     }
 
     @ContentBuilder
-    var content: some View {
+    var readerCanvasContent: some View {
         VStack {
             // The pager is built only once the reading area is measured, so its first layout already
             // sits on the position its placement maps to for the measured aspect ratio.
@@ -257,6 +315,11 @@ public struct ReadingView: View {
             backgroundColor
                 .ignoresSafeArea()
         }
+    }
+
+    @ContentBuilder
+    var content: some View {
+        readerCanvasContent
         // The control panel is an overlay, so the scroll views can't see it as a bar. This
         // invisible bar spans the lower panel to give the bottom edge the soft effect the
         // navigation bar gives the top; `.scrollEdgeEffectHidden` drops it with the panel. The
@@ -350,7 +413,7 @@ public struct ReadingView: View {
         }
     }
 
-    private func updateReadingLayout() {
+    func updateReadingLayout() {
         let size = gestureHandler.containerSize
         guard let deviceState, PagerSeed.isReadingArea(size) else { return }
         store.send(.layoutChanged(
@@ -362,7 +425,7 @@ public struct ReadingView: View {
     /// The pager of the current generation: built anew, on the page the reader names, whenever the generation
     /// changes (`ReaderPosition.pagerRebuilt()`).
     @ContentBuilder
-    private var pages: some View {
+    var pages: some View {
         let placement = store.position.placement
         Group {
             switch store.readingSetting.readingDirection {
@@ -382,6 +445,7 @@ public struct ReadingView: View {
                     activePageID: activeStackIndex(for: store.readingSetting),
                     animatablePagesChangeAction: { verticalAnimatablePages = $0 },
                     pageWidthFraction: effectiveStripWidthFraction,
+                    verticalScrollRequest: macVerticalScrollRequest,
                     content: imageStack
                 )
                 .scrollDisabled(gestureHandler.scale != 1)
@@ -391,6 +455,14 @@ public struct ReadingView: View {
             }
         }
         .id(placement.generation)
+    }
+
+    private var macVerticalScrollRequest: VerticalScrollRequest? {
+        #if os(macOS)
+        macControls.verticalScrollRequest
+        #else
+        nil
+        #endif
     }
 
     // D-04/D-05: the non-vertical reader pages through a stock horizontal paging ScrollView.
@@ -509,6 +581,7 @@ public struct ReadingView: View {
             originalImageURLs: store.displayOriginalImageURLs,
             pageSizes: store.pageSizes,
             loadingStates: store.imageURLLoadingStates,
+            webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
             enablesLiveText: liveTextHandler.enablesLiveText,
             liveTextGroups: liveTextHandler.liveTextGroups,
             focusedLiveTextGroup: liveTextHandler.focusedLiveTextGroup,
@@ -520,12 +593,12 @@ public struct ReadingView: View {
             loadSucceededAction: { store.send(.onWebImageSucceeded($0, pixelSize: $1)) },
             loadFailedAction: { store.send(.onWebImageFailed($0)) },
             copyImageAction: { store.send(.copyImage($0)) },
-            saveImageAction: { store.send(.saveImage($0)) },
+            saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
             shareImageAction: { store.send(.shareImage($0)) }
         )
     }
 
-    private func activeStackIndex(for setting: Setting) -> Int? {
+    func activeStackIndex(for setting: Setting) -> Int? {
         let dataSource = store.state.containerDataSource(setting: setting, isLandscape: isLandscape)
         let activePosition = pageHandler.mapToPager(
             index: store.position.displayedPage, setting: setting, isLandscape: isLandscape
@@ -646,7 +719,7 @@ private struct HorizontalPager<PageView: View>: View {
     /// way, and its own rest is reported instead (timing verified by device UAT in Phase 17).
     static var landingCheckDelay: Double { 0.2 }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     #if DEBUG
     @Environment(\.dropsReaderInitialIdleReport) private var dropsInitialIdleReport
     @State private var hasDroppedInitialIdleReport = false

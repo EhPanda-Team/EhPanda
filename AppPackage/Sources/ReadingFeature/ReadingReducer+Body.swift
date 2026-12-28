@@ -11,6 +11,7 @@ import ImageClient
 import Kingfisher
 import LiveTextTranslation
 import ReadingSettingFeature
+import Resources
 import SwiftUI
 
 // MARK: - CancelID
@@ -81,6 +82,10 @@ extension ReadingReducer {
 
             case .presentShare(let shareItem):
                 state.destination = .share(shareItem)
+                return .none
+
+            case .presentErrorInfo(let errorInfo):
+                state.destination = .errorInfo(errorInfo)
                 return .none
 
             case .presentReadingSetting:
@@ -231,12 +236,65 @@ extension ReadingReducer {
             case .copyImage(let imageURL):
                 return .send(.fetchImage(action: .copy, url: imageURL))
 
-            case .saveImage(let imageURL):
-                return .send(.fetchImage(action: .save, url: imageURL))
+            case .copyLiveText(let text):
+                state.toast = .copiedToClipboardSucceeded
+                return .run(operation: { _ in clipboardClient.saveText(text) })
 
-            case .saveImageDone(let isSucceeded):
-                state.toast = isSucceeded ? .savedToPhotoLibrary : .error()
+            case .saveImage(let page, let imageURL):
+                return .send(.fetchImage(action: .save(page: page), url: imageURL))
+
+            case .saveImageDone(let result):
+                switch result {
+                case .saved:
+                    #if os(macOS)
+                    state.toast = .saved
+                    #else
+                    state.toast = .savedToPhotoLibrary
+                    #endif
+                case .cancelled:
+                    break
+                case .failed:
+                    #if os(macOS)
+                    state.toast = .error(Self.saveImageErrorInfo(
+                        error: .fileOperationFailed("Save image"),
+                        gid: state.gallery.id,
+                        actionTitle: String(localized: .save)
+                    ))
+                    #else
+                    state.toast = .error()
+                    #endif
+                }
                 return .none
+
+            case .saveCurrentPage:
+                let page = state.position.displayedPage
+                guard state.webImageLoadSuccessIndices.contains(page),
+                      let url = state.displayImageURLs[page]
+                else { return .none }
+                return .send(.saveImage(page: page, url: url))
+
+            case .reloadCurrentPage:
+                let isLandscape = state.layoutIsLandscape ?? false
+                let shown = state.shownPages(at: state.position.displayedPage, isLandscape: isLandscape)
+                let pages = shown.isEmpty ? [state.position.displayedPage] : shown
+                var effects = [Effect<Action>]()
+                for page in pages {
+                    if state.localPageURLs[page] != nil {
+                        state.imageURLLoadingStates[page] = .idle
+                        continue
+                    }
+                    state.webImageLoadSuccessIndices.remove(page)
+                    if state.imageURLs[page] != nil || state.mpvKey != nil {
+                        if case .failed = state.imageURLLoadingStates[page] {
+                            state.imageURLLoadingStates[page] = .idle
+                        }
+                        effects.append(.send(.refetchImageURLs(page)))
+                    } else {
+                        state.imageURLLoadingStates[page] = .idle
+                        effects.append(.send(.fetchImageURLs(page)))
+                    }
+                }
+                return effects.isEmpty ? .none : .merge(effects)
 
             case .liveTextTranslationFailed(let failure):
                 state.toast = .error(caption: failure.caption)
@@ -253,24 +311,48 @@ extension ReadingReducer {
                 .cancellable(id: ReadingCancelID.fetchImage)
 
             case .fetchImageDone(let action, let result):
-                if case .success(let asset) = result {
+                switch result {
+                case .success(let asset):
                     switch action {
                     case .copy:
                         state.toast = .copiedToClipboardSucceeded
                         return .run(operation: { _ in _ = clipboardClient.saveImageData(asset.data) })
-                    case .save:
+                    case .save(let page):
+                        #if os(macOS)
+                        let suggestedName = State.suggestedPageFileName(
+                            gid: state.gallery.id,
+                            page: page,
+                            pageCount: state.gallery.pageCount
+                        )
+                        return .run { send in
+                            let saveResult = await imageClient.saveImageData(asset.data, suggestedName)
+                            await send(.saveImageDone(saveResult))
+                        }
+                        #else
+                        _ = page
                         return .run { send in
                             let success = await imageClient.saveImageDataToPhotoLibrary(asset.data)
-                            await send(.saveImageDone(success))
+                            await send(.saveImageDone(success ? .saved : .failed))
                         }
+                        #endif
                     case .share:
                         let shareItem: ShareItem = asset.isAnimated
                             ? .data(asset.data)
                             : .image(asset.image)
                         return .send(.presentShare(.init(value: shareItem)))
                     }
-                } else {
+                case .failure(let error):
+                    #if os(macOS)
+                    let appError = (error as? AppError) ?? .networkingFailed
+                    state.toast = .error(Self.saveImageErrorInfo(
+                        error: appError,
+                        gid: state.gallery.id,
+                        actionTitle: String(localized: Self.actionTitle(for: action))
+                    ))
+                    #else
+                    _ = error
                     state.toast = .error()
+                    #endif
                     return .none
                 }
 
@@ -290,5 +372,31 @@ extension ReadingReducer {
             return .none
         }
         return .send(.toggleShowsPanel)
+    }
+
+    private static func actionTitle(for action: ImageAction) -> LocalizedStringResource {
+        switch action {
+        case .copy: .copy
+        case .save: .save
+        case .share: .RLocalizable.share
+        }
+    }
+
+    private static func saveImageErrorInfo(
+        error: AppError,
+        gid: String,
+        actionTitle: String
+    ) -> ErrorInfo {
+        let reason = error.alertText.isEmpty ? error.localizedDescription : error.alertText
+        var context: Context = [
+            .action: AnyHashableBox(actionTitle),
+            .reason: AnyHashableBox(reason)
+        ]
+        if !gid.isEmpty,
+           gid.utf8.allSatisfy({ (48...57).contains($0) }),
+           let galleryID = Int(gid) {
+            context[.gid] = AnyHashableBox(galleryID)
+        }
+        return ErrorInfo(error: error, context: context)
     }
 }

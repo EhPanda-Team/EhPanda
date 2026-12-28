@@ -53,6 +53,7 @@ struct HorizontalImageStack: View {
     private let originalImageURLs: [Int: URL]
     private let pageSizes: [Int: KnownPageSize]
     private let loadingStates: [Int: LoadingState]
+    private let webImageLoadSuccessIndices: Set<Int>
     private let enablesLiveText: Bool
     private let liveTextGroups: [Int: [LiveTextGroup]]
     private let focusedLiveTextGroup: LiveTextGroup?
@@ -64,20 +65,21 @@ struct HorizontalImageStack: View {
     private let loadSucceededAction: (Int, PagePixelSize) -> Void
     private let loadFailedAction: (Int) -> Void
     private let copyImageAction: (URL) -> Void
-    private let saveImageAction: (URL) -> Void
+    private let saveImageAction: (Int, URL) -> Void
     private let shareImageAction: (URL) -> Void
 
     init(
         index: Int, slot: PageSlot, isActive: Bool, backgroundColor: Color,
         config: ImageStackConfig, imageURLs: [Int: URL], originalImageURLs: [Int: URL],
-        pageSizes: [Int: KnownPageSize], loadingStates: [Int: LoadingState], enablesLiveText: Bool,
+        pageSizes: [Int: KnownPageSize], loadingStates: [Int: LoadingState],
+        webImageLoadSuccessIndices: Set<Int>, enablesLiveText: Bool,
         liveTextGroups: [Int: [LiveTextGroup]], focusedLiveTextGroup: LiveTextGroup?,
         liveTextTapAction: @escaping (LiveTextGroup) -> Void,
         fetchAction: @escaping (Int) -> Void,
         refetchAction: @escaping (Int) -> Void, prefetchAction: @escaping (Int) -> Void,
         loadRetryAction: @escaping (Int) -> Void, loadSucceededAction: @escaping (Int, PagePixelSize) -> Void,
         loadFailedAction: @escaping (Int) -> Void, copyImageAction: @escaping (URL) -> Void,
-        saveImageAction: @escaping (URL) -> Void, shareImageAction: @escaping (URL) -> Void
+        saveImageAction: @escaping (Int, URL) -> Void, shareImageAction: @escaping (URL) -> Void
     ) {
         self.index = index
         self.slot = slot
@@ -88,6 +90,7 @@ struct HorizontalImageStack: View {
         self.originalImageURLs = originalImageURLs
         self.pageSizes = pageSizes
         self.loadingStates = loadingStates
+        self.webImageLoadSuccessIndices = webImageLoadSuccessIndices
         self.enablesLiveText = enablesLiveText
         self.liveTextGroups = liveTextGroups
         self.focusedLiveTextGroup = focusedLiveTextGroup
@@ -161,6 +164,8 @@ struct HorizontalImageStack: View {
                 naming: .plain,
                 imageURL: imageURLs[page],
                 originalImageURL: originalImageURLs[page],
+                loadingState: loadingStates[page] ?? .idle,
+                isImageLoaded: webImageLoadSuccessIndices.contains(page),
                 refetchAction: refetchAction,
                 copyImageAction: copyImageAction,
                 saveImageAction: saveImageAction,
@@ -185,12 +190,69 @@ struct PageActions: View {
     let naming: Naming
     let imageURL: URL?
     let originalImageURL: URL?
+    var loadingState: LoadingState = .idle
+    var isImageLoaded = true
     let refetchAction: (Int) -> Void
     let copyImageAction: (URL) -> Void
-    let saveImageAction: (URL) -> Void
+    let saveImageAction: (Int, URL) -> Void
     let shareImageAction: (URL) -> Void
 
+    private var canActOnLoadedImage: Bool {
+        imageURL != nil && loadingState == .idle && isImageLoaded
+    }
+
     var body: some View {
+        #if os(macOS)
+        Button {
+            refetchAction(page)
+        } label: {
+            Label(name(.reload, numbered: .accessibilityReloadPage(page: page)), systemSymbol: .arrowClockwise)
+        }
+
+        Divider()
+
+        Button {
+            if let imageURL {
+                copyImageAction(imageURL)
+            }
+        } label: {
+            Label(name(.copy, numbered: .accessibilityCopyPage(page: page)), systemSymbol: .documentOnDocument)
+        }
+        .disabled(!canActOnLoadedImage)
+
+        Button {
+            if let imageURL {
+                saveImageAction(page, imageURL)
+            }
+        } label: {
+            Label(name(.save, numbered: .accessibilitySavePage(page: page)), systemSymbol: .squareAndArrowDown)
+        }
+        .disabled(!canActOnLoadedImage)
+
+        if let originalImageURL {
+            Button {
+                saveImageAction(page, originalImageURL)
+            } label: {
+                Label(
+                    name(.saveOriginal, numbered: .accessibilitySaveOriginalPage(page: page)),
+                    systemSymbol: .arrowDownDocument
+                )
+            }
+            .disabled(!canActOnLoadedImage)
+        }
+
+        Button {
+            if let imageURL {
+                shareImageAction(imageURL)
+            }
+        } label: {
+            Label(
+                name(.RLocalizable.share, numbered: .accessibilitySharePage(page: page)),
+                systemSymbol: .squareAndArrowUp
+            )
+        }
+        .disabled(!canActOnLoadedImage)
+        #else
         Button {
             refetchAction(page)
         } label: {
@@ -203,13 +265,13 @@ struct PageActions: View {
                 Label(name(.copy, numbered: .accessibilityCopyPage(page: page)), systemSymbol: .plusSquareOnSquare)
             }
             Button {
-                saveImageAction(imageURL)
+                saveImageAction(page, imageURL)
             } label: {
                 Label(name(.save, numbered: .accessibilitySavePage(page: page)), systemSymbol: .squareAndArrowDown)
             }
             if let originalImageURL {
                 Button {
-                    saveImageAction(originalImageURL)
+                    saveImageAction(page, originalImageURL)
                 } label: {
                     Label(
                         name(.saveOriginal, numbered: .accessibilitySaveOriginalPage(page: page)),
@@ -226,6 +288,7 @@ struct PageActions: View {
                 )
             }
         }
+        #endif
     }
 
     private func name(

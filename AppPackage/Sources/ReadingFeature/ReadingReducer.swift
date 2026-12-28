@@ -22,6 +22,8 @@ public struct ReadingReducer: Sendable {
     public enum Destination {
         @ReducerCaseIgnored
         case share(IdentifiableBox<ShareItem>)
+        @ReducerCaseIgnored
+        case errorInfo(ErrorInfo)
         case readingSetting(ReadingSettingReducer)
     }
 
@@ -38,8 +40,10 @@ public struct ReadingReducer: Sendable {
         case image(PlatformImage)
     }
 
-    public enum ImageAction: Sendable {
-        case copy, save, share
+    public enum ImageAction: Equatable, Sendable {
+        case copy
+        case save(page: Int)
+        case share
     }
 
     @ObservableState
@@ -144,6 +148,25 @@ public struct ReadingReducer: Sendable {
             @Shared(.galleryHistory) var galleryHistory
             position = ReaderPosition(page: galleryHistory.readingProgress(gid: self.gallery.id))
             isWebtoon = galleryHistory.isWebtoon(gid: self.gallery.id)
+        }
+
+        /// Whether the currently displayed page has a loaded image available to save.
+        public var canSaveCurrentPage: Bool {
+            webImageLoadSuccessIndices.contains(position.displayedPage)
+                && displayImageURLs[position.displayedPage] != nil
+        }
+
+        /// Builds the default `<gid>-<zero-padded-page>` base filename for saving a reader page.
+        public static func suggestedPageFileName(gid: String, page: Int, pageCount: Int) -> String {
+            let clampedPage = max(page, 0)
+            let width = max(3, String(max(pageCount, clampedPage)).count)
+            let rawPage = String(clampedPage)
+            let paddedPage = rawPage.count < width
+                ? String(repeating: "0", count: width - rawPage.count) + rawPage
+                : rawPage
+            let sanitizedGID = gid.trimmingCharacters(in: .whitespacesAndNewlines)
+            let prefix = sanitizedGID.isEmpty ? "image" : sanitizedGID
+            return "\(prefix)-\(paddedPage)"
         }
 
         /// The committed page, which is what the reader saves as its progress. Setting it commits a page without
@@ -270,6 +293,25 @@ public struct ReadingReducer: Sendable {
                 isSecondAvailable: !isFirstPageAndSingle && isValidSecondRange && isDualPage
             )
         }
+
+        /// The pages shown at `page` in page order: one, or two in a dual-page spread.
+        func shownPages(at page: Int, isLandscape: Bool) -> [Int] {
+            let setting = readingSetting
+            let dataSource = containerDataSource(setting: setting, isLandscape: isLandscape)
+            let pagerIndex = PageHandler().mapToPager(index: page, setting: setting, isLandscape: isLandscape)
+            guard dataSource.indices.contains(pagerIndex) else { return [] }
+            let config = imageContainerConfigs(
+                index: dataSource[pagerIndex],
+                setting: setting,
+                isLandscape: isLandscape
+            )
+            return [
+                config.isFirstAvailable ? config.firstIndex : nil,
+                config.isSecondAvailable ? config.secondIndex : nil
+            ]
+            .compactMap(\.self)
+            .sorted()
+        }
     }
 
     public enum Action: BindableAction {
@@ -277,6 +319,7 @@ public struct ReadingReducer: Sendable {
         case toast(PresentationAction<Never>)
         case destination(PresentationAction<Destination.Action>)
         case presentShare(IdentifiableBox<ShareItem>)
+        case presentErrorInfo(ErrorInfo)
         case presentReadingSetting
         case layoutChanged(isLandscape: Bool, supportsAutomaticLayout: Bool)
         case readingOrientationPreferencesChanged
@@ -300,8 +343,11 @@ public struct ReadingReducer: Sendable {
         case retryAllFailedWebImages
 
         case copyImage(URL)
-        case saveImage(URL)
-        case saveImageDone(Bool)
+        case copyLiveText(String)
+        case saveImage(page: Int, url: URL)
+        case saveImageDone(ImageSaveResult)
+        case saveCurrentPage
+        case reloadCurrentPage
         case shareImage(URL)
         case fetchImage(action: ImageAction, url: URL)
         case fetchImageDone(action: ImageAction, result: Result<ImageClient.ImageAsset, any Error>)

@@ -49,9 +49,11 @@ struct ReaderPagesAccessibility: ViewModifier {
                         naming: .numbered,
                         imageURL: store.displayImageURLs[page],
                         originalImageURL: store.displayOriginalImageURLs[page],
+                        loadingState: store.imageURLLoadingStates[page] ?? .idle,
+                        isImageLoaded: store.webImageLoadSuccessIndices.contains(page),
                         refetchAction: { store.send(.refetchImageURLs($0)) },
                         copyImageAction: { store.send(.copyImage($0)) },
-                        saveImageAction: { store.send(.saveImage($0)) },
+                        saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
                         shareImageAction: { store.send(.shareImage($0)) }
                     )
                 }
@@ -66,21 +68,7 @@ struct ReaderPagesAccessibility: ViewModifier {
     /// The pages the position `page` lies in shows, in page order: one, or two in a spread. The layout is the one the
     /// reader reads with (`readingSetting`), so a webtoon read vertically shows one page per position.
     static func shownPages(at page: Int, state: ReadingReducer.State, isLandscape: Bool) -> [Int] {
-        let setting = state.readingSetting
-        let dataSource = state.containerDataSource(setting: setting, isLandscape: isLandscape)
-        let pagerIndex = PageHandler().mapToPager(index: page, setting: setting, isLandscape: isLandscape)
-        guard dataSource.indices.contains(pagerIndex) else { return [] }
-        let config = state.imageContainerConfigs(
-            index: dataSource[pagerIndex],
-            setting: setting,
-            isLandscape: isLandscape
-        )
-        return [
-            config.isFirstAvailable ? config.firstIndex : nil,
-            config.isSecondAvailable ? config.secondIndex : nil
-        ]
-        .compactMap(\.self)
-        .sorted()
+        state.shownPages(at: page, isLandscape: isLandscape)
     }
 
     private func description(of pages: [Int]) -> LocalizedStringResource {

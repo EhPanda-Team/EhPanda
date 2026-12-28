@@ -12,6 +12,9 @@ struct LiveTextView: View {
     private let tapAction: (LiveTextGroup) -> Void
     @State private var size: CGSize = .zero
     @State private var translation = LiveTextTranslationPresentation()
+    #if os(macOS)
+    @State private var hoveredGroupID: UUID?
+    #endif
     @Environment(LiveTextTranslator.self) private var translator: LiveTextTranslator?
     @Environment(\.readerZoom) private var readerZoom
 
@@ -120,6 +123,22 @@ struct LiveTextView: View {
                             )
                         )
                         .interactiveHover(.highlight, in: .rect(cornerRadius: 8, style: .continuous))
+                        .liveTextIBeamCursor()
+                        #if os(macOS)
+                        .background {
+                            if hoveredGroupID == textGroup.id {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color.accentColor.opacity(0.16))
+                            }
+                        }
+                        .onHover { hovering in
+                            if hovering {
+                                hoveredGroupID = textGroup.id
+                            } else if hoveredGroupID == textGroup.id {
+                                hoveredGroupID = nil
+                            }
+                        }
+                        #endif
                         .accessibilityLabel(textGroup.text)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { activate(textGroup, in: frame) }

@@ -17,6 +17,8 @@ final class GestureHandler {
     @ObservationIgnored
     private var baseScale: Double = 1
     @ObservationIgnored
+    private var isMagnifying = false
+    @ObservationIgnored
     private var newOffset: CGSize = .zero
 
     private var clampedContentWidthFraction: Double {
@@ -73,8 +75,8 @@ final class GestureHandler {
         correctOffset()
     }
     private func setScale(scale: Double, maximum: Double) {
-        guard scale >= 1 && scale <= maximum else { return }
-        self.scale = scale
+        let clampedMaximum = max(maximum, 1)
+        self.scale = min(max(scale, 1), clampedMaximum)
         correctOffset()
     }
 
@@ -101,13 +103,15 @@ final class GestureHandler {
     func onDoubleTapGestureEnded(location: CGPoint, scaleMaximum: Double, doubleTapScale: Double) {
         let newScale = scale == 1 ? doubleTapScale : 1
         correctScaleAnchor(point: location)
+        newOffset = .zero
         setOffset(.zero)
         setScale(scale: newScale, maximum: scaleMaximum)
     }
 
     func onMagnifyGestureChanged(value: Double, anchor: UnitPoint, scaleMaximum: Double) {
-        if value == 1 {
+        if !isMagnifying {
             baseScale = scale
+            isMagnifying = true
         }
         scaleAnchor = anchor
         setScale(scale: value * baseScale, maximum: scaleMaximum)
@@ -117,8 +121,20 @@ final class GestureHandler {
         onMagnifyGestureChanged(value: value, anchor: anchor, scaleMaximum: scaleMaximum)
         if value * baseScale - 1 < 0.01 {
             setScale(scale: 1, maximum: scaleMaximum)
+            newOffset = .zero
+            setOffset(.zero)
         }
         baseScale = scale
+        isMagnifying = false
+    }
+
+    func resetZoom() {
+        scale = 1
+        baseScale = 1
+        isMagnifying = false
+        offset = .zero
+        newOffset = .zero
+        scaleAnchor = .center
     }
 
     func onDragGestureChanged(value: DragGesture.Value) {
