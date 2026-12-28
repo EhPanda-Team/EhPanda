@@ -81,14 +81,16 @@ struct CommentModerationActions {
     /// The vote row, first in the menu; `nil` where voting is not offered at all.
     var vote: CommentVoteMenuState?
     var performVote: (CommentVoteDirection) -> Void = { _ in }
+    /// Edit action for the signed-in user's own editable comment.
+    var editAction: (() -> Void)?
 
     static var none: Self {
         Self(items: [], siteName: nil, author: "", perform: { _ in })
     }
 
-    /// Whether there is nothing to show: no vote row and no moderation item, so no menu at all.
+    /// Whether there is nothing to show: no vote row, no edit action, and no moderation item, so no menu at all.
     var isEmpty: Bool {
-        items.isEmpty && vote == nil
+        items.isEmpty && vote == nil && editAction == nil
     }
 
     /// These actions with the vote row for `comment` in front, and `perform` as what a chosen vote does.
@@ -98,6 +100,13 @@ struct CommentModerationActions {
         var actions = self
         actions.vote = voteMenuState(for: comment, didLogin: didLogin)
         actions.performVote = perform
+        return actions
+    }
+
+    /// These actions with an edit item when `isEditable` is true.
+    func editing(isEditable: Bool, perform: @escaping () -> Void) -> Self {
+        var actions = self
+        actions.editAction = isEditable ? perform : nil
         return actions
     }
 }
@@ -162,6 +171,9 @@ struct CommentModerationButtons: View {
             ForEach(actions.items.reversed(), id: \.self) { item in
                 moderationButton(item)
             }
+            if let editAction = actions.editAction {
+                editButton(editAction)
+            }
             if let vote = actions.vote {
                 ForEach(vote.slots.reversed().filter(\.isEnabled), id: \.direction) { slot in
                     voteButton(slot)
@@ -174,9 +186,18 @@ struct CommentModerationButtons: View {
                     voteButton(vote.downSlot)
                 }
             }
+            if let editAction = actions.editAction {
+                editButton(editAction)
+            }
             ForEach(actions.items, id: \.self) { item in
                 moderationButton(item)
             }
+        }
+    }
+
+    private func editButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(.editComment, systemSymbol: .squareAndPencil)
         }
     }
 

@@ -384,7 +384,7 @@ private extension GalleryView {
                 FolderManagerView(store: store)
                     .privacyMask()
                     #if os(macOS)
-                    .frame(minWidth: 360, idealWidth: 420, minHeight: 360, idealHeight: 460)
+                    .frame(minWidth: 440, idealWidth: 480, minHeight: 400, idealHeight: 480)
                     #endif
             }
             .sheet(item: $store.destination.share, id: \.absoluteString) { url in

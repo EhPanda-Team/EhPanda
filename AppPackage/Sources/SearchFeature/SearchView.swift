@@ -64,7 +64,7 @@ struct SearchView: View {
                 self.store.send(.fetchGalleries(keyword))
             }
             #if os(macOS)
-            .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
+            .frame(minWidth: 480, idealWidth: 520, minHeight: 420, idealHeight: 520)
             #endif
             .privacyMask()
         }

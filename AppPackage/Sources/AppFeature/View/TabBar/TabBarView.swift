@@ -179,8 +179,11 @@ struct TabBarView: View {
                 }
 
                 Tab(value: MacSidebarItem.downloads) {
-                    DownloadsView(store: store.scope(\.downloadsState, action: \.downloads))
-                        .macToastOverlay(store: store)
+                    DownloadsView(
+                        store: store.scope(\.downloadsState, action: \.downloads),
+                        showsFolderManagement: true
+                    )
+                    .macToastOverlay(store: store)
                 } label: {
                     Label(.RLocalizable.downloads, systemSymbol: .arrowDownCircle)
                 }

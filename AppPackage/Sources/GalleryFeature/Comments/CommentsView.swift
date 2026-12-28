@@ -239,7 +239,9 @@ struct CommentsView: View {
                 store.send(.moderation(.hide(commentID: comment.commentID)))
             }
         }
-        return actions.voting(on: comment, didLogin: didLogin) { sendVote(comment, $0) }
+        return actions
+            .voting(on: comment, didLogin: didLogin) { sendVote(comment, $0) }
+            .editing(isEditable: comment.editable) { store.send(.editTapped(commentID: comment.commentID)) }
     }
 }
 
@@ -422,9 +424,28 @@ extension CommentsView {
         }
 
         @ViewBuilder private var moderationMenu: some View {
+            #if os(macOS)
+            if comment.editable, let editAction = moderation.editAction {
+                Button(action: editAction) {
+                    Image(systemSymbol: .squareAndPencil)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .interactiveIconHover()
+                .padding(.vertical, -12)
+                .padding(.trailing, -12)
+                .help(.editComment)
+                .accessibilityLabel(.editComment)
+            } else if !moderation.isEmpty {
+                CommentModerationMenuButton(actions: moderation)
+            }
+            #else
             if !moderation.isEmpty {
                 CommentModerationMenuButton(actions: moderation)
             }
+            #endif
         }
 
         private var authorText: some View {
