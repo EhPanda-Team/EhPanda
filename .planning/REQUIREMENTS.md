@@ -21,15 +21,15 @@
 
 ### MAC - Native macOS app
 
-- [ ] **MAC-01**: User can run EhPanda as a native macOS app built from the same multiplatform app target as iOS.
+- [x] **MAC-01**: User can run EhPanda as a native macOS app built from the same multiplatform app target as iOS.
   - It is not a Mac Catalyst build and not the iPad app running on Mac.
   - The share extension stays iOS-only; the Mac app has none.
-- [ ] **MAC-02**: User can move between Home, Search, Favorites and Downloads from a sidebar in one main window.
+- [x] **MAC-02**: User can move between Home, Search, Favorites and Downloads from a sidebar in one main window.
   - The main window is a single instance; opening a link reuses it.
-- [ ] **MAC-03**: User can open gallery details from any list as a pushed page in the content column, never as a modal sheet.
+- [x] **MAC-03**: User can open gallery details from any list as a pushed page in the content column, never as a modal sheet.
   - Covers Home, Search, Favorites, Downloads, History, deep links and the clipboard gallery link.
-- [ ] **MAC-04**: User can open Settings from the app menu or with Command-comma in a Settings window, and Settings is not a sidebar item on Mac.
-- [ ] **MAC-05**: User can sign in to E-Hentai or ExHentai on Mac, including the Cloudflare challenge and the comment report form. *Signed-in check.*
+- [x] **MAC-04**: User can open Settings from the app menu or with Command-comma in a Settings window, and Settings is not a sidebar item on Mac.
+- [x] **MAC-05**: User can sign in to E-Hentai or ExHentai on Mac, including the Cloudflare challenge and the comment report form. *Signed-in check.*
   - Cookies are seeded before the first load and the session web view does not persist data, as on iOS.
   - Starts with a spike on the SwiftUI web view; a native representable is the fallback.
 - [ ] **MAC-06**: User can read a gallery on Mac in a resizable reader with trackpad pinch zoom, in paged, dual-page and vertical modes.
@@ -40,15 +40,15 @@
 - [ ] **MAC-08**: User can reach common actions from the menu bar with shortcuts.
   - Tabs on Command-1 to Command-4; Reload; Download, Favorite, Open in Browser and Copy Link for the current gallery; Open Gallery From Clipboard; Check for Updates.
 - [ ] **MAC-09**: User with a mouse can reach every action that iOS offers as a swipe action through the secondary-click menu or a visible button.
-- [ ] **MAC-10**: User can download galleries on Mac, and the Mac stays awake while the queue runs.
+- [x] **MAC-10**: User can download galleries on Mac, and the Mac stays awake while the queue runs.
   - Quitting while downloads are active asks for confirmation.
   - No system progress card is shown; downloads run in the foreground path.
 - [ ] **MAC-11**: User can save a page image on Mac through a save panel.
   - No Photos entitlement is requested.
-- [ ] **MAC-12**: User can show the downloads folder and the logs in Finder from Settings.
-- [ ] **MAC-13**: User does not see the alternate app icon setting on Mac.
-- [ ] **MAC-14**: User opens `ehpanda://` links and supported gallery links on Mac and lands in the existing window.
-- [ ] **MAC-15**: User gets app data in the app container: downloads, logs and caches stay inside the sandbox container, not in the user's own Documents or Library folders.
+- [x] **MAC-12**: User can show the downloads folder and the logs in Finder from Settings.
+- [x] **MAC-13**: User does not see the alternate app icon setting on Mac.
+- [x] **MAC-14**: User opens `ehpanda://` links and supported gallery links on Mac and lands in the existing window.
+- [x] **MAC-15**: User gets app data in the app container: downloads, logs and caches stay inside the sandbox container, not in the user's own Documents or Library folders.
   - Fallback if the Sparkle sandbox spike fails: unsandboxed with one file-location seam that namespaces under the bundle identifier (owner decision at that point).
 - [ ] **MAC-16**: The Mac app is covered by a macOS unit test plan and a macOS UI test plan (window, sidebar, reader keyboard) that pass.
   - The pixel baseline stays iOS and iPadOS only for this milestone.
@@ -304,21 +304,21 @@ Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none 
 | PLAT-01 | Phase 21 | Complete |
 | PLAT-02 | Phase 21 | Complete |
 | PLAT-03 | Phase 21 | Complete |
-| MAC-01 | Phase 26 | Pending |
-| MAC-02 | Phase 26 | Pending |
-| MAC-03 | Phase 26 | Pending |
-| MAC-04 | Phase 26 | Pending |
-| MAC-05 | Phase 26 | Pending |
+| MAC-01 | Phase 26 | Complete |
+| MAC-02 | Phase 26 | Complete |
+| MAC-03 | Phase 26 | Complete |
+| MAC-04 | Phase 26 | Complete |
+| MAC-05 | Phase 26 | Complete |
 | MAC-06 | Phase 27 | Pending |
 | MAC-07 | Phase 27 | Pending |
 | MAC-08 | Phase 27 | Pending |
 | MAC-09 | Phase 27 | Pending |
-| MAC-10 | Phase 26 | Pending |
+| MAC-10 | Phase 26 | Complete |
 | MAC-11 | Phase 27 | Pending |
-| MAC-12 | Phase 26 | Pending |
-| MAC-13 | Phase 26 | Pending |
-| MAC-14 | Phase 26 | Pending |
-| MAC-15 | Phase 26 | Pending |
+| MAC-12 | Phase 26 | Complete |
+| MAC-13 | Phase 26 | Complete |
+| MAC-14 | Phase 26 | Complete |
+| MAC-15 | Phase 26 | Complete |
 | MAC-16 | Phase 27 | Pending |
 | MACDIST-01 | Phase 32 | Pending |
 | MACDIST-02 | Phase 32 | Pending |

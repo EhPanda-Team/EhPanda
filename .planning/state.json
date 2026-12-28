@@ -141,7 +141,7 @@
     {
       "number": "26",
       "name": "Mac App Shell",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "27",
@@ -194,5 +194,5 @@
     "label": "Advance to the next step",
     "reason": "Phase 6 of 16 · 6% · executing"
   },
-  "updated_at": "2026-12-27T21:49:18.647Z"
+  "updated_at": "2026-12-28T14:56:37.452Z"
 }
