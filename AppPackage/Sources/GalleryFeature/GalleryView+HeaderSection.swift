@@ -187,7 +187,7 @@ struct HeaderSection: View {
                     }
                     Divider()
                     Button(action: manageFoldersAction) {
-                        Label(.newFolder, systemSymbol: .folderBadgePlus)
+                        Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
                     }
                     #else
                     Section {

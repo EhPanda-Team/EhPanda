@@ -241,7 +241,11 @@ private extension DownloadsView {
                     Button {
                         store.send(.folderManagerButtonTapped)
                     } label: {
+                        #if os(macOS)
+                        Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
+                        #else
                         Label(.RLocalizable.manageFolders, systemSymbol: .folderBadgeGearshape)
+                        #endif
                     }
                     if store.folders.isEmpty {
                         Button {

@@ -15,6 +15,9 @@ public struct QuickSearchView: View {
     private let searchAction: (String) -> Void
 
     @FocusState private var focusedField: QuickSearchReducer.FocusField?
+    #if os(macOS)
+    @FocusState private var focusedSavedSearchID: SavedSearch.ID?
+    #endif
 
     public init(store: StoreOf<QuickSearchReducer>, searchAction: @escaping (String) -> Void) {
         self.store = store
@@ -115,6 +118,26 @@ public struct QuickSearchView: View {
                                 }
                             }
                             .withArrow(isVisible: !store.isListEditing)
+                            .contextMenu {
+                                Button {
+                                    store.send(.editSavedSearchButtonTapped(savedSearch))
+                                } label: {
+                                    Label(.editSavedSearch, systemSymbol: .squareAndPencil)
+                                }
+                                Button(role: .destructive) {
+                                    store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                                } label: {
+                                    Label(.RLocalizable.delete, systemSymbol: .trash)
+                                }
+                            }
+                            #if os(macOS)
+                            .focused($focusedSavedSearchID, equals: savedSearch.id)
+                            .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+                                guard store.editKind == nil, store.confirmationDialog == nil else { return .ignored }
+                                store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                                return .handled
+                            }
+                            #endif
                             // On the row whose Delete was tapped, so the iPad's popover points at that row (C7).
                             .confirmationDialog(
                                 $store.scope(\.[deleteConfirmationFor: savedSearch.id], action: \.confirmationDialog)
@@ -129,6 +152,15 @@ public struct QuickSearchView: View {
                             store.send(.moveSavedSearch(source: source, destination: destination))
                         }
                     }
+                    #if os(macOS)
+                    .onDeleteCommand {
+                        guard store.editKind == nil, store.confirmationDialog == nil,
+                              let focusedSavedSearchID,
+                              let savedSearch = store.savedSearches.first(where: { $0.id == focusedSavedSearchID })
+                        else { return }
+                        store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                    }
+                    #endif
                 }
             }
             .animation(listAnimation, value: store.savedSearches)
@@ -156,12 +188,14 @@ public struct QuickSearchView: View {
                     Label(.newSavedSearch, systemSymbol: .plus)
                 }
                 .disabled(store.isAtSavedSearchLimit)
+                #if !os(macOS)
                 Button {
                     store.send(.toggleListEditing)
                 } label: {
                     Label(.RLocalizable.edit, systemSymbol: .pencilCircle)
                         .symbolVariant(store.isListEditing ? .fill : .none)
                 }
+                #endif
             }
         }
     }

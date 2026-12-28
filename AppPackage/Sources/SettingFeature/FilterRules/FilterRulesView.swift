@@ -37,6 +37,14 @@ struct FilterRulesView: View {
                 }
             }
         }
+        #if os(macOS)
+        .onDeleteCommand(perform: deleteFocusedRule)
+        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+            guard canDeleteFocusedRule else { return .ignored }
+            deleteFocusedRule()
+            return .handled
+        }
+        #endif
         .overlay {
             if store.isEmpty {
                 FilterRulesEmptyState(

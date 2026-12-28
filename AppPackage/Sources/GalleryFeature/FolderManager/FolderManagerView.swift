@@ -10,6 +10,9 @@ public import SwiftUI
 public struct FolderManagerView: View {
     @Bindable private var store: StoreOf<FolderManagerReducer>
     @FocusState private var focusedField: FolderManagerReducer.EditingField?
+    #if os(macOS)
+    @FocusState private var focusedFolder: String?
+    #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
@@ -56,13 +59,32 @@ public struct FolderManagerView: View {
                         )
                 }
             }
+            #if os(macOS)
+            .onDeleteCommand {
+                guard store.editingField == nil, store.confirmationDialog == nil,
+                      let focusedFolder, store.folders.contains(focusedFolder)
+                else { return }
+                store.send(.deleteButtonTapped(focusedFolder))
+            }
+            .onExitCommand {
+                if store.editingField != nil {
+                    store.send(.setEditingField(nil))
+                } else {
+                    dismiss()
+                }
+            }
+            #endif
             .platformScrollEdgeEffect(.soft, for: .top)
             .overlay(content: { stateOverlay })
             .animation(listAnimation, value: store.folders)
             .animation(listAnimation, value: store.editingField)
             .synchronize($store.editingField, $focusedField)
             .toolbar(content: toolbar)
+            #if os(macOS)
+            .navigationTitle(.RLocalizable.manageFolders)
+            #else
             .navigationTitle(.folders)
+            #endif
             .toolbarTitleDisplayMode(.inline)
         }
     }
@@ -106,6 +128,29 @@ public struct FolderManagerView: View {
         } else {
             Label(folder, systemSymbol: .folder)
                 .labelStyle(FolderRowLabelStyle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+                .contextMenu {
+                    Button {
+                        store.send(.setEditingField(.renameFolder(folder)))
+                    } label: {
+                        Label(.renameFolder, systemSymbol: .squareAndPencil)
+                    }
+                    Button(role: .destructive) {
+                        store.send(.deleteButtonTapped(folder))
+                    } label: {
+                        Label(.RLocalizable.delete, systemSymbol: .trash)
+                    }
+                }
+                #if os(macOS)
+                .focusable()
+                .focused($focusedFolder, equals: folder)
+                .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+                    guard store.editingField == nil, store.confirmationDialog == nil else { return .ignored }
+                    store.send(.deleteButtonTapped(folder))
+                    return .handled
+                }
+                #endif
         }
     }
 
@@ -124,9 +169,15 @@ public struct FolderManagerView: View {
 
     private func toolbar() -> some ToolbarContent {
         Group {
+            #if os(macOS)
+            ToolbarItem(placement: .confirmationAction) {
+                Button(role: .confirm, action: dismiss.callAsFunction)
+            }
+            #else
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
+            #endif
             ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button {
                     store.send(.setEditingField(.newFolder))
