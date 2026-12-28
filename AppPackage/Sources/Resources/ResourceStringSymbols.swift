@@ -206,6 +206,24 @@ public nonisolated extension LocalizedStringResource {
 
         public static var manageFolders: LocalizedStringResource { .manageFolders }
 
+        public static var menuOpenGalleryFromClipboard: LocalizedStringResource { .menuOpenGalleryFromClipboard }
+
+        public static var menuSavePage: LocalizedStringResource { .menuSavePage }
+
+        public static var menuCloseReader: LocalizedStringResource { .menuCloseReader }
+
+        public static var menuCloseWindow: LocalizedStringResource { .menuCloseWindow }
+
+        public static var menuFind: LocalizedStringResource { .menuFind }
+
+        public static var menuCopyLink: LocalizedStringResource { .menuCopyLink }
+
+        public static var menuManageFolders: LocalizedStringResource { .menuManageFolders }
+
+        public static var menuGallery: LocalizedStringResource { .menuGallery }
+
+        public static var menuDownload: LocalizedStringResource { .menuDownload }
+
         public static func minutes(count: Int) -> LocalizedStringResource { .minutes(count) }
 
         public static func pages(count: Int) -> LocalizedStringResource { .pages(count) }

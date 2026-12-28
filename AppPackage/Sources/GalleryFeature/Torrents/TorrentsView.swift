@@ -44,7 +44,7 @@ struct TorrentsView: View {
             }
             .swipeActions {
                 Button {
-                    store.send(.fetchTorrent(hash: torrent.hash, url: torrent.torrentURL))
+                    store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
                 } label: {
                     Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
                         .labelStyle(.iconOnly)
@@ -58,7 +58,7 @@ struct TorrentsView: View {
                     Label(.copy, systemSymbol: .documentOnDocument)
                 }
                 Button {
-                    store.send(.fetchTorrent(hash: torrent.hash, url: torrent.torrentURL))
+                    store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
                 } label: {
                     Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
                 }
@@ -86,7 +86,14 @@ struct TorrentsView: View {
                 .platformScrollEdgeEffect(.soft, for: .top)
                 .privacyMask()
         }
-        .toast($store.scope(\.$toast, action: \.toast))
+        .sheet(item: $store.destination.errorInfo) { errorInfo in
+            ErrorInfoView(errorInfo: errorInfo.wrappedValue)
+                .privacyMask()
+        }
+        .toast(
+            $store.scope(\.$toast, action: \.toast),
+            onErrorTap: { store.send(.presentErrorInfo($0)) }
+        )
         // The fetched torrents arrive as whole rows — position motion, instant under Reduce
         // Motion (D-29). The loading and error overlays above keep their own crossfades.
         .animation(reduceMotion ? nil : .default, value: store.torrents)

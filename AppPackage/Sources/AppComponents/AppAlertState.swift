@@ -281,6 +281,9 @@ extension AppAlertState where Action == Never {
     public static var savedToPhotoLibrary: Self {
         .success(caption: .savedToPhotoLibrary)
     }
+    public static var saved: Self {
+        .success(caption: .saved)
+    }
     public static var copiedToClipboardSucceeded: Self {
         .success(caption: .copiedToClipboard)
     }

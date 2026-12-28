@@ -23,24 +23,93 @@ private struct ActivityViewRepresentable: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Self.Context) {}
 }
 #else
+import AppKit
+import AppTools
 import Foundation
+import ImageIO
+import Resources
 public import SwiftUI
+import UniformTypeIdentifiers
 
-/// Phase 26 designs macOS sharing (D-16, D-22). Until then the view offers a plain share link over the URL items it is
-/// given, and nothing when any item is not a URL, because a share link can only carry what it can transfer.
+/// Shares URLs, `Data`, `NSImage`, or `PlatformImage` items on macOS via temporary files and `ShareLink`.
 public struct ActivityView: View {
-    private var activityItems: [Any]
+    @Environment(\.dismiss) private var dismiss
+    @State private var preparedURLs: [URL]
 
     public init(activityItems: [Any]) {
-        self.activityItems = activityItems
+        _preparedURLs = State(initialValue: Self.prepareShareURLs(from: activityItems))
     }
 
     public var body: some View {
-        let urls = activityItems.compactMap({ $0 as? URL })
-        if !urls.isEmpty, urls.count == activityItems.count {
-            ShareLink(items: urls)
-        } else {
+        if preparedURLs.isEmpty {
             EmptyView()
+        } else {
+            VStack(spacing: 16) {
+                ShareLink(items: preparedURLs)
+                Button(.RLocalizable.cancel, role: .cancel) {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(24)
+        }
+    }
+
+    private static func prepareShareURLs(from items: [Any]) -> [URL] {
+        items.compactMap({ prepareShareURL(from: $0) })
+    }
+
+    private static func prepareShareURL(from item: Any) -> URL? {
+        if let url = item as? URL {
+            return url
+        }
+        if let data = item as? Data {
+            return writeTemporaryFile(data: data, pathExtension: detectedExtension(for: data))
+        }
+        if let platformImage = item as? PlatformImage {
+            return writeImageToTemporaryURL(platformImage.native)
+        }
+        if let image = item as? NSImage {
+            return writeImageToTemporaryURL(image)
+        }
+        return nil
+    }
+
+    private static func writeImageToTemporaryURL(_ image: NSImage) -> URL? {
+        if let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+           let pngData = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:]) {
+            return writeTemporaryFile(data: pngData, pathExtension: "png")
+        }
+        if let tiffData = image.tiffRepresentation {
+            return writeTemporaryFile(data: tiffData, pathExtension: "tiff")
+        }
+        return nil
+    }
+
+    private static func detectedExtension(for data: Data) -> String {
+        guard !data.isEmpty,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let identifier = CGImageSourceGetType(source) as String?,
+              let type = UTType(identifier)
+        else {
+            return "bin"
+        }
+        if type == .jpeg {
+            return "jpg"
+        }
+        return type.preferredFilenameExtension ?? "png"
+    }
+
+    private static func writeTemporaryFile(data: Data, pathExtension: String) -> URL? {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "EhPandaShare", directoryHint: .isDirectory)
+        let fileURL = directory.appending(path: "\(UUID().uuidString).\(pathExtension)")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: fileURL, options: .atomic)
+            return fileURL
+        } catch {
+            return nil
         }
     }
 }

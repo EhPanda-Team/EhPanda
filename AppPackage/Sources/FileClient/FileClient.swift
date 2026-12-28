@@ -2,8 +2,15 @@ public import AppModels
 public import ComposableArchitecture
 public import Foundation
 
+public enum FileSaveResult: Equatable, Sendable {
+    case saved
+    case cancelled
+    case failed(String)
+}
+
 public struct FileClient: Sendable {
     public var createFile: @concurrent @Sendable (String, Data?) async -> Bool
+    public var saveTorrentWithPanel: @Sendable (_ fileName: String, _ data: Data) async -> FileSaveResult
     public var importTagTranslator: @Sendable (URL) async -> Result<TagTranslator, AppError>
     /// Decodes the raw downloaded DB JSON, caches the raw bytes for a launch-time rebuild, and returns
     /// the built translator carrying the asset digest. A decode failure throws a file-operation error.
@@ -127,6 +134,9 @@ extension FileClient {
             createFile: { path, data in
                 FileManager.default.createFile(atPath: path, contents: data, attributes: nil)
             },
+            saveTorrentWithPanel: { fileName, data in
+                await PlatformTorrentSaver.save(fileName: fileName, data: data)
+            },
             importTagTranslator: { url in
                 await withCheckedContinuation { continuation in
                     // `.fileImporter` returns a security-scoped URL to the original file, which for an
@@ -172,6 +182,23 @@ extension FileClient {
         let torrentDirectory = URL.cachesDirectory.appending(path: "\(hash).torrent")
         return await createFile(torrentDirectory.path(percentEncoded: false), data) ? torrentDirectory : nil
     }
+
+    public static func sanitizedTorrentFileName(_ rawName: String) -> String {
+        let trimmed = rawName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: "\\", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        let stripped = String(
+            trimmed.unicodeScalars.filter({ !CharacterSet.controlCharacters.contains($0) })
+        )
+        .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let base = stripped.isEmpty ? "download" : stripped
+        if base.lowercased().hasSuffix(".torrent") {
+            return base
+        }
+        return "\(base).torrent"
+    }
 }
 
 // MARK: API
@@ -192,6 +219,7 @@ extension DependencyValues {
 extension FileClient {
     public static let noop: Self = .init(
         createFile: { _, _ in false },
+        saveTorrentWithPanel: { _, _ in .failed("Unavailable") },
         importTagTranslator: { _ in .success(.init()) },
         cacheAndBuildRemoteTagTranslator: { (_: Data, _: TranslatableLanguage, _: String) throws(AppError) in
             throw .fileOperationFailed("Cache tag translations")
@@ -208,6 +236,7 @@ extension FileClient {
 
     public static let unimplemented: Self = .init(
         createFile: IssueReporting.unimplemented(placeholder: placeholder()),
+        saveTorrentWithPanel: IssueReporting.unimplemented(placeholder: placeholder()),
         importTagTranslator: IssueReporting.unimplemented(placeholder: placeholder()),
         cacheAndBuildRemoteTagTranslator: IssueReporting.unimplemented(placeholder: placeholder()),
         loadCachedTagTranslator: IssueReporting.unimplemented(placeholder: placeholder()),

@@ -3,7 +3,7 @@ public import AppComponents
 public import AppModels
 import ClipboardClient
 public import ComposableArchitecture
-import FileClient
+public import FileClient
 public import Foundation
 import HapticsClient
 import NetworkingFeature
@@ -15,6 +15,8 @@ public struct TorrentsReducer: Sendable {
     public enum Destination {
         @ReducerCaseIgnored
         case share(URL)
+        @ReducerCaseIgnored
+        case errorInfo(ErrorInfo)
     }
 
     private enum CancelID {
@@ -35,12 +37,15 @@ public struct TorrentsReducer: Sendable {
         case toast(PresentationAction<Never>)
         case destination(PresentationAction<Destination.Action>)
         case presentShare(URL)
+        case presentErrorInfo(ErrorInfo)
 
         case copyText(String)
         case presentTorrentActivity(hash: String, data: Data)
+        case presentTorrentSavePanel(fileName: String, data: Data)
+        case saveTorrentDone(FileSaveResult)
 
-        case fetchTorrent(hash: String, url: URL)
-        case fetchTorrentDone(hash: String, result: Result<Data, AppError>)
+        case fetchTorrent(hash: String, fileName: String, url: URL)
+        case fetchTorrentDone(hash: String, fileName: String, result: Result<Data, AppError>)
         case fetchGalleryTorrents(gid: String, token: String)
         case fetchGalleryTorrentsDone(Result<[GalleryTorrent], AppError>)
     }
@@ -69,6 +74,10 @@ public struct TorrentsReducer: Sendable {
                 state.destination = .share(url)
                 return .none
 
+            case .presentErrorInfo(let errorInfo):
+                state.destination = .errorInfo(errorInfo)
+                return .none
+
             case .copyText(let magnetURL):
                 state.toast = .copiedToClipboardSucceeded
                 return .merge(
@@ -83,20 +92,53 @@ public struct TorrentsReducer: Sendable {
                     }
                 }
 
-            case .fetchTorrent(let hash, let torrentURL):
+            case .presentTorrentSavePanel(let fileName, let data):
+                return .run { send in
+                    let result = await fileClient.saveTorrentWithPanel(fileName, data)
+                    await send(.saveTorrentDone(result))
+                }
+
+            case .saveTorrentDone(let result):
+                switch result {
+                case .saved:
+                    state.toast = .saved
+                case .cancelled:
+                    break
+                case .failed(let reason):
+                    state.toast = .error(
+                        torrentErrorInfo(error: .fileOperationFailed(reason), reasonOverride: reason)
+                    )
+                }
+                return .none
+
+            case .fetchTorrent(let hash, let fileName, let torrentURL):
                 return .run { send in
                     let result = await Result.Swift::init { () async throws(AppError) in
                         try await DataRequest(url: torrentURL).response()
                     }
-                    await send(.fetchTorrentDone(hash: hash, result: result))
+                    await send(.fetchTorrentDone(hash: hash, fileName: fileName, result: result))
                 }
                 .cancellable(id: CancelID.fetchTorrent)
 
-            case .fetchTorrentDone(let hash, let result):
+            case .fetchTorrentDone(let hash, let fileName, let result):
+                #if os(macOS)
+                switch result {
+                case .success(let data) where !data.isEmpty:
+                    let resolvedFileName = fileName.isEmpty ? "\(hash).torrent" : fileName
+                    return .send(.presentTorrentSavePanel(fileName: resolvedFileName, data: data))
+                case .success:
+                    state.toast = .error(torrentErrorInfo(error: .parseFailed))
+                    return .none
+                case .failure(let error):
+                    state.toast = .error(torrentErrorInfo(error: error))
+                    return .none
+                }
+                #else
                 if case .success(let data) = result, !data.isEmpty {
                     return .send(.presentTorrentActivity(hash: hash, data: data))
                 }
                 return .none
+                #endif
 
             case .fetchGalleryTorrents(let gid, let token):
                 guard state.loadingState != .loading else { return .none }
@@ -138,6 +180,17 @@ public struct TorrentsReducer: Sendable {
         .ifLet(\.$destination, action: \.destination)
         .ifLet(\.$toast, action: \.toast)
         .signalsErrors(of: \.loadingState.failed, on: .torrents)
+    }
+
+    private func torrentErrorInfo(error: AppError, reasonOverride: String? = nil) -> ErrorInfo {
+        let reason = reasonOverride ?? (error.alertText.isEmpty ? error.localizedDescription : error.alertText)
+        return ErrorInfo(
+            error: error,
+            context: [
+                .action: AnyHashableBox(String(localized: .accessibilityDownload)),
+                .reason: AnyHashableBox(reason)
+            ]
+        )
     }
 }
 

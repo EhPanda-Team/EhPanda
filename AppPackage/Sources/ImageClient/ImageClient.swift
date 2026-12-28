@@ -3,8 +3,73 @@ import AppModels
 public import AppTools
 import ComposableArchitecture
 public import Dependencies
-public import Photos
+public import Foundation
+import ImageIO
 import SwiftUI
+public import UniformTypeIdentifiers
+
+public enum ImageSaveResult: Equatable, Sendable {
+    case saved
+    case cancelled
+    case failed
+}
+
+public enum ImageExportMetadata: Sendable {
+    public static func detectedType(for data: Data) -> UTType {
+        guard !data.isEmpty,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let identifier = CGImageSourceGetType(source) as String?,
+              let type = UTType(identifier)
+        else {
+            return .image
+        }
+        return type
+    }
+
+    public static func preferredExtension(for type: UTType) -> String {
+        if type == .jpeg {
+            return "jpg"
+        }
+        return type.preferredFilenameExtension ?? "png"
+    }
+
+    public static func suggestedFileName(baseName: String?, data: Data) -> String {
+        let detected = detectedType(for: data)
+        let targetExtension = preferredExtension(for: detected)
+
+        let sanitizedBase: String
+        if let baseName {
+            let replaced = baseName
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "/", with: "-")
+                .replacingOccurrences(of: "\\", with: "-")
+                .replacingOccurrences(of: ":", with: "-")
+            let filtered = String(
+                replaced.unicodeScalars.filter({ !CharacterSet.controlCharacters.contains($0) })
+            )
+            .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            sanitizedBase = filtered.isEmpty ? "image" : filtered
+        } else {
+            sanitizedBase = "image"
+        }
+
+        if let dotIndex = sanitizedBase.lastIndex(of: ".") {
+            let stem = String(sanitizedBase[..<dotIndex])
+            let ext = String(sanitizedBase[sanitizedBase.index(after: dotIndex)...])
+            if !stem.isEmpty,
+               !ext.isEmpty,
+               let existingType = UTType(filenameExtension: ext),
+               existingType.conforms(to: .image) {
+                if detected == .image || existingType == detected {
+                    return sanitizedBase
+                }
+                return "\(stem).\(targetExtension)"
+            }
+        }
+
+        return "\(sanitizedBase).\(targetExtension)"
+    }
+}
 
 public struct ImageClient: Sendable {
     public struct ImageAsset: Sendable {
@@ -20,6 +85,7 @@ public struct ImageClient: Sendable {
     }
 
     public let prefetchImages: @Sendable ([URL]) -> Void
+    public var saveImageData: @Sendable (_ data: Data, _ suggestedFileName: String?) async -> ImageSaveResult
     public let saveImageDataToPhotoLibrary: @Sendable (Data) async -> Bool
     public var dataCache: DataCache
     public var urlSession: URLSession = .shared
@@ -47,6 +113,9 @@ extension ImageClient {
                     }
                 }
             },
+            saveImageData: { data, suggestedFileName in
+                await PlatformImageSaver.save(data: data, suggestedFileName: suggestedFileName)
+            },
             saveImageDataToPhotoLibrary: { data in
                 await Self.saveImageDataToPhotoLibrary(data)
             },
@@ -54,25 +123,13 @@ extension ImageClient {
         )
     }
 
-    /// Saves image bytes to the photo library, and reports whether it worked.
+    /// Saves image bytes to the photo library on UIKit platforms, and reports whether it worked.
     ///
     /// PhotoKit ends a process that asks for add access without a purpose string, so a bundle without
-    /// `NSPhotoLibraryAddUsageDescription` (the macOS app's Info.plist has none) returns `false` before PhotoKit is
-    /// touched, and the caller shows its save-failed notification.
+    /// `NSPhotoLibraryAddUsageDescription` returns `false` before PhotoKit is touched. On macOS, saving
+    /// goes through `NSSavePanel` (`saveImageData`), so this returns `false` without importing PhotoKit.
     public static func saveImageDataToPhotoLibrary(_ data: Data, bundle: Bundle = .main) async -> Bool {
-        guard bundle.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil else {
-            return false
-        }
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                request.addResource(with: .photo, data: data, options: nil)
-            }
-            return true
-        } catch {
-            // The caller presents the existing save-failed notification.
-            return false
-        }
+        await PlatformImageSaver.saveToPhotoLibrary(data: data, bundle: bundle) == .saved
     }
 
     // Exports read the same owned bytes the reader display caches, so save/share/copy
@@ -216,6 +273,7 @@ extension ImageClient {
         @Dependency(\.dataCache) var dataCache
         return .init(
             prefetchImages: { _ in },
+            saveImageData: { _, _ in .failed },
             saveImageDataToPhotoLibrary: { _ in false },
             dataCache: dataCache
         )
@@ -227,6 +285,7 @@ extension ImageClient {
         @Dependency(\.dataCache) var dataCache
         return .init(
             prefetchImages: IssueReporting.unimplemented(placeholder: placeholder()),
+            saveImageData: IssueReporting.unimplemented(placeholder: placeholder()),
             saveImageDataToPhotoLibrary: IssueReporting.unimplemented(placeholder: placeholder()),
             dataCache: dataCache
         )
