@@ -25,12 +25,16 @@ struct AppReducer {
         var appDelegateState = AppDelegateReducer.State()
         var presentationState = PresentationReducer.State()
         var tabBarState = TabBarReducer.State()
+        var macBrowseState = MacBrowseReducer.State()
         var homeState = HomeReducer.State()
         var libraryState = LibraryReducer.State()
         var favoritesState = FavoritesReducer.State()
         var searchRootState = SearchRootReducer.State()
         var downloadsState = DownloadsReducer.State()
         var settingState = SettingReducer.State()
+        var pendingMacWindowRequest: MacWindowRequest?
+        var activeMacErrorInfo: ErrorInfo?
+        var activeMacNewDawn: Greeting?
         @Shared(.privacyMaskBlur) var privacyMaskBlur: Double
         var appLogsPumpState = AppActivityLogsPumpReducer.State()
         var scenePhase = ScenePhase.active
@@ -73,11 +77,13 @@ struct AppReducer {
         /// A URL the app was asked to open. Routed now when unlocked, queued while locked (DD-07).
         case openURL(URL)
         case launchPreparationFinished
+        case clearPendingMacWindowRequest
 
         case appDelegate(AppDelegateReducer.Action)
         case presentation(PresentationReducer.Action)
 
         case tabBar(TabBarReducer.Action)
+        case macBrowse(MacBrowseReducer.Action)
 
         case home(HomeReducer.Action)
         case library(LibraryReducer.Action)
@@ -90,8 +96,8 @@ struct AppReducer {
     }
 
     @Dependency(\.hapticsClient) private var hapticsClient
-    @Dependency(\.analyticsClient) private var analyticsClient
-    @Dependency(\.cookieClient) private var cookieClient
+    @Dependency(\.analyticsClient) var analyticsClient
+    @Dependency(\.cookieClient) var cookieClient
     @Dependency(\.downloadClient) private var downloadClient
     @Dependency(\.appLaunchAutomationClient) private var appLaunchAutomationClient
 
@@ -266,6 +272,10 @@ struct AppReducer {
                 state.didFinishLaunchPreparation = true
                 return deferredLaunchEffect(state: &state)
 
+            case .clearPendingMacWindowRequest:
+                state.pendingMacWindowRequest = nil
+                return .none
+
             case .appDelegate(.onLaunchFinish):
                 // The local half always runs: the log pump and cookie maintenance touch no network.
                 // The deferred half (liveness observation, settings load, the withheld phase report,
@@ -301,13 +311,24 @@ struct AppReducer {
             case .appDelegate:
                 return .none
 
+            case .presentation(.delegate(let delegate)):
+                return handlePresentationDelegate(delegate, state: &state)
+
             case .presentation(let presentationAction):
                 return favoritesSyncEffect(forPresentation: presentationAction, state: state)
 
             case .tabBar(.delegate(.openSetting)):
+                #if os(macOS)
+                return .none
+                #else
                 return .send(
                     opensSettingAsSheet(state) ? .presentation(.presentSetting) : .tabBar(.selectSettingInline)
                 )
+                #endif
+
+            case .tabBar(.setMacSidebarItem(let item)):
+                let previousItem = state.tabBarState.macSidebarItem
+                return macSidebarSelectionEffect(item: item, previousItem: previousItem, state: &state)
 
             case .tabBar(.setTabBarItemType(let type)):
                 guard type != .setting else { return .none }
@@ -319,9 +340,26 @@ struct AppReducer {
             case .tabBar:
                 return .none
 
+            case .macBrowse(.watched(.onNotLoginViewButtonTapped)):
+                #if os(macOS)
+                if !cookieClient.didLogin {
+                    state.pendingMacWindowRequest = .login
+                }
+                #endif
+                return .none
+
+            case .macBrowse(let browseAction):
+                return favoritesSyncEffect(forMacBrowse: browseAction, state: state)
+
             case .home(.path(.element(id: _, action: .watched(.onNotLoginViewButtonTapped)))),
                  .home(.delegate(.openAccount)),
                  .favorites(.onNotLoginViewButtonTapped):
+                #if os(macOS)
+                if !cookieClient.didLogin {
+                    state.pendingMacWindowRequest = .login
+                }
+                return .none
+                #else
                 var effects: [Effect<Action>] = [
                     .run(operation: { _ in await hapticsClient.generateFeedback(.soft) }),
                     .send(.tabBar(.setTabBarItemType(.setting)))
@@ -338,6 +376,7 @@ struct AppReducer {
                     )
                 }
                 return .merge(effects)
+                #endif
 
             case .favorites(.setFavoritesIndex(let index)):
                 guard case .favorites = state.libraryState.selection else { return .none }
@@ -439,7 +478,11 @@ struct AppReducer {
                 // Cold-launch counterpart of the tab-activation hook below: the tab shown at launch
                 // never gets a "became active" transition, so its presentation action fires here.
                 // Settings are loaded by now, which is what the fetches need to pick a gallery host.
+                #if os(macOS)
+                effects.append(macSidebarPresentationEffect(for: state.tabBarState.macSidebarItem, state: &state))
+                #else
                 effects.append(tabPresentationEffect(for: state.tabBarState.tabBarItemType, state: &state))
+                #endif
                 return effects.isEmpty ? .none : .merge(effects)
 
             case .setting(.igneousRefreshed):
@@ -451,6 +494,13 @@ struct AppReducer {
 
             case .setting(.fetchGreetingDone(let result)):
                 return .send(.presentation(.fetchGreetingDone(result)))
+
+            case .setting(.pushLogin),
+                 .setting(.path(.element(id: _, action: .account(.delegate(.pushLogin))))):
+                #if os(macOS)
+                state.pendingMacWindowRequest = .login
+                #endif
+                return .none
 
             case .setting(let settingAction):
                 return favoritesSyncEffect(forSetting: settingAction, state: state)
@@ -494,6 +544,7 @@ struct AppReducer {
         Scope(\.presentationState, action: \.presentation, PresentationReducer.init)
         Scope(\.appDelegateState, action: \.appDelegate, AppDelegateReducer.init)
         Scope(\.tabBarState, action: \.tabBar, TabBarReducer.init)
+        Scope(\.macBrowseState, action: \.macBrowse, MacBrowseReducer.init)
         Scope(\.homeState, action: \.home, HomeReducer.init)
         Scope(\.libraryState, action: \.library, LibraryReducer.init)
         Scope(\.favoritesState, action: \.favorites, FavoritesReducer.init)
@@ -686,7 +737,11 @@ private extension AppReducer {
     /// Setting tab itself: a narrower window may have left that tab selected, where a second
     /// choice pops it to its root rather than showing the same screens twice.
     func opensSettingAsSheet(_ state: State) -> Bool {
+        #if os(macOS)
+        false
+        #else
         state.windowSizeClasses?.presentsModally == true && state.tabBarState.tabBarItemType != .setting
+        #endif
     }
 
     /// Opens the gallery detail a tab host asked for: in a window regular in both dimensions as a
@@ -698,8 +753,12 @@ private extension AppReducer {
         push: Action,
         state: State
     ) -> Effect<Action> {
+        #if os(macOS)
+        return .send(push)
+        #else
         guard state.windowSizeClasses?.presentsModally == true else { return .send(push) }
         return .send(.presentation(.presentGalleryDetail(gallery: gallery, downloaded: downloaded)))
+        #endif
     }
 
     /// Flush actions for every reading session currently on top of a navigation host, so a background
@@ -749,6 +808,7 @@ private extension AppReducer {
         if state.downloadsState.destination?.reading != nil {
             effects.append(.send(.downloads(.destination(.presented(.reading(.flushReadingProgress))))))
         }
+        effects.append(contentsOf: state.macBrowseState.readingFlushActions.map({ .send(.macBrowse($0)) }))
 
         return effects
     }
@@ -794,177 +854,5 @@ private extension AppReducer {
 
         return automation.autoDownloadGID != nil
             && state.settingState.setting.galleryHost == .exhentai
-    }
-}
-
-// MARK: Cross-surface favorites cache forwarding
-private extension AppReducer {
-    func favoritesSyncEffect(forPresentation action: PresentationReducer.Action, state: State) -> Effect<Action> {
-        guard case .gallery(.presented(let sheetAction)) = action,
-              let sheetState = state.presentationState.gallery,
-              let sync = favoritesSyncAction(forSheet: sheetAction, in: sheetState)
-        else { return .none }
-        return .send(.favorites(sync))
-    }
-
-    func favoritesSyncEffect(forHome action: HomeReducer.Action, state: State) -> Effect<Action> {
-        switch action {
-        case .path(.element(id: let id, action: let pathAction)):
-            guard let sync = favoritesSyncAction(
-                forHomePath: pathAction,
-                in: state.homeState.path[id: id]
-            ) else { return .none }
-            return .send(.favorites(sync))
-        case .sheet(.presented(let sheetAction)):
-            guard let sheetState = state.homeState.sheet,
-                  let sync = favoritesSyncAction(forHomeSheet: sheetAction, in: sheetState)
-            else { return .none }
-            return .send(.favorites(sync))
-        default:
-            return .none
-        }
-    }
-
-    func favoritesSyncEffect(forSearchRoot action: SearchRootReducer.Action, state: State) -> Effect<Action> {
-        guard case .path(.element(id: let id, action: let pathAction)) = action else { return .none }
-        let sync: FavoritesReducer.Action? = switch pathAction {
-        case .search(.favorites(.delegate(let delegate))):
-            favoritesSyncAction(for: delegate)
-        case .gallery(let galleryPathAction):
-            if case .gallery(let galleryPathState) = state.searchRootState.path[id: id] {
-                favoritesSyncAction(forGalleryPath: galleryPathAction, in: galleryPathState)
-            } else {
-                nil
-            }
-        default:
-            nil
-        }
-        return sync.map({ .send(.favorites($0)) }) ?? .none
-    }
-
-    func favoritesSyncEffect(forDownloads action: DownloadsReducer.Action, state: State) -> Effect<Action> {
-        let sync: FavoritesReducer.Action? = switch action {
-        case .favorites(.delegate(let delegate)):
-            favoritesSyncAction(for: delegate)
-        case .path(.element(id: let id, action: let pathAction)):
-            state.downloadsState.path[id: id].flatMap({
-                favoritesSyncAction(forGalleryPath: pathAction, in: $0)
-            })
-        default:
-            nil
-        }
-        return sync.map({ .send(.favorites($0)) }) ?? .none
-    }
-
-    func favoritesSyncEffect(forSetting action: SettingReducer.Action, state: State) -> Effect<Action> {
-        guard case .path(.element(id: let id, action: .gallery(let pathAction))) = action,
-              case .gallery(let pathState) = state.settingState.path[id: id],
-              let sync = favoritesSyncAction(forGalleryPath: pathAction, in: pathState)
-        else { return .none }
-        return .send(.favorites(sync))
-    }
-
-    func favoritesSyncAction(
-        forHomePath action: HomePath.Action,
-        in pathState: HomePath.State?
-    ) -> FavoritesReducer.Action? {
-        switch action {
-        case .frontPage(.favorites(.delegate(let delegate))),
-             .popular(.favorites(.delegate(let delegate))),
-             .toplists(.favorites(.delegate(let delegate))),
-             .watched(.favorites(.delegate(let delegate))),
-             .history(.favorites(.delegate(let delegate))):
-            favoritesSyncAction(for: delegate)
-        case .gallery(let galleryPathAction):
-            if case .gallery(let galleryPathState) = pathState {
-                favoritesSyncAction(forGalleryPath: galleryPathAction, in: galleryPathState)
-            } else {
-                nil
-            }
-        default:
-            nil
-        }
-    }
-
-    func favoritesSyncAction(
-        forHomeSheet action: HomeSheetReducer.Action,
-        in sheetState: HomeSheetReducer.State
-    ) -> FavoritesReducer.Action? {
-        switch action {
-        case .root(.frontPage(.favorites(.delegate(let delegate)))),
-             .root(.popular(.favorites(.delegate(let delegate)))),
-             .root(.toplists(.favorites(.delegate(let delegate)))),
-             .root(.watched(.favorites(.delegate(let delegate)))),
-             .root(.history(.favorites(.delegate(let delegate)))):
-            favoritesSyncAction(for: delegate)
-        case .root(.gallery(let gallerySheetAction)):
-            if case .gallery(let gallerySheetState) = sheetState.root {
-                favoritesSyncAction(forSheet: gallerySheetAction, in: gallerySheetState)
-            } else {
-                nil
-            }
-        case .gallery(.presented(let gallerySheetAction)):
-            sheetState.gallery.flatMap({ favoritesSyncAction(forSheet: gallerySheetAction, in: $0) })
-        default:
-            nil
-        }
-    }
-
-    func favoritesSyncAction(
-        forSheet action: GallerySheetReducer.Action,
-        in sheetState: GallerySheetReducer.State
-    ) -> FavoritesReducer.Action? {
-        switch action {
-        case .gallery(let galleryAction):
-            favoritesSyncAction(forGallery: galleryAction, gid: sheetState.gallery.gid)
-        case .path(.element(id: let id, action: let pathAction)):
-            sheetState.path[id: id].flatMap({ favoritesSyncAction(forGalleryPath: pathAction, in: $0) })
-        default:
-            nil
-        }
-    }
-
-    func favoritesSyncAction(
-        forGalleryPath action: GalleryPath.Action,
-        in pathState: GalleryPath.State
-    ) -> FavoritesReducer.Action? {
-        switch action {
-        case .gallery(let galleryAction):
-            guard case .gallery(let galleryState) = pathState else { return nil }
-            return favoritesSyncAction(forGallery: galleryAction, gid: galleryState.gid)
-        case .gallerySearch(.favorites(.delegate(let delegate))):
-            return favoritesSyncAction(for: delegate)
-        default:
-            return nil
-        }
-    }
-
-    func favoritesSyncAction(
-        forGallery action: GalleryReducer.Action,
-        gid: String
-    ) -> FavoritesReducer.Action? {
-        switch action {
-        case .unfavorGalleryDone(.success):
-            .externalFavoritesRemoved([gid])
-        case .changeFavoriteCategoryDone(.success, let favIndex):
-            .externalFavoritesMoved([gid], slot: favIndex)
-        case .favorGalleryDone(.success, let favIndex):
-            .externalFavoriteAdded(slot: favIndex)
-        default:
-            nil
-        }
-    }
-
-    func favoritesSyncAction(
-        for delegate: GalleryFavoritesReducer.Delegate
-    ) -> FavoritesReducer.Action {
-        switch delegate {
-        case .didRemove(let gids):
-            .externalFavoritesRemoved(gids)
-        case .didMove(let gids, let slot):
-            .externalFavoritesMoved(gids, slot: slot)
-        case .didAdd(_, let slot):
-            .externalFavoriteAdded(slot: slot)
-        }
     }
 }

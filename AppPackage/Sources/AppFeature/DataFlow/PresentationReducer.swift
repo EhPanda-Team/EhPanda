@@ -32,20 +32,40 @@ struct PresentationReducer {
         let gallery: Gallery
     }
 
+    @CasePathable
+    enum Delegate: Equatable, Sendable {
+        case pushDeepLinkGallery(gallery: Gallery, deepLink: GalleryDeepLink?)
+        case openErrorInfoWindow(ErrorInfo)
+        case openNewDawnWindow(Greeting)
+    }
+
     @ObservableState
     struct State: Equatable {
         @Presents var toast: AppAlertState<Never>?
-        // The deep-link/clipboard gallery, presented modally as the root of its own gallery stack.
+        // The deep-link/clipboard gallery, presented modally as the root of its own gallery stack
+        // when the platform uses modal presentation.
         @Presents var gallery: GallerySheetReducer.State?
         @Presents var destination: Destination.State?
         var isAwaitingGalleryDismissal = false
         var pendingGalleryLink: PendingGalleryLink?
+        var usesMacWindowRouting: Bool
 
-        init() {}
+        init(usesMacWindowRouting: Bool? = nil) {
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
+        }
     }
 
     enum Action: BindableAction {
         case binding(BindingAction<State>)
+        case delegate(Delegate)
         case toast(PresentationAction<Never>)
         case destination(PresentationAction<Destination.Action>)
         case gallery(PresentationAction<GallerySheetReducer.Action>)
@@ -77,16 +97,7 @@ struct PresentationReducer {
 
         Reduce { state, action in
             switch action {
-            case .binding:
-                return .none
-
-            case .toast:
-                return .none
-
-            case .destination:
-                return .none
-
-            case .gallery:
+            case .binding, .delegate, .toast, .destination, .gallery:
                 return .none
 
             case .presentErrorInfo(let errorInfo):
@@ -95,18 +106,31 @@ struct PresentationReducer {
                 // double-count every error a curious user inspects and skew the distribution toward errors
                 // with interesting details. Do not add one here for symmetry with the other presentation
                 // cases (T-14-13).
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openErrorInfoWindow(errorInfo)))
+                }
                 state.destination = .errorInfo(errorInfo)
                 return .none
 
             case .presentSetting:
+                guard !state.usesMacWindowRouting else { return .none }
                 state.destination = .setting(.init())
                 return .none
 
             case .presentNewDawn(let greeting):
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openNewDawnWindow(greeting)))
+                }
                 state.destination = .newDawn(greeting)
                 return .none
 
             case .presentGalleryDetail(let gallery, let download):
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.pushDeepLinkGallery(
+                        gallery: download?.gallery ?? gallery,
+                        deepLink: nil
+                    )))
+                }
                 // A gallery opened from a tab in a window regular in both dimensions: modal detail
                 // rooting its own gallery stack, seeded from the local download when one exists so
                 // it renders offline, otherwise from the tapped gallery.
@@ -186,10 +210,14 @@ struct PresentationReducer {
                         gid: gallery.id, token: gallery.token, progress: pageIndex
                     )))
                 }
-                state.gallery = .init(gallery: .init(gallery: gallery, pendingDeepLink: deepLink))
-                // The deep-link/clipboard entry constructs its detail here, so it carries the load
-                // send too — the same presentation seam as the tap path, no view `onAppear`.
-                effects.append(.send(.gallery(.presented(.onPresented))))
+                if state.usesMacWindowRouting {
+                    effects.append(.send(.delegate(.pushDeepLinkGallery(gallery: gallery, deepLink: deepLink))))
+                } else {
+                    state.gallery = .init(gallery: .init(gallery: gallery, pendingDeepLink: deepLink))
+                    // The deep-link/clipboard entry constructs its detail here, so it carries the load
+                    // send too — the same presentation seam as the tap path, no view `onAppear`.
+                    effects.append(.send(.gallery(.presented(.onPresented))))
+                }
                 effects.append(.run(operation: { _ in await hapticsClient.generateFeedback(.light) }))
                 return .merge(effects)
 

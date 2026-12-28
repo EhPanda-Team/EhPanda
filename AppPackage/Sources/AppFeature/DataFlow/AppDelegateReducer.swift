@@ -3,9 +3,10 @@ import AppTools
 public import ComposableArchitecture
 import CrashReporting
 import DownloadClient
-import Foundation
+public import Foundation
 import LibraryClient
 import OSLogExt
+import Resources
 import Sharing
 import SwiftUI
 
@@ -44,10 +45,39 @@ struct AppDelegateReducer {
 
 // MARK: Launch
 
+public enum MacWindowSceneID {
+    public static let main = "main"
+    public static let firstLaunch = "first-launch"
+    public static let login = "login"
+    public static let errorInfo = "error-info"
+    public static let newDawn = "new-dawn"
+}
+
+public enum MacWindowTitle {
+    public static var login: LocalizedStringResource { .RLocalizable.login }
+    public static var error: LocalizedStringResource { .error }
+    public static var newDawn: LocalizedStringResource { .newDawn }
+}
+
+public struct QuitConfirmationCopy: Equatable, Sendable {
+    public let title: String
+    public let message: String
+    public let confirmTitle: String
+    public let cancelTitle: String
+
+    public init(title: String, message: String, confirmTitle: String, cancelTitle: String) {
+        self.title = title
+        self.message = message
+        self.confirmTitle = confirmTitle
+        self.cancelTitle = cancelTitle
+    }
+}
+
 /// The launch work every platform's application delegate shares: the store it hands the root view and the first steps
-/// after launch. The app shell's delegates only forward to it (D-22), so no public declaration of this module names
+/// after launch. The app shell's delegates only forward to it, so no public declaration of this module names
 /// a UIKit or AppKit application type.
 @MainActor public final class AppLaunch {
+    @Dependency(\.downloadClient) private var downloadClient
     let store: StoreOf<AppReducer>
 
     public init() {
@@ -67,6 +97,19 @@ struct AppDelegateReducer {
         }
     }
 
+    public var isFirstLaunchComplete: Bool {
+        store.firstLaunch.step == .complete
+    }
+
+    public var quitConfirmationCopy: QuitConfirmationCopy {
+        QuitConfirmationCopy(
+            title: String(localized: .quitDownloadsTitle),
+            message: String(localized: .quitDownloadsMessage),
+            confirmTitle: String(localized: .quitDownloadsConfirm),
+            cancelTitle: String(localized: .RLocalizable.cancel)
+        )
+    }
+
     public func finishLaunching() {
         // Crash reporting starts first, so that a crash anywhere later in launch is still caught. It neither
         // waits for nor depends on the analytics choice, because crash reports are not analytics data. The
@@ -76,6 +119,16 @@ struct AppDelegateReducer {
         if !AppInfo.isTesting {
             store.send(.appDelegate(.onLaunchFinish))
         }
+    }
+
+    public func hasActiveDownloads() -> Bool {
+        guard store.isUnlocked, store.didRunDeferredLaunch else { return false }
+        return downloadClient.hasActiveDownloads()
+    }
+
+    public func pauseActiveDownloadsForQuit() async {
+        guard store.isUnlocked, store.didRunDeferredLaunch else { return }
+        await downloadClient.pauseActiveDownloadsForQuit()
     }
 
     /// The system woke the app for events of a background download session: keep its completion handler until the
