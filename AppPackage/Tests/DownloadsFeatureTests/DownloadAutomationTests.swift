@@ -203,6 +203,7 @@ struct DownloadAutomationTests: DownloadFeatureTestCase {
         }
         await store.receive(\.tabBar.setTabBarItemType, .library) {
             $0.tabBarState.tabBarItemType = .library
+            $0.tabBarState.macSidebarItem = .favorites
         }
         await store.receive(\.downloads.fetchFolders)
         await store.receive(\.library.select, .downloads(.all)) {
