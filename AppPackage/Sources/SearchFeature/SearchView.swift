@@ -12,6 +12,12 @@ import Sharing
 import SwiftUI
 import TagTranslationFeature
 
+#if os(macOS)
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+#endif
+
 struct SearchView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -57,18 +63,27 @@ struct SearchView: View {
                 self.store.send(.destination(.dismiss))
                 self.store.send(.fetchGalleries(keyword))
             }
+            #if os(macOS)
+            .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
+            #endif
             .privacyMask()
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).newSavedSearch
         ) { store in
             NewSavedSearchView(store: store)
+                #if os(macOS)
+                .frame(minWidth: 440, idealWidth: 480, minHeight: 320, idealHeight: 380)
+                #endif
                 .privacyMask()
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
+                #if os(macOS)
+                .frame(width: 560, height: 700)
+                #endif
                 .privacyMask()
         }
         .sheet(
@@ -80,6 +95,9 @@ struct SearchView: View {
                 navigation: store.navigation,
                 seekAction: { store.send(.performSeek($0)) }
             )
+            #if os(macOS)
+            .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
+            #endif
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
@@ -94,12 +112,27 @@ struct SearchView: View {
         }
         .toolbar(content: toolbar)
         .navigationTitle(store.lastKeyword)
+        #if os(macOS)
+        .navigationSubtitle(String(localized: .RLocalizable.search))
+        #endif
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Button {
+                store.send(.fetchGalleries())
+            } label: {
+                Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(store.loadingState == .loading)
+        }
+        #else
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .search)
         }
+        #endif
         ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)

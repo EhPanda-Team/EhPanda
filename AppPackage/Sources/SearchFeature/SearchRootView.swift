@@ -11,6 +11,9 @@ public import SwiftUI
 
 public struct SearchRootView: View {
     @Environment(\.tabBarPlacement) private var tabBarPlacement
+    #if os(macOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @Bindable private var store: StoreOf<SearchRootReducer>
     @State private var containerHeight: CGFloat = 0
 
@@ -37,6 +40,9 @@ public struct SearchRootView: View {
                     removeAllKeywordsAction: { store.send(.removeAllHistoryKeywords) },
                     removeAllGalleriesAction: { store.send(.removeAllHistoryGalleries) }
                 )
+                #if os(macOS)
+                .environment(\.horizontalSizeClass, horizontalSizeClass ?? .regular)
+                #endif
             }
             .scrollIndicators(.hidden)
             .platformScrollEdgeEffect(.soft, for: .top)
@@ -47,6 +53,9 @@ public struct SearchRootView: View {
                 item: $store.scope(\.$destination, action: \.destination).filters
             ) { store in
                 FiltersView(store: store)
+                    #if os(macOS)
+                    .frame(width: 560, height: 700)
+                    #endif
                     .privacyMask()
             }
             .sheet(
@@ -59,6 +68,9 @@ public struct SearchRootView: View {
                         self.store.send(.pushSearch)
                     }
                 }
+                #if os(macOS)
+                .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
+                #endif
                 .privacyMask()
             }
             .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
