@@ -4,7 +4,6 @@ import CoreGraphics
 import Foundation
 import ImageClient
 import Testing
-import UIKit
 
 struct ImageClientTests {
     @Test
@@ -27,8 +26,8 @@ struct ImageClientTests {
             let asset = try await client.fetchImageAsset(url: url).get()
 
             #expect(asset.data == imageData)
-            #expect(asset.image.native.cgImage?.width == 2)
-            #expect(asset.image.native.cgImage?.height == 2)
+            #expect(asset.image.cgImageValue?.width == 2)
+            #expect(asset.image.cgImageValue?.height == 2)
         }
     }
 
@@ -52,8 +51,8 @@ struct ImageClientTests {
             let asset = try await client.fetchImageAsset(url: url).get()
 
             #expect(asset.data == imageData)
-            #expect(asset.image.native.cgImage?.width == 2)
-            #expect(asset.image.native.cgImage?.height == 2)
+            #expect(asset.image.cgImageValue?.width == 2)
+            #expect(asset.image.cgImageValue?.height == 2)
         }
         #expect(await cache.data(forKeys: [stableKey]) == imageData)
         #expect(await cache.data(forKeys: [url.absoluteString]) == nil)
@@ -101,8 +100,8 @@ struct ImageClientTests {
             let asset = try await client.fetchImageAsset(url: url).get()
 
             #expect(asset.data == imageData)
-            #expect(asset.image.native.cgImage?.width == 2)
-            #expect(asset.image.native.cgImage?.height == 2)
+            #expect(asset.image.cgImageValue?.width == 2)
+            #expect(asset.image.cgImageValue?.height == 2)
         }
         #expect(await cache.data(forKeys: url.imageCacheKeys) == imageData)
     }

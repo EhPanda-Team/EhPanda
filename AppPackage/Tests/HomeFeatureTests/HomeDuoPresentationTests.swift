@@ -258,6 +258,7 @@ struct HomeDuoPresentationTests {
         #expect(store.state.root.history?.galleries == [.preview])
     }
 
+    #if canImport(UIKit)
     @Test
     func physicalPresentationSidesRespectRightToLeftText() {
         #expect(HomePane.left.placement(layoutDirection: .leftToRight) == .leading)
@@ -265,6 +266,7 @@ struct HomeDuoPresentationTests {
         #expect(HomePane.right.placement(layoutDirection: .leftToRight) == .trailing)
         #expect(HomePane.right.placement(layoutDirection: .rightToLeft) == .leading)
     }
+    #endif
 
     @MainActor
     @Test

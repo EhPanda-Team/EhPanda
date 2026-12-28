@@ -53,7 +53,7 @@ private extension PresentationLifecycleTests {
     @MainActor
     func makePresentationStore() -> TestStoreOf<PresentationReducer> {
         let store = TestStore(
-            initialState: PresentationReducer.State(),
+            initialState: PresentationReducer.State(usesMacWindowRouting: false),
             reducer: PresentationReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop

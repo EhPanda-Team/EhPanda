@@ -21,6 +21,7 @@ import TestingSupport
 // `@MainActor` sits on members so the `DownloadFeatureTestCase` conformance stays nonisolated.
 @Suite(.isolatedAppStorage)
 struct AppDownloadGalleryRoutingTests: DownloadFeatureTestCase {
+    #if !os(macOS)
     @MainActor
     @Test
     func aRegularWindowPresentsTheDownloadModally() async {
@@ -40,6 +41,7 @@ struct AppDownloadGalleryRoutingTests: DownloadFeatureTestCase {
         #expect(store.state.downloadsState.path.isEmpty)
         #expect(store.state.presentationState.gallery?.gallery.loadingState == .failed(.networkingFailed))
     }
+    #endif
 
     @MainActor
     @Test(arguments: [

@@ -1,11 +1,13 @@
 import AppModels
 import AppTools
+import CoreGraphics
 import Foundation
 import ImageClient
+import ImageIO
 import Synchronization
 import Testing
 import TestingSupport
-import UIKit
+import UniformTypeIdentifiers
 
 /// Removes a per-test temporary item, ignoring any failure.
 ///
@@ -45,14 +47,21 @@ func makeImageClient(dataCache: DataCache, urlSession: URLSession) -> ImageClien
 }
 
 func makePNGData() throws -> Data {
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    let renderer = UIGraphicsImageRenderer(size: .init(width: 2, height: 2), format: format)
-    let image = renderer.image { context in
-        UIColor.red.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 2, height: 2))
-    }
-    return try #require(image.pngData())
+    let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+    let context = try #require(CGContext(
+        data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+        space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 2, height: 2))
+    let cgImage = try #require(context.makeImage())
+    let data = NSMutableData()
+    let destination = try #require(CGImageDestinationCreateWithData(
+        data, UTType.png.identifier as CFString, 1, nil
+    ))
+    CGImageDestinationAddImage(destination, cgImage, nil)
+    try #require(CGImageDestinationFinalize(destination))
+    return data as Data
 }
 
 func fixtureData(resource: String, pathExtension: String) throws -> Data {

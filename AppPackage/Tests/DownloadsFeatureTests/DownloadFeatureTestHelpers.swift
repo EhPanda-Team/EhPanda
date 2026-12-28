@@ -11,7 +11,6 @@ import LibraryClient
 import Synchronization
 import Testing
 import TestingSupport
-import UIKit
 
 // MARK: - Shared Test Helper Protocol
 

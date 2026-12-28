@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import AppModels
 import Foundation
 @testable import GalleryFeature
@@ -46,3 +47,4 @@ struct RevealedCommentCellLayoutTests {
         .sizeThatFits(in: proposal)
     }
 }
+#endif

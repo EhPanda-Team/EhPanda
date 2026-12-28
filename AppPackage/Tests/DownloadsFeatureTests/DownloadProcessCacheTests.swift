@@ -6,7 +6,6 @@ import Foundation
 import LibraryClient
 import Testing
 import TestingSupport
-import UIKit
 
 @Suite(.isolatedAppStorage)
 struct DownloadProcessCacheTests: DownloadFeatureTestCase {
@@ -283,11 +282,7 @@ private extension DownloadProcessCacheTests {
     func makeCacheLibraryClient(
         cachedKeys: LockedBox<Set<String>>
     ) throws -> LibraryClient {
-        let cachedImage = UIGraphicsImageRenderer(size: .init(width: 1, height: 1)).image { context in
-            UIColor.systemTeal.setFill()
-            context.fill(.init(x: 0, y: 0, width: 1, height: 1))
-        }
-        let cachedImageData = try #require(cachedImage.jpegData(compressionQuality: 1))
+        let cachedImageData = try makeSolidJPEGData(red: 0.35, green: 0.78, blue: 0.98)
         return .init(
             initializeWebImage: {},
             removeAllCachedImages: {

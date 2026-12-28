@@ -63,8 +63,10 @@ struct CrashReporterOptionsTests {
         #expect(options.tracesSampler == nil)
         #expect(!options.isTracingEnabled)
         #expect(options.configureProfiling == nil)
+        #if os(iOS) || os(visionOS)
         #expect(options.sessionReplay.sessionSampleRate == 0)
         #expect(options.sessionReplay.onErrorSampleRate == 0)
+        #endif
     }
 
     @Test
@@ -91,8 +93,10 @@ struct CrashReporterOptionsTests {
         #expect(!options.enableFileManagerSwizzling)
         #expect(options.maxBreadcrumbs == 0)
         #expect(options.maxFeatureFlags == 0)
+        #if os(iOS) || os(visionOS)
         #expect(!options.attachScreenshot)
         #expect(!options.attachViewHierarchy)
+        #endif
     }
 
     @Test
@@ -101,11 +105,13 @@ struct CrashReporterOptionsTests {
         #expect(!options.enableNetworkTracking)
         #expect(!options.enableFileIOTracing)
         #expect(!options.enableCoreDataTracing)
+        #if os(iOS) || os(visionOS)
         #expect(!options.enableUIViewControllerTracing)
         #expect(!options.enableUserInteractionTracing)
         #expect(!options.enablePreWarmedAppStartTracing)
         #expect(!options.enableStandaloneAppStartTracing)
         #expect(!options.experimental.enableUIUpdateLinkFramesTracking)
+        #endif
         #expect(!options.enableTimeToFullDisplayTracing)
         #expect(!options.enableGraphQLOperationTracking)
         #expect(!options.enablePersistingTracesWhenCrashing)

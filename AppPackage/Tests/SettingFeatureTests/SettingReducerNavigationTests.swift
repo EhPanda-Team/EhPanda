@@ -25,7 +25,7 @@ struct SettingReducerNavigationTests {
     // navigation assertions never depend on a client's behaviour.
     @MainActor
     private func makeStore(
-        initialState: SettingReducer.State = .init()
+        initialState: SettingReducer.State = .init(usesMacWindowRouting: false)
     ) -> TestStoreOf<SettingReducer> {
         TestStore(initialState: initialState, reducer: SettingReducer.init) {
             $0.analyticsClient = .noop
@@ -58,7 +58,9 @@ struct SettingReducerNavigationTests {
     @MainActor
     @Test
     func pushLoginAppendsLoginScreen() async {
-        let store = TestStore(initialState: .init(), reducer: SettingReducer.init) {
+        let store = TestStore(
+            initialState: .init(usesMacWindowRouting: false), reducer: SettingReducer.init
+        ) {
             $0.analyticsClient = .noop
         }
 
@@ -269,7 +271,9 @@ struct SettingReducerNavigationTests {
     @MainActor
     @Test
     func loginDoneRunsPostLoginFetchCascade() async throws {
-        let store = TestStore(initialState: .init(), reducer: SettingReducer.init) {
+        let store = TestStore(
+            initialState: .init(usesMacWindowRouting: false), reducer: SettingReducer.init
+        ) {
             $0.analyticsClient = .noop
             $0.cookieClient = .noop
             $0.hapticsClient = .noop

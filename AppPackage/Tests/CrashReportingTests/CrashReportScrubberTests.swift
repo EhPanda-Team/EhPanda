@@ -763,16 +763,24 @@ struct CrashReportScrubberTests {
 extension CrashReportScrubberTests {
     /// The strings of one of Foundation's error tables. English has no `Error` table.
     private static func foundationStrings(table: String, localization: String) throws -> [String] {
-        guard let url = Bundle(for: FileManager.self).url(
+        let bundle = Bundle(for: FileManager.self)
+        if let url = bundle.url(
             forResource: table,
             withExtension: "strings",
             subdirectory: nil,
             localization: localization
-        )
-        else { return [] }
-        let list = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
-        let strings = try #require(list as? [String: Any])
-        return strings.values.compactMap({ $0 as? String })
+        ) {
+            let list = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+            let strings = try #require(list as? [String: Any])
+            return strings.values.compactMap({ $0 as? String })
+        }
+        guard let loctableURL = bundle.url(forResource: table, withExtension: "loctable") else {
+            return []
+        }
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: loctableURL), format: nil)
+        let tableByLocale = try #require(plist as? [String: Any])
+        guard let localized = tableByLocale[localization] as? [String: Any] else { return [] }
+        return localized.values.compactMap({ $0 as? String })
     }
 
     private static func hostsInDefaults() throws -> Set<String> {

@@ -1,3 +1,4 @@
+#if !os(macOS)
 import AnalyticsClient
 @testable import AppFeature
 import AppLaunchAutomationClient
@@ -198,3 +199,4 @@ private extension TabBarSettingPresentationTests {
         }
     }
 }
+#endif

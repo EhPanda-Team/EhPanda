@@ -30,6 +30,7 @@ struct AnalyticsEmissionTests {
 
     // MARK: Tab opens (AppReducer)
 
+    #if !os(macOS)
     @MainActor
     @Test
     func switchingToADifferentTabRecordsExactlyOneTabOpen() async {
@@ -59,6 +60,7 @@ struct AnalyticsEmissionTests {
 
         expectNoDifference(recorded.value, [])
     }
+    #endif
 
     // MARK: Modal gallery detail (PresentationReducer)
 
@@ -244,7 +246,7 @@ private extension AnalyticsEmissionTests {
     @MainActor
     func makePresentationStore(
         analyticsClient: AnalyticsClient,
-        initialState: PresentationReducer.State = .init()
+        initialState: PresentationReducer.State = .init(usesMacWindowRouting: false)
     ) -> TestStoreOf<PresentationReducer> {
         TestStore(
             initialState: initialState,

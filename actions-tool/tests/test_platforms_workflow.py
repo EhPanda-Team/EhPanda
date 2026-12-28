@@ -66,7 +66,8 @@ class PlatformsWorkflowTests(unittest.TestCase):
             with self.subTest(job=name):
                 for step in job["steps"]:
                     for text in (step.get("if", ""), step.get("run", "")):
-                        self.assertNotRegex(text, r"(?i)skip|message|head_commit")
+                        cleaned = re.sub(r"-skip(?:Macro|PackagePlugin)Validation\b", "", text)
+                        self.assertNotRegex(cleaned, r"(?i)skip|message|head_commit")
 
     def test_the_file_has_no_skip_marker_no_commit_message_field_no_filter_and_no_group(self):
         # The whole file is read, comments included, so a comment cannot quote what the workflow must not honor.
@@ -108,7 +109,14 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 offset = 2 if name == "Build visionOS" else 1
                 self.assertEqual(steps[offset]["run"], "xcodebuild -version")
                 self.assertIn("platform_build_check.py", steps[offset + 1]["run"])
-                self.assertEqual(len(steps), offset + 3)
+                expected_steps = offset + 4 if name == "Build macOS" else offset + 3
+                self.assertEqual(len(steps), expected_steps)
+                if name == "Build macOS":
+                    test_run = code(steps[offset + 2]["run"])
+                    self.assertIn("-scheme EhPanda-macOS", test_run)
+                    self.assertIn("-testPlan FeatureTests-macOS", test_run)
+                    self.assertIn('-destination "platform=macOS"', test_run)
+                    self.assertIn("CODE_SIGNING_ALLOWED=NO", test_run)
 
     def test_only_the_visionos_job_downloads_a_platform_and_it_downloads_the_xcode_27_3_one(self):
         macos = [step for step in self.jobs["Build macOS"]["steps"] if "downloadPlatform" in str(step)]
@@ -135,10 +143,14 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 self.assertEqual(step["with"]["name"], f"platforms-{platform}-logs")
                 self.assertIn("${{ runner.temp }}/platforms/*.log", step["with"]["path"])
 
-    def test_the_build_is_the_only_gate_and_runs_no_tests(self):
+    def test_only_macos_runs_unit_tests_and_visionos_remains_build_only(self):
+        visionos_code = "\n".join(
+            code(step["run"]) for step in self.jobs["Build visionOS"]["steps"] if "run" in step
+        )
         for pattern in (r"xcodebuild\s+test", r"-testPlan", r"unittest", r"simctl"):
             with self.subTest(pattern=pattern):
-                self.assertIsNone(re.search(pattern, code(self.text)))
+                self.assertIsNone(re.search(pattern, visionos_code))
+        self.assertIsNone(re.search(r"simctl|unittest", code(self.text)))
 
     def test_the_header_says_the_names_must_not_change(self):
         header = " ".join(line.lstrip("# ") for line in self.text.splitlines() if line.startswith("#"))

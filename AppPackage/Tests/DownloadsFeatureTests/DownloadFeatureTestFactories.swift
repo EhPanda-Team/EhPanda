@@ -2,9 +2,12 @@
 import AppLaunchAutomationClient
 import AppModels
 import AppTools
+import CoreGraphics
 import DownloadClient
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 // MARK: - Sample Data Factories
 
@@ -413,4 +416,22 @@ private enum DownloadFeatureTestStubRouter {
             headerFields: ["Content-Type": contentType]
         ))
     }
+}
+
+func makeSolidJPEGData(red: CGFloat, green: CGFloat, blue: CGFloat) throws -> Data {
+    let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+    let context = try #require(CGContext(
+        data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
+        space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.setFillColor(CGColor(srgbRed: red, green: green, blue: blue, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+    let cgImage = try #require(context.makeImage())
+    let data = NSMutableData()
+    let destination = try #require(CGImageDestinationCreateWithData(
+        data, UTType.jpeg.identifier as CFString, 1, nil
+    ))
+    CGImageDestinationAddImage(destination, cgImage, nil)
+    try #require(CGImageDestinationFinalize(destination))
+    return data as Data
 }

@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 @testable import GalleryFeature
 import SwiftUI
 import Testing
@@ -120,3 +121,4 @@ private struct RenderedPixels {
         return count
     }
 }
+#endif

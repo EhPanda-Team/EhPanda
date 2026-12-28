@@ -149,7 +149,7 @@ struct MyTagsSessionTests {
     @MainActor
     @Test
     func aSignInReadsTheMyTagsPageOnTheStackAgain() async throws {
-        var state = SettingReducer.State()
+        var state = SettingReducer.State(usesMacWindowRouting: false)
         state.path.append(.myTags(.init()))
         let store = TestStore(initialState: state, reducer: SettingReducer.init) {
             $0.analyticsClient = .noop

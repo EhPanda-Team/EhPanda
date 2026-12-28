@@ -6,7 +6,6 @@ import DownloadClient
 import Foundation
 import Testing
 import TestingSupport
-import UIKit
 
 @Suite(.isolatedAppStorage)
 struct DownloadCoordinatorCaptureTests: DownloadFeatureTestCase {
@@ -39,11 +38,7 @@ struct DownloadCoordinatorCaptureTests: DownloadFeatureTestCase {
         await manager.reloadDownloadIndex()
 
         let imageURL = try #require(URL(string: "https://ehgt.org/ab/cd/0001-\(gid).jpg"))
-        let image = UIGraphicsImageRenderer(size: .init(width: 1, height: 1)).image { context in
-            UIColor.systemBlue.setFill()
-            context.fill(.init(x: 0, y: 0, width: 1, height: 1))
-        }
-        let imageData = try #require(image.jpegData(compressionQuality: 1))
+        let imageData = try makeSolidJPEGData(red: 0, green: 0.48, blue: 1)
         let cacheKeys = imageURL.imageCacheKeys
         let dataCache = DataCache(
             configuration: .init(
@@ -170,11 +165,7 @@ private extension DownloadCoordinatorCaptureTests {
         dataCache: DataCache
     ) async throws -> (folderURL: URL, pageNames: [String]) {
         let imageURL = try #require(URL(string: "https://ehgt.org/ab/cd/0001-\(gid).jpg"))
-        let image = UIGraphicsImageRenderer(size: .init(width: 1, height: 1)).image { context in
-            UIColor.systemOrange.setFill()
-            context.fill(.init(x: 0, y: 0, width: 1, height: 1))
-        }
-        let imageData = try #require(image.jpegData(compressionQuality: 1))
+        let imageData = try makeSolidJPEGData(red: 1, green: 0.58, blue: 0)
         let cacheKeys = imageURL.imageCacheKeys
         try await dataCache.store(imageData, forKeys: cacheKeys)
         return (imageURL, cacheKeys)

@@ -9,7 +9,11 @@ struct TagSuggestionRowStyleTests {
     func aSearchFieldFollowsThePlacementTheSystemChose() {
         #expect(TagSuggestionView.Source.searchField.rowStyle(in: .menu) == .menu)
         #expect(TagSuggestionView.Source.searchField.rowStyle(in: .content) == .inline)
+        #if os(macOS)
+        #expect(TagSuggestionView.Source.searchField.rowStyle(in: .automatic) == .menu)
+        #else
         #expect(TagSuggestionView.Source.searchField.rowStyle(in: .automatic) == .inline)
+        #endif
     }
 
     @Test(arguments: [SearchSuggestionsPlacement.menu, .content, .automatic])

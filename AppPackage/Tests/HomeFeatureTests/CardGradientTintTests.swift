@@ -104,6 +104,7 @@ struct CardGradientTintTests {
         #expect(Self.tint.tint(clear).opacity == 0)
     }
 
+    #if canImport(UIKit)
     /// The tint replaces the gray card at its OKLab weight, and WCAG luminance follows OKLab lightness
     /// closely at this chroma: over every hue and chroma up to the ceiling, contrast drops by at most
     /// 0.15%, near chroma 0.009, since more chroma also makes the tint lighter.
@@ -119,6 +120,7 @@ struct CardGradientTintTests {
             #expect(text.secondary.contrastRatio(over: tinted) >= secondary * 0.998)
         }
     }
+    #endif
 }
 
 private func chroma(of color: OKLab) -> Double {

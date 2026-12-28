@@ -42,11 +42,13 @@ enum SystemVersionParameters {
         ]
     }
 
-    /// The SDK's platform name for an iOS build: `macCatalyst` and `isiOSAppOnMac` are told apart from
-    /// `iOS`, as the SDK does.
+    /// The SDK's platform name for the active OS: `macCatalyst`, `macOS`, and `isiOSAppOnMac` are told apart
+    /// from `iOS`, as the SDK does.
     static var platform: String {
         #if targetEnvironment(macCatalyst)
         "macCatalyst"
+        #elseif os(macOS)
+        "macOS"
         #else
         ProcessInfo.processInfo.isiOSAppOnMac ? "isiOSAppOnMac" : "iOS"
         #endif

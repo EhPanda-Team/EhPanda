@@ -1,7 +1,12 @@
 import AppModels
 import SwiftUI
 import Testing
+
+#if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// The colour the user's own rating is drawn in, the site's red, green or blue (the designer). The plain system
 /// `.green` is about 2.2:1 on the white row, so each colour has a darker light-mode value and the system's dark-mode
@@ -24,13 +29,25 @@ struct UserRatingTintColorTests {
         #expect(Self.contrast(Self.hex(of: tint.color, in: .dark), 0x00_00_00) >= 3)
     }
 
-    private static func hex(of color: Color, in style: UIUserInterfaceStyle) -> Int {
-        let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+    private static func hex(of color: Color, in scheme: ColorScheme) -> Int {
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
+        #if canImport(UIKit)
+        let style: UIUserInterfaceStyle = scheme == .dark ? .dark : .light
+        let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
         resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        #elseif canImport(AppKit)
+        let appearanceName: NSAppearance.Name = scheme == .dark ? .darkAqua : .aqua
+        if let appearance = NSAppearance(named: appearanceName) {
+            appearance.performAsCurrentDrawingAppearance {
+                if let resolved = NSColor(color).usingColorSpace(.sRGB) {
+                    resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                }
+            }
+        }
+        #endif
         let byte = { (component: CGFloat) in Int((component * 255).rounded()) }
         return byte(red) << 16 | byte(green) << 8 | byte(blue)
     }

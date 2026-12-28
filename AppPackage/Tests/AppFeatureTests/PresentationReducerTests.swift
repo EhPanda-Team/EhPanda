@@ -88,7 +88,7 @@ struct PresentationReducerTests {
         let currentGallery = gallery(id: "111")
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
-        var initialState = PresentationReducer.State()
+        var initialState = PresentationReducer.State(usesMacWindowRouting: false)
         initialState.gallery = .init(gallery: .init(gallery: currentGallery))
         let fetchStore = presentationStore(initialState: initialState)
 
@@ -127,7 +127,7 @@ struct PresentationReducerTests {
     func dismissalCompletingBeforeFetchPresentsWhenFetchFinishes() async throws {
         let fetchedGallery = gallery(id: "222")
         let url = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
-        var initialState = PresentationReducer.State()
+        var initialState = PresentationReducer.State(usesMacWindowRouting: false)
         initialState.isAwaitingGalleryDismissal = true
         let store = presentationStore(initialState: initialState)
 
@@ -192,7 +192,7 @@ struct PresentationReducerTests {
         let latestGallery = gallery(id: "333")
         let firstURL = try #require(URL(string: "https://e-hentai.org/g/222/abcdef0123/"))
         let latestURL = try #require(URL(string: "https://e-hentai.org/g/333/fedcba3210/"))
-        var initialState = PresentationReducer.State()
+        var initialState = PresentationReducer.State(usesMacWindowRouting: false)
         initialState.isAwaitingGalleryDismissal = true
         let store = presentationStore(initialState: initialState)
 
@@ -262,7 +262,7 @@ struct PresentationReducerTests {
             context: [.action: "test"]
         )
         let store = TestStore(
-            initialState: PresentationReducer.State(),
+            initialState: PresentationReducer.State(usesMacWindowRouting: false),
             reducer: PresentationReducer.init,
             withDependencies: { $0.analyticsClient = .noop }
         )
@@ -354,7 +354,7 @@ private extension PresentationReducerTests {
 
     @MainActor
     func presentationStore(
-        initialState: PresentationReducer.State = .init()
+        initialState: PresentationReducer.State = .init(usesMacWindowRouting: false)
     ) -> TestStoreOf<PresentationReducer> {
         TestStore(
             initialState: initialState,
