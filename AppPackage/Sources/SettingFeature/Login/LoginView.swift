@@ -1,23 +1,41 @@
 import AppComponents
-import AppModels
+public import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
 import Sharing
-import SwiftUI
+public import SwiftUI
 import SystemNotification
+
+public struct LoginWindowView: View {
+    private let store: StoreOf<LoginReducer>
+    private let onErrorTap: ((ErrorInfo) -> Void)?
+
+    public init(store: StoreOf<LoginReducer>, onErrorTap: ((ErrorInfo) -> Void)? = nil) {
+        self.store = store
+        self.onErrorTap = onErrorTap
+    }
+
+    public var body: some View {
+        NavigationStack {
+            LoginView(store: store, onErrorTap: onErrorTap)
+        }
+    }
+}
 
 struct LoginView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable private var store: StoreOf<LoginReducer>
     @SharedReader(.setting) private var setting: Setting
+    private let onErrorTap: ((ErrorInfo) -> Void)?
 
     @FocusState private var focusedField: LoginReducer.FocusedField?
 
-    init(store: StoreOf<LoginReducer>) {
+    init(store: StoreOf<LoginReducer>, onErrorTap: ((ErrorInfo) -> Void)? = nil) {
         self.store = store
+        self.onErrorTap = onErrorTap
     }
 
     /// The waves bleed past every edge and the form is centred against that whole window rather
@@ -57,12 +75,27 @@ struct LoginView: View {
             }
             .synchronize($store.focusedField, $focusedField)
             .sheet(item: $store.destination.webView, id: \.absoluteString) { url in
+                #if os(macOS)
+                NavigationStack {
+                    WebView(url: url.wrappedValue) {
+                        store.send(.loginDone(.success(nil)))
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .cancel, action: { store.destination = nil })
+                        }
+                    }
+                }
+                .frame(minWidth: 440, minHeight: 520)
+                .privacyMask()
+                #else
                 WebView(url: url.wrappedValue) {
                     store.send(.loginDone(.success(nil)))
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .platformScrollEdgeEffect(.soft, for: .top)
                 .privacyMask()
+                #endif
             }
             // The Cloudflare wall. It carries no explanatory chrome on purpose: an auto-passing
             // challenge is on screen for a second or two before the reducer dismisses it, and an
@@ -88,6 +121,9 @@ struct LoginView: View {
                         }
                     }
                 }
+                #if os(macOS)
+                .frame(minWidth: 440, minHeight: 520)
+                #endif
                 .privacyMask()
             }
             .sheet(item: $store.destination.errorInfo) { errorInfo in
@@ -112,7 +148,11 @@ struct LoginView: View {
             .toast(
                 $store.scope(\.$toast, action: \.toast),
                 onErrorTap: { errorInfo in
-                    store.send(.presentErrorInfo(errorInfo))
+                    if let onErrorTap {
+                        onErrorTap(errorInfo)
+                    } else {
+                        store.send(.presentErrorInfo(errorInfo))
+                    }
                 }
             )
     }
@@ -186,7 +226,9 @@ struct LoginView: View {
                 store.send(.presentWebView(Defaults.URL.webLogin))
             } label: {
                 Label(.website, systemSymbol: .globe)
+                    .labelStyle(.iconOnly)
             }
+            .accessibilityLabel(.website)
             .disabled(setting.bypassSNIFiltering)
         }
     }
@@ -224,6 +266,9 @@ private struct LoginTextField: View {
                     TextField(description, text: $text)
                 }
             }
+            #if os(macOS)
+            .textFieldStyle(.plain)
+            #endif
             .labelsHidden()
             .focused(focusedField.projectedValue, equals: isPassword ? .password : .username)
             .textContentType(isPassword ? .password : .username)

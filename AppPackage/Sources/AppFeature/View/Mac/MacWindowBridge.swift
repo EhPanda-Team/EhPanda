@@ -20,6 +20,7 @@ enum MacWindowRequest: Equatable, Sendable {
 
 struct MacWindowBridge: ViewModifier {
     #if os(macOS)
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     #endif
     let store: StoreOf<AppReducer>
@@ -41,6 +42,17 @@ struct MacWindowBridge: ViewModifier {
                 }
                 #endif
                 store.send(.clearPendingMacWindowRequest)
+            }
+            .onChange(of: store.settingState.macLoginWindowRequestID) { _, _ in
+                #if os(macOS)
+                openWindow(id: MacWindowSceneID.login)
+                #endif
+            }
+            .onChange(of: store.settingState.standaloneLogin == nil) { _, isNil in
+                guard isNil else { return }
+                #if os(macOS)
+                dismissWindow(id: MacWindowSceneID.login)
+                #endif
             }
     }
 }
@@ -134,6 +146,9 @@ public struct MacSettingsWindowRootView: View {
 
 public struct MacLoginWindowRootView: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @Environment(\.dismissWindow) private var dismissWindow
+    #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     private let launch: AppLaunch
 
@@ -142,21 +157,43 @@ public struct MacLoginWindowRootView: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                Label(.RLocalizable.login, systemSymbol: .personCircle)
+        @Bindable var store = launch.store
+        Group {
+            if let loginStore = store.scope(
+                \.settingState.standaloneLogin,
+                action: \.setting.standaloneLogin.presented
+            ) {
+                LoginWindowView(
+                    store: loginStore,
+                    onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
+                )
+            } else {
+                Color.clear
             }
-            .navigationTitle(.RLocalizable.login)
         }
         .frame(width: 480, height: 600)
         .privacyMask()
+        .modifier(MacWindowBridge(store: store))
+        .onChange(of: store.settingState.standaloneLogin == nil, initial: true) { _, isNil in
+            if isNil, !didLogin {
+                store.send(.setting(.prepareStandaloneLogin))
+            }
+        }
         .onChange(of: didLogin) { _, loggedIn in
             if loggedIn {
-                dismiss()
+                closeWindow()
             }
         }
         #if os(macOS)
-        .onExitCommand(perform: { dismiss() })
+        .onExitCommand(perform: closeWindow)
+        #endif
+    }
+
+    private func closeWindow() {
+        #if os(macOS)
+        dismissWindow(id: MacWindowSceneID.login)
+        #else
+        dismiss()
         #endif
     }
 }

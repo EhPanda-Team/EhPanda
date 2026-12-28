@@ -81,11 +81,23 @@ public struct ErrorInfoView: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.errorInfoView)
             .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(.error)
+            #if os(macOS)
+            .formStyle(.grouped)
+            .background {
+                Button(.error, action: dismiss.callAsFunction)
+                    .keyboardShortcut(.cancelAction)
+                    .frame(width: 0, height: 0)
+                    .opacity(0.01)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            #else
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: dismiss.callAsFunction)
                 }
             }
+            #endif
         }
     }
 }

@@ -5,6 +5,7 @@ public import SwiftUI
 
 public struct NewDawnView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
     private let greeting: Greeting
 
     /// The height the greeting is centred in, and the point past which it starts to scroll.
@@ -94,6 +95,16 @@ public struct NewDawnView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { containerHeight = $0 }
             .ignoresSafeArea(edges: .top)
         }
+        #if os(macOS)
+        .background {
+            Button(.first, action: dismiss.callAsFunction)
+                .keyboardShortcut(.cancelAction)
+                .frame(width: 0, height: 0)
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        #endif
     }
 }
 
