@@ -4,16 +4,33 @@ public import Foundation
 
 public struct ApplicationClient: Sendable {
     let openURL: @MainActor @Sendable (URL) -> Void
+    let openDirectory: @MainActor @Sendable (URL) -> Void
     public let hideKeyboard: @Sendable () async -> Void
     public let alternateIconName: @MainActor @Sendable () -> String?
     public let setAlternateIconName: @MainActor @Sendable (String?) async -> Bool
     public let setUserInterfaceStyle: @MainActor @Sendable (InterfaceStyle) -> Void
+
+    init(
+        openURL: @escaping @MainActor @Sendable (URL) -> Void,
+        openDirectory: @escaping @MainActor @Sendable (URL) -> Void = { _ in },
+        hideKeyboard: @escaping @Sendable () async -> Void,
+        alternateIconName: @escaping @MainActor @Sendable () -> String?,
+        setAlternateIconName: @escaping @MainActor @Sendable (String?) async -> Bool,
+        setUserInterfaceStyle: @escaping @MainActor @Sendable (InterfaceStyle) -> Void
+    ) {
+        self.openURL = openURL
+        self.openDirectory = openDirectory
+        self.hideKeyboard = hideKeyboard
+        self.alternateIconName = alternateIconName
+        self.setAlternateIconName = setAlternateIconName
+        self.setUserInterfaceStyle = setUserInterfaceStyle
+    }
 }
 
 extension ApplicationClient {
     /// Opens a link that comes from page content, such as a comment link or a tag link, only when
     /// `ExternalLink.isAllowed` accepts it, and returns whether it did. This is the one entry point features have
-    /// for such links: `openURL` is internal, so the compiler enforces it (T-21-54).
+    /// for such links: `openURL` is internal, so the compiler enforces it.
     @MainActor
     @discardableResult
     public func openExternalLink(_ url: URL) -> Bool {
@@ -29,14 +46,20 @@ extension ApplicationClient {
             return openURL(url)
         }
     }
-    /// Opens the log folder in the Files app. The `shareddocuments://` scheme exists only on the iOS family, and
-    /// Phase 26 decides the macOS log folder action, so on macOS this opens nothing useful until then (D-13).
+    /// Opens the log folder in the platform file browser (Files on iOS/visionOS, Finder on macOS).
+    @MainActor
+    public func openLogDirectory() {
+        openDirectory(FileUtil.logsDirectoryURL)
+    }
+    /// Opens the downloads folder in the platform file browser (Files on iOS/visionOS, Finder on macOS).
+    @MainActor
+    public func openDownloadsDirectory() {
+        openDirectory(FileUtil.downloadsDirectoryURL)
+    }
+    /// Preserved compatibility alias that opens the log folder.
     @MainActor
     public func openFileApp() {
-        let dirPath = FileUtil.logsDirectoryURL.path(percentEncoded: false)
-        if let dirURL = URL(string: "shareddocuments://" + dirPath) {
-            return openURL(dirURL)
-        }
+        openLogDirectory()
     }
 }
 
@@ -57,7 +80,8 @@ extension DependencyValues {
 // MARK: Test
 extension ApplicationClient {
     public static let noop: Self = .init(
-        openURL: { _ in},
+        openURL: { _ in },
+        openDirectory: { _ in },
         hideKeyboard: {},
         alternateIconName: { nil },
         setAlternateIconName: { _ in false },
@@ -68,6 +92,7 @@ extension ApplicationClient {
 
     public static let unimplemented: Self = .init(
         openURL: IssueReporting.unimplemented(placeholder: placeholder()),
+        openDirectory: IssueReporting.unimplemented(placeholder: placeholder()),
         hideKeyboard: IssueReporting.unimplemented(placeholder: placeholder()),
         alternateIconName: IssueReporting.unimplemented(placeholder: placeholder()),
         setAlternateIconName: IssueReporting.unimplemented(placeholder: placeholder()),

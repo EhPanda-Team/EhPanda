@@ -1,26 +1,44 @@
 #if canImport(AppKit)
 import AppKit
 import AppTools
+import Foundation
+import OSLog
+
+private let logger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "app.ehpanda.ApplicationClient",
+    category: "ApplicationClient"
+)
 
 extension ApplicationClient {
-    /// macOS has no per-app page in a Settings URL the shared code can open; Phase 26 designs where the macOS app
-    /// sends the user (D-13).
-    static let settingsURL: URL? = nil
+    static let settingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.Localization-Settings.extension"
+    )
 
     public static let live: Self = .init(
         openURL: { url in
             NSWorkspace.shared.open(url)
         },
+        openDirectory: { url in
+            do {
+                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            } catch {
+                logger.error(
+                    "Failed to prepare directory for reveal: \(error.localizedDescription, privacy: .private)"
+                )
+            }
+            NSWorkspace.shared.open(url)
+        },
         hideKeyboard: {
-            // A macOS window has no on-screen keyboard to dismiss; what ending text editing means there is decided
-            // with the window and scene work of Phase 26 (D-13).
+            await MainActor.run {
+                _ = NSApp.keyWindow?.makeFirstResponder(nil)
+            }
         },
         alternateIconName: {
-            // Alternate app icons are an iOS feature; macOS has none (D-12).
+            // Alternate app icons are an iOS feature; macOS has none.
             nil
         },
         setAlternateIconName: { _ in
-            // Refused for the same reason: the caller shows its existing icon-change failure state (D-12).
+            // Refused because macOS has no alternate app icons; the caller surfaces its failure state.
             false
         },
         setUserInterfaceStyle: { interfaceStyle in

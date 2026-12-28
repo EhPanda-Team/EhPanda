@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""The bundle key check: the built Info.plist of each platform carries the four iOS-only keys exactly where they
+"""The bundle key check: the built Info.plist of each platform carries the iOS-only keys exactly where they
 belong.
 
     python3 Scripts/lint/bundle_keys.py --platform ios|macos|visionos (--app <EhPanda.app> | --derived-data <directory>)
 
 `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`, `UIBackgroundModes` and
-`NSPhotoLibraryAddUsageDescription` belong to iOS and visionOS and mean nothing on macOS, which builds from
-`App/Info-macOS.plist` (the project's `INFOPLIST_FILE[sdk=macosx*]`). The check reads the Info.plist of a built
-`EhPanda.app` (`Contents/Info.plist` on macOS, `Info.plist` on the other two) and reports, one line each:
+`NSPhotoLibraryAddUsageDescription`, along with the eleven iOS/iPadOS-only manifest keys (`IOS_ONLY_KEYS`),
+belong outside macOS, which builds from `App/Info-macOS.plist` (the project's `INFOPLIST_FILE[sdk=macosx*]`).
+The check reads the Info.plist of a built `EhPanda.app` (`Contents/Info.plist` on macOS, `Info.plist` on the other
+two) and reports, one line each:
 
-  - on macOS, a key that is present;
-  - on iOS and visionOS, a key that is missing or has another value than in `App/Info.plist`;
+  - on macOS, any of `MACOS_FORBIDDEN_KEYS` that is present;
+  - on iOS and visionOS, a key from `KEYS` that is missing or has another value than in `App/Info.plist`;
   - on every platform, a bundled copy of `Info-macOS.plist`, which the project must never copy into a bundle;
   - a bundle or an Info.plist it cannot read, so an unreadable build never passes.
 
@@ -34,6 +35,20 @@ KEYS = (
     'UIFileSharingEnabled', 'LSSupportsOpeningDocumentsInPlace', 'UIBackgroundModes',
     'NSPhotoLibraryAddUsageDescription'
 )
+IOS_ONLY_KEYS = (
+    'BGTaskSchedulerPermittedIdentifiers',
+    'CADisableMinimumFrameDurationOnPhone',
+    'CFBundleIcons',
+    'CFBundleIcons~ipad',
+    'LSRequiresIPhoneOS',
+    'UIApplicationSceneManifest',
+    'UIApplicationSupportsIndirectInputEvents',
+    'UILaunchScreen',
+    'UIRequiredDeviceCapabilities',
+    'UISupportedInterfaceOrientations',
+    'UISupportedInterfaceOrientations~ipad',
+)
+MACOS_FORBIDDEN_KEYS = KEYS + IOS_ONLY_KEYS
 PLATFORM_KEYS = ('ios', 'macos', 'visionos')
 
 
@@ -71,7 +86,10 @@ def findings(platform_key, app, root=ROOT):
     except ValueError as error:
         return [BundleFinding(platform_key, str(error))]
     if platform_key == 'macos':
-        found += [BundleFinding(platform_key, f'{key} is present and must not be') for key in KEYS if key in built]
+        found += [
+            BundleFinding(platform_key, f'{key} is present and must not be')
+            for key in MACOS_FORBIDDEN_KEYS if key in built
+        ]
     else:
         try:
             source = read_plist(Path(root) / SOURCE_PLIST)

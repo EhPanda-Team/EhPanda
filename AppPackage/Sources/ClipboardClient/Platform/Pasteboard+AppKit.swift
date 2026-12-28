@@ -2,18 +2,13 @@
 import AnimatedImageFeature
 import AppKit
 import AppTools
+import Foundation
+import Synchronization
 
-// Phase 26 decides when the macOS app reads the pasteboard: a programmatic read may prompt the user on macOS, so this
-// value only answers the calls the shared code makes today and adds no new read of its own.
 extension ClipboardClient {
     public static let live: Self = .init(
         url: {
-            let pasteboard = NSPasteboard.general
-            if pasteboard.canReadObject(forClasses: [NSURL.self], options: nil),
-               let url = pasteboard.readObjects(forClasses: [NSURL.self], options: nil)?.first as? URL {
-                return url
-            }
-            return URL(string: pasteboard.string(forType: .string) ?? "")
+            readClipboardURL()
         },
         changeCount: {
             NSPasteboard.general.changeCount
@@ -49,6 +44,49 @@ extension ClipboardClient {
             return true
         }
     )
+}
+
+private func readClipboardURL() -> URL? {
+    let pasteboard = NSPasteboard.general
+    guard pasteboard.accessBehavior != .alwaysDeny else { return nil }
+
+    let types = pasteboard.types ?? []
+    if types.contains(.URL),
+       !pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]),
+       pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: false]),
+       let url = pasteboard.readObjects(
+           forClasses: [NSURL.self],
+           options: [.urlReadingFileURLsOnly: false]
+       )?.first as? URL {
+        return url
+    }
+
+    guard types.contains(.string),
+          containsProbableWebURL(pasteboardName: pasteboard.name)
+    else {
+        return nil
+    }
+    return URL(string: pasteboard.string(forType: .string) ?? "")
+}
+
+private func containsProbableWebURL(pasteboardName: NSPasteboard.Name) -> Bool {
+    let matched = Mutex(false)
+    let semaphore = DispatchSemaphore(value: 0)
+    Task.detached {
+        let pasteboard = NSPasteboard(name: pasteboardName)
+        do {
+            let patterns = try await pasteboard.detectedPatterns(for: [\.probableWebURL, \.links])
+            let hasURLPattern = patterns.contains(\.probableWebURL) || patterns.contains(\.links)
+            matched.withLock({ $0 = hasURLPattern })
+        } catch {
+            matched.withLock({ $0 = false })
+        }
+        semaphore.signal()
+    }
+    guard semaphore.wait(timeout: .now() + .seconds(1)) == .success else {
+        return false
+    }
+    return matched.withLock({ $0 })
 }
 
 private func writeImage(_ image: PlatformImage) {

@@ -52,6 +52,10 @@ public struct DownloadClient: Sendable {
     public var renameFolder: @Sendable (String, String) async throws -> Void
     public var deleteFolder: @Sendable (String) async throws -> Void
     public var moveDownload: @Sendable (String, String) async throws -> Void
+    /// Thread-safe synchronous snapshot indicating whether any download is active or queued.
+    public var hasActiveDownloads: @Sendable () -> Bool = { false }
+    /// Pauses active and queued downloads cleanly before quitting and releases sleep assertions.
+    public var pauseActiveDownloadsForQuit: @Sendable () async -> Void = {}
 }
 
 extension DownloadClient {
@@ -130,7 +134,7 @@ extension DownloadClient {
         }
     }
 
-    private static func makeDownloadClient(
+    static func makeDownloadClient(
         manager: DownloadCoordinator
     ) -> Self {
         .init(
@@ -204,7 +208,9 @@ extension DownloadClient {
             deleteFolder: { name in try await manager.deleteFolder(name: name).get() },
             moveDownload: { gid, folderName in
                 try await manager.moveDownload(gid: gid, toFolderName: folderName).get()
-            }
+            },
+            hasActiveDownloads: { manager.hasActiveDownloadsSnapshot },
+            pauseActiveDownloadsForQuit: { await manager.pauseActiveDownloadsForQuit() }
         )
     }
 }
@@ -251,6 +257,8 @@ extension DownloadClient {
         createFolder: { _ in },
         renameFolder: { _, _ in },
         deleteFolder: { _ in },
-        moveDownload: { _, _ in }
+        moveDownload: { _, _ in },
+        hasActiveDownloads: { false },
+        pauseActiveDownloadsForQuit: {}
     )
 }

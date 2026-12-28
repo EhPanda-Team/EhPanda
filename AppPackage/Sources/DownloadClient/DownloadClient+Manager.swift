@@ -785,6 +785,8 @@ public actor DownloadCoordinator {
         let pages: [Int: String]
     }
 
+    let sleepAssertionState = DownloadSleepAssertionState()
+
     public init(
         storage: DownloadStore,
         urlSession: URLSession,
@@ -807,9 +809,8 @@ public actor DownloadCoordinator {
         self.storage = storage
         self.urlSession = urlSession
         self.pageDownloader = pageDownloader ?? .foreground(urlSession: urlSession)
-        self.backgroundTaskStore = backgroundTaskStore ?? DownloadBackgroundTaskStore(
-            fileURL: storage.backgroundTaskRegistryURL()
-        )
+        let registryURL = storage.backgroundTaskRegistryURL()
+        self.backgroundTaskStore = backgroundTaskStore ?? DownloadBackgroundTaskStore(fileURL: registryURL)
         self.backgroundProcessingClient = backgroundProcessingClient
         self.storedCookiesProvider = storedCookiesProvider
         self.libraryClient = libraryClient

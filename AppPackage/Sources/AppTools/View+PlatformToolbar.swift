@@ -54,19 +54,19 @@ extension ToolbarTitleDisplayMode {
 }
 
 extension SearchFieldPlacement {
-    /// `.navigationBarDrawer`; on macOS `.automatic`.
+    /// `.navigationBarDrawer`; on macOS `.toolbar`.
     public static var platformDrawer: SearchFieldPlacement {
         #if os(macOS)
-        .automatic
+        .toolbar
         #else
         .navigationBarDrawer
         #endif
     }
 
-    /// `.navigationBarDrawer(displayMode: .always)`; on macOS `.automatic`.
+    /// `.navigationBarDrawer(displayMode: .always)`; on macOS `.toolbar`.
     public static var platformDrawerAlwaysVisible: SearchFieldPlacement {
         #if os(macOS)
-        .automatic
+        .toolbar
         #else
         .navigationBarDrawer(displayMode: .always)
         #endif

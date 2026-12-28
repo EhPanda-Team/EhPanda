@@ -9,6 +9,12 @@ extension ApplicationClient {
         openURL: { url in
             UIApplication.shared.open(url, options: [:])
         },
+        openDirectory: { url in
+            let dirPath = url.path(percentEncoded: false)
+            if let dirURL = URL(string: "shareddocuments://" + dirPath) {
+                UIApplication.shared.open(dirURL, options: [:])
+            }
+        },
         hideKeyboard: {
             await MainActor.run {
                 UIApplication.shared.endEditing()

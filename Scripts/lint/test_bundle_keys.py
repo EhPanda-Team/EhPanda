@@ -9,20 +9,21 @@ import unittest
 
 import bundle_keys
 import lint_check
-from bundle_keys import KEYS
+from bundle_keys import KEYS, MACOS_FORBIDDEN_KEYS
 
 ROOT = lint_check.ROOT
 PROJECT_FILE = ROOT / lint_check.PROJECT / 'project.pbxproj'
 CONFIGURATIONS = ('ABC3C7642593696E00E0C11B', 'ABC3C7652593696E00E0C11B')
 CONDITIONAL = '"INFOPLIST_FILE[sdk=macosx*]" = "App/Info-macOS.plist";'
+CONDITIONAL_ENTITLEMENTS = '"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "App/EhPanda-macOS.entitlements";'
 
 
 def source():
     return bundle_keys.read_plist(ROOT / 'App/Info.plist')
 
 
-def minus_keys(content):
-    return {key: value for key, value in content.items() if key not in KEYS}
+def minus_keys(content, removed=KEYS):
+    return {key: value for key, value in content.items() if key not in removed}
 
 
 class FixtureCase(unittest.TestCase):
@@ -45,18 +46,18 @@ class FixtureCase(unittest.TestCase):
 
 class MacOSTests(FixtureCase):
     def test_a_macos_plist_without_the_keys_passes(self):
-        self.build('macos', minus_keys(source()))
+        self.build('macos', minus_keys(source(), MACOS_FORBIDDEN_KEYS))
         self.assertEqual(bundle_keys.findings('macos', self.app), [])
 
     def test_a_macos_plist_with_any_one_key_fails_naming_it(self):
-        for key in KEYS:
+        for key in MACOS_FORBIDDEN_KEYS:
             with self.subTest(key=key):
                 self.setUp()
-                self.build('macos', {**minus_keys(source()), key: source()[key]})
+                self.build('macos', {**minus_keys(source(), MACOS_FORBIDDEN_KEYS), key: source()[key]})
                 self.assertEqual(self.messages('macos'), [f'{key} is present and must not be'])
 
     def test_the_macos_plist_is_read_from_contents(self):
-        self.build('macos', minus_keys(source()))
+        self.build('macos', minus_keys(source(), MACOS_FORBIDDEN_KEYS))
         self.assertTrue((self.app / 'Contents/Info.plist').is_file())
         self.assertFalse((self.app / 'Info.plist').exists())
 
@@ -99,7 +100,7 @@ class SharedPlatformTests(FixtureCase):
 class BundledCopyTests(FixtureCase):
     def test_a_bundled_copy_of_the_macos_plist_fails_on_every_platform(self):
         for platform_key, content in (
-            ('macos', minus_keys(source())), ('ios', source()), ('visionos', source())
+            ('macos', minus_keys(source(), MACOS_FORBIDDEN_KEYS)), ('ios', source()), ('visionos', source())
         ):
             with self.subTest(platform=platform_key):
                 self.setUp()
@@ -111,7 +112,7 @@ class BundledCopyTests(FixtureCase):
                 )
 
     def test_a_copy_in_a_resource_folder_is_found_too(self):
-        self.build('macos', minus_keys(source()))
+        self.build('macos', minus_keys(source(), MACOS_FORBIDDEN_KEYS))
         resources = self.app / 'Contents/Resources'
         resources.mkdir()
         (resources / 'Info-macOS.plist').write_bytes(b'')
@@ -165,7 +166,10 @@ class DerivedDataTests(unittest.TestCase):
             (app / 'Contents').mkdir(parents=True)
             (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({**source()}))
             found = bundle_keys.run('macos', directory)
-        self.assertEqual([item.message for item in found], [f'{key} is present and must not be' for key in KEYS])
+        self.assertEqual(
+            [item.message for item in found],
+            [f'{key} is present and must not be' for key in MACOS_FORBIDDEN_KEYS]
+        )
 
 
 class CommandLineTests(FixtureCase):
@@ -176,7 +180,7 @@ class CommandLineTests(FixtureCase):
         return status, output.getvalue()
 
     def test_a_good_app_exits_0_and_says_so(self):
-        self.build('macos', minus_keys(source()))
+        self.build('macos', minus_keys(source(), MACOS_FORBIDDEN_KEYS))
         status, text = self.run_main(['--platform', 'macos', '--app', str(self.app)])
         self.assertEqual(status, 0)
         self.assertIn('The built Info.plist of macOS has the right iOS-only keys.', text)
@@ -185,7 +189,7 @@ class CommandLineTests(FixtureCase):
         self.build('macos', source())
         status, text = self.run_main(['--platform', 'macos', '--app', str(self.app)])
         self.assertEqual(status, 1)
-        for key in KEYS:
+        for key in MACOS_FORBIDDEN_KEYS:
             self.assertIn(f'macOS bundle: {key} is present and must not be', text)
 
     def test_a_missing_app_exits_1(self):
@@ -210,15 +214,15 @@ class SourcePlistTests(unittest.TestCase):
             'We need this permission to save images to your photo library.'
         )
 
-    def test_the_macos_plist_is_the_shared_one_minus_exactly_the_four_keys(self):
+    def test_the_macos_plist_is_the_shared_one_minus_exactly_the_forbidden_keys(self):
         macos = bundle_keys.read_plist(ROOT / 'App' / bundle_keys.MACOS_PLIST)
-        self.assertEqual(macos, minus_keys(source()))
-        self.assertTrue(all(key not in macos for key in KEYS))
-        self.assertEqual(len(source()) - len(macos), len(KEYS))
+        self.assertEqual(macos, minus_keys(source(), MACOS_FORBIDDEN_KEYS))
+        self.assertTrue(all(key not in macos for key in MACOS_FORBIDDEN_KEYS))
+        self.assertEqual(len(source()) - len(macos), len(MACOS_FORBIDDEN_KEYS))
 
     def test_the_macos_plist_text_names_none_of_the_keys(self):
         text = (ROOT / 'App' / bundle_keys.MACOS_PLIST).read_text()
-        for key in KEYS:
+        for key in MACOS_FORBIDDEN_KEYS:
             self.assertNotIn(key, text)
 
 
@@ -238,6 +242,14 @@ class ProjectTests(unittest.TestCase):
                 block = self.block(identifier)
                 self.assertEqual(block.count(CONDITIONAL), 1)
                 self.assertEqual(block.count('INFOPLIST_FILE = App/Info.plist;'), 1)
+
+    def test_the_conditional_entitlements_are_set_in_exactly_the_two_ehpanda_configurations(self):
+        self.assertEqual(self.project.count('CODE_SIGN_ENTITLEMENTS[sdk=macosx*]'), 2)
+        for identifier in CONFIGURATIONS:
+            with self.subTest(configuration=identifier):
+                block = self.block(identifier)
+                self.assertEqual(block.count(CONDITIONAL_ENTITLEMENTS), 1)
+                self.assertEqual(block.count('CODE_SIGN_ENTITLEMENTS = App/EhPanda.entitlements;'), 1)
 
     def test_the_conditional_plist_is_the_only_macos_plist_setting(self):
         found = re.findall(r'"?INFOPLIST_FILE\[[^\]]*\]"?', self.project)

@@ -34,6 +34,7 @@ extension DownloadCoordinator {
         // (`+QueueOperations.swift`) nulls it the same way and arrives here as well.
         await scheduleNextIfNeededCore()
         await reconcileContinuedSession()
+        await reconcileSleepAssertion()
     }
 
     private func scheduleNextIfNeededCore() async {
@@ -148,6 +149,7 @@ extension DownloadCoordinator {
             logger.error("\(error, privacy: .private)")
         }
         await reconcileActiveDownloadState()
+        await reconcileSleepAssertion()
         await notifyObservers()
         guard scheduleNext else { return }
         await scheduleNextIfNeeded()
