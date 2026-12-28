@@ -1,26 +1,26 @@
 import AppComponents
 import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import CookieClient
 import FiltersFeature
 import GalleryFeature
 import GalleryListComponents
 import Resources
 import Sharing
-import SwiftUI
+public import SwiftUI
 import TagTranslationFeature
 
-struct PopularView: View {
+public struct PopularView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<PopularReducer>
 
-    init(store: StoreOf<PopularReducer>) {
+    public init(store: StoreOf<PopularReducer>) {
         self.store = store
     }
 
-    var body: some View {
+    public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.popular],
             galleries: store.displayedGalleries,

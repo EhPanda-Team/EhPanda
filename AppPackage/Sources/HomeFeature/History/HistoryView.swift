@@ -1,7 +1,7 @@
 import AppComponents
 import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import CookieClient
 import GalleryFeature
 import GalleryListComponents
@@ -9,19 +9,19 @@ import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
 import Sharing
-import SwiftUI
+public import SwiftUI
 import TagTranslationFeature
 
-struct HistoryView: View {
+public struct HistoryView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<HistoryReducer>
 
-    init(store: StoreOf<HistoryReducer>) {
+    public init(store: StoreOf<HistoryReducer>) {
         self.store = store
     }
 
-    var body: some View {
+    public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.history],
             galleries: store.filteredGalleries,

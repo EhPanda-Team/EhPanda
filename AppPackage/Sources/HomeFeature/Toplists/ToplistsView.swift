@@ -1,7 +1,7 @@
 import AppComponents
 import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import CookieClient
 import GalleryFeature
 import GalleryListComponents
@@ -9,15 +9,15 @@ import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
 import Sharing
-import SwiftUI
+public import SwiftUI
 import TagTranslationFeature
 
-struct ToplistsView: View {
+public struct ToplistsView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<ToplistsReducer>
 
-    init(store: StoreOf<ToplistsReducer>) {
+    public init(store: StoreOf<ToplistsReducer>) {
         self.store = store
     }
 
@@ -25,7 +25,7 @@ struct ToplistsView: View {
         String(localized: .toplistsTitle(String(localized: .toplists), String(localized: store.type.value)))
     }
 
-    var body: some View {
+    public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.toplists],
             galleries: store.displayedGalleries,

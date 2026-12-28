@@ -1,7 +1,7 @@
 import AppComponents
 import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import CookieClient
 import DateSeekFeature
 import FiltersFeature
@@ -9,19 +9,19 @@ import GalleryFeature
 import GalleryListComponents
 import Resources
 import Sharing
-import SwiftUI
+public import SwiftUI
 import TagTranslationFeature
 
-struct FrontPageView: View {
+public struct FrontPageView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<FrontPageReducer>
 
-    init(store: StoreOf<FrontPageReducer>) {
+    public init(store: StoreOf<FrontPageReducer>) {
         self.store = store
     }
 
-    var body: some View {
+    public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.frontPage],
             galleries: store.displayedGalleries,

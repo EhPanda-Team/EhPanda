@@ -1,7 +1,7 @@
 import AppComponents
 import AppModels
 import AppTools
-import ComposableArchitecture
+public import ComposableArchitecture
 import CookieClient
 import DateSeekFeature
 import FiltersFeature
@@ -9,19 +9,19 @@ import GalleryFeature
 import GalleryListComponents
 import QuickSearchFeature
 import Resources
-import SwiftUI
+public import SwiftUI
 import TagTranslationFeature
 
-struct WatchedView: View {
+public struct WatchedView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<WatchedReducer>
 
-    init(store: StoreOf<WatchedReducer>) {
+    public init(store: StoreOf<WatchedReducer>) {
         self.store = store
     }
 
-    var body: some View {
+    public var body: some View {
         content
         .animation(.default, value: didLogin)
         .sheet(
