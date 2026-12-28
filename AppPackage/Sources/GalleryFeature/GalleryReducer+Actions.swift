@@ -209,6 +209,14 @@ extension GalleryReducer {
                 }
                 return .send(.changeFavoriteCategory(slot))
 
+            case .openMacDownloadMenu:
+                state.macOpenDownloadMenuRequestID += 1
+                return .none
+
+            case .openMacFavoriteMenu:
+                state.macOpenFavoriteMenuRequestID += 1
+                return .none
+
             case .presentErrorInfo(let errorInfo):
                 state.destination = .errorInfo(errorInfo)
                 return .none

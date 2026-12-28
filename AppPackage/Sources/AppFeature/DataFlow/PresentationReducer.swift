@@ -75,6 +75,7 @@ struct PresentationReducer {
         case presentGalleryDetail(gallery: Gallery, downloaded: DownloadedGallery?)
 
         case detectClipboardURL
+        case openGalleryFromClipboard
         case galleryDismissalCompleted
         case handleDeepLink(URL)
         case handleGalleryLink(url: URL, gallery: Gallery)
@@ -169,6 +170,17 @@ struct PresentationReducer {
                     effects.append(.send(.handleDeepLink(url)))
                 }
                 return .merge(effects)
+
+            case .openGalleryFromClipboard:
+                guard let url = clipboardClient.url() else {
+                    let errorInfo = ErrorInfo(
+                        error: .unsupportedDeepLink,
+                        context: .unsupportedLink()
+                    )
+                    state.toast = .error(errorInfo)
+                    return .none
+                }
+                return .send(.handleDeepLink(url))
 
             case .galleryDismissalCompleted:
                 guard state.isAwaitingGalleryDismissal else { return .none }

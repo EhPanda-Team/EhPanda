@@ -58,7 +58,7 @@ public struct ToplistsReducer: Sendable {
         var pageNumber: PageNumber? {
             rawPageNumber[type]
         }
-        var loadingState: LoadingState? {
+        public var loadingState: LoadingState? {
             rawLoadingState[type]
         }
         var footerLoadingState: LoadingState? {

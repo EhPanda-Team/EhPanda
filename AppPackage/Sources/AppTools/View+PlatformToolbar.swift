@@ -168,3 +168,51 @@ extension ToolbarContent {
         #endif
     }
 }
+
+private struct MacFindTriggerIDKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+private struct MacTabActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// Incremented by macOS `Edit > Find…` (`⌘F`) to focus the active list or search field.
+    public var macFindTriggerID: Int {
+        get { self[MacFindTriggerIDKey.self] }
+        set { self[MacFindTriggerIDKey.self] = newValue }
+    }
+
+    /// Indicates whether the enclosing macOS sidebar tab is currently selected.
+    public var isMacTabActive: Bool {
+        get { self[MacTabActiveKey.self] }
+        set { self[MacTabActiveKey.self] = newValue }
+    }
+}
+
+private struct MacFindFocusModifier: ViewModifier {
+    @Environment(\.macFindTriggerID) private var findTriggerID
+    @Environment(\.isMacTabActive) private var isTabActive
+    @FocusState private var isSearchFocused: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .searchFocused($isSearchFocused)
+            .onChange(of: findTriggerID) { _, newValue in
+                guard newValue > 0, isTabActive else { return }
+                isSearchFocused = true
+            }
+        #else
+        content
+        #endif
+    }
+}
+
+extension View {
+    /// Binds this view's `.searchable` field to the macOS `Edit > Find…` (`⌘F`) trigger when its tab is active.
+    public func macFindFocusable() -> some View {
+        modifier(MacFindFocusModifier())
+    }
+}

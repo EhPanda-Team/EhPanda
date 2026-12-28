@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
+import GalleryFeature
 import ReadingFeature
 import Resources
 import SettingFeature
@@ -73,6 +74,7 @@ public struct MacMainWindowRootView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @SharedReader(.didLogin) private var didLogin: Bool
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
@@ -100,7 +102,83 @@ public struct MacMainWindowRootView: View {
                 #endif
             }
             .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
+            #if os(macOS)
+            .focusedSceneValue(\.macMainWindowContext, rootScreen == .app ? mainWindowContext : nil)
+            #endif
     }
+
+    #if os(macOS)
+    private var mainWindowContext: MacMainWindowContext {
+        let activeReaderID = store.activeInWindowReaderID
+        let activeReaderSession = activeReaderID.flatMap({ store.macReaderSessions[id: $0] })
+        let activeGalleryContext: MacGalleryCommandContext?
+        if let activeReaderID, let activeReaderSession {
+            activeGalleryContext = MacGalleryCommandContext(
+                galleryURL: activeReaderSession.reader.gallery.galleryURL,
+                canRead: false,
+                read: {},
+                canDownload: store.state.canDownloadMacReaderGallery(gid: activeReaderID)
+                    && (activeReaderSession.reader.setting.galleryHost == .ehentai || didLogin),
+                download: { store.send(.macCommandGalleryDownload(forReaderGID: activeReaderID)) },
+                isSignedIn: didLogin,
+                isFavorited: store.state.isMacReaderGalleryFavorited(gid: activeReaderID),
+                canFavorite: didLogin && activeReaderSession.reader.destination == nil,
+                toggleFavorite: { store.send(.macCommandGalleryFavorite(forReaderGID: activeReaderID)) },
+                copyLink: {
+                    if let url = activeReaderSession.reader.gallery.galleryURL {
+                        store.send(.macCommandGalleryCopyLink(url: url, readerGID: activeReaderID))
+                    }
+                }
+            )
+        } else if let galleryState = store.state.activeMacGalleryState,
+                  !store.state.hasBlockingMacModal {
+            let canDownload = galleryState.galleryDetail != nil
+                && !galleryState.isPreparingDownload
+                && !galleryState.gallery.id.isEmpty
+                && (galleryState.setting.galleryHost == .ehentai || didLogin)
+                && galleryState.downloadBadge?.status != .completed
+            activeGalleryContext = MacGalleryCommandContext(
+                galleryURL: galleryState.gallery.galleryURL,
+                canRead: galleryState.galleryDetail != nil,
+                read: { store.send(.macCommandGalleryRead) },
+                canDownload: canDownload,
+                download: { store.send(.macCommandGalleryDownload(forReaderGID: nil)) },
+                isSignedIn: didLogin,
+                isFavorited: galleryState.isCurrentlyFavorited,
+                canFavorite: didLogin
+                    && galleryState.galleryDetail != nil
+                    && !galleryState.isFavoriteActionInFlight,
+                toggleFavorite: { store.send(.macCommandGalleryFavorite(forReaderGID: nil)) },
+                copyLink: {
+                    if let url = galleryState.gallery.galleryURL {
+                        store.send(.macCommandGalleryCopyLink(url: url, readerGID: nil))
+                    }
+                }
+            )
+        } else {
+            activeGalleryContext = nil
+        }
+
+        return MacMainWindowContext(
+            canSelectTab: store.state.canSelectMacSidebarTab,
+            selectTab: { store.send(.macCommandSelectTab($0)) },
+            canReload: store.state.canReloadMainWindow(isSignedIn: didLogin),
+            reload: { store.send(.macCommandReloadMainWindow) },
+            canFind: store.state.canFocusMainWindowFind,
+            triggerFind: { store.send(.macCommandTriggerFind) },
+            hasActiveInWindowReader: activeReaderSession != nil,
+            activeReaderGID: activeReaderID,
+            closeInWindowReader: { store.send(.closeActiveInWindowReader) },
+            activeReaderCanSave: activeReaderSession?.reader.canSaveCurrentPage == true
+                && activeReaderSession?.reader.destination == nil,
+            saveActiveReaderPage: {
+                guard let activeReaderID else { return }
+                store.send(.macReaderSession(.element(id: activeReaderID, action: .reader(.saveCurrentPage))))
+            },
+            activeGallery: activeGalleryContext
+        )
+    }
+    #endif
 
     private var store: StoreOf<AppReducer> { launch.store }
 
@@ -156,13 +234,14 @@ public struct MacMainWindowRootView: View {
 
         ZStack {
             TabBarView(store: store)
+                .environment(\.macFindTriggerID, store.macFindTriggerID)
                 .allowsHitTesting(!hasInWindowReader)
                 .accessibilityHidden(hasInWindowReader)
                 #if os(macOS)
                 .toolbar(hasInWindowReader ? .hidden : .visible, for: .windowToolbar)
                 #endif
 
-            if let activeSessionStore, let activeReaderID {
+            if let activeSessionStore {
                 ReadingView(
                     store: activeSessionStore.scope(\.reader, action: \.reader),
                     macPresentationMode: .inWindow,
@@ -172,23 +251,6 @@ public struct MacMainWindowRootView: View {
                 .privacyMask()
                 .transition(.opacity)
                 .zIndex(1)
-                #if os(macOS)
-                .background {
-                    // Intercept Cmd-W while the Stage 1 overlay is active so closing the reader
-                    // never closes the main library window.
-                    Button {
-                        store.send(.closeMacReader(id: activeReaderID))
-                    } label: {
-                        Label(.RLocalizable.cancel, systemSymbol: .xmark)
-                    }
-                    .keyboardShortcut("w", modifiers: .command)
-                    .frame(width: 0, height: 0)
-                    .clipped()
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-                #endif
             }
         }
         .animation(.default, value: hasInWindowReader)

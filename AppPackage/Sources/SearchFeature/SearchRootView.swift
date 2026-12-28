@@ -74,6 +74,7 @@ public struct SearchRootView: View {
                 .privacyMask()
             }
             .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
+            .macFindFocusable()
             .searchSuggestions {
                 TagSuggestionView(
                     keyword: $store.keyword, translations: store.tagTranslator.translations,

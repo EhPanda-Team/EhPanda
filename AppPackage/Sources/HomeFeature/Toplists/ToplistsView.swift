@@ -56,6 +56,7 @@ public struct ToplistsView: View {
             focusedGalleryID = gid
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
+        .macFindFocusable()
         .appAlert($store.scope(\.$alert, action: \.alert), text: $store.jumpPageIndex)
         .toolbar(content: toolbar)
         #if os(macOS)
@@ -74,7 +75,6 @@ public struct ToplistsView: View {
             } label: {
                 Label(.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(store.loadingState == .loading || store.alert != nil)
             #else
             GalleryLayoutPicker(scope: .toplists)

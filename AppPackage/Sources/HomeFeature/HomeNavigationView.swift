@@ -147,7 +147,6 @@ private struct HomeReloadToolbarItem: ToolbarContent {
                 Label(.reload, systemSymbol: .arrowCounterclockwise)
             }
             #if os(macOS)
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(store.popularLoadingState == .loading)
             #endif
             .visible(store.popularLoadingState != .loading)

@@ -51,6 +51,7 @@ public struct HistoryView: View {
             focusedGalleryID = gid
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
+        .macFindFocusable()
         .toolbar(content: toolbar)
         .navigationTitle(.history)
     }

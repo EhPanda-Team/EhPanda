@@ -18,6 +18,9 @@ import SwiftUI
         .defaultSize(width: 1280, height: 800)
         .defaultLaunchBehavior(isFirstLaunchComplete ? .presented : .suppressed)
         .handlesExternalEvents(matching: isFirstLaunchComplete ? ["*"] : [])
+        .commands {
+            MacCommands(launch: appDelegate.launch)
+        }
 
         Window("EhPanda", id: MacWindowSceneID.firstLaunch) {
             MacFirstLaunchWindowRootView(launch: appDelegate.launch)

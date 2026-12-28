@@ -89,6 +89,7 @@ public struct FavoritesView: View {
                 store.send(.clearPendingVoiceOverFocus)
             }
             .searchable(text: $store.keyword, placement: .platformDrawer)
+            .macFindFocusable()
             .searchSuggestions {
                 TagSuggestionView(
                     keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -162,7 +163,6 @@ public struct FavoritesView: View {
             } label: {
                 Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(!didLogin || store.loadingState == .loading)
         }
         ToolbarItem(placement: .platformTopBarTrailing) {

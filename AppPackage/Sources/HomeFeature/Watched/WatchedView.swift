@@ -65,6 +65,7 @@ public struct WatchedView: View {
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
+        .macFindFocusable()
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -124,7 +125,6 @@ public struct WatchedView: View {
             } label: {
                 Label(.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(!didLogin || store.loadingState == .loading)
         }
         #else

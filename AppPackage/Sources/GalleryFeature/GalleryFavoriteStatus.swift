@@ -43,4 +43,9 @@ extension GalleryReducer.State {
     var favoriteStatus: GalleryFavoriteStatus {
         GalleryFavoriteStatus(mark: favoriteMarks[gid], gallery: gallery, galleryDetail: galleryDetail)
     }
+
+    /// Whether this gallery currently resolves as favorited across session marks, detail, and list state.
+    public var isCurrentlyFavorited: Bool {
+        favoriteStatus.isFavorited
+    }
 }

@@ -76,7 +76,7 @@ public struct FavoritesReducer: Sendable {
         var dateSeekNavigation: DateSeekNavigation? {
             rawDateSeekNavigation[favoritesIndex]
         }
-        var loadingState: LoadingState? {
+        public var loadingState: LoadingState? {
             rawLoadingState[favoritesIndex]
         }
         var footerLoadingState: LoadingState? {

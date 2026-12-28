@@ -60,6 +60,7 @@ public struct PopularView: View {
                 .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
+        .macFindFocusable()
         .toolbar(content: toolbar)
         .navigationTitle(.popular)
     }
@@ -72,7 +73,6 @@ public struct PopularView: View {
             } label: {
                 Label(.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(store.loadingState == .loading)
             #else
             GalleryLayoutPicker(scope: .popular)

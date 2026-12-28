@@ -86,6 +86,7 @@ struct GallerySearchView: View {
                 #endif
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
+        .macFindFocusable()
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,

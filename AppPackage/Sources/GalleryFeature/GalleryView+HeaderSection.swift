@@ -45,6 +45,8 @@ struct HeaderSection: View {
     var changeCategoryAction: (Int) -> Void = { _ in }
     var openFavoriteCategoryPickerAction: () -> Void = {}
     var favoriteButtonFocus: AccessibilityFocusState<Bool>.Binding?
+    var macOpenDownloadMenuRequestID = 0
+    var macOpenFavoriteMenuRequestID = 0
 
     @AccessibilityFocusState private var localFavoriteButtonFocus: Bool
     private var resolvedFavoriteFocus: AccessibilityFocusState<Bool>.Binding {
@@ -86,6 +88,10 @@ struct HeaderSection: View {
     /// The ring's length while the reader is on screen: the page it was opened at, kept until the cover has finished
     /// closing so the growth to the new page is seen whole. `nil` draws the current progress.
     @State private var heldReadFraction: Double?
+    #if os(macOS)
+    @State private var showsMacDownloadFolderPopover = false
+    @State private var showsMacFavoriteCategoryPopover = false
+    #endif
 
     private var title: String {
         var titledGallery = gallery
@@ -245,6 +251,15 @@ struct HeaderSection: View {
         }
         .disabled(isDownloadActionDisabled)
         .accessibilityLabel(downloadButtonAccessibilityLabel)
+        #if os(macOS)
+        .onChange(of: macOpenDownloadMenuRequestID) { _, newValue in
+            guard newValue > 0 else { return }
+            showsMacDownloadFolderPopover = true
+        }
+        .popover(isPresented: $showsMacDownloadFolderPopover, arrowEdge: .bottom) {
+            macDownloadFolderPopoverContent
+        }
+        #endif
     }
     private var downloadIconLabel: some View {
         Image(systemSymbol: downloadIconSymbol)
@@ -346,7 +361,79 @@ struct HeaderSection: View {
         .buttonBorderShape(.circle)
         .tint(.accentColor)
         .disabled(!didLogin)
+        #if os(macOS)
+        .onChange(of: macOpenFavoriteMenuRequestID) { _, newValue in
+            guard newValue > 0 else { return }
+            showsMacFavoriteCategoryPopover = true
+        }
+        .popover(isPresented: $showsMacFavoriteCategoryPopover, arrowEdge: .bottom) {
+            macFavoriteCategoryPopoverContent
+        }
+        #endif
     }
+
+    #if os(macOS)
+    private var macDownloadFolderPopoverContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if downloadFolders.isEmpty {
+                Text(.noFolders)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+            } else {
+                ForEach(downloadFolders, id: \.self) { folder in
+                    Button {
+                        showsMacDownloadFolderPopover = false
+                        downloadToFolderAction(folder)
+                    } label: {
+                        Label(folder, systemSymbol: .folder)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                }
+            }
+            Divider()
+            Button {
+                showsMacDownloadFolderPopover = false
+                manageFoldersAction()
+            } label: {
+                Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+        }
+        .padding(8)
+        .frame(minWidth: 200)
+    }
+
+    private var macFavoriteCategoryPopoverContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(0..<10, id: \.self) { slot in
+                Button {
+                    showsMacFavoriteCategoryPopover = false
+                    favorAction(slot)
+                } label: {
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(Defaults.FavoriteColor.color(at: slot) ?? .accentColor)
+                            .frame(width: 8, height: 8)
+                        Text(user.getFavoriteCategory(index: slot))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+            }
+        }
+        .padding(8)
+        .frame(minWidth: 200)
+    }
+    #endif
 
     private var favoriteCategoryMenuItems: some View {
         GalleryFavoritesCategoryMenuItems(

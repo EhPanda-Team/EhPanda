@@ -101,6 +101,7 @@ struct SearchView: View {
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
+        .macFindFocusable()
         .searchSuggestions {
             TagSuggestionView(
                 keyword: $store.keyword, translations: store.tagTranslator.translations,
@@ -125,7 +126,6 @@ struct SearchView: View {
             } label: {
                 Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(store.loadingState == .loading)
         }
         #else

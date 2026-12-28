@@ -1,11 +1,14 @@
 import AppComponents
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import ReadingFeature
+import Sharing
 public import SwiftUI
 
 public struct MacReaderWindowRootView: View {
     @Environment(\.dismiss) private var dismiss
+    @SharedReader(.didLogin) private var didLogin: Bool
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
     #endif
@@ -52,6 +55,9 @@ public struct MacReaderWindowRootView: View {
         .frame(minWidth: 640, minHeight: 480)
         .privacyMask()
         .modifier(MacWindowBridge(store: launch.store))
+        #if os(macOS)
+        .focusedSceneValue(\.macReaderWindowContext, readerWindowContext(sessionStore: sessionStore))
+        #endif
         .onChange(of: sessionStore == nil, initial: true) { _, isMissing in
             guard isMissing else { return }
             #if os(macOS)
@@ -65,4 +71,43 @@ public struct MacReaderWindowRootView: View {
             #endif
         }
     }
+
+    #if os(macOS)
+    private func readerWindowContext(
+        sessionStore: StoreOf<MacReaderSessionReducer>?
+    ) -> MacReaderWindowContext? {
+        guard let sessionStore, let gid else { return nil }
+        let store = launch.store
+        let gallery = sessionStore.reader.gallery
+        let hasNoModal = sessionStore.reader.destination == nil
+        let canDownload = hasNoModal
+            && store.state.canDownloadMacReaderGallery(gid: gid)
+            && (sessionStore.reader.setting.galleryHost == .ehentai || didLogin)
+
+        return MacReaderWindowContext(
+            gid: gid,
+            canSavePage: sessionStore.reader.canSaveCurrentPage && hasNoModal,
+            savePage: { sessionStore.send(.reader(.saveCurrentPage)) },
+            canReloadPage: !sessionStore.reader.isCurrentPageLoading && hasNoModal,
+            reloadPage: { sessionStore.send(.reader(.reloadCurrentPage)) },
+            closeReader: { store.send(.closeMacReader(id: gid)) },
+            gallery: MacGalleryCommandContext(
+                galleryURL: gallery.galleryURL,
+                canRead: false,
+                read: {},
+                canDownload: canDownload,
+                download: { store.send(.macCommandGalleryDownload(forReaderGID: gid)) },
+                isSignedIn: didLogin,
+                isFavorited: store.state.isMacReaderGalleryFavorited(gid: gid),
+                canFavorite: didLogin && hasNoModal,
+                toggleFavorite: { store.send(.macCommandGalleryFavorite(forReaderGID: gid)) },
+                copyLink: {
+                    if let url = gallery.galleryURL {
+                        store.send(.macCommandGalleryCopyLink(url: url, readerGID: gid))
+                    }
+                }
+            )
+        )
+    }
+    #endif
 }

@@ -1,5 +1,6 @@
 import AppComponents
 import AppModels
+import AppTools
 import ComposableArchitecture
 import Dependencies
 import DownloadsFeature
@@ -82,6 +83,7 @@ struct TabBarView: View {
             Tab(value: MacSidebarItem.home) {
                 HomeView(store: store.scope(\.homeState, action: \.home))
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .home)
             } label: {
                 Label(.RLocalizable.home, systemSymbol: .house)
             }
@@ -89,6 +91,7 @@ struct TabBarView: View {
             Tab(value: MacSidebarItem.search, role: .search) {
                 SearchRootView(store: store.scope(\.searchRootState, action: \.searchRoot))
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .search)
             } label: {
                 Label(.RLocalizable.search, systemSymbol: .magnifyingglass)
             }
@@ -105,6 +108,7 @@ struct TabBarView: View {
                         )
                     }
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .frontPage)
                 } label: {
                     Label(.frontPage, systemSymbol: .newspaper)
                 }
@@ -120,6 +124,7 @@ struct TabBarView: View {
                         )
                     }
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .popular)
                 } label: {
                     Label(.popular, systemSymbol: .flame)
                 }
@@ -135,6 +140,7 @@ struct TabBarView: View {
                         )
                     }
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .watched)
                 } label: {
                     Label(.watched, systemSymbol: .tag)
                 }
@@ -150,6 +156,7 @@ struct TabBarView: View {
                         )
                     }
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .toplists)
                 } label: {
                     Label(.toplists, systemSymbol: .chartBar)
                 }
@@ -165,6 +172,7 @@ struct TabBarView: View {
                         )
                     }
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .history)
                 } label: {
                     Label(.history, systemSymbol: .clockArrowTriangleheadCounterclockwiseRotate90)
                 }
@@ -174,6 +182,7 @@ struct TabBarView: View {
                 Tab(value: MacSidebarItem.favorites) {
                     FavoritesView(store: store.scope(\.favoritesState, action: \.favorites))
                         .macToastOverlay(store: store)
+                        .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .favorites)
                 } label: {
                     Label(.RLocalizable.favorites, systemSymbol: .heart)
                 }
@@ -184,6 +193,7 @@ struct TabBarView: View {
                         showsFolderManagement: true
                     )
                     .macToastOverlay(store: store)
+                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .downloads)
                 } label: {
                     Label(.RLocalizable.downloads, systemSymbol: .arrowDownCircle)
                 }

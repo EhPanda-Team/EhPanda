@@ -52,6 +52,7 @@ public struct DownloadsView: View {
                         }
                 }
                 .searchable(text: $store.keyword, placement: .platformDrawer)
+                .macFindFocusable()
                 .sheet(
                     item: $store.scope(\.$destination, action: \.destination).inspector,
                     onDismiss: restoreInspectorFocus

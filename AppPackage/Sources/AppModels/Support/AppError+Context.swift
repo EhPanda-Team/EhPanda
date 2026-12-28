@@ -104,6 +104,14 @@ extension Dictionary where Key == ContextKey, Value == AnyHashableBox {
         ]
     }
 
+    /// Builds diagnostics when an explicit clipboard-open command finds no URL on the pasteboard.
+    public static func unsupportedLink() -> Self {
+        [
+            .action: AnyHashableBox(String(localized: .errorContextOpenLink)),
+            .reason: AnyHashableBox(String(localized: .errorContextUnrecognizedLink))
+        ]
+    }
+
     private static func sanitizedUnsupportedLink(_ url: URL) -> String {
         guard let source = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let scheme = source.scheme,

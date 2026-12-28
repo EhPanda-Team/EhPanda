@@ -78,6 +78,7 @@ public struct FrontPageView: View {
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
+        .macFindFocusable()
         .onChange(of: store.visibleGalleries.isEmpty) { oldEmpty, newEmpty in
             guard oldEmpty, !newEmpty, let firstGallery = store.displayedGalleries.first else { return }
             focusedGalleryID = firstGallery.id
@@ -94,7 +95,6 @@ public struct FrontPageView: View {
             } label: {
                 Label(.reload, systemSymbol: .arrowClockwise)
             }
-            .keyboardShortcut("r", modifiers: .command)
             .disabled(store.loadingState == .loading)
             #else
             GalleryLayoutPicker(scope: .frontPage)

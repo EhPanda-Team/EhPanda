@@ -202,7 +202,9 @@ private extension GalleryView {
                 copyTextAction: { store.send(.copyText($0)) },
                 changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
                 openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
-                favoriteButtonFocus: $favoriteButtonFocused
+                favoriteButtonFocus: $favoriteButtonFocused,
+                macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
+                macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
             )
             .padding(.horizontal)
             .onGeometryChange(for: Bool.self) { geometry in

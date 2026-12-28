@@ -127,6 +127,8 @@ public struct GalleryReducer: Sendable {
         public var isFavoriteActionInFlight = false
         public var isPreparingDownload = false
         public var hasLoadedDownloadBadge = false
+        public var macOpenDownloadMenuRequestID = 0
+        public var macOpenFavoriteMenuRequestID = 0
         /// The page the reader resumes at (the browsing history's saved page, 0 when the gallery was never read),
         /// shown on the Read button. Refreshed when the screen is presented and when the reader closes.
         public var readingProgress = 0
@@ -174,7 +176,7 @@ public struct GalleryReducer: Sendable {
         /// narrow interleavings, so the button would have flipped intermittently rather than
         /// reliably; reading `downloadIsIncomplete`, which is the record's own `isIncomplete`, makes
         /// the predicate independent of the display basis by construction instead.
-        var downloadNeedsRepair: Bool {
+        public var downloadNeedsRepair: Bool {
             guard let badge = downloadBadge, badge.status == .error else { return false }
             return downloadIsIncomplete && downloadFailureCode == .fileOperationFailed
         }
@@ -288,6 +290,8 @@ public struct GalleryReducer: Sendable {
         case unfavorGalleryDone(Result<Void, AppError>)
         case openFavoriteCategoryPicker
         case favoriteCategoryPickerSelected(Int)
+        case openMacDownloadMenu
+        case openMacFavoriteMenu
         case presentErrorInfo(ErrorInfo)
         case moderation(CommentModerationReducer.Action)
         case voteTag(tag: String, weight: Int)

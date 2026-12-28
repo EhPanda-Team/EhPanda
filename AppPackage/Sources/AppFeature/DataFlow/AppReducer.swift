@@ -3,11 +3,14 @@ import AnalyticsClient
 import AppLaunchAutomationClient
 import AppModels
 import AppTools
+import ClipboardClient
 import ComposableArchitecture
 import CookieClient
 import DownloadClient
 import DownloadsFeature
+import FavoritesClient
 import FavoritesFeature
+import GalleryClient
 import GalleryFeature
 import HapticsClient
 import HomeFeature
@@ -39,6 +42,7 @@ struct AppReducer {
         var pendingMacWindowRequest: MacWindowRequest?
         var activeMacErrorInfo: ErrorInfo?
         var activeMacNewDawn: Greeting?
+        var macFindTriggerID = 0
         @Shared(.privacyMaskBlur) var privacyMaskBlur: Double
         var appLogsPumpState = AppActivityLogsPumpReducer.State()
         var scenePhase = ScenePhase.active
@@ -94,6 +98,16 @@ struct AppReducer {
         case closeMacReader(id: String)
         case closeActiveInWindowReader
         case flushMacReaderSessions
+        case macCommandSelectTab(MacSidebarItem)
+        case macCommandReloadMainWindow
+        case macCommandTriggerFind
+        case macCommandOpenGalleryFromClipboard
+        case macCommandGalleryRead
+        case macCommandGalleryDownload(forReaderGID: String?)
+        case macCommandGalleryFavorite(forReaderGID: String?)
+        case macCommandGalleryCopyLink(url: URL, readerGID: String?)
+        case macCommandReaderDownloadFailed(gid: String, error: AppError)
+        case macCommandReaderFavoriteDone(gid: String, isAdd: Bool, result: Result<Void, AppError>)
         case checkAgeAssurance
         case ageAssuranceCompleted(AgeAssuranceStatus)
 
@@ -114,10 +128,13 @@ struct AppReducer {
     }
 
     @Dependency(\.ageAssuranceClient) private var ageAssuranceClient
-    @Dependency(\.hapticsClient) private var hapticsClient
+    @Dependency(\.hapticsClient) var hapticsClient
     @Dependency(\.analyticsClient) var analyticsClient
+    @Dependency(\.clipboardClient) var clipboardClient
     @Dependency(\.cookieClient) var cookieClient
-    @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.downloadClient) var downloadClient
+    @Dependency(\.favoritesClient) var favoritesClient
+    @Dependency(\.galleryClient) var galleryClient
     @Dependency(\.appLaunchAutomationClient) private var appLaunchAutomationClient
 
     var body: some Reducer<State, Action> {
@@ -319,6 +336,36 @@ struct AppReducer {
             case .flushMacReaderSessions:
                 let effects = macReaderFlushEffects(state)
                 return effects.isEmpty ? .none : .merge(effects)
+
+            case .macCommandSelectTab(let item):
+                return handleMacCommandSelectTab(item, state: &state)
+
+            case .macCommandReloadMainWindow:
+                return handleMacCommandReloadMainWindow(state: &state)
+
+            case .macCommandTriggerFind:
+                return handleMacCommandTriggerFind(state: &state)
+
+            case .macCommandOpenGalleryFromClipboard:
+                return handleMacCommandOpenGalleryFromClipboard(state: &state)
+
+            case .macCommandGalleryRead:
+                return handleMacCommandGalleryRead(state: &state)
+
+            case .macCommandGalleryDownload(let readerGID):
+                return handleMacCommandGalleryDownload(forReaderGID: readerGID, state: &state)
+
+            case .macCommandGalleryFavorite(let readerGID):
+                return handleMacCommandGalleryFavorite(forReaderGID: readerGID, state: &state)
+
+            case let .macCommandGalleryCopyLink(url, readerGID):
+                return handleMacCommandGalleryCopyLink(url: url, readerGID: readerGID, state: &state)
+
+            case let .macCommandReaderDownloadFailed(gid, error):
+                return handleMacReaderDownloadFailed(gid: gid, error: error, state: &state)
+
+            case let .macCommandReaderFavoriteDone(gid, isAdd, result):
+                return handleMacReaderFavoriteDone(gid: gid, isAdd: isAdd, result: result, state: &state)
 
             case .checkAgeAssurance:
                 return checkAgeAssuranceEffect(state: state)

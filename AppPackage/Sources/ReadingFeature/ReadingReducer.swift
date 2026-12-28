@@ -159,6 +159,11 @@ public struct ReadingReducer: Sendable {
                 && displayImageURLs[position.displayedPage] != nil
         }
 
+        /// Whether the currently displayed page has an image URL fetch in flight.
+        public var isCurrentPageLoading: Bool {
+            imageURLLoadingStates[position.displayedPage] == .loading
+        }
+
         /// Builds the default `<gid>-<zero-padded-page>` base filename for saving a reader page.
         public static func suggestedPageFileName(gid: String, page: Int, pageCount: Int) -> String {
             let clampedPage = max(page, 0)
