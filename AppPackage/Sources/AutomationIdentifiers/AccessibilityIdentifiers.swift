@@ -197,6 +197,15 @@ public enum AccessibilityIdentifiers {
 
     // MARK: First launch
 
+    /// The declared age range restricted screen.
+    public static let ageRestrictedView = "age_restricted_view"
+    /// The declared age range restricted screen's title.
+    public static let ageRestrictedTitle = "age_restricted_title"
+    /// The declared age range restricted screen's body.
+    public static let ageRestrictedBody = "age_restricted_body"
+    /// The declared age range restricted screen's footnote.
+    public static let ageRestrictedFootnote = "age_restricted_footnote"
+
     /// The age wall page.
     public static let firstLaunchAgeWall = "first_launch_age_wall"
     /// The age wall's title.

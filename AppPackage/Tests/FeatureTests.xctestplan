@@ -244,6 +244,14 @@
     {
       "target": {
         "containerPath": "container:AppPackage",
+        "identifier": "AgeAssuranceClientTests",
+        "name": "AgeAssuranceClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
         "identifier": "AirFeedbackTests",
         "name": "AirFeedbackTests"
       },

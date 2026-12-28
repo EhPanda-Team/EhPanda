@@ -1,3 +1,4 @@
+import AgeAssuranceClient
 import AnalyticsClient
 import AppLaunchAutomationClient
 import AppModels
@@ -51,9 +52,16 @@ struct AppReducer {
         // only local work runs: nothing touches the download client, loads settings (which starts the
         // network) or routes a link.
         var firstLaunch = FirstLaunchReducer.State()
-        /// Whether the current age declaration is confirmed, which is what opens the network.
+        /// Whether Declared Age Range verification is still pending on launch before app or first-launch UI opens.
+        var isAgeAssurancePending = false
+        /// Whether Apple Declared Age Range returned under 18 or declined sharing in a regulated region.
+        var isAgeRestricted = false
+        var isAgeAssuranceBlocked: Bool {
+            isAgeAssurancePending || isAgeRestricted
+        }
+        /// Whether the current age declaration and regional age assurance are confirmed, which opens the network.
         var isUnlocked: Bool {
-            AgeDeclaration.isConfirmed(settingState.setting.ageDeclarationVersion)
+            AgeDeclaration.isConfirmed(settingState.setting.ageDeclarationVersion) && !isAgeAssuranceBlocked
         }
         /// Whether the launch's cookie maintenance finished while locked, so unlocking may load settings.
         var didFinishLaunchPreparation = false
@@ -78,6 +86,8 @@ struct AppReducer {
         case openURL(URL)
         case launchPreparationFinished
         case clearPendingMacWindowRequest
+        case checkAgeAssurance
+        case ageAssuranceCompleted(AgeAssuranceStatus)
 
         case appDelegate(AppDelegateReducer.Action)
         case presentation(PresentationReducer.Action)
@@ -95,6 +105,7 @@ struct AppReducer {
         case firstLaunch(FirstLaunchReducer.Action)
     }
 
+    @Dependency(\.ageAssuranceClient) private var ageAssuranceClient
     @Dependency(\.hapticsClient) private var hapticsClient
     @Dependency(\.analyticsClient) var analyticsClient
     @Dependency(\.cookieClient) var cookieClient
@@ -133,6 +144,7 @@ struct AppReducer {
                 case .active:
                     state.$privacyMaskBlur.withLock({ $0 = 0 })
                     effects.append(contentsOf: downloadPhaseEffects(scenePhase, state: &state))
+                    effects.append(checkAgeAssuranceEffect(state: state))
 
                 case .inactive:
                     let intensity = state.settingState.setting.privacyMaskIntensity
@@ -146,7 +158,7 @@ struct AppReducer {
                     break
                 }
 
-                guard state.settingState.hasLoadedInitialSetting else {
+                guard state.settingState.hasLoadedInitialSetting, !state.isAgeAssuranceBlocked else {
                     return effects.isEmpty ? .none : .merge(effects)
                 }
 
@@ -275,6 +287,32 @@ struct AppReducer {
             case .clearPendingMacWindowRequest:
                 state.pendingMacWindowRequest = nil
                 return .none
+
+            case .checkAgeAssurance:
+                return checkAgeAssuranceEffect(state: state)
+
+            case .ageAssuranceCompleted(let status):
+                switch status {
+                case .notRequired, .allowed:
+                    state.isAgeAssurancePending = false
+                    state.isAgeRestricted = false
+                    guard state.didFinishLaunchPreparation, state.isUnlocked, !state.didRunDeferredLaunch else {
+                        return .none
+                    }
+                    return deferredLaunchEffect(state: &state)
+
+                case .restricted:
+                    state.isAgeAssurancePending = false
+                    state.isAgeRestricted = true
+                    return .none
+
+                case .pending:
+                    state.isAgeAssurancePending = true
+                    return .none
+                }
+
+            case .appDelegate(.didBecomeActive):
+                return checkAgeAssuranceEffect(state: state)
 
             case .appDelegate(.onLaunchFinish):
                 // The local half always runs: the log pump and cookie maintenance touch no network.
@@ -569,6 +607,18 @@ private extension AppReducer {
         effects.append(contentsOf: recordedPhaseEffects(state: &state))
         effects.append(contentsOf: storedAnalyticsLevelEffects(state: &state))
         return .merge(effects)
+    }
+
+    func checkAgeAssuranceEffect(state: State) -> Effect<Action> {
+        let wasRestricted = state.isAgeRestricted
+        let wasPending = state.isAgeAssurancePending
+        return .run { send in
+            let status = await ageAssuranceClient.check()
+            let isRestricted = status == .restricted
+            if isRestricted != wasRestricted || wasPending || status == .pending {
+                await send(.ageAssuranceCompleted(status))
+            }
+        }
     }
 
     /// Applies the stored analytics level, as part of the deferred launch. No level yet applies

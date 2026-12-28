@@ -59,6 +59,16 @@ public nonisolated extension LocalizedStringResource {
 
         public static var removeFromFavorites: LocalizedStringResource { .removeFromFavorites }
 
+        public static var ageRangeRestrictedTitle: LocalizedStringResource { .ageRangeRestrictedTitle }
+
+        public static var ageRangeRestrictedBody: LocalizedStringResource { .ageRangeRestrictedBody }
+
+        public static var ageRangeRestrictedFootnoteIOS: LocalizedStringResource { .ageRangeRestrictedFootnoteIos }
+
+        public static var ageRangeRestrictedFootnoteMacOS: LocalizedStringResource {
+            .ageRangeRestrictedFootnoteMacos
+        }
+
         public static var ageWallTitle: LocalizedStringResource { .ageWallTitle }
 
         public static var ageWallBody: LocalizedStringResource { .ageWallBody }

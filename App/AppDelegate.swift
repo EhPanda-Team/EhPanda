@@ -17,10 +17,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { launch.finishLaunching() }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        MainActor.assumeIsolated { launch.didBecomeActive() }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
             let targetID = MainActor.assumeIsolated {
-                launch.isFirstLaunchComplete ? MacWindowSceneID.main : MacWindowSceneID.firstLaunch
+                (launch.isFirstLaunchComplete && !launch.isAgeRestricted)
+                    ? MacWindowSceneID.main
+                    : MacWindowSceneID.firstLaunch
             }
             if let existing = sender.windows.first(where: { $0.identifier?.rawValue == targetID }) {
                 existing.makeKeyAndOrderFront(nil)

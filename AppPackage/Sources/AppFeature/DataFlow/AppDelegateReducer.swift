@@ -1,3 +1,4 @@
+import AgeAssuranceClient
 import AppModels
 import AppTools
 public import ComposableArchitecture
@@ -19,6 +20,7 @@ struct AppDelegateReducer {
 
     enum Action: Equatable {
         case onLaunchFinish
+        case didBecomeActive
     }
 
     @Dependency(\.libraryClient) private var libraryClient
@@ -38,6 +40,9 @@ struct AppDelegateReducer {
                     // The analytics SDK no longer starts here; it waits behind `AppReducer`'s first-launch gate.
                     .run(operation: { _ in libraryClient.initializeWebImage() })
                 )
+
+            case .didBecomeActive:
+                return .none
             }
         }
     }
@@ -85,8 +90,16 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         LibraryClient.installImageDecodingRules()
         #if DEBUG
         let configuration = UITestAutomation.prepare(environment: ProcessInfo.processInfo.environment)
+        let skipsAgeAssurance = AppInfo.isTesting || configuration != nil
+        #else
+        let skipsAgeAssurance = false
         #endif
-        store = Store(initialState: .init(), reducer: AppReducer.init) { dependencies in
+        var initialState = AppReducer.State()
+        initialState.isAgeAssurancePending = !skipsAgeAssurance
+        store = Store(initialState: initialState, reducer: AppReducer.init) { dependencies in
+            if skipsAgeAssurance {
+                dependencies.ageAssuranceClient = .noop
+            }
             #if DEBUG
             if let configuration, configuration.shouldUseVisualTestHost {
                 UITestAutomation.configureVisualTestHost(
@@ -99,6 +112,14 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
 
     public var isFirstLaunchComplete: Bool {
         store.firstLaunch.step == .complete
+    }
+
+    public var isAgeRestricted: Bool {
+        store.isAgeRestricted
+    }
+
+    public var isAgeAssuranceBlocked: Bool {
+        store.isAgeAssuranceBlocked
     }
 
     public var quitConfirmationCopy: QuitConfirmationCopy {
@@ -118,6 +139,12 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         AirCrashReceiver.start()
         if !AppInfo.isTesting {
             store.send(.appDelegate(.onLaunchFinish))
+        }
+    }
+
+    public func didBecomeActive() {
+        if !AppInfo.isTesting {
+            store.send(.appDelegate(.didBecomeActive))
         }
     }
 

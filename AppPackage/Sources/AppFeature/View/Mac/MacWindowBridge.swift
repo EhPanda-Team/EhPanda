@@ -58,8 +58,19 @@ struct MacWindowBridge: ViewModifier {
 }
 
 public struct MacMainWindowRootView: View {
+    private enum RootScreen: Equatable {
+        case pending
+        case restricted
+        case firstLaunch
+        case app
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     private let launch: AppLaunch
 
@@ -69,27 +80,62 @@ public struct MacMainWindowRootView: View {
 
     public var body: some View {
         content
-            .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: isFirstLaunchComplete)
+            .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: rootScreen)
+            .onChange(of: scenePhase, initial: true) { _, newValue in
+                if newValue == .active {
+                    store.send(.checkAgeAssurance)
+                }
+            }
+            .onChange(of: store.isAgeRestricted, initial: true) { _, isRestricted in
+                guard isRestricted else { return }
+                #if os(macOS)
+                openWindow(id: MacWindowSceneID.firstLaunch)
+                dismissWindow(id: MacWindowSceneID.main)
+                #endif
+            }
             .modifier(MacWindowBridge(store: store))
     }
 
     private var store: StoreOf<AppReducer> { launch.store }
 
-    private var isFirstLaunchComplete: Bool {
-        store.firstLaunch.step == .complete
+    private var rootScreen: RootScreen {
+        if store.isAgeRestricted {
+            return .restricted
+        } else if store.isAgeAssurancePending {
+            return .pending
+        } else if store.firstLaunch.step != .complete {
+            return .firstLaunch
+        } else {
+            return .app
+        }
     }
 
     @ViewBuilder private var content: some View {
-        if isFirstLaunchComplete {
-            TabBarView(store: store)
+        switch rootScreen {
+        case .restricted:
+            AgeRestrictedView()
                 .transition(.opacity)
-        } else {
+                .onOpenURL { store.send(.openURL($0)) }
+                .onChange(of: scenePhase) { _, newValue in
+                    store.send(.onScenePhaseChange(newValue))
+                }
+        case .pending:
+            Color(system: .groupedBackground)
+                .transition(.opacity)
+                .onOpenURL { store.send(.openURL($0)) }
+                .onChange(of: scenePhase) { _, newValue in
+                    store.send(.onScenePhaseChange(newValue))
+                }
+        case .firstLaunch:
             FirstLaunchGateView(store: store.scope(\.firstLaunch, action: \.firstLaunch))
                 .transition(.opacity)
                 .onOpenURL { store.send(.openURL($0)) }
                 .onChange(of: scenePhase) { _, newValue in
                     store.send(.onScenePhaseChange(newValue))
                 }
+        case .app:
+            TabBarView(store: store)
+                .transition(.opacity)
         }
     }
 }
@@ -106,19 +152,36 @@ public struct MacFirstLaunchWindowRootView: View {
     }
 
     public var body: some View {
-        FirstLaunchGateView(store: store.scope(\.firstLaunch, action: \.firstLaunch))
+        gateContent
             .frame(width: 640, height: 660)
             .onOpenURL { store.send(.openURL($0)) }
-            .onChange(of: scenePhase) { _, newValue in
+            .onChange(of: scenePhase, initial: true) { _, newValue in
                 store.send(.onScenePhaseChange(newValue))
+                if newValue == .active {
+                    store.send(.checkAgeAssurance)
+                }
             }
-            .onChange(of: store.firstLaunch.step, initial: true) { _, step in
-                guard step == .complete else { return }
+            .onChange(of: canOpenMainWindow, initial: true) { _, canOpen in
+                guard canOpen else { return }
                 #if os(macOS)
                 openWindow(id: MacWindowSceneID.main)
                 dismissWindow(id: MacWindowSceneID.firstLaunch)
                 #endif
             }
+    }
+
+    @ViewBuilder private var gateContent: some View {
+        if store.isAgeRestricted {
+            AgeRestrictedView()
+        } else if store.isAgeAssurancePending {
+            Color(system: .groupedBackground)
+        } else {
+            FirstLaunchGateView(store: store.scope(\.firstLaunch, action: \.firstLaunch))
+        }
+    }
+
+    private var canOpenMainWindow: Bool {
+        store.firstLaunch.step == .complete && !store.isAgeAssuranceBlocked
     }
 
     private var store: StoreOf<AppReducer> { launch.store }
@@ -133,14 +196,20 @@ public struct MacSettingsWindowRootView: View {
 
     public var body: some View {
         @Bindable var store = launch.store
-        SettingView(store: store.scope(\.settingState, action: \.setting))
-            .frame(minWidth: 680, minHeight: 520)
-            .privacyMask()
-            .modifier(MacWindowBridge(store: store))
-            .toast(
-                $store.scope(\.presentationState.$toast, action: \.presentation.toast),
-                onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
-            )
+        Group {
+            if store.isAgeAssuranceBlocked {
+                Color(system: .groupedBackground)
+            } else {
+                SettingView(store: store.scope(\.settingState, action: \.setting))
+                    .frame(minWidth: 680, minHeight: 520)
+                    .privacyMask()
+                    .modifier(MacWindowBridge(store: store))
+                    .toast(
+                        $store.scope(\.presentationState.$toast, action: \.presentation.toast),
+                        onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
+                    )
+            }
+        }
     }
 }
 

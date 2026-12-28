@@ -1737,13 +1737,20 @@ class PublishWorkflowTests(unittest.TestCase):
         # an entitlements file or a usage description outside them.
         publish = self.run_text(self.job, "Publish to AltStore PAL")
         project = (ROOT / "EhPanda.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r"--entitlements (\S+)", publish)),
-                         set(re.findall(r"(?<![A-Z_])CODE_SIGN_ENTITLEMENTS = ([^;]+);", project)))
+        marketplace = (ROOT / "Config" / "Marketplace.xcconfig").read_text(encoding="utf-8")
+        pal_entitlements = set(re.findall(r"EHPANDA_ENTITLEMENTS_EhPanda\s*=\s*(\S+)", marketplace))
+        self.assertEqual(pal_entitlements, {"App/EhPanda-PAL.entitlements"})
+        self.assertIn("CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*] = $(EHPANDA_ENTITLEMENTS_$(TARGET_NAME))", marketplace)
+        self.assertEqual(set(re.findall(r"--entitlements (\S+)", publish)), pal_entitlements)
+        self.assertEqual(set(re.findall(r"(?<![A-Z_])CODE_SIGN_ENTITLEMENTS = ([^;]+);", project)),
+                         {"App/EhPanda.entitlements"})
         self.assertEqual(set(re.findall(r"--info-plist (\S+)", publish)),
                          set(re.findall(r"(?<![A-Z_])INFOPLIST_FILE = ([^;]+);", project)))
-        overriders = sorted((ROOT / "Config").glob("*.xcconfig"))
+        overriders = [path for path in sorted((ROOT / "Config").glob("*.xcconfig"))
+                      if path.name != "Marketplace.xcconfig"]
         overriders.append(ROOT / "actions-tool" / "marketplace-signing.sh")
-        for path in [ROOT / "EhPanda.xcodeproj" / "project.pbxproj", *overriders]:
+        for path in [ROOT / "EhPanda.xcodeproj" / "project.pbxproj",
+                     ROOT / "Config" / "Marketplace.xcconfig", *overriders]:
             with self.subTest(path=path.name):
                 self.assertNotRegex(path.read_text(encoding="utf-8"), r"INFOPLIST_KEY_\w*UsageDescription")
         for path in overriders:

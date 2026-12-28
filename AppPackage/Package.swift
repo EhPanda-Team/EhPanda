@@ -75,6 +75,7 @@ let sharedSwiftSettings: [PackageDescription.SwiftSetting] = [
 
 // MARK: Module
 enum Module: String {
+    case ageAssuranceClient = "AgeAssuranceClient"
     case airFeedback = "AirFeedback"
     case analyticsClient = "AnalyticsClient"
     case animatedImageFeature = "AnimatedImageFeature"
@@ -164,6 +165,7 @@ enum Module: String {
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case favoritesClientTests = "FavoritesClientTests"
     case liveCheckTests = "LiveCheckTests"
+    case ageAssuranceClientTests = "AgeAssuranceClientTests"
     case airFeedbackTests = "AirFeedbackTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
@@ -281,10 +283,18 @@ extension PackageDescription.Target {
 
 // MARK: Target
 let targets: [PackageDescription.Target] = [
+    .target(
+        module: .ageAssuranceClient,
+        dependencies: [
+            .module(.appModels),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
     .target(module: .airFeedback),
     .target(
         module: .appFeature,
         dependencies: [
+            .module(.ageAssuranceClient),
             .module(.airFeedback),
             .module(.analyticsClient),
             .module(.appComponents),
@@ -1007,6 +1017,7 @@ let targets: [PackageDescription.Target] = [
     .testTarget(
         module: .appFeatureTests,
         dependencies: [
+            .module(.ageAssuranceClient),
             .module(.analyticsClient),
             .module(.appComponents),
             .module(.appFeature),
@@ -1311,6 +1322,14 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.sharing),
             .module(.deviceClient),
             .module(.testingSupport)
+        ]
+    ),
+    .testTarget(
+        module: .ageAssuranceClientTests,
+        dependencies: [
+            .module(.ageAssuranceClient),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture)
         ]
     ),
     .testTarget(

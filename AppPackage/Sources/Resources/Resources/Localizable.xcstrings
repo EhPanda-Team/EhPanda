@@ -2567,6 +2567,170 @@
         }
       }
     },
+    "age_range.restricted.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst EhPanda nur nutzen, wenn bestätigt ist, dass du mindestens 18 Jahre alt bist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app is only available to people confirmed to be 18 or older."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18歳以上であることが確認された場合のみ、EhPanda を利用できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda는 만 18세 이상으로 확인된 경우에만 사용할 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda 仅限已确认年满 18 周岁的用户使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本 App 僅開放給已確認年滿 18 歲的使用者。"
+          }
+        }
+      }
+    },
+    "age_range.restricted.footnote_ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du deinen Altersbereich nicht geteilt hast, kannst du das Teilen in den Einstellungen erlauben und zu EhPanda zurückkehren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you chose not to share your age range, you can allow sharing in Settings and return to EhPanda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年齢範囲を共有しなかった場合は、「設定」で共有を許可してから、EhPanda に戻ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연령대를 공유하지 않았다면 설정에서 공유를 허용한 뒤 EhPanda를 다시 열어 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你选择不分享年龄段，可以在设置中允许分享，然后返回 EhPanda。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你先前選擇不分享年齡層，可以在「設定」中允許分享，再回到 EhPanda。"
+          }
+        }
+      }
+    },
+    "age_range.restricted.footnote_macos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du deinen Altersbereich nicht geteilt hast, kannst du das Teilen in den Systemeinstellungen erlauben und zu EhPanda zurückkehren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you chose not to share your age range, you can allow sharing in System Settings and return to EhPanda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年齢範囲を共有しなかった場合は、「システム設定」で共有を許可してから、EhPanda に戻ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연령대를 공유하지 않았다면 시스템 설정에서 공유를 허용한 뒤 EhPanda를 다시 열어 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你选择不分享年龄段，可以在系统设置中允许分享，然后返回 EhPanda。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你先前選擇不分享年齡層，可以在「系統設定」中允許分享，再回到 EhPanda。"
+          }
+        }
+      }
+    },
+    "age_range.restricted.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda ist nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda isn’t available"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda は利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EhPanda를 사용할 수 없습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用 EhPanda"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用 EhPanda"
+          }
+        }
+      }
+    },
     "age_wall.title" : {
       "extractionState" : "manual",
       "localizations" : {

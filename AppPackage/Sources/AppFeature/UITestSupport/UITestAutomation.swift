@@ -1,3 +1,4 @@
+import AgeAssuranceClient
 import AirFeedback
 import AnalyticsClient
 import AppLaunchAutomationClient
@@ -424,6 +425,7 @@ public enum UITestAutomation {
         appStorage: UserDefaults,
         cookieClient: CookieClient = .noop
     ) {
+        dependencies.ageAssuranceClient = .noop
         dependencies.analyticsClient = .noop
         dependencies.appLaunchAutomationClient = .none
         dependencies.applicationClient = .noop

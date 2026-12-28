@@ -214,7 +214,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --notes-dir "$RELEASE_NOTES_DIR" \
             --marketplace-id "$MARKETPLACE_ID" \
-            --entitlements App/EhPanda.entitlements \
+            --entitlements App/EhPanda-PAL.entitlements \
             --info-plist App/Info.plist \
             --info-plist ShareExtension/Info.plist \
             --work "$RUNNER_TEMP/pal-publish" \

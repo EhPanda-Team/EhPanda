@@ -23,3 +23,8 @@ BUNDLE_ID_SUFFIX = .store
 EHPANDA_DISPLAY_NAME = EhPanda
 EHPANDA_URL_SCHEME = ehpanda-marketplace
 EHPANDA_DISTRIBUTION_CHANNEL = altstorePAL
+
+// Declared Age Range entitlement applies only to the EhPanda app target in signed PAL builds.
+// Default App/EhPanda.entitlements stays empty so contributor builds and free-Apple-ID sideloads work.
+EHPANDA_ENTITLEMENTS_EhPanda = App/EhPanda-PAL.entitlements
+CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*] = $(EHPANDA_ENTITLEMENTS_$(TARGET_NAME))
