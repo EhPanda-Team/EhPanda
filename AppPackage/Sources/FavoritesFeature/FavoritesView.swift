@@ -52,6 +52,9 @@ public struct FavoritesView: View {
                     self.store.send(.destination(.dismiss))
                     self.store.send(.fetchGalleries(keyword: keyword))
                 }
+                #if os(macOS)
+                .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
+                #endif
                 .privacyMask()
             }
             .sheet(
@@ -63,6 +66,9 @@ public struct FavoritesView: View {
                     navigation: store.navigation,
                     seekAction: { store.send(.performSeek($0)) }
                 )
+                #if os(macOS)
+                .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
+                #endif
                 .privacyMask()
             }
             .galleryReading(store.scope(\.reading, action: \.reading))
@@ -149,9 +155,34 @@ public struct FavoritesView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Button {
+                store.send(.fetchGalleries())
+            } label: {
+                Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(!didLogin || store.loadingState == .loading)
+        }
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Menu {
+                Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
+                    ForEach(-1..<10, id: \.self) { index in
+                        Text(store.user.getFavoriteCategory(index: index)).tag(index)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label(.RLocalizable.favorites, systemSymbol: .heart)
+            }
+            .accessibilityIdentifier("library-favorites-category")
+        }
+        #else
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .favorites)
         }
+        #endif
         ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
                 Picker(selection: $store.sortOrder.sending(\.selectSortOrder)) {
@@ -167,6 +198,7 @@ public struct FavoritesView: View {
             }
         }
         PlatformToolbarOverflowMenu {
+            #if !os(macOS)
             if showsCategoryControls {
                 Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
                     ForEach(-1..<10, id: \.self) { index in
@@ -175,6 +207,7 @@ public struct FavoritesView: View {
                 }
                 .accessibilityIdentifier("library-favorites-category")
             }
+            #endif
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))
             }

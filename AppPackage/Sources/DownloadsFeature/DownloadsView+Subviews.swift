@@ -118,6 +118,9 @@ struct DownloadInspectorView: View {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 500, idealHeight: 580)
+        #endif
     }
 }
 

@@ -19,7 +19,9 @@ public struct DownloadsView: View {
     @SharedReader(.didLogin) private var didLogin: Bool
     @AccessibilityFocusState private var focusedRowID: String?
     @State private var inspectorOriginID: String?
+    #if !os(macOS)
     @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
+    #endif
     @Bindable private var store: StoreOf<DownloadsReducer>
 
     private let showsFolderManagement: Bool
@@ -63,6 +65,9 @@ public struct DownloadsView: View {
                     item: $store.scope(\.$destination, action: \.destination).folderManager
                 ) { folderStore in
                     FolderManagerView(store: folderStore)
+                        #if os(macOS)
+                        .frame(minWidth: 440, idealWidth: 480, minHeight: 400, idealHeight: 480)
+                        #endif
                         .privacyMask()
                 }
                 .platformFullScreenCover(
@@ -92,7 +97,7 @@ private extension DownloadsView {
             LoadingView()
 
         default:
-            downloadContent(for: store.setting.galleryListPresentation[.downloads])
+            downloadContent(for: effectiveDisplayMode)
             .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
             .refreshable { store.send(.refreshDownloads) }
             // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
@@ -108,6 +113,22 @@ private extension DownloadsView {
                 )
             }
         }
+    }
+
+    private var effectiveDisplayMode: GalleryListDisplayMode {
+        #if os(macOS)
+        .grid
+        #else
+        store.setting.galleryListPresentation[.downloads]
+        #endif
+    }
+
+    private var gridColumns: [GridItem] {
+        #if os(macOS)
+        [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 12, alignment: .top)]
+        #else
+        [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)]
+        #endif
     }
 
     @ContentBuilder
@@ -126,7 +147,7 @@ private extension DownloadsView {
         case .grid:
             ScrollView {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)],
+                    columns: gridColumns,
                     spacing: 16
                 ) {
                     ForEach(visibleRows, id: \.state.id) { rowStore in
@@ -142,7 +163,12 @@ private extension DownloadsView {
                     }
                 }
                 .scrollTargetLayout()
+                #if os(macOS)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                #else
                 .padding(.horizontal)
+                #endif
                 .platformScrollEdgeEffect(.soft, for: .top)
             }
             .scrollPosition(id: $store.visibleGalleryID, anchor: .top)
@@ -196,8 +222,10 @@ private extension DownloadsView {
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            #if !os(macOS)
             GalleryLayoutPicker(scope: .downloads)
                 .disabled(hasArmedConfirmation)
+            #endif
             Menu {
                 Picker(selection: $store.folderFilter) {
                     Text(DownloadFolderFilter.all.title).tag(DownloadFolderFilter.all)
