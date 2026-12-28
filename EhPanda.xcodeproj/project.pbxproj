@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A17000000000000000000011 /* VisualSnapshotSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A17000000000000000000010 /* VisualSnapshotSupport */; };
 		A13080000000000000000021 /* AutomationIdentifiers in Frameworks */ = {isa = PBXBuildFile; productRef = A13080000000000000000020 /* AutomationIdentifiers */; };
+		A19000000000000000000021 /* AutomationIdentifiers in Frameworks */ = {isa = PBXBuildFile; productRef = A19000000000000000000020 /* AutomationIdentifiers */; };
 		A1800000000000000000000F /* CatalogTextSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A18000000000000000000010 /* CatalogTextSupport */; };
 		A0F00000000000000000F001 /* AppFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A0F00000000000000000F002 /* AppFeature */; };
 		AB5BE68026B95FDD007D4A55 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB5BE67626B95FDD007D4A55 /* ShareExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -42,6 +43,13 @@
 			remoteGlobalIDString = ABC3C7532593696C00E0C11B;
 			remoteInfo = EhPanda;
 		};
+		A19000000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ABC3C74C2593696C00E0C11B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ABC3C7532593696C00E0C11B;
+			remoteInfo = EhPanda;
+		};
 		AB5BE67E26B95FDD007D4A55 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = ABC3C74C2593696C00E0C11B /* Project object */;
@@ -68,6 +76,7 @@
 		A18000000000000000000001 /* HostedViewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HostedViewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A0F00000000000000000F004 /* AppPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = AppPackage; sourceTree = "<group>"; };
 		A13080000000000000000001 /* EhPandaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EhPandaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A19000000000000000000001 /* EhPandaMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EhPandaMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A14C0F1600000000000000A1 /* Analytics.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Analytics.xcconfig; path = Config/Analytics.xcconfig; sourceTree = "<group>"; };
 		A14C0F1600000000000000A3 /* CompilationCache.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = CompilationCache.xcconfig; path = Config/CompilationCache.xcconfig; sourceTree = "<group>"; };
 		A14C0F1600000000000000A2 /* Signing.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
@@ -106,6 +115,13 @@
 				.swiftlint.yml,
 			);
 			target = A13080000000000000000006 /* EhPandaUITests */;
+		};
+		A1900000000000000000000E /* Exceptions for "EhPandaMacUITests" folder in "EhPandaMacUITests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.swiftlint.yml,
+			);
+			target = A19000000000000000000006 /* EhPandaMacUITests */;
 		};
 		A6844C242F780C8700BBF6E5 /* Exceptions for "App" folder in "EhPanda" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -170,6 +186,14 @@
 			path = EhPandaUITests;
 			sourceTree = "<group>";
 		};
+		A19000000000000000000002 /* EhPandaMacUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1900000000000000000000E /* Exceptions for "EhPandaMacUITests" folder in "EhPandaMacUITests" target */,
+			);
+			path = EhPandaMacUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,6 +214,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				A13080000000000000000021 /* AutomationIdentifiers in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A19000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A19000000000000000000021 /* AutomationIdentifiers in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -222,6 +254,7 @@
 				A17000000000000000000002 /* VisualSnapshotTests */,
 				A18000000000000000000002 /* HostedViewTests */,
 				A13080000000000000000002 /* EhPandaUITests */,
+				A19000000000000000000002 /* EhPandaMacUITests */,
 				A6844C272F780C8B00BBF6E5 /* ShareExtension */,
 				EA0C92472C3EB44300D211F6 /* Config */,
 				EA0C92422C3EB40100D211F6 /* GitHub */,
@@ -238,6 +271,7 @@
 				A17000000000000000000001 /* VisualSnapshotTests.xctest */,
 				A18000000000000000000001 /* HostedViewTests.xctest */,
 				A13080000000000000000001 /* EhPandaUITests.xctest */,
+				A19000000000000000000001 /* EhPandaMacUITests.xctest */,
 				AB5BE67626B95FDD007D4A55 /* ShareExtension.appex */,
 			);
 			name = Products;
@@ -356,6 +390,31 @@
 			productReference = A13080000000000000000001 /* EhPandaUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A19000000000000000000006 /* EhPandaMacUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1900000000000000000000D /* Build configuration list for PBXNativeTarget "EhPandaMacUITests" */;
+			buildPhases = (
+				A19000000000000000000003 /* Sources */,
+				A19000000000000000000004 /* Frameworks */,
+				A19000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A19000000000000000000008 /* PBXTargetDependency */,
+				A1900000000000000000000A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A19000000000000000000002 /* EhPandaMacUITests */,
+			);
+			name = EhPandaMacUITests;
+			packageProductDependencies = (
+				A19000000000000000000020 /* AutomationIdentifiers */,
+			);
+			productName = EhPandaMacUITests;
+			productReference = A19000000000000000000001 /* EhPandaMacUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		AB5BE67526B95FDD007D4A55 /* ShareExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AB5BE68426B95FDD007D4A55 /* Build configuration list for PBXNativeTarget "ShareExtension" */;
@@ -414,6 +473,10 @@
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = ABC3C7532593696C00E0C11B;
 					};
+					A19000000000000000000006 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = ABC3C7532593696C00E0C11B;
+					};
 					AB5BE67526B95FDD007D4A55 = {
 						CreatedOnToolsVersion = 13.0;
 					};
@@ -455,6 +518,7 @@
 				A17000000000000000000006 /* VisualSnapshotTests */,
 				A18000000000000000000006 /* HostedViewTests */,
 				A13080000000000000000006 /* EhPandaUITests */,
+				A19000000000000000000006 /* EhPandaMacUITests */,
 				AB5BE67526B95FDD007D4A55 /* ShareExtension */,
 			);
 		};
@@ -472,6 +536,13 @@
 			);
 		};
 		A13080000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A19000000000000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -508,6 +579,13 @@
 			);
 		};
 		A13080000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A19000000000000000000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -553,6 +631,15 @@
 		A1308000000000000000000A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			productRef = A13080000000000000000009 /* SwiftLintBuildToolPlugin */;
+		};
+		A19000000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ABC3C7532593696C00E0C11B /* EhPanda */;
+			targetProxy = A19000000000000000000007 /* PBXContainerItemProxy */;
+		};
+		A1900000000000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = A19000000000000000000009 /* SwiftLintBuildToolPlugin */;
 		};
 		A66A766D2F77C88A00FC07B8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -701,6 +788,50 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = EhPanda;
+			};
+			name = Release;
+		};
+		A1900000000000000000000B /* Debug configuration for PBXNativeTarget "EhPandaMacUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					AppIntents,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ehpanda.MacUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_TARGET_NAME = EhPanda;
+			};
+			name = Debug;
+		};
+		A1900000000000000000000C /* Release configuration for PBXNativeTarget "EhPandaMacUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					AppIntents,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ehpanda.MacUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				TEST_TARGET_NAME = EhPanda;
 			};
 			name = Release;
@@ -1003,6 +1134,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A1900000000000000000000D /* Build configuration list for PBXNativeTarget "EhPandaMacUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1900000000000000000000B /* Debug configuration for PBXNativeTarget "EhPandaMacUITests" */,
+				A1900000000000000000000C /* Release configuration for PBXNativeTarget "EhPandaMacUITests" */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		AB5BE68426B95FDD007D4A55 /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1053,6 +1193,11 @@
 			package = A0F00000000000000000F003 /* XCLocalSwiftPackageReference "AppPackage" */;
 			productName = AutomationIdentifiers;
 		};
+		A19000000000000000000020 /* AutomationIdentifiers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0F00000000000000000F003 /* XCLocalSwiftPackageReference "AppPackage" */;
+			productName = AutomationIdentifiers;
+		};
 		A18000000000000000000010 /* CatalogTextSupport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A0F00000000000000000F003 /* XCLocalSwiftPackageReference "AppPackage" */;
@@ -1089,6 +1234,11 @@
 			productName = "plugin:SwiftLintBuildToolPlugin";
 		};
 		A13080000000000000000009 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A66A766B2F77C87400FC07B8 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
+		};
+		A19000000000000000000009 /* SwiftLintBuildToolPlugin */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A66A766B2F77C87400FC07B8 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
 			productName = "plugin:SwiftLintBuildToolPlugin";

@@ -76,7 +76,7 @@ XCODE_PACKAGES = f'Library/Developer/Xcode/DerivedData/{SCHEME}-*/SourcePackages
 
 # Each directory here is linted from inside, under its own `.swiftlint.yml`: one per module and test target.
 MODULE_PARENTS = ('AppPackage/Sources', 'AppPackage/Tests')
-MODULES = ('EhPandaUITests',)
+MODULES = ('EhPandaUITests', 'EhPandaMacUITests')
 # Linted from the repository root, under the root configuration: the app shell, the share extension, the manifest and
 # the Swift scripts the screenshot pre-check compiles.
 ROOT_PATHS = ('App', 'ShareExtension', 'AppPackage/Package.swift', 'Scripts/visual')

@@ -32,6 +32,9 @@
             reference = "container:AppPackage/Tests/FeatureTests-macOS.xctestplan"
             default = "YES">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:UITests-macOS.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

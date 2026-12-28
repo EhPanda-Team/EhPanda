@@ -1,0 +1,35 @@
+{
+  "configurations" : [
+    {
+      "id" : "19000000-0000-4000-8000-000000000001",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "environmentVariableEntries" : [
+      {
+        "key" : "EHPANDA_UITEST_STUB_NETWORK",
+        "value" : "1"
+      },
+      {
+        "key" : "EHPANDA_UITEST_FIRST_LAUNCH",
+        "value" : "answered"
+      }
+    ],
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:EhPanda.xcodeproj",
+        "identifier" : "A19000000000000000000006",
+        "name" : "EhPandaMacUITests"
+      }
+    }
+  ],
+  "version" : 1
+}
