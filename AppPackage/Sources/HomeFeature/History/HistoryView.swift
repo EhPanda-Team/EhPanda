@@ -57,7 +57,9 @@ public struct HistoryView: View {
 
     private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            #if !os(macOS)
             GalleryLayoutPicker(scope: .history)
+            #endif
             Button {
                 store.send(.clearHistoryButtonTapped)
             } label: {

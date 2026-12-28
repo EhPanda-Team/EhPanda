@@ -12,6 +12,11 @@ import Resources
 public import SwiftUI
 import TagTranslationFeature
 
+#if os(macOS)
+import SFSafeSymbols
+import SFSafeSymbolsExt
+#endif
+
 public struct WatchedView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -31,12 +36,18 @@ public struct WatchedView: View {
                 self.store.send(.destination(.dismiss))
                 self.store.send(.fetchGalleries(keyword))
             }
+            #if os(macOS)
+            .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
+            #endif
             .privacyMask()
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
+                #if os(macOS)
+                .frame(width: 560, height: 700)
+                #endif
                 .privacyMask()
         }
         .sheet(
@@ -48,6 +59,9 @@ public struct WatchedView: View {
                 navigation: store.navigation,
                 seekAction: { store.send(.performSeek($0)) }
             )
+            #if os(macOS)
+            .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
+            #endif
             .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
@@ -103,9 +117,21 @@ public struct WatchedView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Button {
+                store.send(.fetchGalleries())
+            } label: {
+                Label(.reload, systemSymbol: .arrowClockwise)
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(!didLogin || store.loadingState == .loading)
+        }
+        #else
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .watched)
         }
+        #endif
         ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)

@@ -21,9 +21,11 @@ public struct ToplistsView: View {
         self.store = store
     }
 
+    #if !os(macOS)
     private var navigationTitle: String {
         String(localized: .toplistsTitle(String(localized: .toplists), String(localized: store.type.value)))
     }
+    #endif
 
     public var body: some View {
         GalleryList(
@@ -56,12 +58,27 @@ public struct ToplistsView: View {
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .appAlert($store.scope(\.$alert, action: \.alert), text: $store.jumpPageIndex)
         .toolbar(content: toolbar)
+        #if os(macOS)
+        .navigationTitle(.toplists)
+        .navigationSubtitle(Text(store.type.value))
+        #else
         .navigationTitle(navigationTitle)
+        #endif
     }
 
     private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            #if os(macOS)
+            Button {
+                store.send(.fetchGalleries())
+            } label: {
+                Label(.reload, systemSymbol: .arrowClockwise)
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(store.loadingState == .loading || store.alert != nil)
+            #else
             GalleryLayoutPicker(scope: .toplists)
+            #endif
             Menu {
                 Picker(selection: $store.type.sending(\.setToplistsType)) {
                     ForEach(ToplistsType.allCases) { type in

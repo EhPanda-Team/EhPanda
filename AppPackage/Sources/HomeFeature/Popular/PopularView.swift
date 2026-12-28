@@ -11,6 +11,11 @@ import Sharing
 public import SwiftUI
 import TagTranslationFeature
 
+#if os(macOS)
+import SFSafeSymbols
+import SFSafeSymbolsExt
+#endif
+
 public struct PopularView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -49,6 +54,9 @@ public struct PopularView: View {
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
+                #if os(macOS)
+                .frame(width: 560, height: 700)
+                #endif
                 .privacyMask()
         }
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
@@ -58,7 +66,17 @@ public struct PopularView: View {
 
     private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            #if os(macOS)
+            Button {
+                store.send(.fetchGalleries)
+            } label: {
+                Label(.reload, systemSymbol: .arrowClockwise)
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(store.loadingState == .loading)
+            #else
             GalleryLayoutPicker(scope: .popular)
+            #endif
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }

@@ -20,7 +20,11 @@ public struct HomeView: View {
     public var body: some View {
         // Only Home owns the two-pane layout. Keep a pushed destination's navigation host
         // against the display edge so its native Back and toolbar items remain available.
+        #if os(macOS)
+        let showsSplitHome = false
+        #else
         let showsSplitHome = store.usesSplitLayout && store.path.isEmpty
+        #endif
         HStack(alignment: .top, spacing: 0) {
             HomePrimaryNavigationView(store: store, showsSplitHome: showsSplitHome)
                 .frame(width: showsSplitHome ? paneWidths?.left : nil)

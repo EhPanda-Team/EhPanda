@@ -7,6 +7,12 @@ import Resources
 import SFSafeSymbols
 import SwiftUI
 
+#if os(macOS)
+import GalleryListComponents
+import Sharing
+import TagTranslationFeature
+#endif
+
 // Sliding-window sizing for the carousel's infinite loop: `bufferedCards` exposes
 // `windowBlocks` concatenated copies of the gallery list, and every settle rebases the
 // window so the settled card sits back in `middleBlock`. Rebasing is only safe at
@@ -238,8 +244,16 @@ struct CardSlideSection: View, Equatable {
         position.scrollTo(id: id, anchor: .center)
     }
 
+    private var isRegularWidth: Bool {
+        #if os(macOS)
+        horizontalSizeClass != .compact
+        #else
+        horizontalSizeClass == .regular
+        #endif
+    }
+
     private var usesCompactInformation: Bool {
-        !GalleryViewport(size: carouselSize, isRegularWidth: horizontalSizeClass == .regular).isLarge
+        !GalleryViewport(size: carouselSize, isRegularWidth: isRegularWidth).isLarge
     }
 
     private var cardWidth: CGFloat {
@@ -391,6 +405,14 @@ struct CoverWallSection: View {
             reloadAction: reloadAction,
             showAllAction: showAllAction
         ) {
+            #if os(macOS)
+            ScrollView(.horizontal) {
+                HomeMacFrontPageRow(galleries: galleries, navigateAction: navigateAction)
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            #else
             ScrollView(.horizontal) {
                 if showsRichInformation {
                     HomeFrontPageWall(
@@ -418,9 +440,47 @@ struct CoverWallSection: View {
             // scroll view would otherwise cut off.
             .scrollClipDisabled()
             .frame(height: showsRichInformation ? nil : coverSize.height * 2 + 30)
+            #endif
         }
     }
 }
+
+#if os(macOS)
+private struct HomeMacFrontPageRow: View {
+    @SharedReader(.setting) private var setting: Setting
+    @SharedReader(.tagTranslator) private var tagTranslator: TagTranslator
+
+    let galleries: [Gallery]
+    let navigateAction: (Gallery) -> Void
+
+    private var displayedGalleries: [Gallery] {
+        galleries.isEmpty ? Gallery.mockGalleries(count: 14) : galleries
+    }
+
+    var body: some View {
+        LazyHStack(alignment: .top, spacing: 12) {
+            ForEach(displayedGalleries) { gallery in
+                Button {
+                    navigateAction(gallery)
+                } label: {
+                    GalleryThumbnailCell(
+                        gallery: gallery,
+                        translateAction: {
+                            tagTranslator.lookup(word: $0, returnOriginal: !setting.translateTags)
+                        }
+                    )
+                    .tint(.primary)
+                    .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.borderless)
+                .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+                .frame(width: 132.5, alignment: .top)
+            }
+        }
+        .scrollTargetLayout()
+    }
+}
+#endif
 
 struct VerticalCoverStack: View {
     private let galleries: [Gallery]
@@ -543,6 +603,14 @@ struct ToplistsSection: View {
         .scrollIndicators(.hidden)
     }
 
+    private var isRegularWidth: Bool {
+        #if os(macOS)
+        horizontalSizeClass != .compact
+        #else
+        horizontalSizeClass == .regular
+        #endif
+    }
+
     private func verticalStacks(type: ToplistsType) -> some View {
         VStack(alignment: .leading) {
             Text(type.value).font(.subheadline.bold())
@@ -553,7 +621,7 @@ struct ToplistsSection: View {
                     widthFraction: 0.9,
                     navigateAction: navigateAction
                 )
-            } else if horizontalSizeClass == .regular {
+            } else if isRegularWidth {
                 regularWidthGrid(type: type)
             } else {
                 VerticalToplistsStack(
@@ -667,6 +735,14 @@ struct VerticalToplistsStack: View {
         self.navigateAction = navigateAction
     }
 
+    private var isRegularWidth: Bool {
+        #if os(macOS)
+        horizontalSizeClass != .compact
+        #else
+        horizontalSizeClass == .regular
+        #endif
+    }
+
     var body: some View {
         VStack(spacing: 10) {
             ForEach(galleries.enumerated(), id: \.offset) { offset, gallery in
@@ -686,7 +762,7 @@ struct VerticalToplistsStack: View {
             }
         }
         .containerRelativeFrame(.horizontal) { width, _ in
-            width * (widthFraction ?? (horizontalSizeClass == .regular ? 0.4 : 0.7))
+            width * (widthFraction ?? (isRegularWidth ? 0.4 : 0.7))
         }
     }
 }

@@ -146,6 +146,10 @@ private struct HomeReloadToolbarItem: ToolbarContent {
             } label: {
                 Label(.reload, systemSymbol: .arrowCounterclockwise)
             }
+            #if os(macOS)
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(store.popularLoadingState == .loading)
+            #endif
             .visible(store.popularLoadingState != .loading)
             .overlay(ProgressView().visible(store.popularLoadingState == .loading))
         }

@@ -14,6 +14,27 @@ struct HomeSectionsView: View {
     @State private var viewport: CGSize = .zero
 
     var body: some View {
+        #if os(macOS)
+        Group {
+            if store.isFilteredEmpty {
+                filteredEmpty
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                sectionsScrollView
+            }
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .onVisibleViewportChange { viewport = $0 }
+        .accessibilityIdentifier(identifier)
+        #else
+        sectionsScrollView
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .onVisibleViewportChange { viewport = $0 }
+            .accessibilityIdentifier(identifier)
+        #endif
+    }
+
+    private var sectionsScrollView: some View {
         ScrollView(showsIndicators: false) {
             VStack {
                 if pane != .right {
@@ -31,14 +52,13 @@ struct HomeSectionsView: View {
                         hiddenToplists
                     }
                 }
+                #if !os(macOS)
                 if pane != .right {
                     other.padding(.vertical)
                 }
+                #endif
             }
         }
-        .platformScrollEdgeEffect(.soft, for: .top)
-        .onVisibleViewportChange { viewport = $0 }
-        .accessibilityIdentifier(identifier)
     }
 
     private var identifier: String {
@@ -59,6 +79,14 @@ struct HomeSectionsView: View {
             .padding(.bottom)
     }
 
+    private var isRegularWidth: Bool {
+        #if os(macOS)
+        horizontalSizeClass != .compact
+        #else
+        horizontalSizeClass == .regular
+        #endif
+    }
+
     @ViewBuilder
     private var slideshow: some View {
         if store.showsCarousel {
@@ -70,7 +98,7 @@ struct HomeSectionsView: View {
                 carouselSize: viewport,
                 showsRichInformation: pane == nil,
                 maximumCardHeight: GalleryViewport(
-                    size: viewport, isRegularWidth: horizontalSizeClass == .regular
+                    size: viewport, isRegularWidth: isRegularWidth
                 ).maximumSlideshowHeight,
                 navigateAction: { store.send(.galleryTapped($0, from: .left)) },
                 webImageSuccessAction: { gid, result in
@@ -98,7 +126,7 @@ struct HomeSectionsView: View {
     }
 
     private var maximumFrontPageCoverHeight: CGFloat? {
-        let galleryViewport = GalleryViewport(size: viewport, isRegularWidth: horizontalSizeClass == .regular)
+        let galleryViewport = GalleryViewport(size: viewport, isRegularWidth: isRegularWidth)
         if pane != nil {
             return min(heroCoverSize.height, max(0, galleryViewport.maximumSlideshowHeight - 40))
         }
@@ -118,10 +146,12 @@ struct HomeSectionsView: View {
         )
     }
 
+    #if !os(macOS)
     private var other: some View {
         MiscGridSection(
             showsRichInformation: true,
             navigateAction: { store.send(.miscTapped($0)) }
         )
     }
+    #endif
 }
