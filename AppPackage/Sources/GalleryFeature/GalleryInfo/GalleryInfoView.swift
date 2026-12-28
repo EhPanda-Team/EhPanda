@@ -2,6 +2,8 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
 import SwiftUI
 import SystemNotification
 
@@ -131,7 +133,22 @@ struct GalleryInfoView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(info.title)
             .accessibilityValue(info.accessibilityValue ?? valueText(for: info))
+            #if os(macOS)
+            .contextMenu {
+                Button {
+                    if let text = info.value {
+                        store.send(.copyText(text))
+                    }
+                } label: {
+                    Label(.copy, systemSymbol: .documentOnDocument)
+                }
+                .disabled(info.value == nil)
+            }
+            #endif
         }
+        #if os(macOS)
+        .listStyle(.inset)
+        #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.metadataGalleryInfo)

@@ -24,6 +24,8 @@ public enum GalleryNavigation {
         switch action {
         case let .gallery(.delegate(delegate)):
             switch delegate {
+            case let .pushGallery(gallery, deepLink):
+                return .gallery(.init(gallery: gallery, pendingDeepLink: deepLink))
             case let .pushPreviews(gallery, previewConfig, language):
                 return .previews(.init(
                     gallery: gallery,

@@ -19,9 +19,17 @@ struct GallerySearchView: View {
         self.store = store
     }
 
+    private var displayMode: GalleryListDisplayMode {
+        #if os(macOS)
+        .grid
+        #else
+        store.setting.galleryListPresentation[.search]
+        #endif
+    }
+
     var body: some View {
         GalleryList(
-            displayMode: store.setting.galleryListPresentation[.search],
+            displayMode: displayMode,
             galleries: store.visibleGalleries,
             pageNumber: store.pageNumber,
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
@@ -55,18 +63,27 @@ struct GallerySearchView: View {
                 self.store.send(.fetchGalleries(keyword))
             }
             .privacyMask()
+            #if os(macOS)
+            .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 560)
+            #endif
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).newSavedSearch
         ) { store in
             NewSavedSearchView(store: store)
                 .privacyMask()
+                #if os(macOS)
+                .frame(minWidth: 400, idealWidth: 460, minHeight: 280, idealHeight: 340)
+                #endif
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
                 .privacyMask()
+                #if os(macOS)
+                .frame(minWidth: 500, idealWidth: 560, minHeight: 540, idealHeight: 700)
+                #endif
         }
         .searchable(text: $store.keyword, placement: .platformDrawer)
         .searchSuggestions {
@@ -82,7 +99,22 @@ struct GallerySearchView: View {
         .navigationTitle(store.lastKeyword)
     }
 
+    @ToolbarContentBuilder
     private func toolbar() -> some ToolbarContent {
+        #if os(macOS)
+        ToolbarItemGroup(placement: .primaryAction) {
+            QuickSearchButton {
+                store.send(.quickSearchButtonTapped)
+            }
+            FiltersButton {
+                store.send(.filtersButtonTapped)
+            }
+            SaveSearchButton {
+                store.send(.saveSearchButtonTapped)
+            }
+            .disabled(!store.canSaveSearch)
+        }
+        #else
         PlatformToolbarOverflowMenu {
             GalleryLayoutPicker(scope: .search)
             FiltersButton {
@@ -96,6 +128,7 @@ struct GallerySearchView: View {
             }
             .disabled(!store.canSaveSearch)
         }
+        #endif
     }
 }
 

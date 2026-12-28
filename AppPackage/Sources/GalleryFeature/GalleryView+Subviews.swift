@@ -739,6 +739,7 @@ struct PreviewsSection: View {
 
     let pageCount: Int
     let previewURLs: [Int: URL]
+    var isGrid = false
     let navigatePreviewsAction: () -> Void
     let navigateReadingAction: (Int) -> Void
 
@@ -746,37 +747,56 @@ struct PreviewsSection: View {
         GalleryLayout.previewWidth(regular: horizontalSizeClass == .regular)
     }
     private var height: CGFloat { width / Defaults.ImageSize.previewAspect }
+    private var gridColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 100, maximum: 130), spacing: 10)]
+    }
 
     var body: some View {
         SubSection(
             title: .previews,
             showAll: pageCount > 20, showAllAction: navigatePreviewsAction
         ) {
-            ScrollView(.horizontal) {
-                LazyHStack {
+            if isGrid {
+                LazyVGrid(columns: gridColumns, spacing: 10) {
                     ForEach(previewURLs.tuples.sorted(by: { $0.0 < $1.0 }), id: \.0) { index, previewURL in
                         Button {
                             navigateReadingAction(index)
                         } label: {
                             PreviewThumbnail(url: previewURL)
-                                .frame(width: width, height: height)
+                                .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
                         }
                         .interactiveHover(.lift, in: GalleryCover.clipShape)
-                        // The thumbnail is the button's only content; the page it opens is its name.
                         .accessibilityLabel(.accessibilityPreviewPage(page: index))
                     }
-                    // The 8pt spacers that framed the row now are its content margin below.
                 }
-                .scrollTargetLayout()
+                .padding(.horizontal)
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack {
+                        ForEach(previewURLs.tuples.sorted(by: { $0.0 < $1.0 }), id: \.0) { index, previewURL in
+                            Button {
+                                navigateReadingAction(index)
+                            } label: {
+                                PreviewThumbnail(url: previewURL)
+                                    .frame(width: width, height: height)
+                            }
+                            .interactiveHover(.lift, in: GalleryCover.clipShape)
+                            // The thumbnail is the button's only content; the page it opens is its name.
+                            .accessibilityLabel(.accessibilityPreviewPage(page: index))
+                        }
+                        // The 8pt spacers that framed the row now are its content margin below.
+                    }
+                    .scrollTargetLayout()
+                }
+                // The Home rows' snapping: a release coasts as before, then settles with the nearest thumbnail's
+                // leading edge on the content margin, the 16pt inset the first thumbnail already rests at (an 8pt
+                // spacer plus the 8pt stack spacing it had). Many small items, so a hard flick may pass several.
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                // A hovered tile lifts past the row's edges, which the scroll view would otherwise cut off.
+                .scrollClipDisabled()
             }
-            // The Home rows' snapping: a release coasts as before, then settles with the nearest thumbnail's
-            // leading edge on the content margin, the 16pt inset the first thumbnail already rests at (an 8pt
-            // spacer plus the 8pt stack spacing it had). Many small items, so a hard flick may pass several.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-            .contentMargins(.horizontal, 16, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            // A hovered tile lifts past the row's edges, which the scroll view would otherwise cut off.
-            .scrollClipDisabled()
         }
     }
 }

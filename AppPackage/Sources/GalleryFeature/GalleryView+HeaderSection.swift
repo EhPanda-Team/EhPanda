@@ -171,6 +171,25 @@ struct HeaderSection: View {
                 }
             } else if downloadBadge == nil {
                 Menu {
+                    #if os(macOS)
+                    Section {
+                        if downloadFolders.isEmpty {
+                            Text(.noFolders)
+                        } else {
+                            ForEach(downloadFolders, id: \.self) { folder in
+                                Button {
+                                    downloadToFolderAction(folder)
+                                } label: {
+                                    Label(folder, systemSymbol: .folder)
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button(action: manageFoldersAction) {
+                        Label(.newFolder, systemSymbol: .folderBadgePlus)
+                    }
+                    #else
                     Section {
                         Button(action: manageFoldersAction) {
                             Label(
@@ -188,10 +207,7 @@ struct HeaderSection: View {
                                     systemSymbol: .folderBadgePlus
                                 )
                             }
-                            #if !os(macOS)
-                            // A macOS menu has no dismiss behavior to keep open; Phase 26 designs macOS menus.
                             .menuActionDismissBehavior(.disabled)
-                            #endif
                         }
                     }
                     Section {
@@ -207,9 +223,13 @@ struct HeaderSection: View {
                             }
                         }
                     }
+                    #endif
                 } label: {
                     downloadIconLabel
                 }
+                #if os(macOS)
+                .menuIndicator(.hidden)
+                #endif
                 .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.circle)
                 .interactiveHover(.highlight, in: .circle)
@@ -278,6 +298,9 @@ struct HeaderSection: View {
                 .font(heartIconFont)
                 .frame(width: actionIconButtonSize, height: actionIconButtonSize)
         }
+        #if os(macOS)
+        .menuIndicator(.hidden)
+        #endif
         .interactiveHover(.highlight, in: .circle)
         // Only the visible one of the pair lights: the other is drawn at zero opacity in the same place.
         .platformHoverEffectDisabled(isFavorited)
@@ -286,16 +309,7 @@ struct HeaderSection: View {
         }
         .overlay {
             Menu {
-                GalleryFavoritesCategoryMenuItems(
-                    user: user,
-                    behavior: .changeAllowingRemoval(currentFavoriteSlot)
-                ) { slot in
-                    if slot == currentFavoriteSlot {
-                        unfavorAction()
-                    } else {
-                        changeCategoryAction(slot)
-                    }
-                }
+                favoriteCategoryMenuItems
             } label: {
                 Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartFill)
                     .labelStyle(.iconOnly)
@@ -304,6 +318,12 @@ struct HeaderSection: View {
             } primaryAction: {
                 unfavorAction()
             }
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            .contextMenu {
+                favoriteCategoryMenuItems
+            }
+            #endif
             // The heart takes the colour of the favorites slot the gallery is in.
             .tint(favoriteColor)
             .accessibilityLabel(.RLocalizable.removeFromFavorites)
@@ -326,6 +346,19 @@ struct HeaderSection: View {
         .buttonBorderShape(.circle)
         .tint(.accentColor)
         .disabled(!didLogin)
+    }
+
+    private var favoriteCategoryMenuItems: some View {
+        GalleryFavoritesCategoryMenuItems(
+            user: user,
+            behavior: .changeAllowingRemoval(currentFavoriteSlot)
+        ) { slot in
+            if slot == currentFavoriteSlot {
+                unfavorAction()
+            } else {
+                changeCategoryAction(slot)
+            }
+        }
     }
     private var readButton: some View {
         Button(action: navigateReadingAction) {

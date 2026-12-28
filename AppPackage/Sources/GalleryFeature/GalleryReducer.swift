@@ -22,6 +22,7 @@ public struct GalleryReducer: Sendable {
     // The gallery sub-screens are now standalone elements on the host's navigation stack. Detail asks
     // the host to push them via these delegate actions instead of owning nested child state itself.
     public enum Delegate: Equatable, Sendable {
+        case pushGallery(gallery: Gallery, deepLink: GalleryDeepLink?)
         case pushPreviews(gallery: Gallery, previewConfig: PreviewConfig, language: Language?)
         case pushComments(
             gid: String, token: String, apiKey: String,
@@ -75,8 +76,23 @@ public struct GalleryReducer: Sendable {
         @Shared(.favoriteMarks) public var favoriteMarks: [String: FavoriteMark]
         @SharedReader(.setting) public var setting: Setting
         @Presents public var destination: Destination.State?
+        @Presents public var inspector: GalleryInspector.State?
         @Presents public var alert: AppAlertState<Alert>?
         @Presents public var toast: AppAlertState<Never>?
+        public var lastInspectorKind: GalleryInspectorKind = .galleryInfo
+        public var usesTrailingInspector: Bool
+        var wantsInspectorFromBinding = false
+        public var isInspectorPresented: Bool {
+            get { inspector != nil }
+            set {
+                if !newValue {
+                    inspector = nil
+                    wantsInspectorFromBinding = false
+                } else if inspector == nil {
+                    wantsInspectorFromBinding = true
+                }
+            }
+        }
         public var moderation: CommentModerationReducer.State
         public var showsUserRating = false
         public var showsFullTitle = false
@@ -170,7 +186,11 @@ public struct GalleryReducer: Sendable {
         // detail header renders immediately and `fetchGalleryDetail` has a `galleryURL`. Gallery data
         // lives only here and dies when the screen pops. This is the only initializer, so a Detail
         // always holds a real `Gallery` — there is no empty-gallery construction path.
-        public init(gallery: Gallery, pendingDeepLink: GalleryDeepLink? = nil) {
+        public init(
+            gallery: Gallery,
+            pendingDeepLink: GalleryDeepLink? = nil,
+            usesTrailingInspector: Bool = GalleryReducer.defaultUsesTrailingInspector
+        ) {
             let overlaid = gallery.applying(
                 favoriteMarks: _favoriteMarks.wrappedValue,
                 user: _user.wrappedValue
@@ -178,6 +198,7 @@ public struct GalleryReducer: Sendable {
             self.gid = overlaid.id
             self.gallery = overlaid
             self.pendingDeepLink = pendingDeepLink
+            self.usesTrailingInspector = usesTrailingInspector
             moderation = CommentModerationReducer.State(galleryURL: overlaid.galleryURL)
         }
 
@@ -191,6 +212,12 @@ public struct GalleryReducer: Sendable {
         case binding(BindingAction<State>)
         case delegate(Delegate)
         case destination(PresentationAction<Destination.Action>)
+        case inspector(PresentationAction<GalleryInspector.Action>)
+        case toggleInspector
+        case dismissInspector
+        case galleryInfoButtonTapped
+        case previewsButtonTapped
+        case commentsButtonTapped(scrollCommentID: String? = nil)
         case presentReading
         case archivesButtonTapped
         case torrentsButtonTapped
@@ -301,6 +328,7 @@ extension GalleryReducer {
             fetchReducer
             galleryOpsReducer
                 .ifLet(\.$destination, action: \.destination)
+                .ifLet(\.$inspector, action: \.inspector)
                 .ifLet(\.$alert, action: \.alert)
             myTagsReducer
                 .ifLet(\.$toast, action: \.toast)
@@ -311,6 +339,14 @@ extension GalleryReducer {
 
 // MARK: - Helpers
 extension GalleryReducer {
+    public static var defaultUsesTrailingInspector: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
+
     public func applyDownload(_ download: DownloadedGallery?, state: inout State) -> Bool {
         let badge = download?.badge
         let didChangeBadge = badge != state.downloadBadge || !state.hasLoadedDownloadBadge

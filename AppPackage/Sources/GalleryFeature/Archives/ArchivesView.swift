@@ -20,45 +20,58 @@ struct ArchivesView: View {
     private let gid: String
     private let galleryURL: URL
     private let archiveURL: URL
+    private let embedsNavigationStack: Bool
 
     init(
         store: StoreOf<ArchivesReducer>,
-        gid: String, galleryURL: URL, archiveURL: URL
+        gid: String,
+        galleryURL: URL,
+        archiveURL: URL,
+        embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.gid = gid
         self.galleryURL = galleryURL
         self.archiveURL = archiveURL
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
     // MARK: ArchiveView
-    var body: some View {
-        NavigationStack {
-            sheetContent
-                .padding(.horizontal)
-                .revealed(!store.hathArchives.isEmpty)
-                .overlay {
-                    LoadingView()
-                        .animation(.default) {
-                            $0.visible(store.loadingState == .loading && store.hathArchives.isEmpty)
-                        }
-                }
-                .overlay {
-                    let error = store.loadingState.failed
-                    ErrorView(error: error ?? .unknown) {
-                        store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
-                    }
-                    .animation(.default) {
-                        $0.visible(error != nil && store.hathArchives.isEmpty)
-                    }
-                }
-                .platformScrollEdgeEffect(.soft, for: .top)
-                .toast(
-                    $store.scope(\.$toast, action: \.toast),
-                    bottomInset: dynamicTypeSize.isAccessibilitySize ? 0 : pinnedFooterHeight
-                )
-                .navigationTitle(.archives)
+    @ContentBuilder var body: some View {
+        if embedsNavigationStack {
+            NavigationStack {
+                archiveBody
+            }
+        } else {
+            archiveBody
         }
+    }
+
+    private var archiveBody: some View {
+        sheetContent
+            .padding(.horizontal)
+            .revealed(!store.hathArchives.isEmpty)
+            .overlay {
+                LoadingView()
+                    .animation(.default) {
+                        $0.visible(store.loadingState == .loading && store.hathArchives.isEmpty)
+                    }
+            }
+            .overlay {
+                let error = store.loadingState.failed
+                ErrorView(error: error ?? .unknown) {
+                    store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
+                }
+                .animation(.default) {
+                    $0.visible(error != nil && store.hathArchives.isEmpty)
+                }
+            }
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .toast(
+                $store.scope(\.$toast, action: \.toast),
+                bottomInset: dynamicTypeSize.isAccessibilitySize ? 0 : pinnedFooterHeight
+            )
+            .navigationTitle(.archives)
     }
 
     /// The sheet has two arrangements, and the choice between them is an explicit size read rather
@@ -172,7 +185,19 @@ private struct HathArchivesView: View {
     }
 
     private var itemWidth: CGFloat {
+        #if os(macOS)
+        140
+        #else
         GalleryLayout.archiveWidth(regular: horizontalSizeClass == .regular)
+        #endif
+    }
+
+    private var gridTopPadding: CGFloat {
+        #if os(macOS)
+        16
+        #else
+        40
+        #endif
     }
 
     /// A 150-point column cannot hold a resolution name, a file size and a price at an
@@ -180,9 +205,17 @@ private struct HathArchivesView: View {
     /// is choosing between are exactly the two the narrow card drops. One column per row hands
     /// every card the sheet's whole width, which is the only width there is.
     private var gridItems: [GridItem] {
-        dynamicTypeSize.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.adaptive(minimum: itemWidth, maximum: itemWidth))]
+        if dynamicTypeSize.isAccessibilitySize {
+            return [GridItem(.flexible())]
+        }
+        #if os(macOS)
+        return [
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10)
+        ]
+        #else
+        return [GridItem(.adaptive(minimum: itemWidth, maximum: itemWidth))]
+        #endif
     }
 
     /// The grid alone. Its caller owns the scrolling, because which container scrolls depends on
@@ -206,7 +239,7 @@ private struct HathArchivesView: View {
                 .interactiveHover(.lift, in: .rect(cornerRadius: 10))
             }
         }
-        .padding(.top, 40)
+        .padding(.top, gridTopPadding)
     }
 }
 
@@ -332,8 +365,14 @@ private struct HathArchiveGrid: View {
                 .padding(10)
                 .frame(maxWidth: .infinity)
         } else {
+            #if os(macOS)
+            tintedCard
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+            #else
             tintedCard
                 .frame(width: width, height: height)
+            #endif
         }
     }
 
@@ -392,9 +431,14 @@ private struct DownloadButton: View {
     }
 
     private var paddingInsets: EdgeInsets {
-        horizontalSizeClass == .regular
-            ? .init(top: 0, leading: 0, bottom: 30, trailing: 0)
-            : .init(top: 0, leading: 10, bottom: 30, trailing: 10)
+        #if os(macOS)
+        return .init(top: 0, leading: 0, bottom: 16, trailing: 0)
+        #else
+        if horizontalSizeClass == .regular {
+            return .init(top: 0, leading: 0, bottom: 30, trailing: 0)
+        }
+        return .init(top: 0, leading: 10, bottom: 30, trailing: 10)
+        #endif
     }
 
     var body: some View {

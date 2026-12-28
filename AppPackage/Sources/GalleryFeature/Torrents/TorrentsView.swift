@@ -13,55 +13,84 @@ struct TorrentsView: View {
     @Bindable private var store: StoreOf<TorrentsReducer>
     private let gid: String
     private let token: String
+    private let embedsNavigationStack: Bool
 
-    init(store: StoreOf<TorrentsReducer>, gid: String, token: String) {
+    init(
+        store: StoreOf<TorrentsReducer>,
+        gid: String,
+        token: String,
+        embedsNavigationStack: Bool = true
+    ) {
         self.store = store
         self.gid = gid
         self.token = token
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
-    var body: some View {
-        NavigationStack {
-            List(store.torrents) { torrent in
-                TorrentRow(torrent: torrent) { magnetURL in
-                    store.send(.copyText(magnetURL))
-                }
-                .swipeActions {
-                    Button {
-                        store.send(.fetchTorrent(hash: torrent.hash, url: torrent.torrentURL))
-                    } label: {
-                        Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
-                            .labelStyle(.iconOnly)
-                    }
-                }
+    @ContentBuilder var body: some View {
+        if embedsNavigationStack {
+            NavigationStack {
+                torrentsBody
             }
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .overlay {
-                LoadingView()
-                    .animation(.default) {
-                        $0.visible(store.loadingState == .loading && store.torrents.isEmpty)
-                    }
-            }
-            .overlay {
-                let error = store.loadingState.failed
-                ErrorView(error: error ?? .unknown) {
-                    store.send(.fetchGalleryTorrents(gid: gid, token: token))
-                }
-                .animation(.default) {
-                    $0.visible(error != nil && store.torrents.isEmpty)
-                }
-            }
-            .sheet(item: $store.destination.share, id: \.absoluteString) { url in
-                ActivityView(activityItems: [url.wrappedValue])
-                    .platformScrollEdgeEffect(.soft, for: .top)
-                    .privacyMask()
-            }
-            .toast($store.scope(\.$toast, action: \.toast))
-            // The fetched torrents arrive as whole rows — position motion, instant under Reduce
-            // Motion (D-29). The loading and error overlays above keep their own crossfades.
-            .animation(reduceMotion ? nil : .default, value: store.torrents)
-            .navigationTitle(.torrents)
+        } else {
+            torrentsBody
         }
+    }
+
+    private var torrentsBody: some View {
+        List(store.torrents) { torrent in
+            TorrentRow(torrent: torrent) { magnetURL in
+                store.send(.copyText(magnetURL))
+            }
+            .swipeActions {
+                Button {
+                    store.send(.fetchTorrent(hash: torrent.hash, url: torrent.torrentURL))
+                } label: {
+                    Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
+                        .labelStyle(.iconOnly)
+                }
+            }
+            #if os(macOS)
+            .contextMenu {
+                Button {
+                    store.send(.copyText(torrent.magnetURL))
+                } label: {
+                    Label(.copy, systemSymbol: .documentOnDocument)
+                }
+                Button {
+                    store.send(.fetchTorrent(hash: torrent.hash, url: torrent.torrentURL))
+                } label: {
+                    Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
+                }
+            }
+            #endif
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .overlay {
+            LoadingView()
+                .animation(.default) {
+                    $0.visible(store.loadingState == .loading && store.torrents.isEmpty)
+                }
+        }
+        .overlay {
+            let error = store.loadingState.failed
+            ErrorView(error: error ?? .unknown) {
+                store.send(.fetchGalleryTorrents(gid: gid, token: token))
+            }
+            .animation(.default) {
+                $0.visible(error != nil && store.torrents.isEmpty)
+            }
+        }
+        .sheet(item: $store.destination.share, id: \.absoluteString) { url in
+            ActivityView(activityItems: [url.wrappedValue])
+                .platformScrollEdgeEffect(.soft, for: .top)
+                .privacyMask()
+        }
+        .toast($store.scope(\.$toast, action: \.toast))
+        // The fetched torrents arrive as whole rows — position motion, instant under Reduce
+        // Motion (D-29). The loading and error overlays above keep their own crossfades.
+        .animation(reduceMotion ? nil : .default, value: store.torrents)
+        .navigationTitle(.torrents)
     }
 }
 
@@ -95,7 +124,11 @@ private extension TorrentsView {
 
                 uploaderAndDate
             }
+            #if os(macOS)
+            .padding(.vertical, 6)
+            #else
             .padding()
+            #endif
         }
 
         /// The four counters are four glyph-and-number pairs sharing one line. Their glyphs are

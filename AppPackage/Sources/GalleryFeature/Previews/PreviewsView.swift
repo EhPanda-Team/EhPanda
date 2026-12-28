@@ -16,6 +16,13 @@ struct PreviewsView: View {
     }
 
     private var gridItems: [GridItem] {
+        #if os(macOS)
+        [GridItem(
+            .adaptive(minimum: 95, maximum: 145),
+            spacing: 10,
+            alignment: .bottom
+        )]
+        #else
         [GridItem(
             .adaptive(
                 minimum: GalleryLayout.previewGridMinimumWidth(
@@ -28,6 +35,15 @@ struct PreviewsView: View {
             spacing: 10,
             alignment: .bottom
         )]
+        #endif
+    }
+
+    private var pageNumberFont: Font {
+        #if os(macOS)
+        .caption
+        #else
+        horizontalSizeClass == .regular ? .callout : .caption
+        #endif
     }
 
     var body: some View {
@@ -49,7 +65,7 @@ struct PreviewsView: View {
                         // The thumbnail is the button's only content; the page it opens is its name.
                         .accessibilityLabel(.accessibilityPreviewPage(page: page))
                         Text(page, format: .number)
-                            .font(horizontalSizeClass == .regular ? .callout : .caption)
+                            .font(pageNumberFont)
                             .foregroundStyle(.secondary)
                     }
                 }

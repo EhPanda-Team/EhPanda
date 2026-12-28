@@ -9,30 +9,41 @@ import SwiftUI
 
 struct TagDetailView: View {
     private let detail: TagDetail
+    private let embedsNavigationStack: Bool
 
-    init(detail: TagDetail) {
+    init(detail: TagDetail, embedsNavigationStack: Bool = true) {
         self.detail = detail
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack {
-                    if !detail.description.isEmpty {
-                        TagDescriptionSection(description: detail.description)
-                    }
-                    if !detail.imageURLs.isEmpty {
-                        ImagesSection(imageURLs: detail.imageURLs).padding(.vertical)
-                    }
-                    if !detail.links.isEmpty {
-                        LinksSection(links: detail.links).padding(.vertical)
-                    }
+    @ContentBuilder var body: some View {
+        if embedsNavigationStack {
+            NavigationStack {
+                detailContent
+            }
+        } else {
+            detailContent
+        }
+    }
+
+    private var detailContent: some View {
+        ScrollView {
+            VStack {
+                if !detail.description.isEmpty {
+                    TagDescriptionSection(description: detail.description)
+                }
+                if !detail.imageURLs.isEmpty {
+                    ImagesSection(imageURLs: detail.imageURLs).padding(.vertical)
+                }
+                if !detail.links.isEmpty {
+                    LinksSection(links: detail.links).padding(.vertical)
                 }
             }
-            .scrollIndicators(.hidden)
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .navigationTitle(detail.title.emojisRipped)
+            .padding(.top, embedsNavigationStack ? 0 : 12)
         }
+        .scrollIndicators(.hidden)
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .navigationTitle(detail.title.emojisRipped)
     }
 }
 
@@ -62,7 +73,11 @@ private struct ImagesSection: View {
     }
 
     private var width: CGFloat {
+        #if os(macOS)
+        160
+        #else
         GalleryLayout.previewWidth(regular: horizontalSizeClass == .regular)
+        #endif
     }
     private var height: CGFloat {
         width / Defaults.ImageSize.previewAspect

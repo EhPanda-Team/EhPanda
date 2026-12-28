@@ -7,6 +7,7 @@ import ComposableArchitecture
 import CookieClient
 import Foundation
 import HapticsClient
+import NetworkingFeature
 import ReadingFeature
 import Sharing
 
@@ -15,10 +16,99 @@ extension GalleryReducer {
     var navigationReducer: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
+            case .binding(\.isInspectorPresented):
+                if state.wantsInspectorFromBinding {
+                    state.wantsInspectorFromBinding = false
+                    return openInspector(kind: state.lastInspectorKind, state: &state)
+                }
+                return .none
+
             case .binding:
                 return .none
 
             case .delegate:
+                return .none
+
+            case .inspector(.presented(.comments(.delegate(let delegate)))):
+                switch delegate {
+                case let .pushGallery(gallery, deepLink):
+                    return .send(.delegate(.pushGallery(gallery: gallery, deepLink: deepLink)))
+                case .performedCommentAction:
+                    return .send(.fetchGalleryDetail)
+                case let .commentVoted(_, commentID, score, vote):
+                    return .send(.applyCommentVote(commentID: commentID, score: score, vote: vote))
+                }
+
+            case .inspector(.presented(.previews(.destination(.dismiss)))):
+                state.readingProgress = savedReadingProgress(of: state.gallery)
+                return .none
+
+            case .inspector:
+                return .none
+
+            case .toggleInspector:
+                if state.inspector != nil {
+                    state.inspector = nil
+                    return .none
+                }
+                return openInspector(kind: state.lastInspectorKind, state: &state)
+
+            case .dismissInspector:
+                state.inspector = nil
+                return .none
+
+            case .galleryInfoButtonTapped:
+                guard let galleryDetail = state.galleryDetail else { return .none }
+                if state.usesTrailingInspector {
+                    return openInspector(kind: .galleryInfo, state: &state)
+                }
+                return .send(.delegate(.pushGalleryInfo(gallery: state.gallery, galleryDetail: galleryDetail)))
+
+            case .previewsButtonTapped:
+                if state.usesTrailingInspector {
+                    return openInspector(kind: .previews, state: &state)
+                }
+                return .send(.delegate(.pushPreviews(
+                    gallery: state.gallery,
+                    previewConfig: state.previewConfig,
+                    language: state.galleryDetail?.language
+                )))
+
+            case .commentsButtonTapped(let scrollCommentID):
+                guard let galleryURL = state.gallery.galleryURL else { return .none }
+                if state.usesTrailingInspector {
+                    return openCommentsInspector(
+                        galleryURL: galleryURL,
+                        scrollCommentID: scrollCommentID,
+                        state: &state
+                    )
+                }
+                return .send(.delegate(.pushComments(
+                    gid: state.gid, token: state.gallery.token, apiKey: state.apiKey,
+                    galleryURL: galleryURL, comments: state.galleryComments,
+                    scrollCommentID: scrollCommentID
+                )))
+
+            case .fetchGalleryDetailDone(.success(let response)):
+                if state.usesTrailingInspector {
+                    if case .comments(let commentID) = state.pendingDeepLink {
+                        state.pendingDeepLink = nil
+                        return .send(.commentsButtonTapped(scrollCommentID: commentID))
+                    }
+                    switch state.inspector {
+                    case .comments(var commentsState):
+                        commentsState.apiKey = response.apiKey
+                        commentsState.comments = response.galleryState.comments
+                        state.inspector = .comments(commentsState)
+                    case .galleryInfo:
+                        state.inspector = .galleryInfo(.init(
+                            gallery: state.gallery,
+                            galleryDetail: response.galleryDetail
+                        ))
+                    default:
+                        break
+                    }
+                }
                 return .none
 
             case .destination(.presented(.reading(.onPerformDismiss))):
@@ -46,6 +136,9 @@ extension GalleryReducer {
             // former `onAppear`. The archive request needs both URLs the sheet renders from, so a
             // tap without them presents an empty sheet exactly as it did before.
             case .archivesButtonTapped:
+                if state.usesTrailingInspector {
+                    return openInspector(kind: .archives, state: &state)
+                }
                 state.destination = .archives(ArchivesReducer.State())
                 guard let galleryURL = state.gallery.galleryURL,
                       let archiveURL = state.galleryDetail?.archiveURL
@@ -55,6 +148,9 @@ extension GalleryReducer {
                 )))))
 
             case .torrentsButtonTapped:
+                if state.usesTrailingInspector {
+                    return openInspector(kind: .torrents, state: &state)
+                }
                 state.destination = .torrents(TorrentsReducer.State())
                 return .send(.destination(.presented(.torrents(.fetchGalleryTorrents(
                     gid: state.gid, token: state.gallery.token
@@ -62,6 +158,12 @@ extension GalleryReducer {
 
             case .folderManagerButtonTapped:
                 state.destination = .folderManager(FolderManagerReducer.State())
+                if state.usesTrailingInspector {
+                    return .merge(
+                        .send(.destination(.presented(.folderManager(.fetchFolders)))),
+                        .send(.destination(.presented(.folderManager(.setEditingField(.newFolder)))))
+                    )
+                }
                 return .send(.destination(.presented(.folderManager(.fetchFolders))))
 
             case .shareButtonTapped(let url):
@@ -104,6 +206,9 @@ extension GalleryReducer {
                 // No emission here: this presents an informational sheet about a tag, not a search,
                 // and `TagDetail` carries no namespace to emit. Tag-search analytics lives in
                 // `.tagSearchTapped` below.
+                if state.usesTrailingInspector {
+                    return openInspector(kind: .tagDetail(tagDetail), state: &state)
+                }
                 state.destination = .tagDetail(tagDetail)
                 return .none
 
@@ -124,6 +229,68 @@ extension GalleryReducer {
                 return .none
             }
         }
+    }
+
+    private func openInspector(kind: GalleryInspectorKind, state: inout State) -> Effect<Action> {
+        switch kind {
+        case .galleryInfo:
+            guard let galleryDetail = state.galleryDetail else { return .none }
+            state.lastInspectorKind = .galleryInfo
+            state.inspector = .galleryInfo(.init(gallery: state.gallery, galleryDetail: galleryDetail))
+            return .none
+
+        case .previews:
+            state.lastInspectorKind = .previews
+            state.inspector = .previews(.init(
+                gallery: state.gallery,
+                previewConfig: state.previewConfig,
+                language: state.galleryDetail?.language
+            ))
+            return .send(.inspector(.presented(.previews(.onPresented))))
+
+        case .archives:
+            state.lastInspectorKind = .archives
+            state.inspector = .archives(ArchivesReducer.State())
+            guard let galleryURL = state.gallery.galleryURL,
+                  let archiveURL = state.galleryDetail?.archiveURL
+            else { return .none }
+            return .send(.inspector(.presented(.archives(.fetchArchive(
+                gid: state.gid, galleryURL: galleryURL, archiveURL: archiveURL
+            )))))
+
+        case .torrents:
+            state.lastInspectorKind = .torrents
+            state.inspector = .torrents(TorrentsReducer.State())
+            return .send(.inspector(.presented(.torrents(.fetchGalleryTorrents(
+                gid: state.gid, token: state.gallery.token
+            )))))
+
+        case .tagDetail(let tagDetail):
+            state.lastInspectorKind = .tagDetail(tagDetail)
+            state.inspector = .tagDetail(tagDetail)
+            return .none
+
+        case .comments:
+            guard let galleryURL = state.gallery.galleryURL else { return .none }
+            return openCommentsInspector(galleryURL: galleryURL, scrollCommentID: nil, state: &state)
+        }
+    }
+
+    private func openCommentsInspector(
+        galleryURL: URL,
+        scrollCommentID: String?,
+        state: inout State
+    ) -> Effect<Action> {
+        state.lastInspectorKind = .comments
+        state.inspector = .comments(.init(
+            gid: state.gid,
+            token: state.gallery.token,
+            apiKey: state.apiKey,
+            galleryURL: galleryURL,
+            comments: state.galleryComments,
+            scrollCommentID: scrollCommentID
+        ))
+        return .send(.inspector(.presented(.comments(.onPresented))))
     }
 
     /// The page the browsing history has saved for `gallery`; 0 when it was never read.

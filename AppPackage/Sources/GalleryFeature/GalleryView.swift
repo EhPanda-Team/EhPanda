@@ -27,6 +27,11 @@ public struct GalleryView: View {
     @Bindable var store: StoreOf<GalleryReducer>
     let gid: String
 
+    private struct DetailLayoutAnimationState: Equatable {
+        let galleryDetail: GalleryDetail?
+        let isInspectorPresented: Bool
+    }
+
     private enum ReadingOrigin {
         case headerRead
         case inlinePreview
@@ -47,7 +52,13 @@ public struct GalleryView: View {
             // crossfades inside the sections keep their own animations (D-29).
             .animation(reduceMotion ? nil : .default, value: store.showsUserRating)
             .animation(reduceMotion ? nil : .default, value: store.showsFullTitle)
-            .animation(reduceMotion ? nil : .default, value: store.galleryDetail)
+            .animation(
+                reduceMotion ? nil : .default,
+                value: DetailLayoutAnimationState(
+                    galleryDetail: store.galleryDetail,
+                    isInspectorPresented: store.inspector != nil
+                )
+            )
             .onChange(of: store.galleryDetail) { _, _ in
                 runLaunchAutomationIfNeeded()
             }
@@ -67,8 +78,15 @@ public struct GalleryView: View {
             )
             .navigationTitle(navigationTitle)
             .toolbarTitleDisplayMode(.inline)
+            #if !os(macOS)
             .toolbar(removing: isHeaderVisible || store.galleryDetail == nil ? .title : nil)
+            #endif
             .toolbar(content: toolbar)
+            #if os(macOS)
+            .inspector(isPresented: $store.isInspectorPresented) {
+                inspectorContent
+            }
+            #endif
     }
 
 }
@@ -84,140 +102,36 @@ private extension GalleryView {
         return gallery.displayTitle(prefersJapanese: store.setting.displayJapaneseTitle)
     }
 
+    private var displayPreviewURLs: [Int: URL] {
+        store.localPreviewURLs.merging(
+            store.galleryPreviewURLs,
+            uniquingKeysWith: { local, _ in local }
+        )
+    }
+
+    private var showsTwoColumnMacLayout: Bool {
+        #if os(macOS)
+        store.inspector == nil && !displayPreviewURLs.isEmpty
+        #else
+        false
+        #endif
+    }
+
     var content: some View {
         ScrollView {
-            VStack(spacing: 30) {
-                if let error = store.loadingState.failed,
-                   store.galleryDetail != nil {
-                    offlineFallbackNotice(error: error)
-                        .padding(.horizontal)
-                }
-                HeaderSection(
-                    gallery: store.gallery,
-                    galleryDetail: store.galleryDetail ?? .empty,
-                    downloadBadge: store.downloadBadge,
-                    downloadNeedsRepair: store.downloadNeedsRepair,
-                    downloadFolders: store.downloadFolders,
-                    isPreparingDownload: store.isPreparingDownload,
-                    canDownload: !store.gallery.id.isEmpty
-                        && (store.setting.galleryHost == .ehentai || didLogin),
-                    displayJapaneseTitle: store.setting.displayJapaneseTitle,
-                    showFullTitle: store.showsFullTitle,
-                    showFullTitleAction: { store.send(.toggleShowFullTitle) },
-                    downloadAction: { handleDownloadAction() },
-                    downloadToFolderAction: {
-                        store.send(.startDownload($0))
-                    },
-                    manageFoldersAction: { store.send(.folderManagerButtonTapped) },
-                    createDefaultFolderAction: { store.send(.createDefaultFolder) },
-                    favorAction: { store.send(.favorGallery($0)) },
-                    unfavorAction: { store.send(.unfavorGallery) },
-                    readingProgress: store.readingProgress,
-                    isReaderOnScreen: isReaderOnScreen,
-                    navigateReadingAction: {
-                        readingOrigin = .headerRead
-                        store.send(.openReading)
-                    },
-                    readButtonFocus: $readButtonFocused,
-                    navigateUploaderAction: {
-                        if let uploader = store.galleryDetail?.uploader {
-                            let keyword = "uploader:" + "\"\(uploader)\""
-                            store.send(.delegate(.pushGallerySearch(keyword)))
-                        }
-                    },
-                    copyTextAction: { store.send(.copyText($0)) },
-                    changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
-                    openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
-                    favoriteButtonFocus: $favoriteButtonFocused
-                )
-                .padding(.horizontal)
-                .onGeometryChange(for: Bool.self) { geometry in
-                    guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
-                    return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
-                } action: { isVisible in
-                    isHeaderVisible = isVisible
-                }
+            Group {
+                if showsTwoColumnMacLayout {
+                    HStack(alignment: .top, spacing: 24) {
+                        detailColumn(includePreviews: false)
+                            .frame(minWidth: 380, maxWidth: .infinity, alignment: .topLeading)
 
-                DescriptionSection(
-                    gallery: store.gallery,
-                    galleryDetail: store.galleryDetail ?? .empty,
-                    navigateGalleryInfoAction: {
-                        if let galleryDetail = store.galleryDetail {
-                            store.send(.delegate(
-                                .pushGalleryInfo(gallery: store.gallery, galleryDetail: galleryDetail)
-                            ))
-                        }
+                        previewsSection(isGrid: true)
+                            .frame(minWidth: 260, idealWidth: 340, maxWidth: 420, alignment: .topLeading)
                     }
-                )
-                ActionSection(
-                    galleryDetail: store.galleryDetail ?? .empty,
-                    userRating: store.userRating,
-                    showUserRating: store.showsUserRating,
-                    showUserRatingAction: { store.send(.toggleShowUserRating) },
-                    updateRatingAction: { store.send(.updateRating($0)) },
-                    confirmRatingAction: { store.send(.confirmRating($0)) },
-                    findSimilarAction: {
-                        if let trimmedTitle = store.galleryDetail?.trimmedTitle {
-                            store.send(.delegate(.pushGallerySearch(trimmedTitle)))
-                        }
-                    }
-                )
-                if !store.galleryTags.isEmpty {
-                    TagsSection(
-                        tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
-                        myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
-                        voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
-                        addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
-                        editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
-                        removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
-                        navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
-                        navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
-                        translateAction: {
-                            store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
-                        },
-                        copyTextAction: { store.send(.copyText($0)) }
-                    )
-                    .padding(.horizontal)
+                    .padding(.trailing, 16)
+                } else {
+                    detailColumn(includePreviews: true)
                 }
-                let displayPreviewURLs = store.localPreviewURLs.merging(
-                    store.galleryPreviewURLs,
-                    uniquingKeysWith: { local, _ in local }
-                )
-                if !displayPreviewURLs.isEmpty {
-                    PreviewsSection(
-                        pageCount: store.galleryDetail?.pageCount ?? 0,
-                        previewURLs: displayPreviewURLs,
-                        navigatePreviewsAction: {
-                            store.send(.delegate(.pushPreviews(
-                                gallery: store.gallery,
-                                previewConfig: store.previewConfig,
-                                language: store.galleryDetail?.language
-                            )))
-                        },
-                        navigateReadingAction: {
-                            readingOrigin = .inlinePreview
-                            store.send(.updateReadingProgress($0))
-                            store.send(.openReading)
-                        }
-                    )
-                }
-                CommentsSection(
-                    comments: store.galleryComments,
-                    moderationStore: store.scope(\.moderation, action: \.moderation),
-                    moderationAlert: { isPresented in
-                        $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
-                    },
-                    navigateCommentAction: {
-                        if let galleryURL = store.gallery.galleryURL {
-                            store.send(.delegate(.pushComments(
-                                gid: gid, token: store.gallery.token, apiKey: store.apiKey,
-                                galleryURL: galleryURL, comments: store.galleryComments,
-                                scrollCommentID: nil
-                            )))
-                        }
-                    },
-                    voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
-                )
             }
             .padding(.bottom, 20)
             .padding(.top, 25)
@@ -245,17 +159,159 @@ private extension GalleryView {
         .accessibilityIdentifier(AccessibilityIdentifiers.galleryView)
     }
 
+    @ContentBuilder private func detailColumn(includePreviews: Bool) -> some View {
+        VStack(spacing: 30) {
+            if let error = store.loadingState.failed,
+               store.galleryDetail != nil {
+                offlineFallbackNotice(error: error)
+                    .padding(.horizontal)
+            }
+            HeaderSection(
+                gallery: store.gallery,
+                galleryDetail: store.galleryDetail ?? .empty,
+                downloadBadge: store.downloadBadge,
+                downloadNeedsRepair: store.downloadNeedsRepair,
+                downloadFolders: store.downloadFolders,
+                isPreparingDownload: store.isPreparingDownload,
+                canDownload: !store.gallery.id.isEmpty
+                    && (store.setting.galleryHost == .ehentai || didLogin),
+                displayJapaneseTitle: store.setting.displayJapaneseTitle,
+                showFullTitle: store.showsFullTitle,
+                showFullTitleAction: { store.send(.toggleShowFullTitle) },
+                downloadAction: { handleDownloadAction() },
+                downloadToFolderAction: {
+                    store.send(.startDownload($0))
+                },
+                manageFoldersAction: { store.send(.folderManagerButtonTapped) },
+                createDefaultFolderAction: { store.send(.createDefaultFolder) },
+                favorAction: { store.send(.favorGallery($0)) },
+                unfavorAction: { store.send(.unfavorGallery) },
+                readingProgress: store.readingProgress,
+                isReaderOnScreen: isReaderOnScreen,
+                navigateReadingAction: {
+                    readingOrigin = .headerRead
+                    store.send(.openReading)
+                },
+                readButtonFocus: $readButtonFocused,
+                navigateUploaderAction: {
+                    if let uploader = store.galleryDetail?.uploader {
+                        let keyword = "uploader:" + "\"\(uploader)\""
+                        store.send(.delegate(.pushGallerySearch(keyword)))
+                    }
+                },
+                copyTextAction: { store.send(.copyText($0)) },
+                changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
+                openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
+                favoriteButtonFocus: $favoriteButtonFocused
+            )
+            .padding(.horizontal)
+            .onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+                return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+            } action: { isVisible in
+                isHeaderVisible = isVisible
+            }
+
+            DescriptionSection(
+                gallery: store.gallery,
+                galleryDetail: store.galleryDetail ?? .empty,
+                navigateGalleryInfoAction: {
+                    store.send(.galleryInfoButtonTapped)
+                }
+            )
+            ActionSection(
+                galleryDetail: store.galleryDetail ?? .empty,
+                userRating: store.userRating,
+                showUserRating: store.showsUserRating,
+                showUserRatingAction: { store.send(.toggleShowUserRating) },
+                updateRatingAction: { store.send(.updateRating($0)) },
+                confirmRatingAction: { store.send(.confirmRating($0)) },
+                findSimilarAction: {
+                    if let trimmedTitle = store.galleryDetail?.trimmedTitle {
+                        store.send(.delegate(.pushGallerySearch(trimmedTitle)))
+                    }
+                }
+            )
+            if !store.galleryTags.isEmpty {
+                TagsSection(
+                    tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
+                    myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
+                    voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
+                    addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
+                    editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
+                    removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
+                    navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
+                    navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
+                    translateAction: {
+                        store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
+                    },
+                    copyTextAction: { store.send(.copyText($0)) }
+                )
+                .padding(.horizontal)
+            }
+            if includePreviews && !displayPreviewURLs.isEmpty {
+                previewsSection(isGrid: false)
+            }
+            CommentsSection(
+                comments: store.galleryComments,
+                moderationStore: store.scope(\.moderation, action: \.moderation),
+                moderationAlert: { isPresented in
+                    $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
+                },
+                navigateCommentAction: {
+                    store.send(.commentsButtonTapped())
+                },
+                voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
+            )
+        }
+    }
+
+    private func previewsSection(isGrid: Bool) -> some View {
+        PreviewsSection(
+            pageCount: store.galleryDetail?.pageCount ?? 0,
+            previewURLs: displayPreviewURLs,
+            isGrid: isGrid,
+            navigatePreviewsAction: {
+                store.send(.previewsButtonTapped)
+            },
+            navigateReadingAction: {
+                readingOrigin = .inlinePreview
+                store.send(.updateReadingProgress($0))
+                store.send(.openReading)
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var inspectorContent: some View {
+        if let inspectorStore = $store.scope(\.$inspector, action: \.inspector).wrappedValue {
+            GalleryInspectorView(
+                store: inspectorStore,
+                gid: gid,
+                token: store.gallery.token,
+                galleryURL: store.gallery.galleryURL,
+                archiveURL: store.galleryDetail?.archiveURL
+            )
+        }
+    }
+
     func modalModifiers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
         primaryModalModifiers(content: content)
             // EhPanda's Report form; it presents the site's page itself when asked (18.1 D-01, P-7).
             .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
                 ReportFormView(store: store)
                     .privacyMask()
+                    #if os(macOS)
+                    .frame(minWidth: 440, idealWidth: 500, minHeight: 500, idealHeight: 580)
+                    #endif
             }
             // Add Tag, from a tag's Add to My Tags (design approved 2026-11-22).
             .sheet(item: $store.scope(\.$destination, action: \.destination).myTagEditor) { store in
                 MyTagEditorView(store: store)
                     .privacyMask()
+                    #if os(macOS)
+                    .frame(minWidth: 400, idealWidth: 460, minHeight: 360, idealHeight: 440)
+                    #endif
             }
             .sheet(item: $store.destination.newDawn) { greeting in
                 NewDawnView(greeting: greeting.wrappedValue)
@@ -327,6 +383,9 @@ private extension GalleryView {
             ) { store in
                 FolderManagerView(store: store)
                     .privacyMask()
+                    #if os(macOS)
+                    .frame(minWidth: 360, idealWidth: 420, minHeight: 360, idealHeight: 460)
+                    #endif
             }
             .sheet(item: $store.destination.share, id: \.absoluteString) { url in
                 ActivityView(activityItems: [url.wrappedValue])

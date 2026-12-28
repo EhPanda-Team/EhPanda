@@ -87,7 +87,7 @@ struct CommentsView: View {
                     postAction: { store.send(.postTapped) },
                     cancelEditAction: { store.send(.cancelEditing) }
                 )
-                .padding(.horizontal, 16)
+                .padding(.horizontal, composerHorizontalPadding)
                 .padding(.bottom, 8)
             }
         }
@@ -95,6 +95,9 @@ struct CommentsView: View {
         .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
             ReportFormView(store: store)
                 .privacyMask()
+                #if os(macOS)
+                .frame(minWidth: 440, idealWidth: 500, minHeight: 500, idealHeight: 580)
+                #endif
         }
         .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .toast($store.scope(\.$toast, action: \.toast))
@@ -192,6 +195,14 @@ struct CommentsView: View {
         store.send(.voteComment(
             gid: gid, token: token, apiKey: apiKey, commentID: comment.commentID, vote: direction.value
         ))
+    }
+
+    private var composerHorizontalPadding: CGFloat {
+        #if os(macOS)
+        12
+        #else
+        16
+        #endif
     }
 
     private var isPostingWarningPresented: Bool {
