@@ -51,6 +51,7 @@ public struct ReadingSettingView: View {
                     Text(.directionLockedByWebtoon)
                 }
             }
+            #if !os(macOS)
             Section {
                 Toggle(.matchScreenOrientation, isOn: Binding(store.sharedSetting.readingOrientation.isEnabled))
                     .interactiveHover(.highlight, in: SwitchTrackHoverShape())
@@ -81,6 +82,7 @@ public struct ReadingSettingView: View {
             } footer: {
                 Text(.automaticLayoutDescription)
             }
+            #endif
             Section {
                 Picker(
                     .pageSpacing,

@@ -1,4 +1,5 @@
 import AppComponents
+import ApplicationClient
 import AppModels
 import AppTools
 import AutomationIdentifiers
@@ -12,6 +13,9 @@ import UniformTypeIdentifiers
 struct GeneralSettingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @Dependency(\.applicationClient) private var applicationClient
+    #endif
     @Bindable private var store: StoreOf<GeneralSettingReducer>
     @Shared(.setting) private var setting: Setting
     // `tagTranslator` is the in-memory shared table, so its derived flags are read here directly rather
@@ -72,6 +76,13 @@ struct GeneralSettingView: View {
                 .foregroundStyle(.primary)
                 .withArrow()
                 .cellRowHover()
+
+                #if os(macOS)
+                Button(.showLogsInFinder) {
+                    applicationClient.openLogDirectory()
+                }
+                .cellRowHover()
+                #endif
             }
             Section(.tags) {
                 HStack {

@@ -63,6 +63,9 @@ struct AboutView: View {
         }
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.ehPanda)
+        #if os(macOS)
+        .navigationSubtitle(version)
+        #endif
         .toolbar {
             #if os(iOS)
             // The large subtitle slot is iOS only; Phase 26 and Phase 33 design where the copyright and version go.

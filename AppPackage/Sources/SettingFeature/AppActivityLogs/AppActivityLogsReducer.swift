@@ -96,7 +96,7 @@ public struct AppActivityLogsReducer: Sendable {
                 return .none
 
             case .navigateToFileApp:
-                return .run { _ in await applicationClient.openFileApp() }
+                return .run { _ in await applicationClient.openLogDirectory() }
             }
         }
     }

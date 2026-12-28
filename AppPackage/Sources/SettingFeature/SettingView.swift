@@ -5,19 +5,81 @@ import GalleryFeature
 import ReadingSettingFeature
 import Resources
 import SFSafeSymbols
+import SFSafeSymbolsExt
 public import SwiftUI
 
 public struct SettingView: View {
+    #if !os(macOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isPresented) private var isPresented
     @Environment(\.tabBarPlacement) private var tabBarPlacement
-
+    #else
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    #endif
     @Bindable private var store: StoreOf<SettingReducer>
 
     public init(store: StoreOf<SettingReducer>) {
         self.store = store
     }
 
+    // MARK: SettingView
+    public var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            List(
+                SettingReducer.RootScreen.allCases,
+                selection: $store.selectedMacScreen.sending(\.selectMacScreen)
+            ) { screen in
+                Label(screen.value, systemSymbol: screen.symbol)
+                    .tag(screen)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(240)
+        } detail: {
+            NavigationStack(path: $store.scope(\.path, action: \.path)) {
+                macRootDestination(for: store.selectedMacScreen)
+                    .formStyle(.grouped)
+            } destination: { pathStore in
+                destination(pathStore)
+                    .formStyle(.grouped)
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    @ContentBuilder
+    private func macRootDestination(for screen: SettingReducer.RootScreen) -> some View {
+        switch screen {
+        case .account:
+            AccountSettingView(store: store.scope(\.macAccount, action: \.macAccount))
+        case .general:
+            GeneralSettingView(
+                store: store.scope(\.macGeneral, action: \.macGeneral),
+                tagTranslatorLoadingState: store.tagTranslatorLoadingState
+            )
+        case .appearance:
+            AppearanceSettingView(store: store.scope(\.macAppearance, action: \.macAppearance))
+        case .download:
+            DownloadSettingView()
+        case .reading:
+            ReadingSettingView(store: store.scope(\.macReading, action: \.macReading))
+        case .laboratory:
+            LaboratorySettingView(store: store.scope(\.macLaboratory, action: \.macLaboratory))
+        case .about:
+            AboutView(store: store.scope(\.macAbout, action: \.macAbout))
+        }
+    }
+    #endif
+
+    #if !os(macOS)
     /// The title mode this screen is designed around, which differs by how it is presented.
     ///
     /// As a tab root the screen owns the whole tab, so its title stays prominent while the list
@@ -29,8 +91,7 @@ public struct SettingView: View {
         isPresented ? .platformLarge : .platformInlineLarge
     }
 
-    // MARK: SettingView
-    public var body: some View {
+    private var iosBody: some View {
         NavigationStack(path: $store.scope(\.path, action: \.path)) {
             ScrollView {
                 VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 12 : 0) {
@@ -61,6 +122,7 @@ public struct SettingView: View {
     /// views through the environment): the soft edge fades the last points above the tab bar, and a footer that ends
     /// flush with the bar's top, like General's analytics footer, was left half under the fade.
     private static let softBottomEdgeClearance: CGFloat = 16
+    #endif
 
     // MARK: Destinations
     @ContentBuilder
@@ -117,6 +179,7 @@ public struct SettingView: View {
     }
 }
 
+#if !os(macOS)
 // MARK: SettingRow
 /// A root row is a `Button` whose label is the row's `Label`, so it carries the button role and
 /// its visible title as both the VoiceOver label and the Voice Control name; a tap gesture with a
@@ -177,6 +240,7 @@ private struct SettingRowStyle: ButtonStyle {
             .interactiveHover(.highlight, in: .rect(cornerRadius: 10))
     }
 }
+#endif
 
 // MARK: Definition
 extension SettingReducer.RootScreen {

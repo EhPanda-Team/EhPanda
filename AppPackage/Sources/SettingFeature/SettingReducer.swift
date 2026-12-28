@@ -9,7 +9,7 @@ public import Foundation
 import HapticsClient
 import LibraryClient
 import MyTagsClient
-import ReadingSettingFeature
+public import ReadingSettingFeature
 public import Sharing
 
 @Reducer
@@ -47,6 +47,13 @@ public struct SettingReducer: Sendable {
         }
     }
 
+    @CasePathable
+    public enum Delegate: Equatable, Sendable {
+        case openLoginWindow
+        case dismissLoginWindow
+        case openErrorInfoWindow(ErrorInfo)
+    }
+
     @ObservableState
     public struct State: Equatable {
         // `setting` is stored directly in `@Shared(.setting)`. The parent only reads it for launch
@@ -68,9 +75,29 @@ public struct SettingReducer: Sendable {
         public var isSyncingEhProfile = false
 
         public var path = StackState<SettingPath.State>()
+        public var selectedMacScreen: RootScreen = .account
+        public var macAccount = AccountSettingReducer.State()
+        public var macGeneral = GeneralSettingReducer.State()
+        public var macAppearance = AppearanceSettingReducer.State()
+        public var macReading = ReadingSettingReducer.State()
+        public var macLaboratory = LaboratorySettingReducer.State()
+        public var macAbout = AboutReducer.State()
+        @Presents public var standaloneLogin: LoginReducer.State?
+        public var macLoginWindowRequestID = 0
+        public var usesMacWindowRouting: Bool
         public var tagTranslatorLoadingState: LoadingState = .idle
 
-        public init() {}
+        public init(usesMacWindowRouting: Bool? = nil) {
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
+        }
 
         mutating func setGreeting(_ newGreeting: Greeting) {
             $greeting.withLock({ $0.mergeNewer(newGreeting) })
@@ -94,9 +121,19 @@ public struct SettingReducer: Sendable {
     }
 
     public enum Action {
+        case delegate(Delegate)
         case path(StackActionOf<SettingPath>)
         case settingRowTapped(RootScreen)
+        case selectMacScreen(RootScreen)
+        case prepareStandaloneLogin
         case pushLogin
+        case macAccount(AccountSettingReducer.Action)
+        case macGeneral(GeneralSettingReducer.Action)
+        case macAppearance(AppearanceSettingReducer.Action)
+        case macReading(ReadingSettingReducer.Action)
+        case macLaboratory(LaboratorySettingReducer.Action)
+        case macAbout(AboutReducer.Action)
+        case standaloneLogin(PresentationAction<LoginReducer.Action>)
 
         case syncAppIconType
         case syncAppIconTypeDone(String?)

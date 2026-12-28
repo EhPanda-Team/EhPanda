@@ -1,11 +1,16 @@
 import AppComponents
+import ApplicationClient
 import AppModels
 import AppTools
+import ComposableArchitecture
 import Resources
 import Sharing
 import SwiftUI
 
 struct DownloadSettingView: View {
+    #if os(macOS)
+    @Dependency(\.applicationClient) private var applicationClient
+    #endif
     @Shared(.setting) private var setting: Setting
 
     var body: some View {
@@ -27,6 +32,14 @@ struct DownloadSettingView: View {
                 )
             }
 
+            #if os(macOS)
+            Section {
+                Button(.showDownloadsFolderInFinder) {
+                    applicationClient.openDownloadsDirectory()
+                }
+                .cellRowHover()
+            }
+            #else
             Section {
                 AppToggle(
                     .allowCellularDownloads,
@@ -37,6 +50,7 @@ struct DownloadSettingView: View {
             } footer: {
                 Text(.networkDescription)
             }
+            #endif
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.title)

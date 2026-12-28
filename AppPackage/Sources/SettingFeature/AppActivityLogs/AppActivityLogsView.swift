@@ -71,7 +71,11 @@ struct AppActivityLogsView: View {
             Button {
                 store.send(.navigateToFileApp)
             } label: {
+                #if os(macOS)
+                Label(.showLogsInFinder, systemSymbol: .folderBadgeGearshape)
+                #else
                 Label(.appActivityLogsViewOpenInFiles, systemSymbol: .folderBadgeGearshape)
+                #endif
             }
         }
     }

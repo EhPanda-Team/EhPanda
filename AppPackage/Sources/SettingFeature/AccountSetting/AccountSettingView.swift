@@ -27,8 +27,12 @@ struct AccountSettingView: View {
                         Text($0.rawValue).tag($0)
                     }
                 }
+                #if os(macOS)
+                .pickerStyle(.menu)
+                #else
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                #endif
 
                 AccountSection(
                     galleryHost: setting.galleryHost,

@@ -17,18 +17,13 @@ struct AppearanceSettingView: View {
 
     var body: some View {
         Form {
+            #if os(macOS)
             Section {
-                Picker(
-                    .theme,
-                    selection: Binding($setting.preferredColorScheme)
-                ) {
-                    ForEach(PreferredColorScheme.allCases) { colorScheme in
-                        Text(colorScheme.value)
-                            .tag(colorScheme)
-                    }
-                }
-                .pickerStyle(.menu)
-                .cellRowHover()
+                themePicker
+            }
+            #else
+            Section {
+                themePicker
 
                 Button(.appIcon) {
                     store.send(.delegate(.pushAppIcon))
@@ -53,6 +48,7 @@ struct AppearanceSettingView: View {
             } footer: {
                 Text(.privacyMaskFooter)
             }
+            #endif
             Section(.list) {
                 AppToggle(isOn: Binding($setting.showTagsInList)) {
                     Text(.showTagsInList)
@@ -86,6 +82,20 @@ struct AppearanceSettingView: View {
         .onChange(of: setting.preferredColorScheme) { _, newValue in
             store.send(.preferredColorSchemeChanged(newValue))
         }
+    }
+
+    private var themePicker: some View {
+        Picker(
+            .theme,
+            selection: Binding($setting.preferredColorScheme)
+        ) {
+            ForEach(PreferredColorScheme.allCases) { colorScheme in
+                Text(colorScheme.value)
+                    .tag(colorScheme)
+            }
+        }
+        .pickerStyle(.menu)
+        .cellRowHover()
     }
 }
 

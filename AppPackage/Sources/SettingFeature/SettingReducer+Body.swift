@@ -11,6 +11,7 @@ import LibraryClient
 import MyTagsClient
 import NetworkingFeature
 import OSLogExt
+import ReadingSettingFeature
 
 private let logger = Logger(category: .init(describing: SettingReducer.self))
 
@@ -21,61 +22,62 @@ private enum CancelID {
 extension SettingReducer {
     @ReducerBuilder<State, Action>
     var reducerBody: some Reducer<State, Action> {
+        Scope(\.macAccount, action: \.macAccount, AccountSettingReducer.init)
+        Scope(\.macGeneral, action: \.macGeneral, GeneralSettingReducer.init)
+        Scope(\.macAppearance, action: \.macAppearance, AppearanceSettingReducer.init)
+        Scope(\.macReading, action: \.macReading, ReadingSettingReducer.init)
+        Scope(\.macLaboratory, action: \.macLaboratory, LaboratorySettingReducer.init)
+        Scope(\.macAbout, action: \.macAbout, AboutReducer.init)
+
         // No `BindingReducer`: every Setting screen writes `setting` through its own `@Shared`, so the
         // parent never sees a `.binding` action. Per-edit side effects live in each screen's reducer,
         // and cross-field invariants live on the `Setting` model, so every write path stays consistent.
         Reduce { state, action in
             switch action {
+            case .delegate:
+                return .none
+
             case .settingRowTapped(let screen):
                 return present(&state, screen.pathElement)
 
+            case .selectMacScreen(let screen):
+                state.selectedMacScreen = screen
+                state.path.removeAll()
+                return macScreenInitializationEffect(for: screen)
+
+            case .prepareStandaloneLogin:
+                if state.standaloneLogin == nil {
+                    state.standaloneLogin = .init()
+                }
+                return .none
+
             case .pushLogin:
-                return present(&state, .login(.init()))
+                return handlePushLogin(&state)
 
-            // Account emits a delegate to push its children onto the shared stack.
-            case .path(.element(id: _, action: .account(.delegate(.pushLogin)))):
-                return present(&state, .login(.init()))
+            case .path(.element(id: _, action: .account(.delegate(let delegate)))):
+                return handleAccountDelegate(delegate, state: &state)
 
-            case .path(.element(id: _, action: .account(.delegate(.pushEhSetting)))):
-                return present(&state, .ehSetting(.init()))
-
-            case .path(.element(id: _, action: .account(.delegate(.pushBlockedUsers)))):
-                return present(&state, .blockedUsers(.init()))
-
-            case .path(.element(id: _, action: .account(.delegate(.pushFilterRules)))):
-                return present(&state, .filterRules(.init()))
-
-            // My Tags is read again on the host Account switches to (design approved 2026-11-22).
-            case .path(.element(id: _, action: .account(.delegate(.galleryHostChanged)))):
-                state.isSyncingEhProfile = false
-                return .merge(
-                    .cancel(id: CancelID.siteProfileSync),
-                    .send(.fetchMyTags),
-                    .send(.fetchEhProfileIndex)
-                )
-
-            case .path(.element(id: _, action: .account(.delegate(.pushMyTags)))):
-                return present(&state, .myTags(.init()))
+            case .macAccount(.delegate(let delegate)):
+                return handleAccountDelegate(delegate, state: &state)
 
             case .path(.element(id: _, action: .myTags(.delegate(.pushLogin)))):
-                return present(&state, .login(.init()))
+                return handlePushLogin(&state)
 
             // Show Galleries on My Tags pushes Detail Search for the tag on this stack, in the Settings sheet on iPad
             // (J-1 of quick 261126-wzj).
             case .path(.element(id: _, action: .myTags(.delegate(.showGalleries(let keyword))))):
                 return present(&state, .gallery(.gallerySearch(.init(keyword: keyword))))
 
-            case .path(.element(id: _, action: .general(.delegate(.pushAppActivityLogs)))):
-                return present(&state, .appActivityLogs(.init()))
+            case .path(.element(id: _, action: .general(.delegate(let delegate)))):
+                return handleGeneralDelegate(delegate, state: &state)
 
-            // The General screen edits `enableTagsExtension` via `@Shared(.setting)`; rebuild the tag
-            // translator when it's turned on. The model's `didSet` clears the sub-toggles on disable, so
-            // only the enable case does work here. `.rebuildTagTranslator` sequences the remote fetch
-            // after the offline cache rebuild.
-            case .path(.element(id: _, action: .general(.delegate(.enableTagsExtensionChanged)))):
-                return state.setting.enableTagsExtension ? .send(.rebuildTagTranslator) : .none
+            case .macGeneral(.delegate(let delegate)):
+                return handleGeneralDelegate(delegate, state: &state)
 
             case .path(.element(id: _, action: .appearance(.delegate(.pushAppIcon)))):
+                return present(&state, .appIcon(.init()))
+
+            case .macAppearance(.delegate(.pushAppIcon)):
                 return present(&state, .appIcon(.init()))
 
             // The gallery drill-down on this stack, as on Home's (quick 261126-wzj): a vote's answer goes to the
@@ -133,6 +135,9 @@ extension SettingReducer {
 
             case .loadUserSettingsDone:
                 state.hasLoadedInitialSetting = true
+                if state.usesMacWindowRouting {
+                    return macScreenInitializationEffect(for: state.selectedMacScreen)
+                }
                 return .none
 
             case .createDefaultEhProfile(let host, let memberID):
@@ -355,60 +360,53 @@ extension SettingReducer {
             // 261126-wzf): a session the site ended leaves its cookies in place, so the page's own watch for a
             // sign-in, which waits for them to arrive, never fires.
             case .path(.element(id: _, action: .login(.loginDone))):
-                let myTagsReads = state.path.ids
-                    .filter({ state.path[id: $0]?.is(\.myTags) == true })
-                    .map({ Effect<Action>.send(.path(.element(id: $0, action: .myTags(.fetchMyTags)))) })
-                return .merge(
-                    .run(operation: { _ in cookieClient.removeYay() }),
-                    .run(operation: { _ in cookieClient.syncExCookies() }),
-                    .run(operation: { _ in cookieClient.fulfillAnotherHostField() }),
-                    .send(.fetchIgneous),
-                    .send(.fetchUserInfo),
-                    .send(.fetchFavoriteCategories),
-                    .send(.fetchMyTags),
-                    .send(.fetchEhProfileIndex),
-                    .merge(myTagsReads)
-                )
+                return handleLoginDone(&state)
 
-            case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))):
-                state.$user.withLock({ $0 = User() })
-                state.$favoriteMarks.withLock({ $0.removeAll() })
-                state.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
-                state.isSyncingEhProfile = false
-                return .merge(
-                    .cancel(id: CancelID.siteProfileSync),
-                    .run(operation: { _ in cookieClient.clearAll() }),
-                    .run(operation: { _ in await libraryClient.removeAllCachedImages() }),
-                    .run { _ in logger.notice("Logged out.") }
-                )
+            case .standaloneLogin(.dismiss):
+                return .send(.delegate(.dismissLoginWindow))
 
-            case .path(.element(id: _, action: .general(.onTranslationsFilePicked(let url)))):
-                return .run { send in
-                    let result = await fileClient.importTagTranslator(url)
-                    await send(.fetchTagTranslatorDone(result))
-                }
+            case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))),
+                 .macAccount(.onLogoutConfirmButtonTapped):
+                return handleLogout(&state)
 
-            case .path(.element(id: _, action: .general(.onRemoveCustomTranslations))):
-                // Drop the custom table from memory, metadata, and disk; the launch/remote flow refills
-                // it. FileClient owns the path, so the file lifecycle stays behind one module.
-                state.$tagTranslator.withLock({ $0 = TagTranslator() })
-                state.$tagTranslatorInfo.withLock({ $0.hasCustomTranslations = false })
-                return .run { send in
-                    do throws(AppError) {
-                        try fileClient.removeCustomTranslations()
-                    } catch {
-                        await send(.fetchTagTranslatorDone(.failure(error)))
-                    }
-                }
+            case .path(.element(id: _, action: .general(.onTranslationsFilePicked(let url)))),
+                 .macGeneral(.onTranslationsFilePicked(let url)):
+                return handleTranslationsFilePicked(url)
+
+            case .path(.element(id: _, action: .general(.onRemoveCustomTranslations))),
+                 .macGeneral(.onRemoveCustomTranslations):
+                return handleRemoveCustomTranslations(&state)
 
             case .igneousRefreshed:
                 return .none
 
-            case .path:
+            case .path, .macAccount, .macGeneral, .macAppearance, .macReading,
+                 .macLaboratory, .macAbout, .standaloneLogin:
                 return .none
             }
         }
         .forEach(\.path, action: \.path)
+        .ifLet(\.$standaloneLogin, action: \.standaloneLogin, destination: LoginReducer.init)
+
+        // Runs after `LoginReducer` has applied any credentials from `.loginDone` to the cookie jar.
+        Reduce { state, action in
+            switch action {
+            case .standaloneLogin(.presented(.loginDone)):
+                guard cookieClient.didLogin else { return .none }
+                return .merge(
+                    handleLoginDone(&state),
+                    .send(.macAccount(.loadCookies))
+                )
+
+            case .standaloneLogin(.presented(.presentErrorInfo(let errorInfo)))
+                where state.usesMacWindowRouting:
+                state.standaloneLogin?.destination = nil
+                return .send(.delegate(.openErrorInfoWindow(errorInfo)))
+
+            default:
+                return .none
+            }
+        }
     }
 
     // Push a screen and start it in one step, so a new Setting screen can't be added with its load
@@ -419,5 +417,115 @@ extension SettingReducer {
               let action = element.onPresentedAction
         else { return .none }
         return .send(.path(.element(id: id, action: action)))
+    }
+
+    private func handlePushLogin(_ state: inout State) -> Effect<Action> {
+        guard state.usesMacWindowRouting else {
+            return present(&state, .login(.init()))
+        }
+        state.standaloneLogin = .init()
+        state.macLoginWindowRequestID += 1
+        return .send(.delegate(.openLoginWindow))
+    }
+
+    private func handleAccountDelegate(
+        _ delegate: AccountSettingReducer.Delegate,
+        state: inout State
+    ) -> Effect<Action> {
+        switch delegate {
+        case .pushLogin:
+            return handlePushLogin(&state)
+        case .pushEhSetting:
+            return present(&state, .ehSetting(.init()))
+        case .pushBlockedUsers:
+            return present(&state, .blockedUsers(.init()))
+        case .pushFilterRules:
+            return present(&state, .filterRules(.init()))
+        case .galleryHostChanged:
+            state.isSyncingEhProfile = false
+            return .merge(
+                .cancel(id: CancelID.siteProfileSync),
+                .send(.fetchMyTags),
+                .send(.fetchEhProfileIndex)
+            )
+        case .pushMyTags:
+            return present(&state, .myTags(.init()))
+        }
+    }
+
+    private func handleGeneralDelegate(
+        _ delegate: GeneralSettingReducer.Delegate,
+        state: inout State
+    ) -> Effect<Action> {
+        switch delegate {
+        case .pushAppActivityLogs:
+            return present(&state, .appActivityLogs(.init()))
+        case .enableTagsExtensionChanged:
+            return state.setting.enableTagsExtension ? .send(.rebuildTagTranslator) : .none
+        }
+    }
+
+    private func handleLoginDone(_ state: inout State) -> Effect<Action> {
+        let myTagsReads = state.path.ids
+            .filter({ state.path[id: $0]?.is(\.myTags) == true })
+            .map({ Effect<Action>.send(.path(.element(id: $0, action: .myTags(.fetchMyTags)))) })
+        return .merge(
+            .run(operation: { _ in cookieClient.removeYay() }),
+            .run(operation: { _ in cookieClient.syncExCookies() }),
+            .run(operation: { _ in cookieClient.fulfillAnotherHostField() }),
+            .send(.fetchIgneous),
+            .send(.fetchUserInfo),
+            .send(.fetchFavoriteCategories),
+            .send(.fetchMyTags),
+            .send(.fetchEhProfileIndex),
+            .merge(myTagsReads)
+        )
+    }
+
+    private func handleLogout(_ state: inout State) -> Effect<Action> {
+        state.$user.withLock({ $0 = User() })
+        state.$favoriteMarks.withLock({ $0.removeAll() })
+        state.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
+        state.isSyncingEhProfile = false
+        return .merge(
+            .cancel(id: CancelID.siteProfileSync),
+            .run(operation: { _ in cookieClient.clearAll() }),
+            .run(operation: { _ in await libraryClient.removeAllCachedImages() }),
+            .run { _ in logger.notice("Logged out.") }
+        )
+    }
+
+    private func handleTranslationsFilePicked(_ url: URL) -> Effect<Action> {
+        .run { send in
+            let result = await fileClient.importTagTranslator(url)
+            await send(.fetchTagTranslatorDone(result))
+        }
+    }
+
+    private func handleRemoveCustomTranslations(_ state: inout State) -> Effect<Action> {
+        // Drop the custom table from memory, metadata, and disk; the launch/remote flow refills
+        // it. FileClient owns the path, so the file lifecycle stays behind one module.
+        state.$tagTranslator.withLock({ $0 = TagTranslator() })
+        state.$tagTranslatorInfo.withLock({ $0.hasCustomTranslations = false })
+        return .run { send in
+            do throws(AppError) {
+                try fileClient.removeCustomTranslations()
+            } catch {
+                await send(.fetchTagTranslatorDone(.failure(error)))
+            }
+        }
+    }
+
+    private func macScreenInitializationEffect(for screen: RootScreen) -> Effect<Action> {
+        switch screen {
+        case .account:
+            return .send(.macAccount(.onPresented))
+        case .general:
+            return .send(.macGeneral(.calculateWebImageDiskCache))
+        case .about:
+            return .send(.macAbout(.fetchCodeContributors))
+        case .appearance, .download, .reading, .laboratory:
+            return .none
+        }
     }
 }
