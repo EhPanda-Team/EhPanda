@@ -8,6 +8,7 @@ import Foundation
 import GalleryClient
 public import GalleryFeature
 import HapticsClient
+public import ReadingFeature
 import Resources
 public import Sharing
 
@@ -24,6 +25,7 @@ public struct HistoryReducer: Sendable {
 
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     public enum Dialog: Equatable, Sendable {
@@ -108,6 +110,12 @@ public struct HistoryReducer: Sendable {
             case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
+
+            case .delegate(.openMacReader):
+                return .none
+
+            case .reading(.delegate(.openMacReader(let readingState))):
+                return .send(.delegate(.openMacReader(readingState)))
 
             case .reading, .favorites:
                 return .none

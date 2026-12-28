@@ -1,4 +1,5 @@
 import AgeAssuranceClient
+import AppLaunchAutomationClient
 import AppModels
 import AppTools
 public import ComposableArchitecture
@@ -56,6 +57,7 @@ public enum MacWindowSceneID {
     public static let login = "login"
     public static let errorInfo = "error-info"
     public static let newDawn = "new-dawn"
+    public static let reader = "reader"
 }
 
 public enum MacWindowTitle {
@@ -89,7 +91,7 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         // Before the first view: a `KFImage` copies the image library's default options when it is made.
         LibraryClient.installImageDecodingRules()
         #if DEBUG
-        let configuration = UITestAutomation.prepare(environment: ProcessInfo.processInfo.environment)
+        let configuration = UITestAutomation.prepare(environment: AppLaunchAutomation.launchEnvironment())
         let skipsAgeAssurance = AppInfo.isTesting || configuration != nil
         #else
         let skipsAgeAssurance = false
@@ -156,6 +158,10 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
     public func pauseActiveDownloadsForQuit() async {
         guard store.isUnlocked, store.didRunDeferredLaunch else { return }
         await downloadClient.pauseActiveDownloadsForQuit()
+    }
+
+    public func flushReadingProgressForQuit() {
+        store.send(.flushMacReaderSessions)
     }
 
     /// The system woke the app for events of a background download session: keep its completion handler until the

@@ -72,7 +72,9 @@ struct ReadingEntryTests {
     private func makeStore(
         download: DownloadedGallery? = nil, manifestGate: AsyncStream<Void>? = nil
     ) -> TestStoreOf<FavoritesReducer> {
-        TestStore(initialState: FavoritesReducer.State(), reducer: FavoritesReducer.init) {
+        var state = FavoritesReducer.State()
+        state.reading.usesMacWindowRouting = false
+        return TestStore(initialState: state, reducer: FavoritesReducer.init) {
             $0.analyticsClient = .noop
             $0.appLaunchAutomationClient = .none
             $0.date = .constant(.distantPast)

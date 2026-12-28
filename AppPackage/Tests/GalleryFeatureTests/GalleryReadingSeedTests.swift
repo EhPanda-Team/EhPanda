@@ -27,7 +27,7 @@ struct GalleryReadingSeedTests {
     }
 
     private func makeSeededState() -> GalleryReducer.State {
-        var state = GalleryReducer.State(gallery: makeGallery())
+        var state = GalleryReducer.State(gallery: makeGallery(), usesMacWindowRouting: false)
         state.galleryDetail = .preview
         state.previewConfig = .large(rows: 3)
         return state

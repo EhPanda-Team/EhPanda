@@ -96,6 +96,9 @@ extension SettingReducer {
                 return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
+                if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return present(&state, .gallery(next))
 

@@ -84,7 +84,7 @@ struct GalleryReadingReducerTests {
 
     @Test
     func aCancelledOpenDropsItsLateResult() async {
-        var state = GalleryReadingReducer.State()
+        var state = GalleryReadingReducer.State(usesMacWindowRouting: false)
         state.requestID = UUID(0)
         state.cancelOpening()
         let store = makeStore(state)
@@ -110,7 +110,7 @@ struct GalleryReadingReducerTests {
     }
 
     private func makeStore(
-        _ state: GalleryReadingReducer.State = .init(),
+        _ state: GalleryReadingReducer.State = .init(usesMacWindowRouting: false),
         dependencies: @escaping (inout DependencyValues) -> Void = { _ in }
     ) -> TestStoreOf<GalleryReadingReducer> {
         TestStore(initialState: state, reducer: GalleryReadingReducer.init) {

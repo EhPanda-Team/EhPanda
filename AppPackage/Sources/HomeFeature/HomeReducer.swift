@@ -6,6 +6,7 @@ public import ComposableArchitecture
 import CookieClient
 public import Kingfisher
 import LibraryClient
+public import ReadingFeature
 public import Sharing
 public import SwiftUI
 
@@ -17,6 +18,7 @@ public struct HomeReducer: Sendable {
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
         case openAccount
+        case openMacReader(ReadingReducer.State)
     }
 
     @ObservableState

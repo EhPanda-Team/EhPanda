@@ -48,7 +48,7 @@ struct PreviewsReducerDownloadTests: DownloadFeatureTestCase {
     func testPreviewsReducerClearsLocalPreviewURLsWhenObservedDownloadDisappears() async {
         let gallery = sampleGallery()
         let localURL = URL(filePath: "/tmp/\(UUID().uuidString).jpg")
-        var initialState = PreviewsReducer.State(gallery: gallery)
+        var initialState = PreviewsReducer.State(gallery: gallery, usesMacWindowRouting: false)
         initialState.localPreviewURLs = [1: localURL]
 
         let store = makePreviewsNoManifestStore(initialState: initialState, withLoadLocalPageURLs: true)
@@ -67,7 +67,7 @@ struct PreviewsReducerDownloadTests: DownloadFeatureTestCase {
     func testPreviewsReducerRemoteFallbackKeepsExistingLocalPreviewPages() async {
         let gallery = sampleGallery()
         let localURL = URL(filePath: "/tmp/\(UUID().uuidString).jpg")
-        var initialState = PreviewsReducer.State(gallery: gallery)
+        var initialState = PreviewsReducer.State(gallery: gallery, usesMacWindowRouting: false)
         initialState.localPreviewURLs = [1: localURL]
 
         let store = makePreviewsNoManifestStore(initialState: initialState, withLoadLocalPageURLs: false)
@@ -92,7 +92,7 @@ private extension PreviewsReducerDownloadTests {
         download: DownloadedGallery,
         manifest: DownloadManifest
     ) -> TestStoreOf<PreviewsReducer> {
-        let initialState = PreviewsReducer.State(gallery: download.gallery)
+        let initialState = PreviewsReducer.State(gallery: download.gallery, usesMacWindowRouting: false)
         let store = TestStore(
             initialState: initialState,
             reducer: PreviewsReducer.init,

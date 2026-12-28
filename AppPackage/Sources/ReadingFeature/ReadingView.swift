@@ -71,6 +71,21 @@ public struct ReadingView: View {
         colorScheme == .light ? Color(system: .gray4) : Color(system: .gray6)
     }
 
+    var macThumbnailStripAnimation: Animation? {
+        reduceMotion ? nil : .default
+    }
+
+    func resetZoomForLayoutOrPageChange() {
+        guard gestureHandler.scale != 1 || gestureHandler.offset != .zero else { return }
+        if reduceMotion {
+            gestureHandler.resetZoom()
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) {
+                gestureHandler.resetZoom()
+            }
+        }
+    }
+
     var isLandscape: Bool {
         gestureHandler.containerSize.width > gestureHandler.containerSize.height
     }

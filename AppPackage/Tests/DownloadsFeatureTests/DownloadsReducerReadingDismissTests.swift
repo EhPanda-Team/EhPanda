@@ -22,7 +22,7 @@ struct DownloadsReducerReadingDismissTests {
     @MainActor
     @Test
     func readingDismissClearsDestination() async {
-        var initialState = DownloadsReducer.State()
+        var initialState = DownloadsReducer.State(usesMacWindowRouting: false)
         initialState.destination = .reading(.init(gallery: .preview, contentSource: .remote))
 
         let store = TestStore(
@@ -71,7 +71,7 @@ struct DownloadsReducerReadingDismissTests {
         }
 
         let store = TestStore(
-            initialState: DownloadsReducer.State(),
+            initialState: DownloadsReducer.State(usesMacWindowRouting: false),
             reducer: DownloadsReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop

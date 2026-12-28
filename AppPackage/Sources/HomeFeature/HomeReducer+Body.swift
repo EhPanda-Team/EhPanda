@@ -63,6 +63,13 @@ extension HomeReducer {
                 // tap would double-count one open across the two routes (T-14-13).
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
+            case let .path(.element(id: _, action: .frontPage(.delegate(.openMacReader(readingState))))),
+                 let .path(.element(id: _, action: .popular(.delegate(.openMacReader(readingState))))),
+                 let .path(.element(id: _, action: .toplists(.delegate(.openMacReader(readingState))))),
+                 let .path(.element(id: _, action: .watched(.delegate(.openMacReader(readingState))))),
+                 let .path(.element(id: _, action: .history(.delegate(.openMacReader(readingState))))):
+                return .send(.delegate(.openMacReader(readingState)))
+
             case .pushGalleryDetail(let gallery):
                 let screen = GalleryPath.State.gallery(.init(gallery: gallery))
                 return .merge(
@@ -184,6 +191,9 @@ extension HomeReducer {
                 return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
+                if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(.gallery(next)),

@@ -103,7 +103,7 @@ struct GalleryCaptureRouteTests {
         route: AppLaunchAutomation.CaptureRoute,
         loaded: Bool = true
     ) -> TestStoreOf<GalleryReducer> {
-        var state = GalleryReducer.State(gallery: Self.gallery)
+        var state = GalleryReducer.State(gallery: Self.gallery, usesMacWindowRouting: false)
         if loaded {
             state.galleryDetail = .preview
         }

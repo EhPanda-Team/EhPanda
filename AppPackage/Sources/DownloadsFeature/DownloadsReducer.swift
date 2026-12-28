@@ -60,6 +60,7 @@ public struct DownloadsReducer: Sendable {
         /// Asks the app root to open a download's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(DownloadedGallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     @Reducer
@@ -120,8 +121,19 @@ public struct DownloadsReducer: Sendable {
         }
 
         public var readingRequestID = UUID()
+        public var usesMacWindowRouting: Bool
 
-        public init() {}
+        public init(usesMacWindowRouting: Bool? = nil) {
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
+        }
 
         var filteredDownloads: [DownloadedGallery] {
             downloads.filter {
@@ -390,6 +402,9 @@ public struct DownloadsReducer: Sendable {
                     // Live Text hint rather than leaving it unset.
                     readingState.language = .other
                 }
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 state.destination = .reading(readingState)
                 return .send(.destination(.presented(.reading(.onPresented))))
 
@@ -500,6 +515,9 @@ public struct DownloadsReducer: Sendable {
                 return .send(.path(.element(id: id, action: .gallery(.fetchGalleryDetail))))
 
             case let .path(.element(id: _, action: elementAction)):
+                if let readingState = GalleryNavigation.macReaderState(for: elementAction) {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(next),

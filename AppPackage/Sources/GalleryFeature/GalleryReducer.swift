@@ -30,6 +30,7 @@ public struct GalleryReducer: Sendable {
         )
         case pushGallerySearch(String)
         case pushGalleryInfo(gallery: Gallery, galleryDetail: GalleryDetail)
+        case openMacReader(ReadingReducer.State)
     }
 
     @Reducer
@@ -81,6 +82,8 @@ public struct GalleryReducer: Sendable {
         @Presents public var toast: AppAlertState<Never>?
         public var lastInspectorKind: GalleryInspectorKind = .galleryInfo
         public var usesTrailingInspector: Bool
+        public var usesMacWindowRouting: Bool
+        var pendingRequestedPage: Int?
         var wantsInspectorFromBinding = false
         public var isInspectorPresented: Bool {
             get { inspector != nil }
@@ -189,7 +192,8 @@ public struct GalleryReducer: Sendable {
         public init(
             gallery: Gallery,
             pendingDeepLink: GalleryDeepLink? = nil,
-            usesTrailingInspector: Bool = GalleryReducer.defaultUsesTrailingInspector
+            usesTrailingInspector: Bool = GalleryReducer.defaultUsesTrailingInspector,
+            usesMacWindowRouting: Bool? = nil
         ) {
             let overlaid = gallery.applying(
                 favoriteMarks: _favoriteMarks.wrappedValue,
@@ -199,6 +203,15 @@ public struct GalleryReducer: Sendable {
             self.gallery = overlaid
             self.pendingDeepLink = pendingDeepLink
             self.usesTrailingInspector = usesTrailingInspector
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
             moderation = CommentModerationReducer.State(galleryURL: overlaid.galleryURL)
         }
 
@@ -239,6 +252,7 @@ public struct GalleryReducer: Sendable {
         case syncGreeting(Greeting)
         case saveGalleryHistory
         case updateReadingProgress(Int)
+        case refreshReadingProgress
         case fetchDownloadBadge
         case fetchDownloadBadgeDone(DownloadedGallery?)
         case fetchDownloadFolders

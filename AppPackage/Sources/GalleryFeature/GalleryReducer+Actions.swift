@@ -43,6 +43,9 @@ extension GalleryReducer {
                 state.readingProgress = savedReadingProgress(of: state.gallery)
                 return .none
 
+            case .inspector(.presented(.previews(.delegate(.openMacReader(let readingState))))):
+                return .send(.delegate(.openMacReader(readingState)))
+
             case .inspector:
                 return .none
 
@@ -126,11 +129,19 @@ extension GalleryReducer {
                 return .none
 
             case .presentReading:
-                state.destination = .reading(.init(
+                let readingState = ReadingReducer.State(
                     gallery: state.gallery, previewConfig: state.previewConfig,
                     language: state.galleryDetail?.language
-                ))
+                )
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
+                state.destination = .reading(readingState)
                 return .send(.destination(.presented(.reading(.onPresented))))
+
+            case .refreshReadingProgress:
+                state.readingProgress = savedReadingProgress(of: state.gallery)
+                return .none
 
             // Presenting each of these sheets is what starts its fetch, replacing the sheet views'
             // former `onAppear`. The archive request needs both URLs the sheet renders from, so a
@@ -385,6 +396,7 @@ extension GalleryReducer {
                 return .none
 
             case .updateReadingProgress(let progress):
+                state.pendingRequestedPage = progress
                 @Shared(.galleryHistory) var galleryHistory
                 $galleryHistory.withLock {
                     $0.updateReadingProgress(

@@ -8,6 +8,7 @@ import GalleryClient
 import HapticsClient
 import NetworkingFeature
 public import QuickSearchFeature
+public import ReadingFeature
 public import Sharing
 
 @Reducer
@@ -21,6 +22,7 @@ public struct GallerySearchReducer: Sendable {
 
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     private enum CancelID {
@@ -121,6 +123,12 @@ public struct GallerySearchReducer: Sendable {
             case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
+
+            case .delegate(.openMacReader):
+                return .none
+
+            case .reading(.delegate(.openMacReader(let readingState))):
+                return .send(.delegate(.openMacReader(readingState)))
 
             case .reading, .favorites:
                 return .none

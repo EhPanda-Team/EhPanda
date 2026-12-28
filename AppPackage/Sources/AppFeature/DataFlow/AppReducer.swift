@@ -33,6 +33,9 @@ struct AppReducer {
         var searchRootState = SearchRootReducer.State()
         var downloadsState = DownloadsReducer.State()
         var settingState = SettingReducer.State()
+        var macReaderSessions = IdentifiedArrayOf<MacReaderSession>()
+        var activeInWindowReaderID: String?
+        var macReaderHostMode: MacReaderHostMode = .standaloneWindow
         var pendingMacWindowRequest: MacWindowRequest?
         var activeMacErrorInfo: ErrorInfo?
         var activeMacNewDawn: Greeting?
@@ -86,6 +89,11 @@ struct AppReducer {
         case openURL(URL)
         case launchPreparationFinished
         case clearPendingMacWindowRequest
+        case openMacReader(ReadingReducer.State)
+        case macReaderSession(IdentifiedActionOf<MacReaderSessionReducer>)
+        case closeMacReader(id: String)
+        case closeActiveInWindowReader
+        case flushMacReaderSessions
         case checkAgeAssurance
         case ageAssuranceCompleted(AgeAssuranceStatus)
 
@@ -125,6 +133,11 @@ struct AppReducer {
 
         // Logs the stages of a link's route; it changes nothing.
         ColdRouteTimingReducer()
+
+        // Child macOS reader sessions run before `Reduce` so `.onPerformDismiss` flushes reading progress
+        // before `finishClosingMacReader` removes the element from `macReaderSessions`.
+        EmptyReducer()
+            .forEach(\.macReaderSessions, action: \.macReaderSession, element: MacReaderSessionReducer.init)
 
         Reduce { state, action in
             switch action {
@@ -288,6 +301,25 @@ struct AppReducer {
                 state.pendingMacWindowRequest = nil
                 return .none
 
+            case .openMacReader(let readingState):
+                return openMacReader(readingState, state: &state)
+
+            case .macReaderSession(.element(id: let gid, action: .reader(.onPerformDismiss))):
+                return finishClosingMacReader(id: gid, state: &state)
+
+            case .macReaderSession:
+                return .none
+
+            case .closeMacReader(let id):
+                return handleCloseMacReader(id: id, state: &state)
+
+            case .closeActiveInWindowReader:
+                return closeActiveInWindowReaderEffect(state: &state)
+
+            case .flushMacReaderSessions:
+                let effects = macReaderFlushEffects(state)
+                return effects.isEmpty ? .none : .merge(effects)
+
             case .checkAgeAssurance:
                 return checkAgeAssuranceEffect(state: state)
 
@@ -385,6 +417,14 @@ struct AppReducer {
                 }
                 #endif
                 return .none
+
+            case .macBrowse(.delegate(.openMacReader(let readingState))),
+                 .home(.delegate(.openMacReader(let readingState))),
+                 .searchRoot(.delegate(.openMacReader(let readingState))),
+                 .favorites(.delegate(.openMacReader(let readingState))),
+                 .downloads(.delegate(.openMacReader(let readingState))),
+                 .setting(.delegate(.openMacReader(let readingState))):
+                return openMacReader(readingState, state: &state)
 
             case .macBrowse(let browseAction):
                 return favoritesSyncEffect(forMacBrowse: browseAction, state: state)
@@ -859,6 +899,7 @@ private extension AppReducer {
             effects.append(.send(.downloads(.destination(.presented(.reading(.flushReadingProgress))))))
         }
         effects.append(contentsOf: state.macBrowseState.readingFlushActions.map({ .send(.macBrowse($0)) }))
+        effects.append(contentsOf: macReaderFlushEffects(state))
 
         return effects
     }

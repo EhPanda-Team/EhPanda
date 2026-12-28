@@ -22,7 +22,6 @@ enum MacReaderFocusTarget: Hashable {
 }
 
 struct MacReaderTopBar: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let presentationMode: MacReaderPresentationMode
     private let galleryTitle: String
     private let subtitle: String
@@ -38,8 +37,6 @@ struct MacReaderTopBar: View {
     private let toggleLiveTextAction: () -> Void
     private let openSettingsAction: () -> Void
     private let onHoverChange: (Bool) -> Void
-
-    @State private var isHoveringBar = false
 
     init(
         presentationMode: MacReaderPresentationMode,
@@ -134,12 +131,8 @@ struct MacReaderTopBar: View {
             .padding(.top, 12)
             .padding(.leading, 80)
             .padding(.trailing, 16)
-            .onHover { hovering in
-                isHoveringBar = hovering
-                onHoverChange(hovering)
-            }
+            .onHover(perform: onHoverChange)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .default, value: isHoveringBar)
     }
 
     private var titleCapsule: some View {

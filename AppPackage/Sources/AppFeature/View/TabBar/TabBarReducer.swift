@@ -7,6 +7,7 @@ import DownloadsFeature
 import FavoritesFeature
 import GalleryFeature
 import HomeFeature
+import ReadingFeature
 import SearchFeature
 import SettingFeature
 
@@ -81,6 +82,10 @@ struct TabBarReducer {
 
 @Reducer
 struct MacBrowseReducer {
+    enum Delegate: Equatable, Sendable {
+        case openMacReader(ReadingReducer.State)
+    }
+
     @ObservableState
     struct State: Equatable {
         var frontPage = FrontPageReducer.State()
@@ -121,6 +126,7 @@ struct MacBrowseReducer {
     }
 
     enum Action {
+        case delegate(Delegate)
         case frontPage(FrontPageReducer.Action)
         case frontPagePath(StackActionOf<GalleryPath>)
         case popular(PopularReducer.Action)
@@ -214,7 +220,14 @@ struct MacBrowseReducer {
                     embed: { .historyPath(.element(id: $0, action: $1)) }
                 )
 
-            case .frontPage, .popular, .watched, .toplists, .history:
+            case let .frontPage(.delegate(.openMacReader(readingState))),
+                 let .popular(.delegate(.openMacReader(readingState))),
+                 let .watched(.delegate(.openMacReader(readingState))),
+                 let .toplists(.delegate(.openMacReader(readingState))),
+                 let .history(.delegate(.openMacReader(readingState))):
+                .send(.delegate(.openMacReader(readingState)))
+
+            case .delegate, .frontPage, .popular, .watched, .toplists, .history:
                 .none
             }
         }
@@ -261,6 +274,9 @@ struct MacBrowseReducer {
             return .send(embed(id, .gallery(.fetchGalleryDetail)))
 
         case let .element(id: _, action: elementAction):
+            if let readingState = GalleryNavigation.macReaderState(for: elementAction) {
+                return .send(.delegate(.openMacReader(readingState)))
+            }
             guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
             return GalleryNavigation.presentationEffect(
                 id: path.appendGuardingDuplicate(next),
@@ -284,7 +300,11 @@ extension AppReducer {
             #if os(macOS)
             state.pendingMacWindowRequest = .mainWindow
             #endif
-            return pushDeepLinkGallery(gallery, deepLink: deepLink, state: &state)
+            let closeOverlay = closeActiveInWindowReaderEffect(state: &state)
+            return .merge(
+                closeOverlay,
+                pushDeepLinkGallery(gallery, deepLink: deepLink, state: &state)
+            )
 
         case .openErrorInfoWindow(let errorInfo):
             state.activeMacErrorInfo = errorInfo

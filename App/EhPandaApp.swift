@@ -51,6 +51,13 @@ import SwiftUI
         .defaultSize(width: 480, height: 540)
         .windowStyle(.hiddenTitleBar)
         .defaultLaunchBehavior(.suppressed)
+
+        WindowGroup(id: MacWindowSceneID.reader, for: String.self) { $gid in
+            MacReaderWindowRootView(launch: appDelegate.launch, gid: gid)
+        }
+        .defaultSize(width: 1100, height: 780)
+        .windowStyle(.hiddenTitleBar)
+        .defaultLaunchBehavior(.suppressed)
         #else
         WindowGroup {
             RootView(launch: appDelegate.launch)

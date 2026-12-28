@@ -109,6 +109,9 @@ public struct ReadingReducer: Sendable {
         public var showsPanel = false
         public var showsSliderPreview = false
         public var suppressesNextDismissHaptic = false
+        /// Set when opening from a specific preview/thumbnail page so an already-open macOS reader
+        /// window can jump to that page instead of keeping its previous position.
+        public var explicitStartPage: Int?
         var isReaderPresented = false
         var isSceneActive = true
         var manualTurnCount = 0

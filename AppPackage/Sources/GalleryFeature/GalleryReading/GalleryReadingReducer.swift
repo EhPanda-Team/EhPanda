@@ -20,12 +20,17 @@ public import ReadingFeature
 /// force-quit keeps the presented reader's last page.
 @Reducer
 public struct GalleryReadingReducer: Sendable {
+    public enum Delegate: Equatable, Sendable {
+        case openMacReader(ReadingReducer.State)
+    }
+
     @ObservableState
     public struct State: Equatable, Sendable {
         @Presents public var reader: ReadingReducer.State?
         @Presents public var toast: AppAlertState<Never>?
         /// The open in flight, if any. Only its own result may present the reader.
         var requestID: UUID?
+        public var usesMacWindowRouting: Bool
 
         public var isOpening: Bool { requestID != nil }
 
@@ -34,7 +39,17 @@ public struct GalleryReadingReducer: Sendable {
             reader == nil ? nil : .reader(.presented(.flushReadingProgress))
         }
 
-        public init() {}
+        public init(usesMacWindowRouting: Bool? = nil) {
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
+        }
 
         /// Drops the open in flight because the user took another route, which its late result must not override.
         public mutating func cancelOpening() {
@@ -43,6 +58,7 @@ public struct GalleryReadingReducer: Sendable {
     }
 
     public enum Action {
+        case delegate(Delegate)
         case open(Gallery)
         case openDone(requestID: UUID, Result<ReadingReducer.State, AppError>)
         case reader(PresentationAction<ReadingReducer.Action>)
@@ -58,6 +74,9 @@ public struct GalleryReadingReducer: Sendable {
     public var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
+            case .delegate:
+                return .none
+
             case .open(let gallery):
                 let requestID = uuid()
                 state.requestID = requestID
@@ -73,6 +92,9 @@ public struct GalleryReadingReducer: Sendable {
                 state.requestID = nil
                 switch result {
                 case .success(let reader):
+                    if state.usesMacWindowRouting {
+                        return .send(.delegate(.openMacReader(reader)))
+                    }
                     state.reader = reader
                     return .send(.reader(.presented(.onPresented)))
                 case .failure(let error):

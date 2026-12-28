@@ -206,14 +206,8 @@ extension ReadingView {
                     .transition(.opacity)
                 }
             }
-            .animation(
-                reduceMotion ? .easeInOut(duration: 0.15) : .default,
-                value: macControls.showsControls
-            )
-            .animation(
-                reduceMotion ? .easeInOut(duration: 0.15) : .default,
-                value: macControls.pinsThumbnailStrip
-            )
+            .animation(.default, value: macControls.showsControls)
+            .animation(macThumbnailStripAnimation, value: macControls.pinsThumbnailStrip)
         }
         .defaultFocus($macFocusTarget, .canvas)
         .onExitCommand {
@@ -291,17 +285,6 @@ extension ReadingView {
                 return .handled
             }
             return .ignored
-        }
-    }
-
-    private func resetZoomForLayoutOrPageChange() {
-        guard gestureHandler.scale != 1 || gestureHandler.offset != .zero else { return }
-        if reduceMotion {
-            gestureHandler.resetZoom()
-        } else {
-            withAnimation(.easeOut(duration: 0.2)) {
-                gestureHandler.resetZoom()
-            }
         }
     }
 }

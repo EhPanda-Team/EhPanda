@@ -26,7 +26,7 @@ import AppshotProtocol
 public enum UITestAutomation {
     public static var shouldDetectClipboardURL: Bool {
         #if DEBUG
-        shouldDetectClipboardURL(environment: ProcessInfo.processInfo.environment)
+        shouldDetectClipboardURL(environment: AppLaunchAutomation.launchEnvironment())
         #else
         false
         #endif
@@ -37,7 +37,7 @@ public enum UITestAutomation {
     /// scenario's jar (see `CookieClient.forwarding(to:)`), every other caller the inert default.
     public static func prepareIfNeeded(cookieClient: CookieClient = .noop) {
         #if DEBUG
-        prepare(environment: ProcessInfo.processInfo.environment, cookieClient: cookieClient)
+        prepare(environment: AppLaunchAutomation.launchEnvironment(), cookieClient: cookieClient)
         #endif
     }
 

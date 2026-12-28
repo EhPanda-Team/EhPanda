@@ -11,6 +11,7 @@ import HapticsClient
 import IdentifiedCollections
 public import NetworkingFeature
 public import QuickSearchFeature
+public import ReadingFeature
 import SwiftUI
 
 @Reducer
@@ -20,6 +21,7 @@ public struct FavoritesReducer: Sendable {
         /// Asks the app root to open a gallery's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     private enum CancelID {
@@ -188,6 +190,9 @@ public struct FavoritesReducer: Sendable {
                     })
                 )
 
+            case .reading(.delegate(.openMacReader(let readingState))):
+                return .send(.delegate(.openMacReader(readingState)))
+
             case .delegate:
                 return .none
 
@@ -254,6 +259,9 @@ public struct FavoritesReducer: Sendable {
                 return .none
 
             case let .path(.element(id: _, action: elementAction)):
+                if let readingState = GalleryNavigation.macReaderState(for: elementAction) {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(next),

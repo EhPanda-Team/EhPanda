@@ -7,6 +7,7 @@ import GalleryClient
 import GalleryFeature
 import HapticsClient
 public import QuickSearchFeature
+public import ReadingFeature
 public import Sharing
 
 @Reducer
@@ -20,6 +21,7 @@ public struct SearchRootReducer: Sendable {
         /// Asks the app root to open a gallery's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     @Reducer
@@ -157,6 +159,9 @@ public struct SearchRootReducer: Sendable {
                     })
                 )
 
+            case let .path(.element(id: _, action: .search(.delegate(.openMacReader(readingState))))):
+                return .send(.delegate(.openMacReader(readingState)))
+
             case .delegate:
                 return .none
 
@@ -181,6 +186,9 @@ public struct SearchRootReducer: Sendable {
                 return .send(.path(.element(id: id, action: .gallery(.gallery(.fetchGalleryDetail)))))
 
             case let .path(.element(id: _, action: .gallery(galleryAction))):
+                if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(.gallery(next)),

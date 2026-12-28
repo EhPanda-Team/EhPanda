@@ -61,9 +61,24 @@ public struct AppLaunchAutomation: Sendable {
 
     public static var current: Self? {
         #if DEBUG
-        resolve(environment: ProcessInfo.processInfo.environment)
+        resolve(environment: launchEnvironment())
         #else
         nil
+        #endif
+    }
+
+    public static func launchEnvironment(processInfo: ProcessInfo = .processInfo) -> [String: String] {
+        #if DEBUG
+        var environment = processInfo.environment
+        for argument in processInfo.arguments.dropFirst() where argument.hasPrefix("EHPANDA_") {
+            guard let separatorIndex = argument.firstIndex(of: "=") else { continue }
+            let key = String(argument[..<separatorIndex])
+            let value = String(argument[argument.index(after: separatorIndex)...])
+            environment[key] = value
+        }
+        return environment
+        #else
+        [:]
         #endif
     }
 

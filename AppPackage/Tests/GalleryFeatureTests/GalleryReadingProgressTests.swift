@@ -22,7 +22,8 @@ struct GalleryReadingProgressTests {
                 gid: "42", token: "abc123", title: "Seed", rating: 4.5, tags: [],
                 category: .doujinshi, pageCount: 30, postedDate: .init(timeIntervalSince1970: 0),
                 coverURL: nil, galleryURL: nil
-            )
+            ),
+            usesMacWindowRouting: false
         )
         state.galleryDetail = .preview
         let store = TestStore(initialState: state, reducer: GalleryReducer.init) {

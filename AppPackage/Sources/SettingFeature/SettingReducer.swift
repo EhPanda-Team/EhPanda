@@ -9,6 +9,7 @@ public import Foundation
 import HapticsClient
 import LibraryClient
 import MyTagsClient
+public import ReadingFeature
 public import ReadingSettingFeature
 public import Sharing
 
@@ -52,6 +53,7 @@ public struct SettingReducer: Sendable {
         case openLoginWindow
         case dismissLoginWindow
         case openErrorInfoWindow(ErrorInfo)
+        case openMacReader(ReadingReducer.State)
     }
 
     @ObservableState

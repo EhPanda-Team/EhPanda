@@ -7,12 +7,14 @@ import CookieClient
 import GalleryClient
 public import GalleryFeature
 import HapticsClient
+public import ReadingFeature
 import Resources
 
 @Reducer
 public struct ToplistsReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case openMacReader(ReadingReducer.State)
     }
 
     public enum Alert: Equatable, Sendable {
@@ -140,6 +142,12 @@ public struct ToplistsReducer: Sendable {
             case .delegate(.pushGallery):
                 state.reading.cancelOpening()
                 return .none
+
+            case .delegate(.openMacReader):
+                return .none
+
+            case .reading(.delegate(.openMacReader(let readingState))):
+                return .send(.delegate(.openMacReader(readingState)))
 
             case .reading, .favorites:
                 return .none

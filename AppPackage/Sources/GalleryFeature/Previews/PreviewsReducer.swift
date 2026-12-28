@@ -10,6 +10,10 @@ import Sharing
 
 @Reducer
 public struct PreviewsReducer: Sendable {
+    public enum Delegate: Equatable, Sendable {
+        case openMacReader(ReadingReducer.State)
+    }
+
     @Reducer
     public enum Destination {
         case reading(ReadingReducer)
@@ -39,15 +43,28 @@ public struct PreviewsReducer: Sendable {
         public var localPreviewURLs = [Int: URL]()
         public var previewConfig: PreviewConfig = .normal(rows: 4)
         public var localPreviewRequestID = UUID()
+        public var usesMacWindowRouting: Bool
+        var pendingOpenPage: Int?
 
         public init(
             gallery: Gallery,
-            previewConfig: PreviewConfig = .normal(rows: 4), language: Language? = nil
+            previewConfig: PreviewConfig = .normal(rows: 4),
+            language: Language? = nil,
+            usesMacWindowRouting: Bool? = nil
         ) {
             self.gid = gallery.id
             self.gallery = gallery
             self.previewConfig = previewConfig
             self.language = language
+            if let usesMacWindowRouting {
+                self.usesMacWindowRouting = usesMacWindowRouting
+            } else {
+                #if os(macOS)
+                self.usesMacWindowRouting = true
+                #else
+                self.usesMacWindowRouting = false
+                #endif
+            }
         }
 
         mutating func updatePreviewURLs(_ previewURLs: [Int: URL]) {
@@ -59,6 +76,7 @@ public struct PreviewsReducer: Sendable {
 
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
+        case delegate(Delegate)
         case destination(PresentationAction<Destination.Action>)
 
         case updateReadingProgress(Int)
@@ -85,7 +103,7 @@ public struct PreviewsReducer: Sendable {
 
         Reduce { state, action in
             switch action {
-            case .binding:
+            case .binding, .delegate:
                 return .none
 
             case .destination(.presented(.reading(.onPerformDismiss))):
@@ -163,7 +181,8 @@ public struct PreviewsReducer: Sendable {
                 state.localPreviewURLs = localPreviewURLs
                 return .none
 
-            case .openReading:
+            case .openReading(let page):
+                state.pendingOpenPage = page
                 return .run { [galleryID = state.gallery.id] send in
                     guard galleryID.isValidGID else {
                         await send(.openReadingDone(.failure(.notFound)))
@@ -187,6 +206,11 @@ public struct PreviewsReducer: Sendable {
                         previewConfig: state.previewConfig, language: state.language
                     )
                     readingState.localPageURLs = state.localPreviewURLs
+                }
+                readingState.explicitStartPage = state.pendingOpenPage
+                state.pendingOpenPage = nil
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openMacReader(readingState)))
                 }
                 state.destination = .reading(readingState)
                 return .send(.destination(.presented(.reading(.onPresented))))

@@ -89,7 +89,7 @@ struct GalleryReducerObserveTests: DownloadFeatureTestCase {
     func testGalleryReducerOpenReadingUsesLocalManifestWhenAvailable() async throws {
         let download = sampleDownload(gid: "888", title: "Offline Archive", status: .completed, pageCount: 2)
         let manifest = try sampleManifest(gid: download.gid, title: download.title)
-        var initialState = GalleryReducer.State(gallery: download.gallery)
+        var initialState = GalleryReducer.State(gallery: download.gallery, usesMacWindowRouting: false)
         initialState.galleryDetail = sampleGalleryDetail(gid: download.gid, title: download.title)
 
         let store = TestStore(
@@ -119,7 +119,7 @@ struct GalleryReducerObserveTests: DownloadFeatureTestCase {
     func testGalleryReducerOpenReadingFallsBackToRemoteWhenManifestUnavailable() async {
         let gallery = sampleGallery()
         let detail = sampleGalleryDetail(gid: gallery.gid, title: gallery.title)
-        var initialState = GalleryReducer.State(gallery: gallery)
+        var initialState = GalleryReducer.State(gallery: gallery, usesMacWindowRouting: false)
         initialState.galleryDetail = detail
 
         let store = TestStore(
@@ -154,7 +154,7 @@ private extension GalleryReducerObserveTests {
         gallery: Gallery, detail: GalleryDetail,
         stream: AsyncStream<[DownloadedGallery]>
     ) -> TestStoreOf<GalleryReducer> {
-        var initialState = GalleryReducer.State(gallery: gallery)
+        var initialState = GalleryReducer.State(gallery: gallery, usesMacWindowRouting: false)
         initialState.galleryDetail = detail
         return TestStore(
             initialState: initialState,

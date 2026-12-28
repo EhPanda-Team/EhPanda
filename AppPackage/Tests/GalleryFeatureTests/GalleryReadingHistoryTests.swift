@@ -78,7 +78,7 @@ struct GalleryReadingHistoryTests {
             $0.recordGalleryOpen(gid: newerGallery.id, token: newerGallery.token, date: Self.middleDate)
         }
 
-        var state = GalleryReducer.State(gallery: staleGallery)
+        var state = GalleryReducer.State(gallery: staleGallery, usesMacWindowRouting: false)
         state.galleryDetail = .preview
         let store = TestStore(
             initialState: state,
@@ -125,7 +125,7 @@ struct GalleryReadingHistoryTests {
         }
 
         let store = TestStore(
-            initialState: PreviewsReducer.State(gallery: staleGallery),
+            initialState: PreviewsReducer.State(gallery: staleGallery, usesMacWindowRouting: false),
             reducer: PreviewsReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop
@@ -186,7 +186,7 @@ private extension GalleryReadingHistoryTests {
         dependencies: @escaping (inout DependencyValues) -> Void
     ) -> TestStoreOf<GalleryReadingReducer> {
         let store = TestStore(
-            initialState: GalleryReadingReducer.State(),
+            initialState: GalleryReadingReducer.State(usesMacWindowRouting: false),
             reducer: GalleryReadingReducer.init,
             withDependencies: {
                 $0.analyticsClient = .noop

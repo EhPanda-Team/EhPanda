@@ -1,6 +1,6 @@
 import AppModels
 public import ComposableArchitecture
-import ReadingFeature
+public import ReadingFeature
 
 // Shared routing for gallery stacks. `nextScreen` maps a gallery element's delegate action to the
 // screen that should be pushed next, so every host appends new elements the same way regardless of
@@ -40,6 +40,8 @@ public enum GalleryNavigation {
                 return .gallerySearch(.init(keyword: keyword))
             case let .pushGalleryInfo(gallery, galleryDetail):
                 return .galleryInfo(.init(gallery: gallery, galleryDetail: galleryDetail))
+            case .openMacReader:
+                return nil
             }
 
         case let .comments(.delegate(delegate)):
@@ -55,6 +57,17 @@ public enum GalleryNavigation {
 
         default:
             return nil
+        }
+    }
+
+    public static func macReaderState(for action: GalleryPath.Action) -> ReadingReducer.State? {
+        switch action {
+        case .gallery(.delegate(.openMacReader(let readingState))),
+             .previews(.delegate(.openMacReader(let readingState))),
+             .gallerySearch(.delegate(.openMacReader(let readingState))):
+            readingState
+        default:
+            nil
         }
     }
 }

@@ -167,6 +167,11 @@ extension GalleryReducer {
                     )
                     readingState.localPageURLs = state.localPreviewURLs
                 }
+                readingState.explicitStartPage = state.pendingRequestedPage
+                state.pendingRequestedPage = nil
+                if state.usesMacWindowRouting {
+                    return .send(.delegate(.openMacReader(readingState)))
+                }
                 state.destination = .reading(readingState)
                 return .send(.destination(.presented(.reading(.onPresented))))
 

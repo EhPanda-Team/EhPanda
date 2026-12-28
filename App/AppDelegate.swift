@@ -37,7 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { launch.flushReadingProgressForQuit() }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated { launch.flushReadingProgressForQuit() }
         let hasActiveDownloads = MainActor.assumeIsolated { launch.hasActiveDownloads() }
         guard hasActiveDownloads else { return .terminateNow }
 

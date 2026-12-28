@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import CookieClient
+import ReadingFeature
 import Resources
 import SettingFeature
 import SFSafeSymbols
@@ -16,6 +17,7 @@ enum MacWindowRequest: Equatable, Sendable {
     case login
     case errorInfo(ErrorInfo)
     case newDawn(Greeting)
+    case reader(gid: String)
 }
 
 struct MacWindowBridge: ViewModifier {
@@ -24,6 +26,7 @@ struct MacWindowBridge: ViewModifier {
     @Environment(\.openWindow) private var openWindow
     #endif
     let store: StoreOf<AppReducer>
+    var handlesReaderWindows = false
 
     func body(content: Content) -> some View {
         content
@@ -39,6 +42,9 @@ struct MacWindowBridge: ViewModifier {
                     openWindow(id: MacWindowSceneID.errorInfo)
                 case .newDawn:
                     openWindow(id: MacWindowSceneID.newDawn)
+                case .reader(let gid):
+                    guard handlesReaderWindows else { return }
+                    openWindow(id: MacWindowSceneID.reader, value: gid)
                 }
                 #endif
                 store.send(.clearPendingMacWindowRequest)
@@ -93,7 +99,7 @@ public struct MacMainWindowRootView: View {
                 dismissWindow(id: MacWindowSceneID.main)
                 #endif
             }
-            .modifier(MacWindowBridge(store: store))
+            .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
     }
 
     private var store: StoreOf<AppReducer> { launch.store }
@@ -134,9 +140,58 @@ public struct MacMainWindowRootView: View {
                     store.send(.onScenePhaseChange(newValue))
                 }
         case .app:
-            TabBarView(store: store)
+            inWindowReaderHost
                 .transition(.opacity)
         }
+    }
+
+    @ViewBuilder private var inWindowReaderHost: some View {
+        let activeReaderID = store.activeInWindowReaderID
+        let activeSessionStore = activeReaderID.flatMap({ readerID in
+            store.scope(\.macReaderSessions, action: \.macReaderSession)
+                .filter({ $0.state.id == readerID })
+                .first
+        })
+        let hasInWindowReader = activeSessionStore != nil
+
+        ZStack {
+            TabBarView(store: store)
+                .allowsHitTesting(!hasInWindowReader)
+                .accessibilityHidden(hasInWindowReader)
+                #if os(macOS)
+                .toolbar(hasInWindowReader ? .hidden : .visible, for: .windowToolbar)
+                #endif
+
+            if let activeSessionStore, let activeReaderID {
+                ReadingView(
+                    store: activeSessionStore.scope(\.reader, action: \.reader),
+                    macPresentationMode: .inWindow,
+                    onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
+                )
+                .ignoresSafeArea(.container, edges: .top)
+                .privacyMask()
+                .transition(.opacity)
+                .zIndex(1)
+                #if os(macOS)
+                .background {
+                    // Intercept Cmd-W while the Stage 1 overlay is active so closing the reader
+                    // never closes the main library window.
+                    Button {
+                        store.send(.closeMacReader(id: activeReaderID))
+                    } label: {
+                        Label(.RLocalizable.cancel, systemSymbol: .xmark)
+                    }
+                    .keyboardShortcut("w", modifiers: .command)
+                    .frame(width: 0, height: 0)
+                    .clipped()
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+                #endif
+            }
+        }
+        .animation(.default, value: hasInWindowReader)
     }
 }
 
@@ -203,7 +258,7 @@ public struct MacSettingsWindowRootView: View {
                 SettingView(store: store.scope(\.settingState, action: \.setting))
                     .frame(minWidth: 680, minHeight: 520)
                     .privacyMask()
-                    .modifier(MacWindowBridge(store: store))
+                    .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
                     .toast(
                         $store.scope(\.presentationState.$toast, action: \.presentation.toast),
                         onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }

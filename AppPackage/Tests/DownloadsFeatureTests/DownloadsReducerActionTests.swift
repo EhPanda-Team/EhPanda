@@ -333,7 +333,7 @@ struct DownloadsReducerActionTests: DownloadFeatureTestCase {
             title: download.title,
             pageCount: 2
         )
-        var initialState = DownloadsReducer.State()
+        var initialState = DownloadsReducer.State(usesMacWindowRouting: false)
         initialState.downloads = [download]
 
         let store = TestStore(

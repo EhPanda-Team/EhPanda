@@ -25,7 +25,8 @@ struct GalleryReadingLifecycleTests {
                 gid: "42", token: "abc123", title: "Seed", rating: 4.5, tags: [],
                 category: .doujinshi, pageCount: 30, postedDate: .init(timeIntervalSince1970: 0),
                 coverURL: nil, galleryURL: URL(string: "https://example.com/g/42/abc123/")
-            )
+            ),
+            usesMacWindowRouting: false
         )
         state.galleryDetail = .preview
         return state
