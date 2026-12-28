@@ -236,12 +236,175 @@ final class ChallengeWebViewController: UIViewController, WKHTTPCookieStoreObser
         onClearance(.init(cookieValue: clearanceCookie.value, userAgent: userAgent))
     }
 }
+#elseif os(macOS)
+import AppKit
+import AppModels
+import OSLogExt
+import SwiftUI
+import WebKit
+
+private let logger = Logger(category: .init(describing: ChallengeWebView.self))
+
+/// Hosts a non-persistent macOS Cloudflare challenge web view and captures `cf_clearance` with live User-Agent.
+struct ChallengeWebView: NSViewControllerRepresentable {
+    private let url: URL
+    private let onClearance: (CloudflareClearance) -> Void
+
+    init(url: URL, onClearance: @escaping (CloudflareClearance) -> Void) {
+        self.url = url
+        self.onClearance = onClearance
+    }
+
+    // `Self.Context` is spelled out because AppModels also vends a `Context` type.
+    func makeNSViewController(context: Self.Context) -> ChallengeWebViewController {
+        ChallengeWebViewController(url: url, onClearance: onClearance)
+    }
+
+    func updateNSViewController(_ nsViewController: ChallengeWebViewController, context: Self.Context) {
+        nsViewController.onClearance = onClearance
+    }
+
+    static func dismantleNSViewController(
+        _ nsViewController: ChallengeWebViewController,
+        coordinator: Coordinator
+    ) {
+        nsViewController.stopObservingCookieStore()
+    }
+}
+
+/// Owns the macOS challenge web view and observes its private non-persistent cookie store.
+final class ChallengeWebViewController: NSViewController, WKHTTPCookieStoreObserver, WKNavigationDelegate {
+    private static let clearanceCookieName = "cf_clearance"
+    private static let clearancePollInterval = Duration.milliseconds(500)
+    private static let maxClearancePolls = 600
+
+    var onClearance: (CloudflareClearance) -> Void
+
+    private let url: URL
+    private let webView: WKWebView
+    /// Held directly rather than reached through `webView.configuration`, which vends a fresh copy on every access.
+    private let cookieStore: WKHTTPCookieStore
+    private var isObservingCookieStore = false
+    private var hasReportedClearance = false
+    private var pollTask: Task<Void, Never>?
+    private var lastLoggedJarEntryCount: Int?
+
+    init(url: URL, onClearance: @escaping (CloudflareClearance) -> Void) {
+        self.url = url
+        self.onClearance = onClearance
+        let configuration = WKWebViewConfiguration()
+        let dataStore = WKWebsiteDataStore.nonPersistent()
+        configuration.websiteDataStore = dataStore
+        cookieStore = dataStore.httpCookieStore
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        super.init(nibName: nil, bundle: nil)
+        webView.navigationDelegate = self
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("ChallengeWebViewController is built in code, never from a nib or a storyboard.")
+    }
+
+    override func loadView() {
+        view = webView
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        cookieStore.add(self)
+        isObservingCookieStore = true
+        logger.notice("Loading Cloudflare challenge page.")
+        webView.load(URLRequest(url: url))
+        startPollingForClearance()
+    }
+
+    private func startPollingForClearance() {
+        pollTask = Task { [weak self] in
+            for _ in 0 ..< Self.maxClearancePolls {
+                do {
+                    try await Task.sleep(for: Self.clearancePollInterval)
+                } catch {
+                    return
+                }
+                guard let self, !self.hasReportedClearance else { return }
+                await self.reportClearanceIfPresent(in: self.cookieStore)
+            }
+        }
+    }
+
+    func stopObservingCookieStore() {
+        pollTask?.cancel()
+        pollTask = nil
+        guard isObservingCookieStore else { return }
+        isObservingCookieStore = false
+        cookieStore.remove(self)
+    }
+
+    func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+        guard !hasReportedClearance else { return }
+        logger.notice("Challenge jar changed; checking for a clearance.")
+        Task { await reportClearanceIfPresent(in: cookieStore) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard !hasReportedClearance else { return }
+        logger.notice("Challenge navigation finished; checking for a clearance.")
+        Task { await reportClearanceIfPresent(in: cookieStore) }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        logger.error("Challenge navigation failed. \(error, privacy: .public)")
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: any Error
+    ) {
+        logger.error("Challenge provisional navigation failed. \(error, privacy: .public)")
+    }
+
+    private func reportClearanceIfPresent(in cookieStore: WKHTTPCookieStore) async {
+        guard !hasReportedClearance else { return }
+        let jar = await cookieStore.allCookies()
+        let clearanceCookie = jar.first(where: { candidate in
+            candidate.name == Self.clearanceCookieName && !candidate.value.isEmpty
+        })
+        guard let clearanceCookie else {
+            let jarEntryCount = jar.count
+            if lastLoggedJarEntryCount != jarEntryCount {
+                lastLoggedJarEntryCount = jarEntryCount
+                logger.notice("No clearance in the challenge jar yet. Entries: \(jarEntryCount, privacy: .public)")
+            }
+            return
+        }
+
+        let userAgent: String
+        do {
+            let evaluated = try await webView.evaluateJavaScript("navigator.userAgent")
+            guard let string = evaluated as? String, !string.isEmpty else {
+                logger.error("The challenge web view returned an empty User-Agent.")
+                return
+            }
+            userAgent = string
+        } catch {
+            logger.error("Failed to read the challenge web view's User-Agent. \(error, privacy: .public)")
+            return
+        }
+
+        // Latch after the last suspension point so concurrent triggers can report at most once.
+        guard !hasReportedClearance else { return }
+        hasReportedClearance = true
+        stopObservingCookieStore()
+        logger.notice("Captured Cloudflare clearance.")
+        onClearance(.init(cookieValue: clearanceCookie.value, userAgent: userAgent))
+    }
+}
 #else
 import AppModels
 import SwiftUI
 
-/// The challenge page on macOS is built in Phase 26: until then the view is empty and never reports a clearance, so
-/// no clearance is ever attached to a request from it (D-13, D-22).
 struct ChallengeWebView: View {
     init(url: URL, onClearance: @escaping (CloudflareClearance) -> Void) {}
 
