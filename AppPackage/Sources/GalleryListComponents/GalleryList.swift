@@ -115,12 +115,20 @@ public struct GalleryList: View {
         self.refilterValue = refilterValue
     }
 
+    private var effectiveDisplayMode: GalleryListDisplayMode {
+        #if os(macOS)
+        .grid
+        #else
+        displayMode
+        #endif
+    }
+
     public var body: some View {
         let focusedGalleryID = galleryFocus ?? $localFocusedGalleryID
         let scrollPosition = externalScrollPositionID ?? $localScrollPositionID
         let measuredNoticeBottom = notice != nil && loadingState.is(\.failed) ? $noticeBottom : nil
         VStack(spacing: 0) {
-            switch displayMode {
+            switch effectiveDisplayMode {
             case .row:
                 DetailList(
                     galleries: galleries,
@@ -455,7 +463,9 @@ private struct DetailList: View {
 // MARK: GridList
 private struct GridList: View {
     @Binding private var scrollPositionID: String?
+    #if !os(macOS)
     @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
+    #endif
     /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
     /// caption of the first covers, so the grid's own row gap sets it off on both sides (owner decision,
     /// 2026-11-21). A fixed 16 at every text size, like the row gap it matches, so not a `@ScaledMetric`.
@@ -546,9 +556,17 @@ private struct GridList: View {
         .scrollPosition(id: $scrollPositionID, anchor: .top)
     }
 
+    private var gridColumns: [GridItem] {
+        #if os(macOS)
+        [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 12, alignment: .top)]
+        #else
+        [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)]
+        #endif
+    }
+
     private var grid: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)],
+            columns: gridColumns,
             spacing: Self.rowSpacing
         ) {
             ForEach(galleries) { gallery in
@@ -570,7 +588,13 @@ private struct GridList: View {
             }
         }
         .scrollTargetLayout()
+        #if os(macOS)
+        .padding(.horizontal, 20)
+        .padding(.top, notice == nil ? 16 : 0)
+        .padding(.bottom, 16)
+        #else
         .padding(.horizontal)
+        #endif
     }
 }
 
