@@ -3,8 +3,8 @@ import AppFeature
 #if os(macOS)
 import AppKit
 
-/// The macOS application delegate: the same store and launch sequence as the UIKit delegate. The window, the menu and
-/// the download session hand-off are wired in Phase 26 (D-13, D-22).
+/// The macOS application delegate: the same store and launch sequence as the UIKit delegate,
+/// adding Dock reopen handling and quit confirmation while downloads are active.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let launch: AppLaunch
 
@@ -15,6 +15,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated { launch.finishLaunching() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            let targetID = MainActor.assumeIsolated {
+                launch.isFirstLaunchComplete ? MacWindowSceneID.main : MacWindowSceneID.firstLaunch
+            }
+            if let existing = sender.windows.first(where: { $0.identifier?.rawValue == targetID }) {
+                existing.makeKeyAndOrderFront(nil)
+                sender.activate(ignoringOtherApps: true)
+                return false
+            }
+        }
+        return true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let hasActiveDownloads = MainActor.assumeIsolated { launch.hasActiveDownloads() }
+        guard hasActiveDownloads else { return .terminateNow }
+
+        let copy = MainActor.assumeIsolated { launch.quitConfirmationCopy }
+        let alert = MainActor.assumeIsolated {
+            let alert = NSAlert()
+            alert.messageText = copy.title
+            alert.informativeText = copy.message
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: copy.confirmTitle)
+            alert.addButton(withTitle: copy.cancelTitle)
+            return alert
+        }
+
+        if let window = MainActor.assumeIsolated({
+            sender.keyWindow ?? sender.mainWindow ?? sender.windows.first(where: { $0.isVisible })
+        }) {
+            alert.beginSheetModal(for: window) { [launch] response in
+                if response == .alertFirstButtonReturn {
+                    Task { @MainActor in
+                        await launch.pauseActiveDownloadsForQuit()
+                        sender.reply(toApplicationShouldTerminate: true)
+                    }
+                } else {
+                    sender.reply(toApplicationShouldTerminate: false)
+                }
+            }
+        } else {
+            Task { @MainActor [launch] in
+                let response = alert.runModal()
+                if response == .alertFirstButtonReturn {
+                    await launch.pauseActiveDownloadsForQuit()
+                    sender.reply(toApplicationShouldTerminate: true)
+                } else {
+                    sender.reply(toApplicationShouldTerminate: false)
+                }
+            }
+        }
+        return .terminateLater
     }
 }
 #else

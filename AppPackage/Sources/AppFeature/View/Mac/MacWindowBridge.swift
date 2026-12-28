@@ -1,0 +1,214 @@
+import AppComponents
+import AppModels
+import AppTools
+import ComposableArchitecture
+import CookieClient
+import Resources
+import SettingFeature
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import Sharing
+public import SwiftUI
+import SystemNotification
+
+enum MacWindowRequest: Equatable, Sendable {
+    case mainWindow
+    case login
+    case errorInfo(ErrorInfo)
+    case newDawn(Greeting)
+}
+
+struct MacWindowBridge: ViewModifier {
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+    let store: StoreOf<AppReducer>
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.pendingMacWindowRequest, initial: true) { _, request in
+                guard let request else { return }
+                #if os(macOS)
+                switch request {
+                case .mainWindow:
+                    openWindow(id: MacWindowSceneID.main)
+                case .login:
+                    openWindow(id: MacWindowSceneID.login)
+                case .errorInfo:
+                    openWindow(id: MacWindowSceneID.errorInfo)
+                case .newDawn:
+                    openWindow(id: MacWindowSceneID.newDawn)
+                }
+                #endif
+                store.send(.clearPendingMacWindowRequest)
+            }
+    }
+}
+
+public struct MacMainWindowRootView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        content
+            .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: isFirstLaunchComplete)
+            .modifier(MacWindowBridge(store: store))
+    }
+
+    private var store: StoreOf<AppReducer> { launch.store }
+
+    private var isFirstLaunchComplete: Bool {
+        store.firstLaunch.step == .complete
+    }
+
+    @ViewBuilder private var content: some View {
+        if isFirstLaunchComplete {
+            TabBarView(store: store)
+                .transition(.opacity)
+        } else {
+            FirstLaunchGateView(store: store.scope(\.firstLaunch, action: \.firstLaunch))
+                .transition(.opacity)
+                .onOpenURL { store.send(.openURL($0)) }
+                .onChange(of: scenePhase) { _, newValue in
+                    store.send(.onScenePhaseChange(newValue))
+                }
+        }
+    }
+}
+
+public struct MacFirstLaunchWindowRootView: View {
+    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
+
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        FirstLaunchGateView(store: store.scope(\.firstLaunch, action: \.firstLaunch))
+            .frame(width: 640, height: 660)
+            .onOpenURL { store.send(.openURL($0)) }
+            .onChange(of: scenePhase) { _, newValue in
+                store.send(.onScenePhaseChange(newValue))
+            }
+            .onChange(of: store.firstLaunch.step, initial: true) { _, step in
+                guard step == .complete else { return }
+                #if os(macOS)
+                openWindow(id: MacWindowSceneID.main)
+                dismissWindow(id: MacWindowSceneID.firstLaunch)
+                #endif
+            }
+    }
+
+    private var store: StoreOf<AppReducer> { launch.store }
+}
+
+public struct MacSettingsWindowRootView: View {
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        @Bindable var store = launch.store
+        SettingView(store: store.scope(\.settingState, action: \.setting))
+            .frame(minWidth: 680, minHeight: 520)
+            .privacyMask()
+            .modifier(MacWindowBridge(store: store))
+            .toast(
+                $store.scope(\.presentationState.$toast, action: \.presentation.toast),
+                onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
+            )
+    }
+}
+
+public struct MacLoginWindowRootView: View {
+    @Environment(\.dismiss) private var dismiss
+    @SharedReader(.didLogin) private var didLogin: Bool
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        NavigationStack {
+            ContentUnavailableView {
+                Label(.RLocalizable.login, systemSymbol: .personCircle)
+            }
+            .navigationTitle(.RLocalizable.login)
+        }
+        .frame(width: 480, height: 600)
+        .privacyMask()
+        .onChange(of: didLogin) { _, loggedIn in
+            if loggedIn {
+                dismiss()
+            }
+        }
+        #if os(macOS)
+        .onExitCommand(perform: { dismiss() })
+        #endif
+    }
+}
+
+public typealias MacLoginWindowHost = MacLoginWindowRootView
+
+public struct MacErrorInfoWindowRootView: View {
+    @Environment(\.dismiss) private var dismiss
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        Group {
+            if let errorInfo = launch.store.activeMacErrorInfo {
+                ErrorInfoView(errorInfo: errorInfo)
+                    .privacyMask()
+            } else {
+                ContentUnavailableView {
+                    Label(.error, systemSymbol: .exclamationmarkTriangle)
+                }
+            }
+        }
+        .frame(minWidth: 460, minHeight: 380)
+        #if os(macOS)
+        .onExitCommand(perform: { dismiss() })
+        #endif
+    }
+}
+
+public struct MacNewDawnWindowRootView: View {
+    @Environment(\.dismiss) private var dismiss
+    private let launch: AppLaunch
+
+    public init(launch: AppLaunch) {
+        self.launch = launch
+    }
+
+    public var body: some View {
+        Group {
+            if let greeting = launch.store.activeMacNewDawn {
+                NewDawnView(greeting: greeting)
+                    .privacyMask()
+            } else {
+                EmptyView()
+            }
+        }
+        .frame(width: 480, height: 540)
+        #if os(macOS)
+        .onExitCommand(perform: { dismiss() })
+        #endif
+    }
+}
