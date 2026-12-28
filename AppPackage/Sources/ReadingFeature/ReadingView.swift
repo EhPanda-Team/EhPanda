@@ -753,6 +753,9 @@ private struct HorizontalPager<PageView: View>: View {
     /// The position that alone fills the pager, read from the screen rather than from the position binding: the
     /// binding can name a page the pager stopped short of.
     @State private var shownPosition: Int?
+    #if os(macOS)
+    @State private var macViewportSize: CGSize = .zero
+    #endif
 
     init(
         placement: PagerCommand, command: IssuedPagerCommand?, positions: [Int],
@@ -773,6 +776,25 @@ private struct HorizontalPager<PageView: View>: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        Color.clear
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { newSize in
+                macViewportSize = newSize
+            }
+            .overlay {
+                if macViewportSize.width > 0, macViewportSize.height > 0 {
+                    pagerBody(macPageSize: macViewportSize)
+                        .frame(width: macViewportSize.width, height: macViewportSize.height)
+                }
+            }
+        #else
+        pagerBody(macPageSize: nil)
+        #endif
+    }
+
+    private func pagerBody(macPageSize: CGSize?) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 // `enumerated()` rather than indexing by position: `\.offset` is the identical
@@ -780,7 +802,14 @@ private struct HorizontalPager<PageView: View>: View {
                 // and the page is read as an element instead of through an unguarded subscript.
                 ForEach(positions.enumerated(), id: \.offset) { _, page in
                     content(page)
+                        #if os(macOS)
+                        .frame(
+                            width: macPageSize.map({ max($0.width, 1) }),
+                            height: macPageSize.map({ max($0.height, 1) })
+                        )
+                        #else
                         .containerRelativeFrame(.horizontal)
+                        #endif
                         // Pages re-normalize to LTR: `imageContainerConfigs` already swaps the
                         // spread order for RTL, so the environment flip on the ScrollView may
                         // only reverse the paging axis, never the in-page order (no double-flip).

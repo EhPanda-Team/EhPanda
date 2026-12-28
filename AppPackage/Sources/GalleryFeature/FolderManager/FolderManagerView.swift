@@ -170,6 +170,13 @@ public struct FolderManagerView: View {
     private func toolbar() -> some ToolbarContent {
         Group {
             #if os(macOS)
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    store.send(.setEditingField(.newFolder))
+                } label: {
+                    Label(.newFolder, systemSymbol: .plus)
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: dismiss.callAsFunction)
             }
@@ -177,7 +184,6 @@ public struct FolderManagerView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
-            #endif
             ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button {
                     store.send(.setEditingField(.newFolder))
@@ -185,6 +191,7 @@ public struct FolderManagerView: View {
                     Label(.newFolder, systemSymbol: .plus)
                 }
             }
+            #endif
         }
     }
 }

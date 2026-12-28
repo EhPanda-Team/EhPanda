@@ -51,26 +51,6 @@ public struct MacCommands: Commands {
             }
             .keyboardShortcut("o", modifiers: [.command, .shift])
             .disabled(!canOpenFromClipboard)
-        }
-
-        CommandGroup(replacing: .saveItem) {
-            Button(
-                mainContext?.hasActiveInWindowReader == true
-                    ? .RLocalizable.menuCloseReader
-                    : .RLocalizable.menuCloseWindow
-            ) {
-                if MacWindowActions.closeAttachedSheetIfKey() {
-                    return
-                }
-                if let mainContext, mainContext.hasActiveInWindowReader {
-                    mainContext.closeInWindowReader()
-                } else if let readerContext {
-                    readerContext.closeReader()
-                } else {
-                    MacWindowActions.closeKeyWindow()
-                }
-            }
-            .keyboardShortcut("w", modifiers: .command)
 
             Divider()
 
@@ -83,6 +63,16 @@ public struct MacCommands: Commands {
             }
             .keyboardShortcut("s", modifiers: .command)
             .disabled(!canSavePage)
+
+            if let mainContext, mainContext.hasActiveInWindowReader {
+                Button(.RLocalizable.menuCloseReader) {
+                    if MacWindowActions.closeAttachedSheetIfKey() {
+                        return
+                    }
+                    mainContext.closeInWindowReader()
+                }
+                .keyboardShortcut("w", modifiers: .command)
+            }
         }
 
         CommandGroup(after: .pasteboard) {

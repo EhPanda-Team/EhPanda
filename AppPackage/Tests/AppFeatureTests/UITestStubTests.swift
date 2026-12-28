@@ -539,7 +539,7 @@ struct UITestStubTests {
         let page = try #require(String(data: UITestStubURLProtocol.multiPageViewerPage(), encoding: .utf8))
         #expect(page.contains("mpvkey = \"stubmpvkey\";\nvar imagelist = [{"))
         #expect(page.contains("{\"n\":\"156.png\",\"k\":\"stubkey156\"}]"))
-        #if os(iOS)
+        #if os(iOS) || os(macOS)
         #expect(UITestStubURLProtocol.pageImage(number: 5).starts(with: [0x89, 0x50, 0x4E, 0x47]))
         #else
         #expect(UITestStubURLProtocol.pageImage(number: 5).isEmpty)

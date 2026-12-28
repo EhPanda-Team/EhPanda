@@ -270,6 +270,9 @@ extension QuickSearchView {
                     )
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .platformScrollEdgeEffect(.soft, for: .top)
             .toolbar(content: toolbar)
             .onSubmit(of: .text, onTextFieldSubmitted)
@@ -287,9 +290,15 @@ extension QuickSearchView {
         }
 
         private func toolbar() -> some ToolbarContent {
+            #if os(macOS)
+            ToolbarItem(placement: .confirmationAction) {
+                Button(role: .confirm, action: confirmAction)
+            }
+            #else
             ToolbarItemGroup(placement: .platformTopBarTrailing) {
                 Button(role: .confirm, action: confirmAction)
             }
+            #endif
         }
     }
 }

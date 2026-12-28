@@ -79,127 +79,109 @@ struct TabBarView: View {
     @ViewBuilder private var macTabs: some View {
         @Bindable var tabBarStore = store.scope(\.tabBarState, action: \.tabBar)
 
-        TabView(selection: $tabBarStore.macSidebarItem.sending(\.setMacSidebarItem)) {
-            Tab(value: MacSidebarItem.home) {
-                HomeView(store: store.scope(\.homeState, action: \.home))
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .home)
-            } label: {
+        NavigationSplitView {
+            List(selection: $tabBarStore.macSidebarItem.sending(\.setMacSidebarItem)) {
                 Label(.RLocalizable.home, systemSymbol: .house)
-            }
+                    .tag(MacSidebarItem.home)
 
-            Tab(value: MacSidebarItem.search, role: .search) {
-                SearchRootView(store: store.scope(\.searchRootState, action: \.searchRoot))
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .search)
-            } label: {
                 Label(.RLocalizable.search, systemSymbol: .magnifyingglass)
-            }
+                    .tag(MacSidebarItem.search)
 
-            TabSection(.browse) {
-                Tab(value: MacSidebarItem.frontPage) {
-                    GalleryNavigationContainer(
-                        store: store.scope(\.macBrowseState, action: \.macBrowse),
-                        state: \.frontPagePath,
-                        action: \.frontPagePath
-                    ) {
-                        FrontPageView(
-                            store: store.scope(\.macBrowseState.frontPage, action: \.macBrowse.frontPage)
-                        )
-                    }
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .frontPage)
-                } label: {
+                Section(.browse) {
                     Label(.frontPage, systemSymbol: .newspaper)
-                }
-
-                Tab(value: MacSidebarItem.popular) {
-                    GalleryNavigationContainer(
-                        store: store.scope(\.macBrowseState, action: \.macBrowse),
-                        state: \.popularPath,
-                        action: \.popularPath
-                    ) {
-                        PopularView(
-                            store: store.scope(\.macBrowseState.popular, action: \.macBrowse.popular)
-                        )
-                    }
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .popular)
-                } label: {
+                        .tag(MacSidebarItem.frontPage)
                     Label(.popular, systemSymbol: .flame)
-                }
-
-                Tab(value: MacSidebarItem.watched) {
-                    GalleryNavigationContainer(
-                        store: store.scope(\.macBrowseState, action: \.macBrowse),
-                        state: \.watchedPath,
-                        action: \.watchedPath
-                    ) {
-                        WatchedView(
-                            store: store.scope(\.macBrowseState.watched, action: \.macBrowse.watched)
-                        )
-                    }
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .watched)
-                } label: {
+                        .tag(MacSidebarItem.popular)
                     Label(.watched, systemSymbol: .tag)
-                }
-
-                Tab(value: MacSidebarItem.toplists) {
-                    GalleryNavigationContainer(
-                        store: store.scope(\.macBrowseState, action: \.macBrowse),
-                        state: \.toplistsPath,
-                        action: \.toplistsPath
-                    ) {
-                        ToplistsView(
-                            store: store.scope(\.macBrowseState.toplists, action: \.macBrowse.toplists)
-                        )
-                    }
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .toplists)
-                } label: {
+                        .tag(MacSidebarItem.watched)
                     Label(.toplists, systemSymbol: .chartBar)
-                }
-
-                Tab(value: MacSidebarItem.history) {
-                    GalleryNavigationContainer(
-                        store: store.scope(\.macBrowseState, action: \.macBrowse),
-                        state: \.historyPath,
-                        action: \.historyPath
-                    ) {
-                        HistoryView(
-                            store: store.scope(\.macBrowseState.history, action: \.macBrowse.history)
-                        )
-                    }
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .history)
-                } label: {
+                        .tag(MacSidebarItem.toplists)
                     Label(.history, systemSymbol: .clockArrowTriangleheadCounterclockwiseRotate90)
+                        .tag(MacSidebarItem.history)
                 }
-            }
 
-            TabSection(.RLocalizable.library) {
-                Tab(value: MacSidebarItem.favorites) {
-                    FavoritesView(store: store.scope(\.favoritesState, action: \.favorites))
-                        .macToastOverlay(store: store)
-                        .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .favorites)
-                } label: {
+                Section(.RLocalizable.library) {
                     Label(.RLocalizable.favorites, systemSymbol: .heart)
-                }
-
-                Tab(value: MacSidebarItem.downloads) {
-                    DownloadsView(
-                        store: store.scope(\.downloadsState, action: \.downloads),
-                        showsFolderManagement: true
-                    )
-                    .macToastOverlay(store: store)
-                    .environment(\.isMacTabActive, tabBarStore.macSidebarItem == .downloads)
-                } label: {
+                        .tag(MacSidebarItem.favorites)
                     Label(.RLocalizable.downloads, systemSymbol: .arrowDownCircle)
+                        .tag(MacSidebarItem.downloads)
                 }
             }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
+        } detail: {
+            macTabContent(for: tabBarStore.macSidebarItem)
+                .id(tabBarStore.macSidebarItem)
+                .macToastOverlay(store: store)
+                .environment(\.isMacTabActive, true)
         }
-        .tabViewStyle(.sidebarAdaptable)
+    }
+
+    @ViewBuilder
+    private func macTabContent(for item: MacSidebarItem) -> some View {
+        switch item {
+        case .home:
+            HomeView(store: store.scope(\.homeState, action: \.home))
+        case .search:
+            SearchRootView(store: store.scope(\.searchRootState, action: \.searchRoot))
+        case .frontPage:
+            GalleryNavigationContainer(
+                store: store.scope(\.macBrowseState, action: \.macBrowse),
+                state: \.frontPagePath,
+                action: \.frontPagePath
+            ) {
+                FrontPageView(
+                    store: store.scope(\.macBrowseState.frontPage, action: \.macBrowse.frontPage)
+                )
+            }
+        case .popular:
+            GalleryNavigationContainer(
+                store: store.scope(\.macBrowseState, action: \.macBrowse),
+                state: \.popularPath,
+                action: \.popularPath
+            ) {
+                PopularView(
+                    store: store.scope(\.macBrowseState.popular, action: \.macBrowse.popular)
+                )
+            }
+        case .watched:
+            GalleryNavigationContainer(
+                store: store.scope(\.macBrowseState, action: \.macBrowse),
+                state: \.watchedPath,
+                action: \.watchedPath
+            ) {
+                WatchedView(
+                    store: store.scope(\.macBrowseState.watched, action: \.macBrowse.watched)
+                )
+            }
+        case .toplists:
+            GalleryNavigationContainer(
+                store: store.scope(\.macBrowseState, action: \.macBrowse),
+                state: \.toplistsPath,
+                action: \.toplistsPath
+            ) {
+                ToplistsView(
+                    store: store.scope(\.macBrowseState.toplists, action: \.macBrowse.toplists)
+                )
+            }
+        case .history:
+            GalleryNavigationContainer(
+                store: store.scope(\.macBrowseState, action: \.macBrowse),
+                state: \.historyPath,
+                action: \.historyPath
+            ) {
+                HistoryView(
+                    store: store.scope(\.macBrowseState.history, action: \.macBrowse.history)
+                )
+            }
+        case .favorites:
+            FavoritesView(store: store.scope(\.favoritesState, action: \.favorites))
+        case .downloads:
+            DownloadsView(
+                store: store.scope(\.downloadsState, action: \.downloads),
+                showsFolderManagement: true
+            )
+        }
     }
     #endif
 
