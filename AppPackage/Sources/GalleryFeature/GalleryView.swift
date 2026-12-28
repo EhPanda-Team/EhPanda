@@ -204,11 +204,8 @@ private extension GalleryView {
                 CommentsSection(
                     comments: store.galleryComments,
                     moderationStore: store.scope(\.moderation, action: \.moderation),
-                    // Never from a card while the editor is up: the posting warning is presented over the editor.
                     moderationAlert: { isPresented in
-                        $store.scope(\.moderation.$alert, action: \.moderation.alert)[
-                            presentedIf: isPresented && store.destination?.is(\.postComment) != true
-                        ]
+                        $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
                     },
                     navigateCommentAction: {
                         if let galleryURL = store.gallery.galleryURL {
@@ -219,7 +216,6 @@ private extension GalleryView {
                             )))
                         }
                     },
-                    navigatePostCommentAction: { store.send(.postCommentButtonTapped) },
                     voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
                 )
             }
@@ -251,19 +247,6 @@ private extension GalleryView {
 
     func modalModifiers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
         primaryModalModifiers(content: content)
-            .sheet(item: $store.destination.postComment, id: \.id) { _ in
-                PostCommentView(
-                    title: .postComment,
-                    content: $store.commentContent,
-                    isFocused: $store.postCommentFocused,
-                    // Over the editor, which stays open beneath it (C-5).
-                    postingWarning: $store.scope(\.moderation.$alert, action: \.moderation.alert),
-                    // The reducer posts and closes the editor, or holds both for the posting warning (D-12, P-8).
-                    postAction: { store.send(.postTapped) },
-                    cancelAction: { store.send(.destination(.dismiss)) }
-                )
-                .privacyMask()
-            }
             // EhPanda's Report form; it presents the site's page itself when asked (18.1 D-01, P-7).
             .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
                 ReportFormView(store: store)

@@ -2,7 +2,7 @@ import AnalyticsClient
 public import AppComponents
 import AppLaunchAutomationClient
 public import AppModels
-public import AppTools
+import AppTools
 import ClipboardClient
 public import ComposableArchitecture
 import CookieClient
@@ -38,7 +38,6 @@ public struct GalleryReducer: Sendable {
         case torrents(TorrentsReducer)
         case folderManager(FolderManagerReducer)
         @ReducerCaseIgnored case share(URL)
-        @ReducerCaseIgnored case postComment(EquatableVoid)
         @ReducerCaseIgnored case newDawn(Greeting)
         @ReducerCaseIgnored case tagDetail(TagDetail)
         /// EhPanda's Report form, opened from a comment's Report in the strip (18.1 D-01).
@@ -63,7 +62,6 @@ public struct GalleryReducer: Sendable {
         case loadLocalPreviewURLs(String)
         case rateGallery(String)
         case favoriteMutation(String)
-        case postComment(String)
         case voteTag(String)
         case voteComment(String)
         case myTags(String)
@@ -80,8 +78,6 @@ public struct GalleryReducer: Sendable {
         @Presents public var alert: AppAlertState<Alert>?
         @Presents public var toast: AppAlertState<Never>?
         public var moderation: CommentModerationReducer.State
-        public var commentContent = ""
-        public var postCommentFocused = false
         public var showsUserRating = false
         public var showsFullTitle = false
         public var userRating = 0
@@ -200,7 +196,6 @@ public struct GalleryReducer: Sendable {
         case torrentsButtonTapped
         case folderManagerButtonTapped
         case shareButtonTapped(URL)
-        case postCommentButtonTapped
         case presentNewDawn(Greeting)
         case tagDetailButtonTapped(TagDetail)
         case tagSearchTapped(keyword: String, namespace: TagNamespace?)
@@ -211,7 +206,6 @@ public struct GalleryReducer: Sendable {
         case toggleShowFullTitle
         case toggleShowUserRating
         case copyText(String)
-        case setPostCommentFocused(Bool)
         case updateRating(DragGesture.Value)
         case confirmRating(DragGesture.Value)
         case confirmRatingDone
@@ -254,9 +248,6 @@ public struct GalleryReducer: Sendable {
         case openFavoriteCategoryPicker
         case favoriteCategoryPickerSelected(Int)
         case presentErrorInfo(ErrorInfo)
-        case postComment(URL)
-        /// The editor's Post: sends the comment and closes the editor, or holds both for the posting warning.
-        case postTapped
         case moderation(CommentModerationReducer.Action)
         case voteTag(tag: String, weight: Int)
         /// A tag's Add to My Tags: opens Add Tag with the tag filled in, for the tag set last chosen on My Tags.
@@ -289,7 +280,6 @@ public struct GalleryReducer: Sendable {
     @Dependency(\.myTagsClient) var myTagsClient
     @Dependency(\.appLaunchAutomationClient) var appLaunchAutomationClient
     @Dependency(\.date) var date
-    @Dependency(\.commentFilterTerms) var commentFilterTerms
 
     public init() {}
 

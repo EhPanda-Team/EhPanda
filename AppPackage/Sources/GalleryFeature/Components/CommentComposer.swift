@@ -1,0 +1,126 @@
+import AppComponents
+import AppTools
+import ComposableArchitecture
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import SwiftUI
+
+/// A screen's moderation alert, scoped from its store, as an alert modifier takes it.
+typealias CommentModerationAlertBinding = Binding<
+    Store<AppAlertState<CommentModerationReducer.Alert>, CommentModerationReducer.Alert>?
+>
+
+/// Bottom floating text-only Liquid Glass comment composer pinned above the bottom scroll edge.
+struct CommentComposer: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var isTextFieldFocused: Bool
+    @ScaledMetric(relativeTo: .body) private var sendButtonSize: CGFloat = 34
+
+    @Binding private var content: String
+    @Binding private var isFocused: Bool
+    private let isEditing: Bool
+    private let isPosting: Bool
+    private let postingWarning: CommentModerationAlertBinding
+    private let postAction: () -> Void
+    private let cancelEditAction: () -> Void
+
+    init(
+        content: Binding<String>,
+        isFocused: Binding<Bool>,
+        isEditing: Bool,
+        isPosting: Bool,
+        postingWarning: CommentModerationAlertBinding,
+        postAction: @escaping () -> Void,
+        cancelEditAction: @escaping () -> Void
+    ) {
+        _content = content
+        _isFocused = isFocused
+        self.isEditing = isEditing
+        self.isPosting = isPosting
+        self.postingWarning = postingWarning
+        self.postAction = postAction
+        self.cancelEditAction = cancelEditAction
+    }
+
+    private var isSendDisabled: Bool {
+        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isPosting
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isEditing {
+                editBanner
+            }
+            HStack(alignment: .bottom, spacing: 10) {
+                TextField(.commentComposerPlaceholder, text: $content, axis: .vertical)
+                    .lineLimit(1...5)
+                    .focused($isTextFieldFocused)
+                    .padding(.vertical, 6)
+                    .padding(.leading, 8)
+                    .accessibilityLabel(.accessibilityComment)
+                    .accessibilityIdentifier("comment_composer_input")
+
+                sendButton
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .platformGlassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .animation(reduceMotion ? nil : .default, value: isEditing)
+        .appAlert(postingWarning)
+        .synchronize($isFocused, $isTextFieldFocused)
+    }
+
+    private var editBanner: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                editLabel
+                Spacer(minLength: 0)
+                cancelEditButton
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                editLabel
+                cancelEditButton
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 2)
+    }
+
+    private var editLabel: some View {
+        Label(.commentComposerEditing, systemSymbol: .squareAndPencil)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+    }
+
+    private var cancelEditButton: some View {
+        Button(.RLocalizable.cancel, action: cancelEditAction)
+            .font(.caption.weight(.semibold))
+            .buttonStyle(.borderless)
+            .interactiveHover(.highlight, in: .capsule)
+            .accessibilityIdentifier("comment_composer_cancel_edit")
+    }
+
+    private var sendButton: some View {
+        Button(action: postAction) {
+            Group {
+                if isPosting {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemSymbol: .arrowUp)
+                        .fontWeight(.semibold)
+                }
+            }
+            .frame(width: sendButtonSize, height: sendButtonSize)
+        }
+        .platformGlassProminentButtonStyle()
+        .buttonBorderShape(.circle)
+        .tint(.accentColor)
+        .interactiveHover(.highlight, in: .circle)
+        .disabled(isSendDisabled)
+        .accessibilityLabel(.commentComposerSend)
+        .accessibilityIdentifier("comment_composer_send")
+    }
+}

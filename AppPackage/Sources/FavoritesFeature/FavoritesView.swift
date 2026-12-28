@@ -163,8 +163,7 @@ public struct FavoritesView: View {
                 }
                 .pickerStyle(.inline)
             } label: {
-                Label(.sortOrder, systemSymbol: .arrowUpArrowDownCircle)
-                    .symbolRenderingMode(.hierarchical)
+                Label(.sortOrder, systemSymbol: .arrowUpArrowDown)
             }
         }
         PlatformToolbarOverflowMenu {

@@ -32,52 +32,33 @@ struct CommentsReducerTests {
         await store.finish()
     }
 
-    // Regression: editing a comment then opening a new one used to leak the edited text, because the
-    // compose state was reset only on dismiss (which a swipe-down never triggers). The reset now
-    // happens on present, so a fresh compose always starts empty regardless of how the sheet closed.
     @MainActor
     @Test
-    func presentingPostCommentResetsStaleComposeState() async {
-        let store = TestStore(
-            initialState: CommentsReducer.State(galleryURL: .mock),
-            reducer: CommentsReducer.init
-        ) {
+    func editingAndCancelingManageInlineComposerState() async {
+        var state = CommentsReducer.State(galleryURL: .mock)
+        state.toast = .loading()
+        let store = TestStore(initialState: state, reducer: CommentsReducer.init) {
             $0.analyticsClient = .noop
             $0.hapticsClient = .noop
         }
 
-        // Editing carries the prefill through the present action.
-        await store.send(.presentPostComment(commentID: "42", content: "existing text")) {
+        await store.send(.fetchEditableCommentDone(commentID: "42", result: .success("existing text"))) {
+            $0.toast = nil
+            $0.editingCommentID = "42"
             $0.commentContent = "existing text"
-            $0.destination = .postComment("42")
-        }
-
-        // Presenting also focuses the editor once the sheet has animated in — the reducer-side
-        // replacement for the editor's former `onAppear`.
-        await store.receive(\.setPostCommentFocused, timeout: .seconds(2)) {
             $0.postCommentFocused = true
         }
 
-        // Dismissing (Cancel or swipe-down) intentionally leaves the compose state untouched.
-        await store.send(.destination(.dismiss)) {
-            $0.destination = nil
-        }
-
-        // Opening a new comment clears the stale text and focus on present.
-        await store.send(.presentPostComment(commentID: "")) {
+        await store.send(.cancelEditing) {
+            $0.editingCommentID = nil
             $0.commentContent = ""
-            $0.postCommentFocused = false
-            $0.destination = .postComment("")
-        }
-        await store.receive(\.setPostCommentFocused, timeout: .seconds(2)) {
-            $0.postCommentFocused = true
         }
     }
 
-    // Edit opens the editor with the comment's source from the site, BBCode included, so saving keeps the formatting.
+    // Edit populates the inline composer with the comment's source from the site, BBCode included.
     @MainActor
     @Test
-    func editingOpensTheEditorWithTheSitesSource() async {
+    func editingPopulatesTheInlineComposerWithTheSitesSource() async {
         var state = CommentsReducer.State(galleryURL: .mock)
         state.toast = .loading()
         let store = TestStore(initialState: state, reducer: CommentsReducer.init) {
@@ -88,21 +69,16 @@ struct CommentsReducerTests {
 
         await store.send(.fetchEditableCommentDone(commentID: "42", result: .success(source))) {
             $0.toast = nil
-        }
-        await store.receive(\.presentPostComment) {
+            $0.editingCommentID = "42"
             $0.commentContent = source
-            $0.destination = .postComment("42")
-        }
-        await store.receive(\.setPostCommentFocused, timeout: .seconds(2)) {
             $0.postCommentFocused = true
         }
     }
 
-    // Without the source the editor stays shut: the rendered text has lost the BBCode, and saving it would strip the
-    // comment's formatting.
+    // Without the source the inline composer stays empty: the rendered text has lost the BBCode.
     @MainActor
     @Test
-    func editingWithoutTheSourceKeepsTheEditorShut() async {
+    func editingWithoutTheSourceKeepsTheComposerEmpty() async {
         var state = CommentsReducer.State(galleryURL: .mock)
         state.toast = .loading()
         let store = TestStore(initialState: state, reducer: CommentsReducer.init) {
@@ -113,29 +89,69 @@ struct CommentsReducerTests {
         await store.send(.fetchEditableCommentDone(commentID: "42", result: .failure(.networkingFailed))) {
             $0.toast = .error()
         }
+        #expect(store.state.editingCommentID == nil)
+        #expect(store.state.commentContent.isEmpty)
+        #expect(!store.state.postCommentFocused)
     }
 
-    // The editor's Post closes the editor from the reducer, after the request, rather than from the view (P-8):
-    // with the bundled filter list, an ordinary comment posts and closes exactly as before.
     @MainActor
     @Test
-    func postClosesTheEditorAfterSending() async throws {
+    func postingSuccessClearsDraftEditingIDAndFocus() async throws {
+        let galleryURL = try #require(URL(string: "ehpanda-test://e-hentai.org/g/42/abc123/"))
+        var initialState = CommentsReducer.State(gid: "42", galleryURL: galleryURL)
+        initialState.commentContent = "Thanks for the upload!"
+        initialState.editingCommentID = "7"
+        initialState.postCommentFocused = true
+        initialState.isPostingComment = true
+        let store = TestStore(initialState: initialState, reducer: CommentsReducer.init) {
+            $0.analyticsClient = .noop
+            $0.hapticsClient = .noop
+        }
+
+        await store.send(.performCommentActionDone(.success(()))) {
+            $0.isPostingComment = false
+            $0.commentContent = ""
+            $0.editingCommentID = nil
+            $0.postCommentFocused = false
+        }
+        await store.receive(\.delegate, .performedCommentAction("42"))
+    }
+
+    @MainActor
+    @Test
+    func postingFailureKeepsDraftAndEditingIDForRetry() async throws {
         let galleryURL = try #require(URL(string: "ehpanda-test://e-hentai.org/g/42/abc123/"))
         var initialState = CommentsReducer.State(galleryURL: galleryURL)
-        initialState.destination = .postComment("")
         initialState.commentContent = "Thanks for the upload!"
+        initialState.editingCommentID = "7"
         let store = TestStore(initialState: initialState, reducer: CommentsReducer.init) {
             $0.analyticsClient = .noop
             $0.hapticsClient = .noop
         }
 
         await store.send(.postTapped)
-        await store.receive(\.postComment)
-        await store.receive(\.destination.dismiss) {
-            $0.destination = nil
+        await store.receive(\.postComment) {
+            $0.isPostingComment = true
         }
-        await store.receive(\.performCommentActionDone, timeout: .seconds(10))
+        await store.receive(\.performCommentActionDone, timeout: .seconds(10)) {
+            $0.isPostingComment = false
+            $0.toast = .error()
+        }
         #expect(store.state.commentContent == "Thanks for the upload!")
+        #expect(store.state.editingCommentID == "7")
+    }
+
+    @MainActor
+    @Test
+    func blankDraftIsNotPosted() async {
+        var initialState = CommentsReducer.State(galleryURL: .mock)
+        initialState.commentContent = "   \n  "
+        let store = TestStore(initialState: initialState, reducer: CommentsReducer.init) {
+            $0.analyticsClient = .noop
+            $0.hapticsClient = .noop
+        }
+
+        await store.send(.postTapped)
     }
 
     // The moderation delegate presents the Report form as the screen's destination (18.1 D-01), on ExHentai as on

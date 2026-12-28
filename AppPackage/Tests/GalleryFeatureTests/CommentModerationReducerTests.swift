@@ -25,8 +25,8 @@ struct CommentModerationReducerTests {
 
     // MARK: Posting warning (D-12, P-8)
 
-    // Comments screen, new comment and edit: a match presents the warning and sends nothing; Edit keeps the text and
-    // the editor and gives it focus back.
+    // Comments screen, new comment and edit: a match presents the warning and sends nothing; Edit keeps the draft
+    // and editing ID and gives the inline composer focus back.
     @MainActor
     @Test(arguments: ["", "42"])
     func aMatchingCommentWaitsForTheWarningAndEditKeepsIt(commentID: String) async {
@@ -43,13 +43,13 @@ struct CommentModerationReducerTests {
         }
 
         #expect(store.state.commentContent == Self.matchingText)
-        #expect(store.state.destination == .postComment(commentID))
+        #expect(store.state.editingCommentID == (commentID.isEmpty ? nil : commentID))
     }
 
-    // Post Anyway sends the comment (an edit keeps its comment ID), then closes the editor.
+    // Post Anyway sends the comment (an edit keeps its comment ID).
     @MainActor
     @Test(arguments: ["", "42"])
-    func postAnywaySendsThenCloses(commentID: String) async {
+    func postAnywaySendsWithEditingID(commentID: String) async {
         let store = makeCommentsStore(commentID: commentID, content: Self.matchingText)
 
         await store.send(.postTapped) {
@@ -62,79 +62,29 @@ struct CommentModerationReducerTests {
         await store.receive({ action in
             guard case .postComment(let galleryURL, let postedID) = action else { return false }
             return galleryURL == Self.offlineGalleryURL && postedID == (commentID.isEmpty ? nil : commentID)
-        })
-        await store.receive(\.destination.dismiss) {
-            $0.destination = nil
+        }) {
+            $0.isPostingComment = true
         }
-        await store.receive(\.performCommentActionDone, timeout: .seconds(10))
+        await store.receive(\.performCommentActionDone, timeout: .seconds(10)) {
+            $0.isPostingComment = false
+            $0.toast = .error()
+        }
     }
 
-    // Text the filter doesn't match posts exactly as before: request, then dismissal, no alert.
+    // Text the filter doesn't match posts directly without an alert.
     @MainActor
     @Test(arguments: ["", "42"])
-    func aCommentWithNoMatchPostsAndCloses(commentID: String) async {
+    func aCommentWithNoMatchPostsDirectly(commentID: String) async {
         let store = makeCommentsStore(commentID: commentID, content: Self.cleanText)
 
         await store.send(.postTapped)
-        await store.receive(\.postComment)
-        await store.receive(\.destination.dismiss) {
-            $0.destination = nil
+        await store.receive(\.postComment) {
+            $0.isPostingComment = true
         }
-        await store.receive(\.performCommentActionDone, timeout: .seconds(10))
-        #expect(store.state.moderation.alert == nil)
-    }
-
-    // Detail's new-comment path behaves the same: no request before the decision, Edit keeps the text and the sheet.
-    @MainActor
-    @Test
-    func galleryHoldsAMatchingCommentForTheWarning() async {
-        let store = makeGalleryStore(content: Self.matchingText)
-
-        await store.send(.postTapped) {
-            $0.moderation.presentPostingWarning()
+        await store.receive(\.performCommentActionDone, timeout: .seconds(10)) {
+            $0.isPostingComment = false
+            $0.toast = .error()
         }
-        await store.send(.moderation(.alert(.presented(.edit)))) {
-            $0.moderation.alert = nil
-        }
-        await store.receive(\.moderation.delegate.resumeEditing) {
-            $0.postCommentFocused = true
-        }
-
-        #expect(store.state.commentContent == Self.matchingText)
-        // The sheet's `EquatableVoid` carries a fresh id per value, so the case is what's compared.
-        #expect(store.state.destination.flatMap({ if case .postComment = $0 { true } else { nil } }) == true)
-    }
-
-    @MainActor
-    @Test
-    func galleryPostAnywaySendsThenCloses() async {
-        let store = makeGalleryStore(content: Self.matchingText)
-
-        await store.send(.postTapped) {
-            $0.moderation.presentPostingWarning()
-        }
-        await store.send(.moderation(.alert(.presented(.postAnyway)))) {
-            $0.moderation.alert = nil
-        }
-        await store.receive(\.moderation.delegate.post)
-        await store.receive(\.postComment, Self.offlineGalleryURL)
-        await store.receive(\.destination.dismiss) {
-            $0.destination = nil
-        }
-        await store.receive(\.anyGalleryOpsDone, timeout: .seconds(10))
-    }
-
-    @MainActor
-    @Test
-    func galleryPostsACommentWithNoMatch() async {
-        let store = makeGalleryStore(content: Self.cleanText)
-
-        await store.send(.postTapped)
-        await store.receive(\.postComment, Self.offlineGalleryURL)
-        await store.receive(\.destination.dismiss) {
-            $0.destination = nil
-        }
-        await store.receive(\.anyGalleryOpsDone, timeout: .seconds(10))
         #expect(store.state.moderation.alert == nil)
     }
 
@@ -181,27 +131,9 @@ extension CommentModerationReducerTests {
         analyticsClient: AnalyticsClient = .noop
     ) -> TestStoreOf<CommentsReducer> {
         var state = CommentsReducer.State(galleryURL: Self.offlineGalleryURL)
-        state.destination = .postComment(commentID)
+        state.editingCommentID = commentID.isEmpty ? nil : commentID
         state.commentContent = content
         return TestStore(initialState: state, reducer: CommentsReducer.init) {
-            $0.analyticsClient = analyticsClient
-            $0.hapticsClient = .noop
-            $0.commentFilterTerms = Self.terms
-        }
-    }
-
-    @MainActor
-    func makeGalleryStore(content: String, analyticsClient: AnalyticsClient = .noop) -> TestStoreOf<GalleryReducer> {
-        var state = GalleryReducer.State(
-            gallery: Gallery(
-                gid: "42", token: "abc123", title: "Seed", rating: 4.5, tags: [],
-                category: .doujinshi, pageCount: 30, postedDate: .init(timeIntervalSince1970: 0),
-                coverURL: nil, galleryURL: Self.offlineGalleryURL
-            )
-        )
-        state.destination = .postComment(.init())
-        state.commentContent = content
-        return TestStore(initialState: state, reducer: GalleryReducer.init) {
             $0.analyticsClient = analyticsClient
             $0.hapticsClient = .noop
             $0.commentFilterTerms = Self.terms
@@ -548,7 +480,6 @@ extension CommentModerationReducerTests {
         await store.send(.moderation(.blockTapped(Self.first)))
         await store.send(.moderation(.alert(.dismiss)))
         await store.send(.moderation(.hide(commentID: Self.first.commentID)))
-        await store.send(.presentPostComment(commentID: ""))
         await store.send(.binding(.set(\.commentContent, Self.matchingText)))
         await store.send(.postTapped)
         await store.skipReceivedActions(strict: false)
@@ -624,30 +555,6 @@ extension CommentModerationReducerTests {
         #expect(recorded.value == [.commentPostingWarningAnswered(choice)])
         let leaves = Mirror(reflecting: recorded.value).leafRenderings
         #expect(leaves.contains(where: { $0.contains(Self.probeCommentText) }) == false)
-    }
-
-    @MainActor
-    @Test(arguments: [PostingWarningChoice.edit, .postAnyway])
-    func gallerySendsThePostingWarningAnswer(choice: PostingWarningChoice) async {
-        let recorded = LockIsolated<[AnalyticsSignal]>([])
-        let store = makeGalleryStore(content: Self.matchingText, analyticsClient: .recording(into: recorded))
-        store.exhaustivity = .off(showSkippedAssertions: false)
-
-        await store.send(.postTapped)
-        await store.finish()
-        #expect(recorded.value.isEmpty)
-
-        switch choice {
-        case .edit:
-            await store.send(.moderation(.alert(.presented(.edit))))
-
-        case .postAnyway:
-            await store.send(.moderation(.alert(.presented(.postAnyway))))
-        }
-        await store.skipReceivedActions(strict: false)
-        await store.skipInFlightEffects(strict: false)
-
-        #expect(recorded.value == [.commentPostingWarningAnswered(choice)])
     }
 }
 

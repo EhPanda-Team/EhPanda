@@ -19,12 +19,12 @@ enum GalleryScenarios {
     static let galleryURL = URL(string: "https://e-hentai.org/g/1/visualtoken/")
 
     enum CommentsState {
-        case list, blocked, blockedShown, postingWarning
+        case list, editing, blocked, blockedShown, postingWarning
     }
 
     /// The synthetic comments on the real `CommentsView` and `CommentsReducer`. A blocked author is matched by member
-    /// ID (owner decision); the editor and its posting warning are the reducer's own: Post Comment is presented
-    /// through its action, and the warning comes from Post over a draft that the scenario's filter list matches.
+    /// ID (owner decision); the inline composer and its posting warning are the reducer's own: the warning comes from
+    /// Post over a draft that the scenario's filter list matches.
     static func comments(_ kind: CommentsState) throws -> AnyView {
         let url = try XCTUnwrap(galleryURL)
         let comments = TracerScenarios.commentFixtures()
@@ -38,15 +38,18 @@ enum GalleryScenarios {
         if kind == .blockedShown, let first = comments.first {
             state.moderation.revealedCommentIDs.insert(first.commentID)
         }
+        if kind == .editing {
+            state.editingCommentID = comments.first?.commentID
+            state.commentContent = "Thanks for the upload, great quality scans!"
+        }
         let store = Store(initialState: state, reducer: CommentsReducer.init) {
             $0.commentFilterTerms = CommentFilterTerms(groups: ["visual": [GalleryFixtures.filteredTerm]])
         }
         switch kind {
         case .postingWarning:
-            store.send(.presentPostComment(commentID: ""))
             store.send(.binding(.set(\.commentContent, GalleryFixtures.filteredDraft)))
             RevealStep.tap { store.send(.postTapped) }
-        case .list, .blocked, .blockedShown:
+        case .list, .editing, .blocked, .blockedShown:
             break
         }
         return AnyView(NavigationStack {

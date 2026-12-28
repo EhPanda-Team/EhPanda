@@ -13,8 +13,6 @@ public import Sharing
 public struct CommentsReducer: Sendable {
     @Reducer
     public enum Destination {
-        @ReducerCaseIgnored
-        case postComment(String)
         /// EhPanda's Report form, opened from a comment's Report (18.1 D-01).
         case reportForm(ReportFormReducer)
     }
@@ -39,7 +37,9 @@ public struct CommentsReducer: Sendable {
         @Presents public var destination: Destination.State?
         public var moderation: CommentModerationReducer.State
         public var commentContent = ""
+        public var editingCommentID: String?
         public var postCommentFocused = false
+        public var isPostingComment = false
         public var scrollCommentID: String?
         public var scrollRowOpacity: Double = 1
 
@@ -68,10 +68,11 @@ public struct CommentsReducer: Sendable {
         case binding(BindingAction<State>)
         case toast(PresentationAction<Never>)
         case destination(PresentationAction<Destination.Action>)
-        case presentPostComment(commentID: String, content: String? = nil)
-        /// A comment's Edit: fetches the comment's source, then opens the editor with it.
+        /// Cancels editing the active comment and clears the inline composer draft.
+        case cancelEditing
+        /// A comment's Edit: fetches the comment's source, then populates the inline composer with it.
         case editTapped(commentID: String)
-        /// The editor's Post: sends the comment and closes the editor, or holds both for the posting warning.
+        /// The composer's send action: sends the comment, or holds the draft for the posting warning.
         case postTapped
         case moderation(CommentModerationReducer.Action)
         case clearScrollCommentID
@@ -120,34 +121,28 @@ public struct CommentsReducer: Sendable {
             case .destination:
                 return .none
 
-            case let .presentPostComment(commentID, content):
-                // Reset on present (not on dismiss): the sheet is a raw case binding, so an
-                // interactive swipe-down never sends `.destination(.dismiss)`. Editing passes the
-                // comment's source as `content`; the new-comment button passes nil to clear it.
-                state.commentContent = content ?? ""
-                state.postCommentFocused = false
-                state.destination = .postComment(commentID)
-                // Presenting the editor is what focuses it. The delay lets the sheet finish its
-                // presentation animation before the keyboard is raised, which is what the editor's
-                // former `onAppear` hook waited for.
-                return .run { send in
-                    try await Task.sleep(for: .milliseconds(750))
-                    await send(.setPostCommentFocused(true))
-                }
+            case .cancelEditing:
+                state.editingCommentID = nil
+                state.commentContent = ""
+                return .none
 
-            // The reducer, not the view, closes the editor: a matching comment keeps it open with the
-            // text as typed while the warning is up (D-12, P-8). Nothing is sent before the decision.
+            // A matching comment keeps the draft and editing target intact while the warning is up.
+            // Nothing is sent before the decision.
             case .postTapped:
-                guard case .postComment(let commentID) = state.destination else { return .none }
+                guard !state.commentContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      !state.isPostingComment
+                else { return .none }
                 if CommentFilter.matches(state.commentContent, terms: commentFilterTerms) {
                     state.moderation.presentPostingWarning()
                     return .none
                 }
-                return postAndDismiss(commentID: commentID, state: state)
+                return .send(.postComment(galleryURL: state.galleryURL, commentID: state.editingCommentID))
 
             case .moderation(.delegate(.post)):
-                guard case .postComment(let commentID) = state.destination else { return .none }
-                return postAndDismiss(commentID: commentID, state: state)
+                guard !state.commentContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      !state.isPostingComment
+                else { return .none }
+                return .send(.postComment(galleryURL: state.galleryURL, commentID: state.editingCommentID))
 
             case .moderation(.delegate(.resumeEditing)):
                 state.postCommentFocused = true
@@ -235,12 +230,16 @@ public struct CommentsReducer: Sendable {
                 return .none
 
             case .postComment(let galleryURL, let commentID):
-                guard !state.commentContent.isEmpty else { return .none }
-                if let commentID = commentID {
+                guard !state.commentContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    return .none
+                }
+                state.isPostingComment = true
+                let resolvedCommentID = commentID.flatMap({ $0.isEmpty ? nil : $0 })
+                if let resolvedCommentID {
                     return .run { [commentContent = state.commentContent] send in
                         let result = await Result.Swift::init { () async throws(AppError) in
                             try await EditGalleryCommentRequest(
-                                commentID: commentID,
+                                commentID: resolvedCommentID,
                                 content: commentContent,
                                 galleryURL: galleryURL
                             )
@@ -289,7 +288,10 @@ public struct CommentsReducer: Sendable {
                 switch result {
                 case .success(let source):
                     state.toast = nil
-                    return .send(.presentPostComment(commentID: commentID, content: source))
+                    state.editingCommentID = commentID
+                    state.commentContent = source
+                    state.postCommentFocused = true
+                    return .none
                 case .failure:
                     state.toast = .error()
                     return .none
@@ -326,13 +328,18 @@ public struct CommentsReducer: Sendable {
                 }
 
             case .performCommentActionDone(let result):
+                state.isPostingComment = false
                 switch result {
                 case .success:
+                    state.commentContent = ""
+                    state.editingCommentID = nil
+                    state.postCommentFocused = false
                     return .merge(
                         .send(.delegate(.performedCommentAction(state.gid))),
                         .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
                     )
                 case .failure:
+                    state.toast = .error()
                     return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
                 }
 
@@ -361,23 +368,8 @@ public struct CommentsReducer: Sendable {
                 }
             }
         }
-        .haptics(
-            unwrapping: \.destination,
-            case: \.postComment,
-            hapticsClient: hapticsClient
-        )
         .ifLet(\.$destination, action: \.destination)
         .ifLet(\.$toast, action: \.toast)
-    }
-
-    /// Sends the editor's comment (an edit when `commentID` isn't empty), then closes the editor.
-    private func postAndDismiss(commentID: String, state: State) -> Effect<Action> {
-        let galleryURL = state.galleryURL
-        let commentID = commentID.isEmpty ? nil : commentID
-        return .run { send in
-            await send(.postComment(galleryURL: galleryURL, commentID: commentID))
-            await send(.destination(.dismiss))
-        }
     }
 }
 

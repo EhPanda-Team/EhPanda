@@ -23,8 +23,7 @@ Apply `.platformScrollEdgeEffect(.soft, for: .top)` (the `AppTools` wrapper of `
 | Gallery detail | `GalleryFeature/GalleryView.swift` | main ScrollView; push and iPad modal | GalleryView.swift main content ScrollView; modifier is inside the caller-owned navigation/presentation root. |
 | Gallery sheet | `GalleryFeature/GallerySheetView.swift` | shared modal NavigationStack, hosted by HomePaneSheet for fold-aware Home presentations and SwiftUI sheets for global routing | Explicit modifier on the presentation NavigationStack; Detail and pushed destinations retain their own page policies. |
 | Previews | `GalleryFeature/Previews/PreviewsView.swift` | ScrollView | PreviewsView.swift page ScrollView; direct host. |
-| Comments | `GalleryFeature/Comments/CommentsView.swift` | List inside ScrollViewReader | CommentsView.swift page List/ScrollViewReader root; direct host. |
-| Post/edit comment | `GalleryFeature/Components/PostCommentView.swift` | TextEditor native scroll host in sheet | PostCommentView.swift TextEditor scroll host; direct host. |
+| Comments | `GalleryFeature/Comments/CommentsView.swift` | List inside ScrollViewReader with bottom floating CommentComposer | CommentsView.swift page List/ScrollViewReader root carries soft top and bottom scroll edges (`[.top, .bottom]`). |
 | Gallery information | `GalleryFeature/GalleryInfos/GalleryInfosView.swift` | List | GalleryInfosView.swift page List root; direct host. |
 | Gallery search | `GalleryFeature/GallerySearch/GallerySearchView.swift` | GalleryList; both modes | GalleryList.swift shared gallery-search row/grid root; inherits. |
 | Archives | `GalleryFeature/Archives/ArchivesView.swift` | both ScrollView layouts: fitting card layout and AX scroll layout | ArchivesView.swift pinned and scrolling ScrollView layouts; both direct hosts. |

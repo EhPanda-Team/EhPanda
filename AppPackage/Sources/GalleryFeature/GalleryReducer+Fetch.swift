@@ -232,38 +232,6 @@ extension GalleryReducer {
                     return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
                 }
 
-            case .postComment(let galleryURL):
-                guard !state.commentContent.isEmpty else { return .none }
-                return .run { [commentContent = state.commentContent] send in
-                    let result = await Result.Swift::init { () async throws(AppError) in
-                        try await CommentGalleryRequest(
-                            content: commentContent,
-                            galleryURL: galleryURL
-                        )
-                        .response()
-                    }
-                    await send(.anyGalleryOpsDone(result))
-                }
-                .cancellable(id: CancelID.postComment(state.cancellationGalleryID))
-
-            // The reducer, not the view, closes the editor: a matching comment keeps it open with the
-            // text as typed while the warning is up (D-12, P-8). Nothing is sent before the decision.
-            case .postTapped:
-                guard case .postComment = state.destination else { return .none }
-                if CommentFilter.matches(state.commentContent, terms: commentFilterTerms) {
-                    state.moderation.presentPostingWarning()
-                    return .none
-                }
-                return postAndDismiss(state: state)
-
-            case .moderation(.delegate(.post)):
-                guard case .postComment = state.destination else { return .none }
-                return postAndDismiss(state: state)
-
-            case .moderation(.delegate(.resumeEditing)):
-                state.postCommentFocused = true
-                return .none
-
             case .voteTag(let tag, let vote):
                 guard let apiuid = Int(cookieClient.apiuid(host: state.setting.galleryHost)),
                       let gid = Int(state.gallery.id)
@@ -331,15 +299,6 @@ extension GalleryReducer {
             default:
                 return .none
             }
-        }
-    }
-
-    /// Sends the editor's comment, then closes the editor; without a gallery URL there is nothing to send.
-    private func postAndDismiss(state: State) -> Effect<Action> {
-        guard let galleryURL = state.gallery.galleryURL else { return .send(.destination(.dismiss)) }
-        return .run { send in
-            await send(.postComment(galleryURL))
-            await send(.destination(.dismiss))
         }
     }
 }

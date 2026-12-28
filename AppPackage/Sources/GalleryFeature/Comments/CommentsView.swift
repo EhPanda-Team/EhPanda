@@ -76,29 +76,29 @@ struct CommentsView: View {
                 }
             }
         }
-        .sheet(item: $store.destination.postComment, id: \.self) { commentID in
-            let hasCommentID = !commentID.wrappedValue.isEmpty
-            PostCommentView(
-                title: hasCommentID ? .editComment : .postComment,
-                content: $store.commentContent,
-                isFocused: $store.postCommentFocused,
-                // Over the editor, which stays open beneath it (C-5).
-                postingWarning: $store.scope(\.moderation.$alert, action: \.moderation.alert),
-                // The reducer posts and closes the editor, or holds both for the posting warning (D-12, P-8).
-                postAction: { store.send(.postTapped) },
-                cancelAction: { store.send(.destination(.dismiss)) }
-            )
-            .privacyMask()
+        .safeAreaInset(edge: .bottom) {
+            if didLogin {
+                CommentComposer(
+                    content: $store.commentContent,
+                    isFocused: $store.postCommentFocused,
+                    isEditing: store.editingCommentID != nil,
+                    isPosting: store.isPostingComment,
+                    postingWarning: postingWarningAlert,
+                    postAction: { store.send(.postTapped) },
+                    cancelEditAction: { store.send(.cancelEditing) }
+                )
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
         }
         // EhPanda's Report form; it presents the site's page itself when asked (18.1 D-01, P-7).
         .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
             ReportFormView(store: store)
                 .privacyMask()
         }
-        .platformScrollEdgeEffect(.soft, for: .top)
+        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .toast($store.scope(\.$toast, action: \.toast))
         .animation(.default, value: store.scrollRowOpacity)
-        .toolbar(content: toolbar)
         .navigationTitle(.comments)
     }
 
@@ -194,10 +194,18 @@ struct CommentsView: View {
         ))
     }
 
+    private var isPostingWarningPresented: Bool {
+        store.moderation.alert?.title == TextState(localized: .commentFilterTitle)
+    }
+
+    private var postingWarningAlert: CommentModerationAlertBinding {
+        $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPostingWarningPresented]
+    }
+
     /// The moderation alert as `comment`'s row sees it: present only for the row it was chosen on, and never while the
-    /// editor is up, as the posting warning is presented over the editor.
+    /// posting warning is presented over the inline composer.
     private func moderationAlert(for comment: GalleryComment) -> CommentModerationAlertBinding {
-        let isPresented = moderationTargetID == comment.commentID && store.destination?.is(\.postComment) != true
+        let isPresented = moderationTargetID == comment.commentID && !isPostingWarningPresented
         return $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
     }
 
@@ -221,17 +229,6 @@ struct CommentsView: View {
             }
         }
         return actions.voting(on: comment, didLogin: didLogin) { sendVote(comment, $0) }
-    }
-
-    private func toolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .platformTopBarTrailing) {
-            Button {
-                store.send(.presentPostComment(commentID: ""))
-            } label: {
-                Label(.postComment, systemSymbol: .squareAndPencil)
-            }
-            .disabled(!didLogin)
-        }
     }
 }
 

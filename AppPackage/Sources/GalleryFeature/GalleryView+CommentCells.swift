@@ -159,27 +159,3 @@ enum CommentCardMetrics {
         }
     }
 }
-
-struct CommentButton: View {
-    let backgroundColor: Color
-    let action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 15)
-
-        Button(action: action) {
-            Label {
-                Text(.postComment)
-                    .bold()
-            } icon: {
-                Image(systemSymbol: .squareAndPencil)
-            }
-            .padding()
-            .frame(maxWidth: .infinity)
-            .background(backgroundColor)
-            .clipShape(shape)
-        }
-        .platformGlassEffect(.clear.interactive(), in: shape)
-        .interactiveHover(.highlight, in: shape)
-    }
-}

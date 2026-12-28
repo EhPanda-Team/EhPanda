@@ -12,6 +12,7 @@ final class CommentsSnapshotTests: SnapshotMatrixCase {
         try await capture(scenario: "comments-blocked-row-collapsed")
     }
     @MainActor func testBlockedRowShown() async throws { try await capture(scenario: "comments-blocked-row-shown") }
+    @MainActor func testComposerEditing() async throws { try await capture(scenario: "comments-composer-editing") }
     @MainActor func testPostingWarning() async throws { try await capture(scenario: "comments-posting-warning") }
 }
 

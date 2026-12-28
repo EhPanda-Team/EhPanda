@@ -68,21 +68,6 @@ extension GalleryReducer {
                 state.destination = .share(url)
                 return .none
 
-            case .postCommentButtonTapped:
-                // Reset on present (not on dismiss): the sheet is a raw case binding, so a swipe-down
-                // never sends `.destination(.dismiss)`. This is the new-comment flow only, so clearing
-                // is always correct.
-                state.commentContent = .init()
-                state.postCommentFocused = false
-                state.destination = .postComment(.init())
-                // Presenting the editor is what focuses it. The delay lets the sheet finish its
-                // presentation animation before the keyboard is raised, which is what the editor's
-                // former `onAppear` hook waited for.
-                return .run { send in
-                    try await Task.sleep(for: .milliseconds(750))
-                    await send(.setPostCommentFocused(true))
-                }
-
             case .moderation(.delegate(.openReportForm(let form))):
                 state.destination = .reportForm(form)
                 // Presenting the form is what reads the site's form, replacing a view lifecycle hook.
@@ -188,10 +173,6 @@ extension GalleryReducer {
                     .run(operation: { _ in clipboardClient.saveText(text) }),
                     .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
                 )
-
-            case .setPostCommentFocused(let isFocused):
-                state.postCommentFocused = isFocused
-                return .none
 
             case .updateRating(let value):
                 state.updateRating(value: value)

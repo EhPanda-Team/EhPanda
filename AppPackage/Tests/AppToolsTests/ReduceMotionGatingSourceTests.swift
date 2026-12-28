@@ -106,6 +106,7 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 1,
         "AppFeature/RootView.swift": 1,
         "GalleryFeature/Comments/CommentsView.swift": 1,
+        "GalleryFeature/Components/CommentComposer.swift": 1,
         "GalleryFeature/GalleryView+HeaderSection.swift": 1,
         // The comments strip's Block and Show animations (UI-SPEC C-8).
         "GalleryFeature/GalleryView+Subviews.swift": 1,
@@ -134,7 +135,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 30
+    private static let expectedEnvironmentReadTotal = 31
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -143,6 +144,7 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 2,
         "AppFeature/RootView.swift": 1,
         "GalleryFeature/Comments/CommentsView.swift": 2,
+        "GalleryFeature/Components/CommentComposer.swift": 1,
         // The download ring's dashed track switches at once under Reduce Motion (owner decision, 2026-11-21),
         // the Read button's ring grows its arc once the reader has closed (Port #462), and the favorite heart's
         // filled/unfilled visibility pair switches at once under Reduce Motion (Phase 24 UI-SPEC).
@@ -168,7 +170,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 44
+    private static let expectedTernaryPredicateTotal = 45
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -183,6 +185,7 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 3,
         "AppFeature/RootView.swift": 2,
         "GalleryFeature/Comments/CommentsView.swift": 3,
+        "GalleryFeature/Components/CommentComposer.swift": 2,
         // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
         // and the favorite heart visibility pair.
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
@@ -209,7 +212,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 94
+    private static let expectedGateMentionTotal = 96
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 11

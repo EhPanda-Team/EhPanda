@@ -32,7 +32,6 @@ final class CommentModerationUITests: XCTestCase {
         static let show = "Show"
         static let hide = "Hide"
         static let unblock = "Unblock"
-        static let postComment = "Post Comment"
         static let voteUp = "Vote Up"
         static let filterTitle = "Post this comment?"
         static let edit = "Edit"
@@ -273,17 +272,16 @@ final class CommentModerationUITests: XCTestCase {
         let app = try openComments(blockedUsers: [], signedIn: true)
         let term = try firstEnglishFilterTerm()
 
-        app.buttons[Copy.postComment].firstMatch.tapWhenHittable("Post Comment")
-        let editor = app.textViews.firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "The comment editor did not open.")
-        editor.tapWhenHittable("The editor")
+        let editor = app.descendants(matching: .any)["comment_composer_input"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "The inline comment composer did not appear.")
+        editor.tapWhenHittable("The inline composer")
         editor.typeText(term)
         let post = postButton(in: app)
-        post.tapWhenHittable("Post")
+        post.tapWhenHittable("Send")
 
         let alert = app.alerts[Copy.filterTitle]
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "A matching comment raised no warning.")
-        XCTAssertTrue(editor.exists, "The editor closed under the warning.")
+        XCTAssertTrue(editor.exists, "The inline composer disappeared under the warning.")
         keepScreenshot("comments-posting-warning", app: app)
         alert.buttons[Copy.edit].tapWhenHittable("Edit")
         XCTAssertTrue(alert.waitForNonExistence(timeout: 10), "Edit did not close the warning.")
@@ -292,12 +290,16 @@ final class CommentModerationUITests: XCTestCase {
         let logged = try loggedRequests()
         XCTAssertFalse(logged.contains(commentPost), "The comment was sent before the decision: \(logged).")
 
-        post.tapWhenHittable("Post again")
-        XCTAssertTrue(alert.waitForExistence(timeout: 10), "The second Post raised no warning.")
+        post.tapWhenHittable("Send again")
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "The second Send raised no warning.")
         alert.buttons[Copy.postAnyway].tapWhenHittable("Post Anyway")
-        XCTAssertTrue(editor.waitForNonExistence(timeout: 10), "Post Anyway did not close the editor.")
         XCTAssertTrue(try waitForRequest(commentPost), "Post Anyway did not send the comment.")
         XCTAssertEqual(try loggedRequests().filter({ $0 == commentPost }).count, 1, "The comment was not sent once.")
+        let clearedDeadline = Date.now.addingTimeInterval(5)
+        while Date.now < clearedDeadline, (editor.value as? String) == term {
+            RunLoop.current.run(until: Date.now.addingTimeInterval(0.1))
+        }
+        XCTAssertNotEqual(editor.value as? String, term, "Post Anyway did not clear the inline composer draft.")
         app.terminate()
     }
 }
@@ -431,9 +433,9 @@ private extension CommentModerationUITests {
         button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
-    /// The editor's Post: the confirmation button that ends its navigation bar.
+    /// The inline composer's Send button.
     func postButton(in app: XCUIApplication) -> XCUIElement {
-        app.navigationBars[Copy.postComment].buttons.element(boundBy: 1)
+        app.buttons["comment_composer_send"].firstMatch
     }
 
     /// Whether any text on screen holds `name`, which a collapsed comment must never show.

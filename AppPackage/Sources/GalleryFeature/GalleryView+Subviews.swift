@@ -811,7 +811,6 @@ struct CommentsSection: View {
     let moderationStore: StoreOf<CommentModerationReducer>
     let moderationAlert: CommentModerationAlertItem
     let navigateCommentAction: () -> Void
-    let navigatePostCommentAction: () -> Void
     /// Votes on the comment with the ID, `1` up or `-1` down; the same vote again withdraws it.
     let voteAction: (_ commentID: String, _ vote: Int) -> Void
 
@@ -854,8 +853,6 @@ struct CommentsSection: View {
                     focusedCommentID = moderationTargetID
                 }
             }
-            CommentButton(backgroundColor: backgroundColor, action: navigatePostCommentAction)
-                .padding(.horizontal).disabled(!didLogin)
         }
     }
 
@@ -940,7 +937,6 @@ private func previewComment(
             moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
-            navigatePostCommentAction: {},
             voteAction: { _, _ in }
         )
     }
@@ -955,7 +951,6 @@ private func previewComment(
             moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
             moderationAlert: { _ in .constant(nil) },
             navigateCommentAction: {},
-            navigatePostCommentAction: {},
             voteAction: { _, _ in }
         )
     }

@@ -61,7 +61,7 @@ struct HistoryView: View {
             Button {
                 store.send(.clearHistoryButtonTapped)
             } label: {
-                Label(.RLocalizable.clear, systemSymbol: .trashCircle)
+                Label(.RLocalizable.clear, systemSymbol: .trash)
             }
             .disabled(store.loadingState == .loading || store.galleryHistory.isEmpty)
             .confirmationDialog(

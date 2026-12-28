@@ -79,7 +79,6 @@ enum ScenarioCatalog {
             GallerySheetViewSnapshot.self,
             SettingViewSnapshot.self,
             CommentsViewSnapshot.self,
-            PostCommentViewSnapshot.self,
             ReportFormViewSnapshot.self,
             PreviewsViewSnapshot.self,
             GalleryInfoViewSnapshot.self,
