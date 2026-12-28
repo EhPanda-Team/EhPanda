@@ -209,7 +209,11 @@ struct MacCommandsTests {
         await store.receive(\.presentation.fetchGallery)
         await store.skipInFlightEffects(strict: false)
 
+        #if os(macOS)
         #expect(store.state.pendingMacWindowRequest == .mainWindow)
+        #else
+        #expect(store.state.pendingMacWindowRequest == nil)
+        #endif
         #expect(store.state.activeInWindowReaderID == nil)
         #expect(store.state.macReaderSessions[id: existingReaderGallery.id] == nil)
 

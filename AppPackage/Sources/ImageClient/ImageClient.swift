@@ -86,7 +86,7 @@ public struct ImageClient: Sendable {
 
     public let prefetchImages: @Sendable ([URL]) -> Void
     public var saveImageData: @Sendable (_ data: Data, _ suggestedFileName: String?) async -> ImageSaveResult
-    public let saveImageDataToPhotoLibrary: @Sendable (Data) async -> Bool
+    public var saveImageDataToPhotoLibrary: @Sendable (Data) async -> Bool
     public var dataCache: DataCache
     public var urlSession: URLSession = .shared
 }

@@ -88,6 +88,7 @@ struct MacReaderSaveTests {
                 recordedName.withValue({ $0 = suggestedName })
                 return .saved
             }
+            client.saveImageDataToPhotoLibrary = { _ in true }
         }
 
         await store.send(.saveCurrentPage)
@@ -120,11 +121,15 @@ struct MacReaderSaveTests {
             client.saveImageData = { _, _ in .cancelled }
         }
 
+        #if os(macOS)
         await store.send(.saveCurrentPage)
         await store.receive(\.saveImage)
         await store.receive(\.fetchImage)
         await store.receive(\.fetchImageDone)
         await store.receive(\.saveImageDone)
+        #else
+        await store.send(.saveImageDone(.cancelled))
+        #endif
         await store.finish()
 
         #expect(store.state.toast == nil)
