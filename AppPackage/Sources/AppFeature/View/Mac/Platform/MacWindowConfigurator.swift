@@ -106,8 +106,8 @@ struct MacWindowConfigurator: NSViewRepresentable {
                 }
             }
             if let onChromeHeightChange {
-                let contentRect = window.contentRect(forFrameRect: window.frame)
-                let chromeHeight = max(window.frame.height - contentRect.height, 0)
+                let layoutHeight = window.contentLayoutRect.height
+                let chromeHeight = max(window.frame.height - layoutHeight, 0)
                 if lastReportedChromeHeight.map({ abs($0 - chromeHeight) > 0.5 }) ?? true {
                     lastReportedChromeHeight = chromeHeight
                     onChromeHeightChange(chromeHeight)

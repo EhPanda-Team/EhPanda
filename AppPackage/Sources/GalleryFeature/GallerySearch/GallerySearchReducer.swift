@@ -51,11 +51,7 @@ public struct GallerySearchReducer: Sendable {
         public var skip = SiteListSkip()
 
         public init(keyword: String = "") {
-            #if os(macOS)
-            self.keyword = ""
-            #else
             self.keyword = keyword
-            #endif
             self.lastKeyword = keyword
         }
 
@@ -162,21 +158,13 @@ public struct GallerySearchReducer: Sendable {
             // this screen, replacing the former view `onAppear`. The empty guard keeps it idempotent.
             case .onPresented:
                 guard state.galleries.isEmpty else { return .none }
-                return .send(.fetchGalleries(state.lastKeyword))
+                return .send(.fetchGalleries(state.keyword))
 
             case .fetchGalleries(let keyword):
                 guard state.loadingState != .loading else { return .none }
                 if let keyword = keyword {
-                    #if os(macOS)
-                    state.keyword = ""
-                    #else
                     state.keyword = keyword
-                    #endif
                     state.lastKeyword = keyword
-                } else {
-                    #if os(macOS)
-                    state.keyword = ""
-                    #endif
                 }
                 state.loadingState = .loading
                 state.pageNumber.resetPages()

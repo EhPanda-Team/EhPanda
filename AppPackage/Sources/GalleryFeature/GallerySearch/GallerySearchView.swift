@@ -14,6 +14,10 @@ struct GallerySearchView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<GallerySearchReducer>
+    #if os(macOS)
+    // DetailSearch-Mac keeps the toolbar search field empty at rest while the active query lives in the title.
+    @State private var macSearchText = ""
+    #endif
 
     init(store: StoreOf<GallerySearchReducer>) {
         self.store = store
@@ -85,6 +89,22 @@ struct GallerySearchView: View {
                 .frame(minWidth: 500, idealWidth: 560, minHeight: 540, idealHeight: 700)
                 #endif
         }
+        #if os(macOS)
+        .searchable(text: $macSearchText, placement: .platformDrawer)
+        .macFindFocusable()
+        .searchSuggestions {
+            TagSuggestionView(
+                keyword: $macSearchText, translations: store.tagTranslator.translations,
+                showsImages: store.setting.showImagesInTags, isEnabled: store.setting.showTagsSearchSuggestion
+            )
+        }
+        .onSubmit(of: .search) {
+            let trimmed = macSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            store.send(.fetchGalleries(trimmed))
+            macSearchText = ""
+        }
+        #else
         .searchable(text: $store.keyword, placement: .platformDrawer)
         .macFindFocusable()
         .searchSuggestions {
@@ -96,6 +116,7 @@ struct GallerySearchView: View {
         .onSubmit(of: .search) {
             store.send(.fetchGalleries())
         }
+        #endif
         .toolbar(content: toolbar)
         .navigationTitle(store.lastKeyword)
     }

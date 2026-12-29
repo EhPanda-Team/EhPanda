@@ -22,6 +22,10 @@ enum MacReaderFocusTarget: Hashable {
 }
 
 struct MacReaderTopBar: View {
+    @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     private let presentationMode: MacReaderPresentationMode
     private let galleryTitle: String
     private let subtitle: String
@@ -135,7 +139,12 @@ struct MacReaderTopBar: View {
         }
     }
 
-    private static let selectedSymbolColor = Color(light: .white, dark: .black)
+    private var selectedSymbolColor: Color {
+        if colorSchemeContrast == .increased || reduceTransparency {
+            return Color(light: .white, dark: .black)
+        }
+        return controlActiveState == .inactive ? .primary : .white
+    }
 
     private var titleCapsule: some View {
         MaxWidthHuggingLayout(maxWidth: 420) {
@@ -170,7 +179,7 @@ struct MacReaderTopBar: View {
         Button(action: action) {
             Image(systemSymbol: symbol)
                 .font(.body.weight(.medium))
-                .foregroundStyle(isSelected ? Self.selectedSymbolColor : Color.primary)
+                .foregroundStyle(isSelected ? selectedSymbolColor : Color.primary)
                 .frame(width: 36, height: 36)
                 .contentShape(.circle)
         }

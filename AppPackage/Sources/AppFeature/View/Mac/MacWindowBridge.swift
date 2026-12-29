@@ -25,6 +25,7 @@ struct MacWindowBridge: ViewModifier {
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
+    @State private var windowHandle = MacWindowHandle()
     #endif
     let store: StoreOf<AppReducer>
     var handlesReaderWindows = false
@@ -78,6 +79,7 @@ public struct MacMainWindowRootView: View {
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
+    @State private var windowHandle = MacWindowHandle()
     #endif
 
     private let launch: AppLaunch
@@ -94,17 +96,28 @@ public struct MacMainWindowRootView: View {
                     store.send(.checkAgeAssurance)
                 }
             }
-            .onChange(of: store.isAgeRestricted, initial: true) { _, isRestricted in
-                guard isRestricted else { return }
-                #if os(macOS)
-                openWindow(id: MacWindowSceneID.firstLaunch)
-                dismissWindow(id: MacWindowSceneID.main)
-                #endif
+            #if os(macOS)
+            .background {
+                MacWindowConfigurator(handle: windowHandle)
             }
-            .onChange(of: rootScreen == .app, initial: true) { _, isApp in
-                guard isApp else { return }
+            #endif
+            .onChange(of: rootScreen, initial: true) { _, screen in
                 #if os(macOS)
-                dismissWindow(id: MacWindowSceneID.firstLaunch)
+                switch screen {
+                case .app:
+                    dismissWindow(id: MacWindowSceneID.firstLaunch)
+                case .firstLaunch, .restricted, .pending:
+                    openWindow(id: MacWindowSceneID.firstLaunch)
+                    dismissWindow()
+                    dismissWindow(id: MacWindowSceneID.main)
+                    Task { @MainActor in
+                        await Task.yield()
+                        guard rootScreen != .app else { return }
+                        dismissWindow()
+                        dismissWindow(id: MacWindowSceneID.main)
+                        windowHandle.closeIfVisible()
+                    }
+                }
                 #endif
             }
             .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
@@ -269,6 +282,7 @@ public struct MacFirstLaunchWindowRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @State private var windowHandle = MacWindowHandle()
+    @State private var windowChromeHeight: CGFloat = 32
     #endif
 
     private let launch: AppLaunch
@@ -279,11 +293,20 @@ public struct MacFirstLaunchWindowRootView: View {
 
     public var body: some View {
         gateContent
-            .frame(width: 640, height: 660)
             #if os(macOS)
+            .frame(width: 640, height: max(660 - windowChromeHeight, 560))
             .background {
-                MacWindowConfigurator(handle: windowHandle)
+                MacWindowConfigurator(
+                    handle: windowHandle,
+                    onChromeHeightChange: { height in
+                        if abs(windowChromeHeight - height) > 0.5 {
+                            windowChromeHeight = height
+                        }
+                    }
+                )
             }
+            #else
+            .frame(width: 640, height: 660)
             #endif
             .onOpenURL { store.send(.openURL($0)) }
             .onChange(of: scenePhase, initial: true) { _, newValue in

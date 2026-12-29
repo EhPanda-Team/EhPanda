@@ -194,11 +194,8 @@ struct GeneralSettingView: View {
                 #if os(macOS)
                 LabeledContent(.imageCache) {
                     HStack(spacing: 12) {
-                        Text(store.diskImageCacheSize)
+                        cacheSizeText
                             .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .animation(.default, value: store.diskImageCacheSize)
 
                         Button(.clearAction) {
                             store.send(.clearImageCacheButtonTapped)
@@ -216,11 +213,8 @@ struct GeneralSettingView: View {
                         Text(.clearImageCache)
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(store.diskImageCacheSize)
+                        cacheSizeText
                             .foregroundStyle(.tint)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .animation(.default, value: store.diskImageCacheSize)
                     }
                 }
                 .foregroundStyle(.primary)
@@ -246,6 +240,13 @@ struct GeneralSettingView: View {
     /// The analytics level, the privacy page and, as the footer, what the selected level shares (UI-SPEC C-9, D-07).
     /// A pick goes to the reducer, which stores and applies it at once with no confirmation (DD-09a); this view never
     /// calls the analytics client. With no level chosen yet, the picker shows no selection and there is no footer.
+    private var cacheSizeText: some View {
+        Text(store.diskImageCacheSize)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .animation(.default, value: store.diskImageCacheSize)
+    }
+
     private var analyticsSection: some View {
         Section {
             analyticsLevelPicker

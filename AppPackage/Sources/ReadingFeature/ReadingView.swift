@@ -163,10 +163,11 @@ public struct ReadingView: View {
             item: $store.scope(\.$destination, action: \.destination).readingSetting
         ) { readingSettingStore in
             NavigationStack {
-                ReadingSettingView(store: readingSettingStore)
                 #if os(macOS)
+                ReadingSettingView(store: readingSettingStore, showsDoneButton: true)
                     .formStyle(.grouped)
                 #else
+                ReadingSettingView(store: readingSettingStore)
                     .toolbar {
                         // In a window compact in height the sheet covers the whole screen, so it carries
                         // its own close button.

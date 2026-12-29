@@ -19,11 +19,8 @@ struct DownloadSettingView: View {
                 #if os(macOS)
                 LabeledContent(.simultaneousDownloads) {
                     HStack(spacing: 12) {
-                        Text(setting.downloadThreadLimit, format: .number)
+                        threadLimitValueText
                             .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText(value: Double(setting.downloadThreadLimit)))
-                            .animation(.default, value: setting.downloadThreadLimit)
                         Slider(value: Binding($setting.downloadThreadLimitSliderValue), in: 1...5, step: 1)
                             .labelsHidden()
                             .frame(minWidth: 140, idealWidth: 180, maxWidth: 200)
@@ -34,10 +31,7 @@ struct DownloadSettingView: View {
                 #else
                 VStack(alignment: .leading) {
                     LabeledContent(.simultaneousDownloads) {
-                        Text(setting.downloadThreadLimit, format: .number)
-                            .monospacedDigit()
-                            .contentTransition(.numericText(value: Double(setting.downloadThreadLimit)))
-                            .animation(.default, value: setting.downloadThreadLimit)
+                        threadLimitValueText
                     }
                     Slider(value: Binding($setting.downloadThreadLimitSliderValue), in: 1...5, step: 1)
                         .interactiveHover(.highlight, in: SliderHoverShape())
@@ -77,6 +71,13 @@ struct DownloadSettingView: View {
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.title)
+    }
+
+    private var threadLimitValueText: some View {
+        Text(setting.downloadThreadLimit, format: .number)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(setting.downloadThreadLimit)))
+            .animation(.default, value: setting.downloadThreadLimit)
     }
 }
 

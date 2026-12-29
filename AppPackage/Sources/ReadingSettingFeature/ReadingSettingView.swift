@@ -8,15 +8,16 @@ public import SwiftUI
 public struct ReadingSettingView: View {
     #if os(macOS)
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPresented) private var isPresented
     #endif
     // The reading-setting editor is shared by the Setting tab and the reader sheet. Rather than hold
     // its own `@Shared`, it binds through its store, whose state vends the shared `Setting`; the model
     // clamps keep every write safe without a reducer round-trip.
     private let store: StoreOf<ReadingSettingReducer>
+    private let showsDoneButton: Bool
 
-    public init(store: StoreOf<ReadingSettingReducer>) {
+    public init(store: StoreOf<ReadingSettingReducer>, showsDoneButton: Bool = false) {
         self.store = store
+        self.showsDoneButton = showsDoneButton
     }
 
     private var showsLandscapePageWidth: Bool {
@@ -144,7 +145,7 @@ public struct ReadingSettingView: View {
         .navigationTitle(.reading)
         #if os(macOS)
         .toolbar {
-            if isPresented {
+            if showsDoneButton {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: dismiss.callAsFunction)
                         .keyboardShortcut(.defaultAction)
@@ -171,32 +172,18 @@ private struct LandscapePageWidthRow: View {
     var body: some View {
         #if os(macOS)
         LabeledContent(.landscapePageWidth) {
-            HStack(spacing: 6) {
+            HStack(spacing: 12) {
                 Text(percentage, format: .percent)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                    .frame(minWidth: 38, alignment: .trailing)
-
-                Text(Self.minPercentage, format: .percent)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
+                    .frame(minWidth: 40, alignment: .trailing)
 
                 Slider(value: $percentage.sliderValue, in: Self.sliderRange, step: Self.sliderStep)
                     .labelsHidden()
-                    .frame(minWidth: 100, idealWidth: 140, maxWidth: 160)
+                    .frame(minWidth: 140, idealWidth: 180, maxWidth: 200)
                     .interactiveHover(.highlight, in: SliderHoverShape())
                     .accessibilityLabel(.landscapePageWidth)
                     .accessibilityValue(.accessibilityPercentage(value: percentage))
-
-                Text(Self.maxPercentage, format: .percent)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
             }
         }
         #else
@@ -289,32 +276,18 @@ private struct ScaleFactorRow: View {
     var body: some View {
         #if os(macOS)
         LabeledContent(labelContent) {
-            HStack(spacing: 6) {
+            HStack(spacing: 12) {
                 Text(.Constant.scaleFactor(scaleFactor.roundedString()))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                    .frame(minWidth: 38, alignment: .trailing)
-
-                Text(.Constant.scaleFactor(minFactor.roundedString()))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
+                    .frame(minWidth: 40, alignment: .trailing)
 
                 Slider(value: $scaleFactor, in: minFactor...maxFactor, step: 0.5)
                     .labelsHidden()
-                    .frame(minWidth: 100, idealWidth: 140, maxWidth: 160)
+                    .frame(minWidth: 140, idealWidth: 180, maxWidth: 200)
                     .interactiveHover(.highlight, in: SliderHoverShape())
                     .accessibilityLabel(labelContent)
                     .accessibilityValue(.accessibilityScaleFactor(scaleFactor.roundedString()))
-
-                Text(.Constant.scaleFactor(maxFactor.roundedString()))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
             }
         }
         #else

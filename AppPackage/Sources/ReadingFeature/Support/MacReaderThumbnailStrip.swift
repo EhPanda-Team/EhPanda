@@ -233,8 +233,7 @@ struct MacReaderThumbnailStrip: View {
             if isStripFocused {
                 keyboardHighlightedID = newValue.activeItemID
             }
-            let shouldAnimate = !reduceMotion
-                && oldValue.roundedWidth > 0
+            let shouldAnimate = oldValue.roundedWidth > 0
                 && oldValue.activeItemID != newValue.activeItemID
                 && oldValue.firstItem == newValue.firstItem
                 && oldValue.itemCount == newValue.itemCount
@@ -245,7 +244,7 @@ struct MacReaderThumbnailStrip: View {
             if focused {
                 let initial = keyboardHighlightedID ?? activeItemID
                 keyboardHighlightedID = initial
-                scrollStrip(to: initial, animated: !reduceMotion)
+                scrollStrip(to: initial, animated: true)
             }
         }
         .onChange(of: previewRequestPages, initial: true) { _, pages in
@@ -316,7 +315,7 @@ struct MacReaderThumbnailStrip: View {
 
     private func scrollStrip(to id: Int, animated: Bool) {
         let anchor = Self.scrollAnchor(for: id, in: items)
-        if animated {
+        if animated && !reduceMotion {
             withAnimation(.easeOut(duration: 0.2)) {
                 scrollPosition.scrollTo(id: id, anchor: anchor)
             }
@@ -341,7 +340,7 @@ struct MacReaderThumbnailStrip: View {
             let nextIndex = min(max(currentIndex + step, 0), items.count - 1)
             let nextID = items[nextIndex].id
             keyboardHighlightedID = nextID
-            scrollStrip(to: nextID, animated: !reduceMotion)
+            scrollStrip(to: nextID, animated: true)
             return .handled
 
         case .return, .space:
