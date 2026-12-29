@@ -192,4 +192,35 @@ struct MacSettingsTests {
         #expect(store.state.standaloneLogin?.destination == nil)
         await store.finish()
     }
+
+    @Test
+    func cookieStateDisplayValidityRejectsEmptyNoneExpiredAndMysteryValues() {
+        let noneCookie = CookieState(
+            key: Defaults.Cookie.ipbMemberId,
+            value: CookieValue(rawValue: "", localizedString: "None")
+        )
+        let expiredCookie = CookieState(
+            key: Defaults.Cookie.ipbPassHash,
+            value: CookieValue(rawValue: "", localizedString: "Expired")
+        )
+        let mysteryCookie = CookieState(
+            key: Defaults.Cookie.igneous,
+            value: CookieValue(rawValue: Defaults.Cookie.mystery, localizedString: "Mystery")
+        )
+        let whitespaceCookie = CookieState(
+            key: Defaults.Cookie.ipbMemberId,
+            value: CookieValue(rawValue: "   ", localizedString: "")
+        )
+        let validCookie = CookieState(
+            key: Defaults.Cookie.ipbMemberId,
+            value: CookieValue(rawValue: "123456", localizedString: "")
+        )
+
+        #expect(!CookieState.empty.isValidForDisplay)
+        #expect(!noneCookie.isValidForDisplay)
+        #expect(!expiredCookie.isValidForDisplay)
+        #expect(!mysteryCookie.isValidForDisplay)
+        #expect(!whitespaceCookie.isValidForDisplay)
+        #expect(validCookie.isValidForDisplay)
+    }
 }

@@ -99,29 +99,48 @@ private struct AccountSection: View {
 
     var body: some View {
         if !didLogin {
-            Button(.RLocalizable.login, action: loginAction)
-                .cellRowHover()
+            Button(action: loginAction) {
+                Text(.RLocalizable.login)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            #endif
+            .cellRowHover()
         } else {
-            Button(
-                .logout,
-                role: .destructive, action: logoutDialogAction
-            )
+            Button(role: .destructive, action: logoutDialogAction) {
+                Text(.logout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            .foregroundStyle(.red)
+            #endif
             .confirmationDialog(logoutConfirmationDialog)
             .cellRowHover()
             Group {
                 if !bypassSNIFiltering {
-                    Button(
-                        .myTags,
-                        action: manageTagsAction
-                    )
-                    .withArrow()
+                    Button(action: manageTagsAction) {
+                        Text(.myTags)
+                            .withArrow()
+                            .contentShape(.rect)
+                    }
+                    #if os(macOS)
+                    .buttonStyle(.plain)
+                    #endif
                     .cellRowHover()
                 }
-                Button(
-                    .hostSettings(galleryHost.rawValue),
-                    action: openHostSettingsAction
-                )
-                .withArrow()
+                Button(action: openHostSettingsAction) {
+                    Text(.hostSettings(galleryHost.rawValue))
+                        .withArrow()
+                        .contentShape(.rect)
+                }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                #endif
                 .cellRowHover()
                 AppToggle(.showNewDawnGreeting, isOn: $showNewDawnGreeting)
             }
@@ -152,12 +171,16 @@ private struct BlockedUsersRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            .withArrow()
+            .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .foregroundStyle(.primary)
         .accessibilityLabel(.RLocalizable.blockedUsers)
         .accessibilityValue(blockedUsers.count.formatted(.number))
         .accessibilityIdentifier(AccessibilityIdentifiers.settingBlockedUsers)
-        .withArrow()
         .cellRowHover()
     }
 }
@@ -179,12 +202,16 @@ private struct FilterRulesRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            .withArrow()
+            .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .foregroundStyle(.primary)
         .accessibilityLabel(.filterRules)
         .accessibilityValue(siteFilterRules.rules.count.formatted(.number))
         .accessibilityIdentifier(AccessibilityIdentifiers.settingFilterRules)
-        .withArrow()
         .cellRowHover()
     }
 }
@@ -209,24 +236,33 @@ private struct CookieSection: View {
         Section(GalleryHost.ehentai.rawValue) {
             CookieRow(cookieState: $ehCookiesState.memberID)
             CookieRow(cookieState: $ehCookiesState.passHash)
-            Button(.copyCookies) {
-                copyAction(.ehentai)
-            }
-            .foregroundStyle(.tint)
-            .font(.subheadline)
-            .cellRowHover()
+            copyCookiesRow(for: .ehentai)
         }
         Section(GalleryHost.exhentai.rawValue) {
             CookieRow(cookieState: $exCookiesState.igneous)
             CookieRow(cookieState: $exCookiesState.memberID)
             CookieRow(cookieState: $exCookiesState.passHash)
-            Button(.copyCookies) {
-                copyAction(.exhentai)
-            }
-            .foregroundStyle(.tint)
-            .font(.subheadline)
-            .cellRowHover()
+            copyCookiesRow(for: .exhentai)
         }
+    }
+
+    @ViewBuilder
+    private func copyCookiesRow(for host: GalleryHost) -> some View {
+        #if os(macOS)
+        HStack {
+            Spacer()
+            Button(.copyCookies) {
+                copyAction(host)
+            }
+        }
+        #else
+        Button(.copyCookies) {
+            copyAction(host)
+        }
+        .foregroundStyle(.tint)
+        .font(.subheadline)
+        .cellRowHover()
+        #endif
     }
 }
 
@@ -275,15 +311,41 @@ private struct CookieRow: View {
     }
 
     @ContentBuilder private var row: some View {
+        #if os(macOS)
+        HStack(spacing: 8) {
+            keyLabel
+            Spacer(minLength: 16)
+            TextField(
+                text: $cookieState.editingText,
+                prompt: Text(cookieState.value.placeholder)
+            ) {
+                Text(verbatim: cookieState.key)
+            }
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 220)
+            .submitLabel(.done)
+            .autocorrectionDisabled(true)
+            .multilineTextAlignment(.leading)
+
+            validityGlyph
+        }
+        #else
         if dynamicTypeSize <= .large {
             HStack {
                 keyLabel
 
-                TextField(cookieState.value.placeholder, text: $cookieState.editingText)
-                    .submitLabel(.done)
-                    .autocorrectionDisabled(true)
-                    .multilineTextAlignment(.trailing)
-                    .platformTextInputAutocapitalization(nil)
+                TextField(
+                    text: $cookieState.editingText,
+                    prompt: Text(cookieState.value.placeholder)
+                ) {
+                    Text(verbatim: cookieState.key)
+                }
+                .labelsHidden()
+                .submitLabel(.done)
+                .autocorrectionDisabled(true)
+                .multilineTextAlignment(.trailing)
+                .platformTextInputAutocapitalization(nil)
 
                 validityGlyph
             }
@@ -295,12 +357,20 @@ private struct CookieRow: View {
                     validityGlyph
                 }
 
-                TextField(cookieState.value.placeholder, text: $cookieState.editingText, axis: .vertical)
-                    .autocorrectionDisabled(true)
-                    .platformTextInputAutocapitalization(nil)
-                    .fixedSize(horizontal: false, vertical: true)
+                TextField(
+                    text: $cookieState.editingText,
+                    prompt: Text(cookieState.value.placeholder),
+                    axis: .vertical
+                ) {
+                    Text(verbatim: cookieState.key)
+                }
+                .labelsHidden()
+                .autocorrectionDisabled(true)
+                .platformTextInputAutocapitalization(nil)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
+        #endif
     }
 
     /// The cookie's name, carrying the validity that the glyph beside it shows sighted users.
@@ -316,13 +386,22 @@ private struct CookieRow: View {
     }
 
     private var validityValue: LocalizedStringResource {
-        cookieState.value.isInvalid ? .accessibilityCookieInvalid : .accessibilityCookieValid
+        cookieState.isValidForDisplay ? .accessibilityCookieValid : .accessibilityCookieInvalid
     }
 
     private var validityGlyph: some View {
-        Image(systemSymbol: cookieState.value.isInvalid ? .xmarkCircle : .checkmarkCircle)
-            .foregroundStyle(cookieState.value.isInvalid ? .red : .accentColor)
+        Image(systemSymbol: cookieState.isValidForDisplay ? .checkmarkCircle : .xmarkCircle)
+            .foregroundStyle(cookieState.isValidForDisplay ? .accentColor : .red)
             .accessibilityHidden(true)
+    }
+}
+
+extension CookieState {
+    /// A cookie row displays valid only when the jar holds a non-empty, non-invalid value.
+    /// Missing (`None`), expired, and `mystery` values render as invalid so signed-out rows
+    /// never display a green valid checkmark.
+    var isValidForDisplay: Bool {
+        !value.isInvalid && !value.rawValue.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }
 

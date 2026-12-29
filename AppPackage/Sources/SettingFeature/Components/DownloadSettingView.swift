@@ -16,6 +16,22 @@ struct DownloadSettingView: View {
     var body: some View {
         Form {
             Section {
+                #if os(macOS)
+                LabeledContent(.simultaneousDownloads) {
+                    HStack(spacing: 12) {
+                        Text(setting.downloadThreadLimit, format: .number)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(setting.downloadThreadLimit)))
+                            .animation(.default, value: setting.downloadThreadLimit)
+                        Slider(value: Binding($setting.downloadThreadLimitSliderValue), in: 1...5, step: 1)
+                            .labelsHidden()
+                            .frame(minWidth: 140, idealWidth: 180, maxWidth: 200)
+                            .accessibilityLabel(.simultaneousDownloads)
+                            .interactiveHover(.highlight, in: SliderHoverShape())
+                    }
+                }
+                #else
                 VStack(alignment: .leading) {
                     LabeledContent(.simultaneousDownloads) {
                         Text(setting.downloadThreadLimit, format: .number)
@@ -26,6 +42,7 @@ struct DownloadSettingView: View {
                     Slider(value: Binding($setting.downloadThreadLimitSliderValue), in: 1...5, step: 1)
                         .interactiveHover(.highlight, in: SliderHoverShape())
                 }
+                #endif
                 AppToggle(
                     .autoRetryFailedPages,
                     isOn: Binding($setting.downloadAutoRetryFailedPages)
@@ -34,9 +51,15 @@ struct DownloadSettingView: View {
 
             #if os(macOS)
             Section {
-                Button(.showDownloadsFolderInFinder) {
+                Button {
                     applicationClient.openDownloadsDirectory()
+                } label: {
+                    Text(.showDownloadsFolderInFinder)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
                 .cellRowHover()
             }
             #else

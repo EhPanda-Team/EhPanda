@@ -17,21 +17,35 @@ struct AppearanceSettingView: View {
 
     var body: some View {
         Form {
-            #if os(macOS)
-            Section {
-                themePicker
-            }
-            #else
             Section {
                 themePicker
 
+                #if !os(macOS)
                 Button(.appIcon) {
                     store.send(.delegate(.pushAppIcon))
                 }
                 .foregroundStyle(.primary)
                 .withArrow()
                 .cellRowHover()
+                #endif
 
+                #if os(macOS)
+                LabeledContent(.privacyMask) {
+                    HStack(spacing: 8) {
+                        Image(systemSymbol: .eye)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        Slider(value: Binding($setting.privacyMaskIntensity), in: 0...100, step: 10)
+                            .labelsHidden()
+                            .frame(minWidth: 140, idealWidth: 180, maxWidth: 200)
+                            .accessibilityLabel(.privacyMask)
+                        Image(systemSymbol: .eyeSlash)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .interactiveHover(.highlight, in: SliderHoverShape())
+                }
+                #else
                 VStack(alignment: .leading) {
                     Text(.privacyMask)
                     HStack {
@@ -45,10 +59,14 @@ struct AppearanceSettingView: View {
                     // The eyes are the slider's end marks: on the Slider alone, the highlight ran into them.
                     .interactiveHover(.highlight, in: SliderHoverShape())
                 }
+                #endif
             } footer: {
+                #if os(macOS)
+                Text(.privacyMaskFooterMacos)
+                #else
                 Text(.privacyMaskFooter)
+                #endif
             }
-            #endif
             Section(.list) {
                 AppToggle(isOn: Binding($setting.showTagsInList)) {
                     Text(.showTagsInList)

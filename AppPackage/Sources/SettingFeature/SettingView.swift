@@ -47,12 +47,18 @@ public struct SettingView: View {
             NavigationStack(path: $store.scope(\.path, action: \.path)) {
                 macRootDestination(for: store.selectedMacScreen)
                     .formStyle(.grouped)
+                    .toolbarTitleDisplayMode(.inline)
             } destination: { pathStore in
                 destination(pathStore)
                     .formStyle(.grouped)
+                    .toolbarTitleDisplayMode(.inline)
+                    .navigationSubtitle(Text(verbatim: ""))
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .background {
+            MacSettingsWindowConfigurator()
+        }
     }
 
     @ContentBuilder
@@ -60,19 +66,25 @@ public struct SettingView: View {
         switch screen {
         case .account:
             AccountSettingView(store: store.scope(\.macAccount, action: \.macAccount))
+                .navigationSubtitle(Text(verbatim: ""))
         case .general:
             GeneralSettingView(
                 store: store.scope(\.macGeneral, action: \.macGeneral),
                 tagTranslatorLoadingState: store.tagTranslatorLoadingState
             )
+            .navigationSubtitle(Text(verbatim: ""))
         case .appearance:
             AppearanceSettingView(store: store.scope(\.macAppearance, action: \.macAppearance))
+                .navigationSubtitle(Text(verbatim: ""))
         case .download:
             DownloadSettingView()
+                .navigationSubtitle(Text(verbatim: ""))
         case .reading:
             ReadingSettingView(store: store.scope(\.macReading, action: \.macReading))
+                .navigationSubtitle(Text(verbatim: ""))
         case .laboratory:
             LaboratorySettingView(store: store.scope(\.macLaboratory, action: \.macLaboratory))
+                .navigationSubtitle(Text(verbatim: ""))
         case .about:
             AboutView(store: store.scope(\.macAbout, action: \.macAbout))
         }

@@ -548,6 +548,47 @@
         }
       }
     },
+    "landscape_page_width_description_macos": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Seitenbreite im Querformat“ gilt beim vertikalen Lesen in einem Fenster, das breiter als hoch ist, einschließlich Webtoons. Bei 100 % wird die volle Breite genutzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape Page Width applies when reading vertically in a window wider than it is tall, including webtoons. At 100%, pages use the full width."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「横向き時のページ幅」は、Webtoonを含め横長のウィンドウで縦読みするときに適用されます。100%でウィンドウ幅いっぱいに表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘가로 화면 페이지 너비’는 웹툰을 포함해 가로가 더 넓은 창에서 위에서 아래로 읽을 때 적용됩니다. 100%에서는 전체 너비로 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“横屏页面宽度”在宽大于高的窗口中垂直阅读时生效（包括条漫）。设为 100% 时以完整宽度显示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「橫向頁面寬度」在寬大於高的視窗中垂直閱讀時套用（包含條漫）。設為 100% 時會以完整寬度顯示。"
+          }
+        }
+      }
+    },
     "match_screen_orientation": {
       "extractionState": "manual",
       "localizations": {

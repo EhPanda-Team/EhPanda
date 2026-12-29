@@ -1,5 +1,4 @@
 import AppComponents
-import ApplicationClient
 import AppModels
 import AppTools
 import AutomationIdentifiers
@@ -13,9 +12,6 @@ import UniformTypeIdentifiers
 struct GeneralSettingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #if os(macOS)
-    @Dependency(\.applicationClient) private var applicationClient
-    #endif
     @Bindable private var store: StoreOf<GeneralSettingReducer>
     @Shared(.setting) private var setting: Setting
     // `tagTranslator` is the in-memory shared table, so its derived flags are read here directly rather
@@ -46,6 +42,23 @@ struct GeneralSettingView: View {
     var body: some View {
         Form {
             Section {
+                #if os(macOS)
+                Button {
+                    store.send(.navigateToSystemSetting)
+                } label: {
+                    HStack {
+                        Text(.RLocalizable.language)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(language)
+                            .foregroundStyle(.secondary)
+                    }
+                    .withArrow()
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .cellRowHover()
+                #else
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack {
                         Text(.RLocalizable.language)
@@ -70,19 +83,19 @@ struct GeneralSettingView: View {
                         .interactiveHover(.highlight, in: HoverTextCapsule())
                     }
                 }
-                Button(.appActivityLogs) {
-                    store.send(.delegate(.pushAppActivityLogs))
-                }
-                .foregroundStyle(.primary)
-                .withArrow()
-                .cellRowHover()
-
-                #if os(macOS)
-                Button(.showLogsInFinder) {
-                    applicationClient.openLogDirectory()
-                }
-                .cellRowHover()
                 #endif
+                Button {
+                    store.send(.delegate(.pushAppActivityLogs))
+                } label: {
+                    Text(.appActivityLogs)
+                        .withArrow()
+                        .contentShape(.rect)
+                }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                #endif
+                .foregroundStyle(.primary)
+                .cellRowHover()
             }
             Section(.tags) {
                 HStack {
@@ -120,6 +133,21 @@ struct GeneralSettingView: View {
                     )
                     AppToggle(.showImagesInTags, isOn: Binding($setting.showImagesInTags))
                 }
+                #if os(macOS)
+                LabeledContent(.customTranslations) {
+                    Button(.importAction) {
+                        store.send(.importCustomTranslationsButtonTapped)
+                    }
+                    .fileImporter(
+                        isPresented: $store.destination.importTranslations,
+                        allowedContentTypes: [.json]
+                    ) { result in
+                        if case .success(let url) = result {
+                            store.send(.onTranslationsFilePicked(url))
+                        }
+                    }
+                }
+                #else
                 Button(.importCustomTranslations) {
                     store.send(.importCustomTranslationsButtonTapped)
                 }
@@ -132,11 +160,20 @@ struct GeneralSettingView: View {
                     }
                 }
                 .cellRowHover()
+                #endif
                 if tagTranslatorHasCustomTranslations {
                     Button(
-                        .removeCustomTranslations,
-                        role: .destructive, action: { store.send(.removeCustomTranslationsButtonTapped) }
-                    )
+                        role: .destructive,
+                        action: { store.send(.removeCustomTranslationsButtonTapped) }
+                    ) {
+                        Text(.removeCustomTranslations)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    #if os(macOS)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.red)
+                    #endif
                     .confirmationDialog(
                         $store.scope(\.$removeTranslationsDialog, action: \.removeTranslationsDialog)
                     )
@@ -154,6 +191,24 @@ struct GeneralSettingView: View {
                 )
             }
             Section(.cache) {
+                #if os(macOS)
+                LabeledContent(.imageCache) {
+                    HStack(spacing: 12) {
+                        Text(store.diskImageCacheSize)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .animation(.default, value: store.diskImageCacheSize)
+
+                        Button(.clearAction) {
+                            store.send(.clearImageCacheButtonTapped)
+                        }
+                        .confirmationDialog(
+                            $store.scope(\.$clearCacheDialog, action: \.clearCacheDialog)
+                        )
+                    }
+                }
+                #else
                 Button {
                     store.send(.clearImageCacheButtonTapped)
                 } label: {
@@ -173,6 +228,7 @@ struct GeneralSettingView: View {
                     $store.scope(\.$clearCacheDialog, action: \.clearCacheDialog)
                 )
                 .cellRowHover()
+                #endif
             }
             analyticsSection
         }

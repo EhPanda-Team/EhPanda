@@ -28,14 +28,38 @@ struct FilterRuleEditorView: View {
                             store.send(.deleteTapped)
                         } label: {
                             Text(.filterRulesDeleteRule)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
                         }
+                        #if os(macOS)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.red)
+                        #endif
                     }
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(store.isNew ? .filterRulesAddRule : .filterRulesEditRule)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
+                #if os(macOS)
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(.RLocalizable.cancel, role: .cancel) {
+                        store.send(.closeTapped)
+                    }
+                    .keyboardShortcut(.cancelAction)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(store.isNew ? .filterRulesActionAdd : .save) {
+                        store.send(.confirmTapped)
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!store.canConfirm)
+                }
+                #else
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) {
                         store.send(.closeTapped)
@@ -49,8 +73,12 @@ struct FilterRuleEditorView: View {
                     .disabled(!store.canConfirm)
                     .accessibilityLabel(store.isNew ? .filterRulesActionAdd : .save)
                 }
+                #endif
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, idealWidth: 480, minHeight: store.isNew ? 240 : 300)
+        #endif
         .bind($store.focusedField, to: $focusedField)
         .onChange(of: store.announcementCount) {
             guard let error = store.announcedError else { return }
@@ -93,6 +121,7 @@ struct FilterRuleEditorView: View {
             }
         } footer: {
             footer
+                .fixedSize(horizontal: false, vertical: true)
                 .animation(reduceMotion ? nil : .default, value: store.error)
         }
     }

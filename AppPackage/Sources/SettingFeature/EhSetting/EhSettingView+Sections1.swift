@@ -45,6 +45,9 @@ struct EhProfileSection: View {
                     role: .destructive,
                     action: deleteDialogAction
                 )
+                #if os(macOS)
+                .foregroundStyle(.red)
+                #endif
                 .cellRowHover()
                 .disabled(updatingOptions.contains(.profile))
                 .confirmationDialog(deleteConfirmationDialog)

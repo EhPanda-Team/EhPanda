@@ -161,6 +161,9 @@ struct MyTagsView: View {
         } label: {
             Label(.myTagsMove, systemSymbol: .folder)
         }
+        #if os(macOS)
+        .menuIndicator(.hidden)
+        #endif
         .disabled(!store.canMoveTags)
         // On the control whose move failed (AGENTS.md dialog placement); the bar stays in select mode, so it does
         // (J-3).
@@ -199,9 +202,17 @@ struct MyTagsView: View {
                     prompt: nil
                 )
                 .appAlert(alert(for: .defaultColor))
-                Button(.myTagsNewTagSet) {
+                Button {
                     store.send(.newTagSetTapped)
+                } label: {
+                    Text(.myTagsNewTagSet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+                #endif
                 .disabled(store.isChangingTagSets)
                 // On the row that opens them, the name alert and its failure alert (AGENTS.md dialog placement).
                 .appAlert(
@@ -209,9 +220,17 @@ struct MyTagsView: View {
                     text: $store.newTagSetName.sending(\.newTagSetNameChanged)
                 )
                 .appAlert(alert(for: .newTagSet))
-                Button(.myTagsRenameTagSet) {
+                Button {
                     store.send(.renameTagSetTapped)
+                } label: {
+                    Text(.myTagsRenameTagSet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+                #endif
                 .disabled(store.isChangingTagSets)
                 // On the row that opens them, the rename alert and its failure alert (AGENTS.md dialog placement).
                 .appAlert(
@@ -222,9 +241,17 @@ struct MyTagsView: View {
                 // Shown while the set's page offers deleting it, and kept, disabled, while its own failure alert is up
                 // (U-2a), so a refusal whose answer withdraws the offer is still seen on this row.
                 if store.showsDeleteTagSetRow {
-                    Button(.myTagsDeleteTagSet, role: .destructive) {
+                    Button(role: .destructive) {
                         store.send(.deleteTagSetTapped)
+                    } label: {
+                        Text(.myTagsDeleteTagSet)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
                     }
+                    #if os(macOS)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.red)
+                    #endif
                     .disabled(store.isChangingTagSets || !store.canDeleteTagSet)
                     // On the row that opens them, the confirmation and its failure alert (AGENTS.md dialog
                     // placement): on iPad the confirmation is a popover whose arrow points at this row.
@@ -233,6 +260,7 @@ struct MyTagsView: View {
                 }
             } footer: {
                 Text(.myTagsTagSetFooter)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             // Its controls would drop the selection (J-2).
             .disabled(store.isSelecting)
@@ -276,7 +304,11 @@ struct MyTagsView: View {
                 MyTagRow(tag: tag, tagSetColor: tagSet.color)
                     .accessibilityHint(.myTagsRowHint)
                     .withArrow()
+                    .contentShape(.rect)
             }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            #endif
             // A row that opens a page, not an action: the label's primary and secondary styles resolve against the
             // label colour instead of the button's tint, as the other Settings rows do.
             .foregroundStyle(.primary)

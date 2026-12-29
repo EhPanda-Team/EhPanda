@@ -19,43 +19,60 @@ struct AppActivityLogsView: View {
     }
 
     var body: some View {
+        logsContainer
+            // The cover hides content only while a run's logs load (`revealed(_:)`'s contract: hidden as a whole while
+            // it loads). It used to follow emptiness, and over a page with nothing logged it never lifted and hid the
+            // large title with it. An empty, loaded page now shows its title and its empty message.
+            .revealed(store.loadingState != .loading || !store.displayedLogs.isEmpty)
+            .overlay {
+                LoadingView()
+                    .animation(.default) {
+                        $0.visible(store.loadingState == .loading && store.displayedLogs.isEmpty)
+                    }
+            }
+            .overlay {
+                Text(.appActivityLogsViewNoLogs)
+                    .foregroundStyle(.secondary)
+                    .animation(.default) {
+                        $0.visible(store.loadingState != .loading && store.displayedLogs.isEmpty)
+                    }
+            }
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .searchable(text: $keyword, placement: .platformDrawer)
+            .onSubmit(of: .search) {
+                store.send(.queryLogs(keyword))
+            }
+            .onChange(of: keyword) { oldValue, newValue in
+                if !oldValue.isEmpty, newValue.isEmpty {
+                    store.send(.queryLogs(newValue))
+                }
+            }
+            .toolbar(content: toolbar)
+            .navigationTitle(.appActivityLogsViewTitle)
+            .sheet(isPresented: $isRunPickerPresented) {
+                RunPickerSheet(store: store) { isRunPickerPresented = false }
+                    .privacyMask()
+            }
+    }
+
+    @ContentBuilder private var logsContainer: some View {
+        #if os(macOS)
+        Form {
+            if !store.displayedLogs.isEmpty {
+                Section {
+                    ForEach(store.displayedLogs) { log in
+                        AppActivityLogRow(log: log)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        #else
         List(store.displayedLogs) { log in
             AppActivityLogRow(log: log)
         }
         .listStyle(.plain)
-        // The cover hides content only while a run's logs load (`revealed(_:)`'s contract: hidden as a whole while
-        // it loads). It used to follow emptiness, and over a page with nothing logged it never lifted and hid the
-        // large title with it. An empty, loaded page now shows its title and its empty message.
-        .revealed(store.loadingState != .loading || !store.displayedLogs.isEmpty)
-        .overlay {
-            LoadingView()
-                .animation(.default) {
-                    $0.visible(store.loadingState == .loading && store.displayedLogs.isEmpty)
-                }
-        }
-        .overlay {
-            Text(.appActivityLogsViewNoLogs)
-                .foregroundStyle(.secondary)
-                .animation(.default) {
-                    $0.visible(store.loadingState != .loading && store.displayedLogs.isEmpty)
-                }
-        }
-        .platformScrollEdgeEffect(.soft, for: .top)
-        .searchable(text: $keyword, placement: .platformDrawer)
-        .onSubmit(of: .search) {
-            store.send(.queryLogs(keyword))
-        }
-        .onChange(of: keyword) { oldValue, newValue in
-            if !oldValue.isEmpty, newValue.isEmpty {
-                store.send(.queryLogs(newValue))
-            }
-        }
-        .toolbar(content: toolbar)
-        .navigationTitle(.appActivityLogsViewTitle)
-        .sheet(isPresented: $isRunPickerPresented) {
-            RunPickerSheet(store: store) { isRunPickerPresented = false }
-                .privacyMask()
-        }
+        #endif
     }
 
     @ContentBuilder
@@ -66,6 +83,9 @@ struct AppActivityLogsView: View {
             } label: {
                 Label(.appActivityLogsViewRuns, systemSymbol: .clock)
             }
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            #endif
         }
         ToolbarItem(placement: .platformTopBarTrailing) {
             Button {
@@ -176,6 +196,9 @@ private struct RunPickerSheet: View {
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 360, minHeight: 320)
+        #endif
     }
 }
 
@@ -187,12 +210,19 @@ private struct RunButton: View {
 
     var body: some View {
         Button(action: action) {
-            if isSelected {
-                Label(runLabel(run), systemSymbol: .checkmark)
-            } else {
-                Text(runLabel(run))
+            Group {
+                if isSelected {
+                    Label(runLabel(run), systemSymbol: .checkmark)
+                } else {
+                    Text(runLabel(run))
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .foregroundStyle(.primary)
         .cellRowHover()
     }

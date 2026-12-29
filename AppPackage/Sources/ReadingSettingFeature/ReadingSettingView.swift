@@ -6,6 +6,10 @@ import Sharing
 public import SwiftUI
 
 public struct ReadingSettingView: View {
+    #if os(macOS)
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
+    #endif
     // The reading-setting editor is shared by the Setting tab and the reader sheet. Rather than hold
     // its own `@Shared`, it binds through its store, whose state vends the shared `Setting`; the model
     // clamps keep every write safe without a reducer round-trip.
@@ -117,7 +121,11 @@ public struct ReadingSettingView: View {
                 Text(.readingAppearance)
             } footer: {
                 if showsLandscapePageWidth {
+                    #if os(macOS)
+                    Text(.landscapePageWidthDescriptionMacos)
+                    #else
                     Text(.landscapePageWidthDescription)
+                    #endif
                 }
             }
             if store.showsVolumeButtonPaging {
@@ -134,6 +142,16 @@ public struct ReadingSettingView: View {
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.reading)
+        #if os(macOS)
+        .toolbar {
+            if isPresented {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm, action: dismiss.callAsFunction)
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+        }
+        #endif
     }
 }
 
@@ -151,6 +169,37 @@ private struct LandscapePageWidthRow: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        LabeledContent(.landscapePageWidth) {
+            HStack(spacing: 6) {
+                Text(percentage, format: .percent)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(minWidth: 38, alignment: .trailing)
+
+                Text(Self.minPercentage, format: .percent)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityHidden(true)
+
+                Slider(value: $percentage.sliderValue, in: Self.sliderRange, step: Self.sliderStep)
+                    .labelsHidden()
+                    .frame(minWidth: 100, idealWidth: 140, maxWidth: 160)
+                    .interactiveHover(.highlight, in: SliderHoverShape())
+                    .accessibilityLabel(.landscapePageWidth)
+                    .accessibilityValue(.accessibilityPercentage(value: percentage))
+
+                Text(Self.maxPercentage, format: .percent)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+        }
+        #else
         VStack {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack {
@@ -212,6 +261,7 @@ private struct LandscapePageWidthRow: View {
             }
         }
         .padding(.vertical, 10)
+        #endif
     }
 }
 
@@ -237,6 +287,37 @@ private struct ScaleFactorRow: View {
     /// hidden: read on their own they are two more stops on the way to the slider, and the audit
     /// reports the larger one as a label that is not human-readable (Phase 16).
     var body: some View {
+        #if os(macOS)
+        LabeledContent(labelContent) {
+            HStack(spacing: 6) {
+                Text(.Constant.scaleFactor(scaleFactor.roundedString()))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(minWidth: 38, alignment: .trailing)
+
+                Text(.Constant.scaleFactor(minFactor.roundedString()))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityHidden(true)
+
+                Slider(value: $scaleFactor, in: minFactor...maxFactor, step: 0.5)
+                    .labelsHidden()
+                    .frame(minWidth: 100, idealWidth: 140, maxWidth: 160)
+                    .interactiveHover(.highlight, in: SliderHoverShape())
+                    .accessibilityLabel(labelContent)
+                    .accessibilityValue(.accessibilityScaleFactor(scaleFactor.roundedString()))
+
+                Text(.Constant.scaleFactor(maxFactor.roundedString()))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+        }
+        #else
         VStack {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack {
@@ -298,6 +379,7 @@ private struct ScaleFactorRow: View {
             }
         }
         .padding(.vertical, 10)
+        #endif
     }
 }
 

@@ -24,35 +24,51 @@ struct BlockedUsersView: View {
     }
 
     var body: some View {
-        List {
-            if !store.isEmpty {
-                Section {
-                    ForEach(store.users) { user in
-                        row(user)
+        container
+            .overlay {
+                if store.isEmpty {
+                    ContentUnavailableView {
+                        Label {
+                            BlockedUsersEmptyTitle()
+                        } icon: {
+                            Image(systemSymbol: .handRaised)
+                        }
                     }
-                } footer: {
-                    Text(.RLocalizable.blockedUsersFooter)
                 }
             }
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .navigationTitle(.RLocalizable.blockedUsers)
+    }
+
+    @ContentBuilder private var container: some View {
+        #if os(macOS)
+        Form {
+            usersSection
         }
-        .overlay {
-            if store.isEmpty {
-                ContentUnavailableView {
-                    Label {
-                        BlockedUsersEmptyTitle()
-                    } icon: {
-                        Image(systemSymbol: .handRaised)
-                    }
-                }
-            }
+        .formStyle(.grouped)
+        #else
+        List {
+            usersSection
         }
         // An empty `List` draws no grouped background of its own, so the empty state would sit on white while the
         // filled list sits on the grouped grey. Drawing the grouped background behind the list keeps the screen the
         // same colour when the last name goes (C-12 switches in place).
         .scrollContentBackground(.hidden)
         .background(Color(system: .groupedBackground))
-        .platformScrollEdgeEffect(.soft, for: .top)
-        .navigationTitle(.RLocalizable.blockedUsers)
+        #endif
+    }
+
+    @ContentBuilder private var usersSection: some View {
+        if !store.isEmpty {
+            Section {
+                ForEach(store.users) { user in
+                    row(user)
+                }
+            } footer: {
+                Text(.RLocalizable.blockedUsersFooter)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     /// The name the user was last seen under, as the site prints it, wrapping when long; nothing truncates.

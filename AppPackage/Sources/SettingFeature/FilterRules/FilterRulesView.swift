@@ -20,66 +20,83 @@ struct FilterRulesView: View {
     }
 
     var body: some View {
-        List {
-            if !store.isEmpty {
-                Section {
-                    ForEach(store.rules) { rule in
-                        FilterRuleRow(
-                            rule: rule,
-                            accessibilityFocus: $accessibilityFocus,
-                            keyboardFocus: $keyboardFocus,
-                            editAction: { store.send(.editTapped(id: rule.id)) },
-                            deleteAction: { delete(rule) }
-                        )
-                    }
-                } footer: {
-                    Text(.filterRulesFooter)
+        container
+            #if os(macOS)
+            .onDeleteCommand(perform: deleteFocusedRule)
+            .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+                guard canDeleteFocusedRule else { return .ignored }
+                deleteFocusedRule()
+                return .handled
+            }
+            #endif
+            .overlay {
+                if store.isEmpty {
+                    FilterRulesEmptyState(
+                        accessibilityFocus: $accessibilityFocus,
+                        keyboardFocus: $keyboardFocus,
+                        addAction: { store.send(.emptyStateAddTapped) }
+                    )
                 }
             }
-        }
-        #if os(macOS)
-        .onDeleteCommand(perform: deleteFocusedRule)
-        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
-            guard canDeleteFocusedRule else { return .ignored }
-            deleteFocusedRule()
-            return .handled
-        }
-        #endif
-        .overlay {
-            if store.isEmpty {
-                FilterRulesEmptyState(
-                    accessibilityFocus: $accessibilityFocus,
-                    keyboardFocus: $keyboardFocus,
-                    addAction: { store.send(.emptyStateAddTapped) }
-                )
+            .background { focusedRuleDeleteShortcut }
+            .animation(reduceMotion ? nil : .default, value: store.rules)
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .navigationTitle(.filterRules)
+            .toolbar {
+                ToolbarItem(placement: .platformTopBarTrailing) {
+                    Button {
+                        store.send(.addTapped)
+                    } label: {
+                        Label(.filterRulesAdd, systemSymbol: .plus)
+                    }
+                    .keyboardShortcut("n")
+                    .focused($keyboardFocus, equals: .add)
+                    .accessibilityFocused($accessibilityFocus, equals: .add)
+                }
             }
+            .sheet(item: $store.scope(\.$editor, action: \.editor)) { editorStore in
+                FilterRuleEditorView(store: editorStore)
+            }
+            .onChange(of: store.focusRequest) {
+                guard let target = store.focusRequest else { return }
+                accessibilityFocus = target
+                keyboardFocus = target == .emptyAdd ? .empty : target
+                store.send(.focusRequestHandled)
+            }
+    }
+
+    @ContentBuilder private var container: some View {
+        #if os(macOS)
+        Form {
+            rulesSection
         }
-        .background { focusedRuleDeleteShortcut }
-        .animation(reduceMotion ? nil : .default, value: store.rules)
+        .formStyle(.grouped)
+        #else
+        List {
+            rulesSection
+        }
         .scrollContentBackground(.hidden)
         .background(Color(system: .groupedBackground))
-        .platformScrollEdgeEffect(.soft, for: .top)
-        .navigationTitle(.filterRules)
-        .toolbar {
-            ToolbarItem(placement: .platformTopBarTrailing) {
-                Button {
-                    store.send(.addTapped)
-                } label: {
-                    Label(.filterRulesAdd, systemSymbol: .plus)
+        #endif
+    }
+
+    @ContentBuilder private var rulesSection: some View {
+        if !store.isEmpty {
+            Section {
+                ForEach(store.rules) { rule in
+                    FilterRuleRow(
+                        rule: rule,
+                        accessibilityFocus: $accessibilityFocus,
+                        keyboardFocus: $keyboardFocus,
+                        editAction: { store.send(.editTapped(id: rule.id)) },
+                        deleteAction: { delete(rule) }
+                    )
                 }
-                .keyboardShortcut("n")
-                .focused($keyboardFocus, equals: .add)
-                .accessibilityFocused($accessibilityFocus, equals: .add)
+            } footer: {
+                Text(.filterRulesFooter)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .sheet(item: $store.scope(\.$editor, action: \.editor)) { editorStore in
-            FilterRuleEditorView(store: editorStore)
-        }
-        .onChange(of: store.focusRequest) {
-            guard let target = store.focusRequest else { return }
-            accessibilityFocus = target
-            keyboardFocus = target == .emptyAdd ? .empty : target
-            store.send(.focusRequestHandled)
         }
     }
 
@@ -156,6 +173,9 @@ private struct FilterRuleRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .foregroundStyle(.primary)
         .cellRowHover()
         .focused(keyboardFocus, equals: .rule(rule.id))

@@ -91,7 +91,11 @@ struct AboutView: View {
                 Text(.feedbackAboutRow)
                     .fontWeight(.medium)
                     .withArrow()
+                    .contentShape(.rect)
             }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            #endif
             .foregroundStyle(.primary)
             .accessibilityIdentifier(AccessibilityIdentifiers.aboutFeedbackRow)
             .cellRowHover()
