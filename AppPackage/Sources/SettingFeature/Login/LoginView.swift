@@ -202,6 +202,9 @@ struct LoginView: View {
                     .padding()
                     .clipShape(.circle)
             }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            #endif
             .overlay {
                 ProgressView()
                     .animation(.default) {
@@ -209,7 +212,7 @@ struct LoginView: View {
                     }
             }
             .font(.title)
-            .foregroundStyle(store.loginButtonColor)
+            .foregroundStyle(loginButtonForegroundColor)
             .platformGlassEffect(.regular.tint(Color(system: .gray6)).interactive(), in: .circle)
             .clipShape(.circle)
             .interactiveHover(.highlight, in: .circle)
@@ -217,6 +220,17 @@ struct LoginView: View {
             .padding(.top, 30)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var loginButtonForegroundColor: Color {
+        #if os(macOS)
+        if store.loginState == .loading {
+            return .clear
+        }
+        return store.loginButtonDisabled ? Color.primary.opacity(0.5) : Color.primary.opacity(0.85)
+        #else
+        return store.loginButtonColor
+        #endif
     }
 
     // MARK: Toolbar

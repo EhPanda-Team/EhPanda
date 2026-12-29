@@ -271,5 +271,40 @@ struct MacReaderKeyboardTests {
         #expect(items.first?.isSpread == false)
         #expect(items.last?.isSpread == true)
     }
+
+    @MainActor
+    @Test
+    func thumbnailStripScrollAnchorAlignsStartMiddleAndEndSpreads() {
+        let gallery = Gallery(
+            gid: "4217037",
+            token: "abc",
+            title: "RTL Spread Test",
+            rating: 4.0,
+            tags: [],
+            category: .doujinshi,
+            pageCount: 6,
+            postedDate: .init(timeIntervalSince1970: 0),
+            coverURL: nil,
+            galleryURL: nil
+        )
+        let state = ReadingReducer.State(gallery: gallery)
+        var setting = Setting()
+        setting.readingDirection = .rightToLeft
+        setting.enableDualPageMode = true
+        setting.exceptCover = false
+
+        let positions = state.containerDataSource(setting: setting, isLandscape: true)
+        let items = MacReaderThumbnailItem.items(
+            positions: positions,
+            state: state,
+            setting: setting,
+            isLandscape: true
+        )
+
+        #expect(items.map(\.badgeText) == ["1-2", "3-4", "5-6"])
+        #expect(MacReaderThumbnailStrip.scrollAnchor(for: 1, in: items) == .leading)
+        #expect(MacReaderThumbnailStrip.scrollAnchor(for: 3, in: items) == .center)
+        #expect(MacReaderThumbnailStrip.scrollAnchor(for: 5, in: items) == .trailing)
+    }
     #endif
 }

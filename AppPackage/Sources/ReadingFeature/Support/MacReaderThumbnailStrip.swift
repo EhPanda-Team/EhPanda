@@ -80,9 +80,19 @@ struct MacReaderThumbnailStrip: View {
     private let onHoverChange: (Bool) -> Void
     private let onHeightChange: (CGFloat) -> Void
 
+    private struct StripScrollTrigger: Equatable {
+        let activeItemID: Int
+        let firstItem: MacReaderThumbnailItem?
+        let itemCount: Int
+        let isReversed: Bool
+        let roundedWidth: Int
+    }
+
     @State private var hoveredItemID: Int?
     @State private var keyboardHighlightedID: Int?
     @State private var visibleItemIDs = [Int]()
+    @State private var scrollPosition = ScrollPosition(idType: Int.self)
+    @State private var stripWidth: CGFloat = 0
 
     init(
         showsSliderPreview: Binding<Bool>,
@@ -148,60 +158,116 @@ struct MacReaderThumbnailStrip: View {
         }
     }
 
+    private var scrollTrigger: StripScrollTrigger {
+        StripScrollTrigger(
+            activeItemID: activeItemID,
+            firstItem: items.first,
+            itemCount: items.count,
+            isReversed: isReversed,
+            roundedWidth: Int(stripWidth.rounded())
+        )
+    }
+
     private var thumbnailScrollStrip: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 8) {
-                    ForEach(items) { item in
-                        MacReaderThumbnailTile(
-                            item: item,
-                            isActive: item.id == activeItemID,
-                            isHovered: hoveredItemID == item.id,
-                            isKeyboardHighlighted: isStripFocused && keyboardHighlightedID == item.id,
-                            usesHighContrast: usesHighContrastSurface,
-                            previewURLs: previewURLs,
-                            onSelect: { onSelectPage(item.primaryPage) },
-                            onHoverChange: { hovering in
-                                hoveredItemID = hovering ? item.id : (hoveredItemID == item.id ? nil : hoveredItemID)
-                            }
-                        )
-                        .id(item.id)
-                    }
-                }
-                .scrollTargetLayout()
-                .padding(.horizontal, 4)
-                .padding(.vertical, 4)
-            }
-            .scrollIndicators(.hidden)
-            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { visible in
-                visibleItemIDs = visible
-            }
-            .environment(\.layoutDirection, isReversed ? .rightToLeft : .leftToRight)
-            .frame(height: 82)
-            .focusable()
-            .focused(focusedTarget, equals: .thumbnailStrip)
-            .onKeyPress(phases: [.down, .repeat]) { keyPress in
-                handleStripKeyPress(keyPress, proxy: proxy)
-            }
-            .onChange(of: activeItemID, initial: true) { _, targetID in
-                if isStripFocused {
-                    keyboardHighlightedID = targetID
-                }
-                scrollStrip(proxy: proxy, to: targetID)
-            }
-            .onChange(of: isStripFocused) { _, focused in
-                if focused {
-                    let initial = keyboardHighlightedID ?? activeItemID
-                    keyboardHighlightedID = initial
-                    scrollStrip(proxy: proxy, to: initial)
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 8) {
+                ForEach(items) { item in
+                    MacReaderThumbnailTile(
+                        item: item,
+                        isActive: item.id == activeItemID,
+                        isHovered: hoveredItemID == item.id,
+                        isKeyboardHighlighted: isStripFocused && keyboardHighlightedID == item.id,
+                        usesHighContrast: usesHighContrastSurface,
+                        previewURLs: previewURLs,
+                        onSelect: { onSelectPage(item.primaryPage) },
+                        onHoverChange: { hovering in
+                            hoveredItemID = hovering
+                                ? item.id
+                                : (hoveredItemID == item.id ? nil : hoveredItemID)
+                        }
+                    )
+                    .id(item.id)
                 }
             }
-            .onChange(of: previewRequestPages, initial: true) { _, pages in
-                for page in pages where previewURLs[page] == nil {
-                    fetchPreviewURLsAction(page)
-                }
+            .scrollTargetLayout()
+            .padding(.horizontal, Self.edgeFadeWidth)
+            .padding(.vertical, 4)
+        }
+        .defaultScrollAnchor(.leading)
+        .scrollPosition($scrollPosition, anchor: .center)
+        .scrollIndicators(.hidden)
+        .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { visible in
+            visibleItemIDs = visible
+        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+            stripWidth = width
+        }
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(
+                    colors: [.clear, .black],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: Self.edgeFadeWidth)
+
+                Color.black
+
+                LinearGradient(
+                    colors: [.black, .clear],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: Self.edgeFadeWidth)
             }
         }
+        .environment(\.layoutDirection, isReversed ? .rightToLeft : .leftToRight)
+        .frame(height: 82)
+        .focusable()
+        .focused(focusedTarget, equals: .thumbnailStrip)
+        .onKeyPress(phases: [.down, .repeat]) { keyPress in
+            handleStripKeyPress(keyPress)
+        }
+        .onChange(of: scrollTrigger, initial: true) { oldValue, newValue in
+            guard newValue.roundedWidth > 0, newValue.itemCount > 0 else { return }
+            if isStripFocused {
+                keyboardHighlightedID = newValue.activeItemID
+            }
+            let shouldAnimate = !reduceMotion
+                && oldValue.roundedWidth > 0
+                && oldValue.activeItemID != newValue.activeItemID
+                && oldValue.firstItem == newValue.firstItem
+                && oldValue.itemCount == newValue.itemCount
+                && oldValue.isReversed == newValue.isReversed
+            scrollStrip(to: newValue.activeItemID, animated: shouldAnimate)
+        }
+        .onChange(of: isStripFocused) { _, focused in
+            if focused {
+                let initial = keyboardHighlightedID ?? activeItemID
+                keyboardHighlightedID = initial
+                scrollStrip(to: initial, animated: !reduceMotion)
+            }
+        }
+        .onChange(of: previewRequestPages, initial: true) { _, pages in
+            for page in pages where previewURLs[page] == nil {
+                fetchPreviewURLsAction(page)
+            }
+        }
+    }
+
+    private static let edgeFadeWidth: CGFloat = 14
+
+    static func scrollAnchor(
+        for itemID: Int,
+        in items: [MacReaderThumbnailItem]
+    ) -> UnitPoint {
+        if items.first?.id == itemID {
+            return .leading
+        }
+        if items.last?.id == itemID {
+            return .trailing
+        }
+        return .center
     }
 
     private var previewRequestPages: [Int] {
@@ -248,17 +314,18 @@ struct MacReaderThumbnailStrip: View {
         .accessibilityIdentifier(AccessibilityIdentifiers.readingSliderRow)
     }
 
-    private func scrollStrip(proxy: ScrollViewProxy, to id: Int) {
-        if reduceMotion {
-            proxy.scrollTo(id, anchor: .center)
-        } else {
+    private func scrollStrip(to id: Int, animated: Bool) {
+        let anchor = Self.scrollAnchor(for: id, in: items)
+        if animated {
             withAnimation(.easeOut(duration: 0.2)) {
-                proxy.scrollTo(id, anchor: .center)
+                scrollPosition.scrollTo(id: id, anchor: anchor)
             }
+        } else {
+            scrollPosition.scrollTo(id: id, anchor: anchor)
         }
     }
 
-    private func handleStripKeyPress(_ keyPress: KeyPress, proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func handleStripKeyPress(_ keyPress: KeyPress) -> KeyPress.Result {
         guard !items.isEmpty else { return .ignored }
         let currentID = keyboardHighlightedID ?? activeItemID
         let currentIndex = items.firstIndex(where: { $0.id == currentID }) ?? 0
@@ -274,7 +341,7 @@ struct MacReaderThumbnailStrip: View {
             let nextIndex = min(max(currentIndex + step, 0), items.count - 1)
             let nextID = items[nextIndex].id
             keyboardHighlightedID = nextID
-            scrollStrip(proxy: proxy, to: nextID)
+            scrollStrip(to: nextID, animated: !reduceMotion)
             return .handled
 
         case .return, .space:
@@ -296,6 +363,8 @@ private struct MacReaderThumbnailTile: View {
     let previewURLs: [Int: URL]
     let onSelect: () -> Void
     let onHoverChange: (Bool) -> Void
+
+    private static let activeBadgeLabel = Color(light: .white, dark: .black)
 
     private var tileHeight: CGFloat { 54 }
     private var singleWidth: CGFloat {
@@ -328,7 +397,7 @@ private struct MacReaderThumbnailTile: View {
             Text(item.badgeText)
                 .font(.caption2.weight(isActive ? .semibold : .regular))
                 .monospacedDigit()
-                .foregroundStyle(isActive ? Color.white : Color.secondary)
+                .foregroundStyle(isActive ? Self.activeBadgeLabel : Color.secondary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background {

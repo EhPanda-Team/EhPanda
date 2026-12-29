@@ -26,27 +26,37 @@ import SwiftUI
             MacFirstLaunchWindowRootView(launch: appDelegate.launch)
         }
         .defaultSize(width: 640, height: 660)
+        .windowStyle(.hiddenTitleBar)
+        .windowBackgroundDragBehavior(.enabled)
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(isFirstLaunchComplete ? .suppressed : .presented)
         .handlesExternalEvents(matching: isFirstLaunchComplete ? [] : ["*"])
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
 
         Settings {
             MacSettingsWindowRootView(launch: appDelegate.launch)
         }
         .defaultSize(width: 800, height: 720)
+        .windowToolbarStyle(.unified)
 
         Window(MacWindowTitle.login, id: MacWindowSceneID.login) {
             MacLoginWindowRootView(launch: appDelegate.launch)
         }
         .defaultSize(width: 480, height: 600)
+        .windowToolbarStyle(.unified)
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
 
         Window(MacWindowTitle.error, id: MacWindowSceneID.errorInfo) {
             MacErrorInfoWindowRootView(launch: appDelegate.launch)
         }
         .defaultSize(width: 520, height: 460)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
 
         Window(MacWindowTitle.newDawn, id: MacWindowSceneID.newDawn) {
             MacNewDawnWindowRootView(launch: appDelegate.launch)
@@ -54,6 +64,8 @@ import SwiftUI
         .defaultSize(width: 480, height: 540)
         .windowStyle(.hiddenTitleBar)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
 
         WindowGroup(id: MacWindowSceneID.reader, for: String.self) { $gid in
             MacReaderWindowRootView(launch: appDelegate.launch, gid: gid)
@@ -61,6 +73,8 @@ import SwiftUI
         .defaultSize(width: 1100, height: 780)
         .windowStyle(.hiddenTitleBar)
         .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
         #else
         WindowGroup {
             RootView(launch: appDelegate.launch)

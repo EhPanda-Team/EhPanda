@@ -135,26 +135,29 @@ struct MacReaderTopBar: View {
         }
     }
 
-    private var titleCapsule: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(galleryTitle)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .truncationMode(.tail)
+    private static let selectedSymbolColor = Color(light: .white, dark: .black)
 
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
+    private var titleCapsule: some View {
+        MaxWidthHuggingLayout(maxWidth: 420) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(galleryTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .fixedSize(horizontal: false, vertical: true)
+            .macReaderGlassSurface(in: .capsule)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .frame(maxWidth: 420, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .macReaderGlassSurface(in: .capsule)
     }
 
     private func toolbarCircleButton(
@@ -167,7 +170,7 @@ struct MacReaderTopBar: View {
         Button(action: action) {
             Image(systemSymbol: symbol)
                 .font(.body.weight(.medium))
-                .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                .foregroundStyle(isSelected ? Self.selectedSymbolColor : Color.primary)
                 .frame(width: 36, height: 36)
                 .contentShape(.circle)
         }
@@ -180,16 +183,50 @@ struct MacReaderTopBar: View {
     }
 }
 
+private struct MaxWidthHuggingLayout: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let cappedWidth = proposal.width.map({ min($0, maxWidth) }) ?? maxWidth
+        return subview.sizeThatFits(
+            ProposedViewSize(width: cappedWidth, height: proposal.height)
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        guard let subview = subviews.first else { return }
+        subview.place(
+            at: bounds.origin,
+            anchor: .topLeading,
+            proposal: ProposedViewSize(bounds.size)
+        )
+    }
+}
+
 private struct MacReaderCircleButtonStyle: ButtonStyle {
     @State private var isHovering = false
     let isSelected: Bool
+
+    private var highlightColor: Color {
+        isSelected ? Color(light: .black, dark: .white) : Color.primary
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
                 if isHovering || configuration.isPressed {
                     Circle()
-                        .fill(Color.primary.opacity(configuration.isPressed ? 0.16 : 0.1))
+                        .fill(highlightColor.opacity(configuration.isPressed ? 0.16 : 0.08))
                 }
             }
             .macReaderGlassSurface(
@@ -216,16 +253,10 @@ struct MacReaderGlassSurfaceModifier<SurfaceShape: InsettableShape>: ViewModifie
     func body(content: Content) -> some View {
         if usesOpaqueContrastSurface {
             content
-                .background(Color(system: .secondaryBackground), in: shape)
+                .background(tint ?? Color(system: .secondaryBackground), in: shape)
                 .overlay {
                     shape.strokeBorder(Color.primary.opacity(0.35), lineWidth: 1)
                         .allowsHitTesting(false)
-                }
-                .overlay {
-                    if let tint {
-                        shape.fill(tint.opacity(0.18))
-                            .allowsHitTesting(false)
-                    }
                 }
         } else {
             let baseGlass: PlatformGlass = isInteractive ? .regular.interactive() : .regular

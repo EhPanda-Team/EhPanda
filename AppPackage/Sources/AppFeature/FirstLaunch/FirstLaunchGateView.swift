@@ -88,12 +88,22 @@ struct FirstLaunchPage<Content: View, Bottom: View>: View {
         }
         .accessibilityIdentifier(identifier)
         .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
+        #if os(macOS)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottom
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .column()
+                .background(Color(system: .groupedBackground))
+        }
+        #else
         .safeAreaBar(edge: .bottom) {
             bottom
                 .padding(.top, 8)
                 .padding(.bottom, 16)
                 .column()
         }
+        #endif
         .background(Color(system: .groupedBackground))
     }
 }

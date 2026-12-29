@@ -101,6 +101,12 @@ public struct MacMainWindowRootView: View {
                 dismissWindow(id: MacWindowSceneID.main)
                 #endif
             }
+            .onChange(of: rootScreen == .app, initial: true) { _, isApp in
+                guard isApp else { return }
+                #if os(macOS)
+                dismissWindow(id: MacWindowSceneID.firstLaunch)
+                #endif
+            }
             .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
             #if os(macOS)
             .focusedSceneValue(\.macMainWindowContext, rootScreen == .app ? mainWindowContext : nil)
@@ -261,6 +267,9 @@ public struct MacFirstLaunchWindowRootView: View {
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @State private var windowHandle = MacWindowHandle()
+    #endif
 
     private let launch: AppLaunch
 
@@ -271,6 +280,11 @@ public struct MacFirstLaunchWindowRootView: View {
     public var body: some View {
         gateContent
             .frame(width: 640, height: 660)
+            #if os(macOS)
+            .background {
+                MacWindowConfigurator(handle: windowHandle)
+            }
+            #endif
             .onOpenURL { store.send(.openURL($0)) }
             .onChange(of: scenePhase, initial: true) { _, newValue in
                 store.send(.onScenePhaseChange(newValue))
@@ -282,7 +296,15 @@ public struct MacFirstLaunchWindowRootView: View {
                 guard canOpen else { return }
                 #if os(macOS)
                 openWindow(id: MacWindowSceneID.main)
+                dismissWindow()
                 dismissWindow(id: MacWindowSceneID.firstLaunch)
+                Task { @MainActor in
+                    await Task.yield()
+                    guard canOpenMainWindow else { return }
+                    dismissWindow()
+                    dismissWindow(id: MacWindowSceneID.firstLaunch)
+                    windowHandle.closeIfVisible()
+                }
                 #endif
             }
     }
@@ -327,6 +349,11 @@ public struct MacSettingsWindowRootView: View {
                     )
             }
         }
+        #if os(macOS)
+        .background {
+            MacWindowConfigurator(toolbarKind: .unified)
+        }
+        #endif
     }
 }
 
@@ -334,6 +361,7 @@ public struct MacLoginWindowRootView: View {
     @Environment(\.dismiss) private var dismiss
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
+    @State private var windowChromeHeight: CGFloat = 52
     #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     private let launch: AppLaunch
@@ -357,7 +385,21 @@ public struct MacLoginWindowRootView: View {
                 Color.clear
             }
         }
+        #if os(macOS)
+        .frame(width: 480, height: max(600 - windowChromeHeight, 480))
+        .background {
+            MacWindowConfigurator(
+                toolbarKind: .unified,
+                onChromeHeightChange: { height in
+                    if abs(windowChromeHeight - height) > 0.5 {
+                        windowChromeHeight = height
+                    }
+                }
+            )
+        }
+        #else
         .frame(width: 480, height: 600)
+        #endif
         .privacyMask()
         .modifier(MacWindowBridge(store: store))
         .onChange(of: store.settingState.standaloneLogin == nil, initial: true) { _, isNil in
