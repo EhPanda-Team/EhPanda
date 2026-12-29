@@ -12,11 +12,6 @@ import Sharing
 public import SwiftUI
 import TagTranslationFeature
 
-#if os(macOS)
-import SFSafeSymbols
-import SFSafeSymbolsExt
-#endif
-
 public struct FrontPageView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -89,14 +84,7 @@ public struct FrontPageView: View {
 
     private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
-            #if os(macOS)
-            Button {
-                store.send(.fetchGalleries)
-            } label: {
-                Label(.reload, systemSymbol: .arrowClockwise)
-            }
-            .disabled(store.loadingState == .loading)
-            #else
+            #if !os(macOS)
             GalleryLayoutPicker(scope: .frontPage)
             #endif
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in

@@ -107,9 +107,13 @@ public struct CategoryView: View {
     /// the grid's own container that decides that width, so no measurement feeds back into it — the
     /// designed bounds stand.
     private var gridItems: [GridItem] {
+        #if os(macOS)
+        return Array(repeating: GridItem(.flexible(minimum: 76), spacing: 8), count: 5)
+        #else
         let minimum = horizontalSizeClass == .regular ? regularColumnMinimum : compactColumnMinimum
         let ceiling = gridWidth > .zero ? gridWidth : .greatestFiniteMagnitude
         return [GridItem(.adaptive(minimum: min(minimum, ceiling), maximum: min(columnMaximum, ceiling)))]
+        #endif
     }
     private var tuples: [(Binding<Bool>, AppModels.Category)] {
         AppModels.Category.allFiltersCases.enumerated().map { value in

@@ -14,8 +14,6 @@ import TagTranslationFeature
 
 #if os(macOS)
 import Resources
-import SFSafeSymbols
-import SFSafeSymbolsExt
 #endif
 
 struct SearchView: View {
@@ -119,16 +117,7 @@ struct SearchView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        #if os(macOS)
-        ToolbarItem(placement: .platformTopBarTrailing) {
-            Button {
-                store.send(.fetchGalleries())
-            } label: {
-                Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
-            }
-            .disabled(store.loadingState == .loading)
-        }
-        #else
+        #if !os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .search)
         }

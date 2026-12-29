@@ -31,30 +31,59 @@ public struct FiltersView: View {
 
     // MARK: FilterView
     public var body: some View {
-        NavigationStack {
-            Form {
-                BasicSection(
-                    filter: filter, filterRange: $store.filterRange,
-                    resetFiltersDialogAction: { store.send(.resetFiltersButtonTapped) },
-                    confirmationDialog: $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
-                )
-                AdvancedSection(
-                    filter: filter, focusedBound: $focusedBound,
-                    submitAction: { store.send(.onTextFieldSubmitted) }
-                )
+        #if os(macOS)
+        VStack(spacing: 0) {
+            Text(.RLocalizable.filters)
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 8)
+                .accessibilityAddTraits(.isHeader)
+
+            filtersForm
+                .formStyle(.grouped)
+        }
+        .onExitCommand(perform: dismiss.callAsFunction)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(role: .confirm, action: dismiss.callAsFunction)
+                    .keyboardShortcut(.defaultAction)
             }
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .synchronize($store.focusedBound, $focusedBound)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel, action: dismiss.callAsFunction)
-                }
-            }
-            .navigationTitle(.RLocalizable.filters)
         }
         #if DEBUG
         .persistentSystemOverlays(captureSystemOverlayVisibility ?? .automatic)
         #endif
+        #else
+        NavigationStack {
+            filtersForm
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel, action: dismiss.callAsFunction)
+                    }
+                }
+                .navigationTitle(.RLocalizable.filters)
+        }
+        #if DEBUG
+        .persistentSystemOverlays(captureSystemOverlayVisibility ?? .automatic)
+        #endif
+        #endif
+    }
+
+    private var filtersForm: some View {
+        Form {
+            BasicSection(
+                filter: filter, filterRange: $store.filterRange,
+                resetFiltersDialogAction: { store.send(.resetFiltersButtonTapped) },
+                confirmationDialog: $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
+            )
+            AdvancedSection(
+                filter: filter, focusedBound: $focusedBound,
+                submitAction: { store.send(.onTextFieldSubmitted) }
+            )
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .synchronize($store.focusedBound, $focusedBound)
     }
 }
 
@@ -91,10 +120,21 @@ private struct BasicSection: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            #if os(macOS)
+            .frame(maxWidth: .infinity)
+            #endif
             CategoryView(bindings: categoryBindings)
-            Button(action: resetFiltersDialogAction) {
-                Text(.resetFilters).foregroundStyle(.red)
+            Button(role: .destructive, action: resetFiltersDialogAction) {
+                Text(.resetFilters)
+                    .foregroundStyle(.red)
+                    #if os(macOS)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                    #endif
             }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            #endif
             .confirmationDialog(confirmationDialog)
             .cellRowHover()
             AppToggle(.advancedSettings, isOn: $filter.advanced)

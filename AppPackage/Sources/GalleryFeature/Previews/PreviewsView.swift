@@ -17,11 +17,10 @@ struct PreviewsView: View {
 
     private var gridItems: [GridItem] {
         #if os(macOS)
-        [GridItem(
-            .adaptive(minimum: 95, maximum: 145),
-            spacing: 10,
-            alignment: .bottom
-        )]
+        Array(
+            repeating: GridItem(.flexible(), spacing: 12, alignment: .bottom),
+            count: 2
+        )
         #else
         [GridItem(
             .adaptive(
@@ -61,6 +60,7 @@ struct PreviewsView: View {
                         } label: {
                             PreviewThumbnail(url: displayPreviewURLs[page])
                         }
+                        .buttonStyle(.plain)
                         .interactiveHover(.lift, in: GalleryCover.clipShape)
                         // The thumbnail is the button's only content; the page it opens is its name.
                         .accessibilityLabel(.accessibilityPreviewPage(page: page))
@@ -72,6 +72,9 @@ struct PreviewsView: View {
             }
             .scrollTargetLayout()
             .padding(.horizontal)
+            #if os(macOS)
+            .padding(.top, 12)
+            #endif
             .padding(.bottom)
         }
         .platformFullScreenCover(

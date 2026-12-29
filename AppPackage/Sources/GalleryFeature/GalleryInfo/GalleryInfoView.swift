@@ -163,7 +163,10 @@ struct GalleryInfoView: View {
             Text(valueText(for: info))
                 .lineLimit(lineLimit)
                 .font(.caption)
+                .foregroundStyle(.tint)
+                .multilineTextAlignment(.leading)
         }
+        .buttonStyle(.plain)
         .interactiveHover(.highlight, in: HoverTextCapsule())
     }
 

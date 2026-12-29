@@ -54,6 +54,9 @@ struct CommentComposer: View {
             }
             HStack(alignment: .bottom, spacing: 10) {
                 TextField(.commentComposerPlaceholder, text: $content, axis: .vertical)
+                    #if os(macOS)
+                    .textFieldStyle(.plain)
+                    #endif
                     .lineLimit(1...5)
                     .focused($isTextFieldFocused)
                     .padding(.vertical, 6)
@@ -108,6 +111,7 @@ struct CommentComposer: View {
                 if isPosting {
                     ProgressView()
                         .controlSize(.small)
+                        .accessibilityHidden(true)
                 } else {
                     Image(systemSymbol: .arrowUp)
                         .fontWeight(.semibold)

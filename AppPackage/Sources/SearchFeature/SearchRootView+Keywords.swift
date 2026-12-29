@@ -122,6 +122,7 @@ struct KeywordCell: View {
                         .foregroundStyle(.secondary)
                         .frame(minWidth: 44, minHeight: 44)
                 }
+                .buttonStyle(.plain)
                 .interactiveIconHover()
             }
         }
@@ -164,7 +165,9 @@ struct KeywordCell: View {
             .frame(minHeight: 44)
             .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .interactiveHover(.highlight, in: HoverTextButtonShape())
+        .foregroundStyle(.primary)
         .tint(.primary)
     }
 }

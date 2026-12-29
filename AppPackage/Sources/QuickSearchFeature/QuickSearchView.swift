@@ -52,130 +52,186 @@ public struct QuickSearchView: View {
 
     public var body: some View {
         NavigationStack {
-            Group {
-                if store.savedSearches.isEmpty {
-                    ViewThatFits(in: .vertical) {
-                        VStack(spacing: 0) {
-                            limitNotice
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding()
-                            ErrorView(error: .notFound)
-                                .frame(maxWidth: .infinity)
-                        }
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                limitNotice
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding()
-                                ErrorView(error: .notFound)
-                                    .frame(maxWidth: .infinity)
-                            }
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                } else {
-                    List {
-                        // A leading list section, rather than a pinned top banner, keeps the navigation
-                        // title intact: the list is capped and the add button disables at the limit.
-                        limitNotice
+            #if os(macOS)
+            VStack(spacing: 0) {
+                Text(.RLocalizable.quickSearch)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+                    .padding(.bottom, 12)
+                    .accessibilityAddTraits(.isHeader)
 
-                        ForEach(store.savedSearches) { savedSearch in
-                            Button {
-                                // Record the usage signal at the reducer seam, then run the host's search
-                                // callback exactly as before — the callback and its argument are unchanged.
-                                store.send(.savedSearchTapped)
-                                searchAction(savedSearch.effectiveSearchText)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    if !savedSearch.name.isEmpty, !savedSearch.content.isEmpty {
-                                        Text(savedSearch.name)
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(nameLineLimit)
-                                    }
-                                    Text(savedSearch.effectiveSearchText)
-                                        .fontWeight(.medium)
-                                        .font(.title3)
-                                        .lineLimit(contentLineLimit)
-                                }
-                                .tint(.primary)
-                            }
-                            .swipeActions(edge: .trailing) {
-                                Button {
-                                    store.send(.deleteSavedSearchButtonTapped(savedSearch))
-                                } label: {
-                                    Label(.RLocalizable.delete, systemSymbol: .trash)
-                                        .labelStyle(.iconOnly)
-                                }
-                                .tint(.red)
+                savedSearchesContent
 
-                                Button {
-                                    store.send(.editSavedSearchButtonTapped(savedSearch))
-                                } label: {
-                                    Label(.editSavedSearch, systemSymbol: .squareAndPencil)
-                                        .labelStyle(.iconOnly)
-                                }
-                            }
-                            .withArrow(isVisible: !store.isListEditing)
-                            .contextMenu {
-                                Button {
-                                    store.send(.editSavedSearchButtonTapped(savedSearch))
-                                } label: {
-                                    Label(.editSavedSearch, systemSymbol: .squareAndPencil)
-                                }
-                                Button(role: .destructive) {
-                                    store.send(.deleteSavedSearchButtonTapped(savedSearch))
-                                } label: {
-                                    Label(.RLocalizable.delete, systemSymbol: .trash)
-                                }
-                            }
-                            #if os(macOS)
-                            .focused($focusedSavedSearchID, equals: savedSearch.id)
-                            .onKeyPress(keys: [.delete, .deleteForward]) { _ in
-                                guard store.editKind == nil, store.confirmationDialog == nil else { return .ignored }
-                                store.send(.deleteSavedSearchButtonTapped(savedSearch))
-                                return .handled
-                            }
-                            #endif
-                            // On the row whose Delete was tapped, so the iPad's popover points at that row (C7).
-                            .confirmationDialog(
-                                $store.scope(\.[deleteConfirmationFor: savedSearch.id], action: \.confirmationDialog)
-                            )
-                            .padding(5)
-                            .cellRowHover(store.isListEditing ? .cardRowEditing : .cardRow)
-                        }
-                        .onDelete { offsets in
-                            store.send(.deleteSavedSearchWithOffsets(offsets))
-                        }
-                        .onMove { source, destination in
-                            store.send(.moveSavedSearch(source: source, destination: destination))
-                        }
+                Divider()
+                HStack {
+                    Button(.newSavedSearch) {
+                        store.send(.newSavedSearchButtonTapped)
                     }
-                    #if os(macOS)
-                    .onDeleteCommand {
-                        guard store.editKind == nil, store.confirmationDialog == nil,
-                              let focusedSavedSearchID,
-                              let savedSearch = store.savedSearches.first(where: { $0.id == focusedSavedSearchID })
-                        else { return }
-                        store.send(.deleteSavedSearchButtonTapped(savedSearch))
-                    }
-                    #endif
+                    .disabled(store.isAtSavedSearchLimit)
+                    Spacer()
+                    Button(role: .cancel, action: dismiss.callAsFunction)
+                        .keyboardShortcut(.cancelAction)
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
             }
             .animation(listAnimation, value: store.savedSearches)
             .synchronize($store.focusedField, $focusedField)
-            #if !os(macOS)
-            .environment(\.editMode, $store.listEditMode)
-            #endif
             .animation(listAnimation, value: store.listEditAnimationValue)
             .platformScrollEdgeEffect(.soft, for: .top)
-            .toolbar(content: toolbar)
             .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }
-            .navigationTitle(.RLocalizable.quickSearch)
+            #else
+            savedSearchesContent
+                .animation(listAnimation, value: store.savedSearches)
+                .synchronize($store.focusedField, $focusedField)
+                .environment(\.editMode, $store.listEditMode)
+                .animation(listAnimation, value: store.listEditAnimationValue)
+                .platformScrollEdgeEffect(.soft, for: .top)
+                .toolbar(content: toolbar)
+                .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }
+                .navigationTitle(.RLocalizable.quickSearch)
+            #endif
         }
     }
 
+    @ContentBuilder private var savedSearchesContent: some View {
+        if store.savedSearches.isEmpty {
+            #if os(macOS)
+            ZStack {
+                VStack(spacing: 0) {
+                    limitNotice
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                    Spacer(minLength: 0)
+                }
+                ErrorView(error: .notFound)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #else
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 0) {
+                    limitNotice
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                    ErrorView(error: .notFound)
+                        .frame(maxWidth: .infinity)
+                }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        limitNotice
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                        ErrorView(error: .notFound)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            #endif
+        } else {
+            List {
+                // A leading list section, rather than a pinned top banner, keeps the navigation
+                // title intact: the list is capped and the add button disables at the limit.
+                #if os(macOS)
+                limitNotice
+                    .frame(maxWidth: .infinity, alignment: .center)
+                #else
+                limitNotice
+                #endif
+
+                ForEach(store.savedSearches) { savedSearch in
+                    Button {
+                        // Record the usage signal at the reducer seam, then run the host's search
+                        // callback exactly as before — the callback and its argument are unchanged.
+                        store.send(.savedSearchTapped)
+                        searchAction(savedSearch.effectiveSearchText)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            if !savedSearch.name.isEmpty, !savedSearch.content.isEmpty {
+                                Text(savedSearch.name)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(nameLineLimit)
+                            }
+                            Text(savedSearch.effectiveSearchText)
+                                .fontWeight(.medium)
+                                .font(.title3)
+                                .lineLimit(contentLineLimit)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(.primary)
+                        .tint(.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                        } label: {
+                            Label(.RLocalizable.delete, systemSymbol: .trash)
+                                .labelStyle(.iconOnly)
+                        }
+                        .tint(.red)
+
+                        Button {
+                            store.send(.editSavedSearchButtonTapped(savedSearch))
+                        } label: {
+                            Label(.editSavedSearch, systemSymbol: .squareAndPencil)
+                                .labelStyle(.iconOnly)
+                        }
+                    }
+                    .withArrow(isVisible: !store.isListEditing)
+                    .contextMenu {
+                        Button {
+                            store.send(.editSavedSearchButtonTapped(savedSearch))
+                        } label: {
+                            Label(.editSavedSearch, systemSymbol: .squareAndPencil)
+                        }
+                        Button(role: .destructive) {
+                            store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                        } label: {
+                            Label(.RLocalizable.delete, systemSymbol: .trash)
+                        }
+                    }
+                    #if os(macOS)
+                    .focused($focusedSavedSearchID, equals: savedSearch.id)
+                    .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+                        guard store.editKind == nil, store.confirmationDialog == nil else { return .ignored }
+                        store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                        return .handled
+                    }
+                    #endif
+                    // On the row whose Delete was tapped, so the iPad's popover points at that row (C7).
+                    .confirmationDialog(
+                        $store.scope(\.[deleteConfirmationFor: savedSearch.id], action: \.confirmationDialog)
+                    )
+                    .padding(5)
+                    .cellRowHover(store.isListEditing ? .cardRowEditing : .cardRow)
+                }
+                .onDelete { offsets in
+                    store.send(.deleteSavedSearchWithOffsets(offsets))
+                }
+                .onMove { source, destination in
+                    store.send(.moveSavedSearch(source: source, destination: destination))
+                }
+            }
+            #if os(macOS)
+            .onDeleteCommand {
+                guard store.editKind == nil, store.confirmationDialog == nil,
+                      let focusedSavedSearchID,
+                      let savedSearch = store.savedSearches.first(where: { $0.id == focusedSavedSearchID })
+                else { return }
+                store.send(.deleteSavedSearchButtonTapped(savedSearch))
+            }
+            #endif
+        }
+    }
+
+    #if !os(macOS)
     private func toolbar() -> some ToolbarContent {
         Group {
             ToolbarItem(placement: .cancellationAction) {
@@ -188,17 +244,16 @@ public struct QuickSearchView: View {
                     Label(.newSavedSearch, systemSymbol: .plus)
                 }
                 .disabled(store.isAtSavedSearchLimit)
-                #if !os(macOS)
                 Button {
                     store.send(.toggleListEditing)
                 } label: {
                     Label(.RLocalizable.edit, systemSymbol: .pencilCircle)
                         .symbolVariant(store.isListEditing ? .fill : .none)
                 }
-                #endif
             }
         }
     }
+    #endif
     @ContentBuilder private func editSavedSearchView(for kind: QuickSearchReducer.SavedSearchEditKind) -> some View {
         EditSavedSearchView(
             title: kind == .new

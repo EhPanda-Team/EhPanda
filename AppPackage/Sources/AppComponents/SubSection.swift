@@ -63,12 +63,12 @@ public struct SubSection<Content: View>: View {
             ViewThatFits(in: .horizontal) {
                 headingRow
                 VStack(alignment: .leading, spacing: 8) {
-                    titleButton
+                    titleHeading
                     showAllButton
                 }
             }
         } else if dynamicTypeSize.isAccessibilitySize {
-            titleButton
+            titleHeading
         } else {
             headingRow
         }
@@ -76,7 +76,7 @@ public struct SubSection<Content: View>: View {
 
     private var headingRow: some View {
         HStack {
-            titleButton
+            titleHeading
             showAllButton
         }
     }
@@ -84,27 +84,42 @@ public struct SubSection<Content: View>: View {
     /// A `Button` centres a multi-line label, which is what turned the wrapped heading into a
     /// column of centred fragments; the leading alignment is stated explicitly so it survives
     /// however the title breaks. A single-line title — every title at the default size — renders
-    /// exactly as before.
-    private var titleButton: some View {
-        Button {
-            reloadAction?()
-            hapticsClient.generateFeedback(.soft)
-        } label: {
-            HStack(spacing: 10) {
-                Text(title)
-                    .font(.title3.bold())
-                    .multilineTextAlignment(.leading)
+    /// exactly as before. Sections without a reload action render plain heading text so assistive
+    /// technologies do not expose a dead `AXButton`.
+    @ContentBuilder private var titleHeading: some View {
+        if let reloadAction {
+            Button {
+                reloadAction()
+                hapticsClient.generateFeedback(.soft)
+            } label: {
+                titleLabel
+            }
+            .buttonStyle(.plain)
+            .interactiveHover(.highlight, in: HoverTextCapsule())
+            .accessibilityAddTraits(.isHeader)
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            titleLabel
+                .accessibilityAddTraits(.isHeader)
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var titleLabel: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.title3.bold())
+                .multilineTextAlignment(.leading)
+            if isLoading != nil {
                 ProgressView()
+                    .accessibilityHidden(true)
                     .animation(.default) {
                         $0.visible(isLoading == true)
                     }
             }
         }
-        .interactiveHover(.highlight, in: HoverTextCapsule())
-        .accessibilityAddTraits(.isHeader)
-        .allowsHitTesting(reloadAction != nil)
-        .foregroundStyle(.primary)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Leading-aligned for the same reason as the title: a locale whose "Show All" is long enough
@@ -115,6 +130,8 @@ public struct SubSection<Content: View>: View {
                 .font(.subheadline)
                 .multilineTextAlignment(.leading)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
         .interactiveHover(.highlight, in: HoverTextCapsule())
         .visible(showAll)
     }

@@ -15,6 +15,7 @@ public struct Placeholder: View {
             Color(system: .gray5)
                 .overlay {
                     ProgressView()
+                        .accessibilityHidden(true)
                 }
                 .aspectRatio(ratio, contentMode: .fill)
                 .clipShape(.rect(cornerRadius: cornerRadius))

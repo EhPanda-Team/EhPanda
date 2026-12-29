@@ -69,14 +69,7 @@ public struct ToplistsView: View {
 
     private func toolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
-            #if os(macOS)
-            Button {
-                store.send(.fetchGalleries())
-            } label: {
-                Label(.reload, systemSymbol: .arrowClockwise)
-            }
-            .disabled(store.loadingState == .loading || store.alert != nil)
-            #else
+            #if !os(macOS)
             GalleryLayoutPicker(scope: .toplists)
             #endif
             Menu {
@@ -92,6 +85,9 @@ public struct ToplistsView: View {
                 Label(.timeRange, systemSymbol: .dialLow)
                     .symbolRenderingMode(.hierarchical)
             }
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            #endif
             .disabled(store.alert != nil)
             if store.setting.galleryHost == .ehentai {
                 JumpPageButton(pageNumber: store.pageNumber ?? .init()) {

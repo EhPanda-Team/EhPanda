@@ -617,10 +617,12 @@ struct HeaderSection: View {
                 Text(title)
                     .font(.title3.bold())
                     .multilineTextAlignment(.leading)
+                    .foregroundStyle(.primary)
                     .tint(.primary)
                     .lineLimit(titleLineLimit)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .buttonStyle(.plain)
             .interactiveHover(.highlight, in: HoverTextButtonShape())
             #if !os(macOS)
             .contentShape(.contextMenuPreview, HoverTextButtonShape())
@@ -633,6 +635,7 @@ struct HeaderSection: View {
             }
 
             Button(gallery.uploader ?? "", action: navigateUploaderAction)
+                .buttonStyle(.plain)
                 .interactiveHover(.highlight, in: HoverTextCapsule())
                 .accessibilityHidden(gallery.uploader?.isEmpty != false)
                 .lineLimit(uploaderLineLimit)

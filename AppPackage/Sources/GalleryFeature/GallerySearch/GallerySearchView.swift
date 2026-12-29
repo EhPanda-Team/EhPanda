@@ -110,10 +110,6 @@ struct GallerySearchView: View {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
-            SaveSearchButton {
-                store.send(.saveSearchButtonTapped)
-            }
-            .disabled(!store.canSaveSearch)
         }
         #else
         PlatformToolbarOverflowMenu {

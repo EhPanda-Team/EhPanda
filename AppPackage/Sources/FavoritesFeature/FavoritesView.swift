@@ -158,14 +158,6 @@ public struct FavoritesView: View {
     @ContentBuilder private func toolbar() -> some ToolbarContent {
         #if os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
-            Button {
-                store.send(.fetchGalleries())
-            } label: {
-                Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
-            }
-            .disabled(!didLogin || store.loadingState == .loading)
-        }
-        ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
                 Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
                     ForEach(-1..<10, id: \.self) { index in
@@ -176,6 +168,7 @@ public struct FavoritesView: View {
             } label: {
                 Label(.RLocalizable.favorites, systemSymbol: .heart)
             }
+            .menuIndicator(.hidden)
             .accessibilityIdentifier("library-favorites-category")
         }
         #else
@@ -196,6 +189,9 @@ public struct FavoritesView: View {
             } label: {
                 Label(.sortOrder, systemSymbol: .arrowUpArrowDown)
             }
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            #endif
         }
         PlatformToolbarOverflowMenu {
             #if !os(macOS)

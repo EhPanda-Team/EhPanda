@@ -85,7 +85,9 @@ public struct MacCommands: Commands {
             .disabled(readerContext != nil || mainContext?.canFind != true)
         }
 
-        CommandGroup(after: .sidebar) {
+        SidebarCommands()
+
+        CommandGroup(before: .sidebar) {
             Button(.RLocalizable.home) {
                 mainContext?.selectTab(.home)
             }
@@ -129,6 +131,8 @@ public struct MacCommands: Commands {
             }
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(activeGallery?.canRead != true)
+
+            Divider()
 
             Button(.RLocalizable.menuDownload) {
                 activeGallery?.download()

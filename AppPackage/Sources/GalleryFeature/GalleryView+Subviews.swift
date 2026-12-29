@@ -95,6 +95,31 @@ struct DescriptionSection: View {
     private var strip: some View {
         let minWidth = columnMinWidth
         let fraction = columnWidthFraction
+        #if os(macOS)
+        let infoButtonWidth: CGFloat = 44
+        // 16 pt horizontal margins (32) + 5 dividers (5) + 10 4-pt gaps (40) + info button (44) = 121 pt.
+        let fixedOverhead: CGFloat = 32 + 5 + 40 + infoButtonWidth
+        let metricCount = CGFloat(infos.count)
+        let itemWidth: (CGFloat, Axis) -> CGFloat = { width, _ in
+            let metricShare = (width - fixedOverhead) / metricCount
+            return min(max(metricShare, minWidth), width * fraction)
+        }
+        return ScrollView(.horizontal) {
+            HStack(spacing: 4) {
+                ForEach(infos) { info in
+                    item(for: info)
+                        .containerRelativeFrame(.horizontal, itemWidth)
+                    Divider()
+                    if info == infos.last {
+                        galleryInfoButton
+                            .frame(width: infoButtonWidth)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.hidden)
+        #else
         let itemWidth: (CGFloat, Axis) -> CGFloat = { width, _ in
             min(max(width / 5, minWidth), width * fraction)
         }
@@ -113,6 +138,7 @@ struct DescriptionSection: View {
             }
         }
         .scrollIndicators(.hidden)
+        #endif
     }
 
     private var galleryInfoButton: some View {
@@ -121,7 +147,12 @@ struct DescriptionSection: View {
                 .labelStyle(.iconOnly)
                 .font(.title3.weight(.bold))
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
         .interactiveIconHover()
+        #if os(macOS)
+        .help(.metadataGalleryInfo)
+        #endif
     }
 
     @ContentBuilder private func item(for info: DescScrollInfo) -> some View {
@@ -336,6 +367,7 @@ struct ActionSection: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderless)
             .interactiveHover(.highlight, in: HoverTextCapsule())
             .disabled(!isRatingEnabled)
 
@@ -347,9 +379,11 @@ struct ActionSection: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderless)
             .interactiveHover(.highlight, in: HoverTextCapsule())
         }
         .font(.callout)
+        .foregroundStyle(.primary)
         .tint(.primary)
     }
 }
@@ -528,6 +562,7 @@ extension TagsSection {
                     myTag: content.myTagHighlight(in: myTags)
                 )
             }
+            .buttonStyle(.plain)
             .interactiveHover(.highlight, in: .rect(cornerRadius: 5))
             #if !os(macOS)
             .contentShape(.contextMenuPreview, .rect(cornerRadius: 5))
@@ -731,84 +766,6 @@ extension TagsSection {
             copyTextAction: { _ in }
         )
     }
-}
-
-// MARK: PreviewsSection
-struct PreviewsSection: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    let pageCount: Int
-    let previewURLs: [Int: URL]
-    var isGrid = false
-    let navigatePreviewsAction: () -> Void
-    let navigateReadingAction: (Int) -> Void
-
-    private var width: CGFloat {
-        GalleryLayout.previewWidth(regular: horizontalSizeClass == .regular)
-    }
-    private var height: CGFloat { width / Defaults.ImageSize.previewAspect }
-    private var gridColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: 100, maximum: 130), spacing: 10)]
-    }
-
-    var body: some View {
-        SubSection(
-            title: .previews,
-            showAll: pageCount > 20, showAllAction: navigatePreviewsAction
-        ) {
-            if isGrid {
-                LazyVGrid(columns: gridColumns, spacing: 10) {
-                    ForEach(previewURLs.tuples.sorted(by: { $0.0 < $1.0 }), id: \.0) { index, previewURL in
-                        Button {
-                            navigateReadingAction(index)
-                        } label: {
-                            PreviewThumbnail(url: previewURL)
-                                .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
-                        }
-                        .interactiveHover(.lift, in: GalleryCover.clipShape)
-                        .accessibilityLabel(.accessibilityPreviewPage(page: index))
-                    }
-                }
-                .padding(.horizontal)
-            } else {
-                ScrollView(.horizontal) {
-                    LazyHStack {
-                        ForEach(previewURLs.tuples.sorted(by: { $0.0 < $1.0 }), id: \.0) { index, previewURL in
-                            Button {
-                                navigateReadingAction(index)
-                            } label: {
-                                PreviewThumbnail(url: previewURL)
-                                    .frame(width: width, height: height)
-                            }
-                            .interactiveHover(.lift, in: GalleryCover.clipShape)
-                            // The thumbnail is the button's only content; the page it opens is its name.
-                            .accessibilityLabel(.accessibilityPreviewPage(page: index))
-                        }
-                        // The 8pt spacers that framed the row now are its content margin below.
-                    }
-                    .scrollTargetLayout()
-                }
-                // The Home rows' snapping: a release coasts as before, then settles with the nearest thumbnail's
-                // leading edge on the content margin, the 16pt inset the first thumbnail already rests at (an 8pt
-                // spacer plus the 8pt stack spacing it had). Many small items, so a hard flick may pass several.
-                .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-                .contentMargins(.horizontal, 16, for: .scrollContent)
-                .scrollIndicators(.hidden)
-                // A hovered tile lifts past the row's edges, which the scroll view would otherwise cut off.
-                .scrollClipDisabled()
-            }
-        }
-    }
-}
-
-// The thumbnails are remote, so the canvas shows placeholders — this previews the row layout.
-#Preview("Previews row") {
-    PreviewsSection(
-        pageCount: 114,
-        previewURLs: [0: .mock, 1: .mock, 2: .mock, 3: .mock],
-        navigatePreviewsAction: {},
-        navigateReadingAction: { _ in }
-    )
 }
 
 // MARK: CommentsSection

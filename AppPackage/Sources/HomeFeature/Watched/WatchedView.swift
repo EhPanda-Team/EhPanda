@@ -12,11 +12,6 @@ import Resources
 public import SwiftUI
 import TagTranslationFeature
 
-#if os(macOS)
-import SFSafeSymbols
-import SFSafeSymbolsExt
-#endif
-
 public struct WatchedView: View {
     @AccessibilityFocusState private var focusedGalleryID: String?
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -118,16 +113,7 @@ public struct WatchedView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        #if os(macOS)
-        ToolbarItem(placement: .platformTopBarTrailing) {
-            Button {
-                store.send(.fetchGalleries())
-            } label: {
-                Label(.reload, systemSymbol: .arrowClockwise)
-            }
-            .disabled(!didLogin || store.loadingState == .loading)
-        }
-        #else
+        #if !os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .watched)
         }

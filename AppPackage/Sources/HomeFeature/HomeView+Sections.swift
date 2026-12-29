@@ -71,10 +71,14 @@ struct CardSlideSection: View, Equatable {
         // on the first card), giving the loop headroom on both sides from the first frame.
         let seedIndex = min(max(pageIndex.wrappedValue, 0), galleries.count - 1)
         // The id must be a plain `Int`: an `Int?` id is a different identity that matches no card.
+        let seedID = galleries.count * middleBlock + seedIndex
         _position = State(initialValue: galleries.isEmpty
             ? ScrollPosition(idType: Int.self)
-            : ScrollPosition(id: galleries.count * middleBlock + seedIndex, anchor: .center)
+            : ScrollPosition(id: seedID, anchor: .center)
         )
+        #if os(macOS)
+        _recenteringID = State(initialValue: galleries.isEmpty ? nil : seedID)
+        #endif
     }
 
     static func == (lhs: CardSlideSection, rhs: CardSlideSection) -> Bool {
@@ -167,18 +171,39 @@ struct CardSlideSection: View, Equatable {
         .fixedSize(horizontal: false, vertical: true)
         .scrollPosition($position, anchor: .center)
         .contentMargins(.horizontal, centeringMargin + viewportOverhang, for: .scrollContent)
+        #if !os(macOS)
         .scrollClipDisabled()
         // Widens the scroll view past the available width for VoiceOver's sake (see
         // `HomeSlideshowSizing.minimumNeighborExposure`). No card moves on screen, because the margin
         // above grows by the same amount, and the section still reports the available width.
         .padding(.horizontal, -viewportOverhang)
+        #endif
         .accessibilityIdentifier(AccessibilityIdentifiers.homeCarousel)
         .onChange(of: galleries.count) { _, newCount in
             recenteringID = nil
             guard newCount > 0 else { return }
             windowBase = 0
-            position.scrollTo(id: newCount * middleBlock + min(max(pageIndex, 0), newCount - 1), anchor: .center)
+            let seedID = newCount * middleBlock + min(max(pageIndex, 0), newCount - 1)
+            #if os(macOS)
+            recenteringID = seedID
+            #endif
+            position.scrollTo(id: seedID, anchor: .center)
         }
+        #if os(macOS)
+        .onChange(of: carouselSize.width, initial: true) {
+            guard !galleries.isEmpty else { return }
+            let targetID = position.viewID(type: Int.self)
+                ?? (windowBase + galleries.count * middleBlock + min(max(pageIndex, 0), galleries.count - 1))
+            recenteringID = targetID
+            position.scrollTo(id: targetID, anchor: .center)
+        }
+        .onScrollGeometryChange(for: CGSize.self) { geometry in
+            geometry.contentSize
+        } action: { _, _ in
+            guard let recenteringID else { return }
+            position.scrollTo(id: recenteringID, anchor: .center)
+        }
+        #endif
         // The margin moves whenever the card width or the available width does. At a new width the
         // lazy stack places the selected card from its estimates for the unbuilt cards before it, and
         // the first layout can miss by more than half a card (measured on iPhone Air, 2026-11-02, on
@@ -267,10 +292,15 @@ struct CardSlideSection: View, Equatable {
         }
         // Cap the width against the shortest rendered card. Text may grow taller at larger sizes,
         // but no card becomes flatter than the owner's reference, even in a short, wide window.
-        return HomeSlideshowSizing.cardWidth(
+        let width = HomeSlideshowSizing.cardWidth(
             availableWidth: carouselSize.width, minimumHeight: minimumHeight,
             showsRichInformation: showsRichInformation
         )
+        #if os(macOS)
+        return min(width, 640)
+        #else
+        return width
+        #endif
     }
 
     // Center the snapped card: bare `.viewAligned` aligns the card's leading edge to the
@@ -302,6 +332,7 @@ struct CardSlideSection: View, Equatable {
             .tint(.primary)
             .multilineTextAlignment(.leading)
         }
+        .buttonStyle(.plain)
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
         .frame(width: cardWidth)
         // Nearest-center handoff: `.viewAligned` settles on the nearest alignment, so the card
@@ -332,7 +363,7 @@ struct CardSlideSection: View, Equatable {
             }
             return isNearest
         } action: { _, isNearest in
-            guard isNearest, !galleries.isEmpty else { return }
+            guard isNearest, recenteringID == nil, !galleries.isEmpty else { return }
             let logical = logicalIndex(of: id)
             guard pageIndex != logical else { return }
             pageIndex = logical
@@ -706,6 +737,7 @@ struct ToplistsSection: View {
                     .tint(.primary)
                     .multilineTextAlignment(.leading)
             }
+            .buttonStyle(.plain)
             .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().opacity(showsDivider ? 1 : 0)
@@ -757,6 +789,7 @@ struct VerticalToplistsStack: View {
                         )
                             .tint(.primary).multilineTextAlignment(.leading)
                     }
+                    .buttonStyle(.plain)
                     .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
                     Divider().opacity(offset == galleries.count - 1 ? 0 : 1)
                 }

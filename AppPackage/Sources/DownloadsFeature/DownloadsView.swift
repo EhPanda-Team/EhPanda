@@ -261,6 +261,9 @@ private extension DownloadsView {
                 Label(.RLocalizable.filters, systemSymbol: .dialLow)
                     .symbolRenderingMode(.hierarchical)
             }
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            #endif
         }
     }
 

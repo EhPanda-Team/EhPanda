@@ -32,7 +32,10 @@ public struct GalleryCover: View {
         KFImage(url)
             .placeholder {
                 Color(system: .gray5)
-                    .overlay { ProgressView() }
+                    .overlay {
+                        ProgressView()
+                            .accessibilityHidden(true)
+                    }
                     .aspectRatio(size.height > 0 ? size.width / size.height : GalleryCoverStyle.aspectRatio,
                                  contentMode: .fill)
             }

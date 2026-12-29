@@ -241,6 +241,8 @@ private struct SavedSearchesSection: View {
                     .frame(minWidth: 24, minHeight: 24)
                     .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
             .interactiveHover(.highlight, in: HoverTextCapsule())
         }
     }
@@ -330,6 +332,7 @@ private struct HistoryGalleriesSection: View {
                                 GalleryHistoryCell(gallery: gallery)
                                     .tint(.primary).multilineTextAlignment(.leading)
                             }
+                            .buttonStyle(.plain)
                             .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 3))
                             .frame(maxHeight: .infinity, alignment: .top)
                             .onGeometryChange(for: CGFloat.self, of: \.size.width) { keeper.cardWidth = $0 }
@@ -413,6 +416,8 @@ private struct RemoveSearchHistoryButton: View {
                 .frame(minWidth: 24, minHeight: 24)
                 .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
         .interactiveHover(.highlight, in: HoverTextCapsule())
         .disabled(isEmpty)
         .accessibilityIdentifier(identifier)

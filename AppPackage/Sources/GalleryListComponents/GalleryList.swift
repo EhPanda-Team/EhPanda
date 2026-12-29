@@ -288,12 +288,18 @@ private struct NoticeClearingLayout: Layout {
         let contentHeight = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
         let clearance = min(max(noticeBottom, 0), bounds.height)
         guard (bounds.height - contentHeight) / 2 < clearance else {
-            view.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+            view.place(
+                at: CGPoint(x: bounds.midX, y: bounds.midY),
+                anchor: .center,
+                proposal: ProposedViewSize(bounds.size)
+            )
             return
         }
+        let availableHeight = bounds.height - clearance
         view.place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY + clearance),
-            proposal: ProposedViewSize(width: bounds.width, height: bounds.height - clearance)
+            at: CGPoint(x: bounds.midX, y: bounds.minY + clearance + availableHeight / 2),
+            anchor: .center,
+            proposal: ProposedViewSize(width: bounds.width, height: availableHeight)
         )
     }
 }

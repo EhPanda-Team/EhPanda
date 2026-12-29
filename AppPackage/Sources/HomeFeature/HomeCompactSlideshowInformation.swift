@@ -29,6 +29,7 @@ struct HomeCompactSlideshowInformation: View {
                 }
             }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("home_slideshow_information")
     }
 

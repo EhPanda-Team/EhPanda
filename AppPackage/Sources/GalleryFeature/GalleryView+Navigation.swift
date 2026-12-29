@@ -49,6 +49,7 @@ extension GalleryView {
             } label: {
                 Label(.more, systemSymbol: .ellipsis)
             }
+            .menuIndicator(.hidden)
             Button {
                 store.send(.toggleInspector)
             } label: {

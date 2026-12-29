@@ -77,6 +77,7 @@ struct HomeSlideshowInformation: View {
                 HomeSlideshowTags(gallery: gallery)
             }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("home_slideshow_information")
     }
 

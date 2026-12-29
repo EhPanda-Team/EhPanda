@@ -21,6 +21,7 @@ public struct PlatformToolbarOverflowMenu<Content: View>: ToolbarContent {
             } label: {
                 Label(.RLocalizable.actions, systemSymbol: .ellipsisCircle)
             }
+            .menuIndicator(.hidden)
         }
         #else
         ToolbarOverflowMenu {

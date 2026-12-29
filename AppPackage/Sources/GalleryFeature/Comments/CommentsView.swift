@@ -75,21 +75,31 @@ struct CommentsView: View {
                     }
                 }
             }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if didLogin {
-                CommentComposer(
-                    content: $store.commentContent,
-                    isFocused: $store.postCommentFocused,
-                    isEditing: store.editingCommentID != nil,
-                    isPosting: store.isPostingComment,
-                    postingWarning: postingWarningAlert,
-                    postAction: { store.send(.postTapped) },
-                    cancelEditAction: { store.send(.cancelEditing) }
-                )
-                .padding(.horizontal, composerHorizontalPadding)
-                .padding(.bottom, 8)
+            #if os(macOS)
+            .listStyle(.inset)
+            .contentMargins(.bottom, didLogin ? 16 : 0, for: .scrollContent)
+            #endif
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if didLogin {
+                    CommentComposer(
+                        content: $store.commentContent,
+                        isFocused: $store.postCommentFocused,
+                        isEditing: store.editingCommentID != nil,
+                        isPosting: store.isPostingComment,
+                        postingWarning: postingWarningAlert,
+                        postAction: { store.send(.postTapped) },
+                        cancelEditAction: { store.send(.cancelEditing) }
+                    )
+                    .padding(.horizontal, composerHorizontalPadding)
+                    #if os(macOS)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+                    #else
+                    .padding(.bottom, 8)
+                    #endif
+                }
             }
+            .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         }
         // EhPanda's Report form; it presents the site's page itself when asked (18.1 D-01, P-7).
         .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
@@ -99,7 +109,6 @@ struct CommentsView: View {
                 .frame(minWidth: 440, idealWidth: 500, minHeight: 500, idealHeight: 580)
                 #endif
         }
-        .platformScrollEdgeEffect(.soft, for: [.top, .bottom])
         .toast($store.scope(\.$toast, action: \.toast))
         .animation(.default, value: store.scrollRowOpacity)
         .navigationTitle(.comments)
@@ -198,11 +207,7 @@ struct CommentsView: View {
     }
 
     private var composerHorizontalPadding: CGFloat {
-        #if os(macOS)
-        12
-        #else
         16
-        #endif
     }
 
     private var isPostingWarningPresented: Bool {
