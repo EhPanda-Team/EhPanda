@@ -28,6 +28,7 @@ public struct ReadingSettingView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .accessibilityLabel(.direction)
                 .cellRowHover()
                 // The picker keeps showing the user's own direction while a webtoon is read vertically; the footer
                 // says why it is locked and how to undo it (D-03).

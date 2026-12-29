@@ -440,6 +440,7 @@
 				ABC3C7502593696C00E0C11B /* Sources */,
 				ABC3C7512593696C00E0C11B /* Frameworks */,
 				ABC3C7522593696C00E0C11B /* Resources */,
+				A190000000000000000000F1 /* Copy Debug UITest Fixtures */,
 				AB5BE68126B95FDD007D4A55 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -566,6 +567,54 @@
 			);
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A190000000000000000000F1 /* Copy Debug UITest Fixtures */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/EhPandaUITests/Fixtures/FrontPageList.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryArchive.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryDetail.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryDetailAlt.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryMetadata.json",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/GallerySinglePage.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryCover.png",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryGalleries.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryGalleriesNext.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryGalleriesRepeat.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/ReportOther.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/ReportSentStub.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/ReportUnavailable.html",
+			);
+			name = "Copy Debug UITest Fixtures";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/FrontPageList.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryArchive.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryDetail.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryDetailAlt.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryMetadata.json",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GallerySinglePage.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryCover.png",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleries.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleriesNext.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleriesRepeat.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportOther.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportSentStub.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportUnavailable.html",
+			);
+			platformFilter = macos;
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "dest=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/UITestFixtures\"\nif [ \"${CONFIGURATION}\" = \"Debug\" ] && [ \"${PLATFORM_NAME}\" = \"macosx\" ]; then\n    mkdir -p \"${dest}\"\n    i=0\n    while [ \"$i\" -lt \"${SCRIPT_INPUT_FILE_COUNT}\" ]; do\n        eval src=\"\\${SCRIPT_INPUT_FILE_${i}}\"\n        cp -f \"${src}\" \"${dest}/\"\n        i=$((i + 1))\n    done\nelif [ -d \"${dest}\" ]; then\n    i=0\n    while [ \"$i\" -lt \"${SCRIPT_OUTPUT_FILE_COUNT}\" ]; do\n        eval out=\"\\${SCRIPT_OUTPUT_FILE_${i}}\"\n        rm -f \"${out}\"\n        i=$((i + 1))\n    done\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A17000000000000000000003 /* VisualSnapshotTests Sources */ = {

@@ -307,7 +307,10 @@ public enum UITestAutomation {
                         session.protocolClasses = [UITestStubURLProtocol.self] + (session.protocolClasses ?? [])
                     })
                     if let path = trimmedValue(environment: environment, key: "EHPANDA_UITEST_DOWNLOAD_ROOT") {
-                        $0.downloadClient = .live(rootURL: URL(filePath: path, directoryHint: .isDirectory))
+                        let resolved = fileURL(forLaunchPath: path)
+                        $0.downloadClient = .live(
+                            rootURL: URL(filePath: resolved.path(percentEncoded: false), directoryHint: .isDirectory)
+                        )
                     }
                 }
                 if configuration.shouldUseVisualTestHost {
@@ -581,9 +584,13 @@ public enum UITestAutomation {
         return configuration
     }
 
-    /// A path a launch key names. A leading `~/` is the app's own home, for a launch from a macOS host onto a
-    /// device, where the app's container path is not known to the launcher.
+    /// A path a launch key names. A leading `@bundle/` resolves inside the main bundle's resources
+    /// (for sandboxed macOS UI tests), and a leading `~/` is the app's own home, for a launch onto a
+    /// device or sandboxed macOS container where the container path is not known to the launcher.
     private static func fileURL(forLaunchPath path: String) -> URL {
+        if path.hasPrefix("@bundle/"), let resourceURL = Bundle.main.resourceURL {
+            return resourceURL.appending(path: String(path.dropFirst("@bundle/".count)))
+        }
         guard path.hasPrefix("~/") else { return URL(filePath: path) }
         return URL(filePath: NSHomeDirectory()).appending(path: String(path.dropFirst(2)))
     }

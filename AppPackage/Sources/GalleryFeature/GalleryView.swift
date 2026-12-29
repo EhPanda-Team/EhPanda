@@ -124,6 +124,7 @@ private extension GalleryView {
                     HStack(alignment: .top, spacing: 24) {
                         detailColumn(includePreviews: false)
                             .frame(minWidth: 380, maxWidth: .infinity, alignment: .topLeading)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         previewsSection(isGrid: true)
                             .frame(minWidth: 260, idealWidth: 340, maxWidth: 420, alignment: .topLeading)

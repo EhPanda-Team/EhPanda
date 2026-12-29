@@ -705,6 +705,7 @@ struct HeaderSection: View {
                     .padding(.horizontal, 10)
                     .frame(minHeight: coverSize.height)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

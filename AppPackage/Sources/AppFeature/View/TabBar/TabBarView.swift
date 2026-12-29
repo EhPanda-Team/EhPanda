@@ -20,6 +20,9 @@ struct TabBarView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable private var store: StoreOf<AppReducer>
+    #if os(macOS)
+    @State private var macColumnVisibility: NavigationSplitViewVisibility = .automatic
+    #endif
 
     init(store: StoreOf<AppReducer>) {
         self.store = store
@@ -79,7 +82,7 @@ struct TabBarView: View {
     @ViewBuilder private var macTabs: some View {
         @Bindable var tabBarStore = store.scope(\.tabBarState, action: \.tabBar)
 
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $macColumnVisibility) {
             List(selection: $tabBarStore.macSidebarItem.sending(\.setMacSidebarItem)) {
                 Label(.RLocalizable.home, systemSymbol: .house)
                     .tag(MacSidebarItem.home)
@@ -111,10 +114,13 @@ struct TabBarView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
         } detail: {
             macTabContent(for: tabBarStore.macSidebarItem)
-                .id(tabBarStore.macSidebarItem)
                 .macToastOverlay(store: store)
                 .environment(\.isMacTabActive, true)
         }
+        // Each sidebar tab hosts its own NavigationStack<StackState<...>>. Keying NavigationSplitView by the
+        // active item prevents Apple's shared detail NavigationColumnState from trapping on boundPathChange when
+        // switching away from a tab with a pushed detail stack.
+        .id(tabBarStore.macSidebarItem)
     }
 
     @ViewBuilder

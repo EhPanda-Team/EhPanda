@@ -9,25 +9,26 @@ final class MacReaderKeyboardUITests: MacAppTestCase {
 
         selectReadingDirection("Left to Right", in: reader, app: app)
 
-        let startPage = try XCTUnwrap(currentReaderPage(in: reader))
+        let startPage = try XCTUnwrap(
+            waitForReaderPage(in: reader) { _ in true },
+            "Reader initial page did not appear."
+        )
 
         reader.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? startPage) > startPage },
+        let afterRightArrow = try XCTUnwrap(
+            waitForReaderPage(in: reader) { $0 > startPage },
             "Right Arrow did not advance the Left-to-Right reader page."
         )
 
-        let afterRightArrow = try XCTUnwrap(currentReaderPage(in: reader))
         reader.typeKey(XCUIKeyboardKey.space.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? afterRightArrow) > afterRightArrow },
+        let afterSpace = try XCTUnwrap(
+            waitForReaderPage(in: reader) { $0 > afterRightArrow },
             "Space did not advance the reader page."
         )
 
-        let afterSpace = try XCTUnwrap(currentReaderPage(in: reader))
         reader.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? afterSpace) < afterSpace },
+        XCTAssertNotNil(
+            waitForReaderPage(in: reader) { $0 < afterSpace },
             "Left Arrow did not step back in the Left-to-Right reader."
         )
 
@@ -46,25 +47,26 @@ final class MacReaderKeyboardUITests: MacAppTestCase {
 
         selectReadingDirection("Right to Left", in: reader, app: app)
 
-        let startPage = try XCTUnwrap(currentReaderPage(in: reader))
+        let startPage = try XCTUnwrap(
+            waitForReaderPage(in: reader) { _ in true },
+            "Reader initial page did not appear."
+        )
 
         reader.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? startPage) > startPage },
+        let afterLeftArrow = try XCTUnwrap(
+            waitForReaderPage(in: reader) { $0 > startPage },
             "Left Arrow did not advance forward in Right-to-Left reading direction."
         )
 
-        let afterLeftArrow = try XCTUnwrap(currentReaderPage(in: reader))
         reader.typeKey(XCUIKeyboardKey.space.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? afterLeftArrow) > afterLeftArrow },
+        let afterSpace = try XCTUnwrap(
+            waitForReaderPage(in: reader) { $0 > afterLeftArrow },
             "Space did not advance forward in Right-to-Left reading direction."
         )
 
-        let afterSpace = try XCTUnwrap(currentReaderPage(in: reader))
         reader.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
-        XCTAssertTrue(
-            waitForCondition { (self.currentReaderPage(in: reader) ?? afterSpace) < afterSpace },
+        XCTAssertNotNil(
+            waitForReaderPage(in: reader) { $0 < afterSpace },
             "Right Arrow did not step backward in Right-to-Left reading direction."
         )
     }

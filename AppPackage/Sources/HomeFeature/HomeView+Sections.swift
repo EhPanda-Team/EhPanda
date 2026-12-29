@@ -475,6 +475,7 @@ private struct HomeMacFrontPageRow: View {
                 .buttonStyle(.borderless)
                 .interactiveHover(.lift, in: .rect(cornerRadius: 15))
                 .frame(width: 132.5, alignment: .top)
+                .accessibilityIdentifier(AccessibilityIdentifiers.homeFrontPageTitle(id: gallery.id))
             }
         }
         .scrollTargetLayout()

@@ -97,7 +97,7 @@ final class MacWindowAndSidebarUITests: MacAppTestCase {
             waitForCondition { app.windows.count == 2 },
             "⌘, did not open the separate Settings window."
         )
-        XCTAssertEqual(app.windows.matching(identifier: "EhPanda").count + (main.exists ? 0 : 1), 1)
+        XCTAssertEqual(app.windows.matching(identifier: "main").count, 1)
         XCTAssertTrue(main.exists, "Main window should stay open when Settings opens.")
 
         app.typeKey("w", modifierFlags: .command)

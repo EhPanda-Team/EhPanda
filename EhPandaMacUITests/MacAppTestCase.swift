@@ -5,6 +5,7 @@ import XCTest
 @MainActor
 class MacAppTestCase: XCTestCase {
     static let primaryGID = "3103480"
+    static let frontPageGID = "2668617"
     static let primaryMarkerTitle = "EhPanda UITest Fixture"
     static let settleTimeout: TimeInterval = 30
 
@@ -13,21 +14,6 @@ class MacAppTestCase: XCTestCase {
     }
 
     func launchStubbedApp(extraEnvironment: [String: String] = [:]) throws -> XCUIApplication {
-        let downloadRoot = FileManager.default.temporaryDirectory.appending(
-            path: "EhPandaMacUITests-\(UUID().uuidString)",
-            directoryHint: .isDirectory
-        )
-        try FileManager.default.createDirectory(at: downloadRoot, withIntermediateDirectories: true)
-        addTeardownBlock {
-            do {
-                if FileManager.default.fileExists(atPath: downloadRoot.path()) {
-                    try FileManager.default.removeItem(at: downloadRoot)
-                }
-            } catch {
-                XCTFail("Failed to remove temporary download root: \(error)")
-            }
-        }
-
         let app = XCUIApplication()
         app.launchArguments += [
             "-ApplePersistenceIgnoreState", "YES",
@@ -36,9 +22,10 @@ class MacAppTestCase: XCTestCase {
         ]
         var environment: [String: String] = [
             "EHPANDA_UITEST_STUB_NETWORK": "1",
+            "EHPANDA_UITEST_FIXTURE_DIR": "@bundle/UITestFixtures",
             "EHPANDA_UITEST_FIRST_LAUNCH": "answered",
             "EHPANDA_UITEST_READER_PAGES": "1",
-            "EHPANDA_UITEST_DOWNLOAD_ROOT": downloadRoot.path()
+            "EHPANDA_UITEST_DOWNLOAD_ROOT": "~/tmp/EhPandaMacUITests-\(UUID().uuidString)"
         ]
         for (key, value) in extraEnvironment {
             environment[key] = value
@@ -55,12 +42,12 @@ class MacAppTestCase: XCTestCase {
             main.waitForExistence(timeout: Self.settleTimeout),
             "Main EhPanda window did not appear."
         )
+        app.activate()
         return app
     }
 
     func mainWindow(in app: XCUIApplication) -> XCUIElement {
-        let named = app.windows["EhPanda"].firstMatch
-        return named.exists ? named : app.windows.firstMatch
+        app.windows.matching(identifier: "main").firstMatch
     }
 
     func sidebarOutline(in window: XCUIElement) -> XCUIElement {
@@ -118,26 +105,34 @@ class MacAppTestCase: XCTestCase {
             line: line
         )
 
-        let frontPageCard = window.descendants(matching: .any)[
-            AccessibilityIdentifiers.homeFrontPageTitle(id: Self.primaryGID)
+        let frontPageGridCard = window.staticTexts[
+            AccessibilityIdentifiers.galleryGridTitle(id: Self.frontPageGID)
         ].firstMatch
-        let slideshowCard = window.descendants(matching: .any)[
-            AccessibilityIdentifiers.homeSlideshowTitle(id: Self.primaryGID)
+        let frontPageButton = window.buttons[
+            AccessibilityIdentifiers.homeFrontPageTitle(id: Self.frontPageGID)
+        ].firstMatch
+        let frontPageGroup = window.groups[
+            AccessibilityIdentifiers.homeFrontPageTitle(id: Self.frontPageGID)
+        ].firstMatch
+        let frontPageAny = window.descendants(matching: .any)[
+            AccessibilityIdentifiers.homeFrontPageTitle(id: Self.frontPageGID)
         ].firstMatch
 
         var targetCard: XCUIElement?
         let foundCard = waitForCondition {
-            if frontPageCard.exists, frontPageCard.isHittable {
-                targetCard = frontPageCard
-                return true
-            }
-            if slideshowCard.exists, slideshowCard.isHittable {
-                targetCard = slideshowCard
+            for candidate in [frontPageButton, frontPageGridCard, frontPageGroup, frontPageAny]
+            where candidate.exists && candidate.isHittable {
+                targetCard = candidate
                 return true
             }
             return false
         }
-        XCTAssertTrue(foundCard, "Stubbed Home gallery card did not become hittable.", file: file, line: line)
+        XCTAssertTrue(
+            foundCard,
+            "Stubbed Home gallery card did not become hittable. Window tree:\n\(window.debugDescription)",
+            file: file,
+            line: line
+        )
         targetCard?.click()
 
         let detail = window.descendants(matching: .any)[AccessibilityIdentifiers.galleryView].firstMatch
@@ -175,6 +170,31 @@ class MacAppTestCase: XCTestCase {
             line: line
         )
         return reader
+    }
+
+    func waitForReaderPage(
+        in reader: XCUIElement,
+        timeout: TimeInterval = MacAppTestCase.settleTimeout,
+        matching predicate: (Int) -> Bool
+    ) -> Int? {
+        let indicator = reader.staticTexts[AccessibilityIdentifiers.readingPageIndicator].firstMatch
+        let deadline = Date().addingTimeInterval(timeout)
+        var lastRevealAttempt = Date.distantPast
+
+        while Date() < deadline {
+            if let page = currentReaderPage(in: reader), predicate(page) {
+                return page
+            }
+            if !indicator.exists, Date().timeIntervalSince(lastRevealAttempt) >= 0.8 {
+                reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+                lastRevealAttempt = Date()
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        if let page = currentReaderPage(in: reader), predicate(page) {
+            return page
+        }
+        return nil
     }
 
     func currentReaderPage(in reader: XCUIElement) -> Int? {
