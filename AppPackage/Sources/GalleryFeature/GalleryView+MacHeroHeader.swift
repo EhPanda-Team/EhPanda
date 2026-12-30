@@ -483,16 +483,13 @@ struct MacGalleryHeroHeader: View {
         Button(action: navigateReadingAction) {
             Label(.RLocalizable.read, systemSymbol: .bookFill)
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(Color.primary)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 30)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .frame(minHeight: 24)
                 .contentShape(.capsule)
-                .platformGlassEffect(
-                    .regular.tint(.accentColor.opacity(0.42)).interactive(),
-                    in: .capsule
-                )
         }
-        .buttonStyle(.plain)
+        .platformGlassProminentButtonStyle()
+        .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
         .accessibilityValue(readButtonAccessibilityValue)
         .accessibilityFocused(readButtonFocus)

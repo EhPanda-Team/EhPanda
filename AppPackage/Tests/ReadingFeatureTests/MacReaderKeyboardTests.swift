@@ -372,6 +372,8 @@ struct MacReaderKeyboardTests {
     func standaloneReaderTopBarClearsTrafficLightsWindowedAndAlignsLeadingInFullScreen() {
         #expect(MacReaderTopBar.leadingInset(isFullScreen: false) == 80)
         #expect(MacReaderTopBar.leadingInset(isFullScreen: true) == 14)
+        #expect(MacReaderTopBar.topInset(isFullScreen: false, fullScreenTopClearance: 33) == 6)
+        #expect(MacReaderTopBar.topInset(isFullScreen: true, fullScreenTopClearance: 33) == 41)
 
         var didClose = false
         var didExitFullScreen = false
@@ -429,9 +431,13 @@ struct MacReaderKeyboardTests {
             defer: true
         )
         var reportedStates = [Bool]()
+        var reportedClearances = [CGFloat]()
         var exitHandler: (@MainActor () -> Void)?
         let coordinator = MacReaderWindowConfigurator.Coordinator(
-            onFullScreenChange: { reportedStates.append($0) },
+            onFullScreenChange: { isFullScreen, clearance in
+                reportedStates.append(isFullScreen)
+                reportedClearances.append(clearance)
+            },
             onExitFullScreenHandlerChange: { exitHandler = $0 }
         )
 
@@ -447,14 +453,20 @@ struct MacReaderKeyboardTests {
         coordinator.enterBorderlessFullScreen(targetFrame: fullDisplayFrame)
         #expect(coordinator.isBorderlessFullScreen)
         #expect(reportedStates == [false, true])
-        #expect(!window.styleMask.contains(.titled))
-        #expect(window.styleMask.contains(.resizable))
-        #expect(!window.hasShadow)
-        #expect(window.frame == fullDisplayFrame)
+        #expect((reportedClearances.last ?? 0) >= NSStatusBar.system.thickness)
+        let fsWindow = coordinator.activeWindow
+        #expect(fsWindow != nil)
+        #expect(fsWindow !== window)
+        #expect(fsWindow?.canBecomeKey == true)
+        #expect(fsWindow?.canBecomeMain == true)
+        #expect(fsWindow?.styleMask.contains(.titled) == false)
+        #expect(fsWindow?.hasShadow == false)
+        #expect(fsWindow?.frame == fullDisplayFrame)
 
         exitHandler?()
         #expect(!coordinator.isBorderlessFullScreen)
         #expect(reportedStates == [false, true, false])
+        #expect(coordinator.activeWindow === window)
         #expect(window.styleMask.contains(.titled))
         #expect(window.styleMask.contains(.fullSizeContentView))
         #expect(window.titlebarAppearsTransparent)

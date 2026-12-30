@@ -145,6 +145,7 @@ struct MacReaderTopBar: View {
     private let isLiveTextEnabled: Bool
     private let showsCloseButton: Bool
     private let isFullScreen: Bool
+    private let fullScreenTopClearance: CGFloat
     @Binding private var exceptCover: Bool
     @Binding private var readingSettingStore: StoreOf<ReadingSettingReducer>?
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
@@ -158,6 +159,10 @@ struct MacReaderTopBar: View {
         isFullScreen ? 14 : 80
     }
 
+    static func topInset(isFullScreen: Bool, fullScreenTopClearance: CGFloat) -> CGFloat {
+        isFullScreen ? fullScreenTopClearance + 8 : 6
+    }
+
     init(
         galleryTitle: String,
         readoutText: String,
@@ -166,6 +171,7 @@ struct MacReaderTopBar: View {
         isLiveTextEnabled: Bool,
         showsCloseButton: Bool = true,
         isFullScreen: Bool = false,
+        fullScreenTopClearance: CGFloat = 0,
         exceptCover: Binding<Bool>,
         readingSettingStore: Binding<StoreOf<ReadingSettingReducer>?>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
@@ -182,6 +188,7 @@ struct MacReaderTopBar: View {
         self.isLiveTextEnabled = isLiveTextEnabled
         self.showsCloseButton = showsCloseButton
         self.isFullScreen = isFullScreen
+        self.fullScreenTopClearance = fullScreenTopClearance
         _exceptCover = exceptCover
         _readingSettingStore = readingSettingStore
         self.focusedTarget = focusedTarget
@@ -237,7 +244,13 @@ struct MacReaderTopBar: View {
                     openSettingsAction: openSettingsAction
                 )
             }
-            .padding(.top, 6)
+            .padding(
+                .top,
+                Self.topInset(
+                    isFullScreen: isFullScreen,
+                    fullScreenTopClearance: fullScreenTopClearance
+                )
+            )
             .padding(.leading, Self.leadingInset(isFullScreen: isFullScreen))
             .padding(.trailing, 16)
         }

@@ -11,6 +11,7 @@ import SwiftUI
 final class MacReaderControlsState {
     var showsControls = true
     var isFullScreen = false
+    var fullScreenTopClearance: CGFloat = 0
     var lowerPanelHeight: CGFloat = 0
     var verticalScrollRequest: VerticalScrollRequest?
     var exitFullScreenAction: (@MainActor () -> Void)?
@@ -80,11 +81,15 @@ extension ReadingView {
             .background {
                 if macPresentationMode == .standaloneWindow {
                     MacReaderWindowConfigurator(
-                        onFullScreenChange: { isFullScreen in
+                        onFullScreenChange: { isFullScreen, topClearance in
                             macControls.isFullScreen = isFullScreen
+                            macControls.fullScreenTopClearance = topClearance
                         },
                         onExitFullScreenHandlerChange: { handler in
                             macControls.exitFullScreenAction = handler
+                        },
+                        canEscapeExitFullScreen: {
+                            store.destination == nil
                         }
                     )
                 }
@@ -176,6 +181,7 @@ extension ReadingView {
                         isLiveTextEnabled: liveTextHandler.enablesLiveText,
                         showsCloseButton: macPresentationMode == .inWindow,
                         isFullScreen: macPresentationMode == .standaloneWindow && macControls.isFullScreen,
+                        fullScreenTopClearance: macControls.fullScreenTopClearance,
                         exceptCover: Binding($setting).exceptCover,
                         readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
                         focusedTarget: $macFocusTarget,

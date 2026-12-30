@@ -6,8 +6,20 @@ import SwiftUI
 /// titlebar, and implements borderless full-display fullscreen (expanding into the menu bar and notch
 /// area) without mutating `window.toolbar` behind SwiftUI's KVO observers.
 struct MacReaderWindowConfigurator: NSViewRepresentable {
-    let onFullScreenChange: @MainActor (Bool) -> Void
+    let onFullScreenChange: @MainActor (Bool, CGFloat) -> Void
     let onExitFullScreenHandlerChange: @MainActor ((@MainActor () -> Void)?) -> Void
+    let canEscapeExitFullScreen: @MainActor () -> Bool
+
+    static func fullScreenTopClearance(for screen: NSScreen?) -> CGFloat {
+        let safeTop = screen?.safeAreaInsets.top ?? 0
+        let menuBarBand: CGFloat
+        if let screen {
+            menuBarBand = max(0, screen.frame.maxY - screen.visibleFrame.maxY)
+        } else {
+            menuBarBand = 0
+        }
+        return max(safeTop, menuBarBand, NSStatusBar.system.thickness)
+    }
 
     static func configure(_ window: NSWindow) {
         window.styleMask.insert(.fullSizeContentView)
@@ -21,7 +33,8 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(
             onFullScreenChange: onFullScreenChange,
-            onExitFullScreenHandlerChange: onExitFullScreenHandlerChange
+            onExitFullScreenHandlerChange: onExitFullScreenHandlerChange,
+            canEscapeExitFullScreen: canEscapeExitFullScreen
         )
     }
 
@@ -38,6 +51,7 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onFullScreenChange = onFullScreenChange
         coordinator.onExitFullScreenHandlerChange = onExitFullScreenHandlerChange
+        coordinator.canEscapeExitFullScreen = canEscapeExitFullScreen
         coordinator.attach(to: nsView.window)
     }
 
@@ -49,41 +63,56 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
     final class Coordinator: NSObject {
         private struct WindowedSnapshot {
             let frame: NSRect
-            let styleMask: NSWindow.StyleMask
-            let hasShadow: Bool
+            let movedViewController: NSViewController?
+            let movedContentView: NSView?
         }
 
-        var onFullScreenChange: @MainActor (Bool) -> Void
+        var onFullScreenChange: @MainActor (Bool, CGFloat) -> Void
         var onExitFullScreenHandlerChange: @MainActor ((@MainActor () -> Void)?) -> Void
+        var canEscapeExitFullScreen: @MainActor () -> Bool
         private(set) var isBorderlessFullScreen = false
 
-        private weak var observedWindow: NSWindow?
+        private weak var hostWindow: NSWindow?
+        private var fullScreenWindow: MacReaderFullScreenWindow?
         private var windowedSnapshot: WindowedSnapshot?
         private var observers = [any NSObjectProtocol]()
+        private var escapeKeyMonitor: Any?
         private var lastReportedFullScreen: Bool?
-        private var isTransitioningStyleMask = false
+        private var lastReportedTopClearance: CGFloat?
+        private var isTransitioningWindow = false
         private weak var originalZoomTarget: AnyObject?
         private var originalZoomAction: Selector?
         private var didCaptureOriginalZoomHandler = false
 
+        var activeWindow: NSWindow? {
+            fullScreenWindow ?? hostWindow
+        }
+
         init(
-            onFullScreenChange: @escaping @MainActor (Bool) -> Void,
-            onExitFullScreenHandlerChange: @escaping @MainActor ((@MainActor () -> Void)?) -> Void
+            onFullScreenChange: @escaping @MainActor (Bool, CGFloat) -> Void,
+            onExitFullScreenHandlerChange: @escaping @MainActor ((@MainActor () -> Void)?) -> Void,
+            canEscapeExitFullScreen: @escaping @MainActor () -> Bool = { true }
         ) {
             self.onFullScreenChange = onFullScreenChange
             self.onExitFullScreenHandlerChange = onExitFullScreenHandlerChange
+            self.canEscapeExitFullScreen = canEscapeExitFullScreen
         }
 
         func attach(to window: NSWindow?) {
-            guard !isTransitioningStyleMask else { return }
+            guard !isTransitioningWindow else { return }
             guard let window else {
-                detach()
+                if !isBorderlessFullScreen {
+                    detach()
+                }
                 return
             }
-            let isNewWindow = observedWindow !== window
+            if let fullScreenWindow, window === fullScreenWindow {
+                return
+            }
+            let isNewWindow = hostWindow !== window
             if isNewWindow {
                 detachFromObservedWindow()
-                observedWindow = window
+                hostWindow = window
                 installObservers(for: window)
                 MacReaderFullScreenController.shared.register(self, for: window)
                 onExitFullScreenHandlerChange { [weak self] in
@@ -95,17 +124,27 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
                 installZoomButtonHook(for: window)
             }
             MacReaderFullScreenController.shared.installMenuHookIfNeeded()
-            reportFullScreen(isBorderlessFullScreen)
+            reportFullScreen(
+                isBorderlessFullScreen,
+                topClearance: isBorderlessFullScreen
+                    ? MacReaderWindowConfigurator.fullScreenTopClearance(for: window.screen ?? NSScreen.main)
+                    : 0
+            )
             if isNewWindow {
                 Task { @MainActor [weak self, weak window] in
                     await Task.yield()
-                    guard let self, let window, self.observedWindow === window else { return }
+                    guard let self, let window, self.hostWindow === window else { return }
                     if !self.isBorderlessFullScreen {
                         MacReaderWindowConfigurator.configure(window)
                         self.installZoomButtonHook(for: window)
                     }
                     MacReaderFullScreenController.shared.installMenuHookIfNeeded()
-                    self.reportFullScreen(self.isBorderlessFullScreen)
+                    self.reportFullScreen(
+                        self.isBorderlessFullScreen,
+                        topClearance: self.isBorderlessFullScreen
+                            ? MacReaderWindowConfigurator.fullScreenTopClearance(for: window.screen ?? NSScreen.main)
+                            : 0
+                    )
                 }
             }
         }
@@ -114,6 +153,7 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             detachFromObservedWindow()
             onExitFullScreenHandlerChange(nil)
             lastReportedFullScreen = nil
+            lastReportedTopClearance = nil
         }
 
         func toggleBorderlessFullScreen() {
@@ -125,67 +165,121 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
         }
 
         func enterBorderlessFullScreen(targetFrame overrideFrame: NSRect? = nil) {
-            guard !isBorderlessFullScreen, let window = observedWindow else { return }
-            let targetFrame = overrideFrame ?? (window.screen ?? NSScreen.main)?.frame ?? window.frame
-            windowedSnapshot = WindowedSnapshot(
-                frame: window.frame,
-                styleMask: window.styleMask,
-                hasShadow: window.hasShadow
-            )
-            isBorderlessFullScreen = true
-            MacReaderFullScreenController.shared.updatePresentationOptions(
-                isFullScreenKeyWindow: window.isKeyWindow || NSApp?.isActive == true
-            )
+            guard !isBorderlessFullScreen, let hostWindow else { return }
+            let targetScreen = hostWindow.screen ?? NSScreen.main
+            let targetFrame = overrideFrame ?? targetScreen?.frame ?? hostWindow.frame
+            let topClearance = MacReaderWindowConfigurator.fullScreenTopClearance(for: targetScreen)
 
-            var borderlessMask = window.styleMask
-            borderlessMask.remove(.titled)
-            borderlessMask.insert([.closable, .miniaturizable, .resizable])
-            isTransitioningStyleMask = true
-            window.styleMask = borderlessMask
-            isTransitioningStyleMask = false
-            window.hasShadow = false
-            window.setFrame(targetFrame, display: true, animate: false)
-            if NSApp?.isActive == true {
-                window.makeKeyAndOrderFront(nil)
+            let fsWindow = MacReaderFullScreenWindow(
+                contentRect: targetFrame,
+                styleMask: [.borderless, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false
+            )
+            fsWindow.isReleasedWhenClosed = false
+            fsWindow.hasShadow = false
+            fsWindow.backgroundColor = hostWindow.backgroundColor
+            fsWindow.title = hostWindow.title
+            fsWindow.collectionBehavior = [.fullScreenNone]
+
+            isTransitioningWindow = true
+            let movedVC = hostWindow.contentViewController
+            let movedView: NSView?
+            if let movedVC {
+                hostWindow.contentViewController = nil
+                fsWindow.contentViewController = movedVC
+                movedView = nil
+            } else if let contentView = hostWindow.contentView {
+                hostWindow.contentView = NSView(frame: hostWindow.contentRect(forFrameRect: hostWindow.frame))
+                fsWindow.contentView = contentView
+                movedView = contentView
+            } else {
+                movedView = nil
             }
-            reportFullScreen(true)
+            fsWindow.setFrame(targetFrame, display: true, animate: false)
+            isTransitioningWindow = false
+
+            windowedSnapshot = WindowedSnapshot(
+                frame: hostWindow.frame,
+                movedViewController: movedVC,
+                movedContentView: movedView
+            )
+            fullScreenWindow = fsWindow
+            isBorderlessFullScreen = true
+
+            MacReaderFullScreenController.shared.register(self, for: fsWindow)
+            installObservers(for: fsWindow)
+            installEscapeKeyMonitor()
+
+            hostWindow.orderOut(nil)
+            if NSApp?.isActive == true {
+                fsWindow.makeKeyAndOrderFront(nil)
+                fsWindow.makeFirstResponder(fsWindow.contentView)
+            } else if overrideFrame == nil {
+                fsWindow.orderBack(nil)
+            }
+            MacReaderFullScreenController.shared.updatePresentationOptions(
+                isFullScreenKeyWindow: fsWindow.isKeyWindow || NSApp?.isActive == true
+            )
+            reportFullScreen(true, topClearance: topClearance)
         }
 
         func exitBorderlessFullScreen() {
-            guard isBorderlessFullScreen, let window = observedWindow else { return }
+            guard isBorderlessFullScreen, let hostWindow else { return }
             isBorderlessFullScreen = false
+            removeEscapeKeyMonitor()
             MacReaderFullScreenController.shared.updatePresentationOptions(isFullScreenKeyWindow: false)
 
-            if let snapshot = windowedSnapshot {
-                isTransitioningStyleMask = true
-                window.styleMask = snapshot.styleMask
-                isTransitioningStyleMask = false
-                window.hasShadow = snapshot.hasShadow
-                MacReaderWindowConfigurator.configure(window)
-                installZoomButtonHook(for: window)
-                window.setFrame(snapshot.frame, display: true, animate: false)
-            } else {
-                MacReaderWindowConfigurator.configure(window)
-                installZoomButtonHook(for: window)
-            }
+            let fsWindow = fullScreenWindow
+            let snapshot = windowedSnapshot
+            fullScreenWindow = nil
             windowedSnapshot = nil
-            reportFullScreen(false)
 
-            Task { @MainActor [weak self, weak window] in
+            isTransitioningWindow = true
+            if let fsWindow {
+                MacReaderFullScreenController.shared.unregister(for: fsWindow)
+                if let movedVC = snapshot?.movedViewController {
+                    fsWindow.contentViewController = nil
+                    hostWindow.contentViewController = movedVC
+                } else if let movedView = snapshot?.movedContentView {
+                    fsWindow.contentView = nil
+                    hostWindow.contentView = movedView
+                }
+                fsWindow.orderOut(nil)
+            }
+            MacReaderWindowConfigurator.configure(hostWindow)
+            installZoomButtonHook(for: hostWindow)
+            if let frame = snapshot?.frame {
+                hostWindow.setFrame(frame, display: true, animate: false)
+            }
+            isTransitioningWindow = false
+
+            removeObservers()
+            installObservers(for: hostWindow)
+
+            if NSApp?.isActive == true {
+                hostWindow.makeKeyAndOrderFront(nil)
+                hostWindow.makeFirstResponder(hostWindow.contentView)
+            } else if fsWindow?.isVisible == true {
+                hostWindow.orderBack(nil)
+            }
+            reportFullScreen(false, topClearance: 0)
+
+            Task { @MainActor [weak self, weak hostWindow] in
                 await Task.yield()
-                guard let self, let window, self.observedWindow === window, !self.isBorderlessFullScreen else {
+                guard let self, let hostWindow, self.hostWindow === hostWindow, !self.isBorderlessFullScreen else {
                     return
                 }
-                MacReaderWindowConfigurator.configure(window)
-                self.installZoomButtonHook(for: window)
+                MacReaderWindowConfigurator.configure(hostWindow)
+                self.installZoomButtonHook(for: hostWindow)
             }
         }
 
         @objc
         private func handleZoomButton(_ sender: Any?) {
-            guard let window = observedWindow else { return }
+            guard let hostWindow else { return }
             if NSApp?.currentEvent?.modifierFlags.contains(.option) == true {
-                window.performZoom(sender)
+                hostWindow.performZoom(sender)
                 return
             }
             toggleBorderlessFullScreen()
@@ -195,13 +289,45 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             if isBorderlessFullScreen {
                 exitBorderlessFullScreen()
             }
-            if let window = observedWindow {
-                restoreZoomButtonHook(for: window)
-                MacReaderFullScreenController.shared.unregister(for: window)
+            removeEscapeKeyMonitor()
+            if let fsWindow = fullScreenWindow {
+                MacReaderFullScreenController.shared.unregister(for: fsWindow)
+                fsWindow.orderOut(nil)
+                fullScreenWindow = nil
+            }
+            if let hostWindow {
+                restoreZoomButtonHook(for: hostWindow)
+                MacReaderFullScreenController.shared.unregister(for: hostWindow)
             }
             removeObservers()
-            observedWindow = nil
+            hostWindow = nil
             windowedSnapshot = nil
+        }
+
+        private func installEscapeKeyMonitor() {
+            guard escapeKeyMonitor == nil else { return }
+            escapeKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self,
+                      self.isBorderlessFullScreen,
+                      let fsWindow = self.fullScreenWindow,
+                      event.window === fsWindow,
+                      event.keyCode == 53,
+                      event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                      fsWindow.attachedSheet == nil,
+                      self.canEscapeExitFullScreen()
+                else {
+                    return event
+                }
+                self.exitBorderlessFullScreen()
+                return nil
+            }
+        }
+
+        private func removeEscapeKeyMonitor() {
+            if let escapeKeyMonitor {
+                NSEvent.removeMonitor(escapeKeyMonitor)
+                self.escapeKeyMonitor = nil
+            }
         }
 
         private func installZoomButtonHook(for window: NSWindow) {
@@ -266,13 +392,13 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
                 forName: NSWindow.willCloseNotification,
                 object: window,
                 queue: .main
-            ) { [weak self] _ in
+            ) { [weak self, weak window] _ in
                 Task { @MainActor in
                     guard let self else { return }
-                    if self.isBorderlessFullScreen {
-                        self.isBorderlessFullScreen = false
-                        self.windowedSnapshot = nil
-                        MacReaderFullScreenController.shared.updatePresentationOptions(isFullScreenKeyWindow: false)
+                    if self.isBorderlessFullScreen, window === self.fullScreenWindow {
+                        let host = self.hostWindow
+                        self.exitBorderlessFullScreen()
+                        host?.close()
                     }
                 }
             }
@@ -282,16 +408,20 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
                 forName: NSApplication.didChangeScreenParametersNotification,
                 object: nil,
                 queue: .main
-            ) { [weak self, weak window] _ in
+            ) { [weak self] _ in
                 Task { @MainActor in
                     guard let self,
-                          let window,
                           self.isBorderlessFullScreen,
-                          let screenFrame = (window.screen ?? NSScreen.main)?.frame
+                          let fsWindow = self.fullScreenWindow,
+                          let targetScreen = fsWindow.screen ?? NSScreen.main
                     else {
                         return
                     }
-                    window.setFrame(screenFrame, display: true, animate: false)
+                    fsWindow.setFrame(targetScreen.frame, display: true, animate: false)
+                    self.reportFullScreen(
+                        true,
+                        topClearance: MacReaderWindowConfigurator.fullScreenTopClearance(for: targetScreen)
+                    )
                 }
             }
             observers.append(screenChanged)
@@ -305,10 +435,13 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             observers.removeAll()
         }
 
-        private func reportFullScreen(_ isFullScreen: Bool) {
-            guard lastReportedFullScreen != isFullScreen else { return }
+        private func reportFullScreen(_ isFullScreen: Bool, topClearance: CGFloat) {
+            guard lastReportedFullScreen != isFullScreen || lastReportedTopClearance != topClearance else {
+                return
+            }
             lastReportedFullScreen = isFullScreen
-            onFullScreenChange(isFullScreen)
+            lastReportedTopClearance = topClearance
+            onFullScreenChange(isFullScreen, topClearance)
         }
     }
 
@@ -320,6 +453,12 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             onWindowDidChange?(window)
         }
     }
+}
+
+@MainActor
+private final class MacReaderFullScreenWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
 }
 
 @MainActor
