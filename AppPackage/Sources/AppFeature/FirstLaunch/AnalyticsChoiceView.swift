@@ -18,6 +18,13 @@ import SwiftUI
 /// "Recommended" label but is not pre-selected (D-06f). Nothing sits under the cards. The title is a
 /// `FirstLaunchTitle`, which wraps freely and keeps a single word off its last line (UI-SPEC C-3).
 struct AnalyticsChoiceView: View {
+    #if os(macOS)
+    @ScaledMetric(relativeTo: .title2) private var macTitleSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .callout) private var macDescriptionSize: CGFloat = 11.5
+    @State private var isHoveringPrivacyLink = false
+    @State private var hoveredLevel: AnalyticsLevel?
+    #endif
+
     @Bindable private var store: StoreOf<FirstLaunchReducer>
     private let titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
 
@@ -30,6 +37,37 @@ struct AnalyticsChoiceView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        MacSetupStepLayout(mainSpacing: 16, mainBottomPadding: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(.RLocalizable.consentTitle)
+                    .font(.system(size: macTitleSize, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused(titleFocus, equals: .analyticsChoice)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAnalyticsTitle)
+                Text(verbatim: Self.intro)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAnalyticsIntro)
+            }
+
+            macLevelsBox
+        } bottom: {
+            macPrivacyLink
+            Spacer(minLength: 12)
+            FirstLaunchContinueButton {
+                if let level = store.selectedLevel {
+                    store.send(.analyticsContinue(level))
+                }
+            }
+            .disabled(store.selectedLevel == nil)
+            .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchContinue)
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAnalyticsChoice)
+        #else
         FirstLaunchPage(
             identifier: AccessibilityIdentifiers.firstLaunchAnalyticsChoice, compactTop: 32, regularTop: 72
         ) {
@@ -64,7 +102,136 @@ struct AnalyticsChoiceView: View {
             .disabled(store.selectedLevel == nil)
             .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchContinue)
         }
+        #endif
     }
+
+    #if os(macOS)
+    @ViewBuilder private var macPrivacyLink: some View {
+        if let url = URL(string: String(localized: .RConstant.contactPrivacyPolicy)) {
+            Link(destination: url) {
+                HStack(spacing: 4) {
+                    Text(.RLocalizable.consentPrivacyLink)
+                    Image(systemSymbol: .arrowUpRight)
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .underline(isHoveringPrivacyLink)
+            }
+            .pointerStyle(.link)
+            .onHover { isHoveringPrivacyLink = $0 }
+            .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchPrivacyLink)
+        }
+    }
+
+    private var macLevelsBox: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(AnalyticsLevel.allCases.enumerated()), id: \.element) { index, level in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color(system: .separator))
+                        .frame(height: 1)
+                }
+                macLevelRow(level)
+            }
+        }
+        .background(MacSetupColors.boxFill, in: .rect(cornerRadius: 10, style: .continuous))
+        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color(system: .separator), lineWidth: 1)
+        }
+        .focusSection()
+        .onKeyPress(.upArrow) {
+            moveMacSelection(by: -1)
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            moveMacSelection(by: 1)
+            return .handled
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(.RLocalizable.consentTitle)
+    }
+
+    private func macLevelRow(_ level: AnalyticsLevel) -> some View {
+        let isSelected = store.selectedLevel == level
+        let isHovered = hoveredLevel == level
+
+        return Button {
+            store.send(.binding(.set(\.selectedLevel, level)))
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Circle()
+                    .fill(isSelected ? Color.accentColor : MacSetupColors.controlSurface)
+                    .frame(width: 16, height: 16)
+                    .overlay {
+                        if isSelected {
+                            Circle()
+                                .fill(MacSetupColors.onAccentLabel)
+                                .frame(width: 6, height: 6)
+                        } else {
+                            Circle()
+                                .strokeBorder(MacSetupColors.controlBorder, lineWidth: 1)
+                        }
+                    }
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(level.name)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if level == .basic {
+                            Text(.RLocalizable.consentLevelRecommended)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .padding(.vertical, 2)
+                                .padding(.horizontal, 8)
+                                .background(Color(system: .tertiaryFill), in: .capsule)
+                        }
+                    }
+                    Text(level.levelDescription)
+                        .font(.system(size: macDescriptionSize))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .lineSpacing(1.5)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .background(
+                isSelected ? MacSetupColors.activeBadgeFill : (isHovered ? MacSetupColors.hoverFill : .clear)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering in
+            hoveredLevel = isHovering ? level : (hoveredLevel == level ? nil : hoveredLevel)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchLevel(level.rawValue))
+    }
+
+    private func moveMacSelection(by offset: Int) {
+        let levels = AnalyticsLevel.allCases
+        let target: AnalyticsLevel?
+        if let current = store.selectedLevel, let index = levels.firstIndex(of: current) {
+            let nextIndex = (index + offset + levels.count) % levels.count
+            target = levels.indices.contains(nextIndex) ? levels[nextIndex] : nil
+        } else {
+            target = offset < 0 ? levels.last : levels.first
+        }
+        if let target {
+            store.send(.binding(.set(\.selectedLevel, target)))
+        }
+    }
+    #endif
 
     /// Opens the website's privacy page in the default browser. Its hit area is 44pt tall while the layout keeps
     /// the text's own height, so the 8pt and 16pt gaps around it read as the spec draws them.

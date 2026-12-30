@@ -23,12 +23,14 @@ final class MacWindowHandle {
 struct MacWindowConfigurator: NSViewRepresentable {
     var handle: MacWindowHandle?
     var toolbarKind: MacWindowToolbarKind?
+    var isSetupAssistantWindow = false
     var onChromeHeightChange: (@MainActor (CGFloat) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             handle: handle,
             toolbarKind: toolbarKind,
+            isSetupAssistantWindow: isSetupAssistantWindow,
             onChromeHeightChange: onChromeHeightChange
         )
     }
@@ -46,6 +48,7 @@ struct MacWindowConfigurator: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.handle = handle
         coordinator.toolbarKind = toolbarKind
+        coordinator.isSetupAssistantWindow = isSetupAssistantWindow
         coordinator.onChromeHeightChange = onChromeHeightChange
         coordinator.attach(to: nsView.window)
     }
@@ -58,6 +61,7 @@ struct MacWindowConfigurator: NSViewRepresentable {
     final class Coordinator {
         var handle: MacWindowHandle?
         var toolbarKind: MacWindowToolbarKind?
+        var isSetupAssistantWindow: Bool
         var onChromeHeightChange: (@MainActor (CGFloat) -> Void)?
         private weak var observedWindow: NSWindow?
         private var lastReportedChromeHeight: CGFloat?
@@ -65,10 +69,12 @@ struct MacWindowConfigurator: NSViewRepresentable {
         init(
             handle: MacWindowHandle?,
             toolbarKind: MacWindowToolbarKind?,
+            isSetupAssistantWindow: Bool,
             onChromeHeightChange: (@MainActor (CGFloat) -> Void)?
         ) {
             self.handle = handle
             self.toolbarKind = toolbarKind
+            self.isSetupAssistantWindow = isSetupAssistantWindow
             self.onChromeHeightChange = onChromeHeightChange
         }
 
@@ -97,6 +103,15 @@ struct MacWindowConfigurator: NSViewRepresentable {
         }
 
         private func applyConfiguration(to window: NSWindow) {
+            if isSetupAssistantWindow {
+                window.titlebarAppearsTransparent = true
+                window.titleVisibility = .hidden
+                window.isMovableByWindowBackground = true
+                window.standardWindowButton(.closeButton)?.isEnabled = true
+                window.standardWindowButton(.miniaturizeButton)?.isEnabled = true
+                window.standardWindowButton(.zoomButton)?.isEnabled = false
+                window.styleMask.remove(.resizable)
+            }
             if let toolbarKind {
                 switch toolbarKind {
                 case .unified:

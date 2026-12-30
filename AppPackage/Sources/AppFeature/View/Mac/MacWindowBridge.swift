@@ -294,10 +294,14 @@ public struct MacFirstLaunchWindowRootView: View {
     public var body: some View {
         gateContent
             #if os(macOS)
-            .frame(width: 640, height: max(660 - windowChromeHeight, 560))
+            .frame(
+                width: store.isAgeRestricted ? 640 : 680,
+                height: store.isAgeRestricted ? max(660 - windowChromeHeight, 560) : max(440 - windowChromeHeight, 400)
+            )
             .background {
                 MacWindowConfigurator(
                     handle: windowHandle,
+                    isSetupAssistantWindow: !store.isAgeRestricted,
                     onChromeHeightChange: { height in
                         if abs(windowChromeHeight - height) > 0.5 {
                             windowChromeHeight = height
@@ -305,8 +309,15 @@ public struct MacFirstLaunchWindowRootView: View {
                     }
                 )
             }
+            .background {
+                MacWindowCloseObserver {
+                    if !canOpenMainWindow {
+                        MacWindowActions.terminateApplication()
+                    }
+                }
+            }
             #else
-            .frame(width: 640, height: 660)
+            .frame(width: 680, height: 440)
             #endif
             .onOpenURL { store.send(.openURL($0)) }
             .onChange(of: scenePhase, initial: true) { _, newValue in

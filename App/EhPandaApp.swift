@@ -25,7 +25,7 @@ import SwiftUI
         Window("EhPanda", id: MacWindowSceneID.firstLaunch) {
             MacFirstLaunchWindowRootView(launch: appDelegate.launch)
         }
-        .defaultSize(width: 640, height: 660)
+        .defaultSize(width: 680, height: 440)
         .windowStyle(.hiddenTitleBar)
         .windowBackgroundDragBehavior(.enabled)
         .windowResizability(.contentSize)

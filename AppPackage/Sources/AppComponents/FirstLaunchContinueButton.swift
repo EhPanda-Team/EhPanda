@@ -21,11 +21,14 @@ public struct FirstLaunchContinueButton: View {
         #if os(macOS)
         Button(action: action) {
             Text(.RLocalizable.ageWallContinue)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(isEnabled ? Self.onAccentLabel : Color.primary.opacity(0.55))
+                .font(.body.weight(.medium))
+                .foregroundStyle(isEnabled ? Self.onAccentLabel : Self.disabledLabel)
+                .padding(.horizontal, 10)
         }
-        .buttonStyle(MacFirstLaunchContinueButtonStyle(isEnabled: isEnabled))
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(.accentColor)
         .keyboardShortcut(.defaultAction)
         #else
         Button(action: action) {
@@ -44,65 +47,14 @@ public struct FirstLaunchContinueButton: View {
 
     /// The label colour on the accent fill: white in light mode, black in dark mode.
     private static let onAccentLabel = Color(light: .white, dark: .black)
-}
 
-#if os(macOS)
-private struct MacFirstLaunchContinueButtonStyle: ButtonStyle {
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var isHovering = false
-
-    let isEnabled: Bool
-
-    private var usesOpaqueSurface: Bool {
-        colorSchemeContrast == .increased || reduceTransparency
-    }
-
-    private static let disabledFill = Color(
-        light: Color(system: .gray5),
-        dark: Color(system: .gray4)
+    #if os(macOS)
+    private static let disabledLabel = Color(
+        light: Color(red: 108 / 255, green: 108 / 255, blue: 111 / 255),
+        dark: Color(red: 159 / 255, green: 159 / 255, blue: 159 / 255)
     )
-
-    private static let activeHighlight = Color(light: .black, dark: .white)
-
-    func makeBody(configuration: Configuration) -> some View {
-        let content = configuration.label
-            .contentShape(.capsule)
-            .background {
-                if isEnabled, isHovering || configuration.isPressed {
-                    Capsule()
-                        .fill(Self.activeHighlight.opacity(configuration.isPressed ? 0.16 : 0.08))
-                }
-            }
-
-        Group {
-            if !isEnabled {
-                content
-                    .background(Self.disabledFill, in: .capsule)
-                    .overlay {
-                        if usesOpaqueSurface {
-                            Capsule()
-                                .strokeBorder(Color.primary.opacity(0.28), lineWidth: 1)
-                                .allowsHitTesting(false)
-                        }
-                    }
-            } else if usesOpaqueSurface {
-                content
-                    .background(Color.accentColor, in: .capsule)
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(Color.primary.opacity(0.35), lineWidth: 1)
-                            .allowsHitTesting(false)
-                    }
-            } else {
-                content
-                    .platformGlassEffect(.regular.tint(.accentColor).interactive(), in: .capsule)
-            }
-        }
-        .onHover { isHovering = $0 }
-    }
+    #endif
 }
-#endif
 
 #Preview("Light") {
     VStack(spacing: 16) {

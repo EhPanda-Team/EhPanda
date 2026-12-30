@@ -17,6 +17,11 @@ enum MacWindowActions {
     static func closeKeyWindow() {
         NSApp.keyWindow?.performClose(nil)
     }
+
+    @MainActor
+    static func terminateApplication() {
+        NSApp.terminate(nil)
+    }
 }
 #else
 enum MacWindowActions {
@@ -27,5 +32,8 @@ enum MacWindowActions {
 
     @MainActor
     static func closeKeyWindow() {}
+
+    @MainActor
+    static func terminateApplication() {}
 }
 #endif

@@ -12,6 +12,10 @@ import SwiftUI
 /// The title is a `FirstLaunchTitle`, which wraps freely and keeps a single word off its last line (UI-SPEC C-3).
 struct AgeWallView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @ScaledMetric(relativeTo: .title2) private var macTitleSize: CGFloat = 20
+    @State private var isHoveringDeclaration = false
+    #endif
 
     @Bindable private var store: StoreOf<FirstLaunchReducer>
     private let titleFocus: AccessibilityFocusState<FirstLaunchReducer.Step?>.Binding
@@ -25,6 +29,34 @@ struct AgeWallView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        MacSetupStepLayout(mainSpacing: 20, mainBottomPadding: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(.RLocalizable.ageWallTitle)
+                    .font(.system(size: macTitleSize, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused(titleFocus, equals: .ageWall)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAgeWallTitle)
+                Text(.RLocalizable.ageWallBody)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(2)
+            }
+
+            macDeclarationBox
+        } bottom: {
+            footnote
+            Spacer(minLength: 12)
+            FirstLaunchContinueButton {
+                store.send(.ageWallContinue)
+            }
+            .disabled(!store.isDeclarationTicked)
+            .accessibilityHint(.RLocalizable.ageWallContinueHint, isEnabled: !store.isDeclarationTicked)
+            .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchContinue)
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAgeWall)
+        #else
         FirstLaunchPage(identifier: AccessibilityIdentifiers.firstLaunchAgeWall, compactTop: 48, regularTop: 96) {
             VStack(spacing: 0) {
                 appIcon
@@ -63,7 +95,24 @@ struct AgeWallView: View {
                 }
             }
         }
+        #endif
     }
+
+    #if os(macOS)
+    private var macDeclarationBox: some View {
+        Toggle(isOn: $store.isDeclarationTicked) {
+            Text(.RLocalizable.ageWallDeclaration)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(MacDeclarationToggleStyle(isHovering: $isHoveringDeclaration))
+        .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchDeclaration)
+    }
+    #endif
 
     /// The footnote, always shown (D-04): in the bar 12pt under Continue, or at accessibility sizes, where it would
     /// add three lines to the pinned bar, the last scroll item, 16pt under the checkbox card (D-17b, UI-SPEC C-2).
@@ -89,3 +138,46 @@ struct AgeWallView: View {
         }
     }
 }
+
+#if os(macOS)
+private struct MacDeclarationToggleStyle: ToggleStyle {
+    @Binding var isHovering: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Toggle(isOn: configuration.$isOn) {
+                    configuration.label
+                }
+                .labelsHidden()
+                .toggleStyle(.checkbox)
+                .tint(.accentColor)
+                .allowsHitTesting(false)
+                .padding(.top, 2)
+
+                configuration.label
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                isHovering ? MacSetupColors.hoverFill : MacSetupColors.boxFill,
+                in: .rect(cornerRadius: 10, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color(system: .separator), lineWidth: 1)
+            }
+            .contentShape(.rect(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) {
+                configuration.label
+            }
+        }
+    }
+}
+#endif

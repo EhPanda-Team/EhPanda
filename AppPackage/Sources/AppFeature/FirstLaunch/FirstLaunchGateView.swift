@@ -23,6 +23,32 @@ struct FirstLaunchGateView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        HStack(spacing: 0) {
+            MacFirstLaunchSidebar(step: store.step)
+            Rectangle()
+                .fill(Color(system: .separator))
+                .frame(width: 1)
+            ZStack {
+                switch store.step {
+                case .ageWall:
+                    AgeWallView(store: store, titleFocus: $focusedTitle)
+                        .transition(stepTransition)
+                case .analyticsChoice, .complete:
+                    AnalyticsChoiceView(store: store, titleFocus: $focusedTitle)
+                        .transition(stepTransition)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(MacSetupColors.contentPaneBackground)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(.all, edges: .top)
+        .animation(stepAnimation, value: store.step)
+        .onChange(of: store.step, initial: true) { _, step in
+            focusedTitle = step
+        }
+        #else
         ZStack {
             switch store.step {
             case .ageWall:
@@ -33,18 +59,34 @@ struct FirstLaunchGateView: View {
                     .transition(stepTransition)
             }
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: store.step)
+        .animation(stepAnimation, value: store.step)
         .background(Color(system: .groupedBackground))
         .onChange(of: store.step, initial: true) { _, step in
             focusedTitle = step
         }
+        #endif
+    }
+
+    private var stepAnimation: Animation {
+        #if os(macOS)
+        let reducedDuration = 0.15
+        let standardDuration = 0.25
+        #else
+        let reducedDuration = 0.2
+        let standardDuration = 0.35
+        #endif
+        return reduceMotion ? .easeInOut(duration: reducedDuration) : .smooth(duration: standardDuration)
     }
 
     private var stepTransition: AnyTransition {
+        #if os(macOS)
+        .opacity
+        #else
         reduceMotion ? .opacity : .asymmetric(
             insertion: .move(edge: .trailing).combined(with: .opacity),
             removal: .move(edge: .leading).combined(with: .opacity)
         )
+        #endif
     }
 }
 
