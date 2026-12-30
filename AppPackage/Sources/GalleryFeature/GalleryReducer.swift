@@ -80,7 +80,7 @@ public struct GalleryReducer: Sendable {
         @Presents public var inspector: GalleryInspector.State?
         @Presents public var alert: AppAlertState<Alert>?
         @Presents public var toast: AppAlertState<Never>?
-        public var lastInspectorKind: GalleryInspectorKind = .galleryInfo
+        public var lastInspectorKind: GalleryInspectorKind = .comments
         public var usesTrailingInspector: Bool
         public var usesMacWindowRouting: Bool
         var pendingRequestedPage: Int?

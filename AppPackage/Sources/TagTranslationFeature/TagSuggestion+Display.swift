@@ -1,31 +1,76 @@
 public import AppModels
 import AppTools
-import Foundation
+public import Foundation
+public import SwiftUI
 
 extension TagSuggestion {
     public var displayKey: String {
-        var namespace = tag.namespace.rawValue
+        let namespace = tag.namespace.rawValue
         let leftSideString = leftSideString(of: keyRange, string: tag.key)
-        var middleString = middleString(of: keyRange, string: tag.key)
+        let middleString = middleString(of: keyRange, string: tag.key)
         let rightSideString = rightSideString(of: keyRange, string: tag.key)
-        middleString = middleString.isEmpty ? middleString : middleString.linkStyled
-        namespace = matchesNamespace ? namespace.linkStyled : namespace
         return [namespace, ":", leftSideString, middleString, rightSideString].joined()
     }
+
     public var displayValue: String {
-        let text = tag.displayValue
-        // A range into raw Markdown cannot be reused after rendering or falling back to the key.
+        tag.displayValue
+    }
+
+    /// Builds the `namespace:key` label with theme-accented match highlights and no `.link` attributes.
+    public func attributedDisplayKey(highlightColor: Color = .accentColor) -> AttributedString {
+        var result = AttributedString()
+        result.append(highlightedSegment(tag.namespace.rawValue, highlighted: matchesNamespace, color: highlightColor))
+        result.append(AttributedString(":"))
+        let left = leftSideString(of: keyRange, string: tag.key)
+        let middle = middleString(of: keyRange, string: tag.key)
+        let right = rightSideString(of: keyRange, string: tag.key)
+        if !left.isEmpty {
+            result.append(AttributedString(left))
+        }
+        if !middle.isEmpty {
+            result.append(highlightedSegment(middle, highlighted: true, color: highlightColor))
+        }
+        if !right.isEmpty {
+            result.append(AttributedString(right))
+        }
+        return result
+    }
+
+    /// Builds the translated tag value label with theme-accented match highlights and no `.link` attributes.
+    public func attributedDisplayValue(
+        showsImages: Bool = true,
+        highlightColor: Color = .accentColor
+    ) -> AttributedString {
+        let rawText = tag.displayValue
+        let text = showsImages ? rawText : rawText.emojisRipped
         let range: Range<String.Index>?
         if let valueRange {
             range = text.range(of: String(tag.value[valueRange]), options: .caseInsensitive)
         } else {
             range = nil
         }
-        let leftSideString = leftSideString(of: range, string: text)
-        var middleString = middleString(of: range, string: text)
-        let rightSideString = rightSideString(of: range, string: text)
-        middleString = middleString.isEmpty ? middleString : middleString.linkStyled
-        return [leftSideString, middleString, rightSideString].joined()
+        let left = leftSideString(of: range, string: text)
+        let middle = middleString(of: range, string: text)
+        let right = rightSideString(of: range, string: text)
+        var result = AttributedString()
+        if !left.isEmpty {
+            result.append(AttributedString(left))
+        }
+        if !middle.isEmpty {
+            result.append(highlightedSegment(middle, highlighted: true, color: highlightColor))
+        }
+        if !right.isEmpty {
+            result.append(AttributedString(right))
+        }
+        return result
+    }
+
+    private func highlightedSegment(_ text: String, highlighted: Bool, color: Color) -> AttributedString {
+        var segment = AttributedString(text)
+        if highlighted {
+            segment.foregroundColor = color
+        }
+        return segment
     }
 
     private func leftSideString(of range: Range<String.Index>?, string: String) -> String {

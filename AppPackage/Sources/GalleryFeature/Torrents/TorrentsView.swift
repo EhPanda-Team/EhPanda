@@ -66,7 +66,7 @@ struct TorrentsView: View {
                 Button {
                     store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
                 } label: {
-                    Label(.torrentsDownload, systemSymbol: .arrowDownDocumentFill)
+                    Label(.torrentsDownload, systemSymbol: .arrowDownDocument)
                 }
             }
             #endif
@@ -183,7 +183,7 @@ private extension TorrentsView {
                         .help(.torrentsCopyMagnet)
 
                         Button(action: downloadAction) {
-                            Image(systemSymbol: .arrowDownDocumentFill)
+                            Image(systemSymbol: .arrowDownDocument)
                                 .font(.body)
                                 .imageScale(.small)
                                 .foregroundStyle(.secondary)

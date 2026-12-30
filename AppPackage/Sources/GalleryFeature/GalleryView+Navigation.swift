@@ -24,13 +24,15 @@ extension GalleryView {
                 }
                 .disabled(true)
             }
-            if store.inspector == nil {
-                Button {
-                    store.send(.toggleInspector)
-                } label: {
-                    Label(.inspectorShow, systemSymbol: .sidebarTrailing)
-                }
+            Button {
+                store.send(.toggleInspector)
+            } label: {
+                Label(
+                    store.inspector != nil ? .inspectorHide : .inspectorShow,
+                    systemSymbol: .sidebarTrailing
+                )
             }
+            .help(store.inspector != nil ? .inspectorHide : .inspectorShow)
         }
         #else
         PlatformToolbarOverflowMenu {

@@ -101,6 +101,13 @@ public struct TagSuggestionView: View {
                 showsImages: showsImages,
                 action: { translationHandler.autoComplete(suggestion: suggestion, keyword: &keyword.wrappedValue) }
             )
+            #if os(macOS)
+            .tint(
+                rowStyle == .menu
+                    ? Color.platformNeutralSelection
+                    : Color.accentColor
+            )
+            #endif
         }
         .onChange(of: keyword.wrappedValue) {
             switch source {
@@ -153,6 +160,9 @@ enum SuggestionRowStyle {
 
 // MARK: SuggestionCell
 private struct SuggestionCell: View {
+    #if os(macOS)
+    @State private var isHovered = false
+    #endif
     private let suggestion: TagSuggestion
     /// The alias the site found the tag through, as `namespace:tag`, named on a third line (G-1 of quick 261126-wzg).
     /// Only a form's tag rows have one, and they never show in a search field's menu.
@@ -175,31 +185,8 @@ private struct SuggestionCell: View {
         self.action = action
     }
 
-    private var displayValue: String {
-        let value = suggestion.displayValue
-        return showsImages ? value : value.emojisRipped
-    }
-
-    // Two-line label for the search-completion suggestion, built as an `AttributedString` rather
-    // than an interpolated `Text("\(…)\n\(…)")` so Xcode does not extract a "%@\n%@" catalog key.
-    // Markdown is parsed inline (matching `Text(_ key: LocalizedStringKey)` above) since the tag
-    // strings are dynamic content, not localization keys.
     private var searchCompletionLabel: AttributedString {
-        var label = Self.markdown(displayValue)
-        label.append(AttributedString("\n"))
-        label.append(Self.markdown(suggestion.displayKey))
-        return label
-    }
-    private static func markdown(_ string: String) -> AttributedString {
-        do {
-            return try AttributedString(
-                markdown: string,
-                options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-            )
-        } catch {
-            // Markdown styling is optional presentation enrichment; malformed input renders literally.
-            return AttributedString(string)
-        }
+        TagSuggestionView.searchCompletionLabel(for: suggestion, showsImages: showsImages)
     }
 
     var body: some View {
@@ -215,7 +202,7 @@ private struct SuggestionCell: View {
 
                     VStack(alignment: .leading) {
                         HStack(spacing: 2) {
-                            Text(displayValue.localizedKey)
+                            Text(suggestion.attributedDisplayValue(showsImages: showsImages))
 
                             if let imageURL = suggestion.tag.valueImageURL, showsImages {
                                 Image(systemSymbol: .photo)
@@ -231,7 +218,7 @@ private struct SuggestionCell: View {
                         .font(.callout)
                         .lineLimit(1)
 
-                        Text(suggestion.displayKey.localizedKey)
+                        Text(suggestion.attributedDisplayKey())
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -246,6 +233,15 @@ private struct SuggestionCell: View {
                     .allowsHitTesting(false)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                #if os(macOS)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(
+                    isHovered ? Color.platformNeutralSelection : .clear,
+                    in: .rect(cornerRadius: 8, style: .continuous)
+                )
+                .onHover { isHovered = $0 }
+                #endif
                 .contentShape(.rect)
             }
             .buttonStyle(.unhighlighted)
@@ -255,7 +251,22 @@ private struct SuggestionCell: View {
                 .searchCompletion(
                     TagTranslationHandler.searchPrefix(of: suggestion.originalKeyword) + suggestion.tag.searchKeyword
                 )
+                #if os(macOS)
+                .foregroundStyle(.primary)
+                .tint(Color.platformNeutralSelection)
+                #endif
         }
+    }
+}
+
+extension TagSuggestionView {
+    /// Two-line label for the search-completion suggestion, built as an `AttributedString` with
+    /// theme-accented match highlights and no `.link` attributes so clicks never open a browser.
+    static func searchCompletionLabel(for suggestion: TagSuggestion, showsImages: Bool) -> AttributedString {
+        var label = suggestion.attributedDisplayValue(showsImages: showsImages)
+        label.append(AttributedString("\n"))
+        label.append(suggestion.attributedDisplayKey())
+        return label
     }
 }
 

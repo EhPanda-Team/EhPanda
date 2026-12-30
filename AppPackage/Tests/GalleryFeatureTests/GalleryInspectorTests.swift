@@ -7,6 +7,7 @@ import GalleryClient
 @testable import GalleryFeature
 import HapticsClient
 import NetworkingFeature
+import SwiftUI
 import Testing
 import TestingSupport
 
@@ -138,7 +139,7 @@ struct GalleryInspectorTests {
 
     @MainActor
     @Test
-    func fetchGalleryDetailOpensDefaultInfoInspectorAndRespectsCollapse() async {
+    func fetchGalleryDetailOpensDefaultCommentsInspectorAndRespectsCollapse() async {
         let store = makeStore(usesTrailingInspector: true, loaded: false)
         let response = GalleryDetailResponse(
             galleryDetail: makeDetail(),
@@ -148,7 +149,9 @@ struct GalleryInspectorTests {
 
         #expect(store.state.inspector == nil)
         await store.send(.fetchGalleryDetailDone(.success(response)))
-        #expect(store.state.inspector?.is(\.galleryInfo) == true)
+        await store.receive(\.inspector.presented.comments.onPresented)
+        #expect(store.state.inspector?.is(\.comments) == true)
+        #expect(store.state.lastInspectorKind == .comments)
 
         await store.send(.toggleInspector)
         #expect(store.state.inspector == nil)
@@ -159,7 +162,7 @@ struct GalleryInspectorTests {
 
     @Test
     func fixedInspectorTabStripHasFourOrderedTabs() {
-        #expect(GalleryInspectorTab.allCases == [.info, .comments, .archives, .torrents])
+        #expect(GalleryInspectorTab.allCases == [.comments, .archives, .torrents, .galleryInfo])
     }
 
     @MainActor
@@ -169,6 +172,15 @@ struct GalleryInspectorTests {
 
         #expect(store.state.inspector == nil)
         await store.send(.toggleInspector)
+        await store.receive(\.inspector.presented.comments.onPresented)
+        #expect(store.state.inspector?.is(\.comments) == true)
+        #expect(store.state.lastInspectorKind == .comments)
+
+        await store.send(.toggleInspector)
+        #expect(store.state.inspector == nil)
+        #expect(store.state.lastInspectorKind == .comments)
+
+        await store.send(.galleryInfoButtonTapped)
         #expect(store.state.inspector?.is(\.galleryInfo) == true)
         #expect(store.state.lastInspectorKind == .galleryInfo)
 
@@ -176,18 +188,36 @@ struct GalleryInspectorTests {
         #expect(store.state.inspector == nil)
         #expect(store.state.lastInspectorKind == .galleryInfo)
 
-        await store.send(.commentsButtonTapped())
-        await store.receive(\.inspector.presented.comments.onPresented)
-        #expect(store.state.inspector?.is(\.comments) == true)
-        #expect(store.state.lastInspectorKind == .comments)
-
         await store.send(.toggleInspector)
-        #expect(store.state.inspector == nil)
-        #expect(store.state.lastInspectorKind == .comments)
+        #expect(store.state.inspector?.is(\.galleryInfo) == true)
+    }
 
-        await store.send(.toggleInspector)
-        await store.receive(\.inspector.presented.comments.onPresented)
-        #expect(store.state.inspector?.is(\.comments) == true)
+    @MainActor
+    @Test(arguments: [ColorScheme.light, .dark])
+    func selectedTabLabelMaintainsHighContrast(scheme: ColorScheme) {
+        var environment = EnvironmentValues()
+        environment.colorScheme = scheme
+
+        let labelResolved = GalleryInspectorView.selectedTabLabelColor.resolve(in: environment)
+        let pillResolved = GalleryInspectorView.activeTabFillColor.resolve(in: environment)
+        let contrast = contrastRatio(labelResolved, pillResolved)
+        #expect(contrast >= 7.0)
+    }
+
+    private func contrastRatio(_ first: Color.Resolved, _ second: Color.Resolved) -> Double {
+        let firstLum = relativeLuminance(first)
+        let secondLum = relativeLuminance(second)
+        return (max(firstLum, secondLum) + 0.05) / (min(firstLum, secondLum) + 0.05)
+    }
+
+    private func relativeLuminance(_ color: Color.Resolved) -> Double {
+        func linearize(_ channel: Float) -> Double {
+            let value = Double(channel)
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linearize(color.red)
+            + 0.7152 * linearize(color.green)
+            + 0.0722 * linearize(color.blue)
     }
 
     @MainActor

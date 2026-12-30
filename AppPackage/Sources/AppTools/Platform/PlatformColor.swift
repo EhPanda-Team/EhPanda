@@ -31,6 +31,11 @@ extension Color {
         guard UIColor(self).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
         return RGBA(red: red, green: green, blue: blue, alpha: alpha)
     }
+
+    /// Neutral unemphasized selection background for suggestion menus and rows.
+    public static var platformNeutralSelection: Color {
+        Color(system: .secondaryFill)
+    }
 }
 
 extension SystemColor {
@@ -88,6 +93,11 @@ extension Color {
         var alpha: CGFloat = 0
         converted.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return RGBA(red: red, green: green, blue: blue, alpha: alpha)
+    }
+
+    /// Neutral unemphasized selection background for suggestion menus and rows.
+    public static var platformNeutralSelection: Color {
+        Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
     }
 }
 

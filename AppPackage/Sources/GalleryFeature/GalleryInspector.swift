@@ -4,8 +4,6 @@ import AppTools
 public import ComposableArchitecture
 public import Foundation
 import Resources
-import SFSafeSymbols
-import SFSafeSymbolsExt
 public import SwiftUI
 
 /// Typed routes hosted inside the trailing inspector column on macOS.
@@ -31,28 +29,28 @@ public enum GalleryInspectorKind: Equatable, Sendable {
 
 /// The four fixed tabs displayed in the macOS trailing sidebar header.
 enum GalleryInspectorTab: CaseIterable, Identifiable, Equatable, Sendable {
-    case info
     case comments
     case archives
     case torrents
+    case galleryInfo
 
     var id: Self { self }
 
     var title: LocalizedStringResource {
         switch self {
-        case .info: .inspectorTabInfo
         case .comments: .comments
         case .archives: .archives
         case .torrents: .torrents
+        case .galleryInfo: .inspectorTabInfo
         }
     }
 
     init?(state: GalleryInspector.State) {
         switch state {
-        case .galleryInfo: self = .info
         case .comments: self = .comments
         case .archives: self = .archives
         case .torrents: self = .torrents
+        case .galleryInfo: self = .galleryInfo
         case .tagDetail: return nil
         }
     }
@@ -60,6 +58,12 @@ enum GalleryInspectorTab: CaseIterable, Identifiable, Equatable, Sendable {
 
 /// Hosts the active trailing inspector view at the designed 339 pt column width.
 struct GalleryInspectorView: View {
+    static var selectedTabLabelColor: Color { Color(light: .black, dark: .white) }
+    static var unselectedTabLabelColor: Color {
+        Color(light: Color.black.opacity(0.62), dark: Color.white.opacity(0.68))
+    }
+    static var activeTabFillColor: Color { Color(light: .white, dark: Color(system: .gray3)) }
+
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -68,8 +72,8 @@ struct GalleryInspectorView: View {
     let token: String
     let galleryURL: URL?
     let archiveURL: URL?
+    var isLoading = false
     let onSelectTab: (GalleryInspectorTab) -> Void
-    let onToggleInspector: () -> Void
 
     private var activeTab: GalleryInspectorTab? {
         GalleryInspectorTab(state: store.state)
@@ -98,45 +102,28 @@ struct GalleryInspectorView: View {
     }
 
     private var inspectorHeader: some View {
-        HStack(spacing: 6) {
-            tabStrip
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button(action: onToggleInspector) {
-                Label(.inspectorHide, systemSymbol: .sidebarTrailing)
-                    .labelStyle(.iconOnly)
-                    .font(.body.weight(.medium))
-                    .frame(width: 28, height: 28)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .interactiveHover(.highlight, in: .circle)
-            #if os(macOS)
-            .help(.inspectorHide)
-            #endif
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 52)
+        tabStrip
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
+            .frame(height: 52)
     }
 
     private var tabStrip: some View {
-        PlatformGlassEffectContainer(spacing: 2) {
-            HStack(spacing: 2) {
-                ForEach(GalleryInspectorTab.allCases) { tab in
-                    tabButton(for: tab)
-                }
+        HStack(spacing: 2) {
+            ForEach(GalleryInspectorTab.allCases) { tab in
+                tabButton(for: tab)
             }
-            .padding(2)
-            .frame(height: 32)
-            .background(Color(system: .tertiaryFill), in: .capsule)
-            .overlay {
-                Capsule()
-                    .strokeBorder(Color(system: .separator), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(.inspectorTabsLabel)
         }
+        .padding(2)
+        .frame(height: 32)
+        .background(Color(system: .tertiaryFill), in: .capsule)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(system: .separator), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(.inspectorTabsLabel)
     }
 
     private func tabButton(for tab: GalleryInspectorTab) -> some View {
@@ -147,9 +134,10 @@ struct GalleryInspectorView: View {
         } label: {
             Text(tab.title)
                 .font(.subheadline.weight(isSelected ? .semibold : .medium))
-                .foregroundStyle(isSelected ? .primary : .secondary)
+                .foregroundStyle(isSelected ? Self.selectedTabLabelColor : Self.unselectedTabLabelColor)
                 .lineLimit(1)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity)
                 .frame(height: 28)
                 .background {
                     if isSelected {
@@ -167,13 +155,16 @@ struct GalleryInspectorView: View {
     @ViewBuilder private var activeTabPill: some View {
         if usesOpaqueTabSurface {
             Capsule()
-                .fill(Color(light: .white, dark: Color(system: .gray3)))
+                .fill(Self.activeTabFillColor)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(Color(system: .separator), lineWidth: 1)
+                }
                 .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
         } else {
             Capsule()
-                .fill(Color(light: .white, dark: Color(system: .gray3)))
+                .fill(Self.activeTabFillColor)
                 .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
-                .platformGlassEffect(.regular, in: .capsule)
         }
     }
 
@@ -213,7 +204,8 @@ struct GalleryInspectorView: View {
                 token: commentsStore.token,
                 apiKey: commentsStore.apiKey,
                 galleryURL: commentsStore.galleryURL,
-                comments: commentsStore.comments
+                comments: commentsStore.comments,
+                isLoading: isLoading
             )
         }
     }

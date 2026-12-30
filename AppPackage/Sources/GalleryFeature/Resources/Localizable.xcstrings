@@ -43,42 +43,43 @@
       }
     },
     "metadata.gallery_info": {
+      "comment": "Title and accessibility label for the gallery Metadata screen across platforms.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gallery Info"
+            "value": "Metadata"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Galerie-Infos"
+            "value": "Metadaten"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ギャラリー情報"
+            "value": "メタデータ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "갤러리 정보"
+            "value": "메타데이터"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "画廊信息"
+            "value": "元数据"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "畫廊資訊"
+            "value": "後設資料"
           }
         }
       }
@@ -8645,43 +8646,128 @@
         }
       }
     },
-    "inspector.tab.info": {
+    "comments.empty.description": {
+      "comment": "Empty state description when a gallery has no comments.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Info"
+            "value": "Comments posted on this gallery will appear here."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Info"
+            "value": "Kommentare zu dieser Galerie erscheinen hier."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "情報"
+            "value": "このギャラリーに投稿されたコメントはここに表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정보"
+            "value": "이 갤러리에 댓글이 달리면 여기에 표시됩니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "信息"
+            "value": "这个画廊的评论会显示在这里。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "資訊"
+            "value": "這個畫廊的留言會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "comments.empty.title": {
+      "comment": "Empty state title when a gallery has no comments.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Comments Yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Kommentare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コメントはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 댓글이 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有评论"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有留言"
+          }
+        }
+      }
+    },
+    "inspector.tab.info": {
+      "comment": "Metadata tab title in the macOS gallery inspector.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadata"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadaten"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メタデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메타데이터"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後設資料"
           }
         }
       }

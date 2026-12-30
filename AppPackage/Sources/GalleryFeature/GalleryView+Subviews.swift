@@ -96,9 +96,8 @@ struct DescriptionSection: View {
         let minWidth = columnMinWidth
         let fraction = columnWidthFraction
         #if os(macOS)
-        let infoButtonWidth: CGFloat = 44
-        // 16 pt horizontal margins (32) + 5 dividers (5) + 10 4-pt gaps (40) + info button (44) = 121 pt.
-        let fixedOverhead: CGFloat = 32 + 5 + 40 + infoButtonWidth
+        // 16 pt horizontal margins (32) + 4 dividers (4) + 8 4-pt gaps (32) = 68 pt.
+        let fixedOverhead: CGFloat = 32 + 4 + 32
         let metricCount = CGFloat(infos.count)
         let itemWidth: (CGFloat, Axis) -> CGFloat = { width, _ in
             let metricShare = (width - fixedOverhead) / metricCount
@@ -109,10 +108,8 @@ struct DescriptionSection: View {
                 ForEach(infos) { info in
                     item(for: info)
                         .containerRelativeFrame(.horizontal, itemWidth)
-                    Divider()
-                    if info == infos.last {
-                        galleryInfoButton
-                            .frame(width: infoButtonWidth)
+                    if info != infos.last {
+                        Divider()
                     }
                 }
             }
@@ -141,6 +138,7 @@ struct DescriptionSection: View {
         #endif
     }
 
+    #if !os(macOS)
     private var galleryInfoButton: some View {
         Button(action: navigateGalleryInfoAction) {
             Label(.metadataGalleryInfo, systemSymbol: .ellipsis)
@@ -150,10 +148,8 @@ struct DescriptionSection: View {
         .buttonStyle(.plain)
         .foregroundStyle(.tint)
         .interactiveIconHover()
-        #if os(macOS)
-        .help(.metadataGalleryInfo)
-        #endif
     }
+    #endif
 
     @ContentBuilder private func item(for info: DescScrollInfo) -> some View {
         if info.isRating {

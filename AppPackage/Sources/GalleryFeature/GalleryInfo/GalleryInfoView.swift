@@ -10,6 +10,11 @@ import SystemNotification
 struct GalleryInfoView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
+    #if os(macOS)
+    @ScaledMetric(relativeTo: .body) private var rowVerticalPadding: CGFloat = 6
+    #else
+    @ScaledMetric(relativeTo: .body) private var rowVerticalPadding: CGFloat = 4
+    #endif
     @Bindable private var store: StoreOf<GalleryInfoReducer>
     @SharedReader(.setting) private var setting: Setting
     private let gallery: Gallery
@@ -117,11 +122,11 @@ struct GalleryInfoView: View {
     var body: some View {
         List(infos) { info in
             ViewThatFits(in: .horizontal) {
-                HStack {
+                HStack(spacing: 12) {
                     Text(info.title)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
-                    Spacer()
+                    Spacer(minLength: 12)
                     content(for: info, lineLimit: 1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
@@ -130,6 +135,7 @@ struct GalleryInfoView: View {
                     content(for: info, lineLimit: valueLineLimit)
                 }
             }
+            .padding(.vertical, rowVerticalPadding)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(info.title)
             .accessibilityValue(info.accessibilityValue ?? valueText(for: info))
@@ -148,6 +154,7 @@ struct GalleryInfoView: View {
         }
         #if os(macOS)
         .listStyle(.inset)
+        .contentMargins(.vertical, 6, for: .scrollContent)
         #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))

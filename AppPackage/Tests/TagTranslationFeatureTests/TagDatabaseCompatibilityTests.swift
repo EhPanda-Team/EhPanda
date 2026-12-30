@@ -1,5 +1,6 @@
 import AppModels
 import Foundation
+import SwiftUI
 import TagTranslationFeature
 import Testing
 
@@ -49,8 +50,14 @@ struct TagDatabaseCompatibilityTests {
         let tag = TagTranslation(namespace: .other, key: "example", value: "![icon](https://example.com/i.png) 眼鏡")
         let suggestion = tag.getSuggestion(keyword: "眼鏡", originalKeyword: "眼鏡", matchesNamespace: false)
         #expect(suggestion.weight > 0)
-        #expect(suggestion.displayValue.contains("[眼鏡]("))
-        #expect(suggestion.displayValue.contains("example.com") == false)
+        let attributed = suggestion.attributedDisplayValue()
+        #expect(String(attributed.characters).contains("眼鏡"))
+        #expect(String(attributed.characters).contains("example.com") == false)
+        #expect(attributed.runs.allSatisfy({ $0.link == nil }))
+        let hasHighlightedMatch = attributed.runs.contains(where: {
+            $0.foregroundColor == .accentColor && String(attributed[$0.range].characters) == "眼鏡"
+        })
+        #expect(hasHighlightedMatch)
     }
 
     @Test

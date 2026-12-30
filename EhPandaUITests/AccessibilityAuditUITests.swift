@@ -339,16 +339,16 @@ final class AccessibilityAuditUITests: XCTestCase {
     func testGalleryInfoAudit() throws {
         let app = XCUIApplication()
         let galleryView = try openGalleryDetail(in: app)
-        // The Gallery Info button is the last item of the horizontal stats strip: bring the strip
+        // The Metadata button is the last item of the horizontal stats strip: bring the strip
         // on screen first, then scroll the strip itself until the button can be tapped.
-        let infoButton = galleryView.buttons["Gallery Info"].firstMatch
+        let infoButton = galleryView.buttons["Metadata"].firstMatch
         XCTAssertTrue(infoButton.waitForExistence(timeout: 15), "Detail did not render its stats strip.")
         try scrollUntilHittable(infoButton, in: app, of: app, direction: .upward)
         try scrollUntilHittable(infoButton, in: galleryView.scrollViews.firstMatch, of: app, direction: .leftward)
-        XCTAssertTrue(infoButton.isHittable, "The Gallery Info button never became hittable.")
+        XCTAssertTrue(infoButton.isHittable, "The Metadata button never became hittable.")
         infoButton.tap()
-        requireNavigationTitle("Gallery Info", in: app)
-        try audit(app, surface: "Detail › Gallery Info")
+        requireNavigationTitle("Metadata", in: app)
+        try audit(app, surface: "Detail › Metadata")
         XCTAssertEqual(galleryInfoValue("File Size", in: app), "314.3 mebibytes")
         // The fixture's stars round to 4.5, while its label reads the real average.
         XCTAssertEqual(galleryInfoValue("Average Rating", in: app), "4.74")

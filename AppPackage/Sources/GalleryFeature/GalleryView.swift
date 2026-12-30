@@ -78,11 +78,12 @@ public struct GalleryView: View {
             )
             #if os(macOS)
             .navigationTitle(hidesToolbarTitle ? "" : navigationTitle)
+            .toolbarTitleDisplayMode(.inline)
             #else
             .navigationTitle(navigationTitle)
-            #endif
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: hidesToolbarTitle ? .title : nil)
+            #endif
             .toolbar(content: toolbar)
             #if os(macOS)
             .inspector(isPresented: $store.isInspectorPresented) {
@@ -280,19 +281,19 @@ private extension GalleryView {
                 token: store.gallery.token,
                 galleryURL: store.gallery.galleryURL,
                 archiveURL: store.galleryDetail?.archiveURL,
+                isLoading: store.loadingState == .loading && store.galleryDetail == nil,
                 onSelectTab: { tab in
                     switch tab {
-                    case .info:
-                        store.send(.galleryInfoButtonTapped)
                     case .comments:
                         store.send(.commentsButtonTapped())
                     case .archives:
                         store.send(.archivesButtonTapped)
                     case .torrents:
                         store.send(.torrentsButtonTapped)
+                    case .galleryInfo:
+                        store.send(.galleryInfoButtonTapped)
                     }
-                },
-                onToggleInspector: { store.send(.toggleInspector) }
+                }
             )
         }
     }

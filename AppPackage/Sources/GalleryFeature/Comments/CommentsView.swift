@@ -25,11 +25,13 @@ struct CommentsView: View {
     private let apiKey: String
     private let galleryURL: URL
     private let comments: [GalleryComment]
+    private let isLoading: Bool
 
     init(
         store: StoreOf<CommentsReducer>,
         gid: String, token: String, apiKey: String, galleryURL: URL,
-        comments: [GalleryComment]
+        comments: [GalleryComment],
+        isLoading: Bool = false
     ) {
         self.store = store
         self.gid = gid
@@ -37,6 +39,7 @@ struct CommentsView: View {
         self.apiKey = apiKey
         self.galleryURL = galleryURL
         self.comments = comments
+        self.isLoading = isLoading
     }
 
     // MARK: CommentView
@@ -79,6 +82,11 @@ struct CommentsView: View {
             .listStyle(.inset)
             .contentMargins(.bottom, didLogin ? 16 : 0, for: .scrollContent)
             #endif
+            .overlay {
+                if comments.isEmpty && !isLoading {
+                    emptyStateView
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if didLogin {
                     CommentComposer(
@@ -204,6 +212,17 @@ struct CommentsView: View {
         store.send(.voteComment(
             gid: gid, token: token, apiKey: apiKey, commentID: comment.commentID, vote: direction.value
         ))
+    }
+
+    private var emptyStateView: some View {
+        ContentUnavailableView {
+            Label(.commentsEmptyTitle, systemSymbol: .bubbleLeftAndBubbleRight)
+        } description: {
+            Text(.commentsEmptyDescription)
+        }
+        .padding(.horizontal, 24)
+        .allowsHitTesting(false)
+        .transition(.opacity.animation(.default))
     }
 
     private var composerHorizontalPadding: CGFloat {

@@ -6,7 +6,7 @@ import XCTest
 final class GallerySheetResizePadUITests: XCTestCase {
     private enum Copy {
         static let showAll = "Show All"
-        static let galleryInfo = "Gallery Info"
+        static let galleryInfo = "Metadata"
         static let tagChip = "non-h imageset"
         static let findSimilar = "Find Similar"
         static let layout = "Layout"

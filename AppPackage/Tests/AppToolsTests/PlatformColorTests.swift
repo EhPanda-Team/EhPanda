@@ -200,6 +200,18 @@ struct PlatformColorTests {
     }
 
     @Test
+    func neutralSelectionBackgroundIsAchromaticInLightAndDark() throws {
+        for appearance in Self.appearances {
+            let resolved = try #require(
+                Self.components(of: NSColor(Color.platformNeutralSelection), in: appearance),
+                "\(appearance.rawValue)"
+            )
+            #expect(abs(resolved.red - resolved.green) <= 0.02)
+            #expect(abs(resolved.green - resolved.blue) <= 0.02)
+        }
+    }
+
+    @Test
     func aCodedColorKeepsItsComponents() throws {
         let data = try JSONEncoder().encode(Color(red: 0.25, green: 0.5, blue: 0.75))
         let decoded = try JSONDecoder().decode(Color.self, from: data)
