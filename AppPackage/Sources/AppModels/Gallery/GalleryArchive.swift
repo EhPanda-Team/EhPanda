@@ -23,6 +23,9 @@ public struct GalleryArchive: Codable, Equatable, Sendable {
         public var isValid: Bool {
             fileSize != "N/A" && gpPrice != "N/A"
         }
+        public var isFree: Bool {
+            isValid && gpPrice == "Free"
+        }
         public var price: String {
             switch gpPrice {
             case "Free":

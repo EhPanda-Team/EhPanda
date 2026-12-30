@@ -457,7 +457,8 @@ struct AppReducer {
             case .tabBar:
                 return .none
 
-            case .macBrowse(.watched(.onNotLoginViewButtonTapped)):
+            case .macBrowse(.watched(.onNotLoginViewButtonTapped)),
+                 .macBrowse(.delegate(.openLogin)):
                 #if os(macOS)
                 if !cookieClient.didLogin {
                     state.pendingMacWindowRequest = .login
@@ -478,29 +479,17 @@ struct AppReducer {
 
             case .home(.path(.element(id: _, action: .watched(.onNotLoginViewButtonTapped)))),
                  .home(.delegate(.openAccount)),
-                 .favorites(.onNotLoginViewButtonTapped):
+                 .favorites(.onNotLoginViewButtonTapped),
+                 .favorites(.delegate(.openLogin)),
+                 .downloads(.delegate(.openLogin)),
+                 .searchRoot(.delegate(.openLogin)):
                 #if os(macOS)
                 if !cookieClient.didLogin {
                     state.pendingMacWindowRequest = .login
                 }
                 return .none
                 #else
-                var effects: [Effect<Action>] = [
-                    .run(operation: { _ in await hapticsClient.generateFeedback(.soft) }),
-                    .send(.tabBar(.setTabBarItemType(.setting)))
-                ]
-                effects.append(.send(.setting(.settingRowTapped(.account))))
-                if !cookieClient.didLogin {
-                    // A Setting sheet has to finish presenting before it can push Login.
-                    let delay = opensSettingAsSheet(state) ? 1200 : 200
-                    effects.append(
-                        .run { send in
-                            try await Task.sleep(for: .milliseconds(delay))
-                            await send(.setting(.pushLogin))
-                        }
-                    )
-                }
-                return .merge(effects)
+                return openAccountOrLoginEffect(state: state)
                 #endif
 
             case .favorites(.setFavoritesIndex(let index)):
@@ -867,18 +856,6 @@ private extension AppReducer {
         case .none:
             return .none
         }
-    }
-
-    /// Whether choosing the Setting tab presents Setting as a sheet over the current tab instead of
-    /// selecting it. Only a window regular in both dimensions presents it, and never over the
-    /// Setting tab itself: a narrower window may have left that tab selected, where a second
-    /// choice pops it to its root rather than showing the same screens twice.
-    func opensSettingAsSheet(_ state: State) -> Bool {
-        #if os(macOS)
-        false
-        #else
-        state.windowSizeClasses?.presentsModally == true && state.tabBarState.tabBarItemType != .setting
-        #endif
     }
 
     /// Opens the gallery detail a tab host asked for: in a window regular in both dimensions as a

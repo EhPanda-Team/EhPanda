@@ -61,6 +61,7 @@ public struct DownloadsReducer: Sendable {
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(DownloadedGallery)
         case openMacReader(ReadingReducer.State)
+        case openLogin
     }
 
     @Reducer
@@ -517,6 +518,9 @@ public struct DownloadsReducer: Sendable {
             case let .path(.element(id: _, action: elementAction)):
                 if let readingState = GalleryNavigation.macReaderState(for: elementAction) {
                     return .send(.delegate(.openMacReader(readingState)))
+                }
+                if GalleryNavigation.requestsLogin(for: elementAction) {
+                    return .send(.delegate(.openLogin))
                 }
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
                 return GalleryNavigation.presentationEffect(

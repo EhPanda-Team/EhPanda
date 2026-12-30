@@ -1,6 +1,7 @@
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import DownloadClient
 import Foundation
 import GalleryClient
@@ -66,6 +67,7 @@ struct GalleryInspectorTests {
     private func makeStore(
         usesTrailingInspector: Bool,
         loaded: Bool = true,
+        signedIn: Bool = true,
         pendingDeepLink: GalleryDeepLink? = nil
     ) -> TestStoreOf<GalleryReducer> {
         var state = GalleryReducer.State(
@@ -80,6 +82,7 @@ struct GalleryInspectorTests {
         }
         let store = TestStore(initialState: state, reducer: GalleryReducer.init) {
             $0.analyticsClient = .noop
+            $0.cookieClient = signedIn ? .previewLoggedIn : .noop
             $0.date = .constant(Date(timeIntervalSince1970: 0))
             $0.downloadClient = .noop
             $0.galleryClient = .noop

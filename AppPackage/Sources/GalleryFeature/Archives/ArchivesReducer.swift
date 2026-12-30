@@ -26,10 +26,17 @@ public struct ArchivesReducer: Sendable {
         public var hathArchives = [GalleryArchive.HathArchive]()
     }
 
+    @CasePathable
+    public enum Delegate: Equatable, Sendable {
+        case openLogin
+    }
+
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
+        case delegate(Delegate)
         case toast(PresentationAction<Never>)
 
+        case loginButtonTapped
         case syncGalleryFunds(galleryPoints: String, credits: String)
 
         case fetchArchive(gid: String, galleryURL: URL, archiveURL: URL)
@@ -53,8 +60,14 @@ public struct ArchivesReducer: Sendable {
             case .binding:
                 return .none
 
+            case .delegate:
+                return .none
+
             case .toast:
                 return .none
+
+            case .loginButtonTapped:
+                return .send(.delegate(.openLogin))
 
             case .syncGalleryFunds(let galleryPoints, let credits):
                 state.$user.withLock {
@@ -64,6 +77,10 @@ public struct ArchivesReducer: Sendable {
                 return .none
 
             case .fetchArchive(let gid, let galleryURL, let archiveURL):
+                guard cookieClient.didLogin else {
+                    state.loadingState = .idle
+                    return .none
+                }
                 guard state.loadingState != .loading else { return .none }
                 state.loadingState = .loading
                 return .run { send in

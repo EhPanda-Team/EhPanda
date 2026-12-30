@@ -10,11 +10,7 @@ import SystemNotification
 struct GalleryInfoView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
-    #if os(macOS)
-    @ScaledMetric(relativeTo: .body) private var rowVerticalPadding: CGFloat = 6
-    #else
     @ScaledMetric(relativeTo: .body) private var rowVerticalPadding: CGFloat = 4
-    #endif
     @Bindable private var store: StoreOf<GalleryInfoReducer>
     @SharedReader(.setting) private var setting: Setting
     private let gallery: Gallery
@@ -26,69 +22,58 @@ struct GalleryInfoView: View {
         self.galleryDetail = galleryDetail
     }
 
-    private var infos: [Info] {
+    private var identityInfos: [Info] {
         [
             Info(title: .metadataId, value: galleryDetail.gid),
             Info(title: .metadataToken, value: gallery.token),
-            Info(title: .metadataTitle, value: galleryDetail.title),
-            Info(title: .metadataJapaneseTitle, value: galleryDetail.jpnTitle),
-            Info(
-                title: .metadataGalleryUrl,
-                value: gallery.galleryURL?.absoluteString
-            ),
-            Info(
-                title: .metadataCoverUrl,
-                value: galleryDetail.coverURL?.absoluteString
-            ),
-            Info(
-                title: .metadataArchiveUrl,
-                value: galleryDetail.archiveURL?.absoluteString
-            ),
+            Info(title: .metadataTitle, value: galleryDetail.title, prefersStacked: true),
+            Info(title: .metadataJapaneseTitle, value: galleryDetail.jpnTitle, prefersStacked: true)
+        ]
+    }
+
+    private var linkInfos: [Info] {
+        [
+            Info(title: .metadataGalleryUrl, value: gallery.galleryURL?.absoluteString, prefersStacked: true),
+            Info(title: .metadataCoverUrl, value: galleryDetail.coverURL?.absoluteString, prefersStacked: true),
+            Info(title: .metadataArchiveUrl, value: galleryDetail.archiveURL?.absoluteString, prefersStacked: true),
             Info(
                 title: .metadataTorrentUrl,
                 value: URLUtil.galleryTorrents(
                     host: setting.galleryHost,
                     gid: gallery.gid,
                     token: gallery.token
-                ).absoluteString
+                ).absoluteString,
+                prefersStacked: true
             ),
-            Info(
-                title: .metadataParentUrl,
-                value: galleryDetail.parentURL?.absoluteString
-            ),
-            Info(
-                title: .metadataCategory,
-                value: String(localized: galleryDetail.category.value)
-            ),
+            Info(title: .metadataParentUrl, value: galleryDetail.parentURL?.absoluteString, prefersStacked: true)
+        ]
+    }
+
+    private var detailInfos: [Info] {
+        [
+            Info(title: .metadataCategory, value: String(localized: galleryDetail.category.value)),
             Info(title: .metadataUploader, value: galleryDetail.uploader),
-            Info(
-                title: .metadataPostedDate,
-                value: galleryDetail.formattedDateString
-            ),
-            Info(
-                title: .metadataVisibility,
-                value: galleryDetail.visibility.value
-            ),
+            Info(title: .metadataPostedDate, value: galleryDetail.formattedDateString),
+            Info(title: .metadataVisibility, value: galleryDetail.visibility.value),
             Info(title: .metadataLanguage, value: String(localized: galleryDetail.language.value)),
             Info(title: .metadataPageCount, value: String(galleryDetail.pageCount)),
             Info(
                 title: .metadataFileSize,
                 value: galleryDetail.fileSize.formatted(locale: locale),
                 accessibilityValue: galleryDetail.fileSize.spoken(locale: locale)
-            ),
-            Info(
-                title: .metadataFavoritedTimes,
-                value: String(galleryDetail.favoritedCount)
-            ),
+            )
+        ]
+    }
+
+    private var activityInfos: [Info] {
+        [
+            Info(title: .metadataFavoritedTimes, value: String(galleryDetail.favoritedCount)),
             Info(
                 title: .metadataFavorited,
                 value: galleryDetail.isFavorited ? String(localized: .metadataYes)
                     : String(localized: .metadataNo)
             ),
-            Info(
-                title: .metadataRatingCount,
-                value: String(galleryDetail.ratingCount)
-            ),
+            Info(title: .metadataRatingCount, value: String(galleryDetail.ratingCount)),
             Info(
                 title: .metadataAverageRating,
                 value: galleryDetail.rating.formatted(.number.precision(.fractionLength(2)).grouping(.never))
@@ -98,10 +83,20 @@ struct GalleryInfoView: View {
                 value: galleryDetail.userRating == 0 ? nil
                     : galleryDetail.userRating.formatted(.number.precision(.fractionLength(1)))
             ),
-            Info(
-                title: .metadataTorrentCount,
-                value: String(galleryDetail.torrentCount)
-            )
+            Info(title: .metadataTorrentCount, value: String(galleryDetail.torrentCount))
+        ]
+    }
+
+    private var infos: [Info] {
+        identityInfos + linkInfos + detailInfos + activityInfos
+    }
+
+    private var macSections: [InfoSection] {
+        [
+            InfoSection(id: "identity", title: .metadataSectionIdentity, items: identityInfos),
+            InfoSection(id: "details", title: .metadataSectionDetails, items: detailInfos),
+            InfoSection(id: "activity", title: .metadataSectionActivity, items: activityInfos),
+            InfoSection(id: "links", title: .metadataSectionLinks, items: linkInfos)
         ]
     }
 
@@ -120,6 +115,125 @@ struct GalleryInfoView: View {
     /// value, so VoiceOver reads "Gallery URL, https://…" and activates the copy, instead of a bare
     /// URL or identifier as the button's name (the audit's "label not human-readable").
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(macSections) { section in
+                    macSectionCard(section)
+                }
+            }
+            .padding(16)
+        }
+        .scrollIndicators(.hidden)
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .toast($store.scope(\.$toast, action: \.toast))
+        .navigationTitle(.metadataGalleryInfo)
+    }
+
+    private func macSectionCard(_ section: InfoSection) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(section.title)
+                .textCase(.uppercase)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+
+            VStack(spacing: 0) {
+                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, info in
+                    if index > 0 {
+                        Divider()
+                    }
+                    macRow(info)
+                }
+            }
+            .background(Color(light: .black.opacity(0.032), dark: .white.opacity(0.045)))
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color(system: .separator).opacity(0.55), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func macRow(_ info: Info) -> some View {
+        Button {
+            if let text = info.value {
+                store.send(.copyText(text))
+            }
+        } label: {
+            Group {
+                if info.prefersStacked {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(info.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        Text(valueText(for: info))
+                            .font(.subheadline)
+                            .foregroundStyle(info.value == nil ? .tertiary : .primary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            Text(info.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 12)
+                            Text(valueText(for: info))
+                                .font(.subheadline)
+                                .foregroundStyle(info.value == nil ? .tertiary : .primary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(info.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            Text(valueText(for: info))
+                                .font(.subheadline)
+                                .foregroundStyle(info.value == nil ? .tertiary : .primary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(info.value == nil)
+        .interactiveHover(.highlight, in: .rect(cornerRadius: 0))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(info.title)
+        .accessibilityValue(info.accessibilityValue ?? valueText(for: info))
+        .contextMenu {
+            Button {
+                if let text = info.value {
+                    store.send(.copyText(text))
+                }
+            } label: {
+                Label(.copy, systemSymbol: .documentOnDocument)
+            }
+            .disabled(info.value == nil)
+        }
+    }
+    #endif
+
+    private var iosBody: some View {
         List(infos) { info in
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
@@ -139,23 +253,7 @@ struct GalleryInfoView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(info.title)
             .accessibilityValue(info.accessibilityValue ?? valueText(for: info))
-            #if os(macOS)
-            .contextMenu {
-                Button {
-                    if let text = info.value {
-                        store.send(.copyText(text))
-                    }
-                } label: {
-                    Label(.copy, systemSymbol: .documentOnDocument)
-                }
-                .disabled(info.value == nil)
-            }
-            #endif
         }
-        #if os(macOS)
-        .listStyle(.inset)
-        .contentMargins(.vertical, 6, for: .scrollContent)
-        #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.metadataGalleryInfo)
@@ -182,20 +280,29 @@ struct GalleryInfoView: View {
     }
 }
 
+private struct InfoSection: Identifiable {
+    let id: String
+    let title: LocalizedStringResource
+    let items: [Info]
+}
+
 private struct Info: Identifiable {
     var id: Int { String(localized: title).hashValue }
     let title: LocalizedStringResource
     let value: String?
     let accessibilityValue: String?
+    let prefersStacked: Bool
 
     init(
         title: LocalizedStringResource,
         value: String?,
-        accessibilityValue: String? = nil
+        accessibilityValue: String? = nil,
+        prefersStacked: Bool = false
     ) {
         self.title = title
         self.value = value
         self.accessibilityValue = accessibilityValue
+        self.prefersStacked = prefersStacked
     }
 }
 

@@ -22,6 +22,7 @@ public struct SearchRootReducer: Sendable {
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
         case openMacReader(ReadingReducer.State)
+        case openLogin
     }
 
     @Reducer
@@ -188,6 +189,9 @@ public struct SearchRootReducer: Sendable {
             case let .path(.element(id: _, action: .gallery(galleryAction))):
                 if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
                     return .send(.delegate(.openMacReader(readingState)))
+                }
+                if GalleryNavigation.requestsLogin(for: galleryAction) {
+                    return .send(.delegate(.openLogin))
                 }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return GalleryNavigation.presentationEffect(

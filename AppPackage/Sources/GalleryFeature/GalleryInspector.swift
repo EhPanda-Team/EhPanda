@@ -177,17 +177,14 @@ struct GalleryInspectorView: View {
                 galleryDetail: infoStore.galleryDetail
             )
         case .archives(let archivesStore):
-            if let galleryURL, let archiveURL {
-                ArchivesView(
-                    store: archivesStore,
-                    gid: gid,
-                    galleryURL: galleryURL,
-                    archiveURL: archiveURL,
-                    embedsNavigationStack: false
-                )
-            } else {
-                ErrorView(error: .notFound)
-            }
+            ArchivesView(
+                store: archivesStore,
+                gid: gid,
+                galleryURL: galleryURL,
+                archiveURL: archiveURL,
+                isDetailLoading: isLoading,
+                embedsNavigationStack: false
+            )
         case .torrents(let torrentsStore):
             TorrentsView(
                 store: torrentsStore,

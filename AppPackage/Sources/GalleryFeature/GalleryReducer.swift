@@ -21,6 +21,7 @@ public import SwiftUI
 public struct GalleryReducer: Sendable {
     // The gallery sub-screens are now standalone elements on the host's navigation stack. Detail asks
     // the host to push them via these delegate actions instead of owning nested child state itself.
+    @CasePathable
     public enum Delegate: Equatable, Sendable {
         case pushGallery(gallery: Gallery, deepLink: GalleryDeepLink?)
         case pushPreviews(gallery: Gallery, previewConfig: PreviewConfig, language: Language?)
@@ -31,6 +32,7 @@ public struct GalleryReducer: Sendable {
         case pushGallerySearch(String)
         case pushGalleryInfo(gallery: Gallery, galleryDetail: GalleryDetail)
         case openMacReader(ReadingReducer.State)
+        case openLogin
     }
 
     @Reducer
@@ -248,6 +250,7 @@ public struct GalleryReducer: Sendable {
         case deleteDownloadButtonTapped
         case retryDownloadButtonTapped(DownloadStartMode)
         case onPresented
+        case didLoginChanged(Bool)
         case toggleShowFullTitle
         case toggleShowUserRating
         case copyText(String)

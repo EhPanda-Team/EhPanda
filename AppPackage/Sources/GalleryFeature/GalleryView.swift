@@ -65,6 +65,11 @@ public struct GalleryView: View {
             .onChange(of: store.hasLoadedDownloadBadge) { _, _ in
                 runLaunchAutomationIfNeeded()
             }
+            .onChange(of: didLogin) { oldValue, newValue in
+                if oldValue != newValue {
+                    store.send(.didLoginChanged(newValue))
+                }
+            }
             // Raised with the reader's destination; lowered only by the cover's `onDismiss`, once it has closed.
             .onChange(of: store.destination?.is(\.reading) == true) { _, isReading in
                 if isReading {
@@ -361,15 +366,14 @@ private extension GalleryView {
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).archives
             ) { archivesStore in
-                if let galleryURL = store.gallery.galleryURL, let archiveURL = store.galleryDetail?.archiveURL {
-                    ArchivesView(
-                        store: archivesStore,
-                        gid: gid,
-                        galleryURL: galleryURL,
-                        archiveURL: archiveURL
-                    )
-                    .privacyMask()
-                }
+                ArchivesView(
+                    store: archivesStore,
+                    gid: gid,
+                    galleryURL: store.gallery.galleryURL,
+                    archiveURL: store.galleryDetail?.archiveURL,
+                    isDetailLoading: store.loadingState == .loading && store.galleryDetail == nil
+                )
+                .privacyMask()
             }
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).torrents

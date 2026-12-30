@@ -1,10 +1,11 @@
 public import AppModels
 import AppTools
+public import ComposableArchitecture
 import Resources
 import SFSafeSymbols
 public import SwiftUI
 
-/// The "Date seek" sheet content: a graphical date picker plus newer/older direction buttons.
+/// The "Date seek" picker content: a graphical date picker plus newer/older direction buttons.
 ///
 /// This is a store-agnostic, reusable component — it is driven entirely by the values passed in,
 /// not by a dedicated reducer. Hosts typically wire it to a presented `DateSeekReducer`, but it
@@ -30,6 +31,57 @@ public struct DateSeekPickerView: View {
     }
 
     public var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(.RLocalizable.dateSeek)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+
+                Text(.seekAroundDateSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            MacCalendarGrid(
+                selectedDate: $selectedDate,
+                navigation: navigation
+            )
+
+            HStack(spacing: 8) {
+                MacSeekButton(
+                    symbol: .chevronLeftChevronLeftDotted,
+                    title: .seekOlder,
+                    reversedIconTitlePosition: false,
+                    isDisabled: navigation.olderURL == nil,
+                    action: { seekAction(.older) }
+                )
+
+                MacSeekButton(
+                    symbol: .chevronRightDottedChevronRight,
+                    title: .seekNewer,
+                    reversedIconTitlePosition: true,
+                    isDisabled: navigation.newerURL == nil,
+                    action: { seekAction(.newer) }
+                )
+            }
+            .padding(.top, 4)
+        }
+        .padding(16)
+        .frame(width: 296)
+        .onExitCommand { dismiss() }
+    }
+    #endif
+
+    private var iosBody: some View {
         NavigationStack {
             Form {
                 Section {
@@ -93,6 +145,304 @@ public struct DateSeekPickerView: View {
         }
     }
 }
+
+#if os(macOS)
+private struct MacCalendarGrid: View {
+    @Environment(\.locale) private var locale
+
+    @Binding var selectedDate: Date
+    let navigation: DateSeekNavigation
+    @State private var displayedMonth: Date
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+
+    init(selectedDate: Binding<Date>, navigation: DateSeekNavigation) {
+        _selectedDate = selectedDate
+        self.navigation = navigation
+        _displayedMonth = State(initialValue: Self.utcMonthStart(for: selectedDate.wrappedValue))
+    }
+
+    private var utcCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        if let utc = TimeZone(secondsFromGMT: 0) {
+            calendar.timeZone = utc
+        }
+        return calendar
+    }
+
+    private static func utcMonthStart(for date: Date) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        if let utc = TimeZone(secondsFromGMT: 0) {
+            calendar.timeZone = utc
+        }
+        let components = calendar.dateComponents([.year, .month], from: date)
+        return calendar.date(from: components) ?? date
+    }
+
+    private var minDayStart: Date {
+        utcCalendar.startOfDay(for: navigation.minimumDate)
+    }
+
+    private var maxDayStart: Date {
+        utcCalendar.startOfDay(for: navigation.maximumDate)
+    }
+
+    private var minMonthStart: Date {
+        Self.utcMonthStart(for: navigation.minimumDate)
+    }
+
+    private var maxMonthStart: Date {
+        Self.utcMonthStart(for: navigation.maximumDate)
+    }
+
+    private var previousMonth: Date? {
+        utcCalendar.date(byAdding: .month, value: -1, to: displayedMonth)
+    }
+
+    private var nextMonth: Date? {
+        utcCalendar.date(byAdding: .month, value: 1, to: displayedMonth)
+    }
+
+    private var canGoPrevious: Bool {
+        guard let previousMonth else { return false }
+        return previousMonth >= minMonthStart
+    }
+
+    private var canGoNext: Bool {
+        guard let nextMonth else { return false }
+        return nextMonth <= maxMonthStart
+    }
+
+    private var monthTitle: String {
+        var style = Date.FormatStyle(locale: locale, calendar: utcCalendar).month(.abbreviated).year()
+        style.timeZone = utcCalendar.timeZone
+        return displayedMonth.formatted(style)
+    }
+
+    private var weekdaySymbols: [String] {
+        let symbols = utcCalendar.veryShortStandaloneWeekdaySymbols
+        let offset = max(utcCalendar.firstWeekday - 1, 0)
+        guard offset < symbols.count else { return symbols }
+        return Array(symbols[offset...]) + Array(symbols[..<offset])
+    }
+
+    private var gridDates: [Date] {
+        guard let monthInterval = utcCalendar.dateInterval(of: .month, for: displayedMonth),
+              let daysRange = utcCalendar.range(of: .day, in: .month, for: displayedMonth)
+        else { return [] }
+        let firstWeekdayOfMonth = utcCalendar.component(.weekday, from: monthInterval.start)
+        let leadingDays = (firstWeekdayOfMonth - utcCalendar.firstWeekday + 7) % 7
+        let totalCells = ((leadingDays + daysRange.count + 6) / 7) * 7
+        guard let gridStart = utcCalendar.date(byAdding: .day, value: -leadingDays, to: monthInterval.start)
+        else { return [] }
+        return (0..<totalCells).compactMap({ offset in
+            utcCalendar.date(byAdding: .day, value: offset, to: gridStart)
+        })
+    }
+
+    private var todayUTC: Date {
+        let nowComponents = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+        return utcCalendar.date(from: nowComponents) ?? .now
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            monthBar
+
+            VStack(spacing: 4) {
+                LazyVGrid(columns: columns, spacing: 0) {
+                    ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                        Text(symbol)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .frame(maxWidth: .infinity, minHeight: 20)
+                    }
+                }
+
+                LazyVGrid(columns: columns, spacing: 4) {
+                    ForEach(gridDates, id: \.self) { day in
+                        dayCell(for: day)
+                    }
+                }
+            }
+        }
+        .onChange(of: selectedDate) { _, newDate in
+            let targetMonth = Self.utcMonthStart(for: newDate)
+            if !utcCalendar.isDate(targetMonth, equalTo: displayedMonth, toGranularity: .month) {
+                displayedMonth = targetMonth
+            }
+        }
+    }
+
+    private var monthBar: some View {
+        HStack {
+            Text(monthTitle)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                Button {
+                    if let previousMonth, canGoPrevious {
+                        displayedMonth = previousMonth
+                    }
+                } label: {
+                    Image(systemSymbol: .chevronLeft)
+                        .font(.caption.weight(.semibold))
+                        .frame(width: 14, height: 14)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(canGoPrevious ? .primary : .quaternary)
+                .disabled(!canGoPrevious)
+                .accessibilityLabel(.dateSeekPreviousMonth)
+
+                Button {
+                    let target = navigation.clampedDate(todayUTC)
+                    selectedDate = target
+                    displayedMonth = Self.utcMonthStart(for: target)
+                } label: {
+                    Circle()
+                        .fill(.secondary)
+                        .frame(width: 4, height: 4)
+                        .frame(width: 12, height: 14)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(.dateSeekToday)
+
+                Button {
+                    if let nextMonth, canGoNext {
+                        displayedMonth = nextMonth
+                    }
+                } label: {
+                    Image(systemSymbol: .chevronRight)
+                        .font(.caption.weight(.semibold))
+                        .frame(width: 14, height: 14)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(canGoNext ? .primary : .quaternary)
+                .disabled(!canGoNext)
+                .accessibilityLabel(.dateSeekNextMonth)
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .background(Color(system: .tertiaryFill), in: .capsule)
+        }
+    }
+
+    private func dayCell(for day: Date) -> some View {
+        let isCurrentMonth = utcCalendar.isDate(day, equalTo: displayedMonth, toGranularity: .month)
+        let dayStart = utcCalendar.startOfDay(for: day)
+        let isInRange = dayStart >= minDayStart && dayStart <= maxDayStart
+        let isSelectable = isCurrentMonth && isInRange
+        let isSelected = isCurrentMonth && utcCalendar.isDate(day, inSameDayAs: selectedDate)
+        let isToday = isCurrentMonth && utcCalendar.isDate(day, inSameDayAs: todayUTC)
+        let dayNumber = utcCalendar.component(.day, from: day)
+
+        return Button {
+            if isSelectable {
+                selectedDate = dayStart
+            }
+        } label: {
+            Text(dayNumber, format: .number)
+                .font(.body.weight(isSelected ? .semibold : (isSelectable ? .medium : .regular)))
+                .monospacedDigit()
+                .foregroundStyle(
+                    dayTextColor(
+                        isSelected: isSelected,
+                        isSelectable: isSelectable,
+                        isToday: isToday
+                    )
+                )
+                .frame(width: 28, height: 28)
+                .background {
+                    if isSelected {
+                        Circle().fill(Color.accentColor)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 28)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isSelectable)
+        .interactiveHover(.highlight, in: .circle)
+        .accessibilityLabel(dayAccessibilityLabel(for: day))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func dayTextColor(isSelected: Bool, isSelectable: Bool, isToday: Bool) -> Color {
+        if isSelected {
+            return Color(light: .white, dark: .black)
+        }
+        if !isSelectable {
+            return Color(system: .gray3)
+        }
+        return isToday ? .accentColor : .primary
+    }
+
+    private func dayAccessibilityLabel(for day: Date) -> String {
+        var style = Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: utcCalendar)
+        style.timeZone = utcCalendar.timeZone
+        return day.formatted(style)
+    }
+}
+
+private struct MacSeekButton: View {
+    let symbol: SFSymbol
+    let title: LocalizedStringResource
+    let reversedIconTitlePosition: Bool
+    let isDisabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if reversedIconTitlePosition {
+                    Text(title)
+                    Image(systemSymbol: symbol)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemSymbol: symbol)
+                        .accessibilityHidden(true)
+                    Text(title)
+                }
+            }
+            .font(.body.weight(isDisabled ? .medium : .semibold))
+            .foregroundStyle(isDisabled ? Color.secondary : Color(light: .white, dark: .black))
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(.accentColor)
+        .disabled(isDisabled)
+    }
+}
+
+public extension View {
+    /// Anchors a native macOS Seek to Date popover directly beneath a calendar toolbar control.
+    func macDateSeekPopover<PopoverContent: View>(
+        store: Binding<StoreOf<DateSeekReducer>?>,
+        @ViewBuilder content: @escaping (DateSeekPickerView) -> PopoverContent
+    ) -> some View {
+        popover(item: store, arrowEdge: .bottom) { dateSeekStore in
+            @Bindable var dateSeekStore = dateSeekStore
+            content(
+                DateSeekPickerView(
+                    selectedDate: $dateSeekStore.date,
+                    navigation: dateSeekStore.navigation,
+                    seekAction: { dateSeekStore.send(.performSeek($0)) }
+                )
+            )
+        }
+    }
+}
+#endif
 
 private struct SeekButton: View {
     let symbol: SFSymbol

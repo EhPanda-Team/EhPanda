@@ -57,6 +57,7 @@ public struct FavoritesView: View {
                 #endif
                 .privacyMask()
             }
+            #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).dateSeek
             ) { store in
@@ -66,11 +67,9 @@ public struct FavoritesView: View {
                     navigation: store.navigation,
                     seekAction: { store.send(.performSeek($0)) }
                 )
-                #if os(macOS)
-                .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
-                #endif
                 .privacyMask()
             }
+            #endif
             .galleryReading(store.scope(\.reading, action: \.reading))
             .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
                 guard store.pendingVoiceOverFocus == nil else { return }
@@ -193,8 +192,23 @@ public struct FavoritesView: View {
             .menuIndicator(.hidden)
             #endif
         }
+        #if os(macOS)
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
+                store.send(.dateSeekButtonTapped(navigation))
+            }
+            .macDateSeekPopover(
+                store: $store.scope(\.$destination, action: \.destination).dateSeek,
+                content: { $0.privacyMask() }
+            )
+        }
         PlatformToolbarOverflowMenu {
-            #if !os(macOS)
+            QuickSearchButton {
+                store.send(.quickSearchButtonTapped)
+            }
+        }
+        #else
+        PlatformToolbarOverflowMenu {
             if showsCategoryControls {
                 Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
                     ForEach(-1..<10, id: \.self) { index in
@@ -203,7 +217,6 @@ public struct FavoritesView: View {
                 }
                 .accessibilityIdentifier("library-favorites-category")
             }
-            #endif
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))
             }
@@ -211,6 +224,7 @@ public struct FavoritesView: View {
                 store.send(.quickSearchButtonTapped)
             }
         }
+        #endif
     }
 }
 

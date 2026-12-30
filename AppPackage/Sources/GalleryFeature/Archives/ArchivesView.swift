@@ -2,15 +2,19 @@ import AppComponents
 import AppModels
 import AppTools
 import ComposableArchitecture
+import CookieClient
 import Dependencies
 import HapticsClient
 import Resources
 import SFSafeSymbols
+import SFSafeSymbolsExt
+import Sharing
 import SwiftUI
 import SystemNotification
 
 struct ArchivesView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @SharedReader(.didLogin) private var didLogin: Bool
 
     @Bindable private var store: StoreOf<ArchivesReducer>
     /// The height of the pinned arrangement's funds-and-download footer. The footer is a safe-area bar of the column
@@ -18,21 +22,24 @@ struct ArchivesView: View {
     /// clear it (T-1). Unused in the scrolling arrangement, where the footer scrolls with the grid.
     @State private var pinnedFooterHeight: CGFloat = 0
     private let gid: String
-    private let galleryURL: URL
-    private let archiveURL: URL
+    private let galleryURL: URL?
+    private let archiveURL: URL?
+    private let isDetailLoading: Bool
     private let embedsNavigationStack: Bool
 
     init(
         store: StoreOf<ArchivesReducer>,
         gid: String,
-        galleryURL: URL,
-        archiveURL: URL,
+        galleryURL: URL?,
+        archiveURL: URL?,
+        isDetailLoading: Bool = false,
         embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.gid = gid
         self.galleryURL = galleryURL
         self.archiveURL = archiveURL
+        self.isDetailLoading = isDetailLoading
         self.embedsNavigationStack = embedsNavigationStack
     }
 
@@ -47,8 +54,192 @@ struct ArchivesView: View {
         }
     }
 
-    private var archiveBody: some View {
-        sheetContent
+    @ContentBuilder private var archiveBody: some View {
+        if !didLogin && store.hathArchives.isEmpty {
+            signedOutContent
+                .navigationTitle(.archives)
+        } else if let galleryURL, let archiveURL {
+            loadedArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
+        } else if isDetailLoading {
+            LoadingView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle(.archives)
+        } else {
+            ErrorView(error: .notFound)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle(.archives)
+        }
+    }
+
+    @ContentBuilder private var signedOutContent: some View {
+        #if os(macOS)
+        ContentUnavailableView {
+            Label(.archivesLoginRequiredTitle, systemSymbol: .personCropCircle)
+        } description: {
+            Text(.archivesLoginRequiredDescription)
+        } actions: {
+            Button {
+                store.send(.loginButtonTapped)
+            } label: {
+                Text(.RLocalizable.login)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color(light: .white, dark: .black))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 30)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(.accentColor)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #else
+        NotLoginView {
+            store.send(.loginButtonTapped)
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        #endif
+    }
+
+    private func loadedArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
+        #if os(macOS)
+        macArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
+        #else
+        iosArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
+        #endif
+    }
+
+    #if os(macOS)
+    private func macArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                macBalanceStrip
+                macResolutionSection
+            }
+            .padding(16)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .revealed(!store.hathArchives.isEmpty)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !store.hathArchives.isEmpty {
+                macDownloadFooter(archiveURL: archiveURL)
+            }
+        }
+        .overlay {
+            LoadingView()
+                .animation(.default) {
+                    $0.visible(store.loadingState == .loading && store.hathArchives.isEmpty)
+                }
+        }
+        .overlay {
+            let error = store.loadingState.failed
+            ErrorView(error: error ?? .unknown) {
+                store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
+            }
+            .animation(.default) {
+                $0.visible(error != nil && store.hathArchives.isEmpty)
+            }
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .toast(
+            $store.scope(\.$toast, action: \.toast),
+            bottomInset: store.hathArchives.isEmpty ? 0 : pinnedFooterHeight
+        )
+        .navigationTitle(.archives)
+    }
+
+    @ContentBuilder private var macBalanceStrip: some View {
+        let placeholderValue = 100000
+        let credits = store.user.credits.flatMap(Int.init)
+        let galleryPoints = store.user.galleryPoints.flatMap(Int.init)
+        let isLoaded = credits != nil && galleryPoints != nil
+
+        AdaptiveStack(hSpacing: 8, vSpacing: 8) {
+            macBalancePill(
+                symbol: .gCircleFill,
+                value: galleryPoints ?? placeholderValue,
+                accessibilityLabel: .accessibilityGalleryPointsBalance(balance: galleryPoints ?? placeholderValue)
+            )
+            macBalancePill(
+                symbol: .cCircleFill,
+                value: credits ?? placeholderValue,
+                accessibilityLabel: .accessibilityCreditsBalance(balance: credits ?? placeholderValue)
+            )
+        }
+        .animation(.default) {
+            $0.redacted(reason: isLoaded ? .init() : .placeholder)
+        }
+        .accessibilityHidden(!isLoaded)
+    }
+
+    private func macBalancePill(
+        symbol: SFSymbol,
+        value: Int,
+        accessibilityLabel: LocalizedStringResource
+    ) -> some View {
+        HStack(spacing: 6) {
+            Image(systemSymbol: symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(value, format: .number)
+                .font(.body.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.primary)
+                .contentTransition(.numericText(value: Double(value)))
+                .animation(.default, value: value)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 32)
+        .padding(.horizontal, 12)
+        .background(Self.macCardFill, in: .rect(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color(system: .separator).opacity(0.45), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var macResolutionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(.archivesResolutionSectionHeader)
+                .textCase(.uppercase)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+
+            MacArchiveRadioGroup(archives: store.hathArchives, selection: $store.selectedArchive)
+
+            Text(.archivesResolutionHelper)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    private func macDownloadFooter(archiveURL: URL) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            MacDownloadFooterButton(isDisabled: store.selectedArchive == nil) {
+                store.send(.fetchDownloadResponse(archiveURL))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+        .background(.bar)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
+    }
+
+    private static var macCardFill: Color {
+        Color(light: .black.opacity(0.032), dark: .white.opacity(0.045))
+    }
+    #endif
+
+    private func iosArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
+        sheetContent(archiveURL: archiveURL)
             .padding(.horizontal)
             .revealed(!store.hathArchives.isEmpty)
             .overlay {
@@ -90,18 +281,18 @@ struct ArchivesView: View {
     /// read: that is where a card stops sharing its row and grows to the height its own text needs,
     /// so it is also where the funds row and the download banner stop leaving the grid a usable
     /// share of the sheet.
-    @ContentBuilder private var sheetContent: some View {
+    @ContentBuilder private func sheetContent(archiveURL: URL) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
-            scrollingColumn
+            scrollingColumn(archiveURL: archiveURL)
         } else {
-            pinnedColumn
+            pinnedColumn(archiveURL: archiveURL)
         }
     }
 
     /// The designed arrangement: the grid scrolls inside the height left over, and the funds row
     /// and the download banner stay pinned below it, always on screen. Used verbatim at every size
     /// below the accessibility threshold.
-    private var pinnedColumn: some View {
+    private func pinnedColumn(archiveURL: URL) -> some View {
         ScrollView {
             archiveGrid
         }
@@ -111,7 +302,7 @@ struct ArchivesView: View {
         .safeAreaBar(edge: .bottom, spacing: 8) {
             VStack {
                 funds
-                downloadButton
+                downloadButton(archiveURL: archiveURL)
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
         }
@@ -133,12 +324,12 @@ struct ArchivesView: View {
     /// the end of the grid and the banner from reading as the tail of the balances. The sheet's
     /// horizontal padding stays outside both arrangements, so nothing hugs the sheet's edge here
     /// either.
-    private var scrollingColumn: some View {
+    private func scrollingColumn(archiveURL: URL) -> some View {
         ScrollView {
             VStack(spacing: 20) {
                 archiveGrid
                 funds
-                downloadButton
+                downloadButton(archiveURL: archiveURL)
             }
         }
         .scrollIndicators(.hidden)
@@ -163,12 +354,175 @@ struct ArchivesView: View {
             .accessibilityHidden(credits == nil || galleryPoints == nil)
     }
 
-    private var downloadButton: some View {
+    private func downloadButton(archiveURL: URL) -> some View {
         DownloadButton(isDisabled: store.selectedArchive == nil) {
             store.send(.fetchDownloadResponse(archiveURL))
         }
     }
 }
+
+#if os(macOS)
+// MARK: MacArchiveRadioGroup
+private struct MacArchiveRadioGroup: View {
+    @Dependency(\.hapticsClient) private var hapticsClient
+
+    private let archives: [GalleryArchive.HathArchive]
+    @Binding private var selection: GalleryArchive.HathArchive?
+
+    init(archives: [GalleryArchive.HathArchive], selection: Binding<GalleryArchive.HathArchive?>) {
+        self.archives = archives
+        _selection = selection
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(archives.enumerated()), id: \.element.id) { index, archive in
+                if index > 0 {
+                    Divider()
+                }
+                MacArchiveRadioRow(
+                    archive: archive,
+                    isSelected: selection == archive
+                ) {
+                    if archive.isValid {
+                        selection = archive
+                        hapticsClient.generateFeedback(.soft)
+                    }
+                }
+            }
+        }
+        .background(Color(light: .black.opacity(0.032), dark: .white.opacity(0.045)))
+        .clipShape(.rect(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(system: .separator).opacity(0.6), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct MacArchiveRadioRow: View {
+    @Environment(\.locale) private var locale
+
+    private let archive: GalleryArchive.HathArchive
+    private let isSelected: Bool
+    private let action: () -> Void
+
+    init(archive: GalleryArchive.HathArchive, isSelected: Bool, action: @escaping () -> Void) {
+        self.archive = archive
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    private var siteFileSize: SiteFileSize? {
+        SiteFileSize(siteText: archive.fileSize)
+    }
+
+    private var fileSizeText: String {
+        siteFileSize?.formatted(locale: locale) ?? archive.fileSize
+    }
+
+    private var fileSizeSpoken: String {
+        siteFileSize?.spoken(locale: locale) ?? fileSizeText
+    }
+
+    private var isFree: Bool {
+        archive.isFree
+    }
+
+    private var pillBackground: Color {
+        isFree ? Color.accentColor.opacity(0.15) : Color(system: .tertiaryFill)
+    }
+
+    private var pillForeground: Color {
+        if !archive.isValid {
+            return .secondary
+        }
+        if isFree {
+            return .accentColor
+        }
+        return isSelected ? .primary : .secondary
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                radioIndicator
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(archive.resolution.value)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(archive.isValid ? .primary : .secondary)
+
+                    Text(fileSizeText)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(fileSizeSpoken)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(archive.price)
+                    .font(.subheadline.weight(isFree || isSelected ? .semibold : .medium))
+                    .foregroundStyle(pillForeground)
+                    .padding(.vertical, 2)
+                    .padding(.horizontal, 8)
+                    .background(pillBackground, in: .capsule)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .background(isSelected ? Color.accentColor.opacity(0.15) : .clear)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!archive.isValid)
+        .opacity(archive.isValid ? 1 : 0.55)
+        .interactiveHover(.highlight, in: .rect(cornerRadius: 0))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var radioIndicator: some View {
+        if isSelected {
+            ZStack {
+                Circle()
+                    .fill(Color.accentColor)
+                    .frame(width: 16, height: 16)
+                Circle()
+                    .fill(Color(light: .white, dark: .black))
+                    .frame(width: 6, height: 6)
+            }
+        } else {
+            Circle()
+                .strokeBorder(Color(system: .separator), lineWidth: 1.5)
+                .frame(width: 16, height: 16)
+        }
+    }
+}
+
+private struct MacDownloadFooterButton: View {
+    let isDisabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemSymbol: .arrowDownCircle)
+                    .accessibilityHidden(true)
+                Text(.downloadToHathClient)
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(isDisabled ? Color.secondary : Color(light: .white, dark: .black))
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(.accentColor)
+        .disabled(isDisabled)
+    }
+}
+#endif
 
 // MARK: HathArchivesView
 private struct HathArchivesView: View {
@@ -185,19 +539,7 @@ private struct HathArchivesView: View {
     }
 
     private var itemWidth: CGFloat {
-        #if os(macOS)
-        140
-        #else
         GalleryLayout.archiveWidth(regular: horizontalSizeClass == .regular)
-        #endif
-    }
-
-    private var gridTopPadding: CGFloat {
-        #if os(macOS)
-        16
-        #else
-        40
-        #endif
     }
 
     /// A 150-point column cannot hold a resolution name, a file size and a price at an
@@ -208,14 +550,7 @@ private struct HathArchivesView: View {
         if dynamicTypeSize.isAccessibilitySize {
             return [GridItem(.flexible())]
         }
-        #if os(macOS)
-        return [
-            GridItem(.flexible(), spacing: 10),
-            GridItem(.flexible(), spacing: 10)
-        ]
-        #else
         return [GridItem(.adaptive(minimum: itemWidth, maximum: itemWidth))]
-        #endif
     }
 
     /// The grid alone. Its caller owns the scrolling, because which container scrolls depends on
@@ -239,7 +574,7 @@ private struct HathArchivesView: View {
                 .interactiveHover(.lift, in: .rect(cornerRadius: 10))
             }
         }
-        .padding(.top, gridTopPadding)
+        .padding(.top, 40)
     }
 }
 
@@ -365,14 +700,8 @@ private struct HathArchiveGrid: View {
                 .padding(10)
                 .frame(maxWidth: .infinity)
         } else {
-            #if os(macOS)
-            tintedCard
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-            #else
             tintedCard
                 .frame(width: width, height: height)
-            #endif
         }
     }
 
@@ -431,14 +760,10 @@ private struct DownloadButton: View {
     }
 
     private var paddingInsets: EdgeInsets {
-        #if os(macOS)
-        return .init(top: 0, leading: 0, bottom: 16, trailing: 0)
-        #else
         if horizontalSizeClass == .regular {
             return .init(top: 0, leading: 0, bottom: 30, trailing: 0)
         }
         return .init(top: 0, leading: 10, bottom: 30, trailing: 10)
-        #endif
     }
 
     var body: some View {

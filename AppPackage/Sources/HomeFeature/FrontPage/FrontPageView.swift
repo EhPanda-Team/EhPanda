@@ -58,6 +58,7 @@ public struct FrontPageView: View {
                 #endif
                 .privacyMask()
         }
+        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).dateSeek
         ) { store in
@@ -67,11 +68,9 @@ public struct FrontPageView: View {
                 navigation: store.navigation,
                 seekAction: { store.send(.performSeek($0)) }
             )
-            #if os(macOS)
-            .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
-            #endif
             .privacyMask()
         }
+        #endif
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .macFindFocusable()
         .onChange(of: store.visibleGalleries.isEmpty) { oldEmpty, newEmpty in
@@ -90,6 +89,12 @@ public struct FrontPageView: View {
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
                 store.send(.dateSeekButtonTapped(navigation))
             }
+            #if os(macOS)
+            .macDateSeekPopover(
+                store: $store.scope(\.$destination, action: \.destination).dateSeek,
+                content: { $0.privacyMask() }
+            )
+            #endif
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }

@@ -39,6 +39,10 @@ extension GalleryReducer {
                     return .send(.applyCommentVote(commentID: commentID, score: score, vote: vote))
                 }
 
+            case .inspector(.presented(.archives(.delegate(.openLogin)))),
+                 .destination(.presented(.archives(.delegate(.openLogin)))):
+                return .send(.delegate(.openLogin))
+
             case .inspector:
                 return .none
 
@@ -107,6 +111,16 @@ extension GalleryReducer {
                             gallery: state.gallery,
                             galleryDetail: response.galleryDetail
                         ))
+                    case .archives(let archivesState):
+                        if archivesState.hathArchives.isEmpty,
+                           archivesState.loadingState != .loading,
+                           cookieClient.didLogin,
+                           let galleryURL = state.gallery.galleryURL,
+                           let archiveURL = response.galleryDetail.archiveURL {
+                            return .send(.inspector(.presented(.archives(.fetchArchive(
+                                gid: state.gid, galleryURL: galleryURL, archiveURL: archiveURL
+                            )))))
+                        }
                     default:
                         break
                     }
@@ -150,7 +164,8 @@ extension GalleryReducer {
                     return openInspector(kind: .archives, state: &state)
                 }
                 state.destination = .archives(ArchivesReducer.State())
-                guard let galleryURL = state.gallery.galleryURL,
+                guard cookieClient.didLogin,
+                      let galleryURL = state.gallery.galleryURL,
                       let archiveURL = state.galleryDetail?.archiveURL
                 else { return .none }
                 return .send(.destination(.presented(.archives(.fetchArchive(
@@ -243,10 +258,43 @@ extension GalleryReducer {
             case .onPresented:
                 return handleOnPresented(state: &state)
 
+            case .didLoginChanged(let isLoggedIn):
+                return handleDidLoginChanged(isLoggedIn, state: &state)
+
             default:
                 return .none
             }
         }
+    }
+
+    private func handleDidLoginChanged(_ isLoggedIn: Bool, state: inout State) -> Effect<Action> {
+        guard isLoggedIn else {
+            if case .archives = state.inspector {
+                state.inspector = .archives(ArchivesReducer.State())
+            }
+            if case .archives = state.destination {
+                state.destination = .archives(ArchivesReducer.State())
+            }
+            return .none
+        }
+        var effects: [Effect<Action>] = [.send(.fetchGalleryDetail)]
+        if case .archives(let archivesState) = state.inspector,
+           archivesState.hathArchives.isEmpty,
+           let galleryURL = state.gallery.galleryURL,
+           let archiveURL = state.galleryDetail?.archiveURL {
+            effects.append(.send(.inspector(.presented(.archives(.fetchArchive(
+                gid: state.gid, galleryURL: galleryURL, archiveURL: archiveURL
+            ))))))
+        }
+        if case .archives(let archivesState) = state.destination,
+           archivesState.hathArchives.isEmpty,
+           let galleryURL = state.gallery.galleryURL,
+           let archiveURL = state.galleryDetail?.archiveURL {
+            effects.append(.send(.destination(.presented(.archives(.fetchArchive(
+                gid: state.gid, galleryURL: galleryURL, archiveURL: archiveURL
+            ))))))
+        }
+        return .merge(effects)
     }
 
     private func openInspector(kind: GalleryInspectorKind, state: inout State) -> Effect<Action> {
@@ -261,7 +309,8 @@ extension GalleryReducer {
         case .archives:
             state.lastInspectorKind = .archives
             state.inspector = .archives(ArchivesReducer.State())
-            guard let galleryURL = state.gallery.galleryURL,
+            guard cookieClient.didLogin,
+                  let galleryURL = state.gallery.galleryURL,
                   let archiveURL = state.galleryDetail?.archiveURL
             else { return .none }
             return .send(.inspector(.presented(.archives(.fetchArchive(

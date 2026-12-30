@@ -11,6 +11,7 @@ import DownloadClient
 import DownloadsFeature
 import FavoritesFeature
 import Foundation
+import GalleryClient
 import GalleryFeature
 import HapticsClient
 import HomeFeature
@@ -171,9 +172,90 @@ struct MacRoutingReducerTests {
         }
         #expect(store.state.activeMacNewDawn == greeting)
     }
+
+    @MainActor
+    @Test
+    func archivesLoginDelegateOpensMacLoginWindowAcrossStacks() async throws {
+        let gallery = sampleGallery(id: "4217037")
+
+        let browseStore = makeAppStore(sidebarItem: .frontPage)
+        await browseStore.send(.macBrowse(.frontPage(.delegate(.pushGallery(gallery)))))
+        let frontID = try #require(browseStore.state.macBrowseState.frontPagePath.ids.first)
+        await browseStore.send(
+            .macBrowse(.frontPagePath(.element(id: frontID, action: .gallery(.delegate(.openLogin)))))
+        )
+        await browseStore.receive(\.macBrowse.delegate.openLogin)
+        #expect(browseStore.state.pendingMacWindowRequest == .login)
+        await browseStore.skipInFlightEffects()
+
+        let favoritesStore = makeAppStore(sidebarItem: .favorites)
+        await favoritesStore.send(.favorites(.pushGalleryDetail(gallery)))
+        let favID = try #require(favoritesStore.state.favoritesState.path.ids.first)
+        await favoritesStore.send(
+            .favorites(.path(.element(id: favID, action: .gallery(.delegate(.openLogin)))))
+        )
+        await favoritesStore.receive(\.favorites.delegate.openLogin)
+        #expect(favoritesStore.state.pendingMacWindowRequest == .login)
+        await favoritesStore.skipInFlightEffects()
+
+        let searchStore = makeAppStore(sidebarItem: .search)
+        await searchStore.send(.searchRoot(.pushGalleryDetail(gallery)))
+        let searchID = try #require(searchStore.state.searchRootState.path.ids.first)
+        await searchStore.send(
+            .searchRoot(.path(.element(id: searchID, action: .gallery(.gallery(.delegate(.openLogin))))))
+        )
+        await searchStore.receive(\.searchRoot.delegate.openLogin)
+        #expect(searchStore.state.pendingMacWindowRequest == .login)
+        await searchStore.skipInFlightEffects()
+
+        let homeStore = makeAppStore(sidebarItem: .home)
+        await homeStore.send(.home(.pushGalleryDetail(gallery)))
+        let homeID = try #require(homeStore.state.homeState.path.ids.first)
+        await homeStore.send(
+            .home(.path(.element(id: homeID, action: .gallery(.gallery(.delegate(.openLogin))))))
+        )
+        await homeStore.receive(\.home.delegate.openAccount)
+        #expect(homeStore.state.pendingMacWindowRequest == .login)
+        await homeStore.skipInFlightEffects()
+
+        let downloadsStore = makeAppStore(sidebarItem: .downloads)
+        await downloadsStore.send(.downloads(.pushGalleryDetail(makeDownload(for: gallery))))
+        let downloadsID = try #require(downloadsStore.state.downloadsState.path.ids.first)
+        await downloadsStore.send(
+            .downloads(.path(.element(id: downloadsID, action: .gallery(.delegate(.openLogin)))))
+        )
+        await downloadsStore.receive(\.downloads.delegate.openLogin)
+        #expect(downloadsStore.state.pendingMacWindowRequest == .login)
+        await downloadsStore.skipInFlightEffects()
+    }
 }
 
 private extension MacRoutingReducerTests {
+    func makeDownload(for gallery: Gallery) -> DownloadedGallery {
+        DownloadedGallery(
+            manifest: DownloadManifest(
+                gid: gallery.gid,
+                host: .ehentai,
+                token: gallery.token,
+                title: gallery.title,
+                jpnTitle: nil,
+                category: gallery.category,
+                language: .english,
+                remoteCoverURL: nil,
+                uploader: gallery.uploader,
+                tags: gallery.tags,
+                postedDate: gallery.postedDate,
+                rating: gallery.rating,
+                pages: [1: "h1"]
+            ),
+            folderURL: URL(filePath: "/tmp/mac-routing-\(gallery.gid)"),
+            folderName: gallery.gid,
+            localCoverURL: nil,
+            localPageURLs: [:],
+            modificationDate: nil,
+            displayStatus: .completed
+        )
+    }
     func sampleGallery(id: String) -> Gallery {
         Gallery(
             gid: id,
@@ -226,6 +308,7 @@ private extension MacRoutingReducerTests {
                     $0.date = .constant(Date(timeIntervalSince1970: 0))
                     $0.defaultInMemoryStorage = inMemoryStorage
                     $0.downloadClient = .noop
+                    $0.galleryClient = .noop
                     $0.hapticsClient = .noop
                     $0.logsClient = .noop
                     $0.userDefaultsClient = .noop

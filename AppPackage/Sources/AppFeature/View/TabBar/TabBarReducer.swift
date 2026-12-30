@@ -6,6 +6,7 @@ import CookieClient
 import DownloadsFeature
 import FavoritesFeature
 import GalleryFeature
+import HapticsClient
 import HomeFeature
 import ReadingFeature
 import SearchFeature
@@ -82,8 +83,10 @@ struct TabBarReducer {
 
 @Reducer
 struct MacBrowseReducer {
+    @CasePathable
     enum Delegate: Equatable, Sendable {
         case openMacReader(ReadingReducer.State)
+        case openLogin
     }
 
     @ObservableState
@@ -277,6 +280,9 @@ struct MacBrowseReducer {
             if let readingState = GalleryNavigation.macReaderState(for: elementAction) {
                 return .send(.delegate(.openMacReader(readingState)))
             }
+            if GalleryNavigation.requestsLogin(for: elementAction) {
+                return .send(.delegate(.openLogin))
+            }
             guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
             return GalleryNavigation.presentationEffect(
                 id: path.appendGuardingDuplicate(next),
@@ -315,8 +321,47 @@ extension AppReducer {
             state.activeMacNewDawn = greeting
             state.pendingMacWindowRequest = .newDawn(greeting)
             return .none
+
+        case .openLogin:
+            #if os(macOS)
+            if !cookieClient.didLogin {
+                state.pendingMacWindowRequest = .login
+            }
+            return .none
+            #else
+            return openAccountOrLoginEffect(state: state)
+            #endif
         }
     }
+
+    func opensSettingAsSheet(_ state: State) -> Bool {
+        #if os(macOS)
+        false
+        #else
+        state.windowSizeClasses?.presentsModally == true && state.tabBarState.tabBarItemType != .setting
+        #endif
+    }
+
+    #if !os(macOS)
+    func openAccountOrLoginEffect(state: State) -> Effect<Action> {
+        var effects: [Effect<Action>] = [
+            .run(operation: { _ in await hapticsClient.generateFeedback(.soft) }),
+            .send(.tabBar(.setTabBarItemType(.setting)))
+        ]
+        effects.append(.send(.setting(.settingRowTapped(.account))))
+        if !cookieClient.didLogin {
+            // A Setting sheet has to finish presenting before it can push Login.
+            let delay = opensSettingAsSheet(state) ? 1200 : 200
+            effects.append(
+                .run { send in
+                    try await Task.sleep(for: .milliseconds(delay))
+                    await send(.setting(.pushLogin))
+                }
+            )
+        }
+        return .merge(effects)
+    }
+    #endif
 
     func pushDeepLinkGallery(
         _ gallery: Gallery,

@@ -45,6 +45,7 @@ public struct WatchedView: View {
                 #endif
                 .privacyMask()
         }
+        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).dateSeek
         ) { store in
@@ -54,11 +55,9 @@ public struct WatchedView: View {
                 navigation: store.navigation,
                 seekAction: { store.send(.performSeek($0)) }
             )
-            #if os(macOS)
-            .frame(minWidth: 380, idealWidth: 420, minHeight: 440, idealHeight: 500)
-            #endif
             .privacyMask()
         }
+        #endif
         .searchable(text: $store.keyword, placement: .platformDrawer)
         .macFindFocusable()
         .searchSuggestions {
@@ -113,11 +112,28 @@ public struct WatchedView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
-        #if !os(macOS)
+        #if os(macOS)
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
+                store.send(.dateSeekButtonTapped(navigation))
+            }
+            .macDateSeekPopover(
+                store: $store.scope(\.$destination, action: \.destination).dateSeek,
+                content: { $0.privacyMask() }
+            )
+            FiltersButton {
+                store.send(.filtersButtonTapped)
+            }
+        }
+        PlatformToolbarOverflowMenu {
+            QuickSearchButton {
+                store.send(.quickSearchButtonTapped)
+            }
+        }
+        #else
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .watched)
         }
-        #endif
         ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)
@@ -131,6 +147,7 @@ public struct WatchedView: View {
                 store.send(.quickSearchButtonTapped)
             }
         }
+        #endif
     }
 }
 

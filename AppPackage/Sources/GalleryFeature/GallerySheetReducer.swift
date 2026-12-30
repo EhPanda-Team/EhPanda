@@ -27,8 +27,14 @@ public struct GallerySheetReducer {
         }
     }
 
+    @CasePathable
+    public enum Delegate: Equatable, Sendable {
+        case openLogin
+    }
+
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
+        case delegate(Delegate)
         case onPresented
         case gallery(GalleryReducer.Action)
         case path(StackActionOf<GalleryPath>)
@@ -45,6 +51,9 @@ public struct GallerySheetReducer {
                 return .send(.gallery(.onPresented))
 
             case let .gallery(.delegate(delegate)):
+                if case .openLogin = delegate {
+                    return .send(.delegate(.openLogin))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: .gallery(.delegate(delegate)))
                 else { return .none }
                 return GalleryNavigation.presentationEffect(
@@ -70,6 +79,9 @@ public struct GallerySheetReducer {
                 return .send(.path(.element(id: id, action: .gallery(.fetchGalleryDetail))))
 
             case let .path(.element(id: _, action: elementAction)):
+                if GalleryNavigation.requestsLogin(for: elementAction) {
+                    return .send(.delegate(.openLogin))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: elementAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(next),
@@ -77,7 +89,7 @@ public struct GallerySheetReducer {
                     embed: { .path(.element(id: $0, action: $1)) }
                 )
 
-            case .binding, .gallery, .path:
+            case .binding, .delegate, .gallery, .path:
                 return .none
             }
         }

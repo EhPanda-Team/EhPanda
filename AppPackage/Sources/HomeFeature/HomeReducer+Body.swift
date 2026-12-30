@@ -194,6 +194,9 @@ extension HomeReducer {
                 if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
                     return .send(.delegate(.openMacReader(readingState)))
                 }
+                if GalleryNavigation.requestsLogin(for: galleryAction) {
+                    return .send(.delegate(.openAccount))
+                }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return GalleryNavigation.presentationEffect(
                     id: state.path.appendGuardingDuplicate(.gallery(next)),

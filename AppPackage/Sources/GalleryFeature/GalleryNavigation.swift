@@ -40,7 +40,7 @@ public enum GalleryNavigation {
                 return .gallerySearch(.init(keyword: keyword))
             case let .pushGalleryInfo(gallery, galleryDetail):
                 return .galleryInfo(.init(gallery: gallery, galleryDetail: galleryDetail))
-            case .openMacReader:
+            case .openMacReader, .openLogin:
                 return nil
             }
 
@@ -69,6 +69,13 @@ public enum GalleryNavigation {
         default:
             nil
         }
+    }
+
+    public static func requestsLogin(for action: GalleryPath.Action) -> Bool {
+        if case .gallery(.delegate(.openLogin)) = action {
+            return true
+        }
+        return false
     }
 }
 

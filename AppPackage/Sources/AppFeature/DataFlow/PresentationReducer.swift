@@ -37,6 +37,7 @@ struct PresentationReducer {
         case pushDeepLinkGallery(gallery: Gallery, deepLink: GalleryDeepLink?)
         case openErrorInfoWindow(ErrorInfo)
         case openNewDawnWindow(Greeting)
+        case openLogin
     }
 
     @ObservableState
@@ -98,6 +99,12 @@ struct PresentationReducer {
 
         Reduce { state, action in
             switch action {
+            case .gallery(.presented(.delegate(.openLogin))):
+                if !state.usesMacWindowRouting {
+                    state.gallery = nil
+                }
+                return .send(.delegate(.openLogin))
+
             case .binding, .delegate, .toast, .destination, .gallery:
                 return .none
 

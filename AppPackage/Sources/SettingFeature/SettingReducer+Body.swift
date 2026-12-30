@@ -99,6 +99,9 @@ extension SettingReducer {
                 if let readingState = GalleryNavigation.macReaderState(for: galleryAction) {
                     return .send(.delegate(.openMacReader(readingState)))
                 }
+                if GalleryNavigation.requestsLogin(for: galleryAction) {
+                    return handlePushLogin(&state)
+                }
                 guard let next = GalleryNavigation.nextScreen(for: galleryAction) else { return .none }
                 return present(&state, .gallery(next))
 
