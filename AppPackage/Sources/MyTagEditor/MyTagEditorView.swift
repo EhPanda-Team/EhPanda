@@ -30,6 +30,9 @@ public struct MyTagEditorView: View {
                     removeSection
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .platformScrollEdgeEffect(.soft, for: .top)
             .navigationTitle(store.isAdding ? .RLocalizable.myTagsAddTag : .myTagsEditTag)
             .toolbarTitleDisplayMode(.inline)
@@ -38,6 +41,7 @@ public struct MyTagEditorView: View {
                     Button(role: .close) {
                         store.send(.closeTapped)
                     }
+                    .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if store.running == .confirm {
@@ -46,6 +50,7 @@ public struct MyTagEditorView: View {
                         Button(role: .confirm) {
                             store.send(.confirmTapped)
                         }
+                        .keyboardShortcut(.defaultAction)
                         .disabled(!store.canConfirm)
                         // On the control whose request failed (AGENTS.md dialog placement).
                         .appAlert(alert(for: .confirm))
@@ -53,6 +58,9 @@ public struct MyTagEditorView: View {
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, idealWidth: 480, minHeight: store.isAdding ? 360 : 420)
+        #endif
     }
 
     private var stateAndTagSection: some View {
@@ -69,10 +77,12 @@ public struct MyTagEditorView: View {
                     TextField(text: $store.name, prompt: Text(.myTagsTagPrompt)) {
                         Text(.myTagsTag)
                     }
+                    .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .platformTextInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .submitLabel(.done)
+                    .accessibilityLabel(.myTagsTag)
                     .onSubmit {
                         store.send(.confirmTapped)
                     }
@@ -140,6 +150,7 @@ public struct MyTagEditorView: View {
                     TextField(text: $store.weightText, prompt: Text(0, format: .number)) {
                         Text(.myTagsWeight)
                     }
+                    .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
                     .platformKeyboardType(.numbersAndPunctuation)
@@ -173,7 +184,13 @@ public struct MyTagEditorView: View {
                 store.send(.removeTapped)
             } label: {
                 Text(.RLocalizable.myTagsRemoveFromMyTags)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
             }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            .foregroundStyle(.red)
+            #endif
             .disabled(store.running != nil)
             // On the control whose request failed (AGENTS.md dialog placement).
             .appAlert(alert(for: .remove))

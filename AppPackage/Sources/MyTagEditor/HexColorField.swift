@@ -76,6 +76,7 @@ public struct HexColorField: View {
                 TextField(text: text, prompt: promptText) {
                     Text(.myTagsHexColor)
                 }
+                .labelsHidden()
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .platformKeyboardType(.asciiCapable)

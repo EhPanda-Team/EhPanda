@@ -149,7 +149,8 @@ struct ReportFormView: View {
                     Text(.reportEmail)
                 }
                 #if os(macOS)
-                .multilineTextAlignment(.trailing)
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
                 #endif
                 .platformKeyboardType(.emailAddress)
                 .textContentType(.emailAddress)
@@ -171,6 +172,10 @@ struct ReportFormView: View {
                 TextField(text: $store.details, axis: .vertical) {
                     Text(.reportDetails)
                 }
+                #if os(macOS)
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
+                #endif
                 .lineLimit(5...)
                 .font(.body)
                 .focused($focus, equals: .details)

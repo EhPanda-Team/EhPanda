@@ -285,8 +285,9 @@ public struct MacMainWindowRootView: View {
                     macPresentationMode: .inWindow,
                     onErrorTap: { store.send(.presentation(.presentErrorInfo($0))) }
                 )
-                .ignoresSafeArea(.container, edges: .top)
+                .ignoresSafeArea()
                 .privacyMask()
+                .ignoresSafeArea()
                 .transition(.opacity)
                 .zIndex(1)
             }

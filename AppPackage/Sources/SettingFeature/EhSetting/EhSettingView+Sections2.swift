@@ -176,7 +176,9 @@ struct ThumbnailSettingsSection: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(updatingOptions.contains(.thumbnailConfigSize))
+                #if !os(macOS)
                 .frame(width: 200)
+                #endif
             }
 
             LabeledContent(.thumbnailRowCount) {
@@ -191,7 +193,9 @@ struct ThumbnailSettingsSection: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(updatingOptions.contains(.thumbnailConfigRows))
+                #if !os(macOS)
                 .frame(width: 200)
+                #endif
             }
         } header: {
             Text(.thumbnailConfiguration)

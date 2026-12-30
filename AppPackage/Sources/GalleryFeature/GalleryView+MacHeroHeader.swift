@@ -488,13 +488,12 @@ struct MacGalleryHeroHeader: View {
                         ? Color.primary
                         : Color(light: .white, dark: .black)
                 )
-                .padding(.horizontal, 6)
-                .frame(minHeight: 24)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 32)
                 .contentShape(.capsule)
+                .platformGlassEffect(.regular.interactive().tint(.accentColor), in: .capsule)
         }
-        .platformGlassProminentButtonStyle()
-        .buttonBorderShape(.capsule)
-        .tint(.accentColor)
+        .buttonStyle(.plain)
         .interactiveHover(.highlight, in: .capsule)
         .accessibilityValue(readButtonAccessibilityValue)
         .accessibilityFocused(readButtonFocus)

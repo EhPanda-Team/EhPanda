@@ -51,7 +51,6 @@ public struct MacReaderWindowRootView: View {
         .privacyMask()
         .modifier(MacWindowBridge(store: launch.store))
         #if os(macOS)
-        .toolbar(.hidden, for: .windowToolbar)
         .environment(\.presentMacErrorInfo, { launch.store.send(.presentation(.presentErrorInfo($0))) })
         .focusedSceneValue(\.macReaderWindowContext, readerWindowContext(sessionStore: sessionStore))
         #endif
@@ -67,6 +66,7 @@ public struct MacReaderWindowRootView: View {
             dismiss()
             #endif
         }
+        .ignoresSafeArea()
     }
 
     #if os(macOS)
