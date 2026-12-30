@@ -71,19 +71,18 @@ struct HeaderSectionFavoriteAccessibilityTests {
         marks: [String: FavoriteMark] = [:],
         _ body: () throws -> Result
     ) throws -> Result {
-        let suiteName = "HeaderSectionFavoriteAccessibilityTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        return try withDependencies {
-            $0.defaultAppStorage = defaults
-            $0.defaultInMemoryStorage = InMemoryStorage()
-            $0.cookieClient = isLoggedIn ? .previewLoggedIn : .noop
-        } operation: {
-            @Shared(.user) var sharedUser
-            $sharedUser.withLock({ $0 = user })
-            @Shared(.favoriteMarks) var sharedMarks
-            $sharedMarks.withLock({ $0 = marks })
-            return try body()
+        return try withIsolatedAppStorage(named: "HeaderSectionFavoriteAccessibilityTests") { defaults in
+            try withDependencies {
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
+                $0.cookieClient = isLoggedIn ? .previewLoggedIn : .noop
+            } operation: {
+                @Shared(.user) var sharedUser
+                $sharedUser.withLock({ $0 = user })
+                @Shared(.favoriteMarks) var sharedMarks
+                $sharedMarks.withLock({ $0 = marks })
+                return try body()
+            }
         }
     }
 

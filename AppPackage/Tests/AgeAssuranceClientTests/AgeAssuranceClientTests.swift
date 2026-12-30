@@ -143,7 +143,7 @@ struct AgeAssuranceClientTests {
     func evaluationWritesZeroUserDefaultsKeys() async throws {
         let suiteName = "AgeAssuranceClientTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { removeIsolatedUserDefaultsSuite(defaults, named: suiteName) }
 
         let beforeKeys = Set((defaults.persistentDomain(forName: suiteName) ?? [:]).keys)
 

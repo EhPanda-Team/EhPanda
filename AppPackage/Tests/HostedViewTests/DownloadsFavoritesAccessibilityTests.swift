@@ -98,32 +98,31 @@ struct DownloadsFavoritesAccessibilityTests {
         isLoggedIn: Bool,
         _ body: (StoreOf<DownloadsReducer>, StoreOf<DownloadRowReducer>) throws -> Result
     ) throws -> Result {
-        let suiteName = "DownloadsFavoritesAccessibilityTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let memory = InMemoryStorage()
-        let cookieClient: CookieClient = isLoggedIn ? .previewLoggedIn : .noop
-        return try withDependencies {
-            $0.defaultAppStorage = defaults
-            $0.defaultInMemoryStorage = memory
-            $0.cookieClient = cookieClient
-            $0.downloadClient = DownloadClient()
-        } operation: {
-            @Shared(.user) var sharedUser
-            $sharedUser.withLock({ $0 = user })
-            @Shared(.favoriteMarks) var sharedMarks
-            $sharedMarks.withLock({ $0 = marks })
+        return try withIsolatedAppStorage(named: "DownloadsFavoritesAccessibilityTests") { defaults in
+            let memory = InMemoryStorage()
+            let cookieClient: CookieClient = isLoggedIn ? .previewLoggedIn : .noop
+            return try withDependencies {
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = memory
+                $0.cookieClient = cookieClient
+                $0.downloadClient = DownloadClient()
+            } operation: {
+                @Shared(.user) var sharedUser
+                $sharedUser.withLock({ $0 = user })
+                @Shared(.favoriteMarks) var sharedMarks
+                $sharedMarks.withLock({ $0 = marks })
 
-            var state = DownloadsReducer.State()
-            state.loadingState = .idle
-            state.folders = folders
-            state.downloads = [download]
-            let store = Store(initialState: state, reducer: DownloadsReducer.init)
-            let rowStore = try #require(
-                store.scope(\.rows, action: \.rows).first,
-                "Expected row store for download \(download.gid)"
-            )
-            return try body(store, rowStore)
+                var state = DownloadsReducer.State()
+                state.loadingState = .idle
+                state.folders = folders
+                state.downloads = [download]
+                let store = Store(initialState: state, reducer: DownloadsReducer.init)
+                let rowStore = try #require(
+                    store.scope(\.rows, action: \.rows).first,
+                    "Expected row store for download \(download.gid)"
+                )
+                return try body(store, rowStore)
+            }
         }
     }
 

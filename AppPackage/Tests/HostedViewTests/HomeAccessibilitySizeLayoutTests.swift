@@ -30,15 +30,14 @@ struct HomeAccessibilitySizeLayoutTests {
     }
 
     private static func isolated<Result>(_ body: () throws -> Result) throws -> Result {
-        let suiteName = "HomeAccessibilitySizeLayoutTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        return try withDependencies {
-            $0.context = .preview
-            $0.defaultAppStorage = defaults
-            $0.defaultInMemoryStorage = InMemoryStorage()
-        } operation: {
-            try body()
+        try withIsolatedAppStorage(named: "HomeAccessibilitySizeLayoutTests") { defaults in
+            try withDependencies {
+                $0.context = .preview
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
+            } operation: {
+                try body()
+            }
         }
     }
 

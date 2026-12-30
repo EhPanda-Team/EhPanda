@@ -69,19 +69,18 @@ struct GalleryListFavoritesAccessibilityTests {
         user: User = User(favoriteCategories: [2: "Artbooks"]),
         _ body: () throws -> Result
     ) throws -> Result {
-        let suiteName = "GalleryListFavoritesAccessibilityTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let memory = InMemoryStorage()
-        return try withDependencies {
-            $0.defaultAppStorage = defaults
-            $0.defaultInMemoryStorage = memory
-        } operation: {
-            @Shared(.user) var sharedUser
-            $sharedUser.withLock({ $0 = user })
-            @Shared(.favoriteMarks) var sharedMarks
-            $sharedMarks.withLock({ $0 = marks })
-            return try body()
+        return try withIsolatedAppStorage(named: "GalleryListFavoritesAccessibilityTests") { defaults in
+            let memory = InMemoryStorage()
+            return try withDependencies {
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = memory
+            } operation: {
+                @Shared(.user) var sharedUser
+                $sharedUser.withLock({ $0 = user })
+                @Shared(.favoriteMarks) var sharedMarks
+                $sharedMarks.withLock({ $0 = marks })
+                return try body()
+            }
         }
     }
 

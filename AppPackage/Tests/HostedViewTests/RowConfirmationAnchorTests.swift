@@ -39,19 +39,20 @@ struct RowConfirmationAnchorTests {
             SavedSearch(name: "Reading list", content: "language:english"),
             SavedSearch(name: "Favourites", content: "rating:5")
         ]
-        let defaults = try #require(UserDefaults(suiteName: "RowConfirmationAnchorTests-\(UUID().uuidString)"))
-        let store = withDependencies {
-            $0.context = .preview
-            $0.defaultAppStorage = defaults
-        } operation: {
-            let state = QuickSearchReducer.State()
-            state.$savedSearches.withLock({ $0 = searches })
-            return Store(initialState: state, reducer: QuickSearchReducer.init)
-        }
-        let view = QuickSearchView(store: store, searchAction: { _ in })
-        try HostedView.withRoot(of: view, size: HostedView.sceneSize()) { root in
-            store.send(.deleteSavedSearchButtonTapped(searches[1]))
-            try Self.expectConfirmationOnLastRow(in: root)
+        try withIsolatedAppStorage(named: "RowConfirmationAnchorTests") { defaults in
+            let store = withDependencies {
+                $0.context = .preview
+                $0.defaultAppStorage = defaults
+            } operation: {
+                let state = QuickSearchReducer.State()
+                state.$savedSearches.withLock({ $0 = searches })
+                return Store(initialState: state, reducer: QuickSearchReducer.init)
+            }
+            let view = QuickSearchView(store: store, searchAction: { _ in })
+            try HostedView.withRoot(of: view, size: HostedView.sceneSize()) { root in
+                store.send(.deleteSavedSearchButtonTapped(searches[1]))
+                try Self.expectConfirmationOnLastRow(in: root)
+            }
         }
     }
 

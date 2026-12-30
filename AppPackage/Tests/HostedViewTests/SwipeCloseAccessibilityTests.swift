@@ -159,52 +159,49 @@ struct SwipeCloseAccessibilityTests {
 
     @Test
     func readingViewExposesEscapeActionAndPreservesCloseButton() throws {
-        let suiteName = "ehpanda.test.swipe-close-escape.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try withIsolatedAppStorage(named: "ehpanda.test.swipe-close-escape") { defaults in
+            let impacts = LockIsolated<[HapticImpact]>([])
+            try withDependencies {
+                $0.defaultAppStorage = defaults
+                $0.analyticsClient = .noop
+                $0.hapticsClient = HapticsClient(
+                    generateFeedback: { impact in impacts.withValue({ $0.append(impact) }) },
+                    generateNotificationFeedback: { _ in }
+                )
+            } operation: {
+                var readingState = ReadingReducer.State(gallery: .preview)
+                readingState.showsPanel = true
+                let store = Store(
+                    initialState: EscapeHostReducer.State(reading: readingState),
+                    reducer: EscapeHostReducer.init
+                )
+                let view = ReadingView(store: store.scope(\.reading, action: \.reading))
+                    .environment(\.locale, Locale(identifier: "en_US"))
 
-        let impacts = LockIsolated<[HapticImpact]>([])
-        try withDependencies {
-            $0.defaultAppStorage = defaults
-            $0.analyticsClient = .noop
-            $0.hapticsClient = HapticsClient(
-                generateFeedback: { impact in impacts.withValue({ $0.append(impact) }) },
-                generateNotificationFeedback: { _ in }
-            )
-        } operation: {
-            var readingState = ReadingReducer.State(gallery: .preview)
-            readingState.showsPanel = true
-            let store = Store(
-                initialState: EscapeHostReducer.State(reading: readingState),
-                reducer: EscapeHostReducer.init
-            )
-            let view = ReadingView(store: store.scope(\.reading, action: \.reading))
-                .environment(\.locale, Locale(identifier: "en_US"))
-
-            let result = try AccessibilityElements.read(of: view, size: Self.viewport) { elements, root -> (
-                closeFrames: [CGRect],
-                escaped: Bool
-            ) in
-                let space = try #require(root.window?.screen.coordinateSpace)
-                let closeFrames = elements
-                    .filter({ element in
-                        element.isAccessibilityElement && element.accessibilityLabel == "Close"
+                let result = try AccessibilityElements.read(of: view, size: Self.viewport) { elements, root -> (
+                    closeFrames: [CGRect],
+                    escaped: Bool
+                ) in
+                    let space = try #require(root.window?.screen.coordinateSpace)
+                    let closeFrames = elements
+                        .filter({ element in
+                            element.isAccessibilityElement && element.accessibilityLabel == "Close"
+                        })
+                        .map({ space.convert($0.accessibilityFrame, to: root) })
+                    let escaped = elements.reversed().contains(where: { element in
+                        element.accessibilityPerformEscape()
                     })
-                    .map({ space.convert($0.accessibilityFrame, to: root) })
-                let escaped = elements.reversed().contains(where: { element in
-                    element.accessibilityPerformEscape()
-                })
-                return (closeFrames: closeFrames, escaped: escaped)
-            }
+                    return (closeFrames: closeFrames, escaped: escaped)
+                }
 
-            #expect(!result.closeFrames.isEmpty, "Expected toolbar Close button to stay accessible")
-            #expect(
-                result.closeFrames.allSatisfy({ $0.maxY < 160 }),
-                "Expected Close button only in the upper toolbar, not the lower panel: \(result.closeFrames)"
-            )
-            #expect(result.escaped, "Expected ReadingView root to handle accessibility escape action")
-            #expect(store.dismissed, "Expected accessibility escape to send .onPerformDismiss")
+                #expect(!result.closeFrames.isEmpty, "Expected toolbar Close button to stay accessible")
+                #expect(
+                    result.closeFrames.allSatisfy({ $0.maxY < 160 }),
+                    "Expected Close button only in the upper toolbar, not the lower panel: \(result.closeFrames)"
+                )
+                #expect(result.escaped, "Expected ReadingView root to handle accessibility escape action")
+                #expect(store.dismissed, "Expected accessibility escape to send .onPerformDismiss")
+            }
         }
     }
 
@@ -298,35 +295,32 @@ struct SwipeCloseAccessibilityTests {
 
     @Test
     func willDismissBySwipeCloseSuppressesTrailingLightDismissHaptic() async throws {
-        let suiteName = "ehpanda.test.swipe-close-haptic.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withIsolatedAppStorage(named: "ehpanda.test.swipe-close-haptic") { defaults in
+            let impacts = LockIsolated<[HapticImpact]>([])
+            await withDependencies {
+                $0.defaultAppStorage = defaults
+                $0.analyticsClient = .noop
+                $0.hapticsClient = HapticsClient(
+                    generateFeedback: { impact in impacts.withValue({ $0.append(impact) }) },
+                    generateNotificationFeedback: { _ in }
+                )
+            } operation: {
+                let store = TestStore(
+                    initialState: ReadingReducer.State(gallery: .preview),
+                    reducer: ReadingReducer.init
+                )
+                await store.send(.willDismissBySwipeClose) {
+                    $0.suppressesNextDismissHaptic = true
+                }
+                await store.send(.onPerformDismiss) {
+                    $0.suppressesNextDismissHaptic = false
+                }
+                #expect(impacts.value.isEmpty)
 
-        let impacts = LockIsolated<[HapticImpact]>([])
-        await withDependencies {
-            $0.defaultAppStorage = defaults
-            $0.analyticsClient = .noop
-            $0.hapticsClient = HapticsClient(
-                generateFeedback: { impact in impacts.withValue({ $0.append(impact) }) },
-                generateNotificationFeedback: { _ in }
-            )
-        } operation: {
-            let store = TestStore(
-                initialState: ReadingReducer.State(gallery: .preview),
-                reducer: ReadingReducer.init
-            )
-            await store.send(.willDismissBySwipeClose) {
-                $0.suppressesNextDismissHaptic = true
+                // Subsequent normal dismiss still emits .light haptic.
+                await store.send(.onPerformDismiss)
+                #expect(impacts.value == [.light])
             }
-            await store.send(.onPerformDismiss) {
-                $0.suppressesNextDismissHaptic = false
-            }
-            #expect(impacts.value.isEmpty)
-
-            // Subsequent normal dismiss still emits .light haptic.
-            await store.send(.onPerformDismiss)
-            #expect(impacts.value == [.light])
         }
     }
 }

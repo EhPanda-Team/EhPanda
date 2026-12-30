@@ -96,6 +96,7 @@ struct AirCrashReportSourcesTests {
     @Test
     func aReportIsQueuedAndItsSourceIsHeldUntilTheReportsEnd() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let queue = AirCrashReports(
             settings: AirCrashReportSettings(
                 appKey: nil,
@@ -125,6 +126,5 @@ struct AirCrashReportSourcesTests {
         #expect(queue.queued().count == 1)
         #expect(!isReleasedWhileWaiting)
         #expect(isReleasedAfterwards)
-        try store.remove()
     }
 }

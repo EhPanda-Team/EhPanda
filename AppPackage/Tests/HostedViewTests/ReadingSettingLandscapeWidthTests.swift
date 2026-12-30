@@ -85,33 +85,30 @@ struct ReadingSettingLandscapeWidthTests {
         dynamicTypeSize: DynamicTypeSize = .large,
         size: CGSize = CGSize(width: 393, height: 2_800)
     ) throws -> [Element] {
-        let suiteName = "ehpanda.test.reading-setting-landscape-width.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        return try withIsolatedAppStorage(named: "ehpanda.test.reading-setting-landscape-width") { defaults in
+            try withDependencies {
+                $0.defaultAppStorage = defaults
+            } operation: {
+                let state = ReadingSettingReducer.State(galleryIsWebtoon: galleryIsWebtoon)
+                state.$setting.withLock({ $0 = setting })
+                let store = Store(initialState: state, reducer: ReadingSettingReducer.init)
+                let screen = NavigationStack {
+                    ReadingSettingView(store: store)
+                }
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+                .environment(\.locale, englishLocale)
 
-        return try withDependencies {
-            $0.defaultAppStorage = defaults
-        } operation: {
-            let state = ReadingSettingReducer.State(galleryIsWebtoon: galleryIsWebtoon)
-            state.$setting.withLock({ $0 = setting })
-            let store = Store(initialState: state, reducer: ReadingSettingReducer.init)
-            let screen = NavigationStack {
-                ReadingSettingView(store: store)
-            }
-            .environment(\.dynamicTypeSize, dynamicTypeSize)
-            .environment(\.locale, englishLocale)
-
-            return try AccessibilityElements.read(of: screen, size: size) { elements, root in
-                let space = try #require(root.window?.screen.coordinateSpace)
-                return elements.compactMap { element -> Element? in
-                    guard let label = element.accessibilityLabel, !label.isEmpty else { return nil }
-                    return Element(
-                        label: label,
-                        traits: element.accessibilityTraits,
-                        value: element.accessibilityValue,
-                        frame: space.convert(element.accessibilityFrame, to: root)
-                    )
+                return try AccessibilityElements.read(of: screen, size: size) { elements, root in
+                    let space = try #require(root.window?.screen.coordinateSpace)
+                    return elements.compactMap { element -> Element? in
+                        guard let label = element.accessibilityLabel, !label.isEmpty else { return nil }
+                        return Element(
+                            label: label,
+                            traits: element.accessibilityTraits,
+                            value: element.accessibilityValue,
+                            frame: space.convert(element.accessibilityFrame, to: root)
+                        )
+                    }
                 }
             }
         }

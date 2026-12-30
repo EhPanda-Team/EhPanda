@@ -19,29 +19,34 @@ struct SearchRootSparseHeightTests {
     /// With no history and no saved searches, the content fills the room exactly, in any window.
     @Test(arguments: [iPhonePortrait, taller])
     func anEmptySearchPageDoesNotScroll(size: CGSize) throws {
-        let page = try Self.emptySearchRoot()
-        try HostedView.withRoot(of: page, size: size) { root in
-            let scrollView = try #require(Self.scrollViews(in: root).first, "The Search page has no scroll view.")
-            let room = Self.visibleHeight(of: scrollView)
-            #expect(
-                abs(scrollView.contentSize.height - room) <= 1,
-                "The content is \(scrollView.contentSize.height) pt tall in \(room) pt of room."
-            )
+        try Self.withEmptySearchRoot { page in
+            try HostedView.withRoot(of: page, size: size) { root in
+                let scrollView = try #require(Self.scrollViews(in: root).first, "The Search page has no scroll view.")
+                let room = Self.visibleHeight(of: scrollView)
+                #expect(
+                    abs(scrollView.contentSize.height - room) <= 1,
+                    "The content is \(scrollView.contentSize.height) pt tall in \(room) pt of room."
+                )
+            }
         }
     }
 
     /// The Search root with nothing in its history, its saved searches or its viewed galleries, from defaults of its
     /// own, so neither the host app's records nor another test's reach it.
-    private static func emptySearchRoot() throws -> some View {
-        let defaults = try #require(UserDefaults(suiteName: "SearchRootSparseHeightTests-\(UUID().uuidString)"))
-        let store = withDependencies {
-            $0.defaultAppStorage = defaults
-        } operation: {
-            Store(initialState: SearchRootReducer.State(), reducer: SearchRootReducer.init)
+    private static func withEmptySearchRoot<Result>(
+        _ body: (AnyView) throws -> Result
+    ) throws -> Result {
+        try withIsolatedAppStorage(named: "SearchRootSparseHeightTests") { defaults in
+            let store = withDependencies {
+                $0.defaultAppStorage = defaults
+            } operation: {
+                Store(initialState: SearchRootReducer.State(), reducer: SearchRootReducer.init)
+            }
+            let view = SearchRootView(store: store)
+                .environment(\.dynamicTypeSize, .large)
+                .environment(\.locale, Locale(identifier: "en_US"))
+            return try body(AnyView(view))
         }
-        return SearchRootView(store: store)
-            .environment(\.dynamicTypeSize, .large)
-            .environment(\.locale, Locale(identifier: "en_US"))
     }
 
     /// The room a scroll view gives its content: its bounds less the insets that keep content clear of the bars.

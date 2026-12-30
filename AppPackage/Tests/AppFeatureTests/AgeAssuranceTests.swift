@@ -90,7 +90,7 @@ struct AgeAssuranceTests {
         let analyticsSpy = AnalyticsSpy()
         let suiteName = "AgeAssuranceTests-\(UUID().uuidString)"
         let isolatedDefaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { isolatedDefaults.removePersistentDomain(forName: suiteName) }
+        defer { removeIsolatedUserDefaultsSuite(isolatedDefaults, named: suiteName) }
 
         let store = withDependencies {
             $0.defaultAppStorage = isolatedDefaults

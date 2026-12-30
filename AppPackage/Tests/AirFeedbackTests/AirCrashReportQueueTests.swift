@@ -70,6 +70,7 @@ struct AirCrashReportQueueTests {
     @Test
     func theQueueKeepsTheNewestTwentyOfTwentyOneNamedByTimeAndReportID() throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let folder = store.folder.appending(path: "queue", directoryHint: .isDirectory)
         let queue = Self.reports(in: store, folder: folder)
         for index in 0...20 {
@@ -88,12 +89,13 @@ struct AirCrashReportQueueTests {
         }
         let values = try folder.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)
-        try store.remove()
     }
 
     @Test
     func aQueueWithNoFolderWritesAndListsNothing() {
-        let queue = Self.reports(in: ScratchStore(), folder: nil)
+        let store = ScratchStore()
+        defer { store.removeBestEffort() }
+        let queue = Self.reports(in: store, folder: nil)
         queue.enqueue(Data("body".utf8), id: "report-00")
         #expect(queue.queued().isEmpty)
     }
@@ -113,17 +115,18 @@ struct AirCrashReportQueueTests {
     @Test
     func theInstallIDIsMadeOnceAndKeptUnderItsKey() throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let first = Self.reports(in: store, folder: nil).installID()
         #expect(UUID(uuidString: first) != nil)
         #expect(first == first.lowercased())
         #expect(store.defaults().string(forKey: "AirCrashReports.installID") == first)
         #expect(Self.reports(in: store, folder: nil).installID() == first)
-        try store.remove()
     }
 
     @Test
     func acceptedAndRefusedReportsLeaveTheQueueOldestFirst() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(answer: Self.script([
             "a1": .init(status: 202), "a2": .init(status: 200), "a3": .init(status: 404)
         ]))
@@ -139,12 +142,12 @@ struct AirCrashReportQueueTests {
             #expect(request.headers["content-type"] == "application/json")
         }
         #expect(queue.queued().isEmpty)
-        try store.remove()
     }
 
     @Test
     func aRefusedReportIsDroppedAndItsRefusalIsReportedOnce() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let body = Data(#"{"error":true,"code":"bundle_mismatch","reason":"Not this app's bundle ID."}"#.utf8)
         let server = try await LoopbackServer(answer: Self.script(["a1": .init(status: 400, body: body)]))
         defer { server.stop() }
@@ -159,7 +162,6 @@ struct AirCrashReportQueueTests {
         #expect(queue.queued().isEmpty)
         #expect(refusals.withLock({ $0.map(\.status) }) == [400])
         #expect(refusals.withLock({ $0.map(\.code) }) == ["bundle_mismatch"])
-        try store.remove()
     }
 
     @Test(arguments: [
@@ -170,6 +172,7 @@ struct AirCrashReportQueueTests {
     ])
     func onlyAnAnswerThatDropsAReportUnstoredIsARefusal(status: Int, isRefusal: Bool) async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(answer: Self.script(["a1": .init(status: status)]))
         defer { server.stop() }
         let refusals = Mutex([AirCrashReportRefusal]())
@@ -180,12 +183,12 @@ struct AirCrashReportQueueTests {
         await queue.sendPass()
         #expect(server.requests.count == 1)
         #expect(refusals.withLock({ $0.map(\.status) }) == (isRefusal ? [status] : []))
-        try store.remove()
     }
 
     @Test
     func aTimeoutAndAServerErrorKeepTheReportAndThePassGoesOn() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(
             answer: Self.script(["b1": .init(status: 408), "b2": .init(status: 500)])
         )
@@ -194,12 +197,12 @@ struct AirCrashReportQueueTests {
         await queue.sendPass()
         #expect(server.requests.count == 2)
         #expect(queue.queued().count == 2)
-        try store.remove()
     }
 
     @Test
     func tooManyRequestsEndsThePassAndHoldsLaterPassesBack() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(answer: Self.script([
             "c1": .init(status: 429, headers: ["Retry-After": "5"]), "c2": .init(status: 200)
         ]))
@@ -220,24 +223,24 @@ struct AirCrashReportQueueTests {
         clock.advance(by: 1)
         await queue.sendPass()
         #expect(server.requests.count == 2)
-        try store.remove()
     }
 
     @Test
     func aClosedPortEndsThePassAndKeepsTheReport() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(answer: Self.script([:]))
         let closed = server.url("/v1/ingest/crashes")
         server.stop()
         let queue = Self.filled(["d1"], in: store, endpoint: closed)
         await queue.sendPass()
         #expect(queue.queued().count == 1)
-        try store.remove()
     }
 
     @Test(arguments: [nil, ""])
     func withoutAnAppKeyNothingIsPosted(appKey: String?) async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await LoopbackServer(answer: Self.script([:]))
         defer { server.stop() }
         let queue = Self.filled(["e1"], in: store, appKey: appKey, endpoint: server.url("/v1/ingest/crashes"))
@@ -245,16 +248,15 @@ struct AirCrashReportQueueTests {
         await queue.sendPass()
         #expect(server.requests.isEmpty)
         #expect(queue.queued().count == 1)
-        try store.remove()
     }
 
     @Test
     func withoutAnEndpointNothingIsPosted() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let queue = Self.filled(["f1"], in: store, endpoint: nil)
         #expect(queue.settings.destination == nil)
         await queue.sendPass()
         #expect(queue.queued().count == 1)
-        try store.remove()
     }
 }

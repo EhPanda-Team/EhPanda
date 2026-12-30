@@ -31,29 +31,28 @@ struct HomeFilteredEmptyLayoutTests {
         toplists: [Gallery],
         _ body: (AnyView) throws -> Result
     ) throws -> Result {
-        let suiteName = "HomeFilteredEmptyLayoutTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
         let rule = try #require(SiteFilterRule(kind: .uploader, value: uploader))
-        return try withDependencies {
-            $0.context = .preview
-            $0.defaultAppStorage = defaults
-            $0.defaultInMemoryStorage = InMemoryStorage()
-        } operation: {
-            @Shared(.siteFilterRules) var siteFilterRules
-            $siteFilterRules.withLock({ $0 = SiteFilterRules(rules: [rule]) })
-            var state = HomeReducer.State()
-            state.popularGalleries = popular
-            state.frontPageGalleries = frontPage
-            for type in ToplistsType.allCases {
-                state.toplistsGalleries[type.categoryIndex] = toplists
-                state.toplistsLoadingState[type.categoryIndex] = .idle
+        return try withIsolatedAppStorage(named: "HomeFilteredEmptyLayoutTests") { defaults in
+            try withDependencies {
+                $0.context = .preview
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
+            } operation: {
+                @Shared(.siteFilterRules) var siteFilterRules
+                $siteFilterRules.withLock({ $0 = SiteFilterRules(rules: [rule]) })
+                var state = HomeReducer.State()
+                state.popularGalleries = popular
+                state.frontPageGalleries = frontPage
+                for type in ToplistsType.allCases {
+                    state.toplistsGalleries[type.categoryIndex] = toplists
+                    state.toplistsLoadingState[type.categoryIndex] = .idle
+                }
+                let store = Store(initialState: state, reducer: HomeReducer.init)
+                let view = HomePrimaryNavigationView(store: store, showsSplitHome: false)
+                    .environment(\.dynamicTypeSize, .large)
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                return try body(AnyView(view))
             }
-            let store = Store(initialState: state, reducer: HomeReducer.init)
-            let view = HomePrimaryNavigationView(store: store, showsSplitHome: false)
-                .environment(\.dynamicTypeSize, .large)
-                .environment(\.locale, Locale(identifier: "en_US"))
-            return try body(AnyView(view))
         }
     }
 

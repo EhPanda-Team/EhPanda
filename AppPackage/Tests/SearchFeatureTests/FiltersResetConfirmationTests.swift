@@ -15,36 +15,38 @@ struct FiltersResetConfirmationTests {
     @MainActor
     @Test
     func dismissingWithoutChoosingClearsTheDialog() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "FiltersResetConfirmationTests-\(UUID().uuidString)"))
-        await withDependencies {
-            $0.defaultAppStorage = defaults
-        } operation: {
-            let store = Self.makeStore(defaults: defaults)
+        try await withIsolatedAppStorage { defaults in
+            await withDependencies {
+                $0.defaultAppStorage = defaults
+            } operation: {
+                let store = Self.makeStore(defaults: defaults)
 
-            await store.send(.resetFiltersButtonTapped)
-            #expect(store.state.confirmationDialog != nil)
+                await store.send(.resetFiltersButtonTapped)
+                #expect(store.state.confirmationDialog != nil)
 
-            await store.send(.confirmationDialog(.dismiss))
-            #expect(store.state.confirmationDialog == nil)
+                await store.send(.confirmationDialog(.dismiss))
+                #expect(store.state.confirmationDialog == nil)
+            }
         }
     }
 
     @MainActor
     @Test
     func confirmingResetsTheFilterAndClearsTheDialog() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "FiltersResetConfirmationTests-\(UUID().uuidString)"))
-        await withDependencies {
-            $0.defaultAppStorage = defaults
-        } operation: {
-            let store = Self.makeStore(defaults: defaults)
-            await store.send(.binding(.set(\.searchFilter, Filter(doujinshi: true))))
+        try await withIsolatedAppStorage { defaults in
+            await withDependencies {
+                $0.defaultAppStorage = defaults
+            } operation: {
+                let store = Self.makeStore(defaults: defaults)
+                await store.send(.binding(.set(\.searchFilter, Filter(doujinshi: true))))
 
-            await store.send(.resetFiltersButtonTapped)
-            await store.send(.confirmationDialog(.presented(.confirmReset)))
-            await store.skipReceivedActions()
+                await store.send(.resetFiltersButtonTapped)
+                await store.send(.confirmationDialog(.presented(.confirmReset)))
+                await store.skipReceivedActions()
 
-            #expect(store.state.confirmationDialog == nil)
-            #expect(store.state.searchFilter == Filter())
+                #expect(store.state.confirmationDialog == nil)
+                #expect(store.state.searchFilter == Filter())
+            }
         }
     }
 

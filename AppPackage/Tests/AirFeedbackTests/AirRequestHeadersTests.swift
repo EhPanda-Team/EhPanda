@@ -48,6 +48,7 @@ struct AirRequestHeadersTests {
     @Test
     func crashReportsCarryFixedHeadersAndNoCookieOfTheAnswerBefore() async throws {
         let store = ScratchStore()
+        defer { store.removeBestEffort() }
         let server = try await Self.server()
         defer { server.stop() }
         let queue = AirCrashReports(
@@ -68,7 +69,6 @@ struct AirRequestHeadersTests {
         Self.expectOnlyFixedValues(
             in: server.requests, count: 2, alsoAllowed: Self.uploadHeaderNames.union(["content-type"])
         )
-        try store.remove()
     }
 
     @Test
