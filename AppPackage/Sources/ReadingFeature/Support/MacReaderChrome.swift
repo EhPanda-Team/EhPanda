@@ -54,7 +54,7 @@ struct MacReaderTitleCapsule: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 5)
-            .frame(minHeight: 38)
+            .frame(minHeight: 40)
             .fixedSize(horizontal: false, vertical: true)
             .macReaderGlassSurface(in: .capsule)
         }
@@ -222,7 +222,7 @@ struct MacReaderTopBar: View {
                     openSettingsAction: openSettingsAction
                 )
             }
-            .padding(.top, 8)
+            .padding(.top, 6)
             .padding(.leading, Self.leadingInset(isFullScreen: isFullScreen))
             .padding(.trailing, 16)
         }

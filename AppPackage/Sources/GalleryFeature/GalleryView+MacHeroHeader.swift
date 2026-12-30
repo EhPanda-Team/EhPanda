@@ -482,16 +482,15 @@ struct MacGalleryHeroHeader: View {
     private var readPill: some View {
         Button(action: navigateReadingAction) {
             Label(.RLocalizable.read, systemSymbol: .bookFill)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(
-                    controlActiveState == .inactive
-                        ? Color.primary
-                        : Color(light: .white, dark: .black)
-                )
-                .padding(.horizontal, 14)
-                .frame(minHeight: 32)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
                 .contentShape(.capsule)
-                .platformGlassEffect(.regular.interactive().tint(.accentColor), in: .capsule)
+                .platformGlassEffect(
+                    .regular.tint(.accentColor.opacity(0.42)).interactive(),
+                    in: .capsule
+                )
         }
         .buttonStyle(.plain)
         .interactiveHover(.highlight, in: .capsule)

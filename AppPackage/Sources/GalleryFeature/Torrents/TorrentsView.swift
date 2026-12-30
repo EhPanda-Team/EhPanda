@@ -217,8 +217,8 @@ private extension TorrentsView {
                             count: torrent.seedCount,
                             label: .accessibilityTorrentSeeds(count: torrent.seedCount)
                         )
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.tint)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
 
                         macCounter(
                             prefix: "↓",

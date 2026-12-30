@@ -83,6 +83,20 @@ extension ReadingView {
                     }
                 }
             }
+            .toolbar {
+                if macPresentationMode == .standaloneWindow {
+                    ToolbarItem(placement: .automatic) {
+                        Color.clear
+                            .frame(width: 0, height: 0)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .toolbar(
+                macPresentationMode == .standaloneWindow && !macControls.isFullScreen ? .visible : .hidden,
+                for: .windowToolbar
+            )
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .defaultFocus($macFocusTarget, .canvas)
             .onExitCommand {
                 if store.destination == nil {

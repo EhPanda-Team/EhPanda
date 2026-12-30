@@ -341,8 +341,10 @@ private struct CentredState<Content: View>: View {
 
     var body: some View {
         ZStack {
+            #if !os(macOS)
             Color(system: .groupedBackground)
                 .ignoresSafeArea()
+            #endif
             ScrollView {
                 content
                     .frame(maxWidth: .infinity, minHeight: visibleHeight)
