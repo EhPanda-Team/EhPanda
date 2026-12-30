@@ -15,7 +15,10 @@ import SystemNotification
 import TagTranslationFeature
 
 public struct GalleryView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     @AccessibilityFocusState private var readButtonFocused: Bool
     @AccessibilityFocusState private var favoriteButtonFocused: Bool
     @State private var isHeaderVisible = true
@@ -79,10 +82,16 @@ public struct GalleryView: View {
             .appAlert($store.scope(\.$alert, action: \.alert))
             .toast(
                 $store.scope(\.$toast, action: \.toast),
-                onErrorTap: { store.send(.presentErrorInfo($0)) }
+                onErrorTap: { errorInfo in
+                    #if os(macOS)
+                    presentMacErrorInfo?(errorInfo)
+                    #else
+                    store.send(.presentErrorInfo(errorInfo))
+                    #endif
+                }
             )
             #if os(macOS)
-            .navigationTitle(hidesToolbarTitle ? "" : navigationTitle)
+            .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
             #else
             .navigationTitle(navigationTitle)
@@ -99,8 +108,8 @@ public struct GalleryView: View {
 
 }
 
-// MARK: Content
-private extension GalleryView {
+// MARK: Navigation Helpers
+extension GalleryView {
     var hidesToolbarTitle: Bool {
         isHeaderVisible || store.galleryDetail == nil
     }
@@ -113,8 +122,11 @@ private extension GalleryView {
         }
         return gallery.displayTitle(prefersJapanese: store.setting.displayJapaneseTitle)
     }
+}
 
-    private var displayPreviewURLs: [Int: URL] {
+// MARK: Content
+private extension GalleryView {
+    var displayPreviewURLs: [Int: URL] {
         store.localPreviewURLs.merging(
             store.galleryPreviewURLs,
             uniquingKeysWith: { local, _ in local }
@@ -125,7 +137,9 @@ private extension GalleryView {
         ScrollView {
             detailColumn
                 .padding(.bottom, 20)
+                #if !os(macOS)
                 .padding(.top, 25)
+                #endif
         }
         .scrollIndicators(.hidden)
         .platformScrollEdgeEffect(.soft, for: .top)
@@ -151,6 +165,87 @@ private extension GalleryView {
     }
 
     @ContentBuilder private var detailColumn: some View {
+        #if os(macOS)
+        VStack(alignment: .leading, spacing: 16) {
+            if let error = store.loadingState.failed,
+               store.galleryDetail != nil {
+                offlineFallbackNotice(error: error)
+                    .padding(.horizontal, 20)
+            }
+            MacGalleryHeroHeader(
+                gallery: store.gallery,
+                galleryDetail: store.galleryDetail ?? .empty,
+                downloadBadge: store.downloadBadge,
+                downloadNeedsRepair: store.downloadNeedsRepair,
+                downloadFolders: store.downloadFolders,
+                isPreparingDownload: store.isPreparingDownload,
+                canDownload: !store.gallery.id.isEmpty
+                    && (store.setting.galleryHost == .ehentai || didLogin),
+                displayJapaneseTitle: store.setting.displayJapaneseTitle,
+                showFullTitle: store.showsFullTitle,
+                showFullTitleAction: { store.send(.toggleShowFullTitle) },
+                downloadAction: { handleDownloadAction() },
+                downloadToFolderAction: { store.send(.startDownload($0)) },
+                manageFoldersAction: { store.send(.folderManagerButtonTapped) },
+                createDefaultFolderAction: { store.send(.createDefaultFolder) },
+                favorAction: { store.send(.favorGallery($0)) },
+                unfavorAction: { store.send(.unfavorGallery) },
+                changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
+                openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
+                readingProgress: store.readingProgress,
+                isReaderOnScreen: isReaderOnScreen,
+                navigateReadingAction: {
+                    readingOrigin = .headerRead
+                    store.send(.openReading)
+                },
+                readButtonFocus: $readButtonFocused,
+                favoriteButtonFocus: $favoriteButtonFocused,
+                navigateUploaderAction: {
+                    if let uploader = store.galleryDetail?.uploader {
+                        let keyword = "uploader:" + "\"\(uploader)\""
+                        store.send(.delegate(.pushGallerySearch(keyword)))
+                    }
+                },
+                copyTextAction: { store.send(.copyText($0)) },
+                userRating: store.userRating,
+                showUserRating: store.showsUserRating,
+                showUserRatingAction: { store.send(.toggleShowUserRating) },
+                updateRatingAction: { store.send(.updateRating($0)) },
+                confirmRatingAction: { store.send(.confirmRating($0)) },
+                findSimilarAction: {
+                    if let trimmedTitle = store.galleryDetail?.trimmedTitle {
+                        store.send(.delegate(.pushGallerySearch(trimmedTitle)))
+                    }
+                },
+                onHeroTitleVisibilityChange: { isVisible in
+                    isHeaderVisible = isVisible
+                },
+                macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
+                macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
+            )
+            if !store.galleryTags.isEmpty {
+                TagsSection(
+                    tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
+                    myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
+                    voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
+                    addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
+                    editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
+                    removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
+                    navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
+                    navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
+                    translateAction: {
+                        store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
+                    },
+                    copyTextAction: { store.send(.copyText($0)) }
+                )
+                .padding(.horizontal, 20)
+            }
+            if !displayPreviewURLs.isEmpty {
+                previewsSection(isInspectorPresented: store.inspector != nil)
+                    .padding(.horizontal, 4)
+            }
+        }
+        #else
         VStack(spacing: 30) {
             if let error = store.loadingState.failed,
                store.galleryDetail != nil {
@@ -245,7 +340,6 @@ private extension GalleryView {
             if !displayPreviewURLs.isEmpty {
                 previewsSection(isInspectorPresented: store.inspector != nil)
             }
-            #if !os(macOS)
             CommentsSection(
                 comments: store.galleryComments,
                 moderationStore: store.scope(\.moderation, action: \.moderation),
@@ -257,8 +351,8 @@ private extension GalleryView {
                 },
                 voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
             )
-            #endif
         }
+        #endif
     }
 
     private func previewsSection(isInspectorPresented: Bool) -> some View {
@@ -321,6 +415,7 @@ private extension GalleryView {
                     .frame(minWidth: 400, idealWidth: 460, minHeight: 360, idealHeight: 440)
                     #endif
             }
+            #if !os(macOS)
             .sheet(item: $store.destination.newDawn) { greeting in
                 NewDawnView(greeting: greeting.wrappedValue)
                     .privacyMask()
@@ -333,6 +428,7 @@ private extension GalleryView {
                 ErrorInfoView(errorInfo: errorInfo.wrappedValue)
                     .privacyMask()
             }
+            #endif
             .sheet(
                 item: $store.destination.favoriteCategoryPicker,
                 id: \.self,

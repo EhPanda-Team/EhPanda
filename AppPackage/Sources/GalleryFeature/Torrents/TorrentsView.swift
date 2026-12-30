@@ -10,6 +10,9 @@ import SystemNotification
 
 struct TorrentsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     @Bindable private var store: StoreOf<TorrentsReducer>
     private let gid: String
     private let token: String
@@ -90,6 +93,7 @@ struct TorrentsView: View {
                 $0.visible(error != nil && store.torrents.isEmpty)
             }
         }
+        #if !os(macOS)
         .sheet(item: $store.destination.share, id: \.absoluteString) { url in
             ActivityView(activityItems: [url.wrappedValue])
                 .platformScrollEdgeEffect(.soft, for: .top)
@@ -99,9 +103,16 @@ struct TorrentsView: View {
             ErrorInfoView(errorInfo: errorInfo.wrappedValue)
                 .privacyMask()
         }
+        #endif
         .toast(
             $store.scope(\.$toast, action: \.toast),
-            onErrorTap: { store.send(.presentErrorInfo($0)) }
+            onErrorTap: { errorInfo in
+                #if os(macOS)
+                presentMacErrorInfo?(errorInfo)
+                #else
+                store.send(.presentErrorInfo(errorInfo))
+                #endif
+            }
         )
         // The fetched torrents arrive as whole rows — position motion, instant under Reduce
         // Motion (D-29). The loading and error overlays above keep their own crossfades.

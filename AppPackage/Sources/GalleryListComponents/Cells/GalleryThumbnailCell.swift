@@ -31,19 +31,22 @@ public struct GalleryThumbnailCell: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
     private let showsRating: Bool
+    private let onDownloadBadgeTap: (() -> Void)?
 
     public init(
         gallery: Gallery,
         coverSource: GalleryDetailCell.CoverSource = .dynamic,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         downloadBadge: DownloadBadge? = nil,
-        showsRating: Bool = true
+        showsRating: Bool = true,
+        onDownloadBadgeTap: (() -> Void)? = nil
     ) {
         self.gallery = gallery
         self.coverSource = coverSource
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
         self.showsRating = showsRating
+        self.onDownloadBadgeTap = onDownloadBadgeTap
     }
 
     private var backgroundColor: Color {
@@ -254,7 +257,15 @@ public struct GalleryThumbnailCell: View {
 
     @ContentBuilder private var pageCountOrDownloadBadge: some View {
         if let downloadBadge {
-            DownloadBadgeLabel(badge: downloadBadge)
+            if let onDownloadBadgeTap {
+                Button(action: onDownloadBadgeTap) {
+                    DownloadBadgeLabel(badge: downloadBadge)
+                }
+                .buttonStyle(.plain)
+                .interactiveHover(.highlight, in: .capsule)
+            } else {
+                DownloadBadgeLabel(badge: downloadBadge)
+            }
         } else {
             // A list row inflates a `titleAndIcon` label's icon well past the bare
             // `Image` this replaced — measured at ~29% wider (G-11-8). Re-asserting

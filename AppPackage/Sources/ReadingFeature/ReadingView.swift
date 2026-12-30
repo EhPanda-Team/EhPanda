@@ -28,6 +28,9 @@ public struct ReadingView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     #if DEBUG
     @Environment(\.captureSystemOverlayVisibility) private var captureSystemOverlayVisibility
     #endif
@@ -155,14 +158,15 @@ public struct ReadingView: View {
         .onChange(of: store.manualTurnCount) {
             autoPlayHandler.policy = .off
         }
+        #if os(macOS)
+        .background {
+            MacSharingServicePickerBridge(item: $store.destination.share)
+        }
+        #else
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).readingSetting
         ) { readingSettingStore in
             NavigationStack {
-                #if os(macOS)
-                ReadingSettingView(store: readingSettingStore, showsDoneButton: true)
-                    .formStyle(.grouped)
-                #else
                 ReadingSettingView(store: readingSettingStore)
                     .toolbar {
                         // In a window compact in height the sheet covers the whole screen, so it carries
@@ -177,12 +181,7 @@ public struct ReadingView: View {
                             }
                         }
                     }
-                #endif
             }
-            #if os(macOS)
-            .frame(minWidth: 480, minHeight: 500)
-            .onExitCommand { store.send(.destination(.dismiss)) }
-            #endif
             .privacyMask()
         }
         .sheet(item: $store.destination.share, id: \.id) { shareItemBox in
@@ -192,11 +191,9 @@ public struct ReadingView: View {
         }
         .sheet(item: $store.destination.errorInfo) { errorInfo in
             ErrorInfoView(errorInfo: errorInfo.wrappedValue)
-                #if os(macOS)
-                .frame(minWidth: 460, minHeight: 380)
-                #endif
                 .privacyMask()
         }
+        #endif
         // The control panel is an overlay, outside the safe area the toast stands on, so while it shows the toast
         // stands above its measured lower panel, and with the panel hidden on the bottom edge; the panel's own
         // animation carries the toast with it (T-1).
@@ -207,7 +204,11 @@ public struct ReadingView: View {
                 if let onErrorTap {
                     onErrorTap(errorInfo)
                 } else {
+                    #if os(macOS)
+                    presentMacErrorInfo?(errorInfo)
+                    #else
                     store.send(.presentErrorInfo(errorInfo))
+                    #endif
                 }
             }
         )

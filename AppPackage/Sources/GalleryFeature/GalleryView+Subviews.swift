@@ -467,6 +467,36 @@ struct TagsSection: View {
     let copyTextAction: (String) -> Void
 
     var body: some View {
+        #if os(macOS)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(tags) { tag in
+                TagRow(
+                    tag: tag, showsImages: showsImages, myTags: myTags,
+                    galleryHost: galleryHost,
+                    voteTagAction: voteTagAction,
+                    addToMyTagsAction: addToMyTagsAction,
+                    editInMyTagsAction: editInMyTagsAction,
+                    removeFromMyTagsAction: removeFromMyTagsAction,
+                    navigateSearchAction: navigateSearchAction,
+                    navigateTagDetailAction: navigateTagDetailAction,
+                    translateAction: translateAction,
+                    copyTextAction: copyTextAction
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .background(
+            Color(light: Color.black.opacity(0.025), dark: Color.white.opacity(0.04)),
+            in: .rect(cornerRadius: 12, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(system: .separator), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        #else
         VStack(alignment: .leading) {
             ForEach(tags) { tag in
                 TagRow(
@@ -484,6 +514,7 @@ struct TagsSection: View {
             }
         }
         .padding(.horizontal)
+        #endif
     }
 }
 
@@ -510,7 +541,13 @@ extension TagsSection {
 
         private var reversedPrimary: Color { colorScheme == .light ? .white : .black }
         private var backgroundColor: Color { Color(system: .gray5) }
-        private var padding: EdgeInsets { .init(top: 5, leading: 14, bottom: 5, trailing: 14) }
+        private var padding: EdgeInsets {
+            #if os(macOS)
+            .init(top: 3, leading: 8, bottom: 3, trailing: 8)
+            #else
+            .init(top: 5, leading: 14, bottom: 5, trailing: 14)
+            #endif
+        }
 
         /// The namespace chip is a whole tag-sized block sitting in front of the cloud of its
         /// children, so as the type size grows it takes an ever larger share of the row and leaves
@@ -527,6 +564,17 @@ extension TagsSection {
         /// its children are one group, and the gap has to read as smaller than the space separating
         /// this row from the next one.
         @ContentBuilder var body: some View {
+            #if os(macOS)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(tag.namespace.map({ String(localized: $0.value) }) ?? tag.rawNamespace)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(width: 72, alignment: .trailing)
+
+                tagCloud
+            }
+            #else
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     namespaceChip
@@ -538,6 +586,7 @@ extension TagsSection {
                     tagCloud
                 }
             }
+            #endif
         }
 
         private var namespaceChip: some View {
@@ -547,6 +596,14 @@ extension TagsSection {
                 .padding(padding)
                 .background(Color(system: .gray))
                 .clipShape(.rect(cornerRadius: 5))
+        }
+
+        private var chipFont: Font {
+            #if os(macOS)
+            .caption
+            #else
+            .subheadline
+            #endif
         }
 
         private var tagCloud: some View {
@@ -565,7 +622,7 @@ extension TagsSection {
                     text: translation?.displayValue ?? content.text,
                     imageURL: translation?.valueImageURL,
                     showsImages: showsImages,
-                    font: .subheadline, padding: padding, textColor: .primary,
+                    font: chipFont, padding: padding, textColor: .primary,
                     backgroundColor: backgroundColor,
                     myTag: content.myTagHighlight(in: myTags)
                 )

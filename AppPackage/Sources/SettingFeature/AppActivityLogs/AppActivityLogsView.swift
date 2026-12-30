@@ -49,10 +49,12 @@ struct AppActivityLogsView: View {
             }
             .toolbar(content: toolbar)
             .navigationTitle(.appActivityLogsViewTitle)
+            #if !os(macOS)
             .sheet(isPresented: $isRunPickerPresented) {
                 RunPickerSheet(store: store) { isRunPickerPresented = false }
                     .privacyMask()
             }
+            #endif
     }
 
     @ContentBuilder private var logsContainer: some View {
@@ -78,13 +80,22 @@ struct AppActivityLogsView: View {
     @ContentBuilder
     private func toolbar() -> some ToolbarContent {
         ToolbarItem(placement: .platformTopBarTrailing) {
+            #if os(macOS)
+            Button {
+                isRunPickerPresented.toggle()
+            } label: {
+                Label(.appActivityLogsViewRuns, systemSymbol: .clock)
+            }
+            .popover(isPresented: $isRunPickerPresented, arrowEdge: .bottom) {
+                MacRunPickerPopover(store: store)
+                    .privacyMask()
+            }
+            #else
             Menu {
                 runMenu
             } label: {
                 Label(.appActivityLogsViewRuns, systemSymbol: .clock)
             }
-            #if os(macOS)
-            .menuIndicator(.hidden)
             #endif
         }
         ToolbarItem(placement: .platformTopBarTrailing) {
@@ -100,6 +111,7 @@ struct AppActivityLogsView: View {
         }
     }
 
+    #if !os(macOS)
     /// The run selector is a native `Picker`, not a column of hand-drawn checkmark rows.
     ///
     /// A menu row that draws its own tick as a `Label`'s icon loses that icon once the text reaches
@@ -153,8 +165,152 @@ struct AppActivityLogsView: View {
         )
         .pickerStyle(.inline)
     }
+    #endif
 }
 
+#if os(macOS)
+private struct MacRunPickerPopover: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var store: StoreOf<AppActivityLogsReducer>
+    @FocusState private var focusedRunKey: String?
+    @State private var hoveredRunKey: String?
+
+    private var orderedRunURLs: [URL?] {
+        [nil] + groupedRuns(store.previousRuns).flatMap({ $0.runs.map({ Optional($0.url) }) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(.appActivityLogsViewRuns)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(.switchesLive)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    sectionBlock(title: String(localized: .appActivityLogsViewCurrent)) {
+                        runRow(run: store.currentRun, targetURL: nil)
+                    }
+
+                    ForEach(groupedRuns(store.previousRuns), id: \.day) { group in
+                        sectionBlock(title: runDayFormatter.string(from: group.day).uppercased()) {
+                            ForEach(group.runs) { run in
+                                runRow(run: run, targetURL: run.url)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 10)
+            }
+            .scrollIndicators(.automatic)
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .onMoveCommand { direction in
+                moveSelection(direction: direction)
+            }
+        }
+        .frame(width: 280)
+        .frame(maxHeight: 340)
+        .onExitCommand(perform: dismiss.callAsFunction)
+    }
+
+    private func sectionBlock<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 6)
+
+            content()
+        }
+    }
+
+    private func runRow(run: RunLogFile?, targetURL: URL?) -> some View {
+        let isSelected = store.selectedRun == targetURL
+        let rowKey = targetURL?.absoluteString ?? "current"
+        let isHovered = hoveredRunKey == rowKey
+        let titleText = run.map({ String(localized: .appActivityLogsViewRun(count: $0.runCount)) })
+            ?? String(localized: .appActivityLogsViewCurrent)
+        let timeText = run.map({ runTimeFormatter.string(from: $0.date) })
+
+        return Button {
+            store.send(.selectRun(targetURL))
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemSymbol: .checkmark)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .frame(width: 14)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+
+                Text(titleText)
+                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(.primary)
+
+                Spacer(minLength: 8)
+
+                if let timeText {
+                    Text(timeText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                isSelected
+                    ? Color.accentColor.opacity(0.14)
+                    : (isHovered ? Color.primary.opacity(0.06) : Color.clear),
+                in: .rect(cornerRadius: 6, style: .continuous)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focused($focusedRunKey, equals: rowKey)
+        .onHover { hovering in
+            if hovering {
+                hoveredRunKey = rowKey
+            } else if hoveredRunKey == rowKey {
+                hoveredRunKey = nil
+            }
+        }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func moveSelection(direction: MoveCommandDirection) {
+        let all = orderedRunURLs
+        guard !all.isEmpty else { return }
+        let currentIndex = all.firstIndex(of: store.selectedRun) ?? 0
+        switch direction {
+        case .up:
+            let prev = max(0, currentIndex - 1)
+            store.send(.selectRun(all[prev]))
+        case .down:
+            let next = min(all.count - 1, currentIndex + 1)
+            store.send(.selectRun(all[next]))
+        default:
+            break
+        }
+    }
+}
+#endif
+
+#if !os(macOS)
 // MARK: RunPickerSheet
 private struct RunPickerSheet: View {
     @Bindable var store: StoreOf<AppActivityLogsReducer>
@@ -236,6 +392,7 @@ private func runLabel(_ run: RunLogFile?) -> String {
     let title = String(localized: .appActivityLogsViewRun(count: run.runCount))
     return String(localized: .appActivityLogsViewRunTitle(title, runTimeFormatter.string(from: run.date)))
 }
+#endif
 
 private func groupedRuns(_ runs: [RunLogFile]) -> [(day: Date, runs: [RunLogFile])] {
     Dictionary(grouping: runs) { Calendar.current.startOfDay(for: $0.date) }

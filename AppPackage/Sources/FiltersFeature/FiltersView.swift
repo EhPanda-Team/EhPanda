@@ -6,6 +6,7 @@ import Resources
 public import SwiftUI
 
 public struct FiltersView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     #if DEBUG
     @Environment(\.captureSystemOverlayVisibility) private var captureSystemOverlayVisibility
@@ -32,25 +33,7 @@ public struct FiltersView: View {
     // MARK: FilterView
     public var body: some View {
         #if os(macOS)
-        VStack(spacing: 0) {
-            Text(.RLocalizable.filters)
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
-                .accessibilityAddTraits(.isHeader)
-
-            filtersForm
-                .formStyle(.grouped)
-        }
-        .onExitCommand(perform: dismiss.callAsFunction)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(role: .confirm, action: dismiss.callAsFunction)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
+        macPopoverBody
         #if DEBUG
         .persistentSystemOverlays(captureSystemOverlayVisibility ?? .automatic)
         #endif
@@ -69,6 +52,160 @@ public struct FiltersView: View {
         #endif
         #endif
     }
+
+    #if os(macOS)
+    private var macPopoverBody: some View {
+        let activeFilter = filter
+        let categoryBindings: [Binding<Bool>] = [
+            activeFilter.doujinshi, activeFilter.manga, activeFilter.artistCG,
+            activeFilter.gameCG, activeFilter.western, activeFilter.nonH,
+            activeFilter.imageSet, activeFilter.cosplay, activeFilter.asianPorn,
+            activeFilter.misc
+        ]
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(.RLocalizable.filters)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Text(.savesImmediately)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker(.appliesTo, selection: $store.filterRange) {
+                        ForEach(FilterRange.allCases) { range in
+                            Text(range.value).tag(range)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+
+                    CategoryView(bindings: categoryBindings, macColumnCount: 2)
+
+                    Divider()
+
+                    Button(role: .destructive) {
+                        store.send(.resetFiltersButtonTapped)
+                    } label: {
+                        Text(.resetFilters)
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 2)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
+                    .cellRowHover()
+
+                    Divider()
+
+                    Toggle(.advancedSettings, isOn: activeFilter.advanced)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+
+                    if activeFilter.wrappedValue.advanced {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Divider()
+
+                            macAdvancedToggle(.requireGalleryTorrent, isOn: activeFilter.onlyWithTorrents)
+                            macAdvancedToggle(.browseExpungedGalleries, isOn: activeFilter.expungedGalleries)
+
+                            Divider()
+
+                            macAdvancedToggle(.setMinimumRating, isOn: activeFilter.minRatingActivated)
+                            HStack {
+                                Text(.minimumRating)
+                                    .font(.subheadline)
+                                Spacer(minLength: 8)
+                                Picker(.minimumRating, selection: activeFilter.minRating) {
+                                    ForEach(Array(2...5), id: \.self) { number in
+                                        Text(.RLocalizable.stars(count: number)).tag(number)
+                                    }
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.menu)
+                                .controlSize(.small)
+                            }
+                            .disabled(!activeFilter.wrappedValue.minRatingActivated)
+
+                            macAdvancedToggle(.setPageRange, isOn: activeFilter.pageRangeActivated)
+                                .disabled(focusedBound != nil)
+
+                            HStack(spacing: 8) {
+                                Text(.pageRange)
+                                    .font(.subheadline)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                                TextField(text: activeFilter.pageLowerBound, label: EmptyView.init)
+                                    .accessibilityLabel(.pageRange)
+                                    .textFieldStyle(.roundedBorder)
+                                    .controlSize(.small)
+                                    .frame(width: 56)
+                                    .focused($focusedBound, equals: .lower)
+                                    .submitLabel(.next)
+
+                                Text(.Constant.rangeSeparator)
+                                    .foregroundStyle(.secondary)
+
+                                TextField(text: activeFilter.pageUpperBound, label: EmptyView.init)
+                                    .accessibilityLabel(.pageRange)
+                                    .textFieldStyle(.roundedBorder)
+                                    .controlSize(.small)
+                                    .frame(width: 56)
+                                    .focused($focusedBound, equals: .upper)
+                                    .submitLabel(.done)
+                            }
+                            .onSubmit {
+                                store.send(.onTextFieldSubmitted)
+                            }
+                            .disabled(!activeFilter.wrappedValue.pageRangeActivated)
+
+                            Divider()
+
+                            macAdvancedToggle(.disableLanguageFilter, isOn: activeFilter.disableLanguage)
+                            macAdvancedToggle(.disableUploaderFilter, isOn: activeFilter.disableUploader)
+                            macAdvancedToggle(.disableTagsFilter, isOn: activeFilter.disableTags)
+                        }
+                        .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.automatic)
+            .platformScrollEdgeEffect(.soft, for: .top)
+        }
+        .frame(width: 340)
+        .frame(maxHeight: activeFilter.wrappedValue.advanced ? 520 : 392)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: activeFilter.wrappedValue.advanced)
+        .synchronize($store.focusedBound, $focusedBound)
+        .onExitCommand(perform: dismiss.callAsFunction)
+    }
+
+    private func macAdvancedToggle(
+        _ title: LocalizedStringResource,
+        isOn: Binding<Bool>
+    ) -> some View {
+        Toggle(title, isOn: isOn)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+    }
+    #endif
 
     private var filtersForm: some View {
         Form {
@@ -252,6 +389,20 @@ private struct TupleCategory: Identifiable {
     let isFiltered: Binding<Bool>
     let category: AppModels.Category
 }
+
+#if os(macOS)
+extension View {
+    /// Presents `FiltersView` as a macOS toolbar popover anchored directly beneath the Filters button.
+    public func macFiltersPopover<PopoverContent: View>(
+        store: Binding<StoreOf<FiltersReducer>?>,
+        @ViewBuilder content: @escaping (FiltersView) -> PopoverContent
+    ) -> some View {
+        popover(item: store, arrowEdge: .bottom) { filtersStore in
+            content(FiltersView(store: filtersStore))
+        }
+    }
+}
+#endif
 
 #Preview("Initial") {
     FiltersView(store: .init(initialState: .init(), reducer: FiltersReducer.init))

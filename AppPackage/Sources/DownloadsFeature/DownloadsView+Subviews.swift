@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import GalleryListComponents
+import Kingfisher
 import Resources
 import SFSafeSymbols
 import SFSafeSymbolsExt
@@ -21,6 +22,162 @@ struct DownloadInspectorView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        macPopoverBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macPopoverBody: some View {
+        Group {
+            switch store.loadingState {
+            case .loading where store.inspection == nil:
+                LoadingView()
+                    .frame(maxWidth: .infinity, minHeight: 180)
+
+            case .failed(let error) where store.inspection == nil:
+                ErrorView(error: error, action: { store.send(.loadInspection) })
+                    .padding(16)
+
+            default:
+                if let inspection = store.inspection {
+                    macPopoverContent(inspection: inspection)
+                }
+            }
+        }
+        .frame(width: 340)
+        .frame(maxHeight: 420)
+        .toast($store.scope(\.$toast, action: \.toast))
+        .onExitCommand(perform: dismiss.callAsFunction)
+    }
+
+    private func macPopoverContent(inspection: DownloadInspection) -> some View {
+        let isPauseResumeDisabled = !inspection.download.canTogglePause
+        let isRetryPagesDisabled = !inspection.canRetryPages
+        let isVerifyImagesDisabled = !inspection.canVerifyImages || store.isVerifyingImages
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                KFImage(inspection.coverURL)
+                    .placeholder {
+                        Color(system: .gray5)
+                    }
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 34, height: 48)
+                    .clipShape(.rect(cornerRadius: 5, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(inspection.download.gallery.displayTitle(
+                        prefersJapanese: store.setting.displayJapaneseTitle
+                    ))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+
+                    Text(.downloadStatusProgress(
+                        completed: inspection.download.badge.progress.completedPageCount,
+                        total: inspection.download.badge.progress.displayPageCount
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(DownloadPageStatus.inspectorSummaryOrder, id: \.self) { status in
+                        let pages = inspection.pages.filter({ $0.status == status })
+                        DownloadInspectorPageGroupRow(
+                            status: status,
+                            pages: pages,
+                            isCompactMac: true
+                        )
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.automatic)
+            .platformScrollEdgeEffect(.soft, for: .top)
+
+            Divider()
+
+            HStack(spacing: 8) {
+                macActionButton(
+                    title: inspection.download.inspectorPauseResumeTitle,
+                    symbol: inspection.download.inspectorPauseResumeSymbol,
+                    isDisabled: isPauseResumeDisabled
+                ) {
+                    store.send(.toggleDownloadPause)
+                }
+
+                macActionButton(
+                    title: .retryShort,
+                    symbol: .arrowClockwise,
+                    isDisabled: isRetryPagesDisabled
+                ) {
+                    store.send(.retryPages(inspection.retryablePageIndices))
+                }
+
+                Button {
+                    store.send(.verifyImages)
+                } label: {
+                    HStack(spacing: 4) {
+                        if store.isVerifyingImages {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemSymbol: .checkmarkShield)
+                        }
+                        Text(.verifyShort)
+                            .lineLimit(1)
+                    }
+                    .font(.caption.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 28)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .disabled(isVerifyImagesDisabled)
+                .interactiveHover(.highlight, in: .capsule)
+                .accessibilityLabel(store.isVerifyingImages ? .verifyingImages : .verifyImages)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func macActionButton(
+        title: LocalizedStringResource,
+        symbol: SFSymbol,
+        isDisabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemSymbol: symbol)
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .frame(height: 28)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .disabled(isDisabled)
+        .interactiveHover(.highlight, in: .capsule)
+    }
+    #endif
+
+    private var iosBody: some View {
         Group {
             switch store.loadingState {
             case .loading where store.inspection == nil:
@@ -118,9 +275,6 @@ struct DownloadInspectorView: View {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
         }
-        #if os(macOS)
-        .frame(minWidth: 440, idealWidth: 480, minHeight: 500, idealHeight: 580)
-        #endif
     }
 }
 
@@ -163,6 +317,7 @@ struct DownloadInspectorPageGroupRow: View {
 
     let status: DownloadPageStatus
     let pages: [DownloadPageInspection]
+    var isCompactMac = false
 
     private var countAnimation: Animation? {
         reduceMotion ? nil : .easeInOut(duration: 0.2)
@@ -177,22 +332,22 @@ struct DownloadInspectorPageGroupRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: isCompactMac ? 10 : 12) {
             Image(systemSymbol: status.symbol)
                 .foregroundStyle(status.tintColor)
-                .font(.title3)
-                .labelReservedIconWidth(24)
+                .font(isCompactMac ? .subheadline : .title3)
+                .labelReservedIconWidth(isCompactMac ? 18 : 24)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(status.summaryTitle(count: pages.count))
-                    .font(.body.weight(.medium))
+                    .font(isCompactMac ? .subheadline.weight(.semibold) : .body.weight(.medium))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(countAnimation, value: pages.count)
 
                 Text(pageNumbersText)
-                    .font(.callout)
+                    .font(isCompactMac ? .caption : .callout)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(pages.isEmpty ? .secondary : .primary)
@@ -201,7 +356,7 @@ struct DownloadInspectorPageGroupRow: View {
                     .animation(countAnimation, value: pageNumbersText)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, isCompactMac ? 2 : 4)
         .accessibilityElement(children: .combine)
     }
 

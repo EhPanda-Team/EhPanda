@@ -85,6 +85,7 @@ extension ReadingView {
                     canToggleDualPage: canToggleMacDualPage,
                     isLiveTextEnabled: liveTextHandler.enablesLiveText,
                     exceptCover: Binding($setting).exceptCover,
+                    readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
                     focusedTarget: $macFocusTarget,
                     toggleDualPageAction: {
                         $setting.withLock({ $0.usesHorizontalDualPages.toggle() })
@@ -99,7 +100,14 @@ extension ReadingView {
                     store.send(.onPerformDismiss)
                 }
             }
-            .onChange(of: store.destination != nil) { wasPresented, isPresented in
+            .onChange(of: store.destination?.is(\.readingSetting) == true) { wasPresented, isPresented in
+                if wasPresented, !isPresented {
+                    macFocusTarget = .settingsButton
+                }
+            }
+            .onChange(
+                of: store.destination != nil && store.destination?.is(\.readingSetting) != true
+            ) { wasPresented, isPresented in
                 if wasPresented, !isPresented {
                     macFocusTarget = .canvas
                 }
@@ -141,6 +149,7 @@ extension ReadingView {
                         canToggleDualPage: canToggleMacDualPage,
                         isLiveTextEnabled: liveTextHandler.enablesLiveText,
                         exceptCover: Binding($setting).exceptCover,
+                        readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
                         focusedTarget: $macFocusTarget,
                         dismissAction: { store.send(.onPerformDismiss) },
                         toggleDualPageAction: {

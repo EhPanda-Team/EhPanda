@@ -45,15 +45,14 @@ public struct PopularView: View {
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
             focusedGalleryID = gid
         }
+        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
-                #if os(macOS)
-                .frame(width: 560, height: 700)
-                #endif
                 .privacyMask()
         }
+        #endif
         .searchable(text: $store.keyword, placement: .platformDrawer, prompt: .filter)
         .macFindFocusable()
         .toolbar(content: toolbar)
@@ -68,6 +67,12 @@ public struct PopularView: View {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
+            #if os(macOS)
+            .macFiltersPopover(
+                store: $store.scope(\.$destination, action: \.destination).filters,
+                content: { $0.privacyMask() }
+            )
+            #endif
         }
     }
 }

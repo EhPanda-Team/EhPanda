@@ -23,6 +23,9 @@ extension View {
 }
 
 private struct GalleryFavoritesPresentation: ViewModifier {
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     @Bindable var store: StoreOf<GalleryFavoritesReducer>
     let onCategoryPickerDismiss: ((String) -> Void)?
     @State private var activePickerGID: String?
@@ -38,12 +41,20 @@ private struct GalleryFavoritesPresentation: ViewModifier {
         content
             .toast(
                 $store.scope(\.$toast, action: \.toast),
-                onErrorTap: { store.send(.presentErrorInfo($0)) }
+                onErrorTap: { errorInfo in
+                    #if os(macOS)
+                    presentMacErrorInfo?(errorInfo)
+                    #else
+                    store.send(.presentErrorInfo(errorInfo))
+                    #endif
+                }
             )
+            #if !os(macOS)
             .sheet(item: $store.destination.errorInfo) { errorInfo in
                 ErrorInfoView(errorInfo: errorInfo.wrappedValue)
                     .privacyMask()
             }
+            #endif
             .sheet(
                 item: $store.destination.categoryPicker,
                 onDismiss: {

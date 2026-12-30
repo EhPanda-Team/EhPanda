@@ -122,6 +122,7 @@ public struct MacMainWindowRootView: View {
             }
             .modifier(MacWindowBridge(store: store, handlesReaderWindows: true))
             #if os(macOS)
+            .environment(\.presentMacErrorInfo, { store.send(.presentation(.presentErrorInfo($0))) })
             .focusedSceneValue(\.macMainWindowContext, rootScreen == .app ? mainWindowContext : nil)
             #endif
     }
@@ -384,6 +385,7 @@ public struct MacSettingsWindowRootView: View {
             }
         }
         #if os(macOS)
+        .environment(\.presentMacErrorInfo, { launch.store.send(.presentation(.presentErrorInfo($0))) })
         .background {
             MacWindowConfigurator(toolbarKind: .unified)
         }
@@ -436,6 +438,9 @@ public struct MacLoginWindowRootView: View {
         #endif
         .privacyMask()
         .modifier(MacWindowBridge(store: store))
+        #if os(macOS)
+        .environment(\.presentMacErrorInfo, { store.send(.presentation(.presentErrorInfo($0))) })
+        #endif
         .onChange(of: store.settingState.standaloneLogin == nil, initial: true) { _, isNil in
             if isNil, !didLogin {
                 store.send(.setting(.prepareStandaloneLogin))

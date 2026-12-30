@@ -27,6 +27,9 @@ public struct LoginWindowView: View {
 
 struct LoginView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     @Bindable private var store: StoreOf<LoginReducer>
     @SharedReader(.setting) private var setting: Setting
     private let onErrorTap: ((ErrorInfo) -> Void)?
@@ -126,10 +129,12 @@ struct LoginView: View {
                 #endif
                 .privacyMask()
             }
+            #if !os(macOS)
             .sheet(item: $store.destination.errorInfo) { errorInfo in
                 ErrorInfoView(errorInfo: errorInfo.wrappedValue)
                     .privacyMask()
             }
+            #endif
             .onSubmit {
                 switch focusedField {
                 case .username:
@@ -151,7 +156,11 @@ struct LoginView: View {
                     if let onErrorTap {
                         onErrorTap(errorInfo)
                     } else {
+                        #if os(macOS)
+                        presentMacErrorInfo?(errorInfo)
+                        #else
                         store.send(.presentErrorInfo(errorInfo))
+                        #endif
                     }
                 }
             )

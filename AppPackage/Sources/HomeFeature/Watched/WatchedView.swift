@@ -24,6 +24,7 @@ public struct WatchedView: View {
     public var body: some View {
         content
         .animation(.default, value: didLogin)
+        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).quickSearch
         ) { store in
@@ -31,21 +32,14 @@ public struct WatchedView: View {
                 self.store.send(.destination(.dismiss))
                 self.store.send(.fetchGalleries(keyword))
             }
-            #if os(macOS)
-            .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
-            #endif
             .privacyMask()
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
-                #if os(macOS)
-                .frame(width: 560, height: 700)
-                #endif
                 .privacyMask()
         }
-        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).dateSeek
         ) { store in
@@ -121,14 +115,24 @@ public struct WatchedView: View {
                 store: $store.scope(\.$destination, action: \.destination).dateSeek,
                 content: { $0.privacyMask() }
             )
-            FiltersButton {
-                store.send(.filtersButtonTapped)
-            }
-        }
-        PlatformToolbarOverflowMenu {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)
             }
+            .macQuickSearchPopover(
+                store: $store.scope(\.$destination, action: \.destination).quickSearch,
+                searchAction: { keyword in
+                    store.send(.destination(.dismiss))
+                    store.send(.fetchGalleries(keyword))
+                },
+                content: { $0.privacyMask() }
+            )
+            FiltersButton {
+                store.send(.filtersButtonTapped)
+            }
+            .macFiltersPopover(
+                store: $store.scope(\.$destination, action: \.destination).filters,
+                content: { $0.privacyMask() }
+            )
         }
         #else
         ToolbarItem(placement: .platformTopBarTrailing) {

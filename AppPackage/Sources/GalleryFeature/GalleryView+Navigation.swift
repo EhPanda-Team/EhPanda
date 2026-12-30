@@ -12,6 +12,11 @@ extension GalleryView {
     @ToolbarContentBuilder
     func toolbar() -> some ToolbarContent {
         #if os(macOS)
+        ToolbarItem(placement: .navigation) {
+            MacGalleryToolbarTitle(title: navigationTitle, isHidden: hidesToolbarTitle)
+        }
+        .platformSharedBackgroundHidden()
+
         ToolbarItemGroup(placement: .primaryAction) {
             if let galleryURL = store.gallery.galleryURL {
                 ShareLink(item: galleryURL) {

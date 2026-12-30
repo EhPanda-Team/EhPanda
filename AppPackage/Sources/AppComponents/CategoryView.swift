@@ -99,6 +99,7 @@ public struct CategoryView: View {
     private let bindings: [Binding<Bool>]
     /// The cells, by their index in `bindings`, whose control is disabled.
     private let disabledIndices: Set<Int>
+    private let macColumnCount: Int
 
     /// A scaled bound that has outgrown the grid itself would ask for a column wider than the sheet
     /// that holds it, so both ends are clamped to the measured width: the extreme sizes land on one
@@ -108,7 +109,7 @@ public struct CategoryView: View {
     /// designed bounds stand.
     private var gridItems: [GridItem] {
         #if os(macOS)
-        return Array(repeating: GridItem(.flexible(minimum: 76), spacing: 8), count: 5)
+        return Array(repeating: GridItem(.flexible(minimum: 76), spacing: 8), count: max(macColumnCount, 1))
         #else
         let minimum = horizontalSizeClass == .regular ? regularColumnMinimum : compactColumnMinimum
         let ceiling = gridWidth > .zero ? gridWidth : .greatestFiniteMagnitude
@@ -121,10 +122,11 @@ public struct CategoryView: View {
         }
     }
 
-    public init?(bindings: [Binding<Bool>], disabledIndices: Set<Int> = []) {
+    public init?(bindings: [Binding<Bool>], disabledIndices: Set<Int> = [], macColumnCount: Int = 5) {
         guard bindings.count == 10 else { return nil }
         self.bindings = bindings
         self.disabledIndices = disabledIndices
+        self.macColumnCount = macColumnCount
     }
 
     public var body: some View {

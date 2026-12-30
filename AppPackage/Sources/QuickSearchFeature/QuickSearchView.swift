@@ -17,6 +17,7 @@ public struct QuickSearchView: View {
     @FocusState private var focusedField: QuickSearchReducer.FocusField?
     #if os(macOS)
     @FocusState private var focusedSavedSearchID: SavedSearch.ID?
+    @State private var hoveredSavedSearchID: SavedSearch.ID?
     #endif
 
     public init(store: StoreOf<QuickSearchReducer>, searchAction: @escaping (String) -> Void) {
@@ -51,38 +52,10 @@ public struct QuickSearchView: View {
     }
 
     public var body: some View {
+        #if os(macOS)
+        macPopoverBody
+        #else
         NavigationStack {
-            #if os(macOS)
-            VStack(spacing: 0) {
-                Text(.RLocalizable.quickSearch)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
-                    .padding(.bottom, 12)
-                    .accessibilityAddTraits(.isHeader)
-
-                savedSearchesContent
-
-                Divider()
-                HStack {
-                    Button(.newSavedSearch) {
-                        store.send(.newSavedSearchButtonTapped)
-                    }
-                    .disabled(store.isAtSavedSearchLimit)
-                    Spacer()
-                    Button(role: .cancel, action: dismiss.callAsFunction)
-                        .keyboardShortcut(.cancelAction)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-            }
-            .animation(listAnimation, value: store.savedSearches)
-            .synchronize($store.focusedField, $focusedField)
-            .animation(listAnimation, value: store.listEditAnimationValue)
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }
-            #else
             savedSearchesContent
                 .animation(listAnimation, value: store.savedSearches)
                 .synchronize($store.focusedField, $focusedField)
@@ -92,9 +65,267 @@ public struct QuickSearchView: View {
                 .toolbar(content: toolbar)
                 .navigationDestination(item: $store.editKind) { editSavedSearchView(for: $0) }
                 .navigationTitle(.RLocalizable.quickSearch)
-            #endif
+        }
+        #endif
+    }
+
+    #if os(macOS)
+    @ViewBuilder private var macPopoverBody: some View {
+        Group {
+            if let editKind = store.editKind {
+                macInlineEditor(for: editKind)
+            } else {
+                macSavedSearchesListBody
+            }
+        }
+        .frame(width: 320)
+        .frame(maxHeight: 360)
+        .animation(listAnimation, value: store.editKind)
+        .animation(listAnimation, value: store.savedSearches)
+        .synchronize($store.focusedField, $focusedField)
+        .onExitCommand {
+            if store.editKind != nil {
+                store.editKind = nil
+            } else {
+                dismiss()
+            }
         }
     }
+
+    private var macSavedSearchesListBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(.RLocalizable.quickSearch)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 4)
+
+                Text(.savedCountOfLimit(
+                    count: store.savedSearches.count,
+                    limit: QuickSearchReducer.savedSearchLimit
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+
+                Button {
+                    store.send(.newSavedSearchButtonTapped)
+                } label: {
+                    Image(systemSymbol: .plus)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 24, height: 24)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .interactiveHover(.highlight, in: .circle)
+                .disabled(store.isAtSavedSearchLimit)
+                .accessibilityLabel(.newSavedSearch)
+                .help(.newSavedSearch)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            if store.savedSearches.isEmpty {
+                VStack(spacing: 8) {
+                    ErrorView(error: .notFound)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity)
+            } else {
+                List {
+                    ForEach(store.savedSearches) { savedSearch in
+                        macSavedSearchRow(savedSearch)
+                            .listRowInsets(.init(top: 3, leading: 8, bottom: 3, trailing: 8))
+                            .listRowSeparator(.hidden)
+                    }
+                    .onMove { source, destination in
+                        store.send(.moveSavedSearch(source: source, destination: destination))
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .platformScrollEdgeEffect(.soft, for: .top)
+                .onMoveCommand { direction in
+                    moveFocusedSavedSearch(direction: direction)
+                }
+                .onDeleteCommand {
+                    guard store.editKind == nil, store.confirmationDialog == nil,
+                          let focusedSavedSearchID,
+                          let savedSearch = store.savedSearches.first(where: { $0.id == focusedSavedSearchID })
+                    else { return }
+                    store.send(.deleteSavedSearchButtonTapped(savedSearch))
+                }
+            }
+
+            Divider()
+
+            Text(.quickSearchFooterHint)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func macSavedSearchRow(_ savedSearch: SavedSearch) -> some View {
+        let isHovered = hoveredSavedSearchID == savedSearch.id
+        return Button {
+            store.send(.savedSearchTapped)
+            searchAction(savedSearch.effectiveSearchText)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                if !savedSearch.name.isEmpty, !savedSearch.content.isEmpty {
+                    Text(savedSearch.name)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text(savedSearch.effectiveSearchText)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                isHovered ? Color.accentColor.opacity(0.12) : Color.clear,
+                in: .rect(cornerRadius: 6, style: .continuous)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            if hovering {
+                hoveredSavedSearchID = savedSearch.id
+            } else if hoveredSavedSearchID == savedSearch.id {
+                hoveredSavedSearchID = nil
+            }
+        }
+        .focused($focusedSavedSearchID, equals: savedSearch.id)
+        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+            guard store.editKind == nil, store.confirmationDialog == nil else { return .ignored }
+            store.send(.deleteSavedSearchButtonTapped(savedSearch))
+            return .handled
+        }
+        .contextMenu {
+            Button {
+                store.send(.editSavedSearchButtonTapped(savedSearch))
+            } label: {
+                Label(.RLocalizable.edit, systemSymbol: .squareAndPencil)
+            }
+            Button(role: .destructive) {
+                store.send(.deleteSavedSearchButtonTapped(savedSearch))
+            } label: {
+                Label(.RLocalizable.delete, systemSymbol: .trash)
+            }
+        }
+        .confirmationDialog(
+            $store.scope(\.[deleteConfirmationFor: savedSearch.id], action: \.confirmationDialog)
+        )
+    }
+
+    private func moveFocusedSavedSearch(direction: MoveCommandDirection) {
+        let items = store.savedSearches
+        guard !items.isEmpty else { return }
+        guard let currentID = focusedSavedSearchID,
+              let currentIndex = items.firstIndex(where: { $0.id == currentID }) else {
+            focusedSavedSearchID = items.first?.id
+            return
+        }
+        switch direction {
+        case .up:
+            let prev = items.index(before: currentIndex)
+            if prev >= items.startIndex {
+                focusedSavedSearchID = items[prev].id
+            }
+        case .down:
+            let next = items.index(after: currentIndex)
+            if next < items.endIndex {
+                focusedSavedSearchID = items[next].id
+            }
+        default:
+            break
+        }
+    }
+
+    private func macInlineEditor(for kind: QuickSearchReducer.SavedSearchEditKind) -> some View {
+        let title: LocalizedStringResource = kind == .new ? .newSavedSearch : .editSavedSearch
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(.returnToSave)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(.name)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField(.optionalPlaceholder, text: $store.editingSavedSearch.name)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($focusedField, equals: .name)
+                        .onSubmit {
+                            focusedField = .content
+                        }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(.queryLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField(text: $store.editingSavedSearch.content, axis: .vertical) {
+                        EmptyView()
+                    }
+                    .accessibilityLabel(.searchTerms)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled(true)
+                    .focused($focusedField, equals: .content)
+                    .onSubmit {
+                        store.send(kind == .new ? .appendSavedSearch : .editSavedSearch)
+                    }
+
+                    TagSuggestionView(
+                        keyword: $store.editingSavedSearch.content,
+                        translations: store.tagTranslator.translations,
+                        showsImages: store.setting.showImagesInTags,
+                        isEnabled: store.setting.showTagsSearchSuggestion,
+                        source: .multilineField
+                    )
+                }
+            }
+
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button(.RLocalizable.cancel) {
+                    store.editKind = nil
+                }
+                .buttonBorderShape(.capsule)
+
+                Button(.saveAction) {
+                    store.send(kind == .new ? .appendSavedSearch : .editSavedSearch)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(14)
+        .defaultFocus($focusedField, .name)
+    }
+    #endif
 
     @ContentBuilder private var savedSearchesContent: some View {
         if store.savedSearches.isEmpty {
@@ -357,6 +588,21 @@ extension QuickSearchView {
         }
     }
 }
+
+#if os(macOS)
+extension View {
+    /// Presents `QuickSearchView` as a macOS toolbar popover anchored directly beneath the Quick Search button.
+    public func macQuickSearchPopover<PopoverContent: View>(
+        store: Binding<StoreOf<QuickSearchReducer>?>,
+        searchAction: @escaping (String) -> Void,
+        @ViewBuilder content: @escaping (QuickSearchView) -> PopoverContent
+    ) -> some View {
+        popover(item: store, arrowEdge: .bottom) { quickSearchStore in
+            content(QuickSearchView(store: quickSearchStore, searchAction: searchAction))
+        }
+    }
+}
+#endif
 
 #Preview("Initial") {
     QuickSearchView(

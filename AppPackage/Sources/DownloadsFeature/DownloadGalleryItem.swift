@@ -25,6 +25,9 @@ struct DownloadGalleryItem: View {
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellWidth: CGFloat?
+    #if os(macOS)
+    @State private var showsMacInspector = false
+    #endif
 
     @Bindable var store: StoreOf<DownloadsReducer>
     @Bindable var rowStore: StoreOf<DownloadRowReducer>
@@ -32,8 +35,16 @@ struct DownloadGalleryItem: View {
     let isSignedIn: Bool
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void
+    var onInspectorDismiss: () -> Void = {}
 
     private var download: DownloadedGallery { rowStore.download }
+    private var isMacInspectorAnchored: Bool {
+        #if os(macOS)
+        store.destination?.inspector?.gid == rowStore.state.id
+        #else
+        false
+        #endif
+    }
     private var effectiveGallery: Gallery {
         download.gallery.applying(favoriteMarks: favoriteMarks, user: user)
     }
@@ -150,6 +161,33 @@ private extension DownloadGalleryItem {
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
         )
+        #if os(macOS)
+        .padding(4)
+        .overlay {
+            if isMacInspectorAnchored {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: isMacInspectorAnchored, initial: true) { _, isAnchored in
+            if showsMacInspector != isAnchored {
+                showsMacInspector = isAnchored
+            }
+        }
+        .onChange(of: showsMacInspector) { _, isShown in
+            if !isShown, isMacInspectorAnchored {
+                store.send(.destination(.dismiss))
+                onInspectorDismiss()
+            }
+        }
+        .popover(isPresented: $showsMacInspector, arrowEdge: .trailing) {
+            if let inspectorStore = $store.scope(\.$destination, action: \.destination).inspector.wrappedValue {
+                DownloadInspectorView(store: inspectorStore)
+                    .privacyMask()
+            }
+        }
+        #endif
     }
 
     var gridCell: some View {
@@ -157,10 +195,19 @@ private extension DownloadGalleryItem {
             gallery: download.gallery,
             coverSource: .static(download.coverURL),
             downloadBadge: download.badge,
-            showsRating: false
+            showsRating: false,
+            onDownloadBadgeTap: macBadgeTapAction
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
+    }
+
+    private var macBadgeTapAction: (() -> Void)? {
+        #if os(macOS)
+        openInspectorAction
+        #else
+        nil
+        #endif
     }
 
     var canMove: Bool {

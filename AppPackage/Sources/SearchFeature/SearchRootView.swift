@@ -49,13 +49,11 @@ public struct SearchRootView: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) {
                 containerHeight = $0
             }
+            #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).filters
             ) { store in
                 FiltersView(store: store)
-                    #if os(macOS)
-                    .frame(width: 560, height: 700)
-                    #endif
                     .privacyMask()
             }
             .sheet(
@@ -68,11 +66,9 @@ public struct SearchRootView: View {
                         self.store.send(.pushSearch)
                     }
                 }
-                #if os(macOS)
-                .frame(minWidth: 480, idealWidth: 520, minHeight: 420, idealHeight: 520)
-                #endif
                 .privacyMask()
             }
+            #endif
             .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
             .macFindFocusable()
             .searchSuggestions {
@@ -103,11 +99,28 @@ public struct SearchRootView: View {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)
             }
+            #if os(macOS)
+            .macQuickSearchPopover(
+                store: $store.scope(\.$destination, action: \.destination).quickSearch,
+                searchAction: { keyword in
+                    store.send(.destination(.dismiss))
+                    store.send(.setKeyword(keyword))
+                    store.send(.pushSearch)
+                },
+                content: { $0.privacyMask() }
+            )
+            #endif
         }
         ToolbarItem(placement: .platformTopBarTrailing) {
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
+            #if os(macOS)
+            .macFiltersPopover(
+                store: $store.scope(\.$destination, action: \.destination).filters,
+                content: { $0.privacyMask() }
+            )
+            #endif
         }
     }
 }

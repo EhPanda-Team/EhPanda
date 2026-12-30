@@ -59,6 +59,7 @@ struct GallerySearchView: View {
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
             focusedGalleryID = gid
         }
+        #if !os(macOS)
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).quickSearch
         ) { store in
@@ -67,28 +68,20 @@ struct GallerySearchView: View {
                 self.store.send(.fetchGalleries(keyword))
             }
             .privacyMask()
-            #if os(macOS)
-            .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 560)
-            #endif
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).newSavedSearch
         ) { store in
             NewSavedSearchView(store: store)
                 .privacyMask()
-                #if os(macOS)
-                .frame(minWidth: 400, idealWidth: 460, minHeight: 280, idealHeight: 340)
-                #endif
         }
         .sheet(
             item: $store.scope(\.$destination, action: \.destination).filters
         ) { store in
             FiltersView(store: store)
                 .privacyMask()
-                #if os(macOS)
-                .frame(minWidth: 500, idealWidth: 560, minHeight: 540, idealHeight: 700)
-                #endif
         }
+        #endif
         #if os(macOS)
         .searchable(text: $macSearchText, placement: .platformDrawer)
         .macFindFocusable()
@@ -128,9 +121,29 @@ struct GallerySearchView: View {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)
             }
+            .macQuickSearchPopover(
+                store: $store.scope(\.$destination, action: \.destination).quickSearch,
+                searchAction: { keyword in
+                    store.send(.destination(.dismiss))
+                    store.send(.fetchGalleries(keyword))
+                },
+                content: { $0.privacyMask() }
+            )
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
+            .macFiltersPopover(
+                store: $store.scope(\.$destination, action: \.destination).filters,
+                content: { $0.privacyMask() }
+            )
+            SaveSearchButton {
+                store.send(.saveSearchButtonTapped)
+            }
+            .disabled(!store.canSaveSearch)
+            .macSaveSearchPopover(
+                store: $store.scope(\.$destination, action: \.destination).newSavedSearch,
+                content: { $0.privacyMask() }
+            )
         }
         #else
         PlatformToolbarOverflowMenu {

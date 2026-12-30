@@ -906,6 +906,7 @@ let targets: [PackageDescription.Target] = [
             .module(.galleryClient),
             .module(.galleryListComponents),
             .module(.hapticsClient),
+            .module(.imageColors),
             .module(.myTagEditor),
             .module(.myTagsClient),
             .module(.networkingFeature),

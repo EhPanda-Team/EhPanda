@@ -94,19 +94,17 @@ struct HeaderSection: View {
     #endif
 
     private var title: String {
-        var titledGallery = gallery
-        titledGallery.title = galleryDetail.title
-        titledGallery.jpnTitle = galleryDetail.jpnTitle
-        return titledGallery.displayTitle(prefersJapanese: displayJapaneseTitle)
+        GalleryHeroHelper.displayTitle(
+            gallery: gallery,
+            galleryDetail: galleryDetail,
+            displayJapaneseTitle: displayJapaneseTitle
+        )
     }
     private var originalTitle: String {
-        galleryDetail.title.isEmpty ? gallery.title : galleryDetail.title
+        GalleryHeroHelper.originalTitle(gallery: gallery, galleryDetail: galleryDetail)
     }
     private var japaneseTitle: String? {
-        let raw = galleryDetail.title.isEmpty ? gallery.jpnTitle : galleryDetail.jpnTitle
-        let candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let candidate, !candidate.isEmpty else { return nil }
-        return candidate
+        GalleryHeroHelper.japaneseTitle(gallery: gallery, galleryDetail: galleryDetail)
     }
     private var showsMetadataPreparation: Bool { isPreparingDownload && downloadBadge == nil }
     /// Whether the download glyph turns while the gallery's metadata is being prepared. Spinning is
@@ -127,17 +125,10 @@ struct HeaderSection: View {
         return isPreparingDownload
     }
     private var downloadButtonTint: Color {
-        switch downloadBadge?.status {
-        case .updateAvailable: return .orange
-        case .completed: return .red
-        case .error: return isPartialDownloadError ? .orange : .red
-        default: return .accentColor
-        }
+        GalleryHeroHelper.downloadButtonTint(badge: downloadBadge)
     }
     private var isPartialDownloadError: Bool {
-        guard let badge = downloadBadge, badge.status == .error else { return false }
-        return badge.progress.completedPageCount > 0
-            && badge.progress.completedPageCount < badge.progress.pageCount
+        GalleryHeroHelper.isPartialDownloadError(downloadBadge)
     }
     /// The badge carries no line cap of its own: `CategoryLabel` keeps the designed single line at
     /// and below the default size and lets a name wrap inside the badge above it, and this site
@@ -676,34 +667,12 @@ struct HeaderSection: View {
 
     @ContentBuilder
     private func titleCopyMenu(forAccessibilityActions: Bool) -> some View {
-        if forAccessibilityActions {
-            if let japaneseTitle {
-                Button {
-                    copyTextAction(japaneseTitle)
-                } label: {
-                    Label(.copyJapaneseTitle, systemSymbol: .documentOnDocument)
-                }
-            }
-            Button {
-                copyTextAction(originalTitle)
-            } label: {
-                Label(.copyOriginalTitle, systemSymbol: .documentOnDocument)
-            }
-        } else {
-            Button {
-                copyTextAction(originalTitle)
-            } label: {
-                Label(.copyOriginalTitle, systemSymbol: .documentOnDocument)
-            }
-            Button {
-                if let japaneseTitle {
-                    copyTextAction(japaneseTitle)
-                }
-            } label: {
-                Label(.copyJapaneseTitle, systemSymbol: .documentOnDocument)
-            }
-            .disabled(japaneseTitle == nil)
-        }
+        GalleryTitleCopyMenu(
+            originalTitle: originalTitle,
+            japaneseTitle: japaneseTitle,
+            forAccessibilityActions: forAccessibilityActions,
+            copyTextAction: copyTextAction
+        )
     }
 
     /// The cover is a fixed-width block, so beside it the title is drawn in whatever is left of the
@@ -828,19 +797,6 @@ struct DownloadRingDashes: Shape {
 // MARK: HeaderSection Previews
 // Section-scoped previews: the full GalleryView preview pays the NavigationStack + ScrollView
 // scaffolding cost on every canvas update, so iterate on a single section here instead.
-// MARK: - Optional accessibility value
-
-private struct OptionalAccessibilityValueModifier: ViewModifier {
-    let value: String?
-
-    @ContentBuilder func body(content: Content) -> some View {
-        if let value {
-            content.accessibilityValue(value)
-        } else {
-            content
-        }
-    }
-}
 
 @MainActor private func previewHeaderSection(
     readButtonFocus: AccessibilityFocusState<Bool>.Binding,

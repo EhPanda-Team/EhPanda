@@ -46,7 +46,11 @@ public struct SaveSearchButton: View {
 
     public var body: some View {
         Button(action: action) {
+            #if os(macOS)
+            Label(.RLocalizable.saveSearch, systemSymbol: .bookmark)
+            #else
             Label(.RLocalizable.saveSearch, systemSymbol: .textBadgePlus)
+            #endif
         }
     }
 }

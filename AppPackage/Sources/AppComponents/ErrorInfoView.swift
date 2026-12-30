@@ -6,6 +6,18 @@ import DeviceClient
 import Resources
 public import SwiftUI
 
+private struct PresentMacErrorInfoKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (ErrorInfo) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Routes error info presentations to the standalone Error Info window on macOS.
+    public var presentMacErrorInfo: (@MainActor @Sendable (ErrorInfo) -> Void)? {
+        get { self[PresentMacErrorInfoKey.self] }
+        set { self[PresentMacErrorInfoKey.self] = newValue }
+    }
+}
+
 public struct ErrorInfoView: View {
     @Environment(\.dismiss) private var dismiss
     @Dependency(\.deviceClient) private var deviceClient

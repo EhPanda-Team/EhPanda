@@ -53,6 +53,7 @@ public struct DownloadsView: View {
                 }
                 .searchable(text: $store.keyword, placement: .platformDrawer)
                 .macFindFocusable()
+                #if !os(macOS)
                 .sheet(
                     item: $store.scope(\.$destination, action: \.destination).inspector,
                     onDismiss: restoreInspectorFocus
@@ -62,6 +63,7 @@ public struct DownloadsView: View {
                     }
                     .privacyMask()
                 }
+                #endif
                 .sheet(
                     item: $store.scope(\.$destination, action: \.destination).folderManager
                 ) { folderStore in
@@ -158,7 +160,8 @@ private extension DownloadsView {
                             layout: .grid,
                             isSignedIn: didLogin,
                             rowFocus: $focusedRowID,
-                            openInspectorAction: { openInspector(rowStore.state.id) }
+                            openInspectorAction: { openInspector(rowStore.state.id) },
+                            onInspectorDismiss: restoreInspectorFocus
                         )
                         .id(rowStore.state.id)
                     }

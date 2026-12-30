@@ -14,10 +14,16 @@ public struct ReadingSettingView: View {
     // clamps keep every write safe without a reducer round-trip.
     private let store: StoreOf<ReadingSettingReducer>
     private let showsDoneButton: Bool
+    private let isPopover: Bool
 
-    public init(store: StoreOf<ReadingSettingReducer>, showsDoneButton: Bool = false) {
+    public init(
+        store: StoreOf<ReadingSettingReducer>,
+        showsDoneButton: Bool = false,
+        isPopover: Bool = false
+    ) {
         self.store = store
         self.showsDoneButton = showsDoneButton
+        self.isPopover = isPopover
     }
 
     private var showsLandscapePageWidth: Bool {
@@ -25,6 +31,196 @@ public struct ReadingSettingView: View {
     }
 
     public var body: some View {
+        #if os(macOS)
+        if isPopover {
+            macPopoverBody
+        } else {
+            standardBody
+        }
+        #else
+        standardBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macPopoverBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(.readingSettings)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(.appliesLive)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        macPopoverPickerRow(title: .direction) {
+                            Picker(.direction, selection: Binding(store.sharedSetting.readingDirection)) {
+                                ForEach(ReadingDirection.allCases) {
+                                    Text($0.value).tag($0)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .disabled(store.locksDirection)
+                        }
+
+                        Toggle(
+                            .alwaysReadWebtoonsVertically,
+                            isOn: Binding(store.sharedSetting.alwaysReadsWebtoonsVertically)
+                        )
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+
+                        macPopoverPickerRow(title: .preloadLimit) {
+                            Picker(.preloadLimit, selection: Binding(store.sharedSetting.prefetchLimit)) {
+                                ForEach(Array(stride(from: 6, through: 18, by: 4)), id: \.self) { value in
+                                    Text(.RLocalizable.pages(count: value)).tag(value)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                        }
+
+                        if store.locksDirection {
+                            Text(.directionLockedByWebtoon)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(.readingAppearance)
+                            .font(.caption.weight(.semibold))
+                            .textCase(.uppercase)
+                            .foregroundStyle(.secondary)
+
+                        macPopoverPickerRow(title: .pageSpacing) {
+                            Picker(
+                                .pageSpacing,
+                                selection: Binding(store.sharedSetting.contentDividerHeight)
+                            ) {
+                                ForEach(Array(stride(from: 0, through: 20, by: 5)), id: \.self) { value in
+                                    Text(.Constant.pointValue(value: value)).tag(Double(value))
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .disabled(!showsLandscapePageWidth)
+                        }
+
+                        if showsLandscapePageWidth {
+                            macPopoverLandscapeWidthRow
+                        }
+
+                        macPopoverScaleRow(
+                            scaleFactor: Binding(store.sharedSetting.maximumScaleFactor),
+                            title: .maximumZoom,
+                            minFactor: 1.5,
+                            maxFactor: 10
+                        )
+
+                        macPopoverScaleRow(
+                            scaleFactor: Binding(store.sharedSetting.doubleTapScaleFactor),
+                            title: .doubleTapZoom,
+                            minFactor: 1.5,
+                            maxFactor: 5
+                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.automatic)
+            .platformScrollEdgeEffect(.soft, for: .top)
+        }
+        .frame(width: 320)
+        .frame(maxHeight: 440)
+        .onExitCommand(perform: dismiss.callAsFunction)
+    }
+
+    private func macPopoverPickerRow<Content: View>(
+        title: LocalizedStringResource,
+        @ViewBuilder picker: () -> Content
+    ) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            picker()
+                .controlSize(.small)
+        }
+    }
+
+    private var macPopoverLandscapeWidthRow: some View {
+        let percentage = Binding(store.sharedSetting.landscapePageWidth)
+        let minPct = Setting.landscapePageWidthRange.lowerBound
+        let maxPct = Setting.landscapePageWidthRange.upperBound
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(.landscapePageWidth)
+                    .font(.subheadline)
+                Spacer(minLength: 8)
+                Text(percentage.wrappedValue, format: .percent)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Slider(
+                value: percentage.sliderValue,
+                in: Double(minPct)...Double(maxPct),
+                step: Double(Setting.landscapePageWidthStep)
+            )
+            .controlSize(.small)
+            .labelsHidden()
+            .interactiveHover(.highlight, in: SliderHoverShape())
+            .accessibilityLabel(.landscapePageWidth)
+            .accessibilityValue(.accessibilityPercentage(value: percentage.wrappedValue))
+        }
+    }
+
+    private func macPopoverScaleRow(
+        scaleFactor: Binding<Double>,
+        title: LocalizedStringResource,
+        minFactor: Double,
+        maxFactor: Double
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                    .font(.subheadline)
+                Spacer(minLength: 8)
+                Text(.Constant.scaleFactor(scaleFactor.wrappedValue.roundedString()))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Slider(value: scaleFactor, in: minFactor...maxFactor, step: 0.5)
+                .controlSize(.small)
+                .labelsHidden()
+                .interactiveHover(.highlight, in: SliderHoverShape())
+                .accessibilityLabel(title)
+                .accessibilityValue(.accessibilityScaleFactor(scaleFactor.wrappedValue.roundedString()))
+        }
+    }
+    #endif
+
+    private var standardBody: some View {
         Form {
             Section {
                 Picker(.direction, selection: Binding(store.sharedSetting.readingDirection)) {

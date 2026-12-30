@@ -62,6 +62,10 @@ import Testing
 ///
 /// The Favorites list (Phase 24 UI-SPEC) gates its gallery-membership removal animation with
 /// `reduceMotion ? nil : .default` so rows remove immediately with no animation under Reduce Motion.
+///
+/// The macOS Filters popover gates the Advanced disclosure's top slide and height animation, and the macOS
+/// Gallery Hero Header gates its inline rating strip disclosure, cover-tinted wash fade (matching the Home
+/// card palette rule), download preparation pulse, and scroll-reveal toolbar title fade on `reduceMotion`.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -109,6 +113,8 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/Comments/CommentsView.swift": 1,
         "GalleryFeature/Components/CommentComposer.swift": 1,
         "GalleryFeature/GalleryView+HeaderSection.swift": 1,
+        // Hero Header + scroll-reveal toolbar title (Direction A macOS Gallery Detail).
+        "GalleryFeature/GalleryView+MacHeroHeader.swift": 2,
         // The comments strip's Block and Show animations (UI-SPEC C-8).
         "GalleryFeature/GalleryView+Subviews.swift": 1,
         "GalleryFeature/GalleryView.swift": 1,
@@ -120,6 +126,7 @@ struct ReduceMotionGatingSourceTests {
         "DownloadsFeature/DownloadsView+Subviews.swift": 2,
         "DownloadsFeature/DownloadsView.swift": 1,
         "FavoritesFeature/FavoritesView.swift": 1,
+        "FiltersFeature/FiltersView.swift": 1,
         "HomeFeature/GalleryCardCell.swift": 1,
         "HomeFeature/HomeNavigationView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
@@ -139,7 +146,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 34
+    private static let expectedEnvironmentReadTotal = 37
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -154,6 +161,7 @@ struct ReduceMotionGatingSourceTests {
         // the Read button's ring grows its arc once the reader has closed (Port #462), and the favorite heart's
         // filled/unfilled visibility pair switches at once under Reduce Motion (Phase 24 UI-SPEC).
         "GalleryFeature/GalleryView+HeaderSection.swift": 4,
+        "GalleryFeature/GalleryView+MacHeroHeader.swift": 3,
         "GalleryFeature/GalleryView+Subviews.swift": 2,
         "GalleryFeature/GalleryView.swift": 3,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
@@ -163,6 +171,7 @@ struct ReduceMotionGatingSourceTests {
         "DownloadsFeature/DownloadsView+Subviews.swift": 3,
         "DownloadsFeature/DownloadsView.swift": 1,
         "FavoritesFeature/FavoritesView.swift": 1,
+        "FiltersFeature/FiltersView.swift": 2,
         "HomeFeature/GalleryCardCell.swift": 4,
         "HomeFeature/HomeNavigationView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
@@ -175,7 +184,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 46
+    private static let expectedTernaryPredicateTotal = 51
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -195,6 +204,7 @@ struct ReduceMotionGatingSourceTests {
         // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
         // and the favorite heart visibility pair.
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
+        "GalleryFeature/GalleryView+MacHeroHeader.swift": 6,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
         "GalleryFeature/GalleryView.swift": 4,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
@@ -204,6 +214,7 @@ struct ReduceMotionGatingSourceTests {
         "DownloadsFeature/DownloadsView+Subviews.swift": 8,
         "DownloadsFeature/DownloadsView.swift": 2,
         "FavoritesFeature/FavoritesView.swift": 2,
+        "FiltersFeature/FiltersView.swift": 3,
         "HomeFeature/GalleryCardCell.swift": 12,
         "HomeFeature/HomeNavigationView.swift": 2,
         "QuickSearchFeature/QuickSearchView.swift": 2,
@@ -220,10 +231,10 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 103
+    private static let expectedGateMentionTotal = 112
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
-    private static let expectedNumericTextTotal = 12
+    private static let expectedNumericTextTotal = 13
 
     // MARK: - Environment reads
 

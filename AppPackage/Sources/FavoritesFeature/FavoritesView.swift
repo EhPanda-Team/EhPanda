@@ -45,6 +45,7 @@ public struct FavoritesView: View {
         ) {
             content
             .animation(.default, value: didLogin)
+            #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).quickSearch
             ) { store in
@@ -52,12 +53,8 @@ public struct FavoritesView: View {
                     self.store.send(.destination(.dismiss))
                     self.store.send(.fetchGalleries(keyword: keyword))
                 }
-                #if os(macOS)
-                .frame(minWidth: 520, idealWidth: 520, minHeight: 440, idealHeight: 520)
-                #endif
                 .privacyMask()
             }
-            #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).dateSeek
             ) { store in
@@ -202,10 +199,18 @@ public struct FavoritesView: View {
                 content: { $0.privacyMask() }
             )
         }
-        PlatformToolbarOverflowMenu {
+        ToolbarItem(placement: .platformTopBarTrailing) {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)
             }
+            .macQuickSearchPopover(
+                store: $store.scope(\.$destination, action: \.destination).quickSearch,
+                searchAction: { keyword in
+                    store.send(.destination(.dismiss))
+                    store.send(.fetchGalleries(keyword: keyword))
+                },
+                content: { $0.privacyMask() }
+            )
         }
         #else
         PlatformToolbarOverflowMenu {

@@ -1,5 +1,8 @@
+import AppComponents
 import AppTools
 import AutomationIdentifiers
+import ComposableArchitecture
+import ReadingSettingFeature
 import Resources
 import SFSafeSymbols
 import SwiftUI
@@ -63,6 +66,7 @@ struct MacReaderToolbarActionButtons: View {
     private let canToggleDualPage: Bool
     private let isLiveTextEnabled: Bool
     @Binding private var exceptCover: Bool
+    @Binding private var readingSettingStore: StoreOf<ReadingSettingReducer>?
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
     private let toggleDualPageAction: () -> Void
     private let toggleLiveTextAction: () -> Void
@@ -73,6 +77,7 @@ struct MacReaderToolbarActionButtons: View {
         canToggleDualPage: Bool,
         isLiveTextEnabled: Bool,
         exceptCover: Binding<Bool>,
+        readingSettingStore: Binding<StoreOf<ReadingSettingReducer>?>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
         toggleDualPageAction: @escaping () -> Void,
         toggleLiveTextAction: @escaping () -> Void,
@@ -82,6 +87,7 @@ struct MacReaderToolbarActionButtons: View {
         self.canToggleDualPage = canToggleDualPage
         self.isLiveTextEnabled = isLiveTextEnabled
         _exceptCover = exceptCover
+        _readingSettingStore = readingSettingStore
         self.focusedTarget = focusedTarget
         self.toggleDualPageAction = toggleDualPageAction
         self.toggleLiveTextAction = toggleLiveTextAction
@@ -117,11 +123,15 @@ struct MacReaderToolbarActionButtons: View {
                 MacReaderToolbarCircleButton(
                     title: .readingSettings,
                     symbol: .gearshape,
-                    isSelected: false,
+                    isSelected: readingSettingStore != nil,
                     focusTarget: .settingsButton,
                     focusedTarget: focusedTarget,
                     action: openSettingsAction
                 )
+                .popover(item: $readingSettingStore, arrowEdge: .bottom) { settingsStore in
+                    ReadingSettingView(store: settingsStore, isPopover: true)
+                        .privacyMask()
+                }
             }
         }
     }
@@ -134,6 +144,7 @@ struct MacReaderTopBar: View {
     private let canToggleDualPage: Bool
     private let isLiveTextEnabled: Bool
     @Binding private var exceptCover: Bool
+    @Binding private var readingSettingStore: StoreOf<ReadingSettingReducer>?
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
     private let dismissAction: () -> Void
     private let toggleDualPageAction: () -> Void
@@ -147,6 +158,7 @@ struct MacReaderTopBar: View {
         canToggleDualPage: Bool,
         isLiveTextEnabled: Bool,
         exceptCover: Binding<Bool>,
+        readingSettingStore: Binding<StoreOf<ReadingSettingReducer>?>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
         dismissAction: @escaping () -> Void,
         toggleDualPageAction: @escaping () -> Void,
@@ -159,6 +171,7 @@ struct MacReaderTopBar: View {
         self.canToggleDualPage = canToggleDualPage
         self.isLiveTextEnabled = isLiveTextEnabled
         _exceptCover = exceptCover
+        _readingSettingStore = readingSettingStore
         self.focusedTarget = focusedTarget
         self.dismissAction = dismissAction
         self.toggleDualPageAction = toggleDualPageAction
@@ -190,6 +203,7 @@ struct MacReaderTopBar: View {
                     canToggleDualPage: canToggleDualPage,
                     isLiveTextEnabled: isLiveTextEnabled,
                     exceptCover: $exceptCover,
+                    readingSettingStore: $readingSettingStore,
                     focusedTarget: focusedTarget,
                     toggleDualPageAction: toggleDualPageAction,
                     toggleLiveTextAction: toggleLiveTextAction,
@@ -347,6 +361,7 @@ struct MacReaderStandaloneToolbarModifier: ViewModifier {
     let canToggleDualPage: Bool
     let isLiveTextEnabled: Bool
     @Binding var exceptCover: Bool
+    @Binding var readingSettingStore: StoreOf<ReadingSettingReducer>?
     let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
     let toggleDualPageAction: () -> Void
     let toggleLiveTextAction: () -> Void
@@ -375,6 +390,7 @@ struct MacReaderStandaloneToolbarModifier: ViewModifier {
                             canToggleDualPage: canToggleDualPage,
                             isLiveTextEnabled: isLiveTextEnabled,
                             exceptCover: $exceptCover,
+                            readingSettingStore: $readingSettingStore,
                             focusedTarget: focusedTarget,
                             toggleDualPageAction: toggleDualPageAction,
                             toggleLiveTextAction: toggleLiveTextAction,

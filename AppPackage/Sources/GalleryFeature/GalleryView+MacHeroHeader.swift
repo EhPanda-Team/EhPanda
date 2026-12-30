@@ -1,0 +1,801 @@
+#if os(macOS)
+import AppComponents
+import AppLaunchAutomationClient
+import AppModels
+import AppTools
+import ComposableArchitecture
+import CookieClient
+import ImageColors
+import Kingfisher
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import Sharing
+import SwiftUI
+
+// MARK: MacGalleryHeroHeader
+struct MacGalleryHeroHeader: View {
+    #if DEBUG
+    @Dependency(\.appLaunchAutomationClient) private var appLaunchAutomationClient
+    #endif
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.locale) private var locale
+    @SharedReader(.didLogin) private var didLogin: Bool
+    @SharedReader(.user) private var user: User
+    @SharedReader(.setting) private var setting: Setting
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
+
+    let gallery: Gallery
+    let galleryDetail: GalleryDetail
+    let downloadBadge: DownloadBadge?
+    let downloadNeedsRepair: Bool
+    let downloadFolders: [String]
+    let isPreparingDownload: Bool
+    let canDownload: Bool
+    let displayJapaneseTitle: Bool
+    let showFullTitle: Bool
+    let showFullTitleAction: () -> Void
+    let downloadAction: () -> Void
+    let downloadToFolderAction: (String) -> Void
+    let manageFoldersAction: () -> Void
+    let createDefaultFolderAction: () -> Void
+    let favorAction: (Int) -> Void
+    let unfavorAction: () -> Void
+    let changeCategoryAction: (Int) -> Void
+    let openFavoriteCategoryPickerAction: () -> Void
+    let readingProgress: Int
+    let isReaderOnScreen: Bool
+    let navigateReadingAction: () -> Void
+    let readButtonFocus: AccessibilityFocusState<Bool>.Binding
+    let favoriteButtonFocus: AccessibilityFocusState<Bool>.Binding
+    let navigateUploaderAction: () -> Void
+    let copyTextAction: (String) -> Void
+    let userRating: Int
+    let showUserRating: Bool
+    let showUserRatingAction: () -> Void
+    let updateRatingAction: (DragGesture.Value) -> Void
+    let confirmRatingAction: (DragGesture.Value) -> Void
+    let findSimilarAction: () -> Void
+    let onHeroTitleVisibilityChange: (Bool) -> Void
+    var macOpenDownloadMenuRequestID = 0
+    var macOpenFavoriteMenuRequestID = 0
+
+    @ScaledMetric(relativeTo: .title2) private var displayTitleSize: CGFloat = 19
+    @ScaledMetric(relativeTo: .title2) private var userRatingSymbolSize: CGFloat = 24
+    @State private var extractedColors: Colors?
+    @State private var showsMacDownloadFolderPopover = false
+    @State private var showsMacFavoriteCategoryPopover = false
+
+    private static let coverSize = CGSize(width: 144, height: 204)
+    private static let coverCornerRadius: CGFloat = 10
+    private static let washHeight: CGFloat = 320
+
+    private var title: String {
+        GalleryHeroHelper.displayTitle(
+            gallery: gallery,
+            galleryDetail: galleryDetail,
+            displayJapaneseTitle: displayJapaneseTitle
+        )
+    }
+
+    private var originalTitle: String {
+        GalleryHeroHelper.originalTitle(gallery: gallery, galleryDetail: galleryDetail)
+    }
+
+    private var japaneseTitle: String? {
+        GalleryHeroHelper.japaneseTitle(gallery: gallery, galleryDetail: galleryDetail)
+    }
+
+    private var favoriteStatus: GalleryFavoriteStatus {
+        GalleryFavoriteStatus(mark: favoriteMarks[gallery.gid], gallery: gallery, galleryDetail: galleryDetail)
+    }
+
+    private var isFavorited: Bool { favoriteStatus.isFavorited }
+    private var currentFavoriteSlot: Int? { favoriteStatus.slot }
+
+    private var currentFavoriteCategoryName: String? {
+        if let slot = currentFavoriteSlot, (0...9).contains(slot) {
+            return user.getFavoriteCategory(index: slot)
+        }
+        if let name = favoriteStatus.siteCategoryName, !name.isEmpty {
+            return name
+        }
+        return nil
+    }
+
+    private var favoriteColor: Color {
+        Defaults.FavoriteColor.color(at: currentFavoriteSlot) ?? Color.accentColor
+    }
+
+    private var isRatingEnabled: Bool {
+        #if DEBUG
+        if let route = appLaunchAutomationClient.current()?.captureRoute, case .detail = route {
+            return true
+        }
+        #endif
+        return didLogin
+    }
+
+    private var readPageCount: Int {
+        galleryDetail.pageCount > 0 ? galleryDetail.pageCount : gallery.pageCount
+    }
+
+    private var readButtonAccessibilityValue: String {
+        ReadProgress.accessibilityValue(page: readingProgress, pageCount: readPageCount)
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ambientWash
+                .ignoresSafeArea(.container, edges: .top)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 20) {
+                    heroCover
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        eyebrowRow
+
+                        titleView
+
+                        if let uploader = gallery.uploader, !uploader.isEmpty {
+                            Button(uploader, action: navigateUploaderAction)
+                                .buttonStyle(.plain)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.tint)
+                                .lineLimit(1)
+                                .interactiveHover(.highlight, in: HoverTextCapsule())
+                        }
+
+                        statsRail
+                            .padding(.top, 2)
+
+                        Spacer(minLength: 4)
+
+                        actionPillRail
+                    }
+                    .frame(minHeight: Self.coverSize.height, alignment: .topLeading)
+                }
+
+                if showUserRating {
+                    HStack {
+                        RatingView(rating: Float(userRating) / 2)
+                            .font(.system(size: userRatingSymbolSize))
+                            .foregroundStyle(
+                                galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) })
+                                    ?? AnyShapeStyle(.foreground)
+                            )
+                            .gesture(
+                                DragGesture(minimumDistance: 0)
+                                    .onChanged(updateRatingAction)
+                                    .onEnded(confirmRatingAction)
+                            )
+                    }
+                    .padding(.leading, Self.coverSize.width + 20)
+                    .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
+        }
+    }
+
+    // MARK: Ambient Wash
+    private var ambientWash: some View {
+        let lightTop = Color(red: 0xEA / 255, green: 0xE2 / 255, blue: 0xE4 / 255)
+        let lightMid = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xEF / 255)
+        let darkTop = Color(red: 0x38 / 255, green: 0x2F / 255, blue: 0x33 / 255)
+        let darkMid = Color(red: 0x29 / 255, green: 0x24 / 255, blue: 0x27 / 255)
+
+        let baseTop = colorScheme == .dark ? darkTop : lightTop
+        let baseMid = colorScheme == .dark ? darkMid : lightMid
+        let accentOpacity: Double = (colorSchemeContrast == .increased || reduceTransparency)
+            ? 0.08
+            : (colorScheme == .dark ? 0.22 : 0.16)
+        let primaryTint = extractedColors?.primary ?? Color(red: 0.72, green: 0.48, blue: 0.54)
+        let secondaryTint = extractedColors?.secondary ?? Color(red: 0.48, green: 0.60, blue: 0.54)
+
+        return ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: baseTop, location: 0),
+                    .init(color: baseMid.opacity(0.75), location: 0.5),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            RadialGradient(
+                colors: [primaryTint.opacity(accentOpacity), .clear],
+                center: UnitPoint(x: 0.18, y: 0.15),
+                startRadius: 10,
+                endRadius: 280
+            )
+
+            RadialGradient(
+                colors: [secondaryTint.opacity(accentOpacity * 0.85), .clear],
+                center: UnitPoint(x: 0.82, y: 0.22),
+                startRadius: 10,
+                endRadius: 300
+            )
+        }
+        .frame(height: Self.washHeight)
+        .frame(maxWidth: .infinity)
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .white, location: 0),
+                    .init(color: .white, location: 0.65),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: extractedColors != nil)
+    }
+
+    // MARK: Hero Cover
+    private var heroCover: some View {
+        KFImage(gallery.coverURL)
+            .placeholder {
+                Color(system: .gray5)
+                    .overlay {
+                        ProgressView()
+                            .accessibilityHidden(true)
+                    }
+            }
+            .onSuccess { result in
+                guard let cgImage = PlatformImage(native: result.image).cgImageValue else { return }
+                Task.detached(priority: .utility) {
+                    let colors = ImageColors.colors(from: cgImage, quality: .lowest)
+                    await MainActor.run {
+                        extractedColors = colors
+                    }
+                }
+            }
+            .fade(duration: 0.25)
+            .resizable()
+            .scaledToFill()
+            .frame(width: Self.coverSize.width, height: Self.coverSize.height)
+            .background(Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground))
+            .clipShape(.rect(cornerRadius: Self.coverCornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Self.coverCornerRadius, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+            }
+            .shadow(
+                color: .black.opacity(colorScheme == .dark ? 0.45 : 0.16),
+                radius: 14,
+                y: 6
+            )
+            .accessibilityHidden(true)
+    }
+
+    // MARK: Metadata Stack
+    private var eyebrowRow: some View {
+        HStack(spacing: 8) {
+            CategoryLabel(
+                text: gallery.category.value,
+                color: gallery.color(host: setting.galleryHost),
+                textStyle: .caption,
+                insets: .init(top: 3, leading: 7, bottom: 3, trailing: 7),
+                cornerRadius: 4
+            )
+
+            languagePill
+        }
+    }
+
+    private var languagePill: some View {
+        let languageName = String(localized: galleryDetail.language.value)
+        let abbr = galleryDetail.language.abbreviation
+        let text: String = (galleryDetail.language == .invalid || galleryDetail.language == .other)
+            ? languageName
+            : String(localized: .galleryLanguageWithAbbr(languageName, abbr))
+        return HStack(spacing: 4) {
+            Image(systemSymbol: .globe)
+                .font(.caption2)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Color(system: .tertiaryFill), in: .capsule)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var titleView: some View {
+        Button(action: showFullTitleAction) {
+            Text(title)
+                .font(.system(size: displayTitleSize, weight: .bold))
+                .tracking(-0.2)
+                .lineSpacing(3)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(.primary)
+                .tint(.primary)
+                .lineLimit(showFullTitle ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.plain)
+        .interactiveHover(.highlight, in: HoverTextButtonShape())
+        .contextMenu {
+            GalleryTitleCopyMenu(
+                originalTitle: originalTitle,
+                japaneseTitle: japaneseTitle,
+                forAccessibilityActions: false,
+                copyTextAction: copyTextAction
+            )
+        }
+        .accessibilityActions {
+            GalleryTitleCopyMenu(
+                originalTitle: originalTitle,
+                japaneseTitle: japaneseTitle,
+                forAccessibilityActions: true,
+                copyTextAction: copyTextAction
+            )
+        }
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+            return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { isVisible in
+            onHeroTitleVisibilityChange(isVisible)
+        }
+    }
+
+    private var statsRail: some View {
+        let ratingText = galleryDetail.rating.formatted(
+            .number.precision(.fractionLength(2)).grouping(.never)
+        )
+        let ratingsLabel = String(localized: .ratingsCount(count: galleryDetail.ratingCount))
+        let fileSizeDisplay = "\(galleryDetail.fileSize.formattedCount(locale: locale)) \(galleryDetail.sizeType)"
+            .trimmingCharacters(in: .whitespaces)
+        let fileSizeSpoken = [
+            galleryDetail.fileSize.formattedCount(locale: locale),
+            galleryDetail.fileSize.spokenUnit()
+        ]
+        .compactMap({ $0 })
+        .joined(separator: " ")
+
+        return ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                HStack(spacing: 5) {
+                    RatingView(rating: galleryDetail.rating)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+
+                    Text(verbatim: "\(ratingText) (\(ratingsLabel))")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .accessibilityLabel(ratingsLabel)
+                }
+                .accessibilityElement(children: .combine)
+
+                statsHairline
+
+                Text(.RLocalizable.pages(count: galleryDetail.pageCount))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                statsHairline
+
+                Text(fileSizeDisplay)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .accessibilityLabel(fileSizeSpoken)
+
+                statsHairline
+
+                Text(.galleryFavoritedStat(count: galleryDetail.favoritedCount))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private var statsHairline: some View {
+        Rectangle()
+            .fill(Color(system: .separator))
+            .frame(width: 1, height: 12)
+            .accessibilityHidden(true)
+    }
+
+    // MARK: 5-Button Action Pill Rail
+    private var actionPillRail: some View {
+        PlatformGlassEffectContainer(spacing: 6) {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                readPill
+                downloadPill
+                favoritePill
+                ratePill
+                findSimilarPill
+            }
+        }
+    }
+
+    private var readPill: some View {
+        Button(action: navigateReadingAction) {
+            Label(.RLocalizable.read, systemSymbol: .bookFill)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 34)
+                .contentShape(.capsule)
+        }
+        .platformGlassProminentButtonStyle()
+        .buttonBorderShape(.capsule)
+        .interactiveHover(.highlight, in: .capsule)
+        .accessibilityValue(readButtonAccessibilityValue)
+        .accessibilityFocused(readButtonFocus)
+    }
+
+    private var downloadPill: some View {
+        let isDisabled = !canDownload || isPreparingDownload
+        let tint = GalleryHeroHelper.downloadButtonTint(badge: downloadBadge)
+        let title = downloadPillTitle
+        let symbol = downloadPillSymbol
+        let labelColor: Color = canDownload ? tint : .secondary
+
+        return Group {
+            if let ring = GalleryHeroHelper.downloadRing(badge: downloadBadge) {
+                Button(action: downloadAction) {
+                    HStack(spacing: 6) {
+                        ZStack {
+                            Circle()
+                                .stroke(tint.opacity(0.22), lineWidth: 2)
+                            Circle()
+                                .trim(from: 0, to: ring.fraction)
+                                .stroke(tint, style: .init(lineWidth: 2, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                            Image(systemSymbol: downloadBadge?.status == .inactive ? .playFill : .pauseFill)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(tint)
+                        }
+                        .frame(width: 16, height: 16)
+                        .accessibilityHidden(true)
+
+                        Text(title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .contentShape(.capsule)
+                }
+                .platformGlassButtonStyle(.regular.interactive())
+                .buttonBorderShape(.capsule)
+                .interactiveHover(.highlight, in: .capsule)
+            } else if downloadBadge == nil {
+                Menu {
+                    Section {
+                        if downloadFolders.isEmpty {
+                            Text(.noFolders)
+                        } else {
+                            ForEach(downloadFolders, id: \.self) { folder in
+                                Button {
+                                    downloadToFolderAction(folder)
+                                } label: {
+                                    Label(folder, systemSymbol: .folder)
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    if downloadFolders.isEmpty {
+                        Button(action: createDefaultFolderAction) {
+                            Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
+                        }
+                    }
+                    Button(action: manageFoldersAction) {
+                        Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemSymbol: symbol)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(labelColor)
+                            .symbolEffect(.pulse, isActive: isPreparingDownload && reduceMotion)
+                        Text(title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(canDownload ? .primary : .secondary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .contentShape(.capsule)
+                }
+                .menuIndicator(.hidden)
+                .platformGlassButtonStyle(.regular.interactive())
+                .buttonBorderShape(.capsule)
+                .interactiveHover(.highlight, in: .capsule)
+            } else {
+                Button(action: downloadAction) {
+                    HStack(spacing: 6) {
+                        Image(systemSymbol: symbol)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(labelColor)
+                        Text(title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(canDownload ? .primary : .secondary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .contentShape(.capsule)
+                }
+                .platformGlassButtonStyle(.regular.interactive())
+                .buttonBorderShape(.capsule)
+                .interactiveHover(.highlight, in: .capsule)
+            }
+        }
+        .disabled(isDisabled)
+        .accessibilityLabel(
+            GalleryHeroHelper.downloadButtonAccessibilityLabel(
+                canDownload: canDownload,
+                isPreparingDownload: isPreparingDownload,
+                badge: downloadBadge,
+                needsRepair: downloadNeedsRepair
+            )
+        )
+        .onChange(of: macOpenDownloadMenuRequestID) { _, newValue in
+            guard newValue > 0 else { return }
+            showsMacDownloadFolderPopover = true
+        }
+        .popover(isPresented: $showsMacDownloadFolderPopover, arrowEdge: .bottom) {
+            macDownloadFolderPopoverContent
+        }
+    }
+
+    private var downloadPillTitle: LocalizedStringResource {
+        switch downloadBadge?.status {
+        case .queued, .active:
+            return .galleryPauseShort
+        case .inactive:
+            return .galleryResumeShort
+        case .completed:
+            return .galleryDownloadedShort
+        case .updateAvailable:
+            return .galleryUpdateShort
+        case .error:
+            return downloadNeedsRepair ? .galleryRepairShort : .galleryRetryShort
+        case nil:
+            return .galleryDownloadShort
+        }
+    }
+
+    private var downloadPillSymbol: SFSymbol {
+        GalleryHeroHelper.downloadIconSymbol(badge: downloadBadge, needsRepair: downloadNeedsRepair)
+    }
+
+    private var favoritePill: some View {
+        Group {
+            if isFavorited {
+                Menu {
+                    favoriteCategoryMenuItems
+                } label: {
+                    favoritePillLabel(symbol: .heartFill, tint: didLogin ? favoriteColor : .secondary)
+                } primaryAction: {
+                    unfavorAction()
+                }
+                .menuIndicator(.hidden)
+                .contextMenu {
+                    favoriteCategoryMenuItems
+                }
+                .accessibilityLabel(.RLocalizable.removeFromFavorites)
+                .modifier(OptionalAccessibilityValueModifier(value: currentFavoriteCategoryName))
+                .accessibilityAddTraits(.isSelected)
+                .accessibilityFocused(favoriteButtonFocus)
+                .accessibilityActions {
+                    if didLogin {
+                        Button(.accessibilityChangeFavoriteCategory, action: openFavoriteCategoryPickerAction)
+                    }
+                }
+            } else {
+                Menu {
+                    GalleryFavoritesCategoryMenuItems(
+                        user: user,
+                        behavior: .add,
+                        onSelect: favorAction
+                    )
+                } label: {
+                    favoritePillLabel(symbol: .heart, tint: didLogin ? Color.accentColor : .secondary)
+                }
+                .menuIndicator(.hidden)
+                .accessibilityLabel(.RLocalizable.addToFavorites)
+            }
+        }
+        .platformGlassButtonStyle(.regular.interactive())
+        .buttonBorderShape(.capsule)
+        .interactiveHover(.highlight, in: .capsule)
+        .disabled(!didLogin)
+        .onChange(of: macOpenFavoriteMenuRequestID) { _, newValue in
+            guard newValue > 0 else { return }
+            showsMacFavoriteCategoryPopover = true
+        }
+        .popover(isPresented: $showsMacFavoriteCategoryPopover, arrowEdge: .bottom) {
+            macFavoriteCategoryPopoverContent
+        }
+    }
+
+    private func favoritePillLabel(symbol: SFSymbol, tint: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemSymbol: symbol)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(tint)
+            Text(.galleryFavoriteShort)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(didLogin ? .primary : .secondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+        .contentShape(.capsule)
+    }
+
+    private var favoriteCategoryMenuItems: some View {
+        GalleryFavoritesCategoryMenuItems(
+            user: user,
+            behavior: .changeAllowingRemoval(currentFavoriteSlot)
+        ) { slot in
+            if slot == currentFavoriteSlot {
+                unfavorAction()
+            } else {
+                changeCategoryAction(slot)
+            }
+        }
+    }
+
+    private var ratePill: some View {
+        let title: LocalizedStringResource = galleryDetail.userRating > 0
+            ? .editRating
+            : .galleryRateShort
+        return Button(action: showUserRatingAction) {
+            HStack(spacing: 6) {
+                Image(systemSymbol: galleryDetail.userRating > 0 ? .starFill : .star)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(isRatingEnabled ? .primary : .secondary)
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(isRatingEnabled ? .primary : .secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .contentShape(.capsule)
+        }
+        .platformGlassButtonStyle(.regular.interactive())
+        .buttonBorderShape(.capsule)
+        .interactiveHover(.highlight, in: .capsule)
+        .disabled(!isRatingEnabled)
+    }
+
+    private var findSimilarPill: some View {
+        Button(action: findSimilarAction) {
+            HStack(spacing: 6) {
+                Image(systemSymbol: .photoOnRectangleAngled)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                Text(.findSimilar)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .contentShape(.capsule)
+        }
+        .platformGlassButtonStyle(.regular.interactive())
+        .buttonBorderShape(.capsule)
+        .interactiveHover(.highlight, in: .capsule)
+    }
+
+    // MARK: Command Popovers
+    private var macDownloadFolderPopoverContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if downloadFolders.isEmpty {
+                Text(.noFolders)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+            } else {
+                ForEach(downloadFolders, id: \.self) { folder in
+                    Button {
+                        showsMacDownloadFolderPopover = false
+                        downloadToFolderAction(folder)
+                    } label: {
+                        Label(folder, systemSymbol: .folder)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Divider()
+            if downloadFolders.isEmpty {
+                Button(action: createDefaultFolderAction) {
+                    Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                showsMacDownloadFolderPopover = false
+                manageFoldersAction()
+            } label: {
+                Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(8)
+        .frame(minWidth: 200)
+    }
+
+    private var macFavoriteCategoryPopoverContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(0..<10, id: \.self) { slot in
+                Button {
+                    showsMacFavoriteCategoryPopover = false
+                    favorAction(slot)
+                } label: {
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(Defaults.FavoriteColor.color(at: slot) ?? .accentColor)
+                            .frame(width: 8, height: 8)
+                        Text(user.getFavoriteCategory(index: slot))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(8)
+        .frame(minWidth: 200)
+    }
+}
+
+struct MacGalleryToolbarTitle: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let title: String
+    let isHidden: Bool
+
+    var body: some View {
+        Text(title)
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: 360, alignment: .leading)
+            .opacity(isHidden ? 0 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isHidden)
+            .accessibilityHidden(isHidden)
+    }
+}
+#endif
