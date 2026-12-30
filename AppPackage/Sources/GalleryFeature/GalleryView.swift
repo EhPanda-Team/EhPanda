@@ -76,11 +76,13 @@ public struct GalleryView: View {
                 $store.scope(\.$toast, action: \.toast),
                 onErrorTap: { store.send(.presentErrorInfo($0)) }
             )
+            #if os(macOS)
+            .navigationTitle(hidesToolbarTitle ? "" : navigationTitle)
+            #else
             .navigationTitle(navigationTitle)
-            .toolbarTitleDisplayMode(.inline)
-            #if !os(macOS)
-            .toolbar(removing: isHeaderVisible || store.galleryDetail == nil ? .title : nil)
             #endif
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar(removing: hidesToolbarTitle ? .title : nil)
             .toolbar(content: toolbar)
             #if os(macOS)
             .inspector(isPresented: $store.isInspectorPresented) {
@@ -93,6 +95,10 @@ public struct GalleryView: View {
 
 // MARK: Content
 private extension GalleryView {
+    var hidesToolbarTitle: Bool {
+        isHeaderVisible || store.galleryDetail == nil
+    }
+
     var navigationTitle: String {
         var gallery = store.gallery
         if let detail = store.galleryDetail {

@@ -357,34 +357,46 @@ struct ActionSection: View {
     }
 
     @ContentBuilder private var actionButtons: some View {
-        Group {
-            Button(action: showUserRatingAction) {
-                Label {
-                    Text(ratingButtonTitle)
-                        .bold()
-                } icon: {
-                    Image(systemSymbol: .squareAndPencil)
-                }
-                .frame(maxWidth: .infinity)
+        Button(action: showUserRatingAction) {
+            Label {
+                Text(ratingButtonTitle)
+                    .bold()
+            } icon: {
+                Image(systemSymbol: .squareAndPencil)
             }
-            .buttonStyle(.borderless)
-            .interactiveHover(.highlight, in: HoverTextCapsule())
-            .disabled(!isRatingEnabled)
-
-            Button(action: findSimilarAction) {
-                Label {
-                    Text(.findSimilar).bold()
-                } icon: {
-                    Image(systemSymbol: .photoOnRectangleAngled)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderless)
-            .interactiveHover(.highlight, in: HoverTextCapsule())
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #else
+        .buttonStyle(.borderless)
+        #endif
+        .font(.callout)
+        .foregroundStyle(isRatingEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+        .tint(.primary)
+        .interactiveHover(.highlight, in: HoverTextCapsule())
+        .platformHoverEffectDisabled(!isRatingEnabled)
+        .disabled(!isRatingEnabled)
+
+        Button(action: findSimilarAction) {
+            Label {
+                Text(.findSimilar).bold()
+            } icon: {
+                Image(systemSymbol: .photoOnRectangleAngled)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #else
+        .buttonStyle(.borderless)
+        #endif
         .font(.callout)
         .foregroundStyle(.primary)
         .tint(.primary)
+        .interactiveHover(.highlight, in: HoverTextCapsule())
     }
 }
 

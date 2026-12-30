@@ -422,7 +422,11 @@ struct DownloadListRow: View {
         }
         // Match GalleryList's neutral button foreground; the cell's styles are hierarchical.
         .foregroundStyle(.primary)
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #else
         .buttonStyle(.borderless)
+        #endif
         .modifier(GalleryReadInteraction(detailAction: openAction, readAction: readAction))
         .accessibilityFocused(rowFocus, equals: download.id)
         .cellRowHover()

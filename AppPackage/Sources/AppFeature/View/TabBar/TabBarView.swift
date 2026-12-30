@@ -21,7 +21,8 @@ struct TabBarView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable private var store: StoreOf<AppReducer>
     #if os(macOS)
-    @State private var macColumnVisibility: NavigationSplitViewVisibility = .automatic
+    @State private var macColumnVisibility: NavigationSplitViewVisibility = .all
+    @State private var isHoveringSidebarSettings = false
     #endif
 
     init(store: StoreOf<AppReducer>) {
@@ -112,6 +113,10 @@ struct TabBarView: View {
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
+            .toolbar(removing: .sidebarToggle)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                macSidebarSettingsFooter
+            }
         } detail: {
             macTabContent(for: tabBarStore.macSidebarItem)
                 .macToastOverlay(store: store)
@@ -121,6 +126,29 @@ struct TabBarView: View {
         // active item prevents Apple's shared detail NavigationColumnState from trapping on boundPathChange when
         // switching away from a tab with a pushed detail stack.
         .id(tabBarStore.macSidebarItem)
+    }
+
+    private var macSidebarSettingsFooter: some View {
+        VStack(spacing: 0) {
+            Divider()
+            SettingsLink {
+                Label(.RLocalizable.setting, systemSymbol: .gearshape)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background {
+                        if isHoveringSidebarSettings {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Color.primary.opacity(0.06))
+                        }
+                    }
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .onHover { isHoveringSidebarSettings = $0 }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+        }
     }
 
     @ViewBuilder

@@ -166,7 +166,7 @@ struct ReduceMotionGatingSourceTests {
         "HomeFeature/GalleryCardCell.swift": 4,
         "HomeFeature/HomeNavigationView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
-        "ReadingFeature/ReadingView.swift": 4,
+        "ReadingFeature/ReadingView.swift": 3,
         "ReadingFeature/Support/ControlPanel.swift": 3,
         "SearchFeature/SearchRootView.swift": 1,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
@@ -175,7 +175,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedTernaryPredicateTotal = 47
+    private static let expectedTernaryPredicateTotal = 46
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -207,7 +207,7 @@ struct ReduceMotionGatingSourceTests {
         "HomeFeature/GalleryCardCell.swift": 12,
         "HomeFeature/HomeNavigationView.swift": 2,
         "QuickSearchFeature/QuickSearchView.swift": 2,
-        "ReadingFeature/ReadingView.swift": 7,
+        "ReadingFeature/ReadingView.swift": 6,
         "ReadingFeature/Support/AdvancedList.swift": 2,
         "ReadingFeature/Support/ControlPanel.swift": 4,
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 2,
@@ -220,7 +220,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 104
+    private static let expectedGateMentionTotal = 103
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 12

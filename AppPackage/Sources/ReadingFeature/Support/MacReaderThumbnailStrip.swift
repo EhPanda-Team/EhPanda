@@ -28,6 +28,26 @@ struct MacReaderThumbnailItem: Identifiable, Equatable, Sendable {
             : .accessibilityThumbnailPage(page: lowPage)
     }
 
+    static func activeItemID(
+        for sliderValue: Float,
+        state: ReadingReducer.State,
+        pageHandler: PageHandler,
+        isLandscape: Bool
+    ) -> Int {
+        let setting = state.readingSetting
+        let anchorPage = max(Int(sliderValue), 1)
+        let dataSource = state.containerDataSource(
+            setting: setting,
+            isLandscape: isLandscape
+        )
+        let activePosition = pageHandler.mapToPager(
+            index: anchorPage,
+            setting: setting,
+            isLandscape: isLandscape
+        )
+        return dataSource.dropFirst(activePosition).first ?? anchorPage
+    }
+
     static func items(
         positions: [Int],
         state: ReadingReducer.State,
@@ -74,10 +94,8 @@ struct MacReaderThumbnailStrip: View {
     private let isReversed: Bool
     private let previewURLs: [Int: URL]
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
-    private let showsStripTiles: Bool
     private let onSelectPage: (Int) -> Void
     private let fetchPreviewURLsAction: (Int) -> Void
-    private let onHoverChange: (Bool) -> Void
     private let onHeightChange: (CGFloat) -> Void
 
     private struct StripScrollTrigger: Equatable {
@@ -104,10 +122,8 @@ struct MacReaderThumbnailStrip: View {
         isReversed: Bool,
         previewURLs: [Int: URL],
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
-        showsStripTiles: Bool,
         onSelectPage: @escaping (Int) -> Void,
         fetchPreviewURLsAction: @escaping (Int) -> Void,
-        onHoverChange: @escaping (Bool) -> Void,
         onHeightChange: @escaping (CGFloat) -> Void
     ) {
         _showsSliderPreview = showsSliderPreview
@@ -119,10 +135,8 @@ struct MacReaderThumbnailStrip: View {
         self.isReversed = isReversed
         self.previewURLs = previewURLs
         self.focusedTarget = focusedTarget
-        self.showsStripTiles = showsStripTiles
         self.onSelectPage = onSelectPage
         self.fetchPreviewURLsAction = fetchPreviewURLsAction
-        self.onHoverChange = onHoverChange
         self.onHeightChange = onHeightChange
     }
 
@@ -136,8 +150,8 @@ struct MacReaderThumbnailStrip: View {
 
     var body: some View {
         if pageCount > 0 {
-            VStack(spacing: 10) {
-                if showsStripTiles && !items.isEmpty {
+            VStack(spacing: 8) {
+                if !items.isEmpty {
                     thumbnailScrollStrip
                 }
 
@@ -145,14 +159,13 @@ struct MacReaderThumbnailStrip: View {
                     sliderRow
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .macReaderGlassSurface(in: .rect(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .macReaderGlassSurface(in: .rect(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
-            .frame(maxWidth: 780)
+            .frame(maxWidth: 1016)
             .onGeometryChange(for: CGFloat.self, of: \.size.height, action: onHeightChange)
-            .onHover(perform: onHoverChange)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityIdentifiers.readingLowerPanel)
         }
@@ -170,7 +183,7 @@ struct MacReaderThumbnailStrip: View {
 
     private var thumbnailScrollStrip: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 8) {
+            LazyHStack(alignment: .bottom, spacing: 12) {
                 ForEach(items) { item in
                     MacReaderThumbnailTile(
                         item: item,
@@ -222,8 +235,9 @@ struct MacReaderThumbnailStrip: View {
             }
         }
         .environment(\.layoutDirection, isReversed ? .rightToLeft : .leftToRight)
-        .frame(height: 82)
+        .frame(height: 122)
         .focusable()
+        .focusEffectDisabled()
         .focused(focusedTarget, equals: .thumbnailStrip)
         .onKeyPress(phases: [.down, .repeat]) { keyPress in
             handleStripKeyPress(keyPress)
@@ -233,7 +247,8 @@ struct MacReaderThumbnailStrip: View {
             if isStripFocused {
                 keyboardHighlightedID = newValue.activeItemID
             }
-            let shouldAnimate = oldValue.roundedWidth > 0
+            let shouldAnimate = !showsSliderPreview
+                && oldValue.roundedWidth > 0
                 && oldValue.activeItemID != newValue.activeItemID
                 && oldValue.firstItem == newValue.firstItem
                 && oldValue.itemCount == newValue.itemCount
@@ -365,13 +380,11 @@ private struct MacReaderThumbnailTile: View {
 
     private static let activeBadgeLabel = Color(light: .white, dark: .black)
 
-    private var tileHeight: CGFloat { 54 }
-    private var singleWidth: CGFloat {
-        (tileHeight * Defaults.ImageSize.previewAspect).rounded()
-    }
+    private var singleWidth: CGFloat { isActive ? 55 : 50 }
+    private var tileHeight: CGFloat { isActive ? 76 : 70 }
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 6) {
             HStack(spacing: 2) {
                 ForEach(item.visualPages, id: \.self) { page in
                     PreviewImageView(originalURL: previewURLs[page])
@@ -380,12 +393,13 @@ private struct MacReaderThumbnailTile: View {
                 }
             }
             .clipShape(.rect(cornerRadius: 6, style: .continuous))
+            .padding(4)
             .overlay {
                 if isActive {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(Color.accentColor, lineWidth: 2)
                 } else if isKeyboardHighlighted || isHovered {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(
                             Color.primary.opacity(isKeyboardHighlighted ? 0.75 : 0.35),
                             lineWidth: isKeyboardHighlighted ? 1.5 : 1
@@ -397,8 +411,8 @@ private struct MacReaderThumbnailTile: View {
                 .font(.caption2.weight(isActive ? .semibold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(isActive ? Self.activeBadgeLabel : Color.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
+                .padding(.horizontal, 8)
+                .frame(height: 18)
                 .background {
                     if isActive {
                         Capsule().fill(Color.accentColor)

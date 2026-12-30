@@ -43,6 +43,7 @@ public struct SettingView: View {
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(240)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack(path: $store.scope(\.path, action: \.path)) {
                 macRootDestination(for: store.selectedMacScreen)

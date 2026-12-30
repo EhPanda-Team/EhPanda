@@ -53,7 +53,7 @@ struct GeneralSettingView: View {
                         Text(language)
                             .foregroundStyle(.secondary)
                     }
-                    .withArrow()
+                    .withExternalLinkArrow()
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -116,6 +116,9 @@ struct GeneralSettingView: View {
                         .accessibilityHidden(true)
                         .overlay {
                             ProgressView()
+                                #if os(macOS)
+                                .controlSize(.small)
+                                #endif
                                 .animation(.default) {
                                     $0.visible(tagTranslatorLoadingState == .loading)
                                 }

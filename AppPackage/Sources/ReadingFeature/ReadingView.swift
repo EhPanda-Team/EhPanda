@@ -71,10 +71,6 @@ public struct ReadingView: View {
         colorScheme == .light ? Color(system: .gray4) : Color(system: .gray6)
     }
 
-    var macThumbnailStripAnimation: Animation? {
-        reduceMotion ? nil : .default
-    }
-
     func resetZoomForLayoutOrPageChange() {
         guard gestureHandler.scale != 1 || gestureHandler.offset != .zero else { return }
         if reduceMotion {
@@ -115,7 +111,7 @@ public struct ReadingView: View {
 
     private var effectiveToastBottomInset: CGFloat {
         #if os(macOS)
-        (macControls.showsControls && macControls.pinsThumbnailStrip) ? macControls.lowerPanelHeight : 0
+        macControls.showsControls ? macControls.lowerPanelHeight : 0
         #else
         store.showsPanel ? lowerPanelHeight : 0
         #endif
@@ -241,9 +237,6 @@ public struct ReadingView: View {
         .onDisappear {
             liveTextHandler.cancelRequests()
             autoPlayHandler.policy = .off
-            #if os(macOS)
-            macControls.cancelAutoHide()
-            #endif
         }
     }
 

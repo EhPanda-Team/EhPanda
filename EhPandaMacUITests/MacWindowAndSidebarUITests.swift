@@ -34,8 +34,11 @@ final class MacWindowAndSidebarUITests: MacAppTestCase {
             )
         }
 
-        XCTAssertFalse(sidebar.staticTexts["Settings"].exists)
-        XCTAssertFalse(sidebar.buttons["Settings"].exists)
+        let settingsButton = window.buttons["Settings"].firstMatch
+        XCTAssertTrue(
+            settingsButton.waitForExistence(timeout: Self.settleTimeout),
+            "Sidebar footer did not expose Settings link."
+        )
     }
 
     func testSidebarNavigationAndCommand1To4Shortcuts() throws {

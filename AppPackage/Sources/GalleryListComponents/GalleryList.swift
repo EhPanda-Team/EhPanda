@@ -642,11 +642,16 @@ private struct GalleryGridTile: View {
             navigateAction?(gallery)
         } label: {
             tileContent
+                .contentShape(.rect(cornerRadius: 15))
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) {
                     cellWidth = $0
                 }
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #else
         .buttonStyle(.borderless)
+        #endif
         .modifier(GalleryReadInteraction(
             detailAction: { navigateAction?(gallery) },
             readAction: readAction.map { action in { action(gallery) } },

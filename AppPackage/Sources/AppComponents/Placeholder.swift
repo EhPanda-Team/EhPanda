@@ -15,6 +15,9 @@ public struct Placeholder: View {
             Color(system: .gray5)
                 .overlay {
                     ProgressView()
+                        #if os(macOS)
+                        .controlSize(.small)
+                        #endif
                         .accessibilityHidden(true)
                 }
                 .aspectRatio(ratio, contentMode: .fill)

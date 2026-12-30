@@ -29,7 +29,12 @@ public struct GalleryReadInteraction: ViewModifier {
         if let readAction {
             content
                 // List's automatic row activation bypasses tap-count arbitration.
+                // On macOS, .borderless dims unpressed labels to .secondary; .plain preserves .primary.
+                #if os(macOS)
+                .buttonStyle(.plain)
+                #else
                 .buttonStyle(.borderless)
+                #endif
                 .contentShape(.rect)
                 // The background shares the content's frame, so the cover resolves into the space the
                 // tap's location is reported in.

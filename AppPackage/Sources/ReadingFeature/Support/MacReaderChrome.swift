@@ -14,7 +14,6 @@ public enum MacReaderPresentationMode: Equatable, Sendable {
 enum MacReaderFocusTarget: Hashable {
     case canvas
     case closeButton
-    case thumbnailsButton
     case dualPageButton
     case liveTextButton
     case settingsButton
@@ -29,51 +28,42 @@ struct MacReaderTopBar: View {
     private let presentationMode: MacReaderPresentationMode
     private let galleryTitle: String
     private let subtitle: String
-    private let showsThumbnailStrip: Bool
     private let isDualPageActive: Bool
     private let canToggleDualPage: Bool
     private let isLiveTextEnabled: Bool
     @Binding private var exceptCover: Bool
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
     private let dismissAction: () -> Void
-    private let toggleThumbnailStripAction: () -> Void
     private let toggleDualPageAction: () -> Void
     private let toggleLiveTextAction: () -> Void
     private let openSettingsAction: () -> Void
-    private let onHoverChange: (Bool) -> Void
 
     init(
         presentationMode: MacReaderPresentationMode,
         galleryTitle: String,
         subtitle: String,
-        showsThumbnailStrip: Bool,
         isDualPageActive: Bool,
         canToggleDualPage: Bool,
         isLiveTextEnabled: Bool,
         exceptCover: Binding<Bool>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
         dismissAction: @escaping () -> Void,
-        toggleThumbnailStripAction: @escaping () -> Void,
         toggleDualPageAction: @escaping () -> Void,
         toggleLiveTextAction: @escaping () -> Void,
-        openSettingsAction: @escaping () -> Void,
-        onHoverChange: @escaping (Bool) -> Void
+        openSettingsAction: @escaping () -> Void
     ) {
         self.presentationMode = presentationMode
         self.galleryTitle = galleryTitle
         self.subtitle = subtitle
-        self.showsThumbnailStrip = showsThumbnailStrip
         self.isDualPageActive = isDualPageActive
         self.canToggleDualPage = canToggleDualPage
         self.isLiveTextEnabled = isLiveTextEnabled
         _exceptCover = exceptCover
         self.focusedTarget = focusedTarget
         self.dismissAction = dismissAction
-        self.toggleThumbnailStripAction = toggleThumbnailStripAction
         self.toggleDualPageAction = toggleDualPageAction
         self.toggleLiveTextAction = toggleLiveTextAction
         self.openSettingsAction = openSettingsAction
-        self.onHoverChange = onHoverChange
     }
 
     var body: some View {
@@ -94,14 +84,6 @@ struct MacReaderTopBar: View {
                 Spacer(minLength: 16)
 
                 HStack(spacing: 8) {
-                    toolbarCircleButton(
-                        title: .thumbnails,
-                        symbol: .squareGrid2x2,
-                        isSelected: showsThumbnailStrip,
-                        focusTarget: .thumbnailsButton,
-                        action: toggleThumbnailStripAction
-                    )
-
                     toolbarCircleButton(
                         title: .dualPageMode,
                         symbol: isDualPageActive ? .bookFill : .book,
@@ -135,7 +117,6 @@ struct MacReaderTopBar: View {
             .padding(.top, 12)
             .padding(.leading, 80)
             .padding(.trailing, 16)
-            .onHover(perform: onHoverChange)
         }
     }
 

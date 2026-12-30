@@ -107,11 +107,16 @@ private extension DownloadGalleryItem {
             store.send(.galleryTapped(download.gid))
         } label: {
             gridCell
+                .contentShape(.rect(cornerRadius: 15))
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) {
                     gridCellWidth = $0
                 }
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #else
         .buttonStyle(.borderless)
+        #endif
         .modifier(GalleryReadInteraction(
             detailAction: { store.send(.galleryTapped(download.gid)) },
             readAction: { store.send(.openReading(download.gid)) },

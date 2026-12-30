@@ -1,5 +1,6 @@
 import AppModels
 @testable import ReadingFeature
+import Sharing
 import SwiftUI
 import Testing
 import TestingSupport
@@ -305,6 +306,55 @@ struct MacReaderKeyboardTests {
         #expect(MacReaderThumbnailStrip.scrollAnchor(for: 1, in: items) == .leading)
         #expect(MacReaderThumbnailStrip.scrollAnchor(for: 3, in: items) == .center)
         #expect(MacReaderThumbnailStrip.scrollAnchor(for: 5, in: items) == .trailing)
+    }
+
+    @MainActor
+    @Test
+    func activeThumbnailItemFollowsLiveSliderScrubInsteadOfSettledPosition() {
+        let gallery = Gallery(
+            gid: "4217037",
+            token: "abc",
+            title: "Live Scrub Test",
+            rating: 4.0,
+            tags: [],
+            category: .doujinshi,
+            pageCount: 6,
+            postedDate: .init(timeIntervalSince1970: 0),
+            coverURL: nil,
+            galleryURL: nil
+        )
+        var state = ReadingReducer.State(gallery: gallery)
+        let handler = PageHandler()
+
+        state.$setting.withLock {
+            $0.readingDirection = .leftToRight
+            $0.enableDualPageMode = true
+            $0.exceptCover = true
+        }
+        state.position.commit(page: 1)
+        state.showsSliderPreview = true
+        state.sliderValue = 5
+
+        let activeID = MacReaderThumbnailItem.activeItemID(
+            for: state.sliderValue,
+            state: state,
+            pageHandler: handler,
+            isLandscape: true
+        )
+        #expect(activeID == 4)
+    }
+
+    @MainActor
+    @Test
+    func controlsStateTogglesOnlyOnExplicitToggle() {
+        let controls = MacReaderControlsState()
+        #expect(controls.showsControls == true)
+
+        controls.toggleControls()
+        #expect(controls.showsControls == false)
+
+        controls.toggleControls()
+        #expect(controls.showsControls == true)
     }
     #endif
 }

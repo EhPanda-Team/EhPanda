@@ -192,6 +192,14 @@ struct HeaderSection: View {
                         }
                     }
                     Divider()
+                    if downloadFolders.isEmpty {
+                        Button(action: createDefaultFolderAction) {
+                            Label(
+                                .RLocalizable.createDefaultFolder,
+                                systemSymbol: .folderBadgePlus
+                            )
+                        }
+                    }
                     Button(action: manageFoldersAction) {
                         Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
                     }
@@ -311,6 +319,9 @@ struct HeaderSection: View {
             Label(.RLocalizable.addToFavorites, systemSymbol: .heart)
                 .labelStyle(.iconOnly)
                 .font(heartIconFont)
+                #if os(macOS)
+                .foregroundStyle(didLogin ? Color.accentColor : .secondary)
+                #endif
                 .frame(width: actionIconButtonSize, height: actionIconButtonSize)
         }
         #if os(macOS)
@@ -318,7 +329,7 @@ struct HeaderSection: View {
         #endif
         .interactiveHover(.highlight, in: .circle)
         // Only the visible one of the pair lights: the other is drawn at zero opacity in the same place.
-        .platformHoverEffectDisabled(isFavorited)
+        .platformHoverEffectDisabled(isFavorited || !didLogin)
         .animation(reduceMotion ? nil : .default) {
             $0.visible(!isFavorited)
         }
@@ -329,6 +340,9 @@ struct HeaderSection: View {
                 Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartFill)
                     .labelStyle(.iconOnly)
                     .font(heartIconFont)
+                    #if os(macOS)
+                    .foregroundStyle(didLogin ? favoriteColor : .secondary)
+                    #endif
                     .frame(width: actionIconButtonSize, height: actionIconButtonSize)
             } primaryAction: {
                 unfavorAction()
@@ -351,7 +365,7 @@ struct HeaderSection: View {
                 }
             }
             .interactiveHover(.highlight, in: .circle)
-            .platformHoverEffectDisabled(!isFavorited)
+            .platformHoverEffectDisabled(!isFavorited || !didLogin)
             .allowsHitTesting(isFavorited)
             .animation(reduceMotion ? nil : .default) {
                 $0.visible(isFavorited)
@@ -388,23 +402,35 @@ struct HeaderSection: View {
                     } label: {
                         Label(folder, systemSymbol: .folder)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .contentShape(.rect)
                     }
-                    .buttonStyle(.borderless)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .buttonStyle(.plain)
                 }
             }
             Divider()
+            if downloadFolders.isEmpty {
+                Button(action: createDefaultFolderAction) {
+                    Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
             Button {
                 showsMacDownloadFolderPopover = false
                 manageFoldersAction()
             } label: {
                 Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
             }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .buttonStyle(.plain)
         }
         .padding(8)
         .frame(minWidth: 200)
@@ -424,10 +450,11 @@ struct HeaderSection: View {
                         Text(user.getFavoriteCategory(index: slot))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
                 }
-                .buttonStyle(.borderless)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .buttonStyle(.plain)
             }
         }
         .padding(8)

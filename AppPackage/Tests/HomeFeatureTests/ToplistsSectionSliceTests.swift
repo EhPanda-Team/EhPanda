@@ -75,4 +75,12 @@ struct ToplistsSectionSliceTests {
         #expect(ToplistsSection.columnGalleries(index: 12, in: columns)?.first?.title == "......")
         #expect(state.showsToplists)
     }
+
+    #if os(macOS)
+    @MainActor
+    @Test
+    func macTwoColumnMinimumTextWidthFitsHalfWidthRowsInStandardWindow() {
+        #expect(ToplistsSection.minimumTextColumnWidth == 200)
+    }
+    #endif
 }

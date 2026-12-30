@@ -331,6 +331,7 @@ struct CardSlideSection: View, Equatable {
             )
             .tint(.primary)
             .multilineTextAlignment(.leading)
+            .contentShape(.rect(cornerRadius: 15))
         }
         .buttonStyle(.plain)
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
@@ -477,6 +478,11 @@ struct CoverWallSection: View {
 }
 
 #if os(macOS)
+private struct HomeMacFrontPageColumn: Identifiable {
+    let id: String
+    let galleries: [Gallery]
+}
+
 private struct HomeMacFrontPageRow: View {
     @SharedReader(.setting) private var setting: Setting
     @SharedReader(.tagTranslator) private var tagTranslator: TagTranslator
@@ -488,28 +494,50 @@ private struct HomeMacFrontPageRow: View {
         galleries.isEmpty ? Gallery.mockGalleries(count: 14) : galleries
     }
 
+    private var columnPairs: [HomeMacFrontPageColumn] {
+        var remaining = displayedGalleries[...]
+        var columns = [HomeMacFrontPageColumn]()
+        while let first = remaining.popFirst() {
+            if let second = remaining.popFirst() {
+                columns.append(.init(id: first.id, galleries: [first, second]))
+            } else {
+                columns.append(.init(id: first.id, galleries: [first]))
+            }
+        }
+        return columns
+    }
+
     var body: some View {
         LazyHStack(alignment: .top, spacing: 12) {
-            ForEach(displayedGalleries) { gallery in
-                Button {
-                    navigateAction(gallery)
-                } label: {
-                    GalleryThumbnailCell(
-                        gallery: gallery,
-                        translateAction: {
-                            tagTranslator.lookup(word: $0, returnOriginal: !setting.translateTags)
-                        }
-                    )
-                    .tint(.primary)
-                    .multilineTextAlignment(.leading)
+            ForEach(columnPairs) { column in
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(column.galleries) { gallery in
+                        tileButton(for: gallery)
+                    }
                 }
-                .buttonStyle(.borderless)
-                .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-                .frame(width: 132.5, alignment: .top)
-                .accessibilityIdentifier(AccessibilityIdentifiers.homeFrontPageTitle(id: gallery.id))
             }
         }
         .scrollTargetLayout()
+    }
+
+    private func tileButton(for gallery: Gallery) -> some View {
+        Button {
+            navigateAction(gallery)
+        } label: {
+            GalleryThumbnailCell(
+                gallery: gallery,
+                translateAction: {
+                    tagTranslator.lookup(word: $0, returnOriginal: !setting.translateTags)
+                }
+            )
+            .tint(.primary)
+            .multilineTextAlignment(.leading)
+            .contentShape(.rect(cornerRadius: 15))
+        }
+        .buttonStyle(.plain)
+        .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+        .frame(width: 132.5, alignment: .top)
+        .accessibilityIdentifier(AccessibilityIdentifiers.homeFrontPageTitle(id: gallery.id))
     }
 }
 #endif
@@ -575,7 +603,11 @@ struct ToplistsSection: View {
     }
 
     static let compactRowCount = 3
+    #if os(macOS)
+    static let minimumTextColumnWidth: CGFloat = 200
+    #else
     static let minimumTextColumnWidth: CGFloat = 280
+    #endif
 
     static func compactSlice(_ galleries: [Gallery]) -> [Gallery] {
         Array(galleries.prefix(compactRowCount))
@@ -676,7 +708,11 @@ struct ToplistsSection: View {
             twoColumnGrid(galleries: sectionGalleries)
             oneColumnGrid(galleries: sectionGalleries)
         }
+        #if os(macOS)
+        .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width * 0.8 }
+        #else
         .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
+        #endif
     }
 
     private func twoColumnGrid(galleries sectionGalleries: [Gallery]) -> some View {
@@ -719,6 +755,9 @@ struct ToplistsSection: View {
                 )
             }
         }
+        #if os(macOS)
+        .frame(maxWidth: 420, alignment: .leading)
+        #endif
     }
 
     private func regularWidthCell(
@@ -734,12 +773,13 @@ struct ToplistsSection: View {
                     gallery: gallery, ranking: ranking, showsRichInformation: showsRichInformation,
                     minimumTextWidth: Self.minimumTextColumnWidth
                 )
-                    .tint(.primary)
-                    .multilineTextAlignment(.leading)
+                .tint(.primary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider().opacity(showsDivider ? 1 : 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -787,7 +827,10 @@ struct VerticalToplistsStack: View {
                             gallery: gallery, ranking: startRanking + offset,
                             showsRichInformation: showsRichInformation
                         )
-                            .tint(.primary).multilineTextAlignment(.leading)
+                        .tint(.primary)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
