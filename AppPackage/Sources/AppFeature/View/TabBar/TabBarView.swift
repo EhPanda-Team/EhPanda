@@ -23,6 +23,7 @@ struct TabBarView: View {
     #if os(macOS)
     @State private var macColumnVisibility: NavigationSplitViewVisibility = .all
     @State private var isHoveringSidebarSettings = false
+    @State private var macNavigationPath = [MacDetailDestinationID]()
     #endif
 
     init(store: StoreOf<AppReducer>) {
@@ -118,14 +119,44 @@ struct TabBarView: View {
                 macSidebarSettingsFooter
             }
         } detail: {
-            macTabContent(for: tabBarStore.macSidebarItem)
+            let activeItem = tabBarStore.macSidebarItem
+            let isHome = activeItem == .home
+            let activePathIDs = macDetailDestinationIDs(for: activeItem)
+
+            NavigationStack(path: $macNavigationPath) {
+                ZStack {
+                    HomeView(
+                        store: store.scope(\.homeState, action: \.home),
+                        embedsNavigationStack: false
+                    )
+                    .opacity(isHome ? 1 : 0)
+                    .allowsHitTesting(isHome)
+                    .accessibilityHidden(!isHome)
+                    .environment(\.isMacTabActive, isHome)
+                    .zIndex(isHome ? 1 : 0)
+
+                    if !isHome {
+                        macNonHomeTabContent(for: activeItem)
+                            .environment(\.isMacTabActive, true)
+                            .zIndex(2)
+                    }
+                }
                 .macToastOverlay(store: store)
-                .environment(\.isMacTabActive, true)
+                .navigationDestination(for: MacDetailDestinationID.self) { destination in
+                    macDetailDestination(for: destination)
+                        .macToastOverlay(store: store)
+                        .environment(\.isMacTabActive, true)
+                }
+            }
+            .onChange(of: activePathIDs, initial: true) { _, newValue in
+                if macNavigationPath != newValue {
+                    macNavigationPath = newValue
+                }
+            }
+            .onChange(of: macNavigationPath) { _, newValue in
+                syncPoppedMacDetailPath(newValue, for: activeItem)
+            }
         }
-        // Each sidebar tab hosts its own NavigationStack<StackState<...>>. Keying NavigationSplitView by the
-        // active item prevents Apple's shared detail NavigationColumnState from trapping on boundPathChange when
-        // switching away from a tab with a pushed detail stack.
-        .id(tabBarStore.macSidebarItem)
     }
 
     private var macSidebarSettingsFooter: some View {
@@ -152,69 +183,160 @@ struct TabBarView: View {
     }
 
     @ViewBuilder
-    private func macTabContent(for item: MacSidebarItem) -> some View {
+    private func macNonHomeTabContent(for item: MacSidebarItem) -> some View {
         switch item {
         case .home:
-            HomeView(store: store.scope(\.homeState, action: \.home))
+            EmptyView()
         case .search:
-            SearchRootView(store: store.scope(\.searchRootState, action: \.searchRoot))
+            SearchRootView(
+                store: store.scope(\.searchRootState, action: \.searchRoot),
+                embedsNavigationStack: false
+            )
         case .frontPage:
-            GalleryNavigationContainer(
-                store: store.scope(\.macBrowseState, action: \.macBrowse),
-                state: \.frontPagePath,
-                action: \.frontPagePath
-            ) {
-                FrontPageView(
-                    store: store.scope(\.macBrowseState.frontPage, action: \.macBrowse.frontPage)
-                )
-            }
+            FrontPageView(
+                store: store.scope(\.macBrowseState.frontPage, action: \.macBrowse.frontPage)
+            )
         case .popular:
-            GalleryNavigationContainer(
-                store: store.scope(\.macBrowseState, action: \.macBrowse),
-                state: \.popularPath,
-                action: \.popularPath
-            ) {
-                PopularView(
-                    store: store.scope(\.macBrowseState.popular, action: \.macBrowse.popular)
-                )
-            }
+            PopularView(
+                store: store.scope(\.macBrowseState.popular, action: \.macBrowse.popular)
+            )
         case .watched:
-            GalleryNavigationContainer(
-                store: store.scope(\.macBrowseState, action: \.macBrowse),
-                state: \.watchedPath,
-                action: \.watchedPath
-            ) {
-                WatchedView(
-                    store: store.scope(\.macBrowseState.watched, action: \.macBrowse.watched)
-                )
-            }
+            WatchedView(
+                store: store.scope(\.macBrowseState.watched, action: \.macBrowse.watched)
+            )
         case .toplists:
-            GalleryNavigationContainer(
-                store: store.scope(\.macBrowseState, action: \.macBrowse),
-                state: \.toplistsPath,
-                action: \.toplistsPath
-            ) {
-                ToplistsView(
-                    store: store.scope(\.macBrowseState.toplists, action: \.macBrowse.toplists)
-                )
-            }
+            ToplistsView(
+                store: store.scope(\.macBrowseState.toplists, action: \.macBrowse.toplists)
+            )
         case .history:
-            GalleryNavigationContainer(
-                store: store.scope(\.macBrowseState, action: \.macBrowse),
-                state: \.historyPath,
-                action: \.historyPath
-            ) {
-                HistoryView(
-                    store: store.scope(\.macBrowseState.history, action: \.macBrowse.history)
-                )
-            }
+            HistoryView(
+                store: store.scope(\.macBrowseState.history, action: \.macBrowse.history)
+            )
         case .favorites:
-            FavoritesView(store: store.scope(\.favoritesState, action: \.favorites))
+            FavoritesView(
+                store: store.scope(\.favoritesState, action: \.favorites),
+                embedsNavigationStack: false
+            )
         case .downloads:
             DownloadsView(
                 store: store.scope(\.downloadsState, action: \.downloads),
-                showsFolderManagement: true
+                showsFolderManagement: true,
+                embedsNavigationStack: false
             )
+        }
+    }
+
+    private func macDetailDestinationIDs(for item: MacSidebarItem) -> [MacDetailDestinationID] {
+        currentStackElementIDs(for: item).map {
+            MacDetailDestinationID(tab: item, elementID: $0)
+        }
+    }
+
+    private func syncPoppedMacDetailPath(_ newValue: [MacDetailDestinationID], for item: MacSidebarItem) {
+        guard newValue.allSatisfy({ $0.tab == item }) else { return }
+        let currentIDs = currentStackElementIDs(for: item)
+        guard newValue.count < currentIDs.count else { return }
+        popMacDetail(from: currentIDs[newValue.count], for: item)
+    }
+
+    private func currentStackElementIDs(for item: MacSidebarItem) -> [StackElementID] {
+        switch item {
+        case .home:
+            Array(store.homeState.path.ids)
+        case .search:
+            Array(store.searchRootState.path.ids)
+        case .frontPage:
+            Array(store.macBrowseState.frontPagePath.ids)
+        case .popular:
+            Array(store.macBrowseState.popularPath.ids)
+        case .watched:
+            Array(store.macBrowseState.watchedPath.ids)
+        case .toplists:
+            Array(store.macBrowseState.toplistsPath.ids)
+        case .history:
+            Array(store.macBrowseState.historyPath.ids)
+        case .favorites:
+            Array(store.favoritesState.path.ids)
+        case .downloads:
+            Array(store.downloadsState.path.ids)
+        }
+    }
+
+    private func popMacDetail(from id: StackElementID, for item: MacSidebarItem) {
+        switch item {
+        case .home:
+            store.send(.home(.path(.popFrom(id: id))))
+        case .search:
+            store.send(.searchRoot(.path(.popFrom(id: id))))
+        case .frontPage:
+            store.send(.macBrowse(.frontPagePath(.popFrom(id: id))))
+        case .popular:
+            store.send(.macBrowse(.popularPath(.popFrom(id: id))))
+        case .watched:
+            store.send(.macBrowse(.watchedPath(.popFrom(id: id))))
+        case .toplists:
+            store.send(.macBrowse(.toplistsPath(.popFrom(id: id))))
+        case .history:
+            store.send(.macBrowse(.historyPath(.popFrom(id: id))))
+        case .favorites:
+            store.send(.favorites(.path(.popFrom(id: id))))
+        case .downloads:
+            store.send(.downloads(.path(.popFrom(id: id))))
+        }
+    }
+
+    @ViewBuilder
+    private func macDetailDestination(for destination: MacDetailDestinationID) -> some View {
+        let id = destination.elementID
+        switch destination.tab {
+        case .home:
+            if let childStore = store.scope(state: \.homeState.path[id: id], action: \.home.path[id: id]) {
+                homeDestination(childStore)
+            }
+        case .search:
+            if let childStore = store.scope(
+                state: \.searchRootState.path[id: id], action: \.searchRoot.path[id: id]
+            ) {
+                searchRootDestination(childStore)
+            }
+        case .frontPage:
+            if let childStore = store.scope(
+                state: \.macBrowseState.frontPagePath[id: id], action: \.macBrowse.frontPagePath[id: id]
+            ) {
+                galleryDestination(childStore)
+            }
+        case .popular:
+            if let childStore = store.scope(
+                state: \.macBrowseState.popularPath[id: id], action: \.macBrowse.popularPath[id: id]
+            ) {
+                galleryDestination(childStore)
+            }
+        case .watched:
+            if let childStore = store.scope(
+                state: \.macBrowseState.watchedPath[id: id], action: \.macBrowse.watchedPath[id: id]
+            ) {
+                galleryDestination(childStore)
+            }
+        case .toplists:
+            if let childStore = store.scope(
+                state: \.macBrowseState.toplistsPath[id: id], action: \.macBrowse.toplistsPath[id: id]
+            ) {
+                galleryDestination(childStore)
+            }
+        case .history:
+            if let childStore = store.scope(
+                state: \.macBrowseState.historyPath[id: id], action: \.macBrowse.historyPath[id: id]
+            ) {
+                galleryDestination(childStore)
+            }
+        case .favorites:
+            if let childStore = store.scope(state: \.favoritesState.path[id: id], action: \.favorites.path[id: id]) {
+                galleryDestination(childStore)
+            }
+        case .downloads:
+            if let childStore = store.scope(state: \.downloadsState.path[id: id], action: \.downloads.path[id: id]) {
+                galleryDestination(childStore)
+            }
         }
     }
     #endif
@@ -266,6 +388,11 @@ struct TabBarView: View {
 }
 
 #if os(macOS)
+private struct MacDetailDestinationID: Hashable {
+    let tab: MacSidebarItem
+    let elementID: StackElementID
+}
+
 private extension View {
     func macToastOverlay(store: StoreOf<AppReducer>) -> some View {
         @Bindable var bindableStore = store

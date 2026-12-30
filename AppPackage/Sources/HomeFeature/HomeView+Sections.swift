@@ -23,7 +23,14 @@ import TagTranslationFeature
 // that only an `.idle` can restore. With `limitBehavior: .always` capping each gesture
 // at one card, seven blocks of headroom per side means only a 40+-flick chain with zero
 // pauses could ever reach the window edge — and a single natural pause resets it all.
+#if os(macOS)
+// On macOS, Home's detail column rebuilds across sidebar switches and pointer/trackpad gestures
+// settle cleanly between steps, so 3 blocks (1 full block of headroom on each side) keeps the
+// seed card close to the start of the LazyHStack instead of materializing 40+ leading cards.
+private let windowBlocks = 3
+#else
 private let windowBlocks = 15
+#endif
 private let middleBlock = windowBlocks / 2
 
 // MARK: CardSlideSection
@@ -197,12 +204,6 @@ struct CardSlideSection: View, Equatable {
             recenteringID = targetID
             position.scrollTo(id: targetID, anchor: .center)
         }
-        .onScrollGeometryChange(for: CGSize.self) { geometry in
-            geometry.contentSize
-        } action: { _, _ in
-            guard let recenteringID else { return }
-            position.scrollTo(id: recenteringID, anchor: .center)
-        }
         #endif
         // The margin moves whenever the card width or the available width does. At a new width the
         // lazy stack places the selected card from its estimates for the unbuilt cards before it, and
@@ -314,13 +315,23 @@ struct CardSlideSection: View, Equatable {
         HomeSlideshowSizing.viewportOverhang(availableWidth: carouselSize.width, cardWidth: cardWidth)
     }
 
+    private var activeBufferedID: Int? {
+        guard !galleries.isEmpty else { return nil }
+        if let positionedID = position.viewID(type: Int.self),
+           galleries[logicalIndex(of: positionedID)].gid == currentID {
+            return positionedID
+        }
+        guard let index = galleries.firstIndex(where: { $0.gid == currentID }) else { return nil }
+        return windowBase + galleries.count * middleBlock + index
+    }
+
     private func card(for gallery: Gallery, id: Int) -> some View {
         Button {
             navigateAction(gallery)
         } label: {
             GalleryCardCell(
                 gallery: gallery,
-                currentID: currentID,
+                currentID: id == activeBufferedID ? currentID : "",
                 colors: colors,
                 maximumHeight: maximumCardHeight,
                 showsRichInformation: showsRichInformation,
@@ -575,12 +586,14 @@ struct VerticalCoverStack: View {
 // MARK: ToplistsSection
 struct ToplistsSection: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @GalleryCoverMetrics(.homeRanking) private var rankingCoverSize
 
     private let showsRichInformation: Bool
     private let galleries: [Int: [Gallery]]
     private let isLoading: Bool
     private let stacksSixGalleries: Bool
     private let showsHeading: Bool
+    private let viewportWidth: CGFloat?
     private let navigateAction: (Gallery) -> Void
     private let showAllAction: () -> Void
     private let reloadAction: () -> Void
@@ -588,6 +601,7 @@ struct ToplistsSection: View {
     init(
         galleries: [Int: [Gallery]], isLoading: Bool, stacksSixGalleries: Bool = false,
         showsRichInformation: Bool = false, showsHeading: Bool = true,
+        viewportWidth: CGFloat? = nil,
         navigateAction: @escaping (Gallery) -> Void,
         showAllAction: @escaping () -> Void,
         reloadAction: @escaping () -> Void
@@ -597,6 +611,7 @@ struct ToplistsSection: View {
         self.isLoading = isLoading
         self.stacksSixGalleries = stacksSixGalleries
         self.showsHeading = showsHeading
+        self.viewportWidth = viewportWidth
         self.navigateAction = navigateAction
         self.showAllAction = showAllAction
         self.reloadAction = reloadAction
@@ -654,7 +669,7 @@ struct ToplistsSection: View {
 
     private var rankings: some View {
         ScrollView(.horizontal) {
-            HStack(alignment: .top) {
+            LazyHStack(alignment: .top) {
                 ForEach(shownTypes, content: verticalStacks)
             }
             .scrollTargetLayout()
@@ -702,11 +717,28 @@ struct ToplistsSection: View {
         .padding(.horizontal, 20).padding(.vertical, 5)
     }
 
+    private var twoColumnMinimumWidth: CGFloat {
+        // Cover + rank label + spacing + minimum text column width, doubled with grid gap.
+        let singleColumnWidth = rankingCoverSize.width + 44 + Self.minimumTextColumnWidth
+        return singleColumnWidth * 2 + 8
+    }
+
+    @ViewBuilder
     private func regularWidthGrid(type: ToplistsType) -> some View {
         let sectionGalleries = Array(columnGalleries(type: type).prefix(6))
-        return ViewThatFits(in: .horizontal) {
-            twoColumnGrid(galleries: sectionGalleries)
-            oneColumnGrid(galleries: sectionGalleries)
+        Group {
+            if let viewportWidth {
+                if viewportWidth * 0.8 >= twoColumnMinimumWidth {
+                    twoColumnGrid(galleries: sectionGalleries)
+                } else {
+                    oneColumnGrid(galleries: sectionGalleries)
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    twoColumnGrid(galleries: sectionGalleries)
+                    oneColumnGrid(galleries: sectionGalleries)
+                }
+            }
         }
         #if os(macOS)
         .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width * 0.8 }

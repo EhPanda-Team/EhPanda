@@ -17,6 +17,7 @@ public struct GalleryCardCell: View {
     @SharedReader(.setting) private var setting: Setting
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isMacTabActive) private var isMacTabActive
 
     @ScaledMetric(relativeTo: .title3) private var titleLineHeight: CGFloat = 24
     @ScaledMetric(relativeTo: .caption2) private var ratingLineHeight: CGFloat = 18
@@ -103,7 +104,7 @@ public struct GalleryCardCell: View {
         )
         .frame(maxWidth: .infinity)
         .background {
-            if showsGradient {
+            if showsGradient && isMacTabActive {
                 CardGradientView(colors: colors, reduceMotion: reduceMotion, speed: animationSpeed)
                     // Cross-fade the focus handoff: the gradient is inserted/removed per focus
                     // change, and a bare conditional pops — the outgoing card's gradient would

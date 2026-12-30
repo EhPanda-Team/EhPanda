@@ -34,77 +34,87 @@ public struct DownloadsView: View {
 
     private let showsFolderManagement: Bool
     private let libraryTitleMenu: LibraryTitleMenu?
+    private let embedsNavigationStack: Bool
 
     public init(
         store: StoreOf<DownloadsReducer>, showsFolderManagement: Bool = false,
-        libraryTitleMenu: LibraryTitleMenu? = nil
+        libraryTitleMenu: LibraryTitleMenu? = nil, embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.showsFolderManagement = showsFolderManagement
         self.libraryTitleMenu = libraryTitleMenu
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
     public var body: some View {
-        GalleryNavigationContainer(
-            store: store,
-            state: \.path,
-            action: \.path
-        ) {
-            downloadsList
-                .platformScrollEdgeEffect(.soft, for: .top)
-                .overlay {
-                    if showsEmptyState {
-                        emptyStateView
-                            .padding(.horizontal, 24)
-                            .transition(.opacity.animation(.default))
-                    }
-                }
-                .searchable(text: $store.keyword, placement: .platformDrawer)
-                .macFindFocusable()
-                #if !os(macOS)
-                .sheet(
-                    item: $store.scope(\.$destination, action: \.destination).inspector,
-                    onDismiss: restoreInspectorFocus
-                ) { store in
-                    NavigationStack {
-                        DownloadInspectorView(store: store)
-                    }
-                    .privacyMask()
-                }
-                #endif
-                .sheet(
-                    item: $store.scope(\.$destination, action: \.destination).folderManager
-                ) { folderStore in
-                    FolderManagerView(store: folderStore)
-                        #if os(macOS)
-                        .frame(minWidth: 440, idealWidth: 480, minHeight: 400, idealHeight: 480)
-                        #endif
-                        .privacyMask()
-                }
-                .platformFullScreenCover(
-                    item: $store.scope(\.$destination, action: \.destination).reading
-                ) { store in
-                    ReadingView(store: store)
-                    .privacyMask()
-                }
-                // Reports refused Pause/Resume and default-folder creation failures.
-                .toast($store.scope(\.$toast, action: \.toast))
-                .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
-                .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
-                    focusedRowID = gid
-                }
-                #if os(macOS)
-                .onExitCommand {
-                    if !store.selectedGIDs.isEmpty {
-                        store.send(.clearSelection)
-                    }
-                }
-                #endif
-                .modifier(LibraryNavigationTitle(
-                    title: String(localized: .RLocalizable.downloads), menu: libraryTitleMenu
-                ))
-                .toolbar(content: toolbar)
+        if embedsNavigationStack {
+            GalleryNavigationContainer(
+                store: store,
+                state: \.path,
+                action: \.path
+            ) {
+                rootContent
+            }
+        } else {
+            rootContent
         }
+    }
+
+    private var rootContent: some View {
+        downloadsList
+            .platformScrollEdgeEffect(.soft, for: .top)
+            .overlay {
+                if showsEmptyState {
+                    emptyStateView
+                        .padding(.horizontal, 24)
+                        .transition(.opacity.animation(.default))
+                }
+            }
+            .searchable(text: $store.keyword, placement: .platformDrawer)
+            .macFindFocusable()
+            #if !os(macOS)
+            .sheet(
+                item: $store.scope(\.$destination, action: \.destination).inspector,
+                onDismiss: restoreInspectorFocus
+            ) { store in
+                NavigationStack {
+                    DownloadInspectorView(store: store)
+                }
+                .privacyMask()
+            }
+            #endif
+            .sheet(
+                item: $store.scope(\.$destination, action: \.destination).folderManager
+            ) { folderStore in
+                FolderManagerView(store: folderStore)
+                    #if os(macOS)
+                    .frame(minWidth: 440, idealWidth: 480, minHeight: 400, idealHeight: 480)
+                    #endif
+                    .privacyMask()
+            }
+            .platformFullScreenCover(
+                item: $store.scope(\.$destination, action: \.destination).reading
+            ) { store in
+                ReadingView(store: store)
+                .privacyMask()
+            }
+            // Reports refused Pause/Resume and default-folder creation failures.
+            .toast($store.scope(\.$toast, action: \.toast))
+            .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
+            .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+                focusedRowID = gid
+            }
+            #if os(macOS)
+            .onExitCommand {
+                if !store.selectedGIDs.isEmpty {
+                    store.send(.clearSelection)
+                }
+            }
+            #endif
+            .modifier(LibraryNavigationTitle(
+                title: String(localized: .RLocalizable.downloads), menu: libraryTitleMenu
+            ))
+            .toolbar(content: toolbar)
     }
 }
 

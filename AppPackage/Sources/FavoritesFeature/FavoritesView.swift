@@ -22,14 +22,16 @@ public struct FavoritesView: View {
 
     private let showsCategoryControls: Bool
     private let libraryTitleMenu: LibraryTitleMenu?
+    private let embedsNavigationStack: Bool
 
     public init(
         store: StoreOf<FavoritesReducer>, showsCategoryControls: Bool = false,
-        libraryTitleMenu: LibraryTitleMenu? = nil
+        libraryTitleMenu: LibraryTitleMenu? = nil, embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.showsCategoryControls = showsCategoryControls
         self.libraryTitleMenu = libraryTitleMenu
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
     private var navigationTitle: String {
@@ -38,12 +40,21 @@ public struct FavoritesView: View {
     }
 
     public var body: some View {
-        GalleryNavigationContainer(
-            store: store,
-            state: \.path,
-            action: \.path
-        ) {
-            content
+        if embedsNavigationStack {
+            GalleryNavigationContainer(
+                store: store,
+                state: \.path,
+                action: \.path
+            ) {
+                rootContent
+            }
+        } else {
+            rootContent
+        }
+    }
+
+    private var rootContent: some View {
+        content
             .animation(.default, value: didLogin)
             #if !os(macOS)
             .sheet(
@@ -97,7 +108,6 @@ public struct FavoritesView: View {
             }
             .toolbar(content: toolbar)
             .modifier(LibraryNavigationTitle(title: navigationTitle, menu: libraryTitleMenu))
-        }
     }
 
     @ContentBuilder private var content: some View {

@@ -32,11 +32,11 @@ extension String {
     ) -> String {
         var result = self
 
-        while let rangeA = result.range(of: subString1),
-              let rangeB = result.range(of: subString2),
+        while let rangeA = result.range(of: subString1, options: .literal),
+              let rangeB = result.range(of: subString2, options: .literal),
               rangeA.lowerBound < rangeB.upperBound {
             let unwanted = result[rangeA.lowerBound..<rangeB.upperBound]
-            result = result.replacing(unwanted, with: replacement)
+            result = result.replacingOccurrences(of: unwanted, with: replacement, options: .literal)
         }
 
         return result

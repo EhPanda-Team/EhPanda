@@ -35,7 +35,9 @@ struct HomeSectionsView: View {
     }
 
     private var sectionsScrollView: some View {
-        ScrollView(showsIndicators: false) {
+        let toplistsColumns = pane != .left ? store.toplistsColumnGalleries : [:]
+        let showsToplists = !ToplistsType.allCases.allSatisfy({ toplistsColumns[$0.categoryIndex]?.isEmpty == true })
+        return ScrollView(showsIndicators: false) {
             VStack {
                 if pane != .right {
                     if store.isFilteredEmpty {
@@ -46,8 +48,8 @@ struct HomeSectionsView: View {
                     }
                 }
                 if pane != .left {
-                    if store.showsToplists {
-                        toplists.padding(.vertical)
+                    if showsToplists {
+                        toplists(columns: toplistsColumns).padding(.vertical)
                     } else if pane == .right && store.isToplistsFilteredEmpty {
                         hiddenToplists
                     }
@@ -87,18 +89,23 @@ struct HomeSectionsView: View {
         #endif
     }
 
+    private var effectiveViewport: CGSize {
+        viewport.width > 0 ? viewport : store.viewportSize
+    }
+
     @ViewBuilder
     private var slideshow: some View {
-        if store.showsCarousel {
+        let galleries = store.visiblePopularGalleries
+        if !galleries.isEmpty {
             CardSlideSection(
-                galleries: store.visiblePopularGalleries,
+                galleries: galleries,
                 pageIndex: $store.cardPageIndex,
                 currentID: store.currentCardID,
                 colors: store.cardColors,
-                carouselSize: viewport,
+                carouselSize: effectiveViewport,
                 showsRichInformation: pane == nil,
                 maximumCardHeight: GalleryViewport(
-                    size: viewport, isRegularWidth: isRegularWidth
+                    size: effectiveViewport, isRegularWidth: isRegularWidth
                 ).maximumSlideshowHeight,
                 navigateAction: { store.send(.galleryTapped($0, from: .left)) },
                 webImageSuccessAction: { gid, result in
@@ -112,9 +119,10 @@ struct HomeSectionsView: View {
 
     @ViewBuilder
     private var frontPage: some View {
-        if store.showsCoverWall {
+        let galleries = store.visibleFrontPageGalleries
+        if galleries.count > 1 {
             CoverWallSection(
-                galleries: store.visibleFrontPageGalleries,
+                galleries: galleries,
                 isLoading: store.frontPageLoadingState == .loading,
                 showsRichInformation: true,
                 maximumCoverHeight: maximumFrontPageCoverHeight,
@@ -126,20 +134,21 @@ struct HomeSectionsView: View {
     }
 
     private var maximumFrontPageCoverHeight: CGFloat? {
-        let galleryViewport = GalleryViewport(size: viewport, isRegularWidth: isRegularWidth)
+        let galleryViewport = GalleryViewport(size: effectiveViewport, isRegularWidth: isRegularWidth)
         if pane != nil {
             return min(heroCoverSize.height, max(0, galleryViewport.maximumSlideshowHeight - 40))
         }
         return galleryViewport.isLarge ? nil : compactCoverSize.height
     }
 
-    private var toplists: some View {
+    private func toplists(columns: [Int: [Gallery]]) -> some View {
         ToplistsSection(
-            galleries: store.toplistsColumnGalleries,
+            galleries: columns,
             isLoading: !store.toplistsLoadingState.values.allSatisfy({ $0 != .loading }),
             stacksSixGalleries: store.usesSplitLayout,
             showsRichInformation: true,
             showsHeading: pane != .right,
+            viewportWidth: effectiveViewport.width > 0 ? effectiveViewport.width : nil,
             navigateAction: { store.send(.galleryTapped($0, from: .right)) },
             showAllAction: { store.send(.sectionTapped(.toplists)) },
             reloadAction: { store.send(.fetchAllToplistsGalleries) }

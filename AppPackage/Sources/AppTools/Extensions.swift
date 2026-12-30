@@ -129,13 +129,14 @@ extension Color {
 extension Array {
     public func removeDuplicates(by predicate: (Element, Element) -> Bool) -> Self {
         var result = [Element]()
-        for value in self where result.filter({ predicate($0, value) }).isEmpty {
+        for value in self where !result.contains(where: { predicate($0, value) }) {
             result.append(value)
         }
         return result
     }
     public func removeDuplicates(by keyPath: KeyPath<Element, String>) -> Self {
-        removeDuplicates(by: { $0[keyPath: keyPath] == $1[keyPath: keyPath] })
+        var seen = Set<String>()
+        return filter { seen.insert($0[keyPath: keyPath]).inserted }
     }
     public func removeDuplicates() -> Self where Element: Equatable {
         removeDuplicates(by: ==)

@@ -9,89 +9,106 @@ import QuickSearchFeature
 import Resources
 public import SwiftUI
 
+/// Renders a pushed destination from `SearchPath` inside a `NavigationStack`.
+@MainActor @ViewBuilder
+public func searchRootDestination(_ store: StoreOf<SearchPath>) -> some View {
+    switch store.case {
+    case .search(let store):
+        SearchView(store: store)
+    case .gallery(let store):
+        galleryDestination(store)
+    }
+}
+
 public struct SearchRootView: View {
     @Environment(\.tabBarPlacement) private var tabBarPlacement
     #if os(macOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @Bindable private var store: StoreOf<SearchRootReducer>
+    private let embedsNavigationStack: Bool
     @State private var containerHeight: CGFloat = 0
 
-    public init(store: StoreOf<SearchRootReducer>) {
+    public init(store: StoreOf<SearchRootReducer>, embedsNavigationStack: Bool = true) {
         self.store = store
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
     public var body: some View {
-        NavigationStack(path: $store.scope(\.path, action: \.path)) {
-            ScrollView {
-                SuggestionsPanel(
-                    historyKeywords: store.historyKeywords.reversed(),
-                    historyGalleries: store.historyGalleries,
-                    hasGalleryHistory: !store.galleryHistory.isEmpty,
-                    savedSearches: store.savedSearches,
-                    containerHeight: containerHeight,
-                    navigateGalleryAction: { store.send(.galleryTapped($0)) },
-                    navigateQuickSearchAction: { store.send(.quickSearchButtonTapped) },
-                    searchKeywordAction: { keyword in
-                        store.send(.setKeyword(keyword))
-                        store.send(.pushSearch)
-                    },
-                    removeKeywordAction: { store.send(.removeHistoryKeyword($0)) },
-                    removeAllKeywordsAction: { store.send(.removeAllHistoryKeywords) },
-                    removeAllGalleriesAction: { store.send(.removeAllHistoryGalleries) }
-                )
-                #if os(macOS)
-                .environment(\.horizontalSizeClass, horizontalSizeClass ?? .regular)
-                #endif
+        if embedsNavigationStack {
+            NavigationStack(path: $store.scope(\.path, action: \.path)) {
+                rootContent
+            } destination: { store in
+                searchRootDestination(store)
             }
-            .scrollIndicators(.hidden)
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) {
-                containerHeight = $0
-            }
-            #if !os(macOS)
-            .sheet(
-                item: $store.scope(\.$destination, action: \.destination).filters
-            ) { store in
-                FiltersView(store: store)
-                    .privacyMask()
-            }
-            .sheet(
-                item: $store.scope(\.$destination, action: \.destination).quickSearch
-            ) { store in
-                QuickSearchView(store: store) { keyword in
-                    self.store.send(.destination(.dismiss))
-                    self.store.send(.setKeyword(keyword))
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        self.store.send(.pushSearch)
-                    }
-                }
-                .privacyMask()
-            }
-            #endif
-            .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
-            .macFindFocusable()
-            .searchSuggestions {
-                TagSuggestionView(
-                    keyword: $store.keyword, translations: store.tagTranslator.translations,
-                    showsImages: store.setting.showImagesInTags, isEnabled: store.setting.showTagsSearchSuggestion
-                )
-            }
-            .onSubmit(of: .search) {
-                store.send(.pushSearch)
-            }
-            .toolbar(content: toolbar)
-            .toolbarTitleDisplayMode(.platformInlineLarge)
-            .navigationTitle(.RLocalizable.search)
-        } destination: { store in
-            switch store.case {
-            case .search(let store):
-                SearchView(store: store)
-            case .gallery(let store):
-                galleryDestination(store)
-            }
+            .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+        } else {
+            rootContent
+                .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
         }
-        .platformScrollEdgeEffect(tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom)
+    }
+
+    private var rootContent: some View {
+        ScrollView {
+            SuggestionsPanel(
+                historyKeywords: store.historyKeywords.reversed(),
+                historyGalleries: store.historyGalleries,
+                hasGalleryHistory: !store.galleryHistory.isEmpty,
+                savedSearches: store.savedSearches,
+                containerHeight: containerHeight,
+                navigateGalleryAction: { store.send(.galleryTapped($0)) },
+                navigateQuickSearchAction: { store.send(.quickSearchButtonTapped) },
+                searchKeywordAction: { keyword in
+                    store.send(.setKeyword(keyword))
+                    store.send(.pushSearch)
+                },
+                removeKeywordAction: { store.send(.removeHistoryKeyword($0)) },
+                removeAllKeywordsAction: { store.send(.removeAllHistoryKeywords) },
+                removeAllGalleriesAction: { store.send(.removeAllHistoryGalleries) }
+            )
+            #if os(macOS)
+            .environment(\.horizontalSizeClass, horizontalSizeClass ?? .regular)
+            #endif
+        }
+        .scrollIndicators(.hidden)
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) {
+            containerHeight = $0
+        }
+        #if !os(macOS)
+        .sheet(
+            item: $store.scope(\.$destination, action: \.destination).filters
+        ) { store in
+            FiltersView(store: store)
+                .privacyMask()
+        }
+        .sheet(
+            item: $store.scope(\.$destination, action: \.destination).quickSearch
+        ) { store in
+            QuickSearchView(store: store) { keyword in
+                self.store.send(.destination(.dismiss))
+                self.store.send(.setKeyword(keyword))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    self.store.send(.pushSearch)
+                }
+            }
+            .privacyMask()
+        }
+        #endif
+        .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
+        .macFindFocusable()
+        .searchSuggestions {
+            TagSuggestionView(
+                keyword: $store.keyword, translations: store.tagTranslator.translations,
+                showsImages: store.setting.showImagesInTags, isEnabled: store.setting.showTagsSearchSuggestion
+            )
+        }
+        .onSubmit(of: .search) {
+            store.send(.pushSearch)
+        }
+        .toolbar(content: toolbar)
+        .toolbarTitleDisplayMode(.platformInlineLarge)
+        .navigationTitle(.RLocalizable.search)
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {

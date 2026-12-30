@@ -121,12 +121,16 @@ public struct HomeReducer: Sendable {
         }
 
         public var isFilteredEmpty: Bool {
-            let isPopularHidden = popularLoadingState == .idle && !popularGalleries.isEmpty && !showsCarousel
-            let isFrontPageHidden = frontPageLoadingState == .idle && !frontPageGalleries.isEmpty && !showsCoverWall
-            let isToplistsHidden = ToplistsType.allCases.allSatisfy({ type in
-                toplistsLoadingState[type.categoryIndex] == .idle && isToplistsPeriodHidden(index: type.categoryIndex)
-            })
-            return isPopularHidden && isFrontPageHidden && isToplistsHidden
+            popularLoadingState == .idle
+                && !popularGalleries.isEmpty
+                && !showsCarousel
+                && frontPageLoadingState == .idle
+                && !frontPageGalleries.isEmpty
+                && !showsCoverWall
+                && ToplistsType.allCases.allSatisfy({ type in
+                    toplistsLoadingState[type.categoryIndex] == .idle
+                        && isToplistsPeriodHidden(index: type.categoryIndex)
+                })
         }
 
         func isToplistsPeriodHidden(index catIndex: Int) -> Bool {

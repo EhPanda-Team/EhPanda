@@ -10,10 +10,12 @@ public import SwiftUI
 public struct HomeView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Bindable private var store: StoreOf<HomeReducer>
+    private let embedsNavigationStack: Bool
     @State private var paneWidths: HorizontalPaneWidths?
 
-    public init(store: StoreOf<HomeReducer>) {
+    public init(store: StoreOf<HomeReducer>, embedsNavigationStack: Bool = true) {
         self.store = store
+        self.embedsNavigationStack = embedsNavigationStack
     }
 
     // MARK: HomeView
@@ -26,7 +28,11 @@ public struct HomeView: View {
         let showsSplitHome = store.usesSplitLayout && store.path.isEmpty
         #endif
         HStack(alignment: .top, spacing: 0) {
-            HomePrimaryNavigationView(store: store, showsSplitHome: showsSplitHome)
+            HomePrimaryNavigationView(
+                store: store,
+                showsSplitHome: showsSplitHome,
+                embedsNavigationStack: embedsNavigationStack
+            )
                 .frame(width: showsSplitHome ? paneWidths?.left : nil)
                 .environment(\.layoutDirection, layoutDirection)
             if showsSplitHome {
