@@ -46,6 +46,9 @@ public struct MyTagEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if store.running == .confirm {
                         ProgressView()
+                            #if os(macOS)
+                            .controlSize(.small)
+                            #endif
                     } else {
                         Button(role: .confirm) {
                             store.send(.confirmTapped)

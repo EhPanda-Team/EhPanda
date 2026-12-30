@@ -11,14 +11,22 @@ public struct Placeholder: View {
 
     public var body: some View {
         switch style {
-        case .activity(let ratio, let cornerRadius):
+        case .activity(let ratio, let cornerRadius, let isCompact):
             Color(system: .gray5)
                 .overlay {
+                    #if os(macOS)
+                    if isCompact {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityHidden(true)
+                    } else {
+                        ProgressView()
+                            .accessibilityHidden(true)
+                    }
+                    #else
                     ProgressView()
-                        #if os(macOS)
-                        .controlSize(.small)
-                        #endif
                         .accessibilityHidden(true)
+                    #endif
                 }
                 .aspectRatio(ratio, contentMode: .fill)
                 .clipShape(.rect(cornerRadius: cornerRadius))
@@ -27,5 +35,5 @@ public struct Placeholder: View {
 }
 
 public enum PlaceholderStyle {
-    case activity(ratio: CGFloat, cornerRadius: CGFloat = 5)
+    case activity(ratio: CGFloat, cornerRadius: CGFloat = 5, isCompact: Bool = false)
 }

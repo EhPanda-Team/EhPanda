@@ -126,6 +126,9 @@ struct AboutView: View {
             ErrorView(error: error, action: { store.send(.fetchCodeContributors) })
         } else {
             ProgressView()
+                #if os(macOS)
+                .controlSize(.small)
+                #endif
                 .frame(maxWidth: .infinity)
         }
     }

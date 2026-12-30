@@ -54,6 +54,9 @@ struct ToastMessageView: View {
         switch content.icon {
         case .loading:
             ProgressView()
+                #if os(macOS)
+                .controlSize(.small)
+                #endif
         case .success:
             Image(systemSymbol: .checkmarkCircle)
                 .font(.title3)

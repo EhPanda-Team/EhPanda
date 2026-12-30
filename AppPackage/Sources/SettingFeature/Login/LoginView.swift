@@ -216,6 +216,9 @@ struct LoginView: View {
             #endif
             .overlay {
                 ProgressView()
+                    #if os(macOS)
+                    .controlSize(.small)
+                    #endif
                     .animation(.default) {
                         $0.visible(store.loginState == .loading)
                     }

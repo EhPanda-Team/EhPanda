@@ -297,7 +297,7 @@ private struct SliderPreivew: View {
         HStack(spacing: previewSpacing) {
             ForEach(previewsIndices, id: \.self) { page in
                 VStack {
-                    PreviewImageView(originalURL: previewURLs[page])
+                    PreviewImageView(originalURL: previewURLs[page], usesCompactPlaceholder: true)
                         .frame(width: previewWidth, height: showsSliderPreview ? previewHeight : 0)
 
                     Text(page, format: .number)

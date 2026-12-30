@@ -106,6 +106,9 @@ struct MyTagsView: View {
                 // move's alert shows on Move once it is back (J-8, J-3 of quick 261126-wzj).
                 if store.selectedTagsRequest == .move {
                     ProgressView()
+                        #if os(macOS)
+                        .controlSize(.small)
+                        #endif
                         .accessibilityLabel(.myTagsMove)
                 } else {
                     moveMenu
@@ -121,6 +124,9 @@ struct MyTagsView: View {
                 // (J-8, J-4 of quick 261126-wzj).
                 if store.selectedTagsRequest == .delete {
                     ProgressView()
+                        #if os(macOS)
+                        .controlSize(.small)
+                        #endif
                         .accessibilityLabel(.RLocalizable.delete)
                 } else {
                     deleteButton

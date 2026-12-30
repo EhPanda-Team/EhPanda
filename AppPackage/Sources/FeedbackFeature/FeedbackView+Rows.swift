@@ -165,7 +165,11 @@ struct FeedbackSendButton: View {
                     .opacity(isSending ? 0 : 1)
                 if isSending {
                     ProgressView()
+                        #if os(macOS)
+                        .controlSize(.small)
+                        #else
                         .controlSize(.regular)
+                        #endif
                         .tint(Color.secondary)
                 }
             }

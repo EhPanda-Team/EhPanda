@@ -387,7 +387,7 @@ private struct MacReaderThumbnailTile: View {
         VStack(spacing: 6) {
             HStack(spacing: 2) {
                 ForEach(item.visualPages, id: \.self) { page in
-                    PreviewImageView(originalURL: previewURLs[page])
+                    PreviewImageView(originalURL: previewURLs[page], usesCompactPlaceholder: true)
                         .frame(width: singleWidth, height: tileHeight)
                         .clipped()
                 }

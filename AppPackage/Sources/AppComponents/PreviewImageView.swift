@@ -7,21 +7,29 @@ public import SwiftUI
 public struct PreviewImageView: View {
     private let originalURL: URL?
     private let maxPixelSize: CGFloat
+    private let usesCompactPlaceholder: Bool
     // Three pixels per point at the detail grid's roughly 220-point maximum preview width.
     public static let defaultMaxPixelSize: CGFloat = 660
 
     public init(
         originalURL: URL?,
-        maxPixelSize: CGFloat = PreviewImageView.defaultMaxPixelSize
+        maxPixelSize: CGFloat = PreviewImageView.defaultMaxPixelSize,
+        usesCompactPlaceholder: Bool = false
     ) {
         self.originalURL = originalURL
         self.maxPixelSize = maxPixelSize
+        self.usesCompactPlaceholder = usesCompactPlaceholder
     }
 
     public var body: some View {
         if let originalURL, originalURL.isFileURL {
             LocalPreviewImageView(fileURL: originalURL, maxPixelSize: maxPixelSize) {
-                Placeholder(style: .activity(ratio: Defaults.ImageSize.previewAspect))
+                Placeholder(
+                    style: .activity(
+                        ratio: Defaults.ImageSize.previewAspect,
+                        isCompact: usesCompactPlaceholder
+                    )
+                )
             }
         } else {
             let (url, modifier) = PreviewResolver.getPreviewConfigs(originalURL: originalURL)
@@ -32,7 +40,12 @@ public struct PreviewImageView: View {
                     ?? originalURL?.absoluteString
             )
             .placeholder {
-                Placeholder(style: .activity(ratio: Defaults.ImageSize.previewAspect))
+                Placeholder(
+                    style: .activity(
+                        ratio: Defaults.ImageSize.previewAspect,
+                        isCompact: usesCompactPlaceholder
+                    )
+                )
             }
             .imageModifier(modifier)
             .fade(duration: 0.25)

@@ -114,6 +114,9 @@ public struct SubSection<Content: View>: View {
                 .multilineTextAlignment(.leading)
             if isLoading != nil {
                 ProgressView()
+                    #if os(macOS)
+                    .controlSize(.small)
+                    #endif
                     .accessibilityHidden(true)
                     .animation(.default) {
                         $0.visible(isLoading == true)

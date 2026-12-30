@@ -150,7 +150,13 @@ private struct HomeReloadToolbarItem: ToolbarContent {
             .disabled(store.popularLoadingState == .loading)
             #endif
             .visible(store.popularLoadingState != .loading)
-            .overlay(ProgressView().visible(store.popularLoadingState == .loading))
+            .overlay {
+                ProgressView()
+                    #if os(macOS)
+                    .controlSize(.small)
+                    #endif
+                    .visible(store.popularLoadingState == .loading)
+            }
         }
     }
 }
