@@ -3,8 +3,8 @@ import AppKit
 import SwiftUI
 
 /// Configures a standalone macOS Reader window so content extends edge-to-edge under the transparent
-/// titlebar and into the full-screen menu bar/notch area without an `NSToolbar` (eliminating
-/// AppKit's opaque `NSToolbarFullScreenWindow` backdrop), while tracking full-screen transitions.
+/// titlebar and into the full-screen menu bar/notch area, while tracking full-screen transitions
+/// without mutating `window.toolbar` behind SwiftUI's KVO observers.
 struct MacReaderWindowConfigurator: NSViewRepresentable {
     let onFullScreenChange: @MainActor (Bool) -> Void
 
@@ -13,9 +13,6 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = false
-        if window.toolbar != nil {
-            window.toolbar = nil
-        }
     }
 
     func makeCoordinator() -> Coordinator {

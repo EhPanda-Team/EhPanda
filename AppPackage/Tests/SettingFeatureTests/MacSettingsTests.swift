@@ -238,7 +238,7 @@ struct MacSettingsTests {
 
     @MainActor
     @Test
-    func settingsWindowConfiguratorKeepsUnifiedToolbarWithoutBaselineSeparator() {
+    func settingsWindowConfiguratorPreservesSwiftUIToolbarOwnershipAndAppliesUnifiedStyle() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
             styleMask: [.titled, .closable, .resizable],
@@ -250,9 +250,17 @@ struct MacSettingsTests {
 
         MacSettingsWindowConfigurator.configure(window)
 
-        #expect(window.toolbar != nil)
+        #expect(window.toolbar == nil)
         #expect(window.toolbarStyle == .unified)
         #expect(window.titleVisibility == .visible)
+
+        let swiftUIToolbar = NSToolbar(identifier: "SwiftUIOwnedSettingsToolbar")
+        swiftUIToolbar.displayMode = .iconAndLabel
+        window.toolbar = swiftUIToolbar
+
+        MacSettingsWindowConfigurator.configure(window)
+
+        #expect(window.toolbar === swiftUIToolbar)
         #expect(window.toolbar?.displayMode == .iconOnly)
     }
     #endif

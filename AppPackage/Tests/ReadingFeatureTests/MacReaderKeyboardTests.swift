@@ -383,7 +383,8 @@ struct MacReaderKeyboardTests {
             backing: .buffered,
             defer: true
         )
-        window.toolbar = NSToolbar(identifier: "LegacyReaderToolbar")
+        let existingToolbar = NSToolbar(identifier: "SwiftUIOwnedReaderToolbar")
+        window.toolbar = existingToolbar
         window.titlebarAppearsTransparent = false
         window.titleVisibility = .visible
         window.isMovableByWindowBackground = true
@@ -394,7 +395,7 @@ struct MacReaderKeyboardTests {
         #expect(window.titlebarAppearsTransparent)
         #expect(window.titleVisibility == .hidden)
         #expect(!window.isMovableByWindowBackground)
-        #expect(window.toolbar == nil)
+        #expect(window.toolbar === existingToolbar)
     }
     #endif
 }

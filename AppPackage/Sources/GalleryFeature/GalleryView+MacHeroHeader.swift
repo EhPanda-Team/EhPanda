@@ -128,6 +128,7 @@ struct MacGalleryHeroHeader: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.controlActiveState) private var controlActiveState
     @Environment(\.locale) private var locale
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) private var user: User
@@ -482,13 +483,18 @@ struct MacGalleryHeroHeader: View {
         Button(action: navigateReadingAction) {
             Label(.RLocalizable.read, systemSymbol: .bookFill)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color(light: .white, dark: .black))
+                .foregroundStyle(
+                    controlActiveState == .inactive
+                        ? Color.primary
+                        : Color(light: .white, dark: .black)
+                )
                 .padding(.horizontal, 6)
                 .frame(minHeight: 24)
                 .contentShape(.capsule)
         }
-        .platformGlassButtonStyle(.regular.tint(.accentColor).interactive())
+        .platformGlassProminentButtonStyle()
         .buttonBorderShape(.capsule)
+        .tint(.accentColor)
         .interactiveHover(.highlight, in: .capsule)
         .accessibilityValue(readButtonAccessibilityValue)
         .accessibilityFocused(readButtonFocus)
