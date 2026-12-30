@@ -220,6 +220,16 @@ public struct GalleryReducer: Sendable {
                 #endif
             }
             moderation = CommentModerationReducer.State(galleryURL: overlaid.galleryURL)
+            if usesTrailingInspector, let galleryURL = overlaid.galleryURL {
+                inspector = .comments(.init(
+                    gid: overlaid.id,
+                    token: overlaid.token,
+                    apiKey: "",
+                    galleryURL: galleryURL,
+                    comments: [],
+                    scrollCommentID: nil
+                ))
+            }
         }
 
         mutating func updateRating(value: DragGesture.Value) {

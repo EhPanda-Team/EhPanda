@@ -110,6 +110,48 @@ struct CommentVoteMenuTests {
         #expect(chosen == [.upVote, .downVote])
     }
 
+    @Test
+    func swipeActionsAreOmittedWhenCommentCannotBeVoted() {
+        let uploader = commentSwipeAvailability(for: Self.comment(votable: false, editable: false), didLogin: true)
+        #expect(!uploader.hasLeadingSwipeActions)
+        #expect(!uploader.hasTrailingSwipeActions)
+        #expect(!uploader.canSwipeDownVote)
+        #expect(!uploader.canSwipeUpVote)
+        #expect(!uploader.canSwipeEdit)
+
+        let signedOut = commentSwipeAvailability(for: Self.comment(votable: true, editable: false), didLogin: false)
+        #expect(!signedOut.hasLeadingSwipeActions)
+        #expect(!signedOut.hasTrailingSwipeActions)
+
+        let ownComment = commentSwipeAvailability(for: Self.comment(votable: true, editable: true), didLogin: true)
+        #expect(!ownComment.hasLeadingSwipeActions)
+        #expect(ownComment.hasTrailingSwipeActions)
+        #expect(ownComment.canSwipeEdit)
+        #expect(!ownComment.canSwipeUpVote)
+        #expect(!ownComment.canSwipeDownVote)
+    }
+
+    @Test
+    func swipeActionsMatchEligibleVoteDirections() {
+        let fresh = commentSwipeAvailability(for: Self.comment(), didLogin: true)
+        #expect(fresh.hasLeadingSwipeActions)
+        #expect(fresh.hasTrailingSwipeActions)
+        #expect(fresh.canSwipeDownVote)
+        #expect(fresh.canSwipeUpVote)
+
+        let votedUp = commentSwipeAvailability(for: Self.comment(votedUp: true), didLogin: true)
+        #expect(!votedUp.hasLeadingSwipeActions)
+        #expect(votedUp.hasTrailingSwipeActions)
+        #expect(!votedUp.canSwipeDownVote)
+        #expect(votedUp.canSwipeUpVote)
+
+        let votedDown = commentSwipeAvailability(for: Self.comment(votedDown: true), didLogin: true)
+        #expect(votedDown.hasLeadingSwipeActions)
+        #expect(!votedDown.hasTrailingSwipeActions)
+        #expect(votedDown.canSwipeDownVote)
+        #expect(!votedDown.canSwipeUpVote)
+    }
+
     private static func comment(
         votedUp: Bool = false, votedDown: Bool = false, votable: Bool = true, editable: Bool = false
     ) -> GalleryComment {

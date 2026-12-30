@@ -76,16 +76,6 @@ public struct MacCommands: Commands {
         }
 
         CommandGroup(after: .pasteboard) {
-            if let mainContext, mainContext.canSelectAllDownloads {
-                Button(.RLocalizable.menuSelectAll) {
-                    if MacWindowActions.performTextSelectAllIfEditing() {
-                        return
-                    }
-                    mainContext.selectAllDownloads()
-                }
-                .keyboardShortcut("a", modifiers: .command)
-            }
-
             Divider()
 
             Button(.RLocalizable.menuFind) {

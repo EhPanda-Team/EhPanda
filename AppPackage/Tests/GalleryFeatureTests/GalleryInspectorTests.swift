@@ -142,7 +142,7 @@ struct GalleryInspectorTests {
 
     @MainActor
     @Test
-    func fetchGalleryDetailOpensDefaultCommentsInspectorAndRespectsCollapse() async {
+    func trailingInspectorStartsExpandedOnCommentsUpdatesInPlaceAndRespectsCollapse() async {
         let store = makeStore(usesTrailingInspector: true, loaded: false)
         let response = GalleryDetailResponse(
             galleryDetail: makeDetail(),
@@ -150,14 +150,18 @@ struct GalleryInspectorTests {
             apiKey: "apikey123"
         )
 
-        #expect(store.state.inspector == nil)
-        await store.send(.fetchGalleryDetailDone(.success(response)))
-        await store.receive(\.inspector.presented.comments.onPresented)
         #expect(store.state.inspector?.is(\.comments) == true)
+        #expect(store.state.isInspectorPresented == true)
         #expect(store.state.lastInspectorKind == .comments)
+
+        await store.send(.fetchGalleryDetailDone(.success(response)))
+        #expect(store.state.inspector?.is(\.comments) == true)
+        #expect(store.state.inspector?.comments?.apiKey == "apikey123")
+        #expect(store.state.inspector?.comments?.comments == [Self.sampleComment])
 
         await store.send(.toggleInspector)
         #expect(store.state.inspector == nil)
+        #expect(store.state.isInspectorPresented == false)
 
         await store.send(.fetchGalleryDetailDone(.success(response)))
         #expect(store.state.inspector == nil)
@@ -168,19 +172,29 @@ struct GalleryInspectorTests {
         #expect(GalleryInspectorTab.allCases == [.comments, .archives, .torrents, .galleryInfo])
     }
 
+    @Test
+    func inspectorSurfaceBecomesOpaqueOnlyUnderReduceTransparencyOrIncreasedContrast() {
+        #expect(!GalleryInspectorView.usesOpaqueSurface(reduceTransparency: false, colorSchemeContrast: .standard))
+        #expect(GalleryInspectorView.usesOpaqueSurface(reduceTransparency: true, colorSchemeContrast: .standard))
+        #expect(GalleryInspectorView.usesOpaqueSurface(reduceTransparency: false, colorSchemeContrast: .increased))
+        #expect(GalleryInspectorView.usesOpaqueSurface(reduceTransparency: true, colorSchemeContrast: .increased))
+    }
+
     @MainActor
     @Test
     func toggleInspectorClosesActiveInspectorAndReopensLastKind() async {
         let store = makeStore(usesTrailingInspector: true)
 
-        #expect(store.state.inspector == nil)
-        await store.send(.toggleInspector)
-        await store.receive(\.inspector.presented.comments.onPresented)
         #expect(store.state.inspector?.is(\.comments) == true)
         #expect(store.state.lastInspectorKind == .comments)
 
         await store.send(.toggleInspector)
         #expect(store.state.inspector == nil)
+        #expect(store.state.lastInspectorKind == .comments)
+
+        await store.send(.toggleInspector)
+        await store.receive(\.inspector.presented.comments.onPresented)
+        #expect(store.state.inspector?.is(\.comments) == true)
         #expect(store.state.lastInspectorKind == .comments)
 
         await store.send(.galleryInfoButtonTapped)

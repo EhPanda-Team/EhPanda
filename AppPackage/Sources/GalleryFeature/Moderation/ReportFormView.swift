@@ -62,6 +62,15 @@ struct ReportFormView: View {
         .sheet(item: $store.destination.reportPage, id: \.self) { url in
             ReportPageSheet(url: url.wrappedValue)
         }
+        #if os(macOS)
+        .onExitCommand {
+            if store.phase == .sent {
+                store.send(.primaryTapped)
+            } else if !store.isCloseDisabled {
+                store.send(.closeTapped)
+            }
+        }
+        #endif
     }
 
     // MARK: Content
@@ -194,8 +203,12 @@ struct ReportFormView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(AccessibilityIdentifiers.reportReason(type: reason.type.rawValue))
         .cellRowHover()
@@ -410,9 +423,17 @@ private struct ReportCloseToolbar: ToolbarContent {
     }
 
     private var closeItem: some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem(placement: .cancellationAction) {
+            Button(.RLocalizable.cancel, role: .cancel, action: action)
+                .keyboardShortcut(.cancelAction)
+                .disabled(isDisabled)
+        }
+        #else
         ToolbarItem(placement: .platformTopBarLeading) {
             Button(role: .close, action: action)
                 .disabled(isDisabled)
         }
+        #endif
     }
 }

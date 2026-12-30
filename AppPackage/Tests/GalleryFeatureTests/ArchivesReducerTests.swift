@@ -46,6 +46,24 @@ struct ArchivesReducerTests {
 
     @MainActor
     @Test
+    func resolvedBalancesReturnsNilUntilBothNumericBalancesExist() {
+        var user = User()
+        #expect(ArchivesView.resolvedBalances(for: user) == nil)
+
+        user.galleryPoints = "1250"
+        #expect(ArchivesView.resolvedBalances(for: user) == nil)
+
+        user.credits = "not-a-number"
+        #expect(ArchivesView.resolvedBalances(for: user) == nil)
+
+        user.credits = "480"
+        let resolved = ArchivesView.resolvedBalances(for: user)
+        #expect(resolved?.galleryPoints == 1250)
+        #expect(resolved?.credits == 480)
+    }
+
+    @MainActor
+    @Test
     func signedOutFetchArchiveDoesNotRequestOrSetNotFound() async throws {
         let galleryURL = try #require(Self.galleryURL)
         let archiveURL = try #require(Self.archiveURL)

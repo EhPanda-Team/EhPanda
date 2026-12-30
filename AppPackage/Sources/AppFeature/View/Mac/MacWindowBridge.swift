@@ -99,6 +99,10 @@ public struct MacMainWindowRootView: View {
             #if os(macOS)
             .background {
                 MacWindowConfigurator(handle: windowHandle)
+                MacSelectAllMonitor(
+                    canSelectAll: rootScreen == .app && store.state.canSelectAllMacDownloads,
+                    onSelectAll: { store.send(.macCommandSelectAllDownloads) }
+                )
             }
             #endif
             .onChange(of: rootScreen, initial: true) { _, screen in
@@ -186,8 +190,6 @@ public struct MacMainWindowRootView: View {
             reload: { store.send(.macCommandReloadMainWindow) },
             canFind: store.state.canFocusMainWindowFind,
             triggerFind: { store.send(.macCommandTriggerFind) },
-            canSelectAllDownloads: store.state.canSelectAllMacDownloads,
-            selectAllDownloads: { store.send(.macCommandSelectAllDownloads) },
             hasActiveInWindowReader: activeReaderSession != nil,
             activeReaderGID: activeReaderID,
             closeInWindowReader: { store.send(.closeActiveInWindowReader) },

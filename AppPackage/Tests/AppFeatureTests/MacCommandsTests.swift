@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import AnalyticsClient
 import AppComponents
 @testable import AppFeature
@@ -469,6 +472,67 @@ struct MacCommandsTests {
         }
         #expect(!homeStore.state.canSelectAllMacDownloads)
     }
+
+    #if os(macOS)
+    @Test
+    func selectAllMonitorInterceptsCommandAOnlyWhenGridActiveAndNotEditingText() {
+        let ready = MacSelectAllMonitor.InterceptionContext(
+            isKeyWindow: true,
+            hasAttachedSheet: false,
+            isEditingText: false,
+            canSelectAll: true
+        )
+        #expect(
+            MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: .command,
+                context: ready
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: .command,
+                context: .init(isKeyWindow: true, hasAttachedSheet: false, isEditingText: true, canSelectAll: true)
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: .command,
+                context: .init(isKeyWindow: false, hasAttachedSheet: false, isEditingText: false, canSelectAll: true)
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: .command,
+                context: .init(isKeyWindow: true, hasAttachedSheet: true, isEditingText: false, canSelectAll: true)
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: [.command, .shift],
+                context: ready
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "c",
+                modifierFlags: .command,
+                context: ready
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptSelectAll(
+                charactersIgnoringModifiers: "a",
+                modifierFlags: .command,
+                context: .init(isKeyWindow: true, hasAttachedSheet: false, isEditingText: false, canSelectAll: false)
+            )
+        )
+    }
+    #endif
 }
 
 private extension MacCommandsTests {

@@ -13,6 +13,10 @@ import SystemNotification
 
 struct CommentsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) private var user: User
     @Bindable private var store: StoreOf<CommentsReducer>
@@ -55,6 +59,9 @@ struct CommentsView: View {
                     }
                     // The moderation alert sits on the row that asked for it (AGENTS.md alert placement).
                     .appAlert(moderationAlert(for: comment))
+                    #if os(macOS)
+                    .listRowBackground(Color.clear)
+                    #endif
             }
             .accessibilityIdentifier(AccessibilityIdentifiers.commentsView)
             // Blocking or unblocking collapses or expands every comment of the author at once (C-4, C-6).
@@ -80,6 +87,7 @@ struct CommentsView: View {
             }
             #if os(macOS)
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
             .contentMargins(.bottom, didLogin ? 8 : 0, for: .scrollContent)
             #endif
             .overlay {
@@ -97,7 +105,12 @@ struct CommentsView: View {
                             .padding(.top, 10)
                             .padding(.bottom, 12)
                     }
-                    .background(GalleryInspectorView.inspectorSurfaceBackground)
+                    .background(
+                        GalleryInspectorView.chromeSurfaceStyle(
+                            reduceTransparency: reduceTransparency,
+                            colorSchemeContrast: colorSchemeContrast
+                        )
+                    )
                     #else
                     commentComposer
                         .padding(.horizontal, composerHorizontalPadding)
@@ -164,6 +177,7 @@ struct CommentsView: View {
             .accessibilityFocused($focusedCommentID, equals: comment.commentID)
         } else {
             let actions = moderationActions(for: comment)
+            let swipeAvailability = commentSwipeAvailability(for: comment, didLogin: didLogin)
             CommentCell(
                 gid: gid, comment: comment, moderation: actions,
                 hideAction: store.moderation.isBlocked(comment)
@@ -173,15 +187,14 @@ struct CommentsView: View {
             // Here, not on the row: on the row it would replace the collapsed row's own identifier.
             .accessibilityIdentifier(AccessibilityIdentifiers.commentCell(id: comment.commentID))
             .moderationContextMenu(actions)
-            // The swipe buttons are the menu's vote row: a vote already cast reads Withdraw Vote with the slashed thumb
-            // and is the same call again, and a vote that cannot be cast is disabled, never left out.
-            .swipeActions(edge: .leading) {
-                voteSwipeButton(comment, direction: .downVote)
+            .optionalSwipeActions(edge: .leading, isEnabled: swipeAvailability.hasLeadingSwipeActions) {
+                if swipeAvailability.canSwipeDownVote {
+                    voteSwipeButton(comment, direction: .downVote)
+                }
             }
-            .swipeActions(edge: .trailing) {
-                // Edit leads, being the one a full swipe performs: a comment that can be edited is the user's
-                // own, whose vote is disabled, which a full swipe could not perform.
-                if comment.editable {
+            .optionalSwipeActions(edge: .trailing, isEnabled: swipeAvailability.hasTrailingSwipeActions) {
+                // Edit leads, being the one a full swipe performs for the user's own editable comment.
+                if swipeAvailability.canSwipeEdit {
                     Button {
                         store.send(.editTapped(commentID: comment.commentID))
                     } label: {
@@ -189,7 +202,9 @@ struct CommentsView: View {
                             .labelStyle(.iconOnly)
                     }
                 }
-                voteSwipeButton(comment, direction: .upVote)
+                if swipeAvailability.canSwipeUpVote {
+                    voteSwipeButton(comment, direction: .upVote)
+                }
             }
         }
     }
@@ -561,6 +576,19 @@ extension CommentsView {
 }
 
 private extension View {
+    @ViewBuilder
+    func optionalSwipeActions<Content: View>(
+        edge: HorizontalEdge,
+        isEnabled: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if isEnabled {
+            swipeActions(edge: edge, content: content)
+        } else {
+            self
+        }
+    }
+
     /// The comment's vote row and moderation items as a context menu (C-4). The user's own comment keeps the
     /// vote row, disabled, as its whole menu.
     @ViewBuilder func moderationContextMenu(_ actions: CommentModerationActions) -> some View {

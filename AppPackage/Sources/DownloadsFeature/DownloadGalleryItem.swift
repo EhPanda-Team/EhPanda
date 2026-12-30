@@ -33,7 +33,6 @@ struct DownloadGalleryItem: View {
     @Bindable var rowStore: StoreOf<DownloadRowReducer>
     let layout: Layout
     let isSignedIn: Bool
-    var selectionModifier: DownloadsReducer.SelectionModifier = .none
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void
     var onInspectorDismiss: () -> Void = {}
@@ -131,7 +130,8 @@ private extension DownloadGalleryItem {
     var grid: some View {
         Button {
             #if os(macOS)
-            store.send(.selectGallery(gid: download.gid, modifier: selectionModifier))
+            let modifier = MacDownloadsModifierHelper.currentSelectionModifier()
+            store.send(.selectGallery(gid: download.gid, modifier: modifier))
             #else
             store.send(.galleryTapped(download.gid))
             #endif
@@ -153,12 +153,12 @@ private extension DownloadGalleryItem {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         #else
         .buttonStyle(.borderless)
-        #endif
         .modifier(GalleryReadInteraction(
             detailAction: { store.send(.galleryTapped(download.gid)) },
             readAction: { store.send(.openReading(download.gid)) },
             includesAccessibilityAction: false
         ))
+        #endif
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityFocused(rowFocus, equals: download.id)

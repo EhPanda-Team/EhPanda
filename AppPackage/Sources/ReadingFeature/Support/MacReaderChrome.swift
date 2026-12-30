@@ -384,6 +384,8 @@ struct MacReaderStandaloneToolbarModifier: ViewModifier {
                     }
                     .platformSharedBackgroundHidden()
 
+                    ToolbarSpacer(.flexible)
+
                     ToolbarItemGroup(placement: .primaryAction) {
                         MacReaderToolbarActionButtons(
                             isDualPageActive: isDualPageActive,

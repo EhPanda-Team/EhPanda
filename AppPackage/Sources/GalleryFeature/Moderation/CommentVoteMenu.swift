@@ -68,6 +68,29 @@ func voteMenuState(for comment: GalleryComment, didLogin: Bool) -> CommentVoteMe
     )
 }
 
+/// Which swipe actions a comment row is allowed to attach.
+///
+/// Voting swipe actions are attached only when the user can actually perform that vote direction on
+/// the comment (signed in, `comment.votable`, not the user's own comment, and not blocked by an
+/// opposite vote). Non-votable rows (such as uploader comments) attach no voting swipe actions at all.
+struct CommentSwipeAvailability: Equatable, Sendable {
+    let canSwipeDownVote: Bool
+    let canSwipeUpVote: Bool
+    let canSwipeEdit: Bool
+
+    var hasLeadingSwipeActions: Bool { canSwipeDownVote }
+    var hasTrailingSwipeActions: Bool { canSwipeEdit || canSwipeUpVote }
+}
+
+func commentSwipeAvailability(for comment: GalleryComment, didLogin: Bool) -> CommentSwipeAvailability {
+    let voteState = voteMenuState(for: comment, didLogin: didLogin)
+    return CommentSwipeAvailability(
+        canSwipeDownVote: voteState.downSlot.isEnabled,
+        canSwipeUpVote: voteState.upSlot.isEnabled,
+        canSwipeEdit: comment.editable
+    )
+}
+
 extension CommentVoteSlot {
     /// The slot's name and glyph. A withdrawal reads "Withdraw Vote" with the slashed thumb of the vote it undoes.
     var label: some View {

@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import AnalyticsClient
 import AppModels
 import ComposableArchitecture
@@ -242,4 +245,46 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         #expect(deleted.value == ["301", "302", "303"])
         #expect(store.state.selectedGIDs.isEmpty)
     }
+
+    #if os(macOS)
+    @Test
+    func macSelectionModifierReadsCommandAndShiftFlags() {
+        #expect(MacDownloadsModifierHelper.selectionModifier(for: []) == .none)
+        #expect(MacDownloadsModifierHelper.selectionModifier(for: .command) == .toggle)
+        #expect(MacDownloadsModifierHelper.selectionModifier(for: .shift) == .range)
+        #expect(MacDownloadsModifierHelper.selectionModifier(for: [.command, .shift]) == .toggle)
+    }
+
+    @MainActor
+    @Test
+    func marqueeBackdropNSViewValidatesAndDispatchesSelectAllAndCancel() {
+        let view = MarqueeBackdropNSView()
+        #expect(view.isFlipped)
+        #expect(view.acceptsFirstResponder)
+        #expect(view.acceptsFirstMouse(for: nil))
+
+        var selectedAllCount = 0
+        var emptyClickCount = 0
+        view.onSelectAll = { selectedAllCount += 1 }
+        view.onEmptyClick = { emptyClickCount += 1 }
+
+        let selectAllItem = NSMenuItem(
+            title: "Select All",
+            action: #selector(NSResponder.selectAll(_:)),
+            keyEquivalent: "a"
+        )
+        view.canSelectAll = false
+        #expect(!view.validateUserInterfaceItem(selectAllItem))
+        view.selectAll(nil)
+        #expect(selectedAllCount == 0)
+
+        view.canSelectAll = true
+        #expect(view.validateUserInterfaceItem(selectAllItem))
+        view.selectAll(nil)
+        #expect(selectedAllCount == 1)
+
+        view.cancelOperation(nil)
+        #expect(emptyClickCount == 1)
+    }
+    #endif
 }

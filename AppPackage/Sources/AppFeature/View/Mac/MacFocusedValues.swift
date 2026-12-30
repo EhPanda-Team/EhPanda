@@ -23,8 +23,6 @@ struct MacMainWindowContext {
     let reload: () -> Void
     let canFind: Bool
     let triggerFind: () -> Void
-    let canSelectAllDownloads: Bool
-    let selectAllDownloads: () -> Void
     let hasActiveInWindowReader: Bool
     let activeReaderGID: String?
     let closeInWindowReader: () -> Void

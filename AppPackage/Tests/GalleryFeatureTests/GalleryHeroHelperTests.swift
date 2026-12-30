@@ -173,4 +173,26 @@ struct GalleryHeroHelperTests {
         #expect(labels.allSatisfy({ !$0.isEmpty }))
         #expect(Set(labels).count == labels.count)
     }
+
+    // MARK: macOS Page Previews Cap
+
+    @MainActor
+    @Test
+    func macPreviewsSectionCapsDisplayedPagesAtTenAndShowsViewAllAboveTen() throws {
+        var previewURLs = [Int: URL]()
+        for page in 1...18 {
+            previewURLs[page] = try #require(URL(string: "https://example.com/p/\(page).jpg"))
+        }
+
+        let displayed = PreviewsSection.macDisplayedPreviews(from: previewURLs)
+        #expect(displayed.count == 10)
+        #expect(displayed.map(\.page) == Array(1...10))
+
+        let fivePages = Dictionary(uniqueKeysWithValues: previewURLs.filter({ $0.key <= 5 }))
+        #expect(PreviewsSection.macDisplayedPreviews(from: fivePages).map(\.page) == Array(1...5))
+
+        #expect(!PreviewsSection.showsMacViewAll(pageCount: 10, previewCount: 10))
+        #expect(PreviewsSection.showsMacViewAll(pageCount: 11, previewCount: 10))
+        #expect(PreviewsSection.showsMacViewAll(pageCount: 10, previewCount: 12))
+    }
 }

@@ -31,6 +31,7 @@ public struct CategoryLabel: View {
     private let text: LocalizedStringResource
     private let color: Color
     private let textStyle: Font.TextStyle
+    private let fillsHeight: Bool
     @ScaledMetric private var topInset: CGFloat
     @ScaledMetric private var leadingInset: CGFloat
     @ScaledMetric private var bottomInset: CGFloat
@@ -40,11 +41,13 @@ public struct CategoryLabel: View {
     public init(
         text: LocalizedStringResource, color: Color, textStyle: Font.TextStyle = .footnote,
         insets: EdgeInsets = .init(top: 1, leading: 3, bottom: 1, trailing: 3),
-        cornerRadius: CGFloat = 2
+        cornerRadius: CGFloat = 2,
+        fillsHeight: Bool = false
     ) {
         self.text = text
         self.color = color
         self.textStyle = textStyle
+        self.fillsHeight = fillsHeight
         // Initialised here rather than at the declaration because every one of them scales relative
         // to the caller's `textStyle`, which is only known once the badge is constructed.
         _topInset = ScaledMetric(wrappedValue: insets.top, relativeTo: textStyle)
@@ -72,6 +75,7 @@ public struct CategoryLabel: View {
             .lineLimit(lineLimit)
             .foregroundStyle(.white)
             .padding(scaledInsets)
+            .frame(maxHeight: fillsHeight ? .infinity : nil)
             .background(color, in: .rect(cornerRadius: cornerRadius))
     }
 }

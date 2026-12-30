@@ -67,6 +67,39 @@ struct GalleryInspectorView: View {
         Color(light: .white, dark: Color(red: 0x1E / 255, green: 0x1E / 255, blue: 0x1E / 255))
     }
 
+    static func usesOpaqueSurface(
+        reduceTransparency: Bool,
+        colorSchemeContrast: ColorSchemeContrast
+    ) -> Bool {
+        reduceTransparency || colorSchemeContrast == .increased
+    }
+
+    static func backdropStyle(
+        reduceTransparency: Bool,
+        colorSchemeContrast: ColorSchemeContrast
+    ) -> AnyShapeStyle {
+        if usesOpaqueSurface(
+            reduceTransparency: reduceTransparency,
+            colorSchemeContrast: colorSchemeContrast
+        ) {
+            return AnyShapeStyle(inspectorSurfaceBackground)
+        }
+        return AnyShapeStyle(.clear)
+    }
+
+    static func chromeSurfaceStyle(
+        reduceTransparency: Bool,
+        colorSchemeContrast: ColorSchemeContrast
+    ) -> AnyShapeStyle {
+        if usesOpaqueSurface(
+            reduceTransparency: reduceTransparency,
+            colorSchemeContrast: colorSchemeContrast
+        ) {
+            return AnyShapeStyle(inspectorSurfaceBackground)
+        }
+        return AnyShapeStyle(.ultraThinMaterial)
+    }
+
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -83,7 +116,10 @@ struct GalleryInspectorView: View {
     }
 
     private var usesOpaqueTabSurface: Bool {
-        colorSchemeContrast == .increased || reduceTransparency
+        Self.usesOpaqueSurface(
+            reduceTransparency: reduceTransparency,
+            colorSchemeContrast: colorSchemeContrast
+        )
     }
 
     @ContentBuilder var body: some View {
@@ -94,9 +130,19 @@ struct GalleryInspectorView: View {
                     inspectorHeader
                     Divider()
                 }
-                .background(.bar)
+                .background(
+                    Self.chromeSurfaceStyle(
+                        reduceTransparency: reduceTransparency,
+                        colorSchemeContrast: colorSchemeContrast
+                    )
+                )
             }
-            .background(Self.inspectorSurfaceBackground)
+            .background(
+                Self.backdropStyle(
+                    reduceTransparency: reduceTransparency,
+                    colorSchemeContrast: colorSchemeContrast
+                )
+            )
         #if os(macOS)
         content
             .inspectorColumnWidth(339)

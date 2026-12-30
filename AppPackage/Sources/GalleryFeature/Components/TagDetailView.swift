@@ -51,9 +51,6 @@ struct TagDetailView: View {
             .padding(.top, embedsNavigationStack ? 0 : 12)
         }
         .scrollIndicators(.hidden)
-        #if os(macOS)
-        .background(embedsNavigationStack ? Color.clear : GalleryInspectorView.inspectorSurfaceBackground)
-        #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(detail.title.emojisRipped)
     }

@@ -133,7 +133,6 @@ struct GalleryInfoView: View {
             .padding(16)
         }
         .scrollIndicators(.hidden)
-        .background(GalleryInspectorView.inspectorSurfaceBackground)
         .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.metadataGalleryInfo)

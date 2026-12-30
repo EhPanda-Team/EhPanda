@@ -17,6 +17,8 @@ import TagTranslationFeature
 public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     #if os(macOS)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     @State private var macHeroColors: MacHeroAmbientColors?
     @State private var macScrollOffset: CGFloat = 0
@@ -152,13 +154,16 @@ private extension GalleryView {
         } action: { _, newValue in
             macScrollOffset = newValue
         }
-        .background(alignment: .top) {
+        .background {
             if store.galleryDetail != nil {
                 MacGalleryAmbientWash(
                     colors: macHeroColors,
                     scrollOffset: macScrollOffset
                 )
-                .ignoresSafeArea(.container, edges: .top)
+                .ignoresSafeArea(.container, edges: [.top, .bottom])
+                .backgroundExtensionEffect(
+                    isEnabled: !(reduceTransparency || colorSchemeContrast == .increased)
+                )
                 .accessibilityHidden(true)
             }
         }
@@ -403,7 +408,7 @@ private extension GalleryView {
                 token: store.gallery.token,
                 galleryURL: store.gallery.galleryURL,
                 archiveURL: store.galleryDetail?.archiveURL,
-                isLoading: store.loadingState == .loading && store.galleryDetail == nil,
+                isLoading: store.galleryDetail == nil && store.loadingState.failed == nil,
                 onSelectTab: { tab in
                     switch tab {
                     case .comments:

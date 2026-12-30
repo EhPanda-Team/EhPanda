@@ -14,6 +14,10 @@ import SystemNotification
 
 struct ArchivesView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #endif
     @SharedReader(.didLogin) private var didLogin: Bool
 
     @Bindable private var store: StoreOf<ArchivesReducer>
@@ -92,7 +96,6 @@ struct ArchivesView: View {
             .tint(.accentColor)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(GalleryInspectorView.inspectorSurfaceBackground)
         #else
         NotLoginView {
             store.send(.loginButtonTapped)
@@ -111,38 +114,36 @@ struct ArchivesView: View {
 
     #if os(macOS)
     private func macArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                macBalanceStrip
-                macResolutionSection
+        Group {
+            if !store.hathArchives.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        macBalanceStrip
+                        macResolutionSection
+                    }
+                    .padding(16)
+                }
+                .scrollIndicators(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .platformScrollEdgeEffect(.soft, for: .top)
+            } else if let error = store.loadingState.failed {
+                ErrorView(error: error) {
+                    store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if store.loadingState == .loading {
+                LoadingView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .padding(16)
         }
-        .scrollIndicators(.hidden)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(GalleryInspectorView.inspectorSurfaceBackground)
-        .revealed(!store.hathArchives.isEmpty)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !store.hathArchives.isEmpty {
                 macDownloadFooter(archiveURL: archiveURL)
             }
         }
-        .overlay {
-            LoadingView()
-                .animation(.default) {
-                    $0.visible(store.loadingState == .loading && store.hathArchives.isEmpty)
-                }
-        }
-        .overlay {
-            let error = store.loadingState.failed
-            ErrorView(error: error ?? .unknown) {
-                store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
-            }
-            .animation(.default) {
-                $0.visible(error != nil && store.hathArchives.isEmpty)
-            }
-        }
-        .platformScrollEdgeEffect(.soft, for: .top)
         .toast(
             $store.scope(\.$toast, action: \.toast),
             bottomInset: store.hathArchives.isEmpty ? 0 : pinnedFooterHeight
@@ -151,45 +152,46 @@ struct ArchivesView: View {
     }
 
     @ContentBuilder private var macBalanceStrip: some View {
-        let placeholderValue = 100000
-        let credits = store.user.credits.flatMap(Int.init)
-        let galleryPoints = store.user.galleryPoints.flatMap(Int.init)
-        let isLoaded = credits != nil && galleryPoints != nil
+        let balances = Self.resolvedBalances(for: store.user)
 
         AdaptiveStack(hSpacing: 8, vSpacing: 8) {
             macBalancePill(
                 symbol: .gCircleFill,
-                value: galleryPoints ?? placeholderValue,
-                accessibilityLabel: .accessibilityGalleryPointsBalance(balance: galleryPoints ?? placeholderValue)
+                value: balances?.galleryPoints,
+                accessibilityLabel: balances.map({ .accessibilityGalleryPointsBalance(balance: $0.galleryPoints) })
             )
             macBalancePill(
                 symbol: .cCircleFill,
-                value: credits ?? placeholderValue,
-                accessibilityLabel: .accessibilityCreditsBalance(balance: credits ?? placeholderValue)
+                value: balances?.credits,
+                accessibilityLabel: balances.map({ .accessibilityCreditsBalance(balance: $0.credits) })
             )
         }
-        .animation(.default) {
-            $0.redacted(reason: isLoaded ? .init() : .placeholder)
-        }
-        .accessibilityHidden(!isLoaded)
+        .accessibilityHidden(balances == nil)
     }
 
     private func macBalancePill(
         symbol: SFSymbol,
-        value: Int,
-        accessibilityLabel: LocalizedStringResource
+        value: Int?,
+        accessibilityLabel: LocalizedStringResource?
     ) -> some View {
-        HStack(spacing: 6) {
+        let pill = HStack(spacing: 6) {
             Image(systemSymbol: symbol)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(value, format: .number)
-                .font(.body.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.primary)
-                .contentTransition(.numericText(value: Double(value)))
-                .animation(.default, value: value)
-                .lineLimit(1)
+            if let value {
+                Text(value, format: .number)
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .contentTransition(.numericText(value: Double(value)))
+                    .animation(.default, value: value)
+                    .lineLimit(1)
+            } else {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color(system: .tertiaryFill))
+                    .frame(width: 52, height: 14)
+                    .accessibilityHidden(true)
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 32)
@@ -201,7 +203,14 @@ struct ArchivesView: View {
                 .allowsHitTesting(false)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
+
+        return Group {
+            if let accessibilityLabel {
+                pill.accessibilityLabel(accessibilityLabel)
+            } else {
+                pill
+            }
+        }
     }
 
     private var macResolutionSection: some View {
@@ -231,7 +240,12 @@ struct ArchivesView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
-        .background(GalleryInspectorView.inspectorSurfaceBackground)
+        .background(
+            GalleryInspectorView.chromeSurfaceStyle(
+                reduceTransparency: reduceTransparency,
+                colorSchemeContrast: colorSchemeContrast
+            )
+        )
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
     }
 
@@ -239,6 +253,13 @@ struct ArchivesView: View {
         Color(light: .black.opacity(0.032), dark: .white.opacity(0.045))
     }
     #endif
+
+    static func resolvedBalances(for user: User) -> (galleryPoints: Int, credits: Int)? {
+        guard let galleryPoints = user.galleryPoints.flatMap(Int.init),
+              let credits = user.credits.flatMap(Int.init)
+        else { return nil }
+        return (galleryPoints: galleryPoints, credits: credits)
+    }
 
     private func iosArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
         sheetContent(archiveURL: archiveURL)

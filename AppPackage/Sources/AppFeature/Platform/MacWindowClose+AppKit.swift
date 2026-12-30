@@ -19,16 +19,6 @@ enum MacWindowActions {
     }
 
     @MainActor
-    static func performTextSelectAllIfEditing() -> Bool {
-        guard let firstResponder = NSApp.keyWindow?.firstResponder,
-              firstResponder is NSText
-        else {
-            return false
-        }
-        return NSApp.sendAction(#selector(NSText.selectAll(_:)), to: firstResponder, from: nil)
-    }
-
-    @MainActor
     static func terminateApplication() {
         NSApp.terminate(nil)
     }
@@ -42,11 +32,6 @@ enum MacWindowActions {
 
     @MainActor
     static func closeKeyWindow() {}
-
-    @MainActor
-    static func performTextSelectAllIfEditing() -> Bool {
-        false
-    }
 
     @MainActor
     static func terminateApplication() {}

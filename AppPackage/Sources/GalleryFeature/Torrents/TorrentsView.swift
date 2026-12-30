@@ -60,6 +60,7 @@ struct TorrentsView: View {
                 }
             }
             #if os(macOS)
+            .listRowBackground(Color.clear)
             .contextMenu {
                 Button {
                     store.send(.copyText(torrent.magnetURL))
@@ -76,6 +77,7 @@ struct TorrentsView: View {
         }
         #if os(macOS)
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
         #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .overlay {

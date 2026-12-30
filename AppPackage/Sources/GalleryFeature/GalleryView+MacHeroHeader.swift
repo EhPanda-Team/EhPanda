@@ -38,54 +38,83 @@ struct MacGalleryAmbientWash: View {
 
         let baseTop = colorScheme == .dark ? darkTop : lightTop
         let baseMid = colorScheme == .dark ? darkMid : lightMid
-        let accentOpacity: Double = (colorSchemeContrast == .increased || reduceTransparency)
+        let usesReducedEffect = colorSchemeContrast == .increased || reduceTransparency
+        let accentOpacity: Double = usesReducedEffect
             ? 0.08
-            : (colorScheme == .dark ? 0.22 : 0.16)
+            : (colorScheme == .dark ? 0.26 : 0.20)
+        let ambientOpacity: Double = usesReducedEffect
+            ? 0.0
+            : (colorScheme == .dark ? 0.09 : 0.06)
         let primaryTint = colors?.primary ?? Color(red: 0.72, green: 0.48, blue: 0.54)
         let secondaryTint = colors?.secondary ?? Color(red: 0.48, green: 0.60, blue: 0.54)
         let overscroll = max(0, -scrollOffset)
         let scrollShift = max(0, scrollOffset)
 
-        ZStack {
-            LinearGradient(
-                stops: [
-                    .init(color: baseTop, location: 0),
-                    .init(color: baseMid.opacity(0.75), location: 0.5),
-                    .init(color: .clear, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+        ZStack(alignment: .top) {
+            if ambientOpacity > 0 {
+                LinearGradient(
+                    colors: [
+                        primaryTint.opacity(ambientOpacity),
+                        secondaryTint.opacity(ambientOpacity * 0.85)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white, location: 0),
+                            .init(color: .white.opacity(0.65), location: 0.55),
+                            .init(color: .white.opacity(0.25), location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
 
-            RadialGradient(
-                colors: [primaryTint.opacity(accentOpacity), .clear],
-                center: UnitPoint(x: 0.18, y: 0.15),
-                startRadius: 10,
-                endRadius: 280
-            )
+            ZStack {
+                LinearGradient(
+                    stops: [
+                        .init(color: baseTop, location: 0),
+                        .init(color: baseMid.opacity(0.78), location: 0.5),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            RadialGradient(
-                colors: [secondaryTint.opacity(accentOpacity * 0.85), .clear],
-                center: UnitPoint(x: 0.82, y: 0.22),
-                startRadius: 10,
-                endRadius: 300
+                RadialGradient(
+                    colors: [primaryTint.opacity(accentOpacity), .clear],
+                    center: UnitPoint(x: 0.12, y: 0.16),
+                    startRadius: 10,
+                    endRadius: 360
+                )
+
+                RadialGradient(
+                    colors: [secondaryTint.opacity(accentOpacity * 0.9), .clear],
+                    center: UnitPoint(x: 0.88, y: 0.22),
+                    startRadius: 10,
+                    endRadius: 380
+                )
+            }
+            .frame(height: Self.washHeight + overscroll)
+            .frame(maxWidth: .infinity)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white, location: 0),
+                        .init(color: .white, location: 0.65),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             )
+            .offset(y: -scrollShift)
+            .opacity(scrollShift >= Self.washHeight ? 0 : 1)
         }
-        .frame(height: Self.washHeight + overscroll)
-        .frame(maxWidth: .infinity)
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: .white, location: 0.65),
-                    .init(color: .clear, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-        .offset(y: -scrollShift)
-        .opacity(scrollShift >= Self.washHeight ? 0 : 1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: colors)
     }
 }
@@ -297,17 +326,19 @@ struct MacGalleryHeroHeader: View {
 
     // MARK: Metadata Stack
     private var eyebrowRow: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             CategoryLabel(
                 text: gallery.category.value,
                 color: gallery.color(host: setting.galleryHost),
                 textStyle: .caption,
                 insets: .init(top: 3, leading: 7, bottom: 3, trailing: 7),
-                cornerRadius: 4
+                cornerRadius: 4,
+                fillsHeight: true
             )
 
             languagePill
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var languagePill: some View {
@@ -319,6 +350,7 @@ struct MacGalleryHeroHeader: View {
         return HStack(spacing: 4) {
             Image(systemSymbol: .globe)
                 .font(.caption2)
+                .imageScale(.small)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.caption.weight(.medium))
@@ -327,6 +359,7 @@ struct MacGalleryHeroHeader: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
+        .frame(maxHeight: .infinity)
         .background(Color(system: .tertiaryFill), in: .capsule)
         .accessibilityElement(children: .combine)
     }
@@ -466,7 +499,13 @@ struct MacGalleryHeroHeader: View {
         let tint = GalleryHeroHelper.downloadButtonTint(badge: downloadBadge)
         let title = downloadPillTitle
         let symbol = downloadPillSymbol
-        let labelColor: Color = canDownload ? tint : .secondary
+        let labelColor: Color = if !canDownload {
+            .secondary
+        } else if downloadBadge == nil {
+            .primary
+        } else {
+            tint
+        }
 
         return Group {
             if let ring = GalleryHeroHelper.downloadRing(badge: downloadBadge) {
@@ -537,6 +576,7 @@ struct MacGalleryHeroHeader: View {
                     .frame(minHeight: 24)
                     .contentShape(.capsule)
                 }
+                .menuStyle(.button)
                 .menuIndicator(.hidden)
                 .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.capsule)
@@ -631,12 +671,14 @@ struct MacGalleryHeroHeader: View {
                         onSelect: favorAction
                     )
                 } label: {
-                    favoritePillLabel(symbol: .heart, tint: didLogin ? Color.accentColor : .secondary)
+                    favoritePillLabel(symbol: .heart, tint: didLogin ? .primary : .secondary)
                 }
+                .menuStyle(.button)
                 .menuIndicator(.hidden)
                 .accessibilityLabel(.RLocalizable.addToFavorites)
             }
         }
+        .menuStyle(.button)
         .platformGlassButtonStyle(.regular.interactive())
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
@@ -810,7 +852,6 @@ struct MacGalleryToolbarTitle: View {
             .foregroundStyle(.primary)
             .lineLimit(1)
             .truncationMode(.tail)
-            .frame(maxWidth: 360, alignment: .leading)
             .opacity(isHidden ? 0 : 1)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isHidden)
             .accessibilityHidden(isHidden)

@@ -20,13 +20,11 @@ public struct DownloadsView: View {
     @AccessibilityFocusState private var focusedRowID: String?
     @State private var inspectorOriginID: String?
     #if os(macOS)
-    @State private var activeModifiers: EventModifiers = []
     @State private var itemFrames = [String: CGRect]()
     @State private var scrollViewportSize: CGSize = .zero
     @State private var marqueeStart: CGPoint?
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
-    @State private var marqueeModifier: DownloadsReducer.SelectionModifier = .none
     #else
     @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
     #endif
@@ -55,11 +53,11 @@ public struct DownloadsView: View {
             downloadsList
                 .platformScrollEdgeEffect(.soft, for: .top)
                 .overlay {
-                    emptyStateView
-                        .padding(.horizontal, 24)
-                        .animation(.default) {
-                            $0.visible(showsEmptyState)
-                        }
+                    if showsEmptyState {
+                        emptyStateView
+                            .padding(.horizontal, 24)
+                            .transition(.opacity.animation(.default))
+                    }
                 }
                 .searchable(text: $store.keyword, placement: .platformDrawer)
                 .macFindFocusable()
@@ -96,9 +94,6 @@ public struct DownloadsView: View {
                     focusedRowID = gid
                 }
                 #if os(macOS)
-                .onModifierKeysChanged(mask: [.shift, .command], initial: true) { _, newValue in
-                    activeModifiers = newValue
-                }
                 .onExitCommand {
                     if !store.selectedGIDs.isEmpty {
                         store.send(.clearSelection)
@@ -171,42 +166,72 @@ private extension DownloadsView {
         case .grid:
             #if os(macOS)
             ScrollView {
-                ZStack(alignment: .topLeading) {
-                    Color.clear
-                        .contentShape(.rect)
-                        .onTapGesture {
+                LazyVGrid(
+                    columns: gridColumns,
+                    spacing: 8
+                ) {
+                    ForEach(visibleRows, id: \.state.id) { rowStore in
+                        DownloadGalleryItem(
+                            store: store,
+                            rowStore: rowStore,
+                            layout: .grid,
+                            isSignedIn: didLogin,
+                            rowFocus: $focusedRowID,
+                            openInspectorAction: { openInspector(rowStore.state.id) },
+                            onInspectorDismiss: restoreInspectorFocus
+                        )
+                        .id(rowStore.state.id)
+                        .onGeometryChange(for: CGRect.self) { geometry in
+                            geometry.frame(in: .named(Self.marqueeCoordinateSpace))
+                        } action: { _, frame in
+                            itemFrames[rowStore.state.id] = frame
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(
+                    minWidth: scrollViewportSize.width,
+                    minHeight: scrollViewportSize.height,
+                    alignment: .topLeading
+                )
+                .background {
+                    MacMarqueeBackdropView(
+                        canSelectAll: !visibleRows.isEmpty,
+                        onEmptyClick: {
                             if !store.selectedGIDs.isEmpty {
                                 store.send(.clearSelection)
                             }
-                        }
-
-                    LazyVGrid(
-                        columns: gridColumns,
-                        spacing: 8
-                    ) {
-                        ForEach(visibleRows, id: \.state.id) { rowStore in
-                            DownloadGalleryItem(
-                                store: store,
-                                rowStore: rowStore,
-                                layout: .grid,
-                                isSignedIn: didLogin,
-                                selectionModifier: currentSelectionModifier,
-                                rowFocus: $focusedRowID,
-                                openInspectorAction: { openInspector(rowStore.state.id) },
-                                onInspectorDismiss: restoreInspectorFocus
+                        },
+                        onMarqueeStart: {
+                            marqueeBaseSelection = store.selectedGIDs
+                        },
+                        onMarqueeChange: { start, current, modifier in
+                            marqueeStart = start
+                            marqueeCurrent = current
+                            let rect = DownloadsMarqueeSelection.normalizedRect(from: start, to: current)
+                            let intersecting = DownloadsMarqueeSelection.intersectingIDs(
+                                in: rect,
+                                itemFrames: itemFrames
                             )
-                            .id(rowStore.state.id)
-                            .onGeometryChange(for: CGRect.self) { geometry in
-                                geometry.frame(in: .named(Self.marqueeCoordinateSpace))
-                            } action: { _, frame in
-                                itemFrames[rowStore.state.id] = frame
-                            }
+                            store.send(.updateMarqueeSelection(
+                                intersectingGIDs: intersecting,
+                                baseSelection: marqueeBaseSelection,
+                                modifier: modifier
+                            ))
+                        },
+                        onMarqueeEnd: {
+                            marqueeStart = nil
+                            marqueeCurrent = nil
+                            marqueeBaseSelection = []
+                        },
+                        onSelectAll: {
+                            store.send(.selectAllVisible)
                         }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-
+                    )
+                }
+                .overlay(alignment: .topLeading) {
                     if let marqueeRect {
                         Color.accentColor.opacity(0.15)
                             .overlay {
@@ -218,16 +243,12 @@ private extension DownloadsView {
                             .allowsHitTesting(false)
                     }
                 }
-                .frame(
-                    minWidth: scrollViewportSize.width,
-                    minHeight: scrollViewportSize.height,
-                    alignment: .topLeading
-                )
                 .coordinateSpace(name: Self.marqueeCoordinateSpace)
-                .gesture(marqueeDragGesture)
                 .platformScrollEdgeEffect(.soft, for: .top)
             }
-            .onGeometryChange(for: CGSize.self, of: \.size) { scrollViewportSize = $0 }
+            .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
+                scrollViewportSize = size
+            }
             .onChange(of: visibleRows.map(\.state.id)) { _, ids in
                 let idSet = Set(ids)
                 itemFrames = itemFrames.filter({ idSet.contains($0.key) })
@@ -262,53 +283,9 @@ private extension DownloadsView {
     }
 
     #if os(macOS)
-    private var currentSelectionModifier: DownloadsReducer.SelectionModifier {
-        if activeModifiers.contains(.command) {
-            return .toggle
-        }
-        if activeModifiers.contains(.shift) {
-            return .range
-        }
-        return .none
-    }
-
     private var marqueeRect: CGRect? {
         guard let marqueeStart, let marqueeCurrent else { return nil }
         return DownloadsMarqueeSelection.normalizedRect(from: marqueeStart, to: marqueeCurrent)
-    }
-
-    private func isPointInsideItem(_ point: CGPoint) -> Bool {
-        itemFrames.values.contains(where: { $0.insetBy(dx: 6, dy: 6).contains(point) })
-    }
-
-    private var marqueeDragGesture: some Gesture {
-        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.marqueeCoordinateSpace))
-            .onChanged { value in
-                if marqueeStart == nil {
-                    guard !isPointInsideItem(value.startLocation) else { return }
-                    marqueeStart = value.startLocation
-                    marqueeBaseSelection = store.selectedGIDs
-                    marqueeModifier = currentSelectionModifier
-                }
-                guard let start = marqueeStart else { return }
-                marqueeCurrent = value.location
-                let rect = DownloadsMarqueeSelection.normalizedRect(from: start, to: value.location)
-                let intersecting = DownloadsMarqueeSelection.intersectingIDs(
-                    in: rect,
-                    itemFrames: itemFrames
-                )
-                store.send(.updateMarqueeSelection(
-                    intersectingGIDs: intersecting,
-                    baseSelection: marqueeBaseSelection,
-                    modifier: marqueeModifier
-                ))
-            }
-            .onEnded { _ in
-                marqueeStart = nil
-                marqueeCurrent = nil
-                marqueeBaseSelection = []
-                marqueeModifier = .none
-            }
     }
     #endif
 

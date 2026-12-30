@@ -6,6 +6,8 @@ import SwiftUI
 
 // MARK: PreviewsSection
 struct PreviewsSection: View {
+    static let macPreviewLimit = 10
+
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     let pageCount: Int
@@ -13,6 +15,19 @@ struct PreviewsSection: View {
     var isInspectorPresented = false
     let navigatePreviewsAction: () -> Void
     let navigateReadingAction: (Int) -> Void
+
+    static func macDisplayedPreviews(from previewURLs: [Int: URL]) -> [(page: Int, url: URL)] {
+        Array(
+            previewURLs
+                .sorted(by: { $0.key < $1.key })
+                .prefix(Self.macPreviewLimit)
+                .map({ (page: $0.key, url: $0.value) })
+        )
+    }
+
+    static func showsMacViewAll(pageCount: Int, previewCount: Int) -> Bool {
+        pageCount > macPreviewLimit || previewCount > macPreviewLimit
+    }
 
     private var width: CGFloat {
         GalleryLayout.previewWidth(regular: horizontalSizeClass == .regular)
@@ -35,19 +50,19 @@ struct PreviewsSection: View {
                 .padding(.horizontal)
 
             LazyVGrid(columns: macGridColumns, spacing: 12) {
-                ForEach(previewURLs.tuples.sorted(by: { $0.0 < $1.0 }), id: \.0) { index, previewURL in
+                ForEach(Self.macDisplayedPreviews(from: previewURLs), id: \.page) { preview in
                     VStack(spacing: 4) {
                         Button {
-                            navigateReadingAction(index)
+                            navigateReadingAction(preview.page)
                         } label: {
-                            PreviewThumbnail(url: previewURL)
+                            PreviewThumbnail(url: preview.url)
                                 .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
                         }
                         .buttonStyle(.plain)
                         .interactiveHover(.lift, in: GalleryCover.clipShape)
-                        .accessibilityLabel(.accessibilityPreviewPage(page: index))
+                        .accessibilityLabel(.accessibilityPreviewPage(page: preview.page))
 
-                        Text(index, format: .number)
+                        Text(preview.page, format: .number)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
@@ -109,7 +124,7 @@ struct PreviewsSection: View {
 
             Spacer(minLength: 8)
 
-            if pageCount > 20 {
+            if Self.showsMacViewAll(pageCount: pageCount, previewCount: previewURLs.count) {
                 Button(action: navigatePreviewsAction) {
                     Text(.viewAll)
                         .font(.subheadline.weight(.medium))

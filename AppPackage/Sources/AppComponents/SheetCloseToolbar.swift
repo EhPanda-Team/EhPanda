@@ -21,8 +21,15 @@ public struct SheetCloseToolbar: ToolbarContent {
     }
 
     private var closeItem: some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close, action: dismiss.callAsFunction)
+                .keyboardShortcut(.cancelAction)
+        }
+        #else
         ToolbarItem(placement: .platformTopBarLeading) {
             Button(role: .close, action: dismiss.callAsFunction)
         }
+        #endif
     }
 }
