@@ -32,25 +32,25 @@
 - [x] **MAC-05**: User can sign in to E-Hentai or ExHentai on Mac, including the Cloudflare challenge and the comment report form. *Signed-in check.*
   - Cookies are seeded before the first load and the session web view does not persist data, as on iOS.
   - Starts with a spike on the SwiftUI web view; a native representable is the fallback.
-- [ ] **MAC-06**: User can read a gallery on Mac in a resizable reader with trackpad pinch zoom, in paged, dual-page and vertical modes.
+- [x] **MAC-06**: User can read a gallery on Mac in a resizable reader with trackpad pinch zoom, in paged, dual-page and vertical modes.
   - The first stage presents the reader over the main window; a separate reader window ships only if its spike (one app store, one window per gallery) passes.
-- [ ] **MAC-07**: User can turn pages and leave the reader from the keyboard.
+- [x] **MAC-07**: User can turn pages and leave the reader from the keyboard.
   - Left and right arrows turn pages and are reversed for right-to-left reading; Space goes forward.
   - Escape and Command-W close the reader; Control-Command-F toggles full screen.
-- [ ] **MAC-08**: User can reach common actions from the menu bar with shortcuts.
+- [x] **MAC-08**: User can reach common actions from the menu bar with shortcuts.
   - Tabs on Command-1 to Command-4; Reload; Download, Favorite, Open in Browser and Copy Link for the current gallery; Open Gallery From Clipboard; Check for Updates.
-- [ ] **MAC-09**: User with a mouse can reach every action that iOS offers as a swipe action through the secondary-click menu or a visible button.
+- [x] **MAC-09**: User with a mouse can reach every action that iOS offers as a swipe action through the secondary-click menu or a visible button.
 - [x] **MAC-10**: User can download galleries on Mac, and the Mac stays awake while the queue runs.
   - Quitting while downloads are active asks for confirmation.
   - No system progress card is shown; downloads run in the foreground path.
-- [ ] **MAC-11**: User can save a page image on Mac through a save panel.
+- [x] **MAC-11**: User can save a page image on Mac through a save panel.
   - No Photos entitlement is requested.
 - [x] **MAC-12**: User can show the downloads folder and the logs in Finder from Settings.
 - [x] **MAC-13**: User does not see the alternate app icon setting on Mac.
 - [x] **MAC-14**: User opens `ehpanda://` links and supported gallery links on Mac and lands in the existing window.
 - [x] **MAC-15**: User gets app data in the app container: downloads, logs and caches stay inside the sandbox container, not in the user's own Documents or Library folders.
   - Fallback if the Sparkle sandbox spike fails: unsandboxed with one file-location seam that namespaces under the bundle identifier (owner decision at that point).
-- [ ] **MAC-16**: The Mac app is covered by a macOS unit test plan and a macOS UI test plan (window, sidebar, reader keyboard) that pass.
+- [x] **MAC-16**: The Mac app is covered by a macOS unit test plan and a macOS UI test plan (window, sidebar, reader keyboard) that pass.
   - The pixel baseline stays iOS and iPadOS only for this milestone.
 
 ### MACDIST - Mac distribution
@@ -309,17 +309,17 @@ Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none 
 | MAC-03 | Phase 26 | Complete |
 | MAC-04 | Phase 26 | Complete |
 | MAC-05 | Phase 26 | Complete |
-| MAC-06 | Phase 27 | Pending |
-| MAC-07 | Phase 27 | Pending |
-| MAC-08 | Phase 27 | Pending |
-| MAC-09 | Phase 27 | Pending |
+| MAC-06 | Phase 27 | Complete |
+| MAC-07 | Phase 27 | Complete |
+| MAC-08 | Phase 27 | Complete |
+| MAC-09 | Phase 27 | Complete |
 | MAC-10 | Phase 26 | Complete |
-| MAC-11 | Phase 27 | Pending |
+| MAC-11 | Phase 27 | Complete |
 | MAC-12 | Phase 26 | Complete |
 | MAC-13 | Phase 26 | Complete |
 | MAC-14 | Phase 26 | Complete |
 | MAC-15 | Phase 26 | Complete |
-| MAC-16 | Phase 27 | Pending |
+| MAC-16 | Phase 27 | Complete |
 | MACDIST-01 | Phase 32 | Pending |
 | MACDIST-02 | Phase 32 | Pending |
 | MACDIST-03 | Phase 32 | Pending |

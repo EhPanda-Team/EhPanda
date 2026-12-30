@@ -1,9 +1,12 @@
 public import AppModels
 import AppTools
-public import ComposableArchitecture
 import Resources
 import SFSafeSymbols
 public import SwiftUI
+
+#if os(macOS)
+public import ComposableArchitecture
+#endif
 
 /// The "Date seek" picker content: a graphical date picker plus newer/older direction buttons.
 ///

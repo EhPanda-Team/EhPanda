@@ -2,6 +2,12 @@
 import AppKit
 import SwiftUI
 
+private struct MacReaderWindowedSnapshot {
+    let frame: NSRect
+    let movedViewController: NSViewController?
+    let movedContentView: NSView?
+}
+
 /// Configures a standalone macOS Reader window so content extends edge-to-edge under the transparent
 /// titlebar, and implements borderless full-display fullscreen (expanding into the menu bar and notch
 /// area) without mutating `window.toolbar` behind SwiftUI's KVO observers.
@@ -61,12 +67,6 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject {
-        private struct WindowedSnapshot {
-            let frame: NSRect
-            let movedViewController: NSViewController?
-            let movedContentView: NSView?
-        }
-
         var onFullScreenChange: @MainActor (Bool, CGFloat) -> Void
         var onExitFullScreenHandlerChange: @MainActor ((@MainActor () -> Void)?) -> Void
         var canEscapeExitFullScreen: @MainActor () -> Bool
@@ -74,7 +74,7 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
 
         private weak var hostWindow: NSWindow?
         private var fullScreenWindow: MacReaderFullScreenWindow?
-        private var windowedSnapshot: WindowedSnapshot?
+        private var windowedSnapshot: MacReaderWindowedSnapshot?
         private var observers = [any NSObjectProtocol]()
         private var escapeKeyMonitor: Any?
         private var lastReportedFullScreen: Bool?
@@ -199,7 +199,7 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             fsWindow.setFrame(targetFrame, display: true, animate: false)
             isTransitioningWindow = false
 
-            windowedSnapshot = WindowedSnapshot(
+            windowedSnapshot = MacReaderWindowedSnapshot(
                 frame: hostWindow.frame,
                 movedViewController: movedVC,
                 movedContentView: movedView
@@ -312,7 +312,7 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
                       let fsWindow = self.fullScreenWindow,
                       event.window === fsWindow,
                       event.keyCode == 53,
-                      event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                      event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask),
                       fsWindow.attachedSheet == nil,
                       self.canEscapeExitFullScreen()
                 else {

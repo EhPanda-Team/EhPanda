@@ -290,51 +290,51 @@ struct TabBarView: View {
         let id = destination.elementID
         switch destination.tab {
         case .home:
-            if let childStore = store.scope(state: \.homeState.path[id: id], action: \.home.path[id: id]) {
+            if let childStore = store.scope(\.homeState.path[id: id], action: \.home.path[id: id]) {
                 homeDestination(childStore)
             }
         case .search:
             if let childStore = store.scope(
-                state: \.searchRootState.path[id: id], action: \.searchRoot.path[id: id]
+                \.searchRootState.path[id: id], action: \.searchRoot.path[id: id]
             ) {
                 searchRootDestination(childStore)
             }
         case .frontPage:
             if let childStore = store.scope(
-                state: \.macBrowseState.frontPagePath[id: id], action: \.macBrowse.frontPagePath[id: id]
+                \.macBrowseState.frontPagePath[id: id], action: \.macBrowse.frontPagePath[id: id]
             ) {
                 galleryDestination(childStore)
             }
         case .popular:
             if let childStore = store.scope(
-                state: \.macBrowseState.popularPath[id: id], action: \.macBrowse.popularPath[id: id]
+                \.macBrowseState.popularPath[id: id], action: \.macBrowse.popularPath[id: id]
             ) {
                 galleryDestination(childStore)
             }
         case .watched:
             if let childStore = store.scope(
-                state: \.macBrowseState.watchedPath[id: id], action: \.macBrowse.watchedPath[id: id]
+                \.macBrowseState.watchedPath[id: id], action: \.macBrowse.watchedPath[id: id]
             ) {
                 galleryDestination(childStore)
             }
         case .toplists:
             if let childStore = store.scope(
-                state: \.macBrowseState.toplistsPath[id: id], action: \.macBrowse.toplistsPath[id: id]
+                \.macBrowseState.toplistsPath[id: id], action: \.macBrowse.toplistsPath[id: id]
             ) {
                 galleryDestination(childStore)
             }
         case .history:
             if let childStore = store.scope(
-                state: \.macBrowseState.historyPath[id: id], action: \.macBrowse.historyPath[id: id]
+                \.macBrowseState.historyPath[id: id], action: \.macBrowse.historyPath[id: id]
             ) {
                 galleryDestination(childStore)
             }
         case .favorites:
-            if let childStore = store.scope(state: \.favoritesState.path[id: id], action: \.favorites.path[id: id]) {
+            if let childStore = store.scope(\.favoritesState.path[id: id], action: \.favorites.path[id: id]) {
                 galleryDestination(childStore)
             }
         case .downloads:
-            if let childStore = store.scope(state: \.downloadsState.path[id: id], action: \.downloads.path[id: id]) {
+            if let childStore = store.scope(\.downloadsState.path[id: id], action: \.downloads.path[id: id]) {
                 galleryDestination(childStore)
             }
         }
