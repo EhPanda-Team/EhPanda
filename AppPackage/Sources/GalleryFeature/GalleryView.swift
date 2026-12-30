@@ -18,6 +18,8 @@ public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    @State private var macHeroColors: MacHeroAmbientColors?
+    @State private var macScrollOffset: CGFloat = 0
     #endif
     @AccessibilityFocusState private var readButtonFocused: Bool
     @AccessibilityFocusState private var favoriteButtonFocused: Bool
@@ -93,6 +95,7 @@ public struct GalleryView: View {
             #if os(macOS)
             .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(hidesToolbarTitle ? .hidden : .automatic, for: .windowToolbar)
             #else
             .navigationTitle(navigationTitle)
             .toolbarTitleDisplayMode(.inline)
@@ -143,6 +146,23 @@ private extension GalleryView {
         }
         .scrollIndicators(.hidden)
         .platformScrollEdgeEffect(.soft, for: .top)
+        #if os(macOS)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, newValue in
+            macScrollOffset = newValue
+        }
+        .background(alignment: .top) {
+            if store.galleryDetail != nil {
+                MacGalleryAmbientWash(
+                    colors: macHeroColors,
+                    scrollOffset: macScrollOffset
+                )
+                .ignoresSafeArea(.container, edges: .top)
+                .accessibilityHidden(true)
+            }
+        }
+        #endif
         .revealed(store.galleryDetail != nil)
         .overlay {
             LoadingView()
@@ -219,6 +239,9 @@ private extension GalleryView {
                 },
                 onHeroTitleVisibilityChange: { isVisible in
                     isHeaderVisible = isVisible
+                },
+                onExtractedColorsChange: { colors in
+                    macHeroColors = colors
                 },
                 macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
                 macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID

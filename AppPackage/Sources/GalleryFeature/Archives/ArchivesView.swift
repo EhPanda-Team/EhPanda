@@ -92,6 +92,7 @@ struct ArchivesView: View {
             .tint(.accentColor)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(GalleryInspectorView.inspectorSurfaceBackground)
         #else
         NotLoginView {
             store.send(.loginButtonTapped)
@@ -119,6 +120,7 @@ struct ArchivesView: View {
         }
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(GalleryInspectorView.inspectorSurfaceBackground)
         .revealed(!store.hathArchives.isEmpty)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !store.hathArchives.isEmpty {
@@ -195,7 +197,7 @@ struct ArchivesView: View {
         .background(Self.macCardFill, in: .rect(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color(system: .separator).opacity(0.45), lineWidth: 1)
+                .strokeBorder(Color(system: .separator), lineWidth: 1)
                 .allowsHitTesting(false)
         }
         .accessibilityElement(children: .ignore)
@@ -229,7 +231,7 @@ struct ArchivesView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
-        .background(.bar)
+        .background(GalleryInspectorView.inspectorSurfaceBackground)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
     }
 
@@ -395,7 +397,7 @@ private struct MacArchiveRadioGroup: View {
         .clipShape(.rect(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color(system: .separator).opacity(0.6), lineWidth: 1)
+                .strokeBorder(Color(system: .separator), lineWidth: 1)
                 .allowsHitTesting(false)
         }
     }
@@ -512,14 +514,43 @@ private struct MacDownloadFooterButton: View {
                 Text(.downloadToHathClient)
             }
             .font(.body.weight(.semibold))
-            .foregroundStyle(isDisabled ? Color.secondary : Color(light: .white, dark: .black))
             .frame(maxWidth: .infinity)
             .frame(height: 30)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(.accentColor)
+        .buttonStyle(MacArchiveDownloadButtonStyle())
         .disabled(isDisabled)
+    }
+}
+
+/// Prominent capsule style matching `Archives-Mac` in both enabled and disabled states without
+/// macOS `.borderedProminent` turning disabled tinted controls into muted sage-green.
+private struct MacArchiveDownloadButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    private static let onAccentLabel = Color(light: .white, dark: .black)
+    private static let disabledFill = Color(
+        light: Color(red: 0xDF / 255, green: 0xDF / 255, blue: 0xE1 / 255),
+        dark: Color(red: 0x48 / 255, green: 0x48 / 255, blue: 0x48 / 255)
+    )
+    private static let disabledLabel = Color(
+        light: Color(red: 0x6C / 255, green: 0x6C / 255, blue: 0x6F / 255),
+        dark: Color(red: 0x9F / 255, green: 0x9F / 255, blue: 0x9F / 255)
+    )
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fill: Color = if !isEnabled {
+            Self.disabledFill
+        } else if configuration.isPressed {
+            Color.accentColor.opacity(0.82)
+        } else {
+            Color.accentColor
+        }
+        configuration.label
+            .foregroundStyle(isEnabled ? Self.onAccentLabel : Self.disabledLabel)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+            .interactiveHover(.highlight, in: .capsule)
+            .animation(.easeInOut(duration: 0.15), value: isEnabled)
     }
 }
 #endif

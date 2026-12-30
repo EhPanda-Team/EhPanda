@@ -133,6 +133,7 @@ struct GalleryInfoView: View {
             .padding(16)
         }
         .scrollIndicators(.hidden)
+        .background(GalleryInspectorView.inspectorSurfaceBackground)
         .platformScrollEdgeEffect(.soft, for: .top)
         .toast($store.scope(\.$toast, action: \.toast))
         .navigationTitle(.metadataGalleryInfo)
@@ -158,7 +159,7 @@ struct GalleryInfoView: View {
             .clipShape(.rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color(system: .separator).opacity(0.55), lineWidth: 1)
+                    .strokeBorder(Color(system: .separator), lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }

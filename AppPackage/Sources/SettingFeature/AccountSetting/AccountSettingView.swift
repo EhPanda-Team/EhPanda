@@ -326,7 +326,7 @@ private struct CookieRow: View {
             .frame(maxWidth: 220)
             .submitLabel(.done)
             .autocorrectionDisabled(true)
-            .multilineTextAlignment(.leading)
+            .multilineTextAlignment(.trailing)
 
             validityGlyph
         }

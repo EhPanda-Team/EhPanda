@@ -210,6 +210,8 @@ public nonisolated extension LocalizedStringResource {
 
         public static var menuSavePage: LocalizedStringResource { .menuSavePage }
 
+        public static var menuSelectAll: LocalizedStringResource { .menuSelectAll }
+
         public static var menuCloseReader: LocalizedStringResource { .menuCloseReader }
 
         public static var menuCloseWindow: LocalizedStringResource { .menuCloseWindow }

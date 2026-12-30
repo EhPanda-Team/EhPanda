@@ -3,6 +3,7 @@ public import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture
+public import CoreGraphics
 import DownloadClient
 public import Foundation
 public import GalleryFeature
@@ -53,8 +54,40 @@ import Resources
 ///   download record and `@Shared(.favoriteMarks)` unchanged. On server confirmation it updates
 ///   `@Shared(.favoriteMarks)`, plays the success haptic, and forwards its delegate through ``AppReducer``
 ///   for ``FavoritesReducer`` cache updates.
+public enum DownloadsMarqueeSelection {
+    public static func normalizedRect(from start: CGPoint, to current: CGPoint) -> CGRect {
+        CGRect(
+            x: min(start.x, current.x),
+            y: min(start.y, current.y),
+            width: abs(current.x - start.x),
+            height: abs(current.y - start.y)
+        )
+    }
+
+    public static func intersectingIDs(
+        in rect: CGRect,
+        itemFrames: [String: CGRect]
+    ) -> Set<String> {
+        guard !rect.isNull, rect.width > 0 || rect.height > 0 else { return [] }
+        return Set(
+            itemFrames.compactMap { id, frame in
+                rect.intersects(frame) ? id : nil
+            }
+        )
+    }
+}
+
 @Reducer
 public struct DownloadsReducer: Sendable {
+    public enum SelectionModifier: Equatable, Sendable {
+        case none
+        case toggle
+        case range
+    }
+
+    public enum Dialog: Equatable, Sendable {
+        case confirmBatchDelete([String])
+    }
     @CasePathable
     public enum Delegate: Equatable, Sendable {
         /// Asks the app root to open a download's detail. The root knows the window's size classes,
@@ -82,12 +115,15 @@ public struct DownloadsReducer: Sendable {
         public var path = StackState<GalleryPath.State>()
         public var favorites = GalleryFavoritesReducer.State()
         @Presents public var destination: Destination.State?
+        @Presents public var confirmationDialog: ConfirmationDialogState<Dialog>?
         @Presents public var toast: AppAlertState<Never>?
         public var keyword = ""
         public var visibleGalleryID: String?
         public var folderFilter: DownloadFolderFilter = .all
         public var folders = [String]()
         public var isCreatingDefaultFolder = false
+        public var selectedGIDs = Set<String>()
+        public var selectionAnchorGID: String?
         public var rows = IdentifiedArrayOf<DownloadRowReducer.State>()
         /// Only `.loading` (until the first snapshot lands) and `.idle` ever occur: the list reads
         /// the coordinator's in-memory index, which cannot fail (DEF-15-06), so the view carries no
@@ -136,7 +172,7 @@ public struct DownloadsReducer: Sendable {
             }
         }
 
-        var filteredDownloads: [DownloadedGallery] {
+        public var filteredDownloads: [DownloadedGallery] {
             downloads.filter {
                 $0.matches(folderFilter: folderFilter)
                     && (
@@ -155,10 +191,27 @@ public struct DownloadsReducer: Sendable {
         case path(StackActionOf<GalleryPath>)
         case favorites(GalleryFavoritesReducer.Action)
         case destination(PresentationAction<Destination.Action>)
+        case confirmationDialog(PresentationAction<Dialog>)
         case inspectorButtonTapped(String)
         case folderManagerButtonTapped
         case toast(PresentationAction<Never>)
         case rows(IdentifiedActionOf<DownloadRowReducer>)
+
+        case selectGallery(gid: String, modifier: SelectionModifier)
+        case selectAllVisible
+        case clearSelection
+        case updateMarqueeSelection(
+            intersectingGIDs: Set<String>,
+            baseSelection: Set<String>,
+            modifier: SelectionModifier
+        )
+        case moveDownloads(gids: [String], folderName: String)
+        case toggleDownloadsPause(gids: [String])
+        case updateDownloads(gids: [String])
+        case addFavorites(galleries: [Gallery], slot: Int)
+        case deleteDownloadsButtonTapped(gids: [String])
+        case deleteDownloads(gids: [String])
+        case deleteDownloadsDone(gids: [String], deletedCount: Int)
 
         case onPresented
         case fetchDownloads
@@ -202,7 +255,155 @@ public struct DownloadsReducer: Sendable {
         Reduce { state, action in
             switch action {
             case .binding:
+                pruneSelection(state: &state)
                 return .none
+
+            case .selectGallery(let gid, let modifier):
+                let visibleIDs = state.filteredDownloads.map(\.gid)
+                guard visibleIDs.contains(gid) else { return .none }
+                switch modifier {
+                case .none:
+                    state.selectedGIDs = [gid]
+                    state.selectionAnchorGID = gid
+                case .toggle:
+                    if state.selectedGIDs.contains(gid) {
+                        state.selectedGIDs.remove(gid)
+                    } else {
+                        state.selectedGIDs.insert(gid)
+                    }
+                    state.selectionAnchorGID = gid
+                case .range:
+                    if let anchor = state.selectionAnchorGID,
+                       let anchorIndex = visibleIDs.firstIndex(of: anchor),
+                       let targetIndex = visibleIDs.firstIndex(of: gid)
+                    {
+                        let low = min(anchorIndex, targetIndex)
+                        let high = max(anchorIndex, targetIndex)
+                        state.selectedGIDs.formUnion(visibleIDs[low...high])
+                    } else {
+                        state.selectedGIDs = [gid]
+                        state.selectionAnchorGID = gid
+                    }
+                }
+                return .none
+
+            case .selectAllVisible:
+                let visibleIDs = state.filteredDownloads.map(\.gid)
+                state.selectedGIDs = Set(visibleIDs)
+                if let anchor = state.selectionAnchorGID, state.selectedGIDs.contains(anchor) {
+                    return .none
+                }
+                state.selectionAnchorGID = visibleIDs.first
+                return .none
+
+            case .clearSelection:
+                state.selectedGIDs.removeAll()
+                state.selectionAnchorGID = nil
+                return .none
+
+            case .updateMarqueeSelection(let intersectingGIDs, let baseSelection, let modifier):
+                let visibleSet = Set(state.filteredDownloads.map(\.gid))
+                let validIntersecting = intersectingGIDs.intersection(visibleSet)
+                let validBase = baseSelection.intersection(visibleSet)
+                switch modifier {
+                case .none:
+                    state.selectedGIDs = validIntersecting
+                case .toggle:
+                    state.selectedGIDs = validBase.symmetricDifference(validIntersecting)
+                case .range:
+                    state.selectedGIDs = validBase.union(validIntersecting)
+                }
+                return .none
+
+            case .moveDownloads(let gids, let folderName):
+                let targetGIDs = state.downloads
+                    .filter({ gids.contains($0.gid) && $0.displayStatus != .active && $0.folderName != folderName })
+                    .map(\.gid)
+                guard !targetGIDs.isEmpty else { return .none }
+                return .merge(targetGIDs.map({ gid in
+                    .send(.moveDownload(gid: gid, folderName: folderName))
+                }))
+
+            case .toggleDownloadsPause(let gids):
+                let targetGIDs = state.downloads
+                    .filter({ gids.contains($0.gid) && $0.canTogglePause })
+                    .map(\.gid)
+                guard !targetGIDs.isEmpty else { return .none }
+                return .merge(targetGIDs.map({ gid in
+                    .send(.toggleDownloadPause(gid))
+                }))
+
+            case .updateDownloads(let gids):
+                let targetGIDs = state.downloads
+                    .filter({ gids.contains($0.gid) && $0.canTriggerUpdate })
+                    .map(\.gid)
+                guard !targetGIDs.isEmpty else { return .none }
+                return .merge(targetGIDs.map({ gid in
+                    .send(.updateDownload(gid))
+                }))
+
+            case .addFavorites(let galleries, let slot):
+                guard !galleries.isEmpty else { return .none }
+                return .merge(galleries.map({ gallery in
+                    .send(.favorites(.add(gallery, slot: slot)))
+                }))
+
+            case .deleteDownloadsButtonTapped(let gids):
+                let validGIDs = state.downloads.filter({ gids.contains($0.gid) }).map(\.gid)
+                guard !validGIDs.isEmpty else { return .none }
+                if validGIDs.count == 1, let singleGID = validGIDs.first {
+                    return .send(.rows(.element(id: singleGID, action: .deleteButtonTapped)))
+                }
+                let hasActive = state.downloads.contains {
+                    validGIDs.contains($0.gid) && $0.canTogglePause
+                }
+                state.confirmationDialog = ConfirmationDialogState(titleVisibility: .visible) {
+                    TextState(localized: .deleteDownloadsCount(count: validGIDs.count))
+                } actions: {
+                    ButtonState(role: .destructive, action: .confirmBatchDelete(validGIDs)) {
+                        TextState(localized: .RLocalizable.delete)
+                    }
+                } message: {
+                    TextState(
+                        localized: hasActive
+                            ? .deleteActiveDownload
+                            : .RLocalizable.deleteDownloadedGallery
+                    )
+                }
+                return .none
+
+            case .confirmationDialog(.presented(.confirmBatchDelete(let gids))):
+                return .send(.deleteDownloads(gids: gids))
+
+            case .confirmationDialog:
+                return .none
+
+            case .deleteDownloads(let gids):
+                guard !gids.isEmpty else { return .none }
+                return .run { send in
+                    var deletedCount = 0
+                    for gid in gids {
+                        do {
+                            try await downloadClient.delete(gid)
+                            deletedCount += 1
+                        } catch {
+                            continue
+                        }
+                    }
+                    await send(.deleteDownloadsDone(gids: gids, deletedCount: deletedCount))
+                }
+
+            case .deleteDownloadsDone(let gids, let deletedCount):
+                state.selectedGIDs.subtract(gids)
+                if let anchor = state.selectionAnchorGID, !state.selectedGIDs.contains(anchor) {
+                    state.selectionAnchorGID = nil
+                }
+                guard deletedCount > 0 else { return .none }
+                return .run(operation: { _ in
+                    for _ in 0..<deletedCount {
+                        analyticsClient.send(.downloadStateChanged(.deleted))
+                    }
+                })
 
             case .galleryTapped(let gid):
                 // Bail if the download vanished between the observation update and this tap; routing to
@@ -286,6 +487,7 @@ public struct DownloadsReducer: Sendable {
                 let outcomes = Self.outcomeTransitions(from: state.downloads, to: downloads)
                 state.downloads = downloads
                 state.loadingState = .idle
+                pruneSelection(state: &state)
                 guard !outcomes.isEmpty else { return .none }
                 return .merge(outcomes.map({ outcome in
                     .run(operation: { _ in analyticsClient.send(.downloadStateChanged(outcome)) })
@@ -345,6 +547,7 @@ public struct DownloadsReducer: Sendable {
                 if case .folder(let name) = state.folderFilter,
                    !folders.contains(name) {
                     state.folderFilter = .all
+                    pruneSelection(state: &state)
                 }
                 return .none
 
@@ -548,9 +751,18 @@ public struct DownloadsReducer: Sendable {
             }
         }
         .ifLet(\.$destination, action: \.destination)
+        .ifLet(\.$confirmationDialog, action: \.confirmationDialog)
         .ifLet(\.$toast, action: \.toast)
         .forEach(\.rows, action: \.rows, element: DownloadRowReducer.init)
         .forEach(\.path, action: \.path)
+    }
+
+    private func pruneSelection(state: inout State) {
+        let visibleSet = Set(state.filteredDownloads.map(\.gid))
+        state.selectedGIDs.formIntersection(visibleSet)
+        if let anchor = state.selectionAnchorGID, !visibleSet.contains(anchor) {
+            state.selectionAnchorGID = nil
+        }
     }
 }
 

@@ -101,6 +101,7 @@ struct AppReducer {
         case macCommandSelectTab(MacSidebarItem)
         case macCommandReloadMainWindow
         case macCommandTriggerFind
+        case macCommandSelectAllDownloads
         case macCommandOpenGalleryFromClipboard
         case macCommandGalleryRead
         case macCommandGalleryDownload(forReaderGID: String?)
@@ -345,6 +346,9 @@ struct AppReducer {
 
             case .macCommandTriggerFind:
                 return handleMacCommandTriggerFind(state: &state)
+
+            case .macCommandSelectAllDownloads:
+                return handleMacCommandSelectAllDownloads(state: &state)
 
             case .macCommandOpenGalleryFromClipboard:
                 return handleMacCommandOpenGalleryFromClipboard(state: &state)

@@ -186,6 +186,8 @@ public struct MacMainWindowRootView: View {
             reload: { store.send(.macCommandReloadMainWindow) },
             canFind: store.state.canFocusMainWindowFind,
             triggerFind: { store.send(.macCommandTriggerFind) },
+            canSelectAllDownloads: store.state.canSelectAllMacDownloads,
+            selectAllDownloads: { store.send(.macCommandSelectAllDownloads) },
             hasActiveInWindowReader: activeReaderSession != nil,
             activeReaderGID: activeReaderID,
             closeInWindowReader: { store.send(.closeActiveInWindowReader) },

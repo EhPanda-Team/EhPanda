@@ -33,16 +33,31 @@ struct DownloadGalleryItem: View {
     @Bindable var rowStore: StoreOf<DownloadRowReducer>
     let layout: Layout
     let isSignedIn: Bool
+    var selectionModifier: DownloadsReducer.SelectionModifier = .none
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void
     var onInspectorDismiss: () -> Void = {}
 
     private var download: DownloadedGallery { rowStore.download }
+    private var isSelected: Bool {
+        #if os(macOS)
+        store.selectedGIDs.contains(download.gid)
+        #else
+        false
+        #endif
+    }
     private var isMacInspectorAnchored: Bool {
         #if os(macOS)
         store.destination?.inspector?.gid == rowStore.state.id
         #else
         false
+        #endif
+    }
+    private var macTextBottomPadding: CGFloat? {
+        #if os(macOS)
+        0
+        #else
+        nil
         #endif
     }
     private var effectiveGallery: Gallery {
@@ -115,7 +130,11 @@ private extension DownloadGalleryItem {
 
     var grid: some View {
         Button {
+            #if os(macOS)
+            store.send(.selectGallery(gid: download.gid, modifier: selectionModifier))
+            #else
             store.send(.galleryTapped(download.gid))
+            #endif
         } label: {
             gridCell
                 .contentShape(.rect(cornerRadius: 15))
@@ -125,6 +144,13 @@ private extension DownloadGalleryItem {
         }
         #if os(macOS)
         .buttonStyle(.plain)
+        .simultaneousGesture(
+            TapGesture(count: 2)
+                .onEnded {
+                    store.send(.galleryTapped(download.gid))
+                }
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         #else
         .buttonStyle(.borderless)
         #endif
@@ -138,7 +164,11 @@ private extension DownloadGalleryItem {
         .accessibilityFocused(rowFocus, equals: download.id)
         .accessibilityIdentifier(AccessibilityIdentifiers.downloadGallery(gid: download.gid))
         .contextMenu {
-            managementMenu
+            if usesBatchContextMenu {
+                macBatchContextMenu
+            } else {
+                managementMenu
+            }
         } preview: {
             gridCell
                 .frame(width: gridCellWidth)
@@ -162,10 +192,10 @@ private extension DownloadGalleryItem {
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
         )
         #if os(macOS)
-        .padding(4)
+        .padding(8)
         .overlay {
-            if isMacInspectorAnchored {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
+            if isSelected || isMacInspectorAnchored {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
                     .strokeBorder(Color.accentColor, lineWidth: 2)
                     .allowsHitTesting(false)
             }
@@ -196,11 +226,133 @@ private extension DownloadGalleryItem {
             coverSource: .static(download.coverURL),
             downloadBadge: download.badge,
             showsRating: false,
+            textBottomPadding: macTextBottomPadding,
             onDownloadBadgeTap: macBadgeTapAction
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
     }
+
+    private var usesBatchContextMenu: Bool {
+        #if os(macOS)
+        effectiveBatchTargets.count > 1
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private var macBatchContextMenu: some View {
+        #if os(macOS)
+        batchManagementMenu(for: effectiveBatchTargets)
+        #endif
+    }
+
+    #if os(macOS)
+    private var effectiveBatchTargets: [DownloadedGallery] {
+        guard store.selectedGIDs.contains(download.gid), store.selectedGIDs.count > 1 else {
+            return [download]
+        }
+        let selected = store.filteredDownloads.filter({ store.selectedGIDs.contains($0.gid) })
+        return selected.count > 1 ? selected : [download]
+    }
+
+    @ViewBuilder
+    private func batchManagementMenu(for targets: [DownloadedGallery]) -> some View {
+        let targetGIDs = targets.map(\.gid)
+        let moveFolders = store.folders.filter { folder in
+            targets.contains(where: { $0.displayStatus != .active && $0.folderName != folder })
+        }
+        if !moveFolders.isEmpty {
+            Section {
+                Menu {
+                    ForEach(moveFolders, id: \.self) { folder in
+                        Button(folder) {
+                            store.send(.moveDownloads(gids: targetGIDs, folderName: folder))
+                        }
+                    }
+                } label: {
+                    Label(.moveToFolder, systemSymbol: .folder)
+                }
+            }
+        }
+        let updatableGIDs = targets.filter(\.canTriggerUpdate).map(\.gid)
+        let pausableGIDs = targets
+            .filter({ $0.displayStatus == .active || $0.displayStatus == .queued })
+            .map(\.gid)
+        let resumableGIDs = targets.filter({ $0.displayStatus == .inactive }).map(\.gid)
+        if !updatableGIDs.isEmpty || !pausableGIDs.isEmpty || !resumableGIDs.isEmpty {
+            Section {
+                if !updatableGIDs.isEmpty {
+                    Button {
+                        store.send(.updateDownloads(gids: updatableGIDs))
+                    } label: {
+                        Label(.RLocalizable.update, systemSymbol: .arrowTrianglehead2ClockwiseRotate90)
+                    }
+                }
+                if !pausableGIDs.isEmpty {
+                    Button {
+                        store.send(.toggleDownloadsPause(gids: pausableGIDs))
+                    } label: {
+                        Label(.pause, systemSymbol: .pauseFill)
+                    }
+                }
+                if !resumableGIDs.isEmpty {
+                    Button {
+                        store.send(.toggleDownloadsPause(gids: resumableGIDs))
+                    } label: {
+                        Label(.resume, systemSymbol: .playFill)
+                    }
+                }
+            }
+        }
+        if isSignedIn {
+            let galleries = targets.map {
+                $0.gallery.applying(favoriteMarks: favoriteMarks, user: user)
+            }
+            let unfavorited = galleries.filter({ !$0.isFavorite })
+            let favorited = galleries.filter(\.isFavorite)
+            let favoritedGIDs = favorited.map(\.gid)
+            let distinctSlots = Set(favorited.compactMap(\.favoriteTagIndex))
+            let sharedSlot = distinctSlots.count == 1 ? distinctSlots.first : nil
+            Section {
+                if !unfavorited.isEmpty {
+                    Menu {
+                        GalleryFavoritesCategoryMenuItems(user: user, behavior: .add) { slot in
+                            store.send(.addFavorites(galleries: unfavorited, slot: slot))
+                        }
+                    } label: {
+                        Label(.RLocalizable.addToFavorites, systemSymbol: .heart)
+                    }
+                }
+                if !favoritedGIDs.isEmpty {
+                    Menu {
+                        GalleryFavoritesCategoryMenuItems(
+                            user: user,
+                            behavior: .changeDisablingCurrent(sharedSlot)
+                        ) { slot in
+                            store.send(.favorites(.move(gids: favoritedGIDs, slot: slot)))
+                        }
+                    } label: {
+                        Label(.RLocalizable.changeCategory, systemSymbol: .heartFill)
+                    }
+                    Button(role: .destructive) {
+                        store.send(.favorites(.remove(gids: favoritedGIDs)))
+                    } label: {
+                        Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartSlash)
+                    }
+                }
+            }
+        }
+        Section {
+            Button(role: .destructive) {
+                store.send(.deleteDownloadsButtonTapped(gids: targetGIDs))
+            } label: {
+                Label(.RLocalizable.delete, systemSymbol: .trash)
+            }
+        }
+    }
+    #endif
 
     private var macBadgeTapAction: (() -> Void)? {
         #if os(macOS)

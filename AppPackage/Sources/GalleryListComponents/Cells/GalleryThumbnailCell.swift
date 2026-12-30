@@ -31,6 +31,7 @@ public struct GalleryThumbnailCell: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
     private let showsRating: Bool
+    private let textBottomPadding: CGFloat?
     private let onDownloadBadgeTap: (() -> Void)?
 
     public init(
@@ -39,6 +40,7 @@ public struct GalleryThumbnailCell: View {
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         downloadBadge: DownloadBadge? = nil,
         showsRating: Bool = true,
+        textBottomPadding: CGFloat? = nil,
         onDownloadBadgeTap: (() -> Void)? = nil
     ) {
         self.gallery = gallery
@@ -46,6 +48,7 @@ public struct GalleryThumbnailCell: View {
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
         self.showsRating = showsRating
+        self.textBottomPadding = textBottomPadding
         self.onDownloadBadgeTap = onDownloadBadgeTap
     }
 
@@ -94,7 +97,8 @@ public struct GalleryThumbnailCell: View {
                         .accessibilityIdentifier(AccessibilityIdentifiers.galleryGridRating(id: gallery.id))
                 }
             }
-            .padding(.vertical)
+            .padding(.top)
+            .padding(.bottom, textBottomPadding)
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }

@@ -13,6 +13,83 @@ import SFSafeSymbolsExt
 import Sharing
 import SwiftUI
 
+struct MacHeroAmbientColors: Equatable {
+    let primary: Color
+    let secondary: Color
+}
+
+// MARK: MacGalleryAmbientWash
+struct MacGalleryAmbientWash: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    let colors: MacHeroAmbientColors?
+    let scrollOffset: CGFloat
+
+    private static let washHeight: CGFloat = 320
+
+    var body: some View {
+        let lightTop = Color(red: 0xEA / 255, green: 0xE2 / 255, blue: 0xE4 / 255)
+        let lightMid = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xEF / 255)
+        let darkTop = Color(red: 0x38 / 255, green: 0x2F / 255, blue: 0x33 / 255)
+        let darkMid = Color(red: 0x29 / 255, green: 0x24 / 255, blue: 0x27 / 255)
+
+        let baseTop = colorScheme == .dark ? darkTop : lightTop
+        let baseMid = colorScheme == .dark ? darkMid : lightMid
+        let accentOpacity: Double = (colorSchemeContrast == .increased || reduceTransparency)
+            ? 0.08
+            : (colorScheme == .dark ? 0.22 : 0.16)
+        let primaryTint = colors?.primary ?? Color(red: 0.72, green: 0.48, blue: 0.54)
+        let secondaryTint = colors?.secondary ?? Color(red: 0.48, green: 0.60, blue: 0.54)
+        let overscroll = max(0, -scrollOffset)
+        let scrollShift = max(0, scrollOffset)
+
+        ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: baseTop, location: 0),
+                    .init(color: baseMid.opacity(0.75), location: 0.5),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            RadialGradient(
+                colors: [primaryTint.opacity(accentOpacity), .clear],
+                center: UnitPoint(x: 0.18, y: 0.15),
+                startRadius: 10,
+                endRadius: 280
+            )
+
+            RadialGradient(
+                colors: [secondaryTint.opacity(accentOpacity * 0.85), .clear],
+                center: UnitPoint(x: 0.82, y: 0.22),
+                startRadius: 10,
+                endRadius: 300
+            )
+        }
+        .frame(height: Self.washHeight + overscroll)
+        .frame(maxWidth: .infinity)
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .white, location: 0),
+                    .init(color: .white, location: 0.65),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .offset(y: -scrollShift)
+        .opacity(scrollShift >= Self.washHeight ? 0 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: colors)
+    }
+}
+
 // MARK: MacGalleryHeroHeader
 struct MacGalleryHeroHeader: View {
     #if DEBUG
@@ -60,18 +137,17 @@ struct MacGalleryHeroHeader: View {
     let confirmRatingAction: (DragGesture.Value) -> Void
     let findSimilarAction: () -> Void
     let onHeroTitleVisibilityChange: (Bool) -> Void
+    var onExtractedColorsChange: (MacHeroAmbientColors?) -> Void = { _ in }
     var macOpenDownloadMenuRequestID = 0
     var macOpenFavoriteMenuRequestID = 0
 
     @ScaledMetric(relativeTo: .title2) private var displayTitleSize: CGFloat = 19
     @ScaledMetric(relativeTo: .title2) private var userRatingSymbolSize: CGFloat = 24
-    @State private var extractedColors: Colors?
     @State private var showsMacDownloadFolderPopover = false
     @State private var showsMacFavoriteCategoryPopover = false
 
     private static let coverSize = CGSize(width: 144, height: 204)
     private static let coverCornerRadius: CGFloat = 10
-    private static let washHeight: CGFloat = 320
 
     private var title: String {
         GalleryHeroHelper.displayTitle(
@@ -128,117 +204,55 @@ struct MacGalleryHeroHeader: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            ambientWash
-                .ignoresSafeArea(.container, edges: .top)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 20) {
+                heroCover
 
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 20) {
-                    heroCover
+                VStack(alignment: .leading, spacing: 8) {
+                    eyebrowRow
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        eyebrowRow
+                    titleView
 
-                        titleView
-
-                        if let uploader = gallery.uploader, !uploader.isEmpty {
-                            Button(uploader, action: navigateUploaderAction)
-                                .buttonStyle(.plain)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.tint)
-                                .lineLimit(1)
-                                .interactiveHover(.highlight, in: HoverTextCapsule())
-                        }
-
-                        statsRail
-                            .padding(.top, 2)
-
-                        Spacer(minLength: 4)
-
-                        actionPillRail
+                    if let uploader = gallery.uploader, !uploader.isEmpty {
+                        Button(uploader, action: navigateUploaderAction)
+                            .buttonStyle(.plain)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.tint)
+                            .lineLimit(1)
+                            .interactiveHover(.highlight, in: HoverTextCapsule())
                     }
-                    .frame(minHeight: Self.coverSize.height, alignment: .topLeading)
-                }
 
-                if showUserRating {
-                    HStack {
-                        RatingView(rating: Float(userRating) / 2)
-                            .font(.system(size: userRatingSymbolSize))
-                            .foregroundStyle(
-                                galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) })
-                                    ?? AnyShapeStyle(.foreground)
-                            )
-                            .gesture(
-                                DragGesture(minimumDistance: 0)
-                                    .onChanged(updateRatingAction)
-                                    .onEnded(confirmRatingAction)
-                            )
-                    }
-                    .padding(.leading, Self.coverSize.width + 20)
-                    .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
+                    statsRail
+                        .padding(.top, 2)
+
+                    Spacer(minLength: 4)
+
+                    actionPillRail
                 }
+                .frame(minHeight: Self.coverSize.height, alignment: .topLeading)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
-            .padding(.bottom, 16)
+
+            if showUserRating {
+                HStack {
+                    RatingView(rating: Float(userRating) / 2)
+                        .font(.system(size: userRatingSymbolSize))
+                        .foregroundStyle(
+                            galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) })
+                                ?? AnyShapeStyle(.foreground)
+                        )
+                        .gesture(
+                            DragGesture(minimumDistance: 0)
+                                .onChanged(updateRatingAction)
+                                .onEnded(confirmRatingAction)
+                        )
+                }
+                .padding(.leading, Self.coverSize.width + 20)
+                .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
+            }
         }
-    }
-
-    // MARK: Ambient Wash
-    private var ambientWash: some View {
-        let lightTop = Color(red: 0xEA / 255, green: 0xE2 / 255, blue: 0xE4 / 255)
-        let lightMid = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xEF / 255)
-        let darkTop = Color(red: 0x38 / 255, green: 0x2F / 255, blue: 0x33 / 255)
-        let darkMid = Color(red: 0x29 / 255, green: 0x24 / 255, blue: 0x27 / 255)
-
-        let baseTop = colorScheme == .dark ? darkTop : lightTop
-        let baseMid = colorScheme == .dark ? darkMid : lightMid
-        let accentOpacity: Double = (colorSchemeContrast == .increased || reduceTransparency)
-            ? 0.08
-            : (colorScheme == .dark ? 0.22 : 0.16)
-        let primaryTint = extractedColors?.primary ?? Color(red: 0.72, green: 0.48, blue: 0.54)
-        let secondaryTint = extractedColors?.secondary ?? Color(red: 0.48, green: 0.60, blue: 0.54)
-
-        return ZStack {
-            LinearGradient(
-                stops: [
-                    .init(color: baseTop, location: 0),
-                    .init(color: baseMid.opacity(0.75), location: 0.5),
-                    .init(color: .clear, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            RadialGradient(
-                colors: [primaryTint.opacity(accentOpacity), .clear],
-                center: UnitPoint(x: 0.18, y: 0.15),
-                startRadius: 10,
-                endRadius: 280
-            )
-
-            RadialGradient(
-                colors: [secondaryTint.opacity(accentOpacity * 0.85), .clear],
-                center: UnitPoint(x: 0.82, y: 0.22),
-                startRadius: 10,
-                endRadius: 300
-            )
-        }
-        .frame(height: Self.washHeight)
-        .frame(maxWidth: .infinity)
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: .white, location: 0.65),
-                    .init(color: .clear, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: extractedColors != nil)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 16)
     }
 
     // MARK: Hero Cover
@@ -256,7 +270,10 @@ struct MacGalleryHeroHeader: View {
                 Task.detached(priority: .utility) {
                     let colors = ImageColors.colors(from: cgImage, quality: .lowest)
                     await MainActor.run {
-                        extractedColors = colors
+                        let ambient = colors.map {
+                            MacHeroAmbientColors(primary: $0.primary, secondary: $0.secondary)
+                        }
+                        onExtractedColorsChange(ambient)
                     }
                 }
             }
@@ -405,6 +422,7 @@ struct MacGalleryHeroHeader: View {
             }
         }
         .scrollIndicators(.hidden)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var statsHairline: some View {
@@ -430,10 +448,10 @@ struct MacGalleryHeroHeader: View {
     private var readPill: some View {
         Button(action: navigateReadingAction) {
             Label(.RLocalizable.read, systemSymbol: .bookFill)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 34)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color(light: .white, dark: .black))
+                .padding(.horizontal, 6)
+                .frame(minHeight: 24)
                 .contentShape(.capsule)
         }
         .platformGlassProminentButtonStyle()
@@ -469,12 +487,12 @@ struct MacGalleryHeroHeader: View {
                         .accessibilityHidden(true)
 
                         Text(title)
-                            .font(.subheadline.weight(.medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 24)
                     .contentShape(.capsule)
                 }
                 .platformGlassButtonStyle(.regular.interactive())
@@ -507,16 +525,16 @@ struct MacGalleryHeroHeader: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemSymbol: symbol)
-                            .font(.subheadline.weight(.medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(labelColor)
                             .symbolEffect(.pulse, isActive: isPreparingDownload && reduceMotion)
                         Text(title)
-                            .font(.subheadline.weight(.medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(canDownload ? .primary : .secondary)
                             .lineLimit(1)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 24)
                     .contentShape(.capsule)
                 }
                 .menuIndicator(.hidden)
@@ -527,15 +545,15 @@ struct MacGalleryHeroHeader: View {
                 Button(action: downloadAction) {
                     HStack(spacing: 6) {
                         Image(systemSymbol: symbol)
-                            .font(.subheadline.weight(.medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(labelColor)
                         Text(title)
-                            .font(.subheadline.weight(.medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(canDownload ? .primary : .secondary)
                             .lineLimit(1)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 24)
                     .contentShape(.capsule)
                 }
                 .platformGlassButtonStyle(.regular.interactive())
@@ -635,15 +653,15 @@ struct MacGalleryHeroHeader: View {
     private func favoritePillLabel(symbol: SFSymbol, tint: Color) -> some View {
         HStack(spacing: 6) {
             Image(systemSymbol: symbol)
-                .font(.subheadline.weight(.medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(tint)
             Text(.galleryFavoriteShort)
-                .font(.subheadline.weight(.medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(didLogin ? .primary : .secondary)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 34)
+        .padding(.horizontal, 4)
+        .frame(minHeight: 24)
         .contentShape(.capsule)
     }
 
@@ -667,15 +685,15 @@ struct MacGalleryHeroHeader: View {
         return Button(action: showUserRatingAction) {
             HStack(spacing: 6) {
                 Image(systemSymbol: galleryDetail.userRating > 0 ? .starFill : .star)
-                    .font(.subheadline.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(isRatingEnabled ? .primary : .secondary)
                 Text(title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(isRatingEnabled ? .primary : .secondary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 34)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 24)
             .contentShape(.capsule)
         }
         .platformGlassButtonStyle(.regular.interactive())
@@ -688,15 +706,15 @@ struct MacGalleryHeroHeader: View {
         Button(action: findSimilarAction) {
             HStack(spacing: 6) {
                 Image(systemSymbol: .photoOnRectangleAngled)
-                    .font(.subheadline.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.primary)
                 Text(.findSimilar)
-                    .font(.subheadline.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 34)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 24)
             .contentShape(.capsule)
         }
         .platformGlassButtonStyle(.regular.interactive())

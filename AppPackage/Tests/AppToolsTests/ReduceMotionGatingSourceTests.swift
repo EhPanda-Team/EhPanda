@@ -113,8 +113,8 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/Comments/CommentsView.swift": 1,
         "GalleryFeature/Components/CommentComposer.swift": 1,
         "GalleryFeature/GalleryView+HeaderSection.swift": 1,
-        // Hero Header + scroll-reveal toolbar title (Direction A macOS Gallery Detail).
-        "GalleryFeature/GalleryView+MacHeroHeader.swift": 2,
+        // Hero Header (header + extracted ambient wash + scroll-reveal toolbar title).
+        "GalleryFeature/GalleryView+MacHeroHeader.swift": 3,
         // The comments strip's Block and Show animations (UI-SPEC C-8).
         "GalleryFeature/GalleryView+Subviews.swift": 1,
         "GalleryFeature/GalleryView.swift": 1,
@@ -146,7 +146,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    private static let expectedEnvironmentReadTotal = 37
+    private static let expectedEnvironmentReadTotal = 38
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -204,7 +204,7 @@ struct ReduceMotionGatingSourceTests {
         // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
         // and the favorite heart visibility pair.
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
-        "GalleryFeature/GalleryView+MacHeroHeader.swift": 6,
+        "GalleryFeature/GalleryView+MacHeroHeader.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
         "GalleryFeature/GalleryView.swift": 4,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
@@ -231,7 +231,7 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    private static let expectedGateMentionTotal = 112
+    private static let expectedGateMentionTotal = 113
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 13

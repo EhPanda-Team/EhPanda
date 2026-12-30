@@ -74,14 +74,23 @@ public struct ReadingSettingView: View {
                             .disabled(store.locksDirection)
                         }
 
-                        Toggle(
-                            .alwaysReadWebtoonsVertically,
-                            isOn: Binding(store.sharedSetting.alwaysReadsWebtoonsVertically)
-                        )
-                        .toggleStyle(.switch)
-                        .controlSize(.small)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+                        HStack(spacing: 12) {
+                            Text(.alwaysReadWebtoonsVertically)
+                                .font(.subheadline)
+                                .foregroundStyle(.primary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityHidden(true)
+
+                            Toggle(
+                                .alwaysReadWebtoonsVertically,
+                                isOn: Binding(store.sharedSetting.alwaysReadsWebtoonsVertically)
+                            )
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .tint(.accentColor)
+                            .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+                        }
 
                         macPopoverPickerRow(title: .preloadLimit) {
                             Picker(.preloadLimit, selection: Binding(store.sharedSetting.prefetchLimit)) {

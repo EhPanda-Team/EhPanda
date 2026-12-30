@@ -67,6 +67,16 @@ extension AppReducer.State {
         }
     }
 
+    var canSelectAllMacDownloads: Bool {
+        guard isUnlocked,
+              firstLaunch.step == .complete,
+              activeInWindowReaderID == nil,
+              !hasBlockingMacModal,
+              case .downloads(let state) = activeMacDestination
+        else { return false }
+        return !state.filteredDownloads.isEmpty
+    }
+
     func canReloadMainWindow(isSignedIn: Bool) -> Bool {
         guard isUnlocked,
               firstLaunch.step == .complete,
@@ -283,6 +293,11 @@ extension AppReducer {
         guard state.canFocusMainWindowFind else { return .none }
         state.macFindTriggerID += 1
         return .none
+    }
+
+    func handleMacCommandSelectAllDownloads(state: inout State) -> Effect<Action> {
+        guard state.canSelectAllMacDownloads else { return .none }
+        return .send(.downloads(.selectAllVisible))
     }
 
     func handleMacCommandOpenGalleryFromClipboard(state: inout State) -> Effect<Action> {

@@ -80,7 +80,7 @@ struct CommentsView: View {
             }
             #if os(macOS)
             .listStyle(.inset)
-            .contentMargins(.bottom, didLogin ? 16 : 0, for: .scrollContent)
+            .contentMargins(.bottom, didLogin ? 8 : 0, for: .scrollContent)
             #endif
             .overlay {
                 if comments.isEmpty && !isLoading {
@@ -89,21 +89,19 @@ struct CommentsView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if didLogin {
-                    CommentComposer(
-                        content: $store.commentContent,
-                        isFocused: $store.postCommentFocused,
-                        isEditing: store.editingCommentID != nil,
-                        isPosting: store.isPostingComment,
-                        postingWarning: postingWarningAlert,
-                        postAction: { store.send(.postTapped) },
-                        cancelEditAction: { store.send(.cancelEditing) }
-                    )
-                    .padding(.horizontal, composerHorizontalPadding)
                     #if os(macOS)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                    VStack(spacing: 0) {
+                        Divider()
+                        commentComposer
+                            .padding(.horizontal, 12)
+                            .padding(.top, 10)
+                            .padding(.bottom, 12)
+                    }
+                    .background(GalleryInspectorView.inspectorSurfaceBackground)
                     #else
-                    .padding(.bottom, 8)
+                    commentComposer
+                        .padding(.horizontal, composerHorizontalPadding)
+                        .padding(.bottom, 8)
                     #endif
                 }
             }
@@ -212,6 +210,18 @@ struct CommentsView: View {
         store.send(.voteComment(
             gid: gid, token: token, apiKey: apiKey, commentID: comment.commentID, vote: direction.value
         ))
+    }
+
+    private var commentComposer: some View {
+        CommentComposer(
+            content: $store.commentContent,
+            isFocused: $store.postCommentFocused,
+            isEditing: store.editingCommentID != nil,
+            isPosting: store.isPostingComment,
+            postingWarning: postingWarningAlert,
+            postAction: { store.send(.postTapped) },
+            cancelEditAction: { store.send(.cancelEditing) }
+        )
     }
 
     private var emptyStateView: some View {

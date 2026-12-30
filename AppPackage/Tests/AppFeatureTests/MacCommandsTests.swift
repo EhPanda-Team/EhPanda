@@ -429,6 +429,46 @@ struct MacCommandsTests {
                 == .favoritesFailure(.add, gid: failingGallery.id, error: .networkingFailed)
         )
     }
+
+    @MainActor
+    @Test
+    func selectAllDownloadsCommandRespectsActiveDownloadsTabAndPopulatedList() async {
+        let store = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .downloads
+            state.downloadsState.loadingState = .idle
+            state.downloadsState.downloads = [
+                .init(
+                    manifest: .init(
+                        gid: "801", host: .ehentai, token: "", title: "First", jpnTitle: nil,
+                        category: .doujinshi, language: .english, remoteCoverURL: nil,
+                        uploader: nil, tags: [], postedDate: .now, rating: 4, pages: [1: "1.jpg"]
+                    ),
+                    folderURL: .mock, folderName: "Default", localCoverURL: nil,
+                    localPageURLs: [:], modificationDate: .now, displayStatus: .completed
+                ),
+                .init(
+                    manifest: .init(
+                        gid: "802", host: .ehentai, token: "", title: "Second", jpnTitle: nil,
+                        category: .doujinshi, language: .english, remoteCoverURL: nil,
+                        uploader: nil, tags: [], postedDate: .now, rating: 4, pages: [1: "1.jpg"]
+                    ),
+                    folderURL: .mock, folderName: "Default", localCoverURL: nil,
+                    localPageURLs: [:], modificationDate: .now, displayStatus: .completed
+                )
+            ]
+        }
+        #expect(store.state.canSelectAllMacDownloads)
+
+        await store.send(.macCommandSelectAllDownloads)
+        await store.receive(\.downloads.selectAllVisible)
+        await store.finish()
+        #expect(store.state.downloadsState.selectedGIDs == ["801", "802"])
+
+        let homeStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .home
+        }
+        #expect(!homeStore.state.canSelectAllMacDownloads)
+    }
 }
 
 private extension MacCommandsTests {

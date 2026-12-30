@@ -63,6 +63,9 @@ struct GalleryInspectorView: View {
         Color(light: Color.black.opacity(0.62), dark: Color.white.opacity(0.68))
     }
     static var activeTabFillColor: Color { Color(light: .white, dark: Color(system: .gray3)) }
+    static var inspectorSurfaceBackground: Color {
+        Color(light: .white, dark: Color(red: 0x1E / 255, green: 0x1E / 255, blue: 0x1E / 255))
+    }
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -93,6 +96,7 @@ struct GalleryInspectorView: View {
                 }
                 .background(.bar)
             }
+            .background(Self.inspectorSurfaceBackground)
         #if os(macOS)
         content
             .inspectorColumnWidth(339)

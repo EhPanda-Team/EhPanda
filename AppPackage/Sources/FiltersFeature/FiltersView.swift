@@ -110,22 +110,18 @@ public struct FiltersView: View {
 
                     Divider()
 
-                    Toggle(.advancedSettings, isOn: activeFilter.advanced)
-                        .toggleStyle(.switch)
-                        .controlSize(.small)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+                    macPopoverToggle(.advancedSettings, isOn: activeFilter.advanced)
 
                     if activeFilter.wrappedValue.advanced {
                         VStack(alignment: .leading, spacing: 10) {
                             Divider()
 
-                            macAdvancedToggle(.requireGalleryTorrent, isOn: activeFilter.onlyWithTorrents)
-                            macAdvancedToggle(.browseExpungedGalleries, isOn: activeFilter.expungedGalleries)
+                            macPopoverToggle(.requireGalleryTorrent, isOn: activeFilter.onlyWithTorrents)
+                            macPopoverToggle(.browseExpungedGalleries, isOn: activeFilter.expungedGalleries)
 
                             Divider()
 
-                            macAdvancedToggle(.setMinimumRating, isOn: activeFilter.minRatingActivated)
+                            macPopoverToggle(.setMinimumRating, isOn: activeFilter.minRatingActivated)
                             HStack {
                                 Text(.minimumRating)
                                     .font(.subheadline)
@@ -141,7 +137,7 @@ public struct FiltersView: View {
                             }
                             .disabled(!activeFilter.wrappedValue.minRatingActivated)
 
-                            macAdvancedToggle(.setPageRange, isOn: activeFilter.pageRangeActivated)
+                            macPopoverToggle(.setPageRange, isOn: activeFilter.pageRangeActivated)
                                 .disabled(focusedBound != nil)
 
                             HStack(spacing: 8) {
@@ -175,9 +171,9 @@ public struct FiltersView: View {
 
                             Divider()
 
-                            macAdvancedToggle(.disableLanguageFilter, isOn: activeFilter.disableLanguage)
-                            macAdvancedToggle(.disableUploaderFilter, isOn: activeFilter.disableUploader)
-                            macAdvancedToggle(.disableTagsFilter, isOn: activeFilter.disableTags)
+                            macPopoverToggle(.disableLanguageFilter, isOn: activeFilter.disableLanguage)
+                            macPopoverToggle(.disableUploaderFilter, isOn: activeFilter.disableUploader)
+                            macPopoverToggle(.disableTagsFilter, isOn: activeFilter.disableTags)
                         }
                         .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
                     }
@@ -195,15 +191,23 @@ public struct FiltersView: View {
         .onExitCommand(perform: dismiss.callAsFunction)
     }
 
-    private func macAdvancedToggle(
+    private func macPopoverToggle(
         _ title: LocalizedStringResource,
         isOn: Binding<Bool>
     ) -> some View {
-        Toggle(title, isOn: isOn)
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+        HStack(spacing: 12) {
+            Text(title)
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(.accentColor)
+                .interactiveHover(.highlight, in: SwitchTrackHoverShape())
+        }
     }
     #endif
 

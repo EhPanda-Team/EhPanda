@@ -16,6 +16,7 @@ struct CommentComposer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isTextFieldFocused: Bool
     @ScaledMetric(relativeTo: .body) private var sendButtonSize: CGFloat = 34
+    @State private var sendButtonHeight: CGFloat = 34
 
     @Binding private var content: String
     @Binding private var isFocused: Bool
@@ -59,16 +60,17 @@ struct CommentComposer: View {
                     #endif
                     .lineLimit(1...5)
                     .focused($isTextFieldFocused)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                     .padding(.leading, 8)
+                    .frame(minHeight: sendButtonHeight, alignment: .center)
                     .accessibilityLabel(.accessibilityComment)
                     .accessibilityIdentifier("comment_composer_input")
 
                 sendButton
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .platformGlassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
         .animation(reduceMotion ? nil : .default, value: isEditing)
         .appAlert(postingWarning)
@@ -124,6 +126,7 @@ struct CommentComposer: View {
         .tint(.accentColor)
         .interactiveHover(.highlight, in: .circle)
         .disabled(isSendDisabled)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { sendButtonHeight = $0 }
         .accessibilityLabel(.commentComposerSend)
         .accessibilityIdentifier("comment_composer_send")
     }
