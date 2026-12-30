@@ -371,7 +371,23 @@ struct MacReaderKeyboardTests {
     @Test
     func standaloneReaderTopBarClearsTrafficLightsWindowedAndAlignsLeadingInFullScreen() {
         #expect(MacReaderTopBar.leadingInset(isFullScreen: false) == 80)
-        #expect(MacReaderTopBar.leadingInset(isFullScreen: true) == 16)
+        #expect(MacReaderTopBar.leadingInset(isFullScreen: true) == 14)
+
+        var didClose = false
+        var didExitFullScreen = false
+        let coordinator = MacReaderTrafficLightsView.Coordinator(
+            onClose: { didClose = true },
+            onExitFullScreen: { didExitFullScreen = true }
+        )
+        let trafficLights = MacReaderTrafficLightsView.TrafficLightsContainerView(coordinator: coordinator)
+        #expect(trafficLights.closeButton != nil)
+        #expect(trafficLights.miniaturizeButton?.isEnabled == false)
+        #expect(trafficLights.zoomButton != nil)
+
+        coordinator.handleClose(nil)
+        coordinator.handleZoom(nil)
+        #expect(didClose)
+        #expect(didExitFullScreen)
     }
 
     @MainActor

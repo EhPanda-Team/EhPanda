@@ -138,8 +138,8 @@ struct MacReaderWindowConfigurator: NSViewRepresentable {
             )
 
             var borderlessMask = window.styleMask
-            borderlessMask.remove([.titled, .closable, .miniaturizable])
-            borderlessMask.insert(.resizable)
+            borderlessMask.remove(.titled)
+            borderlessMask.insert([.closable, .miniaturizable, .resizable])
             isTransitioningStyleMask = true
             window.styleMask = borderlessMask
             isTransitioningStyleMask = false
@@ -431,6 +431,224 @@ private final class MacReaderFullScreenController: NSObject, NSMenuItemValidatio
             }
         }
         return nil
+    }
+}
+
+/// Hosts native AppKit traffic-light buttons inside a borderless full-display fullscreen Reader
+/// window so Close and Exit Full Screen remain accessible alongside the top controls.
+struct MacReaderTrafficLightsView: NSViewRepresentable {
+    let onClose: () -> Void
+    let onExitFullScreen: () -> Void
+
+    static let groupSize = CGSize(width: 54, height: 14)
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onClose: onClose, onExitFullScreen: onExitFullScreen)
+    }
+
+    func makeNSView(context: Context) -> TrafficLightsContainerView {
+        let view = TrafficLightsContainerView(coordinator: context.coordinator)
+        return view
+    }
+
+    func updateNSView(_ nsView: TrafficLightsContainerView, context: Context) {
+        context.coordinator.onClose = onClose
+        context.coordinator.onExitFullScreen = onExitFullScreen
+        nsView.refreshAppearance()
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var onClose: () -> Void
+        var onExitFullScreen: () -> Void
+
+        init(
+            onClose: @escaping () -> Void,
+            onExitFullScreen: @escaping () -> Void
+        ) {
+            self.onClose = onClose
+            self.onExitFullScreen = onExitFullScreen
+        }
+
+        @objc
+        func handleClose(_ sender: Any?) {
+            onClose()
+        }
+
+        @objc
+        func handleZoom(_ sender: Any?) {
+            onExitFullScreen()
+        }
+    }
+
+    final class TrafficLightsContainerView: NSView {
+        let closeButton: NSButton?
+        let miniaturizeButton: NSButton?
+        let zoomButton: NSButton?
+        private var trackingArea: NSTrackingArea?
+
+        init(coordinator: Coordinator) {
+            let mask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+            closeButton = NSWindow.standardWindowButton(.closeButton, for: mask)
+            miniaturizeButton = NSWindow.standardWindowButton(.miniaturizeButton, for: mask)
+            zoomButton = NSWindow.standardWindowButton(.zoomButton, for: mask)
+            super.init(frame: NSRect(origin: .zero, size: MacReaderTrafficLightsView.groupSize))
+
+            if let closeButton {
+                closeButton.target = coordinator
+                closeButton.action = #selector(Coordinator.handleClose(_:))
+                closeButton.frame.origin = NSPoint(x: 0, y: 0)
+                addSubview(closeButton)
+            }
+            if let miniaturizeButton {
+                miniaturizeButton.isEnabled = false
+                miniaturizeButton.frame.origin = NSPoint(x: 20, y: 0)
+                addSubview(miniaturizeButton)
+            }
+            if let zoomButton {
+                zoomButton.target = coordinator
+                zoomButton.action = #selector(Coordinator.handleZoom(_:))
+                zoomButton.frame.origin = NSPoint(x: 40, y: 0)
+                addSubview(zoomButton)
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override var intrinsicContentSize: NSSize {
+            MacReaderTrafficLightsView.groupSize
+        }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let trackingArea {
+                removeTrackingArea(trackingArea)
+            }
+            let area = NSTrackingArea(
+                rect: bounds,
+                options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+                owner: self,
+                userInfo: nil
+            )
+            addTrackingArea(area)
+            trackingArea = area
+        }
+
+        override func mouseEntered(with event: NSEvent) {
+            super.mouseEntered(with: event)
+            refreshAppearance()
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            super.mouseExited(with: event)
+            refreshAppearance()
+        }
+
+        func refreshAppearance() {
+            closeButton?.needsDisplay = true
+            miniaturizeButton?.needsDisplay = true
+            zoomButton?.needsDisplay = true
+        }
+    }
+}
+
+/// Captures two-finger trackpad scroll events on the reader window while zoomed in so panning works
+/// smoothly without click-dragging, while letting normal scrolling pass through at 1.0x or over controls.
+struct MacReaderTrackpadPanMonitor: NSViewRepresentable {
+    let canPan: @MainActor (CGPoint) -> Bool
+    let onPan: @MainActor (CGSize) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(canPan: canPan, onPan: onPan)
+    }
+
+    func makeNSView(context: Context) -> MonitorNSView {
+        let view = MonitorNSView()
+        let coordinator = context.coordinator
+        view.onWindowDidChange = { window in
+            coordinator.attach(to: window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: MonitorNSView, context: Context) {
+        context.coordinator.canPan = canPan
+        context.coordinator.onPan = onPan
+        context.coordinator.attach(to: nsView.window)
+    }
+
+    static func dismantleNSView(_ nsView: MonitorNSView, coordinator: Coordinator) {
+        coordinator.detach()
+    }
+
+    @MainActor
+    final class Coordinator {
+        var canPan: @MainActor (CGPoint) -> Bool
+        var onPan: @MainActor (CGSize) -> Void
+        private weak var observedWindow: NSWindow?
+        private var eventMonitor: Any?
+
+        init(
+            canPan: @escaping @MainActor (CGPoint) -> Bool,
+            onPan: @escaping @MainActor (CGSize) -> Void
+        ) {
+            self.canPan = canPan
+            self.onPan = onPan
+        }
+
+        func attach(to window: NSWindow?) {
+            observedWindow = window
+            guard window != nil else {
+                removeMonitor()
+                return
+            }
+            installMonitorIfNeeded()
+        }
+
+        func detach() {
+            removeMonitor()
+            observedWindow = nil
+        }
+
+        private func installMonitorIfNeeded() {
+            guard eventMonitor == nil else { return }
+            eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self,
+                      let window = self.observedWindow,
+                      event.window === window,
+                      self.canPan(event.locationInWindow)
+                else {
+                    return event
+                }
+                let delta = GestureHandler.trackpadPanDelta(
+                    deltaX: event.scrollingDeltaX,
+                    deltaY: event.scrollingDeltaY,
+                    hasPreciseDeltas: event.hasPreciseScrollingDeltas
+                )
+                guard delta != .zero else { return nil }
+                self.onPan(delta)
+                return nil
+            }
+        }
+
+        private func removeMonitor() {
+            if let eventMonitor {
+                NSEvent.removeMonitor(eventMonitor)
+                self.eventMonitor = nil
+            }
+        }
+    }
+
+    final class MonitorNSView: NSView {
+        var onWindowDidChange: (@MainActor (NSWindow?) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            onWindowDidChange?(window)
+        }
     }
 }
 #endif

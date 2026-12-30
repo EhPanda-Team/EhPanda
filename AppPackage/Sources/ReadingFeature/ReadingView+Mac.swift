@@ -88,6 +88,23 @@ extension ReadingView {
                         }
                     )
                 }
+                MacReaderTrackpadPanMonitor(
+                    canPan: { locationInWindow in
+                        guard gestureHandler.scale > 1, store.destination == nil else {
+                            return false
+                        }
+                        if macControls.showsControls,
+                           macControls.lowerPanelHeight > 0,
+                           locationInWindow.y <= macControls.lowerPanelHeight
+                        {
+                            return false
+                        }
+                        return true
+                    },
+                    onPan: { delta in
+                        gestureHandler.onTrackpadPan(delta: delta)
+                    }
+                )
             }
             .toolbar {
                 if macPresentationMode == .standaloneWindow {
@@ -163,6 +180,7 @@ extension ReadingView {
                         readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
                         focusedTarget: $macFocusTarget,
                         dismissAction: { store.send(.onPerformDismiss) },
+                        exitFullScreenAction: { macControls.exitFullScreenAction?() },
                         toggleDualPageAction: {
                             $setting.withLock({ $0.usesHorizontalDualPages.toggle() })
                         },

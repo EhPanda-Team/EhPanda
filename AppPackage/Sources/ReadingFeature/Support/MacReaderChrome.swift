@@ -149,12 +149,13 @@ struct MacReaderTopBar: View {
     @Binding private var readingSettingStore: StoreOf<ReadingSettingReducer>?
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
     private let dismissAction: () -> Void
+    private let exitFullScreenAction: () -> Void
     private let toggleDualPageAction: () -> Void
     private let toggleLiveTextAction: () -> Void
     private let openSettingsAction: () -> Void
 
     static func leadingInset(isFullScreen: Bool) -> CGFloat {
-        isFullScreen ? 16 : 80
+        isFullScreen ? 14 : 80
     }
 
     init(
@@ -169,6 +170,7 @@ struct MacReaderTopBar: View {
         readingSettingStore: Binding<StoreOf<ReadingSettingReducer>?>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
         dismissAction: @escaping () -> Void,
+        exitFullScreenAction: @escaping () -> Void = {},
         toggleDualPageAction: @escaping () -> Void,
         toggleLiveTextAction: @escaping () -> Void,
         openSettingsAction: @escaping () -> Void
@@ -184,6 +186,7 @@ struct MacReaderTopBar: View {
         _readingSettingStore = readingSettingStore
         self.focusedTarget = focusedTarget
         self.dismissAction = dismissAction
+        self.exitFullScreenAction = exitFullScreenAction
         self.toggleDualPageAction = toggleDualPageAction
         self.toggleLiveTextAction = toggleLiveTextAction
         self.openSettingsAction = openSettingsAction
@@ -192,6 +195,18 @@ struct MacReaderTopBar: View {
     var body: some View {
         PlatformGlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
+                if isFullScreen {
+                    MacReaderTrafficLightsView(
+                        onClose: dismissAction,
+                        onExitFullScreen: exitFullScreenAction
+                    )
+                    .frame(
+                        width: MacReaderTrafficLightsView.groupSize.width,
+                        height: MacReaderTrafficLightsView.groupSize.height
+                    )
+                    .padding(.trailing, 2)
+                }
+
                 if showsCloseButton {
                     MacReaderToolbarCircleButton(
                         title: .close,

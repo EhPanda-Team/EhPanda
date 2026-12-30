@@ -73,4 +73,42 @@ struct MacReaderZoomTests {
         handler.onMagnifyGestureChanged(value: 1.4, anchor: .center, scaleMaximum: 3.0)
         #expect(abs(handler.scale - 1.4) < 0.0001)
     }
+
+    @MainActor
+    @Test
+    func trackpadPanTranslatesAndClampsOnlyWhileZoomed() {
+        let handler = GestureHandler()
+        handler.containerSize = CGSize(width: 1_000, height: 800)
+
+        // Ignored at 1.0x zoom.
+        handler.onTrackpadPan(delta: CGSize(width: 60, height: -40))
+        #expect(handler.offset == .zero)
+
+        // Zoom to 2.0x centered -> valid range is [-500, 500] x [-400, 400].
+        handler.onDoubleTapGestureEnded(
+            location: CGPoint(x: 500, y: 400),
+            scaleMaximum: 3.0,
+            doubleTapScale: 2.0
+        )
+        #expect(handler.scale == 2.0)
+
+        handler.onTrackpadPan(delta: CGSize(width: 120, height: -80))
+        #expect(abs(handler.offset.width - 120) < 0.0001)
+        #expect(abs(handler.offset.height + 80) < 0.0001)
+
+        // Accumulates and clamps cleanly at zoomed bounds.
+        handler.onTrackpadPan(delta: CGSize(width: 900, height: -900))
+        #expect(abs(handler.offset.width - 500) < 0.0001)
+        #expect(abs(handler.offset.height + 400) < 0.0001)
+
+        // Precise trackpad deltas pass 1:1 while stepped mouse wheel deltas scale.
+        #expect(
+            GestureHandler.trackpadPanDelta(deltaX: 15, deltaY: -8, hasPreciseDeltas: true)
+                == CGSize(width: 15, height: -8)
+        )
+        #expect(
+            GestureHandler.trackpadPanDelta(deltaX: 2, deltaY: -1, hasPreciseDeltas: false)
+                == CGSize(width: 24, height: -12)
+        )
+    }
 }

@@ -154,4 +154,21 @@ final class GestureHandler {
         }
     }
 
+    static func trackpadPanDelta(
+        deltaX: Double,
+        deltaY: Double,
+        hasPreciseDeltas: Bool
+    ) -> CGSize {
+        let multiplier: Double = hasPreciseDeltas ? 1 : 12
+        return CGSize(width: deltaX * multiplier, height: deltaY * multiplier)
+    }
+
+    func onTrackpadPan(delta: CGSize) {
+        guard scale > 1 else { return }
+        let newX = edgeWidth(xAxis: offset.width + delta.width)
+        let newY = edgeHeight(yAxis: offset.height + delta.height)
+        setOffset(.init(width: newX, height: newY))
+        newOffset = offset
+    }
+
 }
