@@ -56,7 +56,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [x] **Phase 25: In-App Filters for Site Lists** - Title, uploader, tag and namespace rules plus My Tags Hidden flags hide galleries on every site list without stalling pagination (completed 2026-12-25)
 - [ ] **Phase 25.1: In-App Feedback and Crash Reports (INSERTED)** - Send Feedback in About sends an anonymous report to the project's AirFeedback inbox, and crash reports reach the same inbox next to the existing crash reporting
 - [x] **Phase 26: Mac App Shell** - A native Mac app with one sidebar window, pushed gallery pages, a Settings window, sign-in, downloads, links and sandboxed app data (completed 2026-12-28)
-- [ ] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans
+- [x] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans (completed 2026-12-31)
 - [ ] **Phase 28: Selecting Several Galleries** - A selection mode in Favorites and Downloads to move, remove, delete, pause or resume several galleries at once
 - [ ] **Phase 29: Image Search** - Search the site by a picked photo and get an ordinary, filtered gallery list
 - [ ] **Phase 30: Image Limit** - The image limit row with GP and Credits, Reset and 24-hour Unlock after a cost confirmation, the reader's limit error action and `509s.gif` detection
@@ -617,7 +617,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 25. In-App Filters for Site Lists | New Platforms & Requested Features | 15/15 | Complete    | 2026-12-25 |
 | 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 10/12 | In Progress | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-28 |
-| 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-31 |
 | 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 29. Image Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 30. Image Limit | New Platforms & Requested Features | 0/TBD | Not started | - |
