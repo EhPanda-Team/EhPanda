@@ -388,6 +388,7 @@ struct MacReaderKeyboardTests {
         window.titlebarAppearsTransparent = false
         window.titleVisibility = .visible
         window.isMovableByWindowBackground = true
+        window.collectionBehavior = [.fullScreenPrimary]
 
         MacReaderWindowConfigurator.configure(window)
 
@@ -395,7 +396,59 @@ struct MacReaderKeyboardTests {
         #expect(window.titlebarAppearsTransparent)
         #expect(window.titleVisibility == .hidden)
         #expect(!window.isMovableByWindowBackground)
+        #expect(!window.collectionBehavior.contains(.fullScreenPrimary))
+        #expect(window.collectionBehavior.contains(.fullScreenNone))
         #expect(window.toolbar === existingToolbar)
+    }
+
+    @MainActor
+    @Test
+    func standaloneReaderBorderlessFullScreenExpandsToFullDisplayAndRestoresWindowedState() {
+        let initialFrame = NSRect(x: 120, y: 80, width: 1100, height: 780)
+        let fullDisplayFrame = NSRect(x: 0, y: 0, width: 1512, height: 982)
+        let window = NSWindow(
+            contentRect: initialFrame,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: true
+        )
+        var reportedStates = [Bool]()
+        var exitHandler: (@MainActor () -> Void)?
+        let coordinator = MacReaderWindowConfigurator.Coordinator(
+            onFullScreenChange: { reportedStates.append($0) },
+            onExitFullScreenHandlerChange: { exitHandler = $0 }
+        )
+
+        let configuratorView = MacReaderWindowConfigurator.ConfiguratorNSView()
+        configuratorView.onWindowDidChange = { [weak coordinator] window in
+            coordinator?.attach(to: window)
+        }
+        window.contentView?.addSubview(configuratorView)
+        #expect(reportedStates == [false])
+        #expect(exitHandler != nil)
+        let savedFrame = window.frame
+
+        coordinator.enterBorderlessFullScreen(targetFrame: fullDisplayFrame)
+        #expect(coordinator.isBorderlessFullScreen)
+        #expect(reportedStates == [false, true])
+        #expect(!window.styleMask.contains(.titled))
+        #expect(window.styleMask.contains(.resizable))
+        #expect(!window.hasShadow)
+        #expect(window.frame == fullDisplayFrame)
+
+        exitHandler?()
+        #expect(!coordinator.isBorderlessFullScreen)
+        #expect(reportedStates == [false, true, false])
+        #expect(window.styleMask.contains(.titled))
+        #expect(window.styleMask.contains(.fullSizeContentView))
+        #expect(window.titlebarAppearsTransparent)
+        #expect(window.titleVisibility == .hidden)
+        #expect(window.hasShadow)
+        #expect(window.frame == savedFrame)
+
+        configuratorView.removeFromSuperview()
+        coordinator.detach()
+        #expect(exitHandler == nil)
     }
     #endif
 }

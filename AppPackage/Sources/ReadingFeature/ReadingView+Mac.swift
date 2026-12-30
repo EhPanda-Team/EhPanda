@@ -13,6 +13,7 @@ final class MacReaderControlsState {
     var isFullScreen = false
     var lowerPanelHeight: CGFloat = 0
     var verticalScrollRequest: VerticalScrollRequest?
+    var exitFullScreenAction: (@MainActor () -> Void)?
 
     func toggleControls() {
         showsControls.toggle()
@@ -78,9 +79,14 @@ extension ReadingView {
         macReaderCanvasAndOverlays
             .background {
                 if macPresentationMode == .standaloneWindow {
-                    MacReaderWindowConfigurator { isFullScreen in
-                        macControls.isFullScreen = isFullScreen
-                    }
+                    MacReaderWindowConfigurator(
+                        onFullScreenChange: { isFullScreen in
+                            macControls.isFullScreen = isFullScreen
+                        },
+                        onExitFullScreenHandlerChange: { handler in
+                            macControls.exitFullScreenAction = handler
+                        }
+                    )
                 }
             }
             .toolbar {
@@ -100,7 +106,7 @@ extension ReadingView {
             .defaultFocus($macFocusTarget, .canvas)
             .onExitCommand {
                 if store.destination == nil {
-                    store.send(.onPerformDismiss)
+                    handleMacEscapeOrDismiss()
                 }
             }
             .onChange(of: store.destination?.is(\.readingSetting) == true) { wasPresented, isPresented in
@@ -217,7 +223,7 @@ extension ReadingView {
             return .handled
 
         case .dismiss:
-            store.send(.onPerformDismiss)
+            handleMacEscapeOrDismiss()
             return .handled
 
         case .copyLiveText:
@@ -226,6 +232,14 @@ extension ReadingView {
                 return .handled
             }
             return .ignored
+        }
+    }
+
+    private func handleMacEscapeOrDismiss() {
+        if macControls.isFullScreen, let exitFullScreen = macControls.exitFullScreenAction {
+            exitFullScreen()
+        } else {
+            store.send(.onPerformDismiss)
         }
     }
 }
