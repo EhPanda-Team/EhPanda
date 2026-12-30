@@ -1,0 +1,258 @@
+import AppComponents
+import AppModels
+import AppTools
+import AutomationIdentifiers
+import Resources
+import SFSafeSymbols
+import SFSafeSymbolsExt
+import Sharing
+import SwiftUI
+
+struct GalleryGridTile: View {
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
+    @State private var cellWidth: CGFloat?
+
+    let gallery: Gallery
+    let showsRating: Bool
+    let downloadBadge: DownloadBadge?
+    let navigateAction: ((Gallery) -> Void)?
+    let readAction: ((Gallery) -> Void)?
+    let translateAction: ((String) -> TagTranslationLookup)?
+    let favoriteActions: GalleryListFavoriteActions?
+    let isSelectionActive: Bool
+    let galleryFocus: AccessibilityFocusState<String?>.Binding
+    #if os(macOS)
+    var isSelected = false
+    var batchTargets = [Gallery]()
+    var onSelectTile: (MacGridSelectionModifier) -> Void = { _ in }
+    var onClearSelection: () -> Void = {}
+    #endif
+
+    private var effectiveGallery: Gallery {
+        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
+    }
+
+    private var usesMacBatchContextMenu: Bool {
+        #if os(macOS)
+        batchTargets.count > 1
+        #else
+        false
+        #endif
+    }
+
+    private var hasContextMenu: Bool {
+        #if os(macOS)
+        if usesMacBatchContextMenu {
+            return batchTargets.contains(where: { $0.galleryURL != nil }) || favoriteActions?.isSignedIn == true
+        }
+        return !isSelectionActive
+            && (readAction != nil || favoriteActions?.isSignedIn == true || gallery.galleryURL != nil)
+        #else
+        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
+        #endif
+    }
+
+    private var tileContent: some View {
+        GalleryThumbnailCell(
+            gallery: gallery,
+            translateAction: translateAction,
+            downloadBadge: downloadBadge,
+            showsRating: showsRating
+        )
+        .tint(.primary)
+        .multilineTextAlignment(.leading)
+    }
+
+    #if os(macOS)
+    private func handleMacActivation(_ defaultAction: () -> Void) {
+        let modifier = MacGridSelectionPlatform.currentSelectionModifier()
+        if modifier != .none {
+            onSelectTile(modifier)
+        } else {
+            onClearSelection()
+            defaultAction()
+        }
+    }
+    #endif
+
+    var body: some View {
+        Button {
+            #if os(macOS)
+            handleMacActivation { navigateAction?(gallery) }
+            #else
+            navigateAction?(gallery)
+            #endif
+        } label: {
+            tileContent
+                .contentShape(.rect(cornerRadius: 15))
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    cellWidth = $0
+                }
+        }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        #else
+        .buttonStyle(.borderless)
+        #endif
+        .modifier(GalleryReadInteraction(
+            detailAction: {
+                #if os(macOS)
+                handleMacActivation { navigateAction?(gallery) }
+                #else
+                navigateAction?(gallery)
+                #endif
+            },
+            readAction: readAction.map { action in
+                {
+                    #if os(macOS)
+                    handleMacActivation { action(gallery) }
+                    #else
+                    action(gallery)
+                    #endif
+                }
+            },
+            includesAccessibilityAction: false
+        ))
+        .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+        .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
+        .accessibilityFocused(galleryFocus, equals: gallery.id)
+        .modifier(OptionalPreviewContextMenuModifier(
+            isEnabled: hasContextMenu,
+            menuItems: {
+                #if os(macOS)
+                if usesMacBatchContextMenu {
+                    GalleryGridBatchContextMenu(
+                        targets: batchTargets,
+                        favoriteActions: favoriteActions
+                    )
+                } else {
+                    GalleryRowContextMenuContent(
+                        gallery: gallery,
+                        readAction: readAction,
+                        favoriteActions: favoriteActions
+                    )
+                }
+                #else
+                GalleryRowContextMenuContent(
+                    gallery: gallery,
+                    readAction: readAction,
+                    favoriteActions: favoriteActions
+                )
+                #endif
+            },
+            preview: {
+                tileContent
+                    .frame(width: cellWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .background(.background, in: .rect(cornerRadius: 24))
+            }
+        ))
+        .accessibilityActions {
+            if !isSelectionActive {
+                if let favoriteActions {
+                    GalleryFavoritesAccessibilityActions(
+                        isSignedIn: favoriteActions.isSignedIn,
+                        isFavorite: effectiveGallery.isFavorite,
+                        onAdd: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                        onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                        onRemove: { favoriteActions.onRemove(effectiveGallery) }
+                    )
+                }
+                if let readAction {
+                    Button(.RLocalizable.read) { readAction(gallery) }
+                }
+            }
+        }
+        #if os(macOS)
+        .padding(8)
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
+        #endif
+    }
+}
+
+/// A row's or tile's context menu.
+///
+/// The menu reads the live favorite marks itself, the source the row's heart reads, instead of taking a gallery with
+/// the marks already applied. `Gallery` compares by `gid` alone, so a copy whose favorite changed compared equal to
+/// the one before, SwiftUI kept the menu it had built, and the menu went on offering Add to Favorites beside a
+/// filled heart after a refresh or a change made elsewhere, until the app was relaunched.
+struct GalleryRowContextMenuContent: View {
+    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
+
+    let gallery: Gallery
+    let readAction: ((Gallery) -> Void)?
+    let favoriteActions: GalleryListFavoriteActions?
+
+    private var effectiveGallery: Gallery {
+        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
+    }
+
+    @ViewBuilder var body: some View {
+        if let readAction {
+            Section {
+                Button {
+                    readAction(gallery)
+                } label: {
+                    Label(.RLocalizable.read, systemSymbol: .bookFill)
+                }
+            }
+        }
+        if let favoriteActions, favoriteActions.isSignedIn {
+            GalleryFavoritesMenuSection(
+                isSignedIn: true,
+                isFavorite: effectiveGallery.isFavorite,
+                currentSlot: effectiveGallery.favoriteTagIndex,
+                user: favoriteActions.user,
+                onAdd: { favoriteActions.onAdd(effectiveGallery, $0) },
+                onChangeCategory: { favoriteActions.onChangeCategory(effectiveGallery, $0) },
+                onRemove: { favoriteActions.onRemove(effectiveGallery) }
+            )
+        }
+        #if os(macOS)
+        if let galleryURL = gallery.galleryURL {
+            Section {
+                Button {
+                    MacGridSelectionPlatform.copyLinksToPasteboard([galleryURL])
+                } label: {
+                    Label(.RLocalizable.menuCopyLink, systemSymbol: .documentOnDocument)
+                }
+            }
+        }
+        #endif
+    }
+}
+
+struct OptionalContextMenuModifier<MenuContent: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let menuItems: () -> MenuContent
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.contextMenu(menuItems: menuItems)
+        } else {
+            content
+        }
+    }
+}
+
+struct OptionalPreviewContextMenuModifier<MenuContent: View, Preview: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let menuItems: () -> MenuContent
+    @ViewBuilder let preview: () -> Preview
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.contextMenu(menuItems: menuItems, preview: preview)
+        } else {
+            content
+        }
+    }
+}

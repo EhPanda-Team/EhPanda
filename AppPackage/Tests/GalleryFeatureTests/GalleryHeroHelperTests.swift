@@ -174,6 +174,32 @@ struct GalleryHeroHelperTests {
         #expect(Set(labels).count == labels.count)
     }
 
+    // MARK: Favorite Category Selection
+
+    @Test
+    func favoriteCategorySelectionResolvesAddChangeAndRemove() {
+        #expect(
+            GalleryHeroHelper.favoriteCategorySelection(slot: 2, isFavorited: false, currentSlot: nil)
+                == .add(2)
+        )
+        #expect(
+            GalleryHeroHelper.favoriteCategorySelection(slot: 2, isFavorited: false, currentSlot: 2)
+                == .add(2)
+        )
+        #expect(
+            GalleryHeroHelper.favoriteCategorySelection(slot: 2, isFavorited: true, currentSlot: 2)
+                == .remove
+        )
+        #expect(
+            GalleryHeroHelper.favoriteCategorySelection(slot: 5, isFavorited: true, currentSlot: 2)
+                == .changeCategory(5)
+        )
+        #expect(
+            GalleryHeroHelper.favoriteCategorySelection(slot: 5, isFavorited: true, currentSlot: nil)
+                == .changeCategory(5)
+        )
+    }
+
     // MARK: macOS Page Previews Cap
 
     @MainActor

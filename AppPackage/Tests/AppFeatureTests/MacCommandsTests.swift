@@ -531,6 +531,89 @@ struct MacCommandsTests {
                 context: .init(isKeyWindow: true, hasAttachedSheet: false, isEditingText: false, canSelectAll: false)
             )
         )
+        #expect(
+            MacSelectAllMonitor.shouldInterceptCopySelection(
+                charactersIgnoringModifiers: "c",
+                modifierFlags: .command,
+                context: ready
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptCopySelection(
+                charactersIgnoringModifiers: "c",
+                modifierFlags: .command,
+                context: .init(isKeyWindow: true, hasAttachedSheet: false, isEditingText: true, canSelectAll: true)
+            )
+        )
+        #expect(
+            !MacSelectAllMonitor.shouldInterceptCopySelection(
+                charactersIgnoringModifiers: "c",
+                modifierFlags: [.command, .shift],
+                context: ready
+            )
+        )
+    }
+
+    @MainActor
+    @Test
+    func canSelectAllMacGalleryGridCoversEveryGalleryGridPageAndExcludesNonGrids() {
+        let sample = sampleGallery(id: "901")
+
+        let frontPageStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .frontPage
+            state.macBrowseState.frontPage.galleries = [sample]
+        }
+        #expect(frontPageStore.state.canSelectAllMacGalleryGrid)
+
+        let popularStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .popular
+            state.macBrowseState.popular.galleries = [sample]
+        }
+        #expect(popularStore.state.canSelectAllMacGalleryGrid)
+
+        let watchedStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .watched
+            state.macBrowseState.watched.galleries = [sample]
+        }
+        #expect(watchedStore.state.canSelectAllMacGalleryGrid)
+
+        let toplistsStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .toplists
+            state.macBrowseState.toplists.rawGalleries[state.macBrowseState.toplists.type] = [sample]
+        }
+        #expect(toplistsStore.state.canSelectAllMacGalleryGrid)
+
+        let historyStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .history
+            state.macBrowseState.history.galleries = [sample]
+        }
+        #expect(historyStore.state.canSelectAllMacGalleryGrid)
+
+        let favoritesStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .favorites
+            state.favoritesState.rawGalleries[state.favoritesState.favoritesIndex] = [sample]
+        }
+        #expect(favoritesStore.state.canSelectAllMacGalleryGrid)
+
+        var searchState = SearchReducer.State(keyword: "test")
+        searchState.galleries = [sample]
+        searchState.loadingState = .idle
+        let searchResultsStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .search
+            state.searchRootState.path.append(.search(searchState))
+        }
+        #expect(searchResultsStore.state.canSelectAllMacGalleryGrid)
+
+        let emptyHomeStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .home
+        }
+        #expect(!emptyHomeStore.state.canSelectAllMacGalleryGrid)
+
+        let emptyFrontPageStore = makeAppStore { state in
+            state.tabBarState.macSidebarItem = .frontPage
+            state.macBrowseState.frontPage.galleries = []
+        }
+        #expect(!emptyFrontPageStore.state.canSelectAllMacGalleryGrid)
     }
     #endif
 }

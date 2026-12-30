@@ -18,6 +18,9 @@ public struct GalleryListFavoriteActions {
     public let onChangeCategory: @MainActor (Gallery, Int) -> Void
     public let onRemove: @MainActor (Gallery) -> Void
     public let onOpenCategoryPicker: @MainActor (Gallery) -> Void
+    public let onAddBatch: @MainActor ([Gallery], Int) -> Void
+    public let onChangeCategoryBatch: @MainActor ([Gallery], Int) -> Void
+    public let onRemoveBatch: @MainActor ([Gallery]) -> Void
 
     public init(
         isSignedIn: Bool,
@@ -25,7 +28,10 @@ public struct GalleryListFavoriteActions {
         onAdd: @escaping @MainActor (Gallery, Int) -> Void,
         onChangeCategory: @escaping @MainActor (Gallery, Int) -> Void,
         onRemove: @escaping @MainActor (Gallery) -> Void,
-        onOpenCategoryPicker: @escaping @MainActor (Gallery) -> Void
+        onOpenCategoryPicker: @escaping @MainActor (Gallery) -> Void,
+        onAddBatch: (@MainActor ([Gallery], Int) -> Void)? = nil,
+        onChangeCategoryBatch: (@MainActor ([Gallery], Int) -> Void)? = nil,
+        onRemoveBatch: (@MainActor ([Gallery]) -> Void)? = nil
     ) {
         self.isSignedIn = isSignedIn
         self.user = user
@@ -33,6 +39,21 @@ public struct GalleryListFavoriteActions {
         self.onChangeCategory = onChangeCategory
         self.onRemove = onRemove
         self.onOpenCategoryPicker = onOpenCategoryPicker
+        self.onAddBatch = onAddBatch ?? { galleries, slot in
+            for gallery in galleries {
+                onAdd(gallery, slot)
+            }
+        }
+        self.onChangeCategoryBatch = onChangeCategoryBatch ?? { galleries, slot in
+            for gallery in galleries {
+                onChangeCategory(gallery, slot)
+            }
+        }
+        self.onRemoveBatch = onRemoveBatch ?? { galleries in
+            for gallery in galleries {
+                onRemove(gallery)
+            }
+        }
     }
 }
 
@@ -469,7 +490,16 @@ private struct DetailList: View {
 // MARK: GridList
 private struct GridList: View {
     @Binding private var scrollPositionID: String?
-    #if !os(macOS)
+    #if os(macOS)
+    @State private var selectedIDs = Set<String>()
+    @State private var selectionAnchorID: String?
+    @State private var itemFrames = [String: CGRect]()
+    @State private var scrollViewportSize: CGSize = .zero
+    @State private var marqueeStart: CGPoint?
+    @State private var marqueeCurrent: CGPoint?
+    @State private var marqueeBaseSelection = Set<String>()
+    private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
+    #else
     @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
     #endif
     /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
@@ -530,41 +560,171 @@ private struct GridList: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
         ScrollView {
-            VStack(spacing: Self.rowSpacing) {
-                if let notice {
-                    ListNoticeView(notice: notice)
-                        .padding(.horizontal)
-                        .modifier(NoticeBottomReporter(bottom: noticeBottom))
-                        // After the reporter, so the bottom it reports stays the label's own.
-                        .padding(.top, Self.rowSpacing)
-                }
-                grid
-            }
-            if let pageNumber, pageNumber.hasNextPage() {
-                if isSkipCapped, footerLoadingState == .idle {
-                    FetchMoreFooter(
-                        loadingState: footerLoadingState, isSkipCapped: true,
-                        retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
-                    )
-                    .padding(.horizontal)
-                } else {
-                    FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
-                        .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
-                        // The footer hides its retry button by opacity, and a hidden control does not light.
-                        .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
-                        // In line with the tiles, whose corners the highlight shares.
-                        .padding(.horizontal)
-                }
-            }
+            scrollContent
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .scrollPosition(id: $scrollPositionID, anchor: .top)
+        #endif
     }
+
+    @ViewBuilder private var scrollContent: some View {
+        VStack(spacing: Self.rowSpacing) {
+            if let notice {
+                ListNoticeView(notice: notice)
+                    .padding(.horizontal)
+                    .modifier(NoticeBottomReporter(bottom: noticeBottom))
+                    // After the reporter, so the bottom it reports stays the label's own.
+                    .padding(.top, Self.rowSpacing)
+            }
+            grid
+        }
+        if let pageNumber, pageNumber.hasNextPage() {
+            if isSkipCapped, footerLoadingState == .idle {
+                FetchMoreFooter(
+                    loadingState: footerLoadingState, isSkipCapped: true,
+                    retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
+                )
+                .padding(.horizontal)
+            } else {
+                FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
+                    .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
+                    // The footer hides its retry button by opacity, and a hidden control does not light.
+                    .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
+                    // In line with the tiles, whose corners the highlight shares.
+                    .padding(.horizontal)
+            }
+        }
+    }
+
+    #if os(macOS)
+    private var marqueeRect: CGRect? {
+        guard let marqueeStart, let marqueeCurrent else { return nil }
+        return MacGridSelection.normalizedRect(from: marqueeStart, to: marqueeCurrent)
+    }
+
+    private var selectedGalleries: [Gallery] {
+        guard !selectedIDs.isEmpty else { return [] }
+        return galleries.filter({ selectedIDs.contains($0.id) })
+    }
+
+    private var selectedURLs: [URL] {
+        selectedGalleries.compactMap(\.galleryURL)
+    }
+
+    private var macBody: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                scrollContent
+            }
+            .frame(
+                minWidth: scrollViewportSize.width,
+                minHeight: scrollViewportSize.height,
+                alignment: .topLeading
+            )
+            .background {
+                MacGridMarqueeBackdrop(
+                    canSelectAll: !galleries.isEmpty,
+                    canCopySelection: !selectedURLs.isEmpty,
+                    onEmptyClick: clearSelection,
+                    onMarqueeStart: {
+                        marqueeBaseSelection = selectedIDs
+                    },
+                    onMarqueeChange: { start, current, modifier in
+                        marqueeStart = start
+                        marqueeCurrent = current
+                        let rect = MacGridSelection.normalizedRect(from: start, to: current)
+                        let intersecting = MacGridSelection.intersectingIDs(
+                            in: rect,
+                            itemFrames: itemFrames
+                        )
+                        selectedIDs = MacGridSelection.applyMarquee(
+                            intersectingIDs: intersecting,
+                            baseSelection: marqueeBaseSelection,
+                            visibleIDs: galleries.map(\.id),
+                            modifier: modifier
+                        )
+                    },
+                    onMarqueeEnd: {
+                        marqueeStart = nil
+                        marqueeCurrent = nil
+                        marqueeBaseSelection = []
+                    },
+                    onSelectAll: selectAllVisible,
+                    onCopySelection: {
+                        MacGridSelectionPlatform.copyLinksToPasteboard(selectedURLs)
+                    }
+                )
+            }
+            .overlay(alignment: .topLeading) {
+                if let marqueeRect {
+                    Color.accentColor.opacity(0.15)
+                        .overlay {
+                            Rectangle()
+                                .strokeBorder(Color.accentColor, lineWidth: 1)
+                        }
+                        .frame(width: marqueeRect.width, height: marqueeRect.height)
+                        .offset(x: marqueeRect.minX, y: marqueeRect.minY)
+                        .allowsHitTesting(false)
+                }
+            }
+            .coordinateSpace(name: Self.marqueeCoordinateSpace)
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
+            scrollViewportSize = size
+        }
+        .onChange(of: galleries.map(\.id)) { _, ids in
+            let idSet = Set(ids)
+            itemFrames = itemFrames.filter({ idSet.contains($0.key) })
+            let pruned = MacGridSelection.prune(
+                selection: selectedIDs,
+                anchorID: selectionAnchorID,
+                visibleIDs: ids
+            )
+            selectedIDs = pruned.selectedIDs
+            selectionAnchorID = pruned.anchorID
+        }
+        .onExitCommand {
+            clearSelection()
+        }
+        .scrollPosition(id: $scrollPositionID, anchor: .top)
+    }
+
+    private func clearSelection() {
+        guard !selectedIDs.isEmpty || selectionAnchorID != nil else { return }
+        selectedIDs.removeAll()
+        selectionAnchorID = nil
+    }
+
+    private func selectAllVisible() {
+        let result = MacGridSelection.selectAll(
+            visibleIDs: galleries.map(\.id),
+            anchorID: selectionAnchorID
+        )
+        selectedIDs = result.selectedIDs
+        selectionAnchorID = result.anchorID
+    }
+
+    private func handleMacTileSelection(id: String, modifier: MacGridSelectionModifier) {
+        let result = MacGridSelection.applyClick(
+            id: id,
+            visibleIDs: galleries.map(\.id),
+            currentSelection: selectedIDs,
+            anchorID: selectionAnchorID,
+            modifier: modifier
+        )
+        selectedIDs = result.selectedIDs
+        selectionAnchorID = result.anchorID
+    }
+    #endif
 
     private var gridColumns: [GridItem] {
         #if os(macOS)
-        [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 12, alignment: .top)]
+        [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 8, alignment: .top)]
         #else
         [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)]
         #endif
@@ -573,9 +733,42 @@ private struct GridList: View {
     private var grid: some View {
         LazyVGrid(
             columns: gridColumns,
-            spacing: Self.rowSpacing
+            spacing: macGridRowSpacing
         ) {
             ForEach(galleries) { gallery in
+                #if os(macOS)
+                let batchTargets: [Gallery] = if selectedIDs.contains(gallery.id), selectedIDs.count > 1 {
+                    selectedGalleries
+                } else {
+                    [gallery]
+                }
+                GalleryGridTile(
+                    gallery: gallery,
+                    showsRating: showsRating,
+                    downloadBadge: downloadBadges[gallery.gid],
+                    navigateAction: navigateAction,
+                    readAction: readAction,
+                    translateAction: translateAction,
+                    favoriteActions: favoriteActions,
+                    isSelectionActive: isSelectionActive,
+                    galleryFocus: galleryFocus,
+                    isSelected: selectedIDs.contains(gallery.id),
+                    batchTargets: batchTargets,
+                    onSelectTile: { modifier in
+                        handleMacTileSelection(id: gallery.id, modifier: modifier)
+                    },
+                    onClearSelection: clearSelection
+                )
+                .onGeometryChange(for: CGRect.self) { geometry in
+                    geometry.frame(in: .named(Self.marqueeCoordinateSpace))
+                } action: { _, frame in
+                    itemFrames[gallery.id] = frame
+                }
+                .onScrollVisibilityChange(threshold: 0.1) { isVisible in
+                    guard isVisible, gallery == galleries.last else { return }
+                    fetchMoreAction?()
+                }
+                #else
                 GalleryGridTile(
                     gallery: gallery,
                     showsRating: showsRating,
@@ -591,175 +784,24 @@ private struct GridList: View {
                     guard isVisible, gallery == galleries.last else { return }
                     fetchMoreAction?()
                 }
+                #endif
             }
         }
         .scrollTargetLayout()
         #if os(macOS)
-        .padding(.horizontal, 20)
-        .padding(.top, notice == nil ? 16 : 0)
-        .padding(.bottom, 16)
+        .padding(.horizontal, 12)
+        .padding(.top, notice == nil ? 8 : 0)
+        .padding(.bottom, 8)
         #else
         .padding(.horizontal)
         #endif
     }
-}
 
-private struct GalleryGridTile: View {
-    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
-    @State private var cellWidth: CGFloat?
-
-    let gallery: Gallery
-    let showsRating: Bool
-    let downloadBadge: DownloadBadge?
-    let navigateAction: ((Gallery) -> Void)?
-    let readAction: ((Gallery) -> Void)?
-    let translateAction: ((String) -> TagTranslationLookup)?
-    let favoriteActions: GalleryListFavoriteActions?
-    let isSelectionActive: Bool
-    let galleryFocus: AccessibilityFocusState<String?>.Binding
-
-    private var effectiveGallery: Gallery {
-        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
-    }
-
-    private var hasContextMenu: Bool {
-        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
-    }
-
-    private var tileContent: some View {
-        GalleryThumbnailCell(
-            gallery: gallery,
-            translateAction: translateAction,
-            downloadBadge: downloadBadge,
-            showsRating: showsRating
-        )
-        .tint(.primary)
-        .multilineTextAlignment(.leading)
-    }
-
-    var body: some View {
-        Button {
-            navigateAction?(gallery)
-        } label: {
-            tileContent
-                .contentShape(.rect(cornerRadius: 15))
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
-                    cellWidth = $0
-                }
-        }
+    private var macGridRowSpacing: CGFloat {
         #if os(macOS)
-        .buttonStyle(.plain)
+        8
         #else
-        .buttonStyle(.borderless)
+        Self.rowSpacing
         #endif
-        .modifier(GalleryReadInteraction(
-            detailAction: { navigateAction?(gallery) },
-            readAction: readAction.map { action in { action(gallery) } },
-            includesAccessibilityAction: false
-        ))
-        .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-        .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
-        .accessibilityFocused(galleryFocus, equals: gallery.id)
-        .modifier(OptionalPreviewContextMenuModifier(
-            isEnabled: hasContextMenu,
-            menuItems: {
-                GalleryRowContextMenuContent(
-                    gallery: gallery,
-                    readAction: readAction,
-                    favoriteActions: favoriteActions
-                )
-            },
-            preview: {
-                tileContent
-                    .frame(width: cellWidth)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .background(.background, in: .rect(cornerRadius: 24))
-            }
-        ))
-        .accessibilityActions {
-            if !isSelectionActive {
-                if let favoriteActions {
-                    GalleryFavoritesAccessibilityActions(
-                        isSignedIn: favoriteActions.isSignedIn,
-                        isFavorite: effectiveGallery.isFavorite,
-                        onAdd: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
-                        onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
-                        onRemove: { favoriteActions.onRemove(effectiveGallery) }
-                    )
-                }
-                if let readAction {
-                    Button(.RLocalizable.read) { readAction(gallery) }
-                }
-            }
-        }
-    }
-}
-
-/// A row's or tile's context menu.
-///
-/// The menu reads the live favorite marks itself, the source the row's heart reads, instead of taking a gallery with
-/// the marks already applied. `Gallery` compares by `gid` alone, so a copy whose favorite changed compared equal to
-/// the one before, SwiftUI kept the menu it had built, and the menu went on offering Add to Favorites beside a
-/// filled heart after a refresh or a change made elsewhere, until the app was relaunched.
-private struct GalleryRowContextMenuContent: View {
-    @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
-
-    let gallery: Gallery
-    let readAction: ((Gallery) -> Void)?
-    let favoriteActions: GalleryListFavoriteActions?
-
-    private var effectiveGallery: Gallery {
-        favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
-    }
-
-    @ViewBuilder var body: some View {
-        if let readAction {
-            Section {
-                Button {
-                    readAction(gallery)
-                } label: {
-                    Label(.RLocalizable.read, systemSymbol: .bookFill)
-                }
-            }
-        }
-        if let favoriteActions, favoriteActions.isSignedIn {
-            GalleryFavoritesMenuSection(
-                isSignedIn: true,
-                isFavorite: effectiveGallery.isFavorite,
-                currentSlot: effectiveGallery.favoriteTagIndex,
-                user: favoriteActions.user,
-                onAdd: { favoriteActions.onAdd(effectiveGallery, $0) },
-                onChangeCategory: { favoriteActions.onChangeCategory(effectiveGallery, $0) },
-                onRemove: { favoriteActions.onRemove(effectiveGallery) }
-            )
-        }
-    }
-}
-
-private struct OptionalContextMenuModifier<MenuContent: View>: ViewModifier {
-    let isEnabled: Bool
-    @ViewBuilder let menuItems: () -> MenuContent
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.contextMenu(menuItems: menuItems)
-        } else {
-            content
-        }
-    }
-}
-
-private struct OptionalPreviewContextMenuModifier<MenuContent: View, Preview: View>: ViewModifier {
-    let isEnabled: Bool
-    @ViewBuilder let menuItems: () -> MenuContent
-    @ViewBuilder let preview: () -> Preview
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.contextMenu(menuItems: menuItems, preview: preview)
-        } else {
-            content
-        }
     }
 }

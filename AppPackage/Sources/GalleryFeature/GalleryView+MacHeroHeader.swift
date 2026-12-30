@@ -487,7 +487,7 @@ struct MacGalleryHeroHeader: View {
                 .frame(minHeight: 24)
                 .contentShape(.capsule)
         }
-        .platformGlassProminentButtonStyle()
+        .platformGlassButtonStyle(.regular.tint(.accentColor).interactive())
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
         .accessibilityValue(readButtonAccessibilityValue)
@@ -538,29 +538,8 @@ struct MacGalleryHeroHeader: View {
                 .buttonBorderShape(.capsule)
                 .interactiveHover(.highlight, in: .capsule)
             } else if downloadBadge == nil {
-                Menu {
-                    Section {
-                        if downloadFolders.isEmpty {
-                            Text(.noFolders)
-                        } else {
-                            ForEach(downloadFolders, id: \.self) { folder in
-                                Button {
-                                    downloadToFolderAction(folder)
-                                } label: {
-                                    Label(folder, systemSymbol: .folder)
-                                }
-                            }
-                        }
-                    }
-                    Divider()
-                    if downloadFolders.isEmpty {
-                        Button(action: createDefaultFolderAction) {
-                            Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
-                        }
-                    }
-                    Button(action: manageFoldersAction) {
-                        Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
-                    }
+                Button {
+                    showsMacDownloadFolderPopover.toggle()
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemSymbol: symbol)
@@ -576,8 +555,6 @@ struct MacGalleryHeroHeader: View {
                     .frame(minHeight: 24)
                     .contentShape(.capsule)
                 }
-                .menuStyle(.button)
-                .menuIndicator(.hidden)
                 .platformGlassButtonStyle(.regular.interactive())
                 .buttonBorderShape(.capsule)
                 .interactiveHover(.highlight, in: .capsule)
@@ -643,14 +620,9 @@ struct MacGalleryHeroHeader: View {
     private var favoritePill: some View {
         Group {
             if isFavorited {
-                Menu {
-                    favoriteCategoryMenuItems
-                } label: {
+                Button(action: unfavorAction) {
                     favoritePillLabel(symbol: .heartFill, tint: didLogin ? favoriteColor : .secondary)
-                } primaryAction: {
-                    unfavorAction()
                 }
-                .menuIndicator(.hidden)
                 .contextMenu {
                     favoriteCategoryMenuItems
                 }
@@ -664,21 +636,14 @@ struct MacGalleryHeroHeader: View {
                     }
                 }
             } else {
-                Menu {
-                    GalleryFavoritesCategoryMenuItems(
-                        user: user,
-                        behavior: .add,
-                        onSelect: favorAction
-                    )
+                Button {
+                    showsMacFavoriteCategoryPopover.toggle()
                 } label: {
                     favoritePillLabel(symbol: .heart, tint: didLogin ? .primary : .secondary)
                 }
-                .menuStyle(.button)
-                .menuIndicator(.hidden)
                 .accessibilityLabel(.RLocalizable.addToFavorites)
             }
         }
-        .menuStyle(.button)
         .platformGlassButtonStyle(.regular.interactive())
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
@@ -766,7 +731,7 @@ struct MacGalleryHeroHeader: View {
 
     // MARK: Command Popovers
     private var macDownloadFolderPopoverContent: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             if downloadFolders.isEmpty {
                 Text(.noFolders)
                     .foregroundStyle(.secondary)
@@ -780,23 +745,18 @@ struct MacGalleryHeroHeader: View {
                     } label: {
                         Label(folder, systemSymbol: .folder)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MacHeroPopoverRowButtonStyle())
                 }
             }
             Divider()
+                .padding(.vertical, 4)
             if downloadFolders.isEmpty {
                 Button(action: createDefaultFolderAction) {
                     Label(.RLocalizable.createDefaultFolder, systemSymbol: .folderBadgePlus)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacHeroPopoverRowButtonStyle())
             }
             Button {
                 showsMacDownloadFolderPopover = false
@@ -804,22 +764,30 @@ struct MacGalleryHeroHeader: View {
             } label: {
                 Label(.RLocalizable.menuManageFolders, systemSymbol: .folderBadgeGearshape)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MacHeroPopoverRowButtonStyle())
         }
         .padding(8)
         .frame(minWidth: 200)
     }
 
     private var macFavoriteCategoryPopoverContent: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             ForEach(0..<10, id: \.self) { slot in
                 Button {
                     showsMacFavoriteCategoryPopover = false
-                    favorAction(slot)
+                    switch GalleryHeroHelper.favoriteCategorySelection(
+                        slot: slot,
+                        isFavorited: isFavorited,
+                        currentSlot: currentFavoriteSlot
+                    ) {
+                    case .add(let selectedSlot):
+                        favorAction(selectedSlot)
+                    case .changeCategory(let selectedSlot):
+                        changeCategoryAction(selectedSlot)
+                    case .remove:
+                        unfavorAction()
+                    }
                 } label: {
                     HStack(spacing: 8) {
                         Circle()
@@ -827,16 +795,39 @@ struct MacGalleryHeroHeader: View {
                             .frame(width: 8, height: 8)
                         Text(user.getFavoriteCategory(index: slot))
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        if isFavorited && currentFavoriteSlot == slot {
+                            Image(systemSymbol: .checkmark)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tint)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacHeroPopoverRowButtonStyle())
             }
         }
         .padding(8)
         .frame(minWidth: 200)
+    }
+}
+
+private struct MacHeroPopoverRowButtonStyle: ButtonStyle {
+    @State private var isHovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Color.primary.opacity(
+                    configuration.isPressed ? 0.14 : (isHovering ? 0.08 : 0)
+                ),
+                in: .rect(cornerRadius: 6, style: .continuous)
+            )
+            .contentShape(.rect(cornerRadius: 6, style: .continuous))
+            .onHover { hovering in
+                isHovering = hovering
+            }
     }
 }
 

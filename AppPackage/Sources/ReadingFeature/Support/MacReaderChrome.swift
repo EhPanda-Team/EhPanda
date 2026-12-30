@@ -143,6 +143,8 @@ struct MacReaderTopBar: View {
     private let isDualPageActive: Bool
     private let canToggleDualPage: Bool
     private let isLiveTextEnabled: Bool
+    private let showsCloseButton: Bool
+    private let isFullScreen: Bool
     @Binding private var exceptCover: Bool
     @Binding private var readingSettingStore: StoreOf<ReadingSettingReducer>?
     private let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
@@ -151,12 +153,18 @@ struct MacReaderTopBar: View {
     private let toggleLiveTextAction: () -> Void
     private let openSettingsAction: () -> Void
 
+    static func leadingInset(isFullScreen: Bool) -> CGFloat {
+        isFullScreen ? 16 : 80
+    }
+
     init(
         galleryTitle: String,
         readoutText: String,
         isDualPageActive: Bool,
         canToggleDualPage: Bool,
         isLiveTextEnabled: Bool,
+        showsCloseButton: Bool = true,
+        isFullScreen: Bool = false,
         exceptCover: Binding<Bool>,
         readingSettingStore: Binding<StoreOf<ReadingSettingReducer>?>,
         focusedTarget: FocusState<MacReaderFocusTarget?>.Binding,
@@ -170,6 +178,8 @@ struct MacReaderTopBar: View {
         self.isDualPageActive = isDualPageActive
         self.canToggleDualPage = canToggleDualPage
         self.isLiveTextEnabled = isLiveTextEnabled
+        self.showsCloseButton = showsCloseButton
+        self.isFullScreen = isFullScreen
         _exceptCover = exceptCover
         _readingSettingStore = readingSettingStore
         self.focusedTarget = focusedTarget
@@ -182,14 +192,16 @@ struct MacReaderTopBar: View {
     var body: some View {
         PlatformGlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
-                MacReaderToolbarCircleButton(
-                    title: .close,
-                    symbol: .xmark,
-                    isSelected: false,
-                    focusTarget: .closeButton,
-                    focusedTarget: focusedTarget,
-                    action: dismissAction
-                )
+                if showsCloseButton {
+                    MacReaderToolbarCircleButton(
+                        title: .close,
+                        symbol: .xmark,
+                        isSelected: false,
+                        focusTarget: .closeButton,
+                        focusedTarget: focusedTarget,
+                        action: dismissAction
+                    )
+                }
 
                 MacReaderTitleCapsule(
                     galleryTitle: galleryTitle,
@@ -211,7 +223,7 @@ struct MacReaderTopBar: View {
                 )
             }
             .padding(.top, 8)
-            .padding(.leading, 80)
+            .padding(.leading, Self.leadingInset(isFullScreen: isFullScreen))
             .padding(.trailing, 16)
         }
     }
@@ -352,58 +364,4 @@ extension View {
     }
 }
 
-struct MacReaderStandaloneToolbarModifier: ViewModifier {
-    let isEnabled: Bool
-    let showsControls: Bool
-    let galleryTitle: String
-    let readoutText: String
-    let isDualPageActive: Bool
-    let canToggleDualPage: Bool
-    let isLiveTextEnabled: Bool
-    @Binding var exceptCover: Bool
-    @Binding var readingSettingStore: StoreOf<ReadingSettingReducer>?
-    let focusedTarget: FocusState<MacReaderFocusTarget?>.Binding
-    let toggleDualPageAction: () -> Void
-    let toggleLiveTextAction: () -> Void
-    let openSettingsAction: () -> Void
-
-    @ContentBuilder
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content
-                .navigationTitle("")
-                .toolbar(removing: .title)
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .toolbarVisibility(showsControls ? .visible : .hidden, for: .windowToolbar)
-                .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        MacReaderTitleCapsule(
-                            galleryTitle: galleryTitle,
-                            readoutText: readoutText
-                        )
-                    }
-                    .platformSharedBackgroundHidden()
-
-                    ToolbarSpacer(.flexible)
-
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        MacReaderToolbarActionButtons(
-                            isDualPageActive: isDualPageActive,
-                            canToggleDualPage: canToggleDualPage,
-                            isLiveTextEnabled: isLiveTextEnabled,
-                            exceptCover: $exceptCover,
-                            readingSettingStore: $readingSettingStore,
-                            focusedTarget: focusedTarget,
-                            toggleDualPageAction: toggleDualPageAction,
-                            toggleLiveTextAction: toggleLiveTextAction,
-                            openSettingsAction: openSettingsAction
-                        )
-                    }
-                    .platformSharedBackgroundHidden()
-                }
-        } else {
-            content
-        }
-    }
-}
 #endif

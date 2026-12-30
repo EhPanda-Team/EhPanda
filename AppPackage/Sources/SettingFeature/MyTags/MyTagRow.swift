@@ -37,6 +37,9 @@ struct MyTagRow: View {
             .monospacedDigit()
             .foregroundStyle(.secondary)
         }
+        #if os(macOS)
+        .padding(.vertical, 2)
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }

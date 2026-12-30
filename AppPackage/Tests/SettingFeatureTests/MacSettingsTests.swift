@@ -1,4 +1,7 @@
 import AnalyticsClient
+#if os(macOS)
+import AppKit
+#endif
 @testable import ApplicationClient
 import AppModels
 import AppTools
@@ -223,4 +226,34 @@ struct MacSettingsTests {
         #expect(!whitespaceCookie.isValidForDisplay)
         #expect(validCookie.isValidForDisplay)
     }
+
+    #if os(macOS)
+    @Test
+    func aboutMacNavigationTitleJoinsAppNameVersionAndBuildWithoutDashOrPrefix() {
+        #expect(
+            AboutView.macNavigationTitle(appName: "EhPanda", version: "3.2.0", build: "172")
+                == "EhPanda 3.2.0 (172)"
+        )
+    }
+
+    @MainActor
+    @Test
+    func settingsWindowConfiguratorKeepsUnifiedToolbarWithoutBaselineSeparator() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: true
+        )
+        window.toolbar = nil
+        window.toolbarStyle = .preference
+
+        MacSettingsWindowConfigurator.configure(window)
+
+        #expect(window.toolbar != nil)
+        #expect(window.toolbarStyle == .unified)
+        #expect(window.titleVisibility == .visible)
+        #expect(window.toolbar?.displayMode == .iconOnly)
+    }
+    #endif
 }

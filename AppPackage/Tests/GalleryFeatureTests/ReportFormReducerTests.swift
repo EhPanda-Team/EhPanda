@@ -195,6 +195,28 @@ struct ReportFormReducerTests {
 
         #expect(!state.canSend)
         #expect(state.primaryKind == .send)
+        #expect(!state.isPrimaryEnabled)
+    }
+
+    @Test
+    func primaryButtonEnablementFollowsEveryPhase() {
+        var state = Self.openState()
+        #expect(!state.isPrimaryEnabled)
+
+        state = Self.readyState()
+        #expect(!state.isPrimaryEnabled)
+
+        state = Self.filledState()
+        #expect(state.isPrimaryEnabled)
+
+        state.phase = .sending
+        #expect(!state.isPrimaryEnabled)
+
+        state.phase = .sent
+        #expect(state.isPrimaryEnabled)
+
+        state.phase = .unavailable
+        #expect(state.isPrimaryEnabled)
     }
 
     // MARK: Email check on Send (DD-05, C-13 item 3)

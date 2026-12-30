@@ -41,6 +41,8 @@
 	<false/>
 	<key>MKSellsDigitalGoods</key>
 	<false/>
+	<key>NSPrefersDisplaySafeAreaCompatibilityMode</key>
+	<false/>
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
 	<key>TelemetryDeckAppID</key>

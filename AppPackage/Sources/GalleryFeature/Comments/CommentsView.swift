@@ -475,18 +475,7 @@ extension CommentsView {
         @ViewBuilder private var moderationMenu: some View {
             #if os(macOS)
             if comment.editable, let editAction = moderation.editAction {
-                Button(action: editAction) {
-                    Image(systemSymbol: .squareAndPencil)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .interactiveIconHover()
-                .padding(.vertical, -12)
-                .padding(.trailing, -12)
-                .help(.editComment)
-                .accessibilityLabel(.editComment)
+                MacCommentEditButton(action: editAction)
             } else if !moderation.isEmpty {
                 CommentModerationMenuButton(actions: moderation)
             }
@@ -574,6 +563,38 @@ extension CommentsView {
         }
     }
 }
+
+#if os(macOS)
+private struct MacCommentEditButton: View {
+    @State private var isHovering = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemSymbol: .squareAndPencil)
+                .font(.body)
+                .foregroundStyle(isHovering ? .primary : .secondary)
+                .frame(
+                    width: CommentModerationMenuButton.macHitTargetSize,
+                    height: CommentModerationMenuButton.macHitTargetSize
+                )
+                .background(
+                    Color.primary.opacity(isHovering ? 0.1 : 0.001),
+                    in: .rect(cornerRadius: 6, style: .continuous)
+                )
+                .contentShape(.rect(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .padding(.vertical, -4)
+        .padding(.trailing, -6)
+        .help(.editComment)
+        .accessibilityLabel(.editComment)
+    }
+}
+#endif
 
 private extension View {
     @ViewBuilder

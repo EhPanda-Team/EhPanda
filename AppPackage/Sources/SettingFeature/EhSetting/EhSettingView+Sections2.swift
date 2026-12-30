@@ -171,9 +171,10 @@ struct ThumbnailSettingsSection: View {
                             .tag(size)
                     }
                 } label: {
-                    Text(ehSetting.thumbnailConfigSize.value)
+                    Text(.thumbnailSize)
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .disabled(updatingOptions.contains(.thumbnailConfigSize))
                 .frame(width: 200)
             }
@@ -185,9 +186,10 @@ struct ThumbnailSettingsSection: View {
                             .tag(row)
                     }
                 } label: {
-                    Text(ehSetting.capableThumbnailConfigRowCount.value)
+                    Text(.thumbnailRowCount)
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .disabled(updatingOptions.contains(.thumbnailConfigRows))
                 .frame(width: 200)
             }

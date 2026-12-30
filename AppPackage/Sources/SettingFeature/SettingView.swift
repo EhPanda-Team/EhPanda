@@ -49,6 +49,15 @@ public struct SettingView: View {
                 macRootDestination(for: store.selectedMacScreen)
                     .formStyle(.grouped)
                     .toolbarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            Color.clear
+                                .frame(width: 1, height: 1)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        .platformSharedBackgroundHidden()
+                    }
             } destination: { pathStore in
                 destination(pathStore)
                     .formStyle(.grouped)

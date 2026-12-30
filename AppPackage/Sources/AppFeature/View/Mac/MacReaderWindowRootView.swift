@@ -35,7 +35,7 @@ public struct MacReaderWindowRootView: View {
                     macPresentationMode: .standaloneWindow,
                     onErrorTap: { launch.store.send(.presentation(.presentErrorInfo($0))) }
                 )
-                .ignoresSafeArea(.container, edges: .top)
+                .ignoresSafeArea()
                 #if os(macOS)
                 .background {
                     MacWindowCloseObserver {

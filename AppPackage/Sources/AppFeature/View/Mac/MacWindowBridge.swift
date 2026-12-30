@@ -100,8 +100,22 @@ public struct MacMainWindowRootView: View {
             .background {
                 MacWindowConfigurator(handle: windowHandle)
                 MacSelectAllMonitor(
-                    canSelectAll: rootScreen == .app && store.state.canSelectAllMacDownloads,
-                    onSelectAll: { store.send(.macCommandSelectAllDownloads) }
+                    canSelectAll: rootScreen == .app && store.state.canSelectAllMacGalleryGrid,
+                    onSelectAll: {
+                        if store.state.canSelectAllMacDownloads {
+                            store.send(.macCommandSelectAllDownloads)
+                        } else {
+                            _ = MacGridActiveActionDispatcher.performSelectAllInKeyWindow()
+                        }
+                    },
+                    canCopySelection: {
+                        rootScreen == .app
+                            && store.state.canSelectAllMacGalleryGrid
+                            && MacGridActiveActionDispatcher.canCopySelectionInKeyWindow()
+                    },
+                    onCopySelection: {
+                        _ = MacGridActiveActionDispatcher.performCopySelectionInKeyWindow()
+                    }
                 )
             }
             #endif

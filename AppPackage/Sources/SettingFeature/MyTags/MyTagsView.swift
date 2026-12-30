@@ -183,112 +183,152 @@ struct MyTagsView: View {
         .appAlert(alert(for: .deleteTags))
     }
 
-    private func list(_ tagSet: MyTagSet) -> some View {
+    @ContentBuilder private func list(_ tagSet: MyTagSet) -> some View {
+        #if os(macOS)
+        Form {
+            sections(tagSet)
+        }
+        .formStyle(.grouped)
+        .refreshable {
+            await store.send(.refresh).finish()
+        }
+        #else
         List(selection: $store.selectedTagIDs.sending(\.tagSelectionChanged)) {
-            Section {
-                Picker(.myTagsTagSet, selection: $store.selectedTagSetID.sending(\.tagSetSelected)) {
-                    ForEach(store.user.myTags?.tagSets ?? []) { option in
-                        Text(option.name).tag(option.id)
-                    }
-                }
-                .pickerStyle(.menu)
-                AppToggle(.myTagsEnabled, isOn: $store.isTagSetEnabled.sending(\.enabledChanged))
-                    // On the control whose request failed (AGENTS.md dialog placement).
-                    .appAlert(alert(for: .enabled))
-                HexColorField(
-                    .myTagsDefaultColor,
-                    color: $store.tagSetColor.sending(\.defaultColorChanged),
-                    well: $store.tagSetWellColor.sending(\.defaultWellColorChanged),
-                    prompt: nil
-                )
-                .appAlert(alert(for: .defaultColor))
-                Button {
-                    store.send(.newTagSetTapped)
-                } label: {
-                    Text(.myTagsNewTagSet)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                #if os(macOS)
-                .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-                #endif
-                .disabled(store.isChangingTagSets)
-                // On the row that opens them, the name alert and its failure alert (AGENTS.md dialog placement).
-                .appAlert(
-                    $store.scope(\.$newTagSetAlert, action: \.newTagSetAlert),
-                    text: $store.newTagSetName.sending(\.newTagSetNameChanged)
-                )
-                .appAlert(alert(for: .newTagSet))
-                Button {
-                    store.send(.renameTagSetTapped)
-                } label: {
-                    Text(.myTagsRenameTagSet)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                #if os(macOS)
-                .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-                #endif
-                .disabled(store.isChangingTagSets)
-                // On the row that opens them, the rename alert and its failure alert (AGENTS.md dialog placement).
-                .appAlert(
-                    $store.scope(\.$renameTagSetAlert, action: \.renameTagSetAlert),
-                    text: $store.renameTagSetName.sending(\.renameTagSetNameChanged)
-                )
-                .appAlert(alert(for: .renameTagSet))
-                // Shown while the set's page offers deleting it, and kept, disabled, while its own failure alert is up
-                // (U-2a), so a refusal whose answer withdraws the offer is still seen on this row.
-                if store.showsDeleteTagSetRow {
-                    Button(role: .destructive) {
-                        store.send(.deleteTagSetTapped)
-                    } label: {
-                        Text(.myTagsDeleteTagSet)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
-                    }
-                    #if os(macOS)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.red)
-                    #endif
-                    .disabled(store.isChangingTagSets || !store.canDeleteTagSet)
-                    // On the row that opens them, the confirmation and its failure alert (AGENTS.md dialog
-                    // placement): on iPad the confirmation is a popover whose arrow points at this row.
-                    .confirmationDialog($store.scope(\.$deleteTagSetDialog, action: \.deleteTagSetDialog))
-                    .appAlert(alert(for: .deleteTagSet))
-                }
-            } footer: {
-                Text(.myTagsTagSetFooter)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            // Its controls would drop the selection (J-2).
-            .disabled(store.isSelecting)
-            if tagSet.tags.isEmpty {
-                Section {
-                    emptyTags
-                }
-            } else {
-                Section(.tags) {
-                    ForEach(tagSet.tags) { tag in
-                        tagRow(tag, in: tagSet)
-                    }
-                }
-            }
+            sections(tagSet)
         }
         // A List, not a Form, which takes no selection; edit mode is select mode's own (P-7 of quick 261126-wzj).
         .platformInsetGroupedListStyle()
-        #if !os(macOS)
-        // A macOS list has no edit mode; Phase 28 designs macOS selection (D-25).
         .environment(\.editMode, .constant(store.isSelecting ? .active : .inactive))
-        #endif
         .refreshable {
             await store.send(.refresh).finish()
+        }
+        #endif
+    }
+
+    @ContentBuilder private func sections(_ tagSet: MyTagSet) -> some View {
+        Section {
+            Picker(.myTagsTagSet, selection: $store.selectedTagSetID.sending(\.tagSetSelected)) {
+                ForEach(store.user.myTags?.tagSets ?? []) { option in
+                    Text(option.name).tag(option.id)
+                }
+            }
+            .pickerStyle(.menu)
+            AppToggle(.myTagsEnabled, isOn: $store.isTagSetEnabled.sending(\.enabledChanged))
+                #if os(macOS)
+                .toggleStyle(.switch)
+                #endif
+                // On the control whose request failed (AGENTS.md dialog placement).
+                .appAlert(alert(for: .enabled))
+            HexColorField(
+                .myTagsDefaultColor,
+                color: $store.tagSetColor.sending(\.defaultColorChanged),
+                well: $store.tagSetWellColor.sending(\.defaultWellColorChanged),
+                prompt: nil
+            )
+            .appAlert(alert(for: .defaultColor))
+            Button {
+                store.send(.newTagSetTapped)
+            } label: {
+                Text(.myTagsNewTagSet)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            #endif
+            .disabled(store.isChangingTagSets)
+            // On the row that opens them, the name alert and its failure alert (AGENTS.md dialog placement).
+            .appAlert(
+                $store.scope(\.$newTagSetAlert, action: \.newTagSetAlert),
+                text: $store.newTagSetName.sending(\.newTagSetNameChanged)
+            )
+            .appAlert(alert(for: .newTagSet))
+            Button {
+                store.send(.renameTagSetTapped)
+            } label: {
+                Text(.myTagsRenameTagSet)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            #if os(macOS)
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            #endif
+            .disabled(store.isChangingTagSets)
+            // On the row that opens them, the rename alert and its failure alert (AGENTS.md dialog placement).
+            .appAlert(
+                $store.scope(\.$renameTagSetAlert, action: \.renameTagSetAlert),
+                text: $store.renameTagSetName.sending(\.renameTagSetNameChanged)
+            )
+            .appAlert(alert(for: .renameTagSet))
+            // Shown while the set's page offers deleting it, and kept, disabled, while its own failure alert is up
+            // (U-2a), so a refusal whose answer withdraws the offer is still seen on this row.
+            if store.showsDeleteTagSetRow {
+                Button(role: .destructive) {
+                    store.send(.deleteTagSetTapped)
+                } label: {
+                    Text(.myTagsDeleteTagSet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                .foregroundStyle(.red)
+                #endif
+                .disabled(store.isChangingTagSets || !store.canDeleteTagSet)
+                // On the row that opens them, the confirmation and its failure alert (AGENTS.md dialog
+                // placement): on iPad the confirmation is a popover whose arrow points at this row.
+                .confirmationDialog($store.scope(\.$deleteTagSetDialog, action: \.deleteTagSetDialog))
+                .appAlert(alert(for: .deleteTagSet))
+            }
+        } footer: {
+            Text(.myTagsTagSetFooter)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        // Its controls would drop the selection (J-2).
+        .disabled(store.isSelecting)
+        if tagSet.tags.isEmpty {
+            Section {
+                emptyTags
+            }
+        } else {
+            Section(.tags) {
+                ForEach(tagSet.tags) { tag in
+                    tagRow(tag, in: tagSet)
+                }
+            }
         }
     }
 
     @ContentBuilder private func tagRow(_ tag: MyTag, in tagSet: MyTagSet) -> some View {
         if store.isSelecting {
+            #if os(macOS)
+            let isSelected = store.selectedTagIDs.contains(tag.id)
+            Button {
+                var updated = store.selectedTagIDs
+                if isSelected {
+                    updated.remove(tag.id)
+                } else {
+                    updated.insert(tag.id)
+                }
+                store.send(.tagSelectionChanged(updated))
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemSymbol: isSelected ? .checkmarkCircleFill : .circle)
+                        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                        .font(.title3)
+                        .accessibilityHidden(true)
+                    MyTagRow(tag: tag, tagSetColor: tagSet.color)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(store.isChangingSelectedTags)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .appAlert(alert(for: .tag(tag.id)))
+            #else
             // A plain row: edit mode selects it on a tap, and only here is it tagged, so List selection never acts
             // outside select mode (P-7). A remove still on its way shows its alert here.
             MyTagRow(tag: tag, tagSetColor: tagSet.color)
@@ -297,6 +337,7 @@ struct MyTagsView: View {
                 // The rows take no input while a move or a delete is on its way (J-8).
                 .selectionDisabled(store.isChangingSelectedTags)
                 .tag(tag.id)
+            #endif
         } else {
             Button {
                 store.send(.tagTapped(tag))

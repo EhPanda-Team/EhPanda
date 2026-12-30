@@ -194,6 +194,16 @@ public struct ReportFormReducer: Sendable {
             }
         }
 
+        /// Whether the primary action button (pinned bar on iOS/visionOS, confirmation toolbar button on macOS) is
+        /// enabled in the current phase.
+        var isPrimaryEnabled: Bool {
+            switch primaryKind {
+            case .send: canSend
+            case .sending: false
+            case .done, .openReportPage: true
+            }
+        }
+
         var trimmedEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
 
         var hasDetailsBeyondPrefill: Bool {

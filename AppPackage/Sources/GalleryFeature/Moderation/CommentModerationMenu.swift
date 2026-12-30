@@ -252,9 +252,40 @@ struct CommentModerationButtons: View {
 /// The pointer hover sits on the label, not on the `Menu`: on the `Menu` it redrew the `…` of the second row at the
 /// extra-small text size in iPhone landscape.
 struct CommentModerationMenuButton: View {
+    #if os(macOS)
+    static let macHitTargetSize: CGFloat = 28
+    @State private var isHovering = false
+    #endif
+
     let actions: CommentModerationActions
 
     var body: some View {
+        #if os(macOS)
+        Menu {
+            CommentModerationButtons(actions: actions)
+        } label: {
+            Image(systemSymbol: .ellipsis)
+                .font(.body)
+                .foregroundStyle(isHovering ? .primary : .secondary)
+                .frame(width: Self.macHitTargetSize, height: Self.macHitTargetSize)
+                .background(
+                    Color.primary.opacity(isHovering ? 0.1 : 0.001),
+                    in: .rect(cornerRadius: 6, style: .continuous)
+                )
+                .contentShape(.rect(cornerRadius: 6, style: .continuous))
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .frame(width: Self.macHitTargetSize, height: Self.macHitTargetSize)
+        .contentShape(.rect(cornerRadius: 6, style: .continuous))
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .padding(.vertical, -4)
+        .padding(.trailing, -6)
+        .accessibilityHidden(true)
+        #else
         Menu {
             CommentModerationButtons(actions: actions)
         } label: {
@@ -271,5 +302,6 @@ struct CommentModerationMenuButton: View {
         .padding(.vertical, -12)
         .padding(.trailing, -12)
         .accessibilityHidden(true)
+        #endif
     }
 }

@@ -63,6 +63,21 @@ enum GalleryHeroHelper {
         return (fraction: badge.progress.fraction, isWaiting: badge.status == .queued)
     }
 
+    enum FavoriteCategorySelection: Equatable, Sendable {
+        case add(Int)
+        case changeCategory(Int)
+        case remove
+    }
+
+    static func favoriteCategorySelection(
+        slot: Int,
+        isFavorited: Bool,
+        currentSlot: Int?
+    ) -> FavoriteCategorySelection {
+        guard isFavorited else { return .add(slot) }
+        return slot == currentSlot ? .remove : .changeCategory(slot)
+    }
+
     static func downloadButtonAccessibilityLabel(
         canDownload: Bool,
         isPreparingDownload: Bool,

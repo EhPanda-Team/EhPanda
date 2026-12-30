@@ -10,6 +10,7 @@ import SwiftUI
 @MainActor
 final class MacReaderControlsState {
     var showsControls = true
+    var isFullScreen = false
     var lowerPanelHeight: CGFloat = 0
     var verticalScrollRequest: VerticalScrollRequest?
 
@@ -75,25 +76,13 @@ extension ReadingView {
 
     var macReaderBody: some View {
         macReaderCanvasAndOverlays
-            .modifier(
-                MacReaderStandaloneToolbarModifier(
-                    isEnabled: macPresentationMode == .standaloneWindow,
-                    showsControls: macControls.showsControls,
-                    galleryTitle: macGalleryTitle,
-                    readoutText: macReadoutText,
-                    isDualPageActive: isMacDualPageActive,
-                    canToggleDualPage: canToggleMacDualPage,
-                    isLiveTextEnabled: liveTextHandler.enablesLiveText,
-                    exceptCover: Binding($setting).exceptCover,
-                    readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
-                    focusedTarget: $macFocusTarget,
-                    toggleDualPageAction: {
-                        $setting.withLock({ $0.usesHorizontalDualPages.toggle() })
-                    },
-                    toggleLiveTextAction: { liveTextHandler.enablesLiveText.toggle() },
-                    openSettingsAction: { store.send(.presentReadingSetting) }
-                )
-            )
+            .background {
+                if macPresentationMode == .standaloneWindow {
+                    MacReaderWindowConfigurator { isFullScreen in
+                        macControls.isFullScreen = isFullScreen
+                    }
+                }
+            }
             .defaultFocus($macFocusTarget, .canvas)
             .onExitCommand {
                 if store.destination == nil {
@@ -141,13 +130,15 @@ extension ReadingView {
                 }
 
             VStack(spacing: 0) {
-                if macPresentationMode == .inWindow && macControls.showsControls {
+                if macControls.showsControls {
                     MacReaderTopBar(
                         galleryTitle: macGalleryTitle,
                         readoutText: macReadoutText,
                         isDualPageActive: isMacDualPageActive,
                         canToggleDualPage: canToggleMacDualPage,
                         isLiveTextEnabled: liveTextHandler.enablesLiveText,
+                        showsCloseButton: macPresentationMode == .inWindow,
+                        isFullScreen: macPresentationMode == .standaloneWindow && macControls.isFullScreen,
                         exceptCover: Binding($setting).exceptCover,
                         readingSettingStore: $store.scope(\.$destination, action: \.destination).readingSetting,
                         focusedTarget: $macFocusTarget,
@@ -183,6 +174,7 @@ extension ReadingView {
                     .transition(.opacity)
                 }
             }
+            .ignoresSafeArea(.container, edges: .top)
             .animation(.default, value: macControls.showsControls)
         }
     }

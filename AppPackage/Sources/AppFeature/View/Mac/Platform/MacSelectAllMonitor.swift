@@ -12,6 +12,8 @@ struct MacSelectAllMonitor: NSViewRepresentable {
 
     let canSelectAll: Bool
     let onSelectAll: @MainActor () -> Void
+    var canCopySelection: @MainActor () -> Bool = { false }
+    var onCopySelection: @MainActor () -> Void = {}
 
     static func shouldInterceptSelectAll(
         charactersIgnoringModifiers: String?,
@@ -28,8 +30,28 @@ struct MacSelectAllMonitor: NSViewRepresentable {
         return charactersIgnoringModifiers?.lowercased() == "a"
     }
 
+    static func shouldInterceptCopySelection(
+        charactersIgnoringModifiers: String?,
+        modifierFlags: NSEvent.ModifierFlags,
+        context: InterceptionContext
+    ) -> Bool {
+        guard context.canSelectAll, context.isKeyWindow, !context.hasAttachedSheet, !context.isEditingText else {
+            return false
+        }
+        let relevantFlags = modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard relevantFlags == .command else {
+            return false
+        }
+        return charactersIgnoringModifiers?.lowercased() == "c"
+    }
+
     func makeCoordinator() -> Coordinator {
-        Coordinator(canSelectAll: canSelectAll, onSelectAll: onSelectAll)
+        Coordinator(
+            canSelectAll: canSelectAll,
+            onSelectAll: onSelectAll,
+            canCopySelection: canCopySelection,
+            onCopySelection: onCopySelection
+        )
     }
 
     func makeNSView(context: Context) -> MonitorNSView {
@@ -45,6 +67,8 @@ struct MacSelectAllMonitor: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.canSelectAll = canSelectAll
         coordinator.onSelectAll = onSelectAll
+        coordinator.canCopySelection = canCopySelection
+        coordinator.onCopySelection = onCopySelection
         coordinator.attach(to: nsView.window)
     }
 
@@ -56,12 +80,21 @@ struct MacSelectAllMonitor: NSViewRepresentable {
     final class Coordinator {
         var canSelectAll: Bool
         var onSelectAll: @MainActor () -> Void
+        var canCopySelection: @MainActor () -> Bool
+        var onCopySelection: @MainActor () -> Void
         private weak var observedWindow: NSWindow?
         private var monitor: Any?
 
-        init(canSelectAll: Bool, onSelectAll: @escaping @MainActor () -> Void) {
+        init(
+            canSelectAll: Bool,
+            onSelectAll: @escaping @MainActor () -> Void,
+            canCopySelection: @escaping @MainActor () -> Bool,
+            onCopySelection: @escaping @MainActor () -> Void
+        ) {
             self.canSelectAll = canSelectAll
             self.onSelectAll = onSelectAll
+            self.canCopySelection = canCopySelection
+            self.onCopySelection = onCopySelection
         }
 
         func attach(to window: NSWindow?) {
@@ -95,19 +128,39 @@ struct MacSelectAllMonitor: NSViewRepresentable {
 
         private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
             guard let window = observedWindow else { return event }
-            let shouldIntercept = MacSelectAllMonitor.shouldInterceptSelectAll(
+            let isKeyWindow = NSApp.keyWindow === window
+            let hasAttachedSheet = window.attachedSheet != nil
+            let isEditingText = window.firstResponder is NSText
+
+            if MacSelectAllMonitor.shouldInterceptSelectAll(
                 charactersIgnoringModifiers: event.charactersIgnoringModifiers,
                 modifierFlags: event.modifierFlags,
                 context: .init(
-                    isKeyWindow: NSApp.keyWindow === window,
-                    hasAttachedSheet: window.attachedSheet != nil,
-                    isEditingText: window.firstResponder is NSText,
+                    isKeyWindow: isKeyWindow,
+                    hasAttachedSheet: hasAttachedSheet,
+                    isEditingText: isEditingText,
                     canSelectAll: canSelectAll
                 )
-            )
-            guard shouldIntercept else { return event }
-            onSelectAll()
-            return nil
+            ) {
+                onSelectAll()
+                return nil
+            }
+
+            if MacSelectAllMonitor.shouldInterceptCopySelection(
+                charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                modifierFlags: event.modifierFlags,
+                context: .init(
+                    isKeyWindow: isKeyWindow,
+                    hasAttachedSheet: hasAttachedSheet,
+                    isEditingText: isEditingText,
+                    canSelectAll: canCopySelection()
+                )
+            ) {
+                onCopySelection()
+                return nil
+            }
+
+            return event
         }
     }
 

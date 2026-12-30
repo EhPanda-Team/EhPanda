@@ -37,15 +37,22 @@ struct ReportFormView: View {
                             store.send(.closeTapped)
                         }
                     }
+                    #if os(macOS)
+                    ToolbarItem(placement: .confirmationAction) {
+                        macPrimaryButton
+                    }
+                    #endif
                 }
                 .navigationTitle(store.phase == .sent ? Text(verbatim: "") : Text(.commentReport(store.site)))
                 .toolbarTitleDisplayMode(.inline)
+                #if !os(macOS)
                 .safeAreaBar(edge: .bottom) {
                     primaryButton
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
                         .padding(.bottom, 16)
                 }
+                #endif
         }
         .bind($store.focus, to: $focus)
         .presentationDetents([.large])
@@ -141,6 +148,9 @@ struct ReportFormView: View {
                 TextField(text: $store.email, prompt: Text(.reportEmailPlaceholder)) {
                     Text(.reportEmail)
                 }
+                #if os(macOS)
+                .multilineTextAlignment(.trailing)
+                #endif
                 .platformKeyboardType(.emailAddress)
                 .textContentType(.emailAddress)
                 .platformTextInputAutocapitalization(.never)
@@ -269,24 +279,44 @@ struct ReportFormView: View {
         .accessibilityIdentifier(AccessibilityIdentifiers.reportSent)
     }
 
-    // MARK: Pinned button
+    // MARK: Primary button
 
+    #if os(macOS)
+    private var macPrimaryButton: some View {
+        Button {
+            store.send(.primaryTapped)
+        } label: {
+            switch store.primaryKind {
+            case .send:
+                Text(.reportSend)
+            case .sending:
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(.reportSending)
+                }
+            case .done:
+                Text(.reportSentDone)
+            case .openReportPage:
+                Text(.commentReportOpen)
+            }
+        }
+        .disabled(!store.isPrimaryEnabled)
+        .keyboardShortcut(.return, modifiers: .command)
+        .accessibilityIdentifier(AccessibilityIdentifiers.reportPrimaryButton)
+        // The failed alert belongs to the button that sent the report (AGENTS.md alert placement).
+        .modifier(ReportFailedAlert(item: $store.scope(\.$alert, action: \.alert)))
+    }
+    #else
     private var primaryButton: some View {
         ReportPrimaryButton(kind: store.primaryKind) {
             store.send(.primaryTapped)
         }
-        .disabled(!isPrimaryEnabled)
+        .disabled(!store.isPrimaryEnabled)
         // The failed alert belongs to the button that sent the report (AGENTS.md alert placement).
         .modifier(ReportFailedAlert(item: $store.scope(\.$alert, action: \.alert)))
     }
-
-    private var isPrimaryEnabled: Bool {
-        switch store.primaryKind {
-        case .send: store.canSend
-        case .sending: false
-        case .done, .openReportPage: true
-        }
-    }
+    #endif
 }
 
 /// A centred state (sent, unavailable, loading) on the form's grouped background.
@@ -321,6 +351,7 @@ private struct CentredState<Content: View>: View {
     }
 }
 
+#if !os(macOS)
 /// The pinned button (C-13 "Pinned action bar"), built like `FirstLaunchContinueButton`: full width, large,
 /// accent-filled glass, a `.headline` label that wraps and grows the button, white on the light accent and black on
 /// the dark one, and the system's dimmed colours while disabled. ⌘↩ triggers it only while it is enabled.
@@ -370,6 +401,7 @@ private struct ReportPrimaryButton: View {
 
     private static let onAccentLabel = Color(light: .white, dark: .black)
 }
+#endif
 
 /// The failed alert (C-13 Failed), drawn like `appAlert` but with Retry as the alert's default button: it is the
 /// first button, and the one Return chooses. The buttons keep the reducer's order: Retry, Open Report Page, Cancel.

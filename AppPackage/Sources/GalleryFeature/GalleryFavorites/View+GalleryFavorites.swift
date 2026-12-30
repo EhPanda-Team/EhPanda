@@ -92,7 +92,9 @@ extension GalleryListFavoriteActions {
             onAdd: { store.send(.add($0, slot: $1)) },
             onChangeCategory: { store.send(.move(gids: [$0.gid], slot: $1)) },
             onRemove: { store.send(.remove(gids: [$0.gid])) },
-            onOpenCategoryPicker: { store.send(.openCategoryPicker($0)) }
+            onOpenCategoryPicker: { store.send(.openCategoryPicker($0)) },
+            onChangeCategoryBatch: { store.send(.move(gids: $0.map(\.gid), slot: $1)) },
+            onRemoveBatch: { store.send(.remove(gids: $0.map(\.gid))) }
         )
     }
 }

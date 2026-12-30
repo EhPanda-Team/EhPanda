@@ -77,6 +77,37 @@ extension AppReducer.State {
         return !state.filteredDownloads.isEmpty
     }
 
+    var canSelectAllMacGalleryGrid: Bool {
+        guard isUnlocked,
+              firstLaunch.step == .complete,
+              activeInWindowReaderID == nil,
+              !hasBlockingMacModal
+        else { return false }
+
+        switch activeMacDestination {
+        case .downloads(let state):
+            return !state.filteredDownloads.isEmpty
+        case .frontPage(let state):
+            return !state.galleries.isEmpty
+        case .popular(let state):
+            return !state.galleries.isEmpty
+        case .watched(let state):
+            return !state.galleries.isEmpty
+        case .toplists(let state):
+            return !(state.rawGalleries[state.type]?.isEmpty ?? true)
+        case .history(let state):
+            return !state.galleries.isEmpty
+        case .favorites(let state):
+            return !(state.rawGalleries[state.favoritesIndex]?.isEmpty ?? true)
+        case .searchResults(let state):
+            return !state.visibleGalleries.isEmpty
+        case .gallerySearch(let state):
+            return !state.visibleGalleries.isEmpty
+        case .homeRoot, .searchRoot, .gallery, .otherGallerySubscreen:
+            return false
+        }
+    }
+
     func canReloadMainWindow(isSignedIn: Bool) -> Bool {
         guard isUnlocked,
               firstLaunch.step == .complete,

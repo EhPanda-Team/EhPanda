@@ -49,6 +49,9 @@ IOS_ONLY_KEYS = (
     'UISupportedInterfaceOrientations~ipad',
 )
 MACOS_FORBIDDEN_KEYS = KEYS + IOS_ONLY_KEYS
+MACOS_ONLY_KEYS = {
+    'NSPrefersDisplaySafeAreaCompatibilityMode': False,
+}
 PLATFORM_KEYS = ('ios', 'macos', 'visionos')
 
 
@@ -90,6 +93,13 @@ def findings(platform_key, app, root=ROOT):
             BundleFinding(platform_key, f'{key} is present and must not be')
             for key in MACOS_FORBIDDEN_KEYS if key in built
         ]
+        for key, expected in MACOS_ONLY_KEYS.items():
+            if key not in built:
+                found.append(BundleFinding(platform_key, f'{key} is missing'))
+            elif built[key] != expected:
+                found.append(BundleFinding(
+                    platform_key, f'{key} is {built[key]!r} and must be {expected!r}'
+                ))
     else:
         try:
             source = read_plist(Path(root) / SOURCE_PLIST)

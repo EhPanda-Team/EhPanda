@@ -56,24 +56,14 @@ import Resources
 ///   for ``FavoritesReducer`` cache updates.
 public enum DownloadsMarqueeSelection {
     public static func normalizedRect(from start: CGPoint, to current: CGPoint) -> CGRect {
-        CGRect(
-            x: min(start.x, current.x),
-            y: min(start.y, current.y),
-            width: abs(current.x - start.x),
-            height: abs(current.y - start.y)
-        )
+        MacGridSelection.normalizedRect(from: start, to: current)
     }
 
     public static func intersectingIDs(
         in rect: CGRect,
         itemFrames: [String: CGRect]
     ) -> Set<String> {
-        guard !rect.isNull, rect.width > 0 || rect.height > 0 else { return [] }
-        return Set(
-            itemFrames.compactMap { id, frame in
-                rect.intersects(frame) ? id : nil
-            }
-        )
+        MacGridSelection.intersectingIDs(in: rect, itemFrames: itemFrames)
     }
 }
 

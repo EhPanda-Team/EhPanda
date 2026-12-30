@@ -23,6 +23,16 @@ struct AboutView: View {
         .joined(separator: " ")
     }
 
+    #if os(macOS)
+    static func macNavigationTitle(
+        appName: String = String(localized: .ehPanda),
+        version: String = AppInfo.version,
+        build: String = AppInfo.build
+    ) -> String {
+        "\(appName) \(version) (\(build))"
+    }
+    #endif
+
     var body: some View {
         Form {
             if store.isFeedbackAvailable {
@@ -62,9 +72,10 @@ struct AboutView: View {
             FeedbackSheet(store: feedbackStore)
         }
         .toast($store.scope(\.$toast, action: \.toast))
-        .navigationTitle(.ehPanda)
         #if os(macOS)
-        .navigationSubtitle(version)
+        .navigationTitle(Text(verbatim: Self.macNavigationTitle()))
+        #else
+        .navigationTitle(.ehPanda)
         #endif
         .toolbar {
             #if os(iOS)

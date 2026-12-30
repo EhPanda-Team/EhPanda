@@ -152,6 +152,13 @@ struct CommentVoteMenuTests {
         #expect(!votedDown.canSwipeUpVote)
     }
 
+    #if os(macOS)
+    @Test
+    func macCommentModerationMenuHitTargetIsAtLeast28Points() {
+        #expect(CommentModerationMenuButton.macHitTargetSize >= 28)
+    }
+    #endif
+
     private static func comment(
         votedUp: Bool = false, votedDown: Bool = false, votable: Bool = true, editable: Bool = false
     ) -> GalleryComment {

@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import AppModels
 @testable import ReadingFeature
 import Sharing
@@ -362,6 +365,36 @@ struct MacReaderKeyboardTests {
         #expect(MacReaderReadout.compact(pages: [6, 7], total: 80) == "6-7 / 80")
         #expect(MacReaderReadout.compact(pages: [27], total: 70) == "27 / 70")
         #expect(MacReaderReadout.compact(pages: [], total: 80) == "1 / 80")
+    }
+
+    @MainActor
+    @Test
+    func standaloneReaderTopBarClearsTrafficLightsWindowedAndAlignsLeadingInFullScreen() {
+        #expect(MacReaderTopBar.leadingInset(isFullScreen: false) == 80)
+        #expect(MacReaderTopBar.leadingInset(isFullScreen: true) == 16)
+    }
+
+    @MainActor
+    @Test
+    func standaloneReaderWindowConfiguratorRemovesToolbarAndExtendsFullSizeContent() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 780),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: true
+        )
+        window.toolbar = NSToolbar(identifier: "LegacyReaderToolbar")
+        window.titlebarAppearsTransparent = false
+        window.titleVisibility = .visible
+        window.isMovableByWindowBackground = true
+
+        MacReaderWindowConfigurator.configure(window)
+
+        #expect(window.styleMask.contains(.fullSizeContentView))
+        #expect(window.titlebarAppearsTransparent)
+        #expect(window.titleVisibility == .hidden)
+        #expect(!window.isMovableByWindowBackground)
+        #expect(window.toolbar == nil)
     }
     #endif
 }
