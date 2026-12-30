@@ -24,39 +24,12 @@ extension GalleryView {
                 }
                 .disabled(true)
             }
-            Menu {
+            if store.inspector == nil {
                 Button {
-                    store.send(.archivesButtonTapped)
+                    store.send(.toggleInspector)
                 } label: {
-                    Label(.archivesAction, systemSymbol: .zipperPage)
+                    Label(.inspectorShow, systemSymbol: .sidebarTrailing)
                 }
-                .disabled(
-                    store.galleryDetail == nil || store.loadingState == .loading
-                    || store.galleryDetail?.archiveURL == nil || !didLogin
-                )
-                Button {
-                    store.send(.torrentsButtonTapped)
-                } label: {
-                    let torrentCount = store.galleryDetail?.torrentCount ?? 0
-                    let title: LocalizedStringResource = torrentCount > 0
-                        ? .torrentsCount(count: torrentCount) : .torrents
-                    Label(title, systemSymbol: .leaf)
-                }
-                .disabled(
-                    store.galleryDetail == nil || store.loadingState == .loading
-                    || (store.galleryDetail?.torrentCount ?? 0 > 0) != true
-                )
-            } label: {
-                Label(.more, systemSymbol: .ellipsis)
-            }
-            .menuIndicator(.hidden)
-            Button {
-                store.send(.toggleInspector)
-            } label: {
-                Label(
-                    store.inspector != nil ? .inspectorHide : .inspectorShow,
-                    systemSymbol: .sidebarTrailing
-                )
             }
         }
         #else

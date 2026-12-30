@@ -90,7 +90,7 @@ struct GalleryInspectorTests {
 
     @MainActor
     @Test
-    func inspectorRoutesPopulateInspectorAndUpdateLastInspectorKindWhenEnabled() async {
+    func inspectorRoutesPopulateInspectorAndPreviewsPushesOntoStack() async {
         let store = makeStore(usesTrailingInspector: true)
         let tagDetail = TagDetail(title: "Anmi", description: "Illustrator", imageURLs: [], links: [])
 
@@ -100,11 +100,12 @@ struct GalleryInspectorTests {
         #expect(store.state.destination == nil)
 
         await store.send(.previewsButtonTapped)
-        await store.receive(\.inspector.presented.previews.onPresented)
-        await store.skipReceivedActions(strict: false)
-        await store.skipInFlightEffects()
-        #expect(store.state.inspector?.is(\.previews) == true)
-        #expect(store.state.lastInspectorKind == .previews)
+        await store.receive { action in
+            if case .delegate(.pushPreviews) = action { return true }
+            return false
+        }
+        #expect(store.state.inspector?.is(\.galleryInfo) == true)
+        #expect(store.state.lastInspectorKind == .galleryInfo)
 
         await store.send(.archivesButtonTapped)
         await store.receive(\.inspector.presented.archives.fetchArchive)
@@ -133,6 +134,32 @@ struct GalleryInspectorTests {
         await store.skipInFlightEffects()
         #expect(store.state.inspector?.is(\.comments) == true)
         #expect(store.state.lastInspectorKind == .comments)
+    }
+
+    @MainActor
+    @Test
+    func fetchGalleryDetailOpensDefaultInfoInspectorAndRespectsCollapse() async {
+        let store = makeStore(usesTrailingInspector: true, loaded: false)
+        let response = GalleryDetailResponse(
+            galleryDetail: makeDetail(),
+            galleryState: GalleryState(gid: Self.sampleGallery.gid, comments: [Self.sampleComment]),
+            apiKey: "apikey123"
+        )
+
+        #expect(store.state.inspector == nil)
+        await store.send(.fetchGalleryDetailDone(.success(response)))
+        #expect(store.state.inspector?.is(\.galleryInfo) == true)
+
+        await store.send(.toggleInspector)
+        #expect(store.state.inspector == nil)
+
+        await store.send(.fetchGalleryDetailDone(.success(response)))
+        #expect(store.state.inspector == nil)
+    }
+
+    @Test
+    func fixedInspectorTabStripHasFourOrderedTabs() {
+        #expect(GalleryInspectorTab.allCases == [.info, .comments, .archives, .torrents])
     }
 
     @MainActor

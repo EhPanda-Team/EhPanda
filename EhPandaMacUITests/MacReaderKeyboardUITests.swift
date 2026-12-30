@@ -104,10 +104,12 @@ final class MacReaderKeyboardUITests: MacAppTestCase {
         in reader: XCUIElement,
         app: XCUIApplication
     ) {
-        let settingsButton = reader.buttons["Reading Settings"].firstMatch
-        if !settingsButton.exists {
+        let inViewSettingsButton = reader.buttons["Reading Settings"].firstMatch
+        let windowSettingsButton = app.buttons["Reading Settings"].firstMatch
+        if !inViewSettingsButton.exists && !windowSettingsButton.exists {
             reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         }
+        let settingsButton = inViewSettingsButton.exists ? inViewSettingsButton : windowSettingsButton
         clickWhenHittable(settingsButton, name: "Reader Reading Settings button")
 
         let directionPicker = app.popUpButtons["Direction"].firstMatch

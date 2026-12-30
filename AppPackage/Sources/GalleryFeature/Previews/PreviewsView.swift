@@ -19,7 +19,7 @@ struct PreviewsView: View {
         #if os(macOS)
         Array(
             repeating: GridItem(.flexible(), spacing: 12, alignment: .bottom),
-            count: 2
+            count: 6
         )
         #else
         [GridItem(
@@ -37,6 +37,14 @@ struct PreviewsView: View {
         #endif
     }
 
+    private var gridSpacing: CGFloat {
+        #if os(macOS)
+        12
+        #else
+        8
+        #endif
+    }
+
     private var pageNumberFont: Font {
         #if os(macOS)
         .caption
@@ -51,7 +59,7 @@ struct PreviewsView: View {
             uniquingKeysWith: { local, _ in local }
         )
         ScrollView {
-            LazyVGrid(columns: gridItems) {
+            LazyVGrid(columns: gridItems, spacing: gridSpacing) {
                 ForEach(1..<store.gallery.pageCount + 1, id: \.self) { page in
                     VStack {
                         Button {
@@ -93,6 +101,13 @@ struct PreviewsView: View {
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.previews)
+        #if os(macOS)
+        .navigationSubtitle(
+            store.gallery.pageCount > 0
+                ? String(localized: .galleryPagesCount(count: store.gallery.pageCount))
+                : ""
+        )
+        #endif
     }
 }
 

@@ -36,11 +36,6 @@ public struct MacReaderWindowRootView: View {
                     onErrorTap: { launch.store.send(.presentation(.presentErrorInfo($0))) }
                 )
                 .ignoresSafeArea(.container, edges: .top)
-                .navigationTitle(
-                    sessionStore.reader.gallery.displayTitle(
-                        prefersJapanese: sessionStore.reader.setting.displayJapaneseTitle
-                    )
-                )
                 #if os(macOS)
                 .background {
                     MacWindowCloseObserver {

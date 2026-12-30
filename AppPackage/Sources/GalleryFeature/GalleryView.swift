@@ -115,33 +115,11 @@ private extension GalleryView {
         )
     }
 
-    private var showsTwoColumnMacLayout: Bool {
-        #if os(macOS)
-        store.inspector == nil && !displayPreviewURLs.isEmpty
-        #else
-        false
-        #endif
-    }
-
     var content: some View {
         ScrollView {
-            Group {
-                if showsTwoColumnMacLayout {
-                    HStack(alignment: .top, spacing: 24) {
-                        detailColumn(includePreviews: false)
-                            .frame(minWidth: 380, maxWidth: .infinity, alignment: .topLeading)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        previewsSection(isGrid: true)
-                            .frame(minWidth: 260, idealWidth: 340, maxWidth: 420, alignment: .topLeading)
-                    }
-                    .padding(.trailing, 16)
-                } else {
-                    detailColumn(includePreviews: true)
-                }
-            }
-            .padding(.bottom, 20)
-            .padding(.top, 25)
+            detailColumn
+                .padding(.bottom, 20)
+                .padding(.top, 25)
         }
         .scrollIndicators(.hidden)
         .platformScrollEdgeEffect(.soft, for: .top)
@@ -166,7 +144,7 @@ private extension GalleryView {
         .accessibilityIdentifier(AccessibilityIdentifiers.galleryView)
     }
 
-    @ContentBuilder private func detailColumn(includePreviews: Bool) -> some View {
+    @ContentBuilder private var detailColumn: some View {
         VStack(spacing: 30) {
             if let error = store.loadingState.failed,
                store.galleryDetail != nil {
@@ -258,9 +236,10 @@ private extension GalleryView {
                 )
                 .padding(.horizontal)
             }
-            if includePreviews && !displayPreviewURLs.isEmpty {
-                previewsSection(isGrid: false)
+            if !displayPreviewURLs.isEmpty {
+                previewsSection(isInspectorPresented: store.inspector != nil)
             }
+            #if !os(macOS)
             CommentsSection(
                 comments: store.galleryComments,
                 moderationStore: store.scope(\.moderation, action: \.moderation),
@@ -272,14 +251,15 @@ private extension GalleryView {
                 },
                 voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
             )
+            #endif
         }
     }
 
-    private func previewsSection(isGrid: Bool) -> some View {
+    private func previewsSection(isInspectorPresented: Bool) -> some View {
         PreviewsSection(
             pageCount: store.galleryDetail?.pageCount ?? 0,
             previewURLs: displayPreviewURLs,
-            isGrid: isGrid,
+            isInspectorPresented: isInspectorPresented,
             navigatePreviewsAction: {
                 store.send(.previewsButtonTapped)
             },
@@ -299,7 +279,20 @@ private extension GalleryView {
                 gid: gid,
                 token: store.gallery.token,
                 galleryURL: store.gallery.galleryURL,
-                archiveURL: store.galleryDetail?.archiveURL
+                archiveURL: store.galleryDetail?.archiveURL,
+                onSelectTab: { tab in
+                    switch tab {
+                    case .info:
+                        store.send(.galleryInfoButtonTapped)
+                    case .comments:
+                        store.send(.commentsButtonTapped())
+                    case .archives:
+                        store.send(.archivesButtonTapped)
+                    case .torrents:
+                        store.send(.torrentsButtonTapped)
+                    }
+                },
+                onToggleInspector: { store.send(.toggleInspector) }
             )
         }
     }

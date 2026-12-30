@@ -39,25 +39,21 @@ extension GalleryReducer {
                     return .send(.applyCommentVote(commentID: commentID, score: score, vote: vote))
                 }
 
-            case .inspector(.presented(.previews(.destination(.dismiss)))):
-                state.readingProgress = savedReadingProgress(of: state.gallery)
-                return .none
-
-            case .inspector(.presented(.previews(.delegate(.openMacReader(let readingState))))):
-                return .send(.delegate(.openMacReader(readingState)))
-
             case .inspector:
                 return .none
 
             case .toggleInspector:
                 if state.inspector != nil {
                     state.inspector = nil
+                    state.hasUserCollapsedInspector = true
                     return .none
                 }
+                state.hasUserCollapsedInspector = false
                 return openInspector(kind: state.lastInspectorKind, state: &state)
 
             case .dismissInspector:
                 state.inspector = nil
+                state.hasUserCollapsedInspector = true
                 return .none
 
             case .galleryInfoButtonTapped:
@@ -68,9 +64,6 @@ extension GalleryReducer {
                 return .send(.delegate(.pushGalleryInfo(gallery: state.gallery, galleryDetail: galleryDetail)))
 
             case .previewsButtonTapped:
-                if state.usesTrailingInspector {
-                    return openInspector(kind: .previews, state: &state)
-                }
                 return .send(.delegate(.pushPreviews(
                     gallery: state.gallery,
                     previewConfig: state.previewConfig,
@@ -97,6 +90,12 @@ extension GalleryReducer {
                     if case .comments(let commentID) = state.pendingDeepLink {
                         state.pendingDeepLink = nil
                         return .send(.commentsButtonTapped(scrollCommentID: commentID))
+                    }
+                    if state.inspector == nil && !state.hasUserCollapsedInspector {
+                        state.galleryDetail = response.galleryDetail
+                        state.apiKey = response.apiKey
+                        state.galleryComments = response.galleryState.comments
+                        return openInspector(kind: state.lastInspectorKind, state: &state)
                     }
                     switch state.inspector {
                     case .comments(var commentsState):
@@ -251,21 +250,13 @@ extension GalleryReducer {
     }
 
     private func openInspector(kind: GalleryInspectorKind, state: inout State) -> Effect<Action> {
+        state.hasUserCollapsedInspector = false
         switch kind {
         case .galleryInfo:
             guard let galleryDetail = state.galleryDetail else { return .none }
             state.lastInspectorKind = .galleryInfo
             state.inspector = .galleryInfo(.init(gallery: state.gallery, galleryDetail: galleryDetail))
             return .none
-
-        case .previews:
-            state.lastInspectorKind = .previews
-            state.inspector = .previews(.init(
-                gallery: state.gallery,
-                previewConfig: state.previewConfig,
-                language: state.galleryDetail?.language
-            ))
-            return .send(.inspector(.presented(.previews(.onPresented))))
 
         case .archives:
             state.lastInspectorKind = .archives
@@ -300,6 +291,7 @@ extension GalleryReducer {
         scrollCommentID: String?,
         state: inout State
     ) -> Effect<Action> {
+        state.hasUserCollapsedInspector = false
         state.lastInspectorKind = .comments
         state.inspector = .comments(.init(
             gid: state.gid,

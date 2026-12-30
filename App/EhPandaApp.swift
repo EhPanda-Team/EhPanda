@@ -71,7 +71,7 @@ import SwiftUI
             MacReaderWindowRootView(launch: appDelegate.launch, gid: gid)
         }
         .defaultSize(width: 1100, height: 780)
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
         .restorationBehavior(.disabled)

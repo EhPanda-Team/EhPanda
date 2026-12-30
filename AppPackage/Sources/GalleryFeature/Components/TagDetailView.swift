@@ -29,6 +29,15 @@ struct TagDetailView: View {
     private var detailContent: some View {
         ScrollView {
             VStack {
+                #if os(macOS)
+                if !embedsNavigationStack {
+                    Text(detail.title.emojisRipped)
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                #endif
                 if !detail.description.isEmpty {
                     TagDescriptionSection(description: detail.description)
                 }

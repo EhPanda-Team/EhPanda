@@ -39,9 +39,15 @@ struct TorrentsView: View {
 
     private var torrentsBody: some View {
         List(store.torrents) { torrent in
-            TorrentRow(torrent: torrent) { magnetURL in
-                store.send(.copyText(magnetURL))
-            }
+            TorrentRow(
+                torrent: torrent,
+                copyAction: {
+                    store.send(.copyText(torrent.magnetURL))
+                },
+                downloadAction: {
+                    store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
+                }
+            )
             .swipeActions {
                 Button {
                     store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
@@ -55,16 +61,19 @@ struct TorrentsView: View {
                 Button {
                     store.send(.copyText(torrent.magnetURL))
                 } label: {
-                    Label(.copy, systemSymbol: .documentOnDocument)
+                    Label(.torrentsCopyMagnet, systemSymbol: .documentOnDocument)
                 }
                 Button {
                     store.send(.fetchTorrent(hash: torrent.hash, fileName: torrent.fileName, url: torrent.torrentURL))
                 } label: {
-                    Label(.accessibilityDownload, systemSymbol: .arrowDownDocumentFill)
+                    Label(.torrentsDownload, systemSymbol: .arrowDownDocumentFill)
                 }
             }
             #endif
         }
+        #if os(macOS)
+        .listStyle(.inset)
+        #endif
         .platformScrollEdgeEffect(.soft, for: .top)
         .overlay {
             LoadingView()
@@ -107,23 +116,30 @@ private extension TorrentsView {
         @Environment(\.locale) private var locale
 
         private let torrent: GalleryTorrent
-        private let action: (String) -> Void
+        private let copyAction: () -> Void
+        private let downloadAction: () -> Void
 
-        init(torrent: GalleryTorrent, action: @escaping (String) -> Void) {
+        init(
+            torrent: GalleryTorrent,
+            copyAction: @escaping () -> Void,
+            downloadAction: @escaping () -> Void
+        ) {
             self.torrent = torrent
-            self.action = action
+            self.copyAction = copyAction
+            self.downloadAction = downloadAction
         }
 
         var body: some View {
+            #if os(macOS)
+            macBody
+            #else
             VStack(alignment: .leading, spacing: 10) {
                 counters
                     .labelIconToTitleSpacing(3)
                     .foregroundStyle(.primary)
                     .font(.footnote)
 
-                Button {
-                    action(torrent.magnetURL)
-                } label: {
+                Button(action: copyAction) {
                     Text(torrent.fileName)
                         .font(.headline)
                 }
@@ -131,12 +147,127 @@ private extension TorrentsView {
 
                 uploaderAndDate
             }
-            #if os(macOS)
-            .padding(.vertical, 6)
-            #else
             .padding()
             #endif
         }
+
+        #if os(macOS)
+        private var macBody: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top, spacing: 8) {
+                    Button(action: copyAction) {
+                        Text(torrent.fileName)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .interactiveHover(.highlight, in: HoverTextCapsule())
+                    .help(.torrentsCopyMagnet)
+
+                    HStack(spacing: 4) {
+                        Button(action: copyAction) {
+                            Image(systemSymbol: .documentOnDocument)
+                                .font(.body)
+                                .imageScale(.small)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, height: 24)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .interactiveHover(.highlight, in: .circle)
+                        .accessibilityLabel(.torrentsCopyMagnet)
+                        .help(.torrentsCopyMagnet)
+
+                        Button(action: downloadAction) {
+                            Image(systemSymbol: .arrowDownDocumentFill)
+                                .font(.body)
+                                .imageScale(.small)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, height: 24)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .interactiveHover(.highlight, in: .circle)
+                        .accessibilityLabel(.torrentsDownload)
+                        .help(.torrentsDownload)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    HStack(spacing: 10) {
+                        macCounter(
+                            prefix: "↑",
+                            count: torrent.seedCount,
+                            label: .accessibilityTorrentSeeds(count: torrent.seedCount)
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tint)
+
+                        macCounter(
+                            prefix: "↓",
+                            count: torrent.peerCount,
+                            label: .accessibilityTorrentPeers(count: torrent.peerCount)
+                        )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+
+                        macCounter(
+                            prefix: "✓",
+                            count: torrent.downloadCount,
+                            label: .accessibilityTorrentDownloads(count: torrent.downloadCount)
+                        )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Text(fileSizeText)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .accessibilityLabel(fileSizeSpoken)
+                }
+
+                HStack(spacing: 8) {
+                    Text(torrent.uploader)
+                        .font(.footnote)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 8)
+
+                    Text(torrent.formattedDateString)
+                        .font(.footnote)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+
+        private func macCounter(
+            prefix: String,
+            count: Int,
+            label: LocalizedStringResource
+        ) -> some View {
+            HStack(spacing: 2) {
+                Text(verbatim: prefix)
+                    .accessibilityHidden(true)
+                Text(count, format: .number)
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+        }
+        #endif
 
         /// The four counters are four glyph-and-number pairs sharing one line. Their glyphs are
         /// intrinsically sized and never give way, so once the numbers outgrow the line it is the

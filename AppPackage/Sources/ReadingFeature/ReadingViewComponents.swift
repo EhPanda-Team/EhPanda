@@ -376,7 +376,31 @@ struct ImageContainer: View {
         self.loadFailedAction = loadFailedAction
     }
 
-    private func placeholder(_ progress: Progress?) -> some View {
+    private func placeholder(_ progress: Progress?, fraction: Double) -> some View {
+        #if os(macOS)
+        UnloadedPage(slot: slot, pageSize: pageSize, backgroundColor: backgroundColor) {
+            VStack(spacing: 10) {
+                macPageLabel
+
+                if let progress {
+                    ProgressView(progress)
+                        .progressViewStyle(.plainLinear)
+                        .controlSize(.small)
+                        .tint(.accentColor)
+                        .frame(maxWidth: 188)
+
+                    Text(fraction, format: .percent.precision(.fractionLength(0)))
+                        .font(.system(size: macPercentageSize))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 24)
+        }
+        #else
         UnloadedPage(slot: slot, pageSize: pageSize, backgroundColor: backgroundColor) {
             VStack {
                 pageNumber
@@ -391,7 +415,20 @@ struct ImageContainer: View {
                 }
             }
         }
+        #endif
     }
+
+    #if os(macOS)
+    @ScaledMetric(relativeTo: .body) private var macPageLabelSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var macPercentageSize: CGFloat = 11.5
+
+    private var macPageLabel: some View {
+        Text(.accessibilityThumbnailPage(page: index))
+            .font(.system(size: macPageLabelSize, weight: .medium))
+            .foregroundStyle(.secondary)
+    }
+    #endif
+
     /// The number an unloaded page shows above its load's progress or its reload button.
     private var pageNumber: some View {
         Text(index.description)
@@ -404,7 +441,7 @@ struct ImageContainer: View {
             url: url,
             slot: slot,
             isActive: isActive,
-            placeholder: { progress in placeholder(progress) },
+            placeholder: { progress, fraction in placeholder(progress, fraction: fraction) },
             onSucceeded: { loadSucceededAction(index, $0) },
             onFailed: { loadFailedAction(index) }
         )
@@ -424,6 +461,36 @@ struct ImageContainer: View {
                 .visible(enablesLiveText)
             }
         } else {
+            #if os(macOS)
+            UnloadedPage(slot: slot, pageSize: pageSize, backgroundColor: backgroundColor) {
+                HStack(spacing: 8) {
+                    macPageLabel
+
+                    Button(action: reloadImage) {
+                        Label(.reload, systemSymbol: .arrowClockwise)
+                            .labelStyle(.iconOnly)
+                            .font(.subheadline.weight(.medium))
+                            .frame(width: 28, height: 28)
+                            .contentShape(.circle)
+                    }
+                    .platformGlassButtonStyle(.regular.interactive())
+                    .buttonBorderShape(.circle)
+                    .interactiveHover(.highlight, in: .circle)
+                    .help(.reload)
+                    .animation(.default) {
+                        $0.visible(loadingState != .loading)
+                    }
+                    .overlay {
+                        ProgressView()
+                            .controlSize(.small)
+                            .animation(.default) {
+                                $0.visible(loadingState == .loading)
+                            }
+                    }
+                }
+                .padding(.horizontal, 24)
+            }
+            #else
             UnloadedPage(slot: slot, pageSize: pageSize, backgroundColor: backgroundColor) {
                 VStack {
                     pageNumber
@@ -446,6 +513,7 @@ struct ImageContainer: View {
                     }
                 }
             }
+            #endif
         }
     }
     private func reloadImage() {
@@ -468,7 +536,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
     let url: URL?
     let slot: PageSlot
     let isActive: Bool
-    @ContentBuilder let placeholder: (Progress?) -> Placeholder
+    @ContentBuilder let placeholder: (Progress?, Double) -> Placeholder
     /// Called with the loaded image's size in pixels.
     let onSucceeded: (PagePixelSize) -> Void
     let onFailed: () -> Void
@@ -476,6 +544,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
     @Dependency(\.imageClient) private var imageClient
     @State private var loaded: LoadedReaderImage?
     @State private var progress: Progress?
+    @State private var progressFraction: Double = 0
 
     var body: some View {
         // D-02 exception candidate: `.task(id:)` is used here for its *cancellation*, not merely to
@@ -504,7 +573,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
                 loadedImage(loaded.representation).scaledToFit()
             }
         } else {
-            placeholder(progress)
+            placeholder(progress, progressFraction)
         }
     }
 
@@ -522,11 +591,13 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
     @MainActor private func load() async {
         loaded = nil
         progress = nil
+        progressFraction = 0
         guard let url else { return }
         let downloadProgress = Progress(totalUnitCount: Self.progressUnitCount)
         progress = downloadProgress
         let asset = await imageClient.fetchReaderImageAsset(url: url) { fraction in
             downloadProgress.completedUnitCount = Int64(fraction * Double(Self.progressUnitCount))
+            progressFraction = min(max(fraction, 0), 1)
         }
         progress = nil
         // A cancelled `.task(id:)` (scrolled off screen, URL changed) surfaces as a

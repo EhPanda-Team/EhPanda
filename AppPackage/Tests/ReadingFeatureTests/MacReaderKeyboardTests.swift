@@ -356,5 +356,12 @@ struct MacReaderKeyboardTests {
         controls.toggleControls()
         #expect(controls.showsControls == true)
     }
+
+    @Test
+    func compactReadoutUsesSlashFormatForSingleAndDualPages() {
+        #expect(MacReaderReadout.compact(pages: [6, 7], total: 80) == "6-7 / 80")
+        #expect(MacReaderReadout.compact(pages: [27], total: 70) == "27 / 70")
+        #expect(MacReaderReadout.compact(pages: [], total: 80) == "1 / 80")
+    }
     #endif
 }

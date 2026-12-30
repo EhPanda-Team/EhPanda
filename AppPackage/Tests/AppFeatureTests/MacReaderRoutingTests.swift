@@ -64,22 +64,17 @@ struct MacReaderRoutingTests {
     @Test
     func previewsReducerRoutesAndSyncsRequestedPageAcrossDeduplicatedOpen() async {
         let gallery = sampleGallery(id: "502")
-        var galleryState = GalleryReducer.State(gallery: gallery, usesMacWindowRouting: true)
-        galleryState.galleryDetail = .preview
         let previews = PreviewsReducer.State(gallery: gallery, usesMacWindowRouting: true)
-        galleryState.inspector = .previews(previews)
 
         let store = makeAppStore { state in
-            state.homeState.path.append(.gallery(.gallery(galleryState)))
+            state.homeState.path.append(.gallery(.previews(previews)))
         }
         guard let elementID = store.state.homeState.path.ids.first else {
-            Issue.record("Expected gallery screen on home path")
+            Issue.record("Expected previews screen on home path")
             return
         }
 
-        let openPreviews: GalleryPath.Action = .gallery(
-            .inspector(.presented(.previews(.openReading(7))))
-        )
+        let openPreviews: GalleryPath.Action = .previews(.openReading(7))
         await store.send(.home(.path(.element(id: elementID, action: .gallery(openPreviews)))))
         await store.receive(\.macReaderSession)
         await store.skipInFlightEffects(strict: false)

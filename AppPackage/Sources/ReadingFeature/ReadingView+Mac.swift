@@ -30,22 +30,24 @@ extension ReadingView {
         return pages.isEmpty ? [anchorPage] : pages
     }
 
-    private var macTopBarSubtitle: String {
-        let pages = macDisplayedPages
-        let total = store.gallery.pageCount
-        if pages.count >= 2, let first = pages.first, let last = pages.last {
-            return String(localized: .macReaderPagesOf(first: first, last: last, total: total))
-        }
-        return String(localized: .macReaderPageOf(current: pages.first ?? 1, total: total))
+    private var macGalleryTitle: String {
+        store.gallery.displayTitle(
+            prefersJapanese: store.setting.displayJapaneseTitle
+        )
+    }
+
+    private var isMacDualPageActive: Bool {
+        store.readingSetting.enableDualPageMode
+            && isLandscape
+            && store.readingSetting.readingDirection != .vertical
+    }
+
+    private var canToggleMacDualPage: Bool {
+        isLandscape && !store.forcesVerticalReading
     }
 
     private var macReadoutText: String {
-        let pages = macDisplayedPages
-        let total = store.gallery.pageCount
-        if pages.count >= 2, let first = pages.first, let last = pages.last {
-            return "\(first)-\(last) / \(total)"
-        }
-        return "\(pages.first ?? 1) / \(total)"
+        MacReaderReadout.compact(pages: macDisplayedPages, total: store.gallery.pageCount)
     }
 
     private var macThumbnailItems: [MacReaderThumbnailItem] {
@@ -72,6 +74,48 @@ extension ReadingView {
     }
 
     var macReaderBody: some View {
+        macReaderCanvasAndOverlays
+            .modifier(
+                MacReaderStandaloneToolbarModifier(
+                    isEnabled: macPresentationMode == .standaloneWindow,
+                    showsControls: macControls.showsControls,
+                    galleryTitle: macGalleryTitle,
+                    readoutText: macReadoutText,
+                    isDualPageActive: isMacDualPageActive,
+                    canToggleDualPage: canToggleMacDualPage,
+                    isLiveTextEnabled: liveTextHandler.enablesLiveText,
+                    exceptCover: Binding($setting).exceptCover,
+                    focusedTarget: $macFocusTarget,
+                    toggleDualPageAction: {
+                        $setting.withLock({ $0.usesHorizontalDualPages.toggle() })
+                    },
+                    toggleLiveTextAction: { liveTextHandler.enablesLiveText.toggle() },
+                    openSettingsAction: { store.send(.presentReadingSetting) }
+                )
+            )
+            .defaultFocus($macFocusTarget, .canvas)
+            .onExitCommand {
+                if store.destination == nil {
+                    store.send(.onPerformDismiss)
+                }
+            }
+            .onChange(of: store.destination != nil) { wasPresented, isPresented in
+                if wasPresented, !isPresented {
+                    macFocusTarget = .canvas
+                }
+            }
+            .onChange(of: store.position.displayedPage) {
+                resetZoomForLayoutOrPageChange()
+            }
+            .onChange(of: store.readingSetting.readingDirection) {
+                resetZoomForLayoutOrPageChange()
+            }
+            .onChange(of: effectiveStripWidthFraction, initial: true) { _, newValue in
+                gestureHandler.contentWidthFraction = Double(newValue)
+            }
+    }
+
+    private var macReaderCanvasAndOverlays: some View {
         ZStack {
             readerCanvasContent
                 .focusable()
@@ -89,17 +133,12 @@ extension ReadingView {
                 }
 
             VStack(spacing: 0) {
-                if macControls.showsControls {
+                if macPresentationMode == .inWindow && macControls.showsControls {
                     MacReaderTopBar(
-                        presentationMode: macPresentationMode,
-                        galleryTitle: store.gallery.displayTitle(
-                            prefersJapanese: store.setting.displayJapaneseTitle
-                        ),
-                        subtitle: macTopBarSubtitle,
-                        isDualPageActive: store.readingSetting.enableDualPageMode
-                            && isLandscape
-                            && store.readingSetting.readingDirection != .vertical,
-                        canToggleDualPage: isLandscape && !store.forcesVerticalReading,
+                        galleryTitle: macGalleryTitle,
+                        readoutText: macReadoutText,
+                        isDualPageActive: isMacDualPageActive,
+                        canToggleDualPage: canToggleMacDualPage,
                         isLiveTextEnabled: liveTextHandler.enablesLiveText,
                         exceptCover: Binding($setting).exceptCover,
                         focusedTarget: $macFocusTarget,
@@ -136,26 +175,6 @@ extension ReadingView {
                 }
             }
             .animation(.default, value: macControls.showsControls)
-        }
-        .defaultFocus($macFocusTarget, .canvas)
-        .onExitCommand {
-            if store.destination == nil {
-                store.send(.onPerformDismiss)
-            }
-        }
-        .onChange(of: store.destination != nil) { wasPresented, isPresented in
-            if wasPresented, !isPresented {
-                macFocusTarget = .canvas
-            }
-        }
-        .onChange(of: store.position.displayedPage) {
-            resetZoomForLayoutOrPageChange()
-        }
-        .onChange(of: store.readingSetting.readingDirection) {
-            resetZoomForLayoutOrPageChange()
-        }
-        .onChange(of: effectiveStripWidthFraction, initial: true) { _, newValue in
-            gestureHandler.contentWidthFraction = Double(newValue)
         }
     }
 

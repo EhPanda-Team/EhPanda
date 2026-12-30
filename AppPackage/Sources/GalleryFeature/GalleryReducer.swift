@@ -85,14 +85,17 @@ public struct GalleryReducer: Sendable {
         public var usesMacWindowRouting: Bool
         var pendingRequestedPage: Int?
         var wantsInspectorFromBinding = false
+        var hasUserCollapsedInspector = false
         public var isInspectorPresented: Bool {
             get { inspector != nil }
             set {
                 if !newValue {
                     inspector = nil
                     wantsInspectorFromBinding = false
+                    hasUserCollapsedInspector = true
                 } else if inspector == nil {
                     wantsInspectorFromBinding = true
+                    hasUserCollapsedInspector = false
                 }
             }
         }
