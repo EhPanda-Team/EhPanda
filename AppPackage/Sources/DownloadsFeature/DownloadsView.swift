@@ -313,10 +313,11 @@ private extension DownloadsView {
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) {
                     gridWidth = $0
                 }
-                .padding(.horizontal)
+                .padding(.trailing)
                 .platformScrollEdgeEffect(.soft, for: .top)
             }
             .scrollPosition(id: $store.visibleGalleryID, anchor: .top)
+            .gridLeadingMargin()
             #endif
         }
     }

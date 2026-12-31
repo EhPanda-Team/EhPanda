@@ -594,14 +594,23 @@ private struct GridList: View {
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .scrollPosition(id: $scrollPositionID, anchor: .top)
+        .gridLeadingMargin()
         #endif
     }
+
+    /// The sides on which the scroll view's content has its own margin. On iPhone, iPad and Vision Pro the leading one
+    /// is the scroll view's (`gridLeadingMargin()`).
+    #if os(macOS)
+    private static let contentMarginEdges: Edge.Set = .horizontal
+    #else
+    private static let contentMarginEdges: Edge.Set = .trailing
+    #endif
 
     @ViewBuilder private var scrollContent: some View {
         VStack(spacing: Self.rowSpacing) {
             if let notice {
                 ListNoticeView(notice: notice)
-                    .padding(.horizontal)
+                    .padding(Self.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
                     // After the reporter, so the bottom it reports stays the label's own.
                     .padding(.top, Self.rowSpacing)
@@ -614,14 +623,14 @@ private struct GridList: View {
                     loadingState: footerLoadingState, isSkipCapped: true,
                     retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
                 )
-                .padding(.horizontal)
+                .padding(Self.contentMarginEdges)
             } else {
                 FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
                     .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
                     // The footer hides its retry button by opacity, and a hidden control does not light.
                     .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
                     // In line with the tiles, whose corners the highlight shares.
-                    .padding(.horizontal)
+                    .padding(Self.contentMarginEdges)
             }
         }
     }
@@ -827,7 +836,7 @@ private struct GridList: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.width) {
             gridWidth = $0
         }
-        .padding(.horizontal)
+        .padding(Self.contentMarginEdges)
         #endif
     }
 
