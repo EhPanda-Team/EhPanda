@@ -37,7 +37,7 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 - **Selection bar.** Leading `Select All` or `Deselect All`; the count centred; trailing layout switch, then the icon-only confirm button (`Button(role: .confirm)`, no text label). With nothing selected the centre reads as the design's empty-selection title for that page.
 - **Layout switch.** One tap. The glyph is the layout you switch to. The normal toolbar keeps its existing picker.
 - **iPhone.** The boards show no search field and no tab bar while selecting. Content starts below the selection bar.
-- **iPad.** The sidebar and the search field stay. In a regular width the tabs stay at the top; in a compact width they are hidden (G-06, owner, 2026-12-31, card 26142). The ground of the top toolbar matches the page below it: grouped over the list, the system background over the grid (D-03).
+- **iPad.** The sidebar and the search field stay. In a regular width the tabs stay at the top; in a compact width they are hidden (G-06). The ground of the top toolbar matches the page below it: grouped over the list, the system background over the grid (D-03).
 - **Cells.** Badge at the bottom trailing corner of the cover in both layouts, ring around the cover when selected, category badge clear of both.
 - **Action row.** Favorites: Move, Remove. Downloads: Pause, Resume, Delete. One line, capped type, Large Content Viewer. The edge behind it is the system scroll edge effect.
 - **Confirmation.** A system confirmation dialog on the Remove or Delete control. Title, message and action state the count as drawn.
@@ -125,7 +125,7 @@ The recommendation is a proposal for the answer, not a decision. Answers go into
 | G-03 | Look of the action row while a batch runs | As on My Tags: a progress view in place of the pressed control, the rest disabled | 28-03, 28-04 |
 | G-04 | Which category the picker marks when the selection spans several | Mark and disable a category only when every selected gallery is in it | 28-03 |
 | G-05 | Form of the report for a partial deletion and for a refused Pause or Resume | One toast with the count; diagnostic details as for other failures | 28-02 |
-| G-06 | The iPad top tab bar while selecting: absent on the boards, while the text replaces the tab bar on iPhone only | Answered differently: keep it in a regular width, hide it in a compact one (owner, 2026-12-31, card 26142) | 28-10, 28-04 |
+| G-06 | The iPad top tab bar while selecting: absent on the boards, while the text replaces the tab bar on iPhone only | Answered differently: keep it in a regular width, hide it in a compact one | 28-10, 28-04 |
 | G-07 | No iPad board for the confirmations, for the Favorites list or for the Downloads grid | Same components; the dialog anchors to the control that opened it | 28-03, 28-04 |
 | G-08 | No board for the macOS alerts and none for the Downloads menu | Answered differently: see G-08 in `28-DESIGN-ANSWERS.md` | 28-06, 28-07 |
 | G-09 | Whether Remove for several galleries also asks on the other macOS browse pages and in the Downloads menu | Ask everywhere, because the same menu would behave differently by page | 28-06, 28-07 |
@@ -135,7 +135,7 @@ The recommendation is a proposal for the answer, not a decision. Answers go into
 | G-13 | Spoken names of the confirm button and the layout switch | Answered with the texts of S-13 and S-14 (section 7) | 28-01, 28-10 |
 | G-14 | Refresh and date seek while selecting | Answered differently: see G-14 in `28-DESIGN-ANSWERS.md` | 28-03, 28-04 |
 | G-15 | The macOS marquee and Command-C exist and are not in the design | Keep both unchanged | 28-06, 28-07 |
-| G-16 | iPhone landscape and iPhone Duo while selecting are not drawn | Same components in the available width; show the result before it is accepted. The count, a label that iOS places, may lie on the fold (checked, card 26321) | 28-08 |
+| G-16 | iPhone landscape and iPhone Duo while selecting are not drawn | Same components in the available width; show the result before it is accepted. The count, a label that iOS places, may lie on the fold | 28-08 |
 | G-17 | No visionOS design | No `Select` control on visionOS; the build stays clean | 28-01, 28-04 |
 | G-18 | Delete message when no selected download is active | Answered with the text of S-09 (section 7) | 28-02 |
 

@@ -10,7 +10,7 @@ requires:
 provides:
   - "Full gate results across d07d4df19 and d357de711 in 28-VALIDATION.md"
   - "Independent board-by-board comparison, D-01 to D-04 eye checks, SELECT-01 to SELECT-07, D-01 to D-26, and G-01 to G-20 coverage in 28-VERIFICATION.md"
-  - "24 fresh simulator verification captures under .airbuild/jobs/phase-28/09/captures/"
+  - "29 fresh live verification captures across all 10 boards (iPhone, iPad, and macOS Light/Dark) under .airbuild/jobs/phase-28/09/captures/"
 affects: []
 
 key-files:
@@ -21,7 +21,7 @@ key-files:
     - .planning/phases/28-selecting-several-galleries/28-VALIDATION.md
 
 key-decisions:
-  - "Left live macOS foreground window inspection, live EhPandaMacUITests launch, and physical-device real-account moves as explicit human-check items pending owner go-ahead under headless and Device MCP rules"
+  - "Verified macOS Favorites (Light/Dark) and Downloads (Light + batch menu + system alert) live on the second Mac via Cua Driver so the owner's screen stayed untouched; left physical-device real-account moves as explicit human-check items pending owner go-ahead"
 
 requirements-completed: [SELECT-01, SELECT-02, SELECT-03, SELECT-04, SELECT-05, SELECT-06, SELECT-07]
 
@@ -31,7 +31,7 @@ status: complete
 
 # Phase 28 Plan 09: Independent Verification Summary
 
-**Verified all automatic gates, iPhone and iPad selection UI tests, and fresh Device MCP simulator captures across all 8 iOS/iPadOS boards (light, dark, and AX5) on commit `d357de711` / `d07d4df19`; live macOS window inspection and physical-device real-account checks remain open for owner go-ahead.**
+**Verified all automatic gates, iPhone and iPad selection UI tests, and fresh live captures across all 10 boards (iPhone, iPad, and macOS Light/Dark, plus AX5) on commit `d357de711` / `d07d4df19`; physical-device real-account batch Move and owner visual review remain open for owner go-ahead.**
 
 ## Automatic Gates & Test Counts
 
@@ -53,8 +53,10 @@ Fresh captures were taken via Device MCP on `EhPanda select iPhone` (iOS 27.3) a
 - **Favorites (`Favorites-Selection-iPhone`, `Favorites-Grid-Selection-iPhone`, `Favorites-Remove-Confirmation-iPhone`, `Favorites-Selection-iPad`)**: All layouts, badges, tint rings, one-line bottom `SelectionToolbar` (`Move`, `Remove`), icon-only green `Button(role: .confirm)` (`D-02`), overflow `Select`, empty title (`Select Items`, `28-STRINGS.json` S-02 per `D-21`), dark mode, AX5 stacked rows & single-column grid (`D-04`), iPad top tab bar row (`G-06`), iPad grouped-over-list vs system-background-over-grid top ground (`D-03`), soft bottom `ScrollEdgeEffect`, and anchored confirmation popovers (`G-07`) match the design and `28-DESIGN-ANSWERS.md`. On 402 pt iPhone at AX5, the top bar displays bare `"2"` (accepted per `09-favorites.md` while VoiceOver speaks full count).
 - **Downloads (`Downloads-Selection-iPhone`, `Downloads-Grid-Selection-iPhone`, `Downloads-BatchDelete-Confirmation-iPhone`, `Downloads-Selection-iPad`)**: Overflow `Select`, selection bar, one-line `SelectionToolbar/Downloads` (`Pause`, `Resume`, `Delete`), `D-12` `Pause` disabled when no selected download is active/queued, `S-09` inactive delete confirmation (`G-18`) pointing at `Delete`, iPad top ground (`D-03`), and AX5 layouts match the design and `28-DESIGN-ANSWERS.md`.
 
-## Open / Not Verified Locally
+- **macOS (`Favorites-Selection-Mac` Light/Dark, `Downloads-Selection-Mac` Light)**: Verified live on the second Mac with Cua Driver (`fav-mac-light-selected.png`, `fav-mac-dark-selected.png`, `dl-mac-light-selected.png`, `dl-mac-light-menu.png`, `dl-mac-light-alert.png`). Unchanged Favorites (4-item) and Downloads (`Filters`-only) toolbars confirm `D-01`; marquee selection, `Edit > Select All`, `Escape`, Finder-style 2 pt accent borders, Downloads batch context menu (`Copy Link`, `Open in Browser` | `Resume` | `Add to Favorites` | `Delete 2 Downloads`), and the `"Delete 2 Downloads?"` macOS system alert all match the design and `G-08`/`D-20`. Note: stubbed `UITestFixtures/LibraryGalleries.html` omits favorite border colors, so favorited batch menu items (`Change Category`, `Remove from Favorites`) are verified by `FavoritesMacSelectionTests` and `GalleryFavoritesBatchTests`.
 
-- **macOS live foreground window & `EhPandaMacUITests` execution** (`Favorites-Selection-Mac`, `Downloads-Selection-Mac`): deferred under the headless workspace rule (no foreground window launch); automated macOS logic, menu layout, and build checks all passed.
-- **Physical iPhone / iPad live check & signed-in real-account batch Move**: deferred for explicit owner authorization (Device MCP only on physical devices).
+## Open / Pending Owner Go-Ahead
+
+- **Physical iPhone / iPad live check & signed-in real-account batch Move**: deferred for explicit owner authorization (Device MCP only on physical devices; moving two real favorites with notes and moving them back).
+- **Owner visual acceptance** of the 29 fresh captures across all 10 boards alongside `28-VERIFICATION.md`.
 - **Host `safeAreaInsets` check (from Plan 28-08)**: confirm committed iPad selection grid heights on a `25 pt` bottom-inset host if required.
