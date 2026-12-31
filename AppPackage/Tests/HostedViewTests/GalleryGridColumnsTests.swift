@@ -8,12 +8,30 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The columns of the gallery grid at the widths iPhones have, and the card a cell of it lifts into.
+/// The columns of the gallery grid on iPhone and on iPad, and the card a cell of it lifts into. The host app runs on an
+/// iPhone, so the grid follows the device for the iPhone cases and is told for the iPad ones.
 @MainActor
 @Suite(.accessibilityRuntime)
 struct GalleryGridColumnsTests {
+    /// An iPad window's width and text size, and the columns the grid has there.
+    struct PadRow: Sendable {
+        let width: CGFloat
+        let textSize: DynamicTypeSize
+        let columns: Int
+    }
+
     /// The portrait widths of the iPhones, from the narrowest the app runs on to the widest.
     private nonisolated static let widths: [CGFloat] = [375, 390, 402, 420, 440]
+    /// Widths on either side of 404 pt, where two 180 pt columns, their gap and the padding first fit. At 480 pt two
+    /// columns fit at the default size and no longer at XXXL.
+    private nonisolated static let padRows = [
+        PadRow(width: 375, textSize: .large, columns: 1),
+        PadRow(width: 402, textSize: .large, columns: 1),
+        PadRow(width: 405, textSize: .large, columns: 2),
+        PadRow(width: 480, textSize: .large, columns: 2),
+        PadRow(width: 480, textSize: .xxxLarge, columns: 1),
+        PadRow(width: 744, textSize: .large, columns: 3)
+    ]
     private static let height: CGFloat = 800
     /// The grid's padding on each side.
     private static let padding: CGFloat = 16
@@ -33,9 +51,11 @@ struct GalleryGridColumnsTests {
         )
     }
 
-    /// The frames of the grid's first two tiles, without the second when it is not laid out.
-    private func tileFrames(width: CGFloat, textSize: DynamicTypeSize) throws -> [CGRect] {
-        let galleries = ["6001", "6002"].map({ makeGallery(gid: $0) })
+    /// The frames of the grid's tiles that are laid out, in the galleries' order.
+    private func tileFrames(
+        width: CGFloat, textSize: DynamicTypeSize, keepsTwoColumns: Bool? = nil
+    ) throws -> [CGRect] {
+        let galleries = ["6001", "6002", "6003", "6004"].map({ makeGallery(gid: $0) })
         return try withIsolatedAppStorage(named: "GalleryGridColumnsTests") { defaults in
             try withDependencies {
                 $0.defaultAppStorage = defaults
@@ -49,6 +69,7 @@ struct GalleryGridColumnsTests {
                     footerLoadingState: .idle
                 )
                 .environment(\.dynamicTypeSize, textSize)
+                .environment(\.galleryGridKeepsTwoColumns, keepsTwoColumns)
 
                 return try AccessibilityElements.read(
                     of: list, size: CGSize(width: width, height: Self.height)
@@ -70,7 +91,7 @@ struct GalleryGridColumnsTests {
     ) throws {
         let frames = try tileFrames(width: width, textSize: textSize)
 
-        try #require(frames.count == 2, "Both tiles of the first row must be laid out.")
+        try #require(frames.count >= 2, "Both tiles of the first row must be laid out.")
         #expect(abs(frames[0].minY - frames[1].minY) < 1, "The tiles must share a row: \(frames)")
         #expect(frames[0].maxX < frames[1].minX, "The tiles must stand side by side: \(frames)")
     }
@@ -81,6 +102,18 @@ struct GalleryGridColumnsTests {
 
         let first = try #require(frames.first)
         #expect(abs(first.width - (width - 2 * Self.padding)) < 1, "The tile must fill the row: \(first)")
+    }
+
+    @Test(arguments: GalleryGridColumnsTests.padRows)
+    func anIPadShowsAsManyColumnsAsFitAtTheScaledMinimum(row: PadRow) throws {
+        let frames = try tileFrames(width: row.width, textSize: row.textSize, keepsTwoColumns: false)
+
+        let first = try #require(frames.first)
+        let firstRow = frames.filter({ abs($0.minY - first.minY) < 1 })
+        #expect(firstRow.count == row.columns, "The first row: \(frames)")
+        let gaps = GalleryGridLayout.columnSpacing * CGFloat(row.columns - 1)
+        let columnWidth = (row.width - 2 * Self.padding - gaps) / CGFloat(row.columns)
+        #expect(abs(first.width - columnWidth) < 1, "The columns must share the row: \(first)")
     }
 
     /// A one-column cell of a 402 pt iPhone, and the room the system gave its preview there.

@@ -524,6 +524,7 @@ private struct GridList: View {
     private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.galleryGridKeepsTwoColumns) private var keepsTwoColumns
     @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
     @State private var gridWidth: CGFloat?
     #endif
@@ -752,7 +753,10 @@ private struct GridList: View {
         [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 8, alignment: .top)]
         #else
         GalleryGridLayout.columns(
-            minimumCellWidth: minCellWidth, gridWidth: gridWidth, dynamicTypeSize: dynamicTypeSize
+            minimumCellWidth: minCellWidth,
+            gridWidth: gridWidth,
+            dynamicTypeSize: dynamicTypeSize,
+            keepsTwoColumns: keepsTwoColumns
         )
         #endif
     }

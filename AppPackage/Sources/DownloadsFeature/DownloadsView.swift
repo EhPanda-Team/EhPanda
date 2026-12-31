@@ -30,6 +30,7 @@ public struct DownloadsView: View {
     @State private var marqueeBaseSelection = Set<String>()
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.galleryGridKeepsTwoColumns) private var keepsTwoColumns
     @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
     @State private var gridWidth: CGFloat?
     #endif
@@ -177,7 +178,10 @@ private extension DownloadsView {
         [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 8, alignment: .top)]
         #else
         GalleryGridLayout.columns(
-            minimumCellWidth: minCellWidth, gridWidth: gridWidth, dynamicTypeSize: dynamicTypeSize
+            minimumCellWidth: minCellWidth,
+            gridWidth: gridWidth,
+            dynamicTypeSize: dynamicTypeSize,
+            keepsTwoColumns: keepsTwoColumns
         )
         #endif
     }
