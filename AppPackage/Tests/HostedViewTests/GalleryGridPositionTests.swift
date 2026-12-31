@@ -9,8 +9,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The gallery grid beside the iPad's sidebar, where the page reaches under a leading safe area. With a saved scroll
-/// position away from the top, turning the iPad and switching from the list keep every column on screen.
+/// The gallery grid beside a split view's sidebar, where the page reaches under a leading safe area. Once a reader has
+/// scrolled the grid, turning the iPad keeps every column on screen, also when the grid came from the list.
 @MainActor
 @Suite(.accessibilityRuntime)
 struct GalleryGridPositionTests {
@@ -18,30 +18,49 @@ struct GalleryGridPositionTests {
     final class Page {
         var displayMode: GalleryListDisplayMode
         var position: String?
+        /// The part of the window beside the sidebar.
+        var area = CGRect.zero
 
         init(displayMode: GalleryListDisplayMode) {
             self.displayMode = displayMode
         }
     }
 
-    private struct PageView: View {
+    /// The page in a split view with its sidebar shown, as the app has it on iPad.
+    private struct SplitPage: View {
         @Bindable var page: Page
         let galleries: [Gallery]
 
         var body: some View {
-            GalleryList(
-                displayMode: page.displayMode,
-                galleries: galleries,
-                pageNumber: nil,
-                loadingState: .idle,
-                footerLoadingState: .idle,
-                scrollPositionID: $page.position
-            )
-            .environment(\.galleryGridKeepsTwoColumns, false)
+            NavigationSplitView(columnVisibility: .constant(.all)) {
+                Color.clear
+                    .navigationSplitViewColumnWidth(GalleryGridPositionTests.sidebarWidth)
+            } detail: {
+                NavigationStack {
+                    ZStack {
+                        // It keeps to the safe area, so its frame is the part of the window beside the sidebar.
+                        Color.clear
+                            .onGeometryChange(for: CGRect.self) {
+                                $0.frame(in: .global)
+                            } action: {
+                                page.area = $0
+                            }
+                        GalleryList(
+                            displayMode: page.displayMode,
+                            galleries: galleries,
+                            pageNumber: nil,
+                            loadingState: .idle,
+                            footerLoadingState: .idle,
+                            scrollPositionID: $page.position
+                        )
+                        .environment(\.galleryGridKeepsTwoColumns, false)
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
         }
     }
 
-    /// The sidebar, as the leading safe area it gives the page beside it.
     private static let sidebarWidth: CGFloat = 320
     /// The grid's padding on each side.
     private static let padding: CGFloat = 16
@@ -49,6 +68,8 @@ struct GalleryGridPositionTests {
     private static let landscape = CGSize(width: 1_180, height: 700)
     /// Far enough down that neither width shows it without scrolling.
     private static let savedID = "6021"
+    /// How far the reader drags the grid.
+    private static let dragDistance: CGFloat = 2_000
 
     private let galleries = (6001...6060).map { number in
         Gallery(
@@ -68,29 +89,35 @@ struct GalleryGridPositionTests {
     @Test
     func turningAScrolledGridKeepsItsColumnsBesideTheSidebar() async throws {
         try await withPage(displayMode: .grid) { page, root in
-            page.position = Self.savedID
-            try await settle()
+            try await drag(root)
+            let top = try #require(page.position, "The grid did not take the drag for the reader's.")
 
             try await resize(root, to: Self.landscape)
-            try expectColumnsBesideTheSidebar(in: root, width: Self.landscape.width)
-            try expectOnScreen(Self.savedID, in: root)
+            try expectColumns(of: page, in: root)
+            try expectOnScreen(top, in: root)
 
             try await resize(root, to: Self.portrait)
-            try expectColumnsBesideTheSidebar(in: root, width: Self.portrait.width)
-            try expectOnScreen(Self.savedID, in: root)
+            try expectColumns(of: page, in: root)
+            try expectOnScreen(top, in: root)
         }
     }
 
     @Test
-    func switchingAScrolledListToTheGridKeepsItsColumnsBesideTheSidebar() async throws {
+    func theGridFromAScrolledListKeepsItsColumnsBesideTheSidebar() async throws {
         try await withPage(displayMode: .row) { page, root in
-            try await resize(root, to: Self.landscape)
             page.position = Self.savedID
             page.displayMode = .grid
             try await settle()
-
-            try expectColumnsBesideTheSidebar(in: root, width: Self.landscape.width)
+            try expectColumns(of: page, in: root)
             try expectOnScreen(Self.savedID, in: root)
+
+            try await drag(root)
+            let top = try #require(page.position)
+            try #require(top != Self.savedID, "The grid did not take the drag for the reader's.")
+
+            try await resize(root, to: Self.landscape)
+            try expectColumns(of: page, in: root)
+            try expectOnScreen(top, in: root)
         }
     }
 
@@ -105,15 +132,35 @@ struct GalleryGridPositionTests {
                 $0.defaultInMemoryStorage = InMemoryStorage()
             } operation: {
                 let page = Page(displayMode: displayMode)
-                let view = PageView(page: page, galleries: galleries)
+                let view = SplitPage(page: page, galleries: galleries)
                 try await HostedView.withRoot(of: view, size: Self.portrait) { root in
-                    let controller = try #require(root.next as? UIViewController)
-                    controller.additionalSafeAreaInsets.left = Self.sidebarWidth
                     try await settle()
+                    try #require(page.area.minX >= Self.sidebarWidth - 20, "No sidebar beside the page: \(page.area).")
                     try await body(page, root)
                 }
             }
         }
+    }
+
+    /// Scrolls the grid as a reader's finger does, telling the scroll view's delegate that a drag began and ended.
+    /// A scroll that only sets the offset, or a position set in code, does not bring out the sideways restore.
+    private func drag(_ root: UIView) async throws {
+        let scrollView = try #require(
+            Self.scrollViews(in: root).max(by: { $0.contentSize.height < $1.contentSize.height })
+        )
+        let start = scrollView.contentOffset
+        scrollView.delegate?.scrollViewWillBeginDragging?(scrollView)
+        for step in 1...5 {
+            let distance = Self.dragDistance * CGFloat(step) / 5
+            scrollView.setContentOffset(CGPoint(x: start.x, y: start.y + distance), animated: false)
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        scrollView.delegate?.scrollViewDidEndDragging?(scrollView, willDecelerate: false)
+        try await settle()
+    }
+
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        ((view as? UIScrollView).map({ [$0] }) ?? []) + view.subviews.flatMap(scrollViews(in:))
     }
 
     private func resize(_ root: UIView, to size: CGSize) async throws {
@@ -137,20 +184,21 @@ struct GalleryGridPositionTests {
             .accessibilityFrame
     }
 
-    private func expectColumnsBesideTheSidebar(
-        in root: UIView, width: CGFloat, sourceLocation: SourceLocation = #_sourceLocation
+    /// The first column starts and the last one ends a padding inside the part of the window beside the sidebar.
+    private func expectColumns(
+        of page: Page, in root: UIView, sourceLocation: SourceLocation = #_sourceLocation
     ) throws {
         let elements = AccessibilityElements.elements(under: root)
         let frames = galleries.compactMap({ tileFrame($0.id, in: elements) })
         let leading = try #require(frames.map(\.minX).min(), "No tile is laid out.", sourceLocation: sourceLocation)
         let trailing = try #require(frames.map(\.maxX).max(), sourceLocation: sourceLocation)
         #expect(
-            abs(leading - (Self.sidebarWidth + Self.padding)) < 1,
-            "The first column starts at \(leading).", sourceLocation: sourceLocation
+            abs(leading - (page.area.minX + Self.padding)) < 1,
+            "The first column starts at \(leading) beside \(page.area).", sourceLocation: sourceLocation
         )
         #expect(
-            abs(trailing - (width - Self.padding)) < 1,
-            "The last column ends at \(trailing) of \(width).", sourceLocation: sourceLocation
+            abs(trailing - (page.area.maxX - Self.padding)) < 1,
+            "The last column ends at \(trailing) of \(page.area).", sourceLocation: sourceLocation
         )
     }
 
