@@ -13,8 +13,9 @@ import UIKit
 @MainActor
 @Suite(.accessibilityRuntime, .sceneKeyboard)
 struct ToastTextTests {
-    /// Tall enough that the window never limits the toast, at the width of an iPhone.
-    private static let windowSize = CGSize(width: 402, height: 2_400)
+    /// Tall enough that the window never limits the toast, at the width of an iPhone: twice the message at the largest
+    /// text size is about 3,300 pt tall.
+    private static let windowSize = CGSize(width: 402, height: 5_000)
 
     /// The longest failure text the app writes itself, in German: the refusal of a banned address.
     private static let message = "Deine IP-Adresse wurde wegen zu vieler Seitenaufrufe vorübergehend gesperrt. "
