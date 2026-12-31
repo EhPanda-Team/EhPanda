@@ -77,6 +77,18 @@ extension AppReducer.State {
         return !state.filteredDownloads.isEmpty
     }
 
+    var selectedMacDownloadsURLs: [URL] {
+        guard isUnlocked,
+              firstLaunch.step == .complete,
+              activeInWindowReaderID == nil,
+              !hasBlockingMacModal,
+              case .downloads(let state) = activeMacDestination
+        else { return [] }
+        return state.filteredDownloads
+            .filter({ state.selection.selectedIDs.contains($0.gid) })
+            .compactMap(\.gallery.galleryURL)
+    }
+
     var canSelectAllMacGalleryGrid: Bool {
         guard isUnlocked,
               firstLaunch.step == .complete,
@@ -174,7 +186,9 @@ extension AppReducer.State {
         case .favorites(let state):
             return state.destination != nil || state.favorites.removeConfirmation != nil
         case .downloads(let state):
-            return state.destination != nil || state.confirmationDialog != nil
+            return state.destination != nil
+                || state.confirmationDialog != nil
+                || state.favorites.removeConfirmation != nil
         case .searchResults(let state):
             return state.destination != nil
         case .gallery(let state, _):

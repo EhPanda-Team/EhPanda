@@ -26,6 +26,7 @@ struct DownloadGalleryItem: View {
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellSize: CGSize?
     #if os(macOS)
+    @Environment(\.openURL) private var openURL
     @State private var showsMacInspector = false
     #endif
 
@@ -36,6 +37,7 @@ struct DownloadGalleryItem: View {
     let rowFocus: AccessibilityFocusState<String?>.Binding
     let openInspectorAction: () -> Void
     var onInspectorDismiss: () -> Void = {}
+    var onMacSelect: () -> Void = {}
 
     private var download: DownloadedGallery { rowStore.download }
     /// How this gallery draws while the page is selecting galleries, `nil` otherwise. macOS never turns the mode on.
@@ -166,6 +168,7 @@ private extension DownloadGalleryItem {
     var grid: some View {
         Button {
             #if os(macOS)
+            onMacSelect()
             let modifier = MacDownloadsModifierHelper.currentSelectionModifier()
             store.send(.selectGallery(gid: download.gid, modifier: modifier))
             #else
@@ -303,96 +306,112 @@ private extension DownloadGalleryItem {
 
     @ViewBuilder
     private func batchManagementMenu(for targets: [DownloadedGallery]) -> some View {
-        let targetGIDs = targets.map(\.gid)
-        let moveFolders = store.folders.filter { folder in
-            targets.contains(where: { $0.displayStatus != .active && $0.folderName != folder })
-        }
-        if !moveFolders.isEmpty {
+        let layout = DownloadsMacBatchMenuLayout(
+            targets: targets,
+            folders: store.folders,
+            favoriteMarks: favoriteMarks,
+            isSignedIn: isSignedIn,
+            user: user
+        )
+        ForEach(Array(layout.sections.enumerated()), id: \.offset) { _, items in
             Section {
-                Menu {
-                    ForEach(moveFolders, id: \.self) { folder in
-                        Button(folder) {
-                            store.send(.moveDownloads(gids: targetGIDs, folderName: folder))
-                        }
-                    }
-                } label: {
-                    Label(.moveToFolder, systemSymbol: .folder)
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    batchMenuItemView(item, layout: layout)
                 }
             }
         }
-        let updatableGIDs = targets.filter(\.canTriggerUpdate).map(\.gid)
-        let pausableGIDs = targets
-            .filter({ $0.displayStatus == .active || $0.displayStatus == .queued })
-            .map(\.gid)
-        let resumableGIDs = targets.filter({ $0.displayStatus == .inactive }).map(\.gid)
-        if !updatableGIDs.isEmpty || !pausableGIDs.isEmpty || !resumableGIDs.isEmpty {
-            Section {
-                if !updatableGIDs.isEmpty {
-                    Button {
-                        store.send(.updateDownloads(gids: updatableGIDs))
-                    } label: {
-                        Label(.RLocalizable.update, systemSymbol: .arrowTrianglehead2ClockwiseRotate90)
-                    }
-                }
-                if !pausableGIDs.isEmpty {
-                    Button {
-                        store.send(.pauseDownloads(gids: pausableGIDs))
-                    } label: {
-                        Label(.pause, systemSymbol: .pauseFill)
-                    }
-                }
-                if !resumableGIDs.isEmpty {
-                    Button {
-                        store.send(.resumeDownloads(gids: resumableGIDs))
-                    } label: {
-                        Label(.resume, systemSymbol: .playFill)
-                    }
-                }
-            }
-        }
-        if isSignedIn {
-            let galleries = targets.map {
-                $0.gallery.applying(favoriteMarks: favoriteMarks, user: user)
-            }
-            let unfavorited = galleries.filter({ !$0.isFavorite })
-            let favorited = galleries.filter(\.isFavorite)
-            let favoritedGIDs = favorited.map(\.gid)
-            let distinctSlots = Set(favorited.compactMap(\.favoriteTagIndex))
-            let sharedSlot = distinctSlots.count == 1 ? distinctSlots.first : nil
-            Section {
-                if !unfavorited.isEmpty {
-                    Menu {
-                        GalleryFavoritesCategoryMenuItems(user: user, behavior: .add) { slot in
-                            store.send(.addFavorites(galleries: unfavorited, slot: slot))
-                        }
-                    } label: {
-                        Label(.RLocalizable.addToFavorites, systemSymbol: .heart)
-                    }
-                }
-                if !favoritedGIDs.isEmpty {
-                    Menu {
-                        GalleryFavoritesCategoryMenuItems(
-                            user: user,
-                            behavior: .changeDisablingCurrent(sharedSlot)
-                        ) { slot in
-                            store.send(.favorites(.move(gids: favoritedGIDs, slot: slot)))
-                        }
-                    } label: {
-                        Label(.RLocalizable.changeCategory, systemSymbol: .heartFill)
-                    }
-                    Button(role: .destructive) {
-                        store.send(.favorites(.remove(gids: favoritedGIDs)))
-                    } label: {
-                        Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartSlash)
-                    }
-                }
-            }
-        }
-        Section {
-            Button(role: .destructive) {
-                store.send(.deleteDownloadsButtonTapped(gids: targetGIDs))
+    }
+
+    @ViewBuilder
+    private func batchMenuItemView(
+        _ item: DownloadsMacBatchMenuLayout.Item, layout: DownloadsMacBatchMenuLayout
+    ) -> some View {
+        switch item {
+        case .copyLink:
+            Button {
+                MacGridSelectionPlatform.copyLinksToPasteboard(layout.targetURLs)
             } label: {
-                Label(.RLocalizable.delete, systemSymbol: .trash)
+                Label(.RLocalizable.menuCopyLink, systemSymbol: .documentOnDocument)
+            }
+
+        case .openInBrowser:
+            Button {
+                for url in layout.targetURLs {
+                    openURL(url)
+                }
+            } label: {
+                Label(.RLocalizable.openInBrowser, systemSymbol: .safari)
+            }
+
+        case .moveTo(let folders):
+            Menu {
+                ForEach(folders, id: \.self) { folder in
+                    Button(folder) {
+                        store.send(.moveDownloads(gids: layout.targetGIDs, folderName: folder))
+                    }
+                }
+            } label: {
+                Label(.moveToFolder, systemSymbol: .folder)
+            }
+
+        case .update(let updatableGIDs):
+            Button {
+                store.send(.updateDownloads(gids: updatableGIDs))
+            } label: {
+                Label(.RLocalizable.update, systemSymbol: .arrowTrianglehead2ClockwiseRotate90)
+            }
+
+        case .pause(let pausableGIDs):
+            Button {
+                store.send(.pauseDownloads(gids: pausableGIDs))
+            } label: {
+                Label(.pause, systemSymbol: .pauseFill)
+            }
+
+        case .resume(let resumableGIDs):
+            Button {
+                store.send(.resumeDownloads(gids: resumableGIDs))
+            } label: {
+                Label(.resume, systemSymbol: .playFill)
+            }
+
+        case .addToFavorites:
+            Menu {
+                GalleryFavoritesCategoryMenuItems(user: user, behavior: .add) { slot in
+                    store.send(.addFavorites(galleries: layout.unfavorited, slot: slot))
+                }
+            } label: {
+                Label(.RLocalizable.addToFavorites, systemSymbol: .heart)
+            }
+
+        case .changeCategory(let disabledSlot):
+            Menu {
+                GalleryFavoritesCategoryMenuItems(
+                    user: user,
+                    behavior: .changeDisablingCurrent(disabledSlot)
+                ) { slot in
+                    store.send(.favorites(.move(gids: layout.favoritedGIDs, slot: slot)))
+                }
+            } label: {
+                Label(.RLocalizable.changeCategory, systemSymbol: .heartFill)
+            }
+
+        case .removeFromFavorites:
+            Button(role: .destructive) {
+                if layout.favoritedGIDs.count > 1 {
+                    store.send(.favorites(.openRemoveConfirmation(gids: layout.favoritedGIDs)))
+                } else {
+                    store.send(.favorites(.remove(gids: layout.favoritedGIDs)))
+                }
+            } label: {
+                Label(.RLocalizable.removeFromFavorites, systemSymbol: .heartSlash)
+            }
+
+        case .delete(let count):
+            Button(role: .destructive) {
+                store.send(.deleteDownloadsButtonTapped(gids: layout.targetGIDs))
+            } label: {
+                Label(.downloadsDeleteConfirmationAction(count: count), systemSymbol: .trash)
             }
         }
     }
@@ -638,5 +657,104 @@ private extension DownloadQueueOperation {
         case .downloadNow, .downloadNext:
             false
         }
+    }
+}
+
+/// The sections and items of the macOS multi-selection menu for downloads, in display order, computed from plain
+/// values so unit tests can inspect it without hosting a view.
+struct DownloadsMacBatchMenuLayout: Equatable, Sendable {
+    enum Item: Equatable, Sendable {
+        case copyLink
+        case openInBrowser
+        case moveTo(folders: [String])
+        case update([String])
+        case pause([String])
+        case resume([String])
+        case addToFavorites
+        case changeCategory(disabledSlot: Int?)
+        case removeFromFavorites
+        case delete(count: Int)
+    }
+
+    let targetGIDs: [String]
+    let targetURLs: [URL]
+    let unfavorited: [Gallery]
+    let favoritedGIDs: [String]
+    let sections: [[Item]]
+
+    init(
+        targets: [DownloadedGallery],
+        folders: [String],
+        favoriteMarks: [String: FavoriteMark],
+        isSignedIn: Bool,
+        user: User
+    ) {
+        targetGIDs = targets.map(\.gid)
+        targetURLs = targets.compactMap(\.gallery.galleryURL)
+
+        var builtSections = [[Item]]()
+        if !targetURLs.isEmpty {
+            builtSections.append([.copyLink, .openInBrowser])
+        }
+
+        let moveFolders = folders.filter { folder in
+            targets.contains(where: { $0.displayStatus != .active && $0.folderName != folder })
+        }
+        if !moveFolders.isEmpty {
+            builtSections.append([.moveTo(folders: moveFolders)])
+        }
+
+        let updatableGIDs = targets.filter(\.canTriggerUpdate).map(\.gid)
+        let pausableGIDs = targets
+            .filter({ $0.displayStatus == .active || $0.displayStatus == .queued })
+            .map(\.gid)
+        let resumableGIDs = targets
+            .filter({ $0.displayStatus == .inactive || $0.displayStatus == .error })
+            .map(\.gid)
+        var queueItems = [Item]()
+        if !updatableGIDs.isEmpty {
+            queueItems.append(.update(updatableGIDs))
+        }
+        if !pausableGIDs.isEmpty {
+            queueItems.append(.pause(pausableGIDs))
+        }
+        if !resumableGIDs.isEmpty {
+            queueItems.append(.resume(resumableGIDs))
+        }
+        if !queueItems.isEmpty {
+            builtSections.append(queueItems)
+        }
+
+        if isSignedIn {
+            let galleries = targets.map({
+                $0.gallery.applying(favoriteMarks: favoriteMarks, user: user)
+            })
+            unfavorited = galleries.filter({ !$0.isFavorite })
+            let favorited = galleries.filter(\.isFavorite)
+            favoritedGIDs = favorited.map(\.gid)
+            let distinctSlots = Set(favorited.compactMap(\.favoriteTagIndex))
+            let sharedSlot = distinctSlots.count == 1 ? distinctSlots.first : nil
+
+            var favoritesItems = [Item]()
+            if !unfavorited.isEmpty {
+                favoritesItems.append(.addToFavorites)
+            }
+            if !favoritedGIDs.isEmpty {
+                favoritesItems.append(.changeCategory(disabledSlot: sharedSlot))
+                favoritesItems.append(.removeFromFavorites)
+            }
+            if !favoritesItems.isEmpty {
+                builtSections.append(favoritesItems)
+            }
+        } else {
+            unfavorited = []
+            favoritedGIDs = []
+        }
+
+        if !targetGIDs.isEmpty {
+            builtSections.append([.delete(count: targetGIDs.count)])
+        }
+
+        sections = builtSections
     }
 }

@@ -109,12 +109,20 @@ public struct MacMainWindowRootView: View {
                         }
                     },
                     canCopySelection: {
-                        rootScreen == .app
-                            && store.state.canSelectAllMacGalleryGrid
-                            && MacGridActiveActionDispatcher.canCopySelectionInKeyWindow()
+                        guard rootScreen == .app, store.state.canSelectAllMacGalleryGrid else {
+                            return false
+                        }
+                        if store.state.canSelectAllMacDownloads {
+                            return !store.state.selectedMacDownloadsURLs.isEmpty
+                        }
+                        return MacGridActiveActionDispatcher.canCopySelectionInKeyWindow()
                     },
                     onCopySelection: {
-                        _ = MacGridActiveActionDispatcher.performCopySelectionInKeyWindow()
+                        if store.state.canSelectAllMacDownloads {
+                            MacGridSelectionPlatform.copyLinksToPasteboard(store.state.selectedMacDownloadsURLs)
+                        } else {
+                            _ = MacGridActiveActionDispatcher.performCopySelectionInKeyWindow()
+                        }
                     },
                     standsInForGrid: rootScreen == .app && store.state.isOnMacSelectionPage
                 )

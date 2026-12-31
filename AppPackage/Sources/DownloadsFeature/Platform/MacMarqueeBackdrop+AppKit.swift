@@ -22,11 +22,13 @@ enum MacDownloadsModifierHelper {
 
 struct MacMarqueeBackdropView: NSViewRepresentable {
     let canSelectAll: Bool
+    var canCopySelection = false
     let onEmptyClick: @MainActor () -> Void
     let onMarqueeStart: @MainActor () -> Void
     let onMarqueeChange: @MainActor (CGPoint, CGPoint, MacGridSelectionModifier) -> Void
     let onMarqueeEnd: @MainActor () -> Void
     let onSelectAll: @MainActor () -> Void
+    var onCopySelection: @MainActor () -> Void = {}
 
     func makeNSView(context: Context) -> MarqueeBackdropNSView {
         let view = MarqueeBackdropNSView()
@@ -51,11 +53,13 @@ struct MacMarqueeBackdropView: NSViewRepresentable {
 
     private func update(_ view: MarqueeBackdropNSView) {
         view.canSelectAll = canSelectAll
+        view.canCopySelection = canCopySelection
         view.onEmptyClick = onEmptyClick
         view.onMarqueeStart = onMarqueeStart
         view.onMarqueeChange = onMarqueeChange
         view.onMarqueeEnd = onMarqueeEnd
         view.onSelectAll = onSelectAll
+        view.onCopySelection = onCopySelection
     }
 }
 
@@ -63,11 +67,13 @@ final class MarqueeBackdropNSView: NSView, NSUserInterfaceValidations {
     static let dragThreshold: CGFloat = 4
 
     var canSelectAll = false
+    var canCopySelection = false
     var onEmptyClick: (@MainActor () -> Void)?
     var onMarqueeStart: (@MainActor () -> Void)?
     var onMarqueeChange: (@MainActor (CGPoint, CGPoint, MacGridSelectionModifier) -> Void)?
     var onMarqueeEnd: (@MainActor () -> Void)?
     var onSelectAll: (@MainActor () -> Void)?
+    var onCopySelection: (@MainActor () -> Void)?
 
     private var dragOrigin: CGPoint?
     private var dragModifier: MacGridSelectionModifier = .none
@@ -144,9 +150,17 @@ final class MarqueeBackdropNSView: NSView, NSUserInterfaceValidations {
         onSelectAll?()
     }
 
+    @objc func copy(_ sender: Any?) {
+        guard canCopySelection else { return }
+        onCopySelection?()
+    }
+
     func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
         if item.action == #selector(NSResponder.selectAll(_:)) {
             return canSelectAll
+        }
+        if item.action == #selector(copy(_:)) {
+            return canCopySelection
         }
         return false
     }

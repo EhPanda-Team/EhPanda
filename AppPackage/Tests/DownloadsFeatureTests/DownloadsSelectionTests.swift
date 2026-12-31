@@ -240,7 +240,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         // Batch favorites add dispatches for every selected gallery.
         await store.send(.addFavorites(galleries: [activeDownload.gallery, pausedDownload.gallery], slot: 4))
         await store.finish()
-        #expect(addedFavs.value.map(\.0) == ["301", "302"])
+        #expect(Set(addedFavs.value.map(\.0)) == ["301", "302"])
         #expect(addedFavs.value.allSatisfy({ $0.1 == 4 }))
 
         // Batch delete asks first, then deletes all selected, the active one last, and clears the selection.
@@ -272,23 +272,38 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
 
         var selectedAllCount = 0
         var emptyClickCount = 0
+        var copyCount = 0
         view.onSelectAll = { selectedAllCount += 1 }
         view.onEmptyClick = { emptyClickCount += 1 }
+        view.onCopySelection = { copyCount += 1 }
 
         let selectAllItem = NSMenuItem(
             title: "Select All",
             action: #selector(NSResponder.selectAll(_:)),
             keyEquivalent: "a"
         )
+        let copyItem = NSMenuItem(
+            title: "Copy",
+            action: #selector(MarqueeBackdropNSView.copy(_:)),
+            keyEquivalent: "c"
+        )
         view.canSelectAll = false
+        view.canCopySelection = false
         #expect(!view.validateUserInterfaceItem(selectAllItem))
+        #expect(!view.validateUserInterfaceItem(copyItem))
         view.selectAll(nil)
+        view.copy(nil)
         #expect(selectedAllCount == 0)
+        #expect(copyCount == 0)
 
         view.canSelectAll = true
+        view.canCopySelection = true
         #expect(view.validateUserInterfaceItem(selectAllItem))
+        #expect(view.validateUserInterfaceItem(copyItem))
         view.selectAll(nil)
+        view.copy(nil)
         #expect(selectedAllCount == 1)
+        #expect(copyCount == 1)
 
         view.cancelOperation(nil)
         #expect(emptyClickCount == 1)

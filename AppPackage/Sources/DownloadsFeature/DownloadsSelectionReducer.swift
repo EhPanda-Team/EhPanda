@@ -189,9 +189,7 @@ struct DownloadsSelectionReducer: Reducer {
 
             case .addFavorites(let galleries, let slot):
                 guard !galleries.isEmpty else { return .none }
-                return .merge(galleries.map({ gallery in
-                    .send(.favorites(.add(gallery, slot: slot)))
-                }))
+                return .send(.favorites(.addBatch(galleries, slot: slot)))
 
             case .deleteDownloadsButtonTapped(let gids):
                 let targets = state.downloads.filter({ gids.contains($0.gid) })

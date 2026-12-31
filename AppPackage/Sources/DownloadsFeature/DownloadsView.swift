@@ -39,6 +39,7 @@ public struct DownloadsView: View {
     @State private var marqueeStart: CGPoint?
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
+    @FocusState private var isMacGridFocused: Bool
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.galleryGridKeepsTwoColumns) private var keepsTwoColumns
@@ -107,7 +108,11 @@ public struct DownloadsView: View {
                 }
             }
             .selectionMotion(store.selection)
+            #if os(macOS)
+            .selectionAnnouncements(store.selection, isPaused: marqueeStart != nil)
+            #else
             .selectionAnnouncements(store.selection)
+            #endif
             .selectionSearchable(
                 text: $store.keyword, isSelecting: store.selection.isActive, isHidden: hidesSearchField,
                 isExpanded: returnsSearchExpanded
@@ -287,7 +292,8 @@ private extension DownloadsView {
                             isSignedIn: didLogin,
                             rowFocus: $focusedRowID,
                             openInspectorAction: { openInspector(rowStore.state.id) },
-                            onInspectorDismiss: restoreInspectorFocus
+                            onInspectorDismiss: restoreInspectorFocus,
+                            onMacSelect: { isMacGridFocused = true }
                         )
                         .id(rowStore.state.id)
                         .onGeometryChange(for: CGRect.self) { geometry in
@@ -306,8 +312,12 @@ private extension DownloadsView {
                     alignment: .topLeading
                 )
                 .background {
+                    let selectedURLs = store.filteredDownloads
+                        .filter({ store.selection.selectedIDs.contains($0.gid) })
+                        .compactMap(\.gallery.galleryURL)
                     MacMarqueeBackdropView(
                         canSelectAll: !visibleRows.isEmpty,
+                        canCopySelection: !selectedURLs.isEmpty,
                         onEmptyClick: {
                             if !store.selection.selectedIDs.isEmpty {
                                 store.send(.endSelection)
@@ -337,6 +347,9 @@ private extension DownloadsView {
                         },
                         onSelectAll: {
                             store.send(.selectAllVisible)
+                        },
+                        onCopySelection: {
+                            MacGridSelectionPlatform.copyLinksToPasteboard(selectedURLs)
                         }
                     )
                 }
@@ -354,6 +367,17 @@ private extension DownloadsView {
                 }
                 .coordinateSpace(name: Self.marqueeCoordinateSpace)
                 .platformScrollEdgeEffect(.soft, for: .top)
+            }
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isMacGridFocused)
+            .onKeyPress(.return) {
+                guard store.selection.selectedIDs.count == 1,
+                      let selectedGID = store.selection.selectedIDs.first,
+                      store.filteredDownloads.contains(where: { $0.gid == selectedGID })
+                else { return .ignored }
+                store.send(.galleryTapped(selectedGID))
+                return .handled
             }
             .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
                 scrollViewportSize = size
