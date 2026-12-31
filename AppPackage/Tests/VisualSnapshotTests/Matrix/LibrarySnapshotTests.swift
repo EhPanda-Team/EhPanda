@@ -33,6 +33,11 @@ final class FavoritesSnapshotTests: SnapshotMatrixCase {
     @MainActor func testSignedOut() async throws { try await capture(scenario: "favorites-signed-out") }
     @MainActor func testCategoryMenu() async throws { try await capture(scenario: "favorites-category-menu") }
     @MainActor func testCategoryPicker() async throws { try await capture(scenario: "favorites-category-picker") }
+    @MainActor func testSelectionList() async throws { try await capture(scenario: "favorites-selection-list") }
+    @MainActor func testSelectionGrid() async throws { try await capture(scenario: "favorites-selection-grid") }
+    @MainActor func testSelectionRemoveConfirmation() async throws {
+        try await capture(scenario: "favorites-selection-remove-confirmation")
+    }
 }
 
 final class DownloadsSnapshotTests: SnapshotMatrixCase {
@@ -46,6 +51,11 @@ final class DownloadsSnapshotTests: SnapshotMatrixCase {
     @MainActor func testMoveConfirmation() async throws { try await capture(scenario: "downloads-move-confirmation") }
     @MainActor func testInspector() async throws { try await capture(scenario: "downloads-inspector") }
     @MainActor func testInspectorError() async throws { try await capture(scenario: "downloads-inspector-error") }
+    @MainActor func testSelectionList() async throws { try await capture(scenario: "downloads-selection-list") }
+    @MainActor func testSelectionGrid() async throws { try await capture(scenario: "downloads-selection-grid") }
+    @MainActor func testSelectionDeleteConfirmation() async throws {
+        try await capture(scenario: "downloads-selection-delete-confirmation")
+    }
 }
 
 final class GalleryDetailSnapshotTests: SnapshotMatrixCase {

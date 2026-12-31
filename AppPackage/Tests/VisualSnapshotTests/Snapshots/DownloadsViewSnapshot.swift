@@ -91,6 +91,52 @@ enum DownloadsViewSnapshot: SnapshotProvider {
                     make: { LibraryScenarios.downloads(completed, mode: .row, confirming: .move) }, prepare: artwork,
                     interact: LibraryScenarios.tapHeldRow
                 ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "downloads-selection-list",
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1202, large: 1202, accessibility5: 4466),
+                        landscape: .init(xSmall: 1152, large: 1152, accessibility5: 2058)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 3522),
+                        landscape: .init(xSmall: 1198, large: 1204, accessibility5: 2572)
+                    )
+                ),
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.downloads(completed, mode: .row, selectingCount: 2) }, prepare: artwork
+                ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "downloads-selection-grid",
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1274, large: 1288, accessibility5: 5409),
+                        landscape: .init(xSmall: 837, large: 1025, accessibility5: 8021)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1471, large: 1491, accessibility5: 5933),
+                        landscape: .init(xSmall: 957, large: 1002, accessibility5: 9124)
+                    )
+                ),
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.downloads(completed, mode: .grid, selectingCount: 2) }, prepare: artwork
+                ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "downloads-selection-delete-confirmation",
+                heights: .viewport(
+                    reason: "19-26, owner, 2026-11-27: 「alert 組件不需要測量，所以只確認到存在 alert 就足夠」"
+                ),
+                factory: ScenarioFactory(
+                    make: {
+                        LibraryScenarios.downloads(
+                            completed, mode: .row, confirming: .deleteSelection, selectingCount: 2
+                        )
+                    },
+                    prepare: artwork, interact: LibraryScenarios.tapHeldRow
+                ).restingAtTop()
             )
         ]
     }

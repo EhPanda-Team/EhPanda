@@ -1,6 +1,7 @@
 import AppComponents
 @testable import AppFeature
 import AppModels
+import AppTools
 import ComposableArchitecture
 import DateSeekFeature
 import DownloadClient
@@ -227,12 +228,28 @@ enum LibraryScenarios {
     }
 
     /// Favorites in the Library, as the Library shows it on each device.
-    static func favorites(_ content: ListContent) -> AnyView {
+    static func favorites(
+        _ content: ListContent,
+        selectingCount: Int = 0,
+        confirmingRemove: Bool = false
+    ) -> AnyView {
         content.storeDisplayMode(.favorites)
         var favorites = FavoritesReducer.State()
-        favorites.rawGalleries[-1] = content.galleries()
+        let galleries = content.galleries()
+        favorites.rawGalleries[-1] = galleries
         favorites.rawLoadingState[-1] = content.loadingState
-        return favoritesLibrary(favorites)
+        if selectingCount > 0 {
+            favorites.selection = GallerySelection(
+                isActive: true,
+                selectedIDs: Set(galleries.prefix(selectingCount).map(\.id))
+            )
+        }
+        heldRowTap = nil
+        let store = Store(initialState: favorites, reducer: FavoritesReducer.init)
+        if confirmingRemove {
+            heldRowTap = { store.send(.removeSelectionTapped) }
+        }
+        return favoritesLibrary(store)
     }
 
     /// Favorites as a list with the category picker sheet open for the first gallery, as the Change Category
@@ -269,11 +286,15 @@ enum LibraryScenarios {
     }
 
     private static func favoritesLibrary(_ favorites: FavoritesReducer.State) -> AnyView {
+        favoritesLibrary(Store(initialState: favorites, reducer: FavoritesReducer.init))
+    }
+
+    private static func favoritesLibrary(_ favoritesStore: StoreOf<FavoritesReducer>) -> AnyView {
         AnyView(LibraryView(
             store: Store(
                 initialState: LibraryReducer.State(selection: .favorites(-1)), reducer: LibraryReducer.init
             ),
-            favoritesStore: Store(initialState: favorites, reducer: FavoritesReducer.init),
+            favoritesStore: favoritesStore,
             downloadsStore: Store(initialState: DownloadsReducer.State(), reducer: DownloadsReducer.init)
         ))
     }
@@ -281,7 +302,7 @@ enum LibraryScenarios {
     // MARK: Downloads
 
     enum DownloadConfirmation {
-        case delete, move
+        case delete, move, deleteSelection
     }
 
     /// Kingfisher cache keys for the `downloads-finite` covers, which the records use as their local covers.
@@ -395,7 +416,8 @@ enum LibraryScenarios {
     /// download client answers that action's load with the record's inspection.
     static func downloads(
         _ records: [DownloadRecordFixture], mode: GalleryListDisplayMode,
-        confirming confirmation: DownloadConfirmation? = nil, inspecting inspected: Int? = nil
+        confirming confirmation: DownloadConfirmation? = nil, inspecting inspected: Int? = nil,
+        selectingCount: Int = 0
     ) -> AnyView {
         ListContent.loaded(mode).storeDisplayMode(.downloads)
         let folder = LibraryFixtures.downloadFolders.first ?? ""
@@ -405,6 +427,10 @@ enum LibraryScenarios {
         state.downloads = downloadRecords(records)
         state.loadingState = .idle
         state.hasLoadedInitialDownloads = true
+        if selectingCount > 0 {
+            let selectedIDs = Set(state.downloads.prefix(selectingCount).map(\.gid))
+            state.selection = GallerySelection(isActive: true, selectedIDs: selectedIDs)
+        }
         let inspectedDownload = inspected.flatMap({ state.downloads.dropFirst($0).first })
         let store = Store(initialState: state, reducer: DownloadsReducer.init) {
             if let inspectedDownload {
@@ -415,6 +441,8 @@ enum LibraryScenarios {
         heldRowTap = nil
         if let inspectedDownload {
             heldRowTap = { store.send(.inspectorButtonTapped(inspectedDownload.gid)) }
+        } else if confirmation == .deleteSelection {
+            heldRowTap = { store.send(.deleteSelectionTapped) }
         } else if let confirmation, let first = state.downloads.first {
             let destinations = LibraryFixtures.downloadFolders.filter({ $0 != first.folderName })
             heldRowTap = {
