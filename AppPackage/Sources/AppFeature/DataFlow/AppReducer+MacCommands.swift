@@ -145,6 +145,13 @@ extension AppReducer.State {
         }
     }
 
+    /// Favorites or Downloads, where Edit > Select All reaches the grid wherever the focus is.
+    var isOnMacSelectionPage: Bool {
+        if case .favorites = activeMacDestination { return true }
+        if case .downloads = activeMacDestination { return true }
+        return false
+    }
+
     var hasBlockingMacModal: Bool {
         if presentationState.destination != nil || presentationState.gallery != nil {
             return true
@@ -165,9 +172,9 @@ extension AppReducer.State {
         case .history(let state):
             return state.confirmationDialog != nil
         case .favorites(let state):
-            return state.destination != nil
+            return state.destination != nil || state.favorites.removeConfirmation != nil
         case .downloads(let state):
-            return state.destination != nil
+            return state.destination != nil || state.confirmationDialog != nil
         case .searchResults(let state):
             return state.destination != nil
         case .gallery(let state, _):

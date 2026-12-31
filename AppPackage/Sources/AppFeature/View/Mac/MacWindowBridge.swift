@@ -115,7 +115,8 @@ public struct MacMainWindowRootView: View {
                     },
                     onCopySelection: {
                         _ = MacGridActiveActionDispatcher.performCopySelectionInKeyWindow()
-                    }
+                    },
+                    standsInForGrid: rootScreen == .app && store.state.isOnMacSelectionPage
                 )
             }
             #endif

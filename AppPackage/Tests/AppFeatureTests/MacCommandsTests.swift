@@ -474,6 +474,31 @@ struct MacCommandsTests {
         #expect(!homeStore.state.canSelectAllMacDownloads)
     }
 
+    /// Select All is off while an alert of a batch, the reader or a sheet lies over Favorites or Downloads.
+    @MainActor
+    @Test(arguments: [MacSidebarItem.favorites, .downloads])
+    func selectAllIsOffWhileSomethingLiesOverASelectionPage(page: MacSidebarItem) {
+        func canSelectAll(_ cover: (inout AppReducer.State) -> Void = { _ in }) -> Bool {
+            makeAppStore { state in
+                state.tabBarState.macSidebarItem = page
+                state.favoritesState.rawGalleries[state.favoritesState.favoritesIndex] = [sampleGallery(id: "901")]
+                state.downloadsState.downloads = [sampleDownload(gid: "801")]
+                cover(&state)
+            }
+            .state.canSelectAllMacGalleryGrid
+        }
+        #expect(canSelectAll())
+        #expect(!canSelectAll { state in
+            if page == .favorites {
+                state.favoritesState.favorites.removeConfirmation = ConfirmationDialogState { TextState("") }
+            } else {
+                state.downloadsState.confirmationDialog = ConfirmationDialogState { TextState("") }
+            }
+        })
+        #expect(!canSelectAll { $0.activeInWindowReaderID = "901" })
+        #expect(!canSelectAll { $0.presentationState.destination = .errorInfo(ErrorInfo(error: .notFound)) })
+    }
+
     #if os(macOS)
     @Test
     func selectAllMonitorInterceptsCommandAOnlyWhenGridActiveAndNotEditingText() {
@@ -557,6 +582,82 @@ struct MacCommandsTests {
 
     @MainActor
     @Test
+    func selectAllThatIsOffIsDroppedOnlyOutsideTextFields() {
+        func drops(_ characters: String, canSelectAll: Bool, isEditingText: Bool) -> Bool {
+            MacSelectAllMonitor.shouldDropSelectAll(
+                charactersIgnoringModifiers: characters,
+                modifierFlags: .command,
+                context: .init(
+                    isKeyWindow: true, hasAttachedSheet: true,
+                    isEditingText: isEditingText, canSelectAll: canSelectAll
+                )
+            )
+        }
+        #expect(drops("a", canSelectAll: false, isEditingText: false))
+        #expect(!drops("a", canSelectAll: true, isEditingText: false))
+        #expect(!drops("a", canSelectAll: false, isEditingText: true))
+        #expect(!drops("c", canSelectAll: false, isEditingText: false))
+    }
+
+    /// The menu bar asks the first responder, so the monitor view is it while the menu is open, here over a focused
+    /// table like the sidebar's.
+    @MainActor
+    @Test
+    func theMenuReachesTheGridWhileATableHoldsTheFocus() throws {
+        let menu = SelectAllMenuWindow()
+        var selectAllCount = 0
+        menu.coordinator.onSelectAll = { selectAllCount += 1 }
+        try #require(menu.window.makeFirstResponder(menu.table))
+        let ownNextResponder = menu.monitor.nextResponder
+
+        menu.monitor.standIn()
+
+        #expect(menu.window.firstResponder === menu.monitor)
+        // Every other command still finds the table and what lies above it.
+        #expect(menu.monitor.nextResponder === menu.table)
+        let item = NSMenuItem(title: "", action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "")
+        #expect(menu.monitor.validateUserInterfaceItem(item))
+        menu.monitor.selectAll(nil)
+        #expect(selectAllCount == 1)
+
+        menu.coordinator.canSelectAll = false
+        #expect(!menu.monitor.validateUserInterfaceItem(item))
+        menu.monitor.selectAll(nil)
+        #expect(selectAllCount == 1)
+
+        menu.monitor.standDown()
+
+        #expect(menu.window.firstResponder === menu.table)
+        #expect(menu.monitor.nextResponder === ownNextResponder)
+        #expect(!menu.monitor.acceptsFirstResponder)
+    }
+
+    @MainActor
+    @Test
+    func aFocusedTextFieldKeepsSelectAll() throws {
+        let menu = SelectAllMenuWindow()
+        try #require(menu.window.makeFirstResponder(menu.textField))
+        let editor = try #require(menu.window.firstResponder as? NSText)
+
+        menu.monitor.standIn()
+
+        #expect(menu.window.firstResponder === editor)
+    }
+
+    @MainActor
+    @Test
+    func theMenuIsLeftAloneOnOtherPages() throws {
+        let menu = SelectAllMenuWindow()
+        menu.coordinator.standsInForGrid = false
+        try #require(menu.window.makeFirstResponder(menu.table))
+
+        menu.monitor.standIn()
+
+        #expect(menu.window.firstResponder === menu.table)
+    }
+
+    @MainActor
+    @Test
     func canSelectAllMacGalleryGridCoversEveryGalleryGridPageAndExcludesNonGrids() {
         let sample = sampleGallery(id: "901")
 
@@ -619,7 +720,47 @@ struct MacCommandsTests {
     #endif
 }
 
+#if os(macOS)
+/// A window that is never ordered front, with the monitor view beside a table and a text field.
+@MainActor
+private struct SelectAllMenuWindow {
+    let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+        styleMask: [.titled],
+        backing: .buffered,
+        defer: true
+    )
+    let monitor = MacSelectAllMonitor.MonitorNSView()
+    let table = NSTableView(frame: NSRect(x: 0, y: 0, width: 100, height: 300))
+    let textField = NSTextField(frame: NSRect(x: 100, y: 0, width: 200, height: 24))
+    let coordinator = MacSelectAllMonitor.Coordinator(
+        canSelectAll: true, onSelectAll: {}, canCopySelection: { false }, onCopySelection: {}
+    )
+
+    init() {
+        coordinator.standsInForGrid = true
+        coordinator.view = monitor
+        monitor.coordinator = coordinator
+        for view in [monitor, table, textField] {
+            window.contentView?.addSubview(view)
+        }
+    }
+}
+#endif
+
 private extension MacCommandsTests {
+    func sampleDownload(gid: String) -> DownloadedGallery {
+        .init(
+            manifest: .init(
+                gid: gid, host: .ehentai, token: "", title: "Download \(gid)", jpnTitle: nil,
+                category: .doujinshi, language: .english, remoteCoverURL: nil,
+                uploader: nil, tags: [], postedDate: .now, rating: 4, pages: [1: "1.jpg"]
+            ),
+            folderURL: .mock, folderName: "Default", localCoverURL: nil,
+            localPageURLs: [:], modificationDate: .now, displayStatus: .completed
+        )
+    }
+
     func sampleGallery(id: String, url: URL? = nil) -> Gallery {
         Gallery(
             gid: id,
