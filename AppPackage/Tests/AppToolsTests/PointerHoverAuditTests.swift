@@ -60,6 +60,9 @@ struct PointerHoverAuditTests {
         + "single-tap detail arbitrate inside the Button that is the control, in one shared modifier used by list "
         + "rows (rule R) and grid tiles (their own lift), so the hover belongs to each call site (D-04, D-11 G1)."
 
+    private static let barItemReason = "A toolbar item: the system draws its pointer effect, and a helper would stack "
+        + "a second one on it. The plain style is there so that SwiftUI draws the control in the bar."
+
     /// Every site without a helper in the tree, and the one reason each is right to stay without.
     private static let allowances = [
         HoverAuditAllowance(
@@ -79,6 +82,13 @@ struct PointerHoverAuditTests {
             kind: .spatialTapGesture,
             count: 2,
             reason: "The reader's full-surface page zones are a gesture area, not a control (D-02 E0, D-07)."
+        ),
+        // The layout and sort order menu of a list page's bar.
+        HoverAuditAllowance(
+            file: "AppPackage/Sources/GalleryListComponents/GalleryLayoutPicker.swift",
+            kind: .plainButtonStyle,
+            count: 1,
+            reason: Self.barItemReason
         ),
         HoverAuditAllowance(
             file: "AppPackage/Sources/AppComponents/UnhighlightedButtonStyle.swift",
