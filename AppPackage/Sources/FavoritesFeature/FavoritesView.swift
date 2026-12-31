@@ -17,6 +17,8 @@ import TagTranslationFeature
 public struct FavoritesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedGalleryID: String?
+    /// The search field comes back open after select mode when the list is at its top (`selectionListTop`).
+    @State private var returnsSearchExpanded = false
     @SharedReader(.didLogin) private var didLogin: Bool
     @Bindable private var store: StoreOf<FavoritesReducer>
 
@@ -53,9 +55,19 @@ public struct FavoritesView: View {
         }
     }
 
+    private var selectionTitle: LocalizedStringResource? {
+        store.selection.isActive ? store.selection.title : nil
+    }
+
+    /// The compact Library hides the field while selecting; the iPad sidebar layout keeps it (G-12).
+    private var hidesSearchField: Bool {
+        store.selection.isActive && showsCategoryControls
+    }
+
     private var rootContent: some View {
         content
             .animation(.default, value: didLogin)
+            .selectionMotion(store.selection)
             #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).quickSearch
@@ -95,7 +107,10 @@ public struct FavoritesView: View {
                 }
                 store.send(.clearPendingVoiceOverFocus)
             }
-            .searchable(text: $store.keyword, placement: .platformDrawer)
+            .selectionSearchable(
+                text: $store.keyword, isSelecting: store.selection.isActive, isHidden: hidesSearchField,
+                isExpanded: returnsSearchExpanded
+            )
             .macFindFocusable()
             .searchSuggestions {
                 TagSuggestionView(
@@ -107,7 +122,13 @@ public struct FavoritesView: View {
                 store.send(.fetchGalleries())
             }
             .toolbar(content: toolbar)
-            .modifier(LibraryNavigationTitle(title: navigationTitle, menu: libraryTitleMenu))
+            .modifier(LibraryNavigationTitle(
+                title: navigationTitle, menu: libraryTitleMenu, selectionTitle: selectionTitle
+            ))
+            // macOS has no tab bar and no select mode.
+            #if os(iOS)
+            .toolbar(store.selection.isActive && showsCategoryControls ? .hidden : .automatic, for: .tabBar)
+            #endif
     }
 
     @ContentBuilder private var content: some View {
@@ -130,10 +151,16 @@ public struct FavoritesView: View {
                     store.scope(\.favorites, action: \.favorites),
                     isSignedIn: didLogin
                 ),
+                selection: GalleryListSelection(
+                    isActive: store.selection.isActive,
+                    selectedIDs: store.selection.selectedIDs,
+                    toggle: { store.send(.toggleSelection(gid: $0)) }
+                ),
                 downloadBadges: store.downloadBadges,
                 galleryFocus: $focusedGalleryID,
                 scrollPositionID: $store.visibleGalleryID
             )
+            .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
             .animation(reduceMotion ? nil : .default, value: (store.galleries ?? []).map(\.id))
             .accessibilityIdentifier(AccessibilityIdentifiers.favoritesGalleryList)
             .overlay {
@@ -162,6 +189,31 @@ public struct FavoritesView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        #if os(iOS)
+        if store.selection.isActive {
+            selectionToolbar()
+        } else {
+            browsingToolbar()
+        }
+        #else
+        browsingToolbar()
+        #endif
+    }
+
+    #if os(iOS)
+    /// The bar in select mode. Leaving is the system's confirm button, a checkmark without a text label.
+    private func selectionToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button(role: .confirm) {
+                store.send(.endSelection)
+            }
+            .accessibilityLabel(.RLocalizable.accessibilityDoneSelecting)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionConfirm)
+        }
+    }
+    #endif
+
+    @ContentBuilder private func browsingToolbar() -> some ToolbarContent {
         #if os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
@@ -224,6 +276,12 @@ public struct FavoritesView: View {
         }
         #else
         PlatformToolbarOverflowMenu {
+            #if os(iOS)
+            // First in the menu, in a section of its own (G-01).
+            SelectGalleriesMenuSection(isDisabled: !didLogin || store.galleries?.isEmpty != false) {
+                store.send(.selectTapped)
+            }
+            #endif
             if showsCategoryControls {
                 Picker(.RLocalizable.favorites, selection: $store.favoritesIndex.sending(\.setFavoritesIndex)) {
                     ForEach(-1..<10, id: \.self) { index in
@@ -232,11 +290,14 @@ public struct FavoritesView: View {
                 }
                 .accessibilityIdentifier("library-favorites-category")
             }
-            DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
-                store.send(.dateSeekButtonTapped(navigation))
-            }
-            QuickSearchButton {
-                store.send(.quickSearchButtonTapped)
+            // The menu's last section: the board divides Select, the categories and these two.
+            Section {
+                DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
+                    store.send(.dateSeekButtonTapped(navigation))
+                }
+                QuickSearchButton {
+                    store.send(.quickSearchButtonTapped)
+                }
             }
         }
         #endif

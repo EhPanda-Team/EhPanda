@@ -33,6 +33,7 @@ public struct GalleryThumbnailCell: View {
     private let showsRating: Bool
     private let textBottomPadding: CGFloat?
     private let onDownloadBadgeTap: (() -> Void)?
+    private let selectionMark: GallerySelectionMark?
 
     public init(
         gallery: Gallery,
@@ -41,7 +42,8 @@ public struct GalleryThumbnailCell: View {
         downloadBadge: DownloadBadge? = nil,
         showsRating: Bool = true,
         textBottomPadding: CGFloat? = nil,
-        onDownloadBadgeTap: (() -> Void)? = nil
+        onDownloadBadgeTap: (() -> Void)? = nil,
+        selectionMark: GallerySelectionMark? = nil
     ) {
         self.gallery = gallery
         self.coverSource = coverSource
@@ -50,6 +52,7 @@ public struct GalleryThumbnailCell: View {
         self.showsRating = showsRating
         self.textBottomPadding = textBottomPadding
         self.onDownloadBadgeTap = onDownloadBadgeTap
+        self.selectionMark = selectionMark
     }
 
     private var backgroundColor: Color {
@@ -171,6 +174,11 @@ public struct GalleryThumbnailCell: View {
             .compositingGroup()
             .clipShape(.rect(cornerRadius: 15))
             .galleryReadCover()
+            // The boards draw the badge 8 points in, and 10 in the full-width column of accessibility sizes.
+            .selectionCoverMarks(
+                selectionMark, in: .rect(cornerRadius: 15),
+                badgeInset: dynamicTypeSize.isAccessibilitySize ? 10 : 8
+            )
     }
 
     private var resolvedCoverURL: URL? {

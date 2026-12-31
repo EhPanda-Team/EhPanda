@@ -1,6 +1,6 @@
 import AnalyticsClient
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import DateSeekFeature
@@ -53,6 +53,8 @@ public struct FavoritesReducer: Sendable {
         public var pendingVoiceOverFocus: VoiceOverFocusTarget?
         public var keyword = ""
         public var visibleGalleryID: String?
+        /// The galleries chosen in select mode. It lives here, so a layout switch or a rotation keeps it.
+        public var selection = GallerySelection()
 
         public var favoritesIndex = -1
         public var sortOrder: FavoritesSortOrder?
@@ -103,6 +105,10 @@ public struct FavoritesReducer: Sendable {
         case externalFavoritesRemoved([String])
         case externalFavoritesMoved([String], slot: Int)
         case externalFavoriteAdded(slot: Int)
+        case selectTapped
+        case endSelection
+        case toggleSelection(gid: String)
+        case toggleSelectAll
         case pushGalleryDetail(Gallery)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
@@ -131,6 +137,11 @@ public struct FavoritesReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+            // The iPad keeps its search field while selecting, and editing the query there ends select mode (G-12).
+            .onChange(of: \.keyword) { _, state in
+                state.selection.end()
+                return .none
+            }
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
         Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
@@ -167,6 +178,26 @@ public struct FavoritesReducer: Sendable {
             case .loginSucceeded:
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
+
+            case .selectTapped:
+                guard cookieClient.didLogin, state.galleries?.isEmpty == false else { return .none }
+                state.reading.cancelOpening()
+                state.selection.begin()
+                return .none
+
+            case .endSelection:
+                state.selection.end()
+                return .none
+
+            case .toggleSelection(let gid):
+                guard state.selection.isActive else { return .none }
+                state.selection.toggle(id: gid, visibleIDs: (state.galleries ?? []).map(\.id))
+                return .none
+
+            case .toggleSelectAll:
+                guard state.selection.isActive else { return .none }
+                state.selection.toggleAll(visibleIDs: (state.galleries ?? []).map(\.id))
+                return .none
 
             case .galleryTapped(let gallery):
                 state.reading.cancelOpening()

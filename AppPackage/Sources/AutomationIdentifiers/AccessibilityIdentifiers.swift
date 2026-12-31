@@ -160,6 +160,15 @@ public enum AccessibilityIdentifiers {
         galleryGridRatingPrefix + id
     }
 
+    // MARK: Gallery selection
+
+    /// `Select` in a list page's overflow menu.
+    public static let gallerySelectionStart = "gallery-selection-start"
+    /// The confirm button that leaves select mode.
+    public static let gallerySelectionConfirm = "gallery-selection-confirm"
+    /// The mark on a cover. It is hidden from accessibility, so only the view tree carries it.
+    public static let gallerySelectionBadge = "gallery-selection-badge"
+
     // MARK: Library
 
     /// The Library title menu that switches between Favorites and Downloads.

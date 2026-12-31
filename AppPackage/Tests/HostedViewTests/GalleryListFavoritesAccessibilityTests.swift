@@ -245,7 +245,7 @@ struct GalleryListFavoritesAccessibilityTests {
                 footerLoadingState: .idle,
                 readAction: { _ in },
                 favoriteActions: actions,
-                isSelectionActive: true
+                selection: GalleryListSelection(isActive: true, selectedIDs: [], toggle: { _ in })
             )
             .environment(\.locale, Locale(identifier: "en_US"))
 

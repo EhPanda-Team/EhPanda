@@ -84,7 +84,7 @@ public struct GalleryList: View {
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let favoriteActions: GalleryListFavoriteActions?
-    private let isSelectionActive: Bool
+    private let selection: GalleryListSelection?
     private let displayMode: GalleryListDisplayMode
     private let showsGridRating: Bool
     private let filteredEmptyState: FilteredEmptyKind?
@@ -104,7 +104,7 @@ public struct GalleryList: View {
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         favoriteActions: GalleryListFavoriteActions? = nil,
-        isSelectionActive: Bool = false,
+        selection: GalleryListSelection? = nil,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding? = nil,
         scrollPositionID: Binding<String?>? = nil,
@@ -127,7 +127,7 @@ public struct GalleryList: View {
         self.readAction = readAction
         self.translateAction = translateAction
         self.favoriteActions = favoriteActions
-        self.isSelectionActive = isSelectionActive
+        self.selection = selection
         self.galleryFocus = galleryFocus
         externalScrollPositionID = scrollPositionID
         self.filteredEmptyState = filteredEmptyState
@@ -164,7 +164,7 @@ public struct GalleryList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    isSelectionActive: isSelectionActive,
+                    selection: selection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -184,7 +184,7 @@ public struct GalleryList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    isSelectionActive: isSelectionActive,
+                    selection: selection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -358,7 +358,7 @@ private struct DetailList: View {
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let favoriteActions: GalleryListFavoriteActions?
-    private let isSelectionActive: Bool
+    private let selection: GalleryListSelection?
 
     init(
         galleries: [Gallery], pageNumber: PageNumber?,
@@ -370,7 +370,7 @@ private struct DetailList: View {
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         favoriteActions: GalleryListFavoriteActions? = nil,
-        isSelectionActive: Bool = false,
+        selection: GalleryListSelection? = nil,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>
@@ -389,12 +389,24 @@ private struct DetailList: View {
         self.readAction = readAction
         self.translateAction = translateAction
         self.favoriteActions = favoriteActions
-        self.isSelectionActive = isSelectionActive
+        self.selection = selection
         self.galleryFocus = galleryFocus
     }
 
+    private var isSelecting: Bool {
+        selection?.isActive == true
+    }
+
     private var hasContextMenu: Bool {
-        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
+        !isSelecting && (readAction != nil || favoriteActions?.isSignedIn == true)
+    }
+
+    private func activate(_ gallery: Gallery) {
+        if let selection, selection.isActive {
+            selection.toggle(gallery.id)
+        } else {
+            navigateAction?(gallery)
+        }
     }
 
     private func effectiveGallery(_ gallery: Gallery) -> Gallery {
@@ -420,22 +432,26 @@ private struct DetailList: View {
 
             ForEach(galleries) { gallery in
                 let effective = effectiveGallery(gallery)
+                let mark = selection?.mark(for: gallery.id)
                 Button {
-                    navigateAction?(gallery)
+                    activate(gallery)
                 } label: {
                     GalleryDetailCell(
                         gallery: gallery,
                         translateAction: translateAction,
-                        downloadBadge: downloadBadges[gallery.gid]
+                        downloadBadge: downloadBadges[gallery.gid],
+                        selectionMark: mark
                     )
                 }
                 .id(gallery.id)
                 .foregroundStyle(.primary)
+                // While selecting, the row is a plain button: a tap anywhere, the cover included, chooses it.
                 .modifier(GalleryReadInteraction(
                     detailAction: { navigateAction?(gallery) },
-                    readAction: readAction.map { action in { action(gallery) } },
+                    readAction: isSelecting ? nil : readAction.map { action in { action(gallery) } },
                     includesAccessibilityAction: false
                 ))
+                .accessibilityAddTraits(mark == .selected ? .isSelected : [])
                 .modifier(OptionalContextMenuModifier(isEnabled: hasContextMenu) {
                     GalleryRowContextMenuContent(
                         gallery: gallery,
@@ -444,7 +460,7 @@ private struct DetailList: View {
                     )
                 })
                 .accessibilityActions {
-                    if !isSelectionActive {
+                    if !isSelecting {
                         if let favoriteActions {
                             GalleryFavoritesAccessibilityActions(
                                 isSignedIn: favoriteActions.isSignedIn,
@@ -522,7 +538,7 @@ private struct GridList: View {
     private let readAction: ((Gallery) -> Void)?
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let favoriteActions: GalleryListFavoriteActions?
-    private let isSelectionActive: Bool
+    private let selection: GalleryListSelection?
 
     init(
         showsRating: Bool,
@@ -535,7 +551,7 @@ private struct GridList: View {
         readAction: ((Gallery) -> Void)? = nil,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         favoriteActions: GalleryListFavoriteActions? = nil,
-        isSelectionActive: Bool = false,
+        selection: GalleryListSelection? = nil,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
         scrollPositionID: Binding<String?>
@@ -555,7 +571,7 @@ private struct GridList: View {
         self.readAction = readAction
         self.translateAction = translateAction
         self.favoriteActions = favoriteActions
-        self.isSelectionActive = isSelectionActive
+        self.selection = selection
         self.galleryFocus = galleryFocus
     }
 
@@ -750,7 +766,7 @@ private struct GridList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    isSelectionActive: isSelectionActive,
+                    selection: selection,
                     galleryFocus: galleryFocus,
                     isSelected: selectedIDs.contains(gallery.id),
                     batchTargets: batchTargets,
@@ -777,7 +793,7 @@ private struct GridList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    isSelectionActive: isSelectionActive,
+                    selection: selection,
                     galleryFocus: galleryFocus
                 )
                 .onScrollVisibilityChange(threshold: 0.1) { isVisible in

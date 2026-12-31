@@ -22,17 +22,20 @@ public struct GalleryDetailCell: View {
     private let coverSource: CoverSource
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
+    private let selectionMark: GallerySelectionMark?
 
     public init(
         gallery: Gallery,
         coverSource: CoverSource = .dynamic,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
-        downloadBadge: DownloadBadge? = nil
+        downloadBadge: DownloadBadge? = nil,
+        selectionMark: GallerySelectionMark? = nil
     ) {
         self.gallery = gallery
         self.coverSource = coverSource
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
+        self.selectionMark = selectionMark
     }
 
     private var resolvedCoverURL: URL? {
@@ -50,7 +53,8 @@ public struct GalleryDetailCell: View {
             resolvedCoverURL: resolvedCoverURL,
             colorScheme: colorScheme,
             translateAction: translateAction,
-            downloadBadge: downloadBadge
+            downloadBadge: downloadBadge,
+            selectionMark: selectionMark
         )
     }
 }
@@ -66,19 +70,22 @@ private struct GalleryDetailCellContent: View {
     private let colorScheme: ColorScheme
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
+    private let selectionMark: GallerySelectionMark?
 
     init(
         gallery: Gallery,
         resolvedCoverURL: URL?,
         colorScheme: ColorScheme,
         translateAction: ((String) -> TagTranslationLookup)?,
-        downloadBadge: DownloadBadge?
+        downloadBadge: DownloadBadge?,
+        selectionMark: GallerySelectionMark?
     ) {
         self.gallery = gallery
         self.resolvedCoverURL = resolvedCoverURL
         self.colorScheme = colorScheme
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
+        self.selectionMark = selectionMark
     }
 
     private var tagColor: Color {
@@ -160,6 +167,7 @@ private struct GalleryDetailCellContent: View {
         GalleryCover(url: resolvedCoverURL, style: .standard)
             .accessibilityHidden(true)
             .galleryReadCover()
+            .selectionCoverMarks(selectionMark, in: GalleryCover.clipShape, badgeInset: 6)
     }
 
     /// The designed 5pt gap is what separates single lines of text. At an accessibility size every

@@ -1,0 +1,56 @@
+public import AppTools
+import Resources
+public import SwiftUI
+
+/// How one cell draws while its page is selecting galleries. A cell takes none outside select mode.
+public enum GallerySelectionMark: Equatable, Sendable {
+    case unselected
+    case selected
+}
+
+/// The selection a ``GalleryList`` shows: while it is active a tap on a gallery chooses it instead of opening it, and
+/// the gallery offers no read gesture, context menu or custom accessibility action. A page without select mode passes
+/// none.
+public struct GalleryListSelection {
+    public let isActive: Bool
+    public let selectedIDs: Set<String>
+    public let toggle: (String) -> Void
+
+    public init(isActive: Bool, selectedIDs: Set<String>, toggle: @escaping (String) -> Void) {
+        self.isActive = isActive
+        self.selectedIDs = selectedIDs
+        self.toggle = toggle
+    }
+
+    func mark(for id: String) -> GallerySelectionMark? {
+        guard isActive else { return nil }
+        return selectedIDs.contains(id) ? .selected : .unselected
+    }
+}
+
+extension GallerySelection {
+    /// The title of the bar in select mode: how many galleries are chosen, or what to do while none is.
+    public var title: LocalizedStringResource {
+        selectedIDs.isEmpty
+            ? .RLocalizable.selectionSelectGalleries
+            : .RLocalizable.selectionCount(count: selectedIDs.count)
+    }
+}
+
+extension View {
+    /// The motion of select mode, for the page's gallery list: the badges and rings come and go with the system's own
+    /// transition, and at once under Reduce Motion. A page adds no gate of its own.
+    public func selectionMotion(_ selection: GallerySelection) -> some View {
+        modifier(SelectionMotion(selection: selection))
+    }
+}
+
+private struct SelectionMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let selection: GallerySelection
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : .default, value: selection)
+    }
+}

@@ -1402,6 +1402,7 @@ let targets: [PackageDescription.Target] = [
             .module(.analyticsClient),
             .module(.appLaunchAutomationClient),
             .module(.appModels),
+            .module(.appTools),
             .module(.favoritesFeature),
             .module(.galleryFeature),
             .module(.readingFeature),

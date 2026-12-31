@@ -19,7 +19,7 @@ struct GalleryGridTile: View {
     let readAction: ((Gallery) -> Void)?
     let translateAction: ((String) -> TagTranslationLookup)?
     let favoriteActions: GalleryListFavoriteActions?
-    let isSelectionActive: Bool
+    let selection: GalleryListSelection?
     let galleryFocus: AccessibilityFocusState<String?>.Binding
     #if os(macOS)
     var isSelected = false
@@ -30,6 +30,14 @@ struct GalleryGridTile: View {
 
     private var effectiveGallery: Gallery {
         favoriteActions.map({ gallery.applying(favoriteMarks: favoriteMarks, user: $0.user) }) ?? gallery
+    }
+
+    private var isSelecting: Bool {
+        selection?.isActive == true
+    }
+
+    private var selectionMark: GallerySelectionMark? {
+        selection?.mark(for: gallery.id)
     }
 
     private var usesMacBatchContextMenu: Bool {
@@ -45,10 +53,10 @@ struct GalleryGridTile: View {
         if usesMacBatchContextMenu {
             return batchTargets.contains(where: { $0.galleryURL != nil }) || favoriteActions?.isSignedIn == true
         }
-        return !isSelectionActive
+        return !isSelecting
             && (readAction != nil || favoriteActions?.isSignedIn == true || gallery.galleryURL != nil)
         #else
-        !isSelectionActive && (readAction != nil || favoriteActions?.isSignedIn == true)
+        !isSelecting && (readAction != nil || favoriteActions?.isSignedIn == true)
         #endif
     }
 
@@ -57,7 +65,8 @@ struct GalleryGridTile: View {
             gallery: gallery,
             translateAction: translateAction,
             downloadBadge: downloadBadge,
-            showsRating: showsRating
+            showsRating: showsRating,
+            selectionMark: selectionMark
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
@@ -75,13 +84,22 @@ struct GalleryGridTile: View {
     }
     #endif
 
+    /// A tap on the tile: it chooses the gallery while selecting, else it opens it.
+    private func activate() {
+        if let selection, selection.isActive {
+            selection.toggle(gallery.id)
+            return
+        }
+        #if os(macOS)
+        handleMacActivation { navigateAction?(gallery) }
+        #else
+        navigateAction?(gallery)
+        #endif
+    }
+
     var body: some View {
         Button {
-            #if os(macOS)
-            handleMacActivation { navigateAction?(gallery) }
-            #else
-            navigateAction?(gallery)
-            #endif
+            activate()
         } label: {
             tileContent
                 .contentShape(.rect(cornerRadius: 15))
@@ -94,7 +112,9 @@ struct GalleryGridTile: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         #else
         .buttonStyle(.borderless)
+        .accessibilityAddTraits(selectionMark == .selected ? .isSelected : [])
         #endif
+        // While selecting, the tile is a plain button: a tap anywhere, the cover included, chooses it.
         .modifier(GalleryReadInteraction(
             detailAction: {
                 #if os(macOS)
@@ -103,7 +123,7 @@ struct GalleryGridTile: View {
                 navigateAction?(gallery)
                 #endif
             },
-            readAction: readAction.map { action in
+            readAction: isSelecting ? nil : readAction.map { action in
                 {
                     #if os(macOS)
                     handleMacActivation { action(gallery) }
@@ -150,7 +170,7 @@ struct GalleryGridTile: View {
             }
         ))
         .accessibilityActions {
-            if !isSelectionActive {
+            if !isSelecting {
                 if let favoriteActions {
                     GalleryFavoritesAccessibilityActions(
                         isSignedIn: favoriteActions.isSignedIn,
