@@ -429,7 +429,7 @@ Plans:
   1. On iPhone and iPad, user can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control and leave it with the icon-only confirm button, in list and grid layouts, keeping the selection through a layout switch or rotation; swipe actions and context menus are disabled meanwhile. On macOS both pages select Finder-style without a mode, the existing context menu acts on the selection, Command-A selects all and Escape clears.
   2. User sees how many galleries are selected, announced to VoiceOver when it changes, can select all loaded rows, finds the actions disabled when nothing is selected, and sees the selection cleared when the folder, order or search changes.
   3. User can move the selected favorites to another folder with one request, and remove them after one confirmation that states the count; a failed batch shows one toast, keeps the selection and is attempted once.
-  4. User can delete the selected downloads after one confirmation that states the count (a partial failure says how many were deleted), and pause the selected active or queued downloads or resume the selected paused or failed ones without inverting the state of mixed selections.
+  4. User can delete the selected downloads after one confirmation that states the count (a partial failure says how many could not be deleted), and pause the selected active or queued downloads or resume the selected paused or failed ones without inverting the state of mixed selections.
 
 **Notes**:
 

@@ -151,7 +151,7 @@
 - [ ] **SELECT-04**: User can remove the selected favorites after one confirmation that states the count.
   - A failed batch shows one toast and keeps the selection; the request is attempted once.
 - [ ] **SELECT-05**: User can delete the selected downloads after one confirmation that states the count.
-  - A partial failure says how many were deleted.
+  - A partial failure says how many could not be deleted.
 - [ ] **SELECT-06**: User can pause the selected downloads that are active or queued and resume the selected downloads that are paused or failed, without inverting the state of mixed selections.
 - [ ] **SELECT-07**: User sees swipe actions and context menus disabled while in selection mode on iPhone and iPad.
   - On macOS, Command-A selects all and Escape clears the selection.

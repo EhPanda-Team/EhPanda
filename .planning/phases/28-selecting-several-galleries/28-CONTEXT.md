@@ -39,7 +39,7 @@ Requirements: SELECT-01 to SELECT-07.
 - **D-11:** Favorites: Move sends one request for all selected galleries and keeps their notes. Remove asks once, in a confirmation that states the count, and then sends one request.
 - **D-12:** Downloads: Pause applies to active and queued downloads only, Resume to paused and failed downloads only. A mixed selection is never inverted. Each control is disabled while it applies to nothing. Delete asks once, in a confirmation that states the count.
 - **D-13:** A failed batch is attempted once, keeps the selection, plays the error haptic and shows one toast.
-- **D-14:** When only some downloads could be deleted, the app says how many were deleted and keeps the failed ones selected.
+- **D-14:** When only some downloads could be deleted, the app says how many could not be deleted (design answer G-05) and keeps the failed ones selected.
 
 ### Accessibility and input
 
