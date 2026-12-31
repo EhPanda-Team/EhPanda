@@ -82,7 +82,7 @@ Pictures: `.airbuild/jobs/phase-28/03/live/`.
 ## Open
 
 - **Pull to refresh while selecting (G-14): closed.** Nothing reloads and the selection stays, but a pull still shows the refresh spinner. SwiftUI has no switch for `refreshable`, and edit mode does not remove the control either (tried in a probe). Attaching the modifier only outside select mode would rebuild the list and lose the exact scroll position. The designer's answer (2026-12-31): the spinner stays.
-- **iPad grid pushed to the side.** With the grid scrolled, a rotation moves its content right by part of the sidebar's width, and the last column leaves the screen. It happens outside select mode too, and also after a switch from list to grid with the selection bar. Scrolling puts it back. The grid's `scrollPosition(id:anchor:)` line is the same on `develop`; `develop` was not built to see it there.
+- **iPad grid pushed to the side: closed.** With the grid scrolled, a rotation moved its content right by part of the sidebar's width, also outside select mode. `1f09fc668` keeps the grid in place; `038199889` also shows the whole text of a long toast. Run on a second Mac at `6a8483f95`: the iPad tests for the grid position and the toast pass with the fixes and fail without them (the grid's columns at 976 to 1804 pt instead of 336 to 1164 pt, and every toast height test); `GallerySelectionCellTests` and `GalleryGridColumnsTests` pass on iPhone in both trees. A wide run of the same commit (iPhone tests, macOS build, visionOS build) passed.
 
 ## Deviations from Plan
 
