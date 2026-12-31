@@ -239,7 +239,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 Issue.record("Expected category picker to open in .add mode")
                 return
             }
-            #expect(request.gallery.gid == completed.gid)
+            #expect(request.galleries.map(\.gid) == [completed.gid])
             #expect(request.behavior == .add)
         }
 
@@ -267,7 +267,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 Issue.record("Expected category picker to open in .changeDisablingCurrent(2) mode")
                 return
             }
-            #expect(request.gallery.gid == completed.gid)
+            #expect(request.galleries.map(\.gid) == [completed.gid])
             #expect(request.behavior == .changeDisablingCurrent(2))
         }
 
@@ -343,7 +343,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 Issue.record("Expected row Add to Favorites action to open category picker in .add mode")
                 return
             }
-            #expect(request.gallery.gid == completed.gid)
+            #expect(request.galleries.map(\.gid) == [completed.gid])
             #expect(request.behavior == .add)
         }
 
@@ -365,7 +365,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 Issue.record("Expected row Change Category action to open category picker")
                 return
             }
-            #expect(request.gallery.gid == completed.gid)
+            #expect(request.galleries.map(\.gid) == [completed.gid])
             #expect(request.behavior == .changeDisablingCurrent(2))
         }
 

@@ -4,6 +4,7 @@ public import ComposableArchitecture
 import CookieClient
 import FavoritesClient
 import HapticsClient
+import Resources
 public import Sharing
 
 /// Executes row, grid, and batch favorites mutations directly from gallery identity without loading
@@ -12,15 +13,45 @@ public import Sharing
 @Reducer
 public struct GalleryFavoritesReducer: Sendable {
     public struct CategoryPickerRequest: Equatable, Hashable, Identifiable, Sendable {
-        public let gallery: Gallery
+        /// The galleries the chosen category is for: one, or those of a selection.
+        public let galleries: [Gallery]
         public let behavior: FavoriteCategoryPickerSheet.SelectionBehavior
+        /// Whether a selection asked, from the bar, and not one gallery from its own actions.
+        public let isForSelection: Bool
 
-        public var id: String { gallery.id }
+        public var id: String { galleries.map(\.id).joined(separator: ",") }
 
         public init(gallery: Gallery, behavior: FavoriteCategoryPickerSheet.SelectionBehavior) {
-            self.gallery = gallery
+            galleries = [gallery]
             self.behavior = behavior
+            isForSelection = false
         }
+
+        public init(selection: [Gallery], behavior: FavoriteCategoryPickerSheet.SelectionBehavior) {
+            galleries = selection
+            self.behavior = behavior
+            isForSelection = true
+        }
+    }
+
+    public enum SelectionRequestKind: Equatable, Sendable {
+        case move
+        case remove
+    }
+
+    /// A request for a whole selection that is on its way: which one it is, and for which galleries.
+    public struct SelectionRequest: Equatable, Sendable {
+        public let kind: SelectionRequestKind
+        public let gids: [String]
+
+        public init(kind: SelectionRequestKind, gids: [String]) {
+            self.kind = kind
+            self.gids = gids
+        }
+    }
+
+    public enum RemoveConfirmation: Equatable, Sendable {
+        case confirm(gids: [String])
     }
 
     @Reducer
@@ -42,6 +73,10 @@ public struct GalleryFavoritesReducer: Sendable {
         @SharedReader(.user) public var user: User
         @Shared(.favoriteMarks) public var favoriteMarks: [String: FavoriteMark]
         public var inFlightGIDs = Set<String>()
+        /// Set while the request for a selection runs; a page allows one at a time.
+        public var selectionRequest: SelectionRequest?
+        /// Asks before a selection is removed. Each page shows it at its own control.
+        @Presents public var removeConfirmation: ConfirmationDialogState<RemoveConfirmation>?
         @Presents public var toast: AppAlertState<Never>?
         @Presents public var destination: Destination.State?
 
@@ -80,6 +115,12 @@ public struct GalleryFavoritesReducer: Sendable {
         case removeDone(gids: [String], Result<Void, AppError>)
         case openCategoryPicker(Gallery)
         case categoryPickerSelected(Gallery, slot: Int)
+        case openSelectionCategoryPicker([Gallery])
+        case selectionCategoryPicked(gids: [String], slot: Int)
+        case openRemoveConfirmation(gids: [String])
+        case removeConfirmation(PresentationAction<RemoveConfirmation>)
+        case addBatch([Gallery], slot: Int)
+        case addBatchDone(added: [String], failed: [String], slot: Int, error: AppError?)
         case presentErrorInfo(ErrorInfo)
         case destination(PresentationAction<Destination.Action>)
         case toast(PresentationAction<Never>)
@@ -143,6 +184,7 @@ public struct GalleryFavoritesReducer: Sendable {
 
             case .moveDone(let gids, let slot, let result):
                 state.inFlightGIDs.subtract(gids)
+                finishSelectionRequest(for: gids, state: &state)
                 switch result {
                 case .success:
                     state.$favoriteMarks.withLock { marks in
@@ -178,6 +220,7 @@ public struct GalleryFavoritesReducer: Sendable {
 
             case .removeDone(let gids, let result):
                 state.inFlightGIDs.subtract(gids)
+                finishSelectionRequest(for: gids, state: &state)
                 switch result {
                 case .success:
                     state.$favoriteMarks.withLock { marks in
@@ -193,7 +236,8 @@ public struct GalleryFavoritesReducer: Sendable {
                     state.toast = .favoritesFailure(
                         .remove,
                         gid: gids.joined(separator: ","),
-                        error: error
+                        error: error,
+                        galleryCount: gids.count
                     )
                     return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
                 }
@@ -216,6 +260,68 @@ public struct GalleryFavoritesReducer: Sendable {
                 }
                 return .send(.add(effective, slot: slot))
 
+            case .openSelectionCategoryPicker(let galleries):
+                guard cookieClient.didLogin, canStartSelectionRequest(for: galleries.map(\.gid), state: state) else {
+                    return .none
+                }
+                let effective = galleries.map(state.effectiveGallery)
+                state.destination = .categoryPicker(.init(
+                    selection: effective,
+                    behavior: .changeDisablingCurrent(Self.sharedSlot(of: effective))
+                ))
+                return .none
+
+            case .selectionCategoryPicked(let gids, let slot):
+                state.destination = nil
+                guard (0...9).contains(slot), canStartSelectionRequest(for: gids, state: state) else {
+                    return .none
+                }
+                state.selectionRequest = .init(kind: .move, gids: gids)
+                return .send(.move(gids: gids, slot: slot))
+
+            case .openRemoveConfirmation(let gids):
+                guard cookieClient.didLogin, canStartSelectionRequest(for: gids, state: state) else {
+                    return .none
+                }
+                state.removeConfirmation = Self.removeConfirmation(gids: gids)
+                return .none
+
+            case .removeConfirmation(.presented(.confirm(let gids))):
+                guard canStartSelectionRequest(for: gids, state: state) else { return .none }
+                state.selectionRequest = .init(kind: .remove, gids: gids)
+                return .send(.remove(gids: gids))
+
+            case .removeConfirmation:
+                return .none
+
+            case .addBatch(let galleries, let slot):
+                guard (0...9).contains(slot) else { return .none }
+                let targets = galleries.filter({ !state.inFlightGIDs.contains($0.gid) })
+                guard !targets.isEmpty else { return .none }
+                state.inFlightGIDs.formUnion(targets.map(\.gid))
+                return addBatch(targets, slot: slot, host: state.setting.galleryHost)
+
+            case .addBatchDone(let added, let failed, let slot, let error):
+                state.inFlightGIDs.subtract(added + failed)
+                state.$favoriteMarks.withLock { marks in
+                    for gid in added {
+                        marks[gid] = .favorited(slot)
+                    }
+                }
+                if let error {
+                    state.toast = .favoritesFailure(
+                        .add,
+                        gid: failed.joined(separator: ","),
+                        error: error,
+                        galleryCount: failed.count
+                    )
+                }
+                let feedback: HapticNotification = error == nil ? .success : .error
+                return .merge(
+                    .merge(added.map({ .send(.delegate(.didAdd(gid: $0, slot: slot))) })),
+                    .run(operation: { _ in await hapticsClient.generateNotificationFeedback(feedback) })
+                )
+
             case .presentErrorInfo(let errorInfo):
                 state.destination = .errorInfo(errorInfo)
                 return .none
@@ -225,7 +331,70 @@ public struct GalleryFavoritesReducer: Sendable {
             }
         }
         .ifLet(\.$destination, action: \.destination)
+        .ifLet(\.$removeConfirmation, action: \.removeConfirmation)
         .ifLet(\.$toast, action: \.toast)
+    }
+
+    private func canStartSelectionRequest(for gids: [String], state: State) -> Bool {
+        !gids.isEmpty && state.selectionRequest == nil && state.inFlightGIDs.isDisjoint(with: gids)
+    }
+
+    private func finishSelectionRequest(for gids: [String], state: inout State) {
+        if state.selectionRequest?.gids == gids {
+            state.selectionRequest = nil
+        }
+    }
+
+    /// The category every one of the galleries is in, which the picker checks and disables; `nil` when they differ.
+    private static func sharedSlot(of galleries: [Gallery]) -> Int? {
+        let slots = Set(galleries.map(\.favoriteTagIndex))
+        return slots.count == 1 ? slots.first.flatMap({ $0 }) : nil
+    }
+
+    /// States the number of galleries in its title, message and action.
+    private static func removeConfirmation(gids: [String]) -> ConfirmationDialogState<RemoveConfirmation> {
+        let count = gids.count
+        return ConfirmationDialogState(titleVisibility: .visible) {
+            TextState(localized: .RLocalizable.favoritesRemoveConfirmationTitle(count: count))
+        } actions: {
+            ButtonState(role: .destructive, action: .confirm(gids: gids)) {
+                TextState(localized: .RLocalizable.favoritesRemoveConfirmationAction(count: count))
+            }
+        } message: {
+            TextState(localized: .RLocalizable.favoritesRemoveConfirmationMessage(count: count))
+        }
+    }
+
+    /// Adds each gallery with a request of its own, as the single add does, and reports once for all of them.
+    private func addBatch(_ galleries: [Gallery], slot: Int, host: GalleryHost) -> Effect<Action> {
+        .run { send in
+            let errors = await withTaskGroup(of: (gid: String, error: AppError?).self) { group in
+                for gallery in galleries {
+                    group.addTask { [favoritesClient, gid = gallery.gid, token = gallery.token] in
+                        let result = await Result.Swift::init { () async throws(AppError) in
+                            try await favoritesClient.addFavorite(host, gid, token, slot)
+                        }
+                        switch result {
+                        case .success:
+                            return (gid: gid, error: nil)
+                        case .failure(let error):
+                            return (gid: gid, error: error)
+                        }
+                    }
+                }
+                return await group.reduce(into: [String: AppError]()) { errors, outcome in
+                    errors[outcome.gid] = outcome.error
+                }
+            }
+            let gids = galleries.map(\.gid)
+            let failed = gids.filter({ errors[$0] != nil })
+            await send(.addBatchDone(
+                added: gids.filter({ errors[$0] == nil }),
+                failed: failed,
+                slot: slot,
+                error: failed.first.flatMap({ errors[$0] })
+            ))
+        }
     }
 }
 

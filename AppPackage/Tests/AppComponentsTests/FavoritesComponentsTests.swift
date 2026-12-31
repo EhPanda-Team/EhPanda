@@ -8,6 +8,18 @@ import TestingSupport
 
 @Suite(.isolatedAppStorage)
 struct FavoritesComponentsTests {
+    private struct FailureTitle {
+        let kind: FavoriteMutationKind
+        let galleryCount: Int
+        let title: LocalizedStringResource
+
+        init(_ kind: FavoriteMutationKind, _ galleryCount: Int, _ title: LocalizedStringResource) {
+            self.kind = kind
+            self.galleryCount = galleryCount
+            self.title = title
+        }
+    }
+
     @Test
     func favoritesFailureContextRetainsNumericGidOnly() {
         let numeric = Context.favoritesFailure(
@@ -40,20 +52,26 @@ struct FavoritesComponentsTests {
 
     @Test
     func favoritesFailureToastUsesPersistentErrorStyleAndActionTitle() {
-        let cases: [(FavoriteMutationKind, LocalizedStringResource)] = [
-            (.add, .RLocalizable.favoritesAddFailed),
-            (.changeCategory, .RLocalizable.favoritesChangeCategoryFailed),
-            (.remove, .RLocalizable.favoritesRemoveFailed)
+        // The title of a failed add or removal says whether it was for one gallery or for several.
+        let cases = [
+            FailureTitle(.add, 1, .RLocalizable.favoritesAddFailed),
+            FailureTitle(.add, 2, .RLocalizable.favoritesAddBatchFailed),
+            FailureTitle(.changeCategory, 1, .RLocalizable.favoritesChangeCategoryFailed),
+            FailureTitle(.changeCategory, 3, .RLocalizable.favoritesChangeCategoryFailed),
+            FailureTitle(.remove, 1, .RLocalizable.favoritesRemoveFailed),
+            FailureTitle(.remove, 2, .RLocalizable.favoritesRemoveBatchFailed)
         ]
 
-        for (kind, expectedTitle) in cases {
+        for expected in cases {
+            let kind = expected.kind
             let toast = AppAlertState<Never>.favoritesFailure(
                 kind,
                 gid: "424242",
-                error: .networkingFailed
+                error: .networkingFailed,
+                galleryCount: expected.galleryCount
             )
             #expect(toast.style == .toast(icon: .error, autoHide: false))
-            #expect(toast.title == TextState(localized: expectedTitle))
+            #expect(toast.title == TextState(localized: expected.title))
             let expectedReason = AppError.networkingFailed.alertText
             #expect(toast.message == TextState(expectedReason))
             #expect(toast.errorInfo?.error == .networkingFailed)

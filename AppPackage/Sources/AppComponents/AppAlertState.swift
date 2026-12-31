@@ -168,11 +168,14 @@ public enum FavoriteMutationKind: Equatable, Hashable, Sendable {
     case changeCategory
     case remove
 
-    public var failureToastTitle: LocalizedStringResource {
+    /// The title of the failure toast. Adding and removing two or more galleries have a title of their own; a
+    /// change of category reads the same for any number.
+    public func failureToastTitle(galleryCount: Int) -> LocalizedStringResource {
         switch self {
-        case .add: .RLocalizable.favoritesAddFailed
+        case .add: galleryCount > 1 ? .RLocalizable.favoritesAddBatchFailed : .RLocalizable.favoritesAddFailed
         case .changeCategory: .RLocalizable.favoritesChangeCategoryFailed
-        case .remove: .RLocalizable.favoritesRemoveFailed
+        case .remove:
+            galleryCount > 1 ? .RLocalizable.favoritesRemoveBatchFailed : .RLocalizable.favoritesRemoveFailed
         }
     }
 
@@ -241,7 +244,8 @@ extension AppAlertState where Action == Never {
     public static func favoritesFailure(
         _ kind: FavoriteMutationKind,
         gid: String,
-        error: AppError
+        error: AppError,
+        galleryCount: Int = 1
     ) -> Self {
         let reason = error.alertText.isEmpty ? error.localizedDescription : error.alertText
         let context = Context.favoritesFailure(
@@ -250,7 +254,7 @@ extension AppAlertState where Action == Never {
             reason: reason
         )
         return .error(
-            title: kind.failureToastTitle,
+            title: kind.failureToastTitle(galleryCount: galleryCount),
             ErrorInfo(error: error, context: context)
         )
     }

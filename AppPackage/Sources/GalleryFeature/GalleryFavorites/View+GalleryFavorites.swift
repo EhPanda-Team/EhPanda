@@ -31,7 +31,8 @@ private struct GalleryFavoritesPresentation: ViewModifier {
     @State private var activePickerGID: String?
 
     private var presentedPickerGID: String? {
-        if case .categoryPicker(let request) = store.destination {
+        // A selection's picker was opened from the bar, so the system returns the focus there by itself.
+        if case .categoryPicker(let request) = store.destination, !request.isForSelection {
             return request.id
         }
         return nil
@@ -68,7 +69,12 @@ private struct GalleryFavoritesPresentation: ViewModifier {
                     user: store.user,
                     behavior: request.wrappedValue.behavior
                 ) { slot in
-                    store.send(.categoryPickerSelected(request.wrappedValue.gallery, slot: slot))
+                    let picker = request.wrappedValue
+                    if picker.isForSelection {
+                        store.send(.selectionCategoryPicked(gids: picker.galleries.map(\.gid), slot: slot))
+                    } else if let gallery = picker.galleries.first {
+                        store.send(.categoryPickerSelected(gallery, slot: slot))
+                    }
                 }
                 .privacyMask()
             }
