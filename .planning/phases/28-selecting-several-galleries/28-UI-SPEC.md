@@ -37,7 +37,7 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 - **Selection bar.** Leading `Select All` or `Deselect All`; the count centred; trailing layout switch, then the icon-only confirm button (`Button(role: .confirm)`, no text label). With nothing selected the centre reads as the design's empty-selection title for that page.
 - **Layout switch.** One tap. The glyph is the layout you switch to. The normal toolbar keeps its existing picker.
 - **iPhone.** The boards show no search field and no tab bar while selecting. Content starts below the selection bar.
-- **iPad.** The boards keep the sidebar and the search field and show no top tab bar. The ground of the top toolbar matches the grouped background.
+- **iPad.** The sidebar and the search field stay. In a regular width the tabs stay at the top; in a compact width they are hidden (G-06, owner, 2026-12-31, card 26142). The ground of the top toolbar matches the grouped background.
 - **Cells.** Badge at the bottom trailing corner of the cover in both layouts, ring around the cover when selected, category badge clear of both.
 - **Action row.** Favorites: Move, Remove. Downloads: Pause, Resume, Delete. One line, capped type, Large Content Viewer. The edge behind it is the system scroll edge effect.
 - **Confirmation.** A system confirmation dialog on the Remove or Delete control. Title, message and action state the count as drawn.
@@ -80,7 +80,7 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 - Every count change is announced once, with the approved count string. Select All makes one announcement, not one per gallery.
 - After a batch takes galleries away, focus goes to the next remaining gallery, else the previous one, else the empty state.
 - AX sizes: stacked rows, one-column iPhone grid, category badge below the statistics.
-- The selection bar stays at Large type, the action row at most at Extra Large. Both offer the Large Content Viewer.
+- The selection bar's text is left to iOS, as in the normal bar: where there is no room, the count is left out and `Select All` stays whole. The action row's type grows at most to Extra Large. Both offer the Large Content Viewer.
 - Reduce Motion: any movement for entering, leaving or selecting is replaced by no animation. The motion itself is not specified (G-11).
 - State is never shown by colour alone: the badge has a checkmark.
 
@@ -126,7 +126,7 @@ The recommendation is a proposal for the answer, not a decision. Answers go into
 | G-03 | Look of the action row while a batch runs | As on My Tags: a progress view in place of the pressed control, the rest disabled | 28-03, 28-04 |
 | G-04 | Which category the picker marks when the selection spans several | Mark and disable a category only when every selected gallery is in it | 28-03 |
 | G-05 | Form of the report for a partial deletion and for a refused Pause or Resume | One toast with the count; diagnostic details as for other failures | 28-02 |
-| G-06 | The iPad top tab bar while selecting: absent on the boards, while the text replaces the tab bar on iPhone only | Follow the boards and hide it | 28-03, 28-04 |
+| G-06 | The iPad top tab bar while selecting: absent on the boards, while the text replaces the tab bar on iPhone only | Answered differently: keep it in a regular width, hide it in a compact one (owner, 2026-12-31, card 26142) | 28-10, 28-04 |
 | G-07 | No iPad board for the confirmations, for the Favorites list or for the Downloads grid | Same components; the dialog anchors to the control that opened it | 28-03, 28-04 |
 | G-08 | No board for the macOS alerts and none for the Downloads menu | Answered differently: see G-08 in `28-DESIGN-ANSWERS.md` | 28-06, 28-07 |
 | G-09 | Whether Remove for several galleries also asks on the other macOS browse pages and in the Downloads menu | Ask everywhere, because the same menu would behave differently by page | 28-06, 28-07 |
