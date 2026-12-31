@@ -24,3 +24,33 @@ public enum WindowDevice: Equatable, Sendable {
         }
     }
 }
+
+/// What one window has been told about its device, and the only place that decides what that makes the device.
+struct WindowDeviceReading: Sendable {
+    /// A hinge status as the system reports it, without the availability of `UIHinge.Status`.
+    enum HingeReport: Sendable {
+        case unknown
+        case closed
+        case partiallyOpen
+        case fullyOpen
+    }
+
+    /// The last fold a hinge spoke of, or nil while none has.
+    private var fold: WindowDevice.HingeState?
+
+    mutating func receive(_ report: HingeReport) {
+        switch report {
+        // Says nothing about a fold, so it neither makes a device a Duo nor moves one.
+        case .unknown: break
+        case .closed: fold = .closed
+        case .partiallyOpen: fold = .partiallyOpen
+        case .fullyOpen: fold = .fullyOpen
+        }
+    }
+
+    /// The idiom decides first: an iPad is never a foldable, although UIKit reports a hinge to it too.
+    func device(isPad: Bool) -> WindowDevice {
+        if isPad { return .pad }
+        return fold.map(WindowDevice.duo) ?? .other
+    }
+}

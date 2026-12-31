@@ -33,7 +33,7 @@ private struct WindowDeviceObservationRepresentable: UIViewRepresentable {
 
 private final class DeviceView: UIView {
     var changed: ((WindowDevice) -> Void)?
-    private var hingeState: WindowDevice.HingeState?
+    private var reading = WindowDeviceReading()
     private var reportedState: WindowDevice?
 
     init(changed: @escaping (WindowDevice) -> Void) {
@@ -50,10 +50,11 @@ private final class DeviceView: UIView {
                 // A nil hinge also marks removal from the observing hierarchy, not a different device.
                 guard let self, let hinge = update.hinge else { return }
                 switch hinge.status {
-                case .closed, .unknown: hingeState = .closed
-                case .partiallyOpen: hingeState = .partiallyOpen
-                case .fullyOpen: hingeState = .fullyOpen
-                @unknown default: hingeState = .closed
+                case .unknown: reading.receive(.unknown)
+                case .closed: reading.receive(.closed)
+                case .partiallyOpen: reading.receive(.partiallyOpen)
+                case .fullyOpen: reading.receive(.fullyOpen)
+                @unknown default: reading.receive(.unknown)
                 }
                 reportState()
             })
@@ -73,7 +74,7 @@ private final class DeviceView: UIView {
 
     private func reportState() {
         guard window != nil else { return }
-        let state = hingeState.map(WindowDevice.duo) ?? (traitCollection.userInterfaceIdiom == .pad ? .pad : .other)
+        let state = reading.device(isPad: traitCollection.userInterfaceIdiom == .pad)
         guard reportedState != state else { return }
         reportedState = state
         changed?(state)
