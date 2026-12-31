@@ -284,4 +284,28 @@ struct FavoritesCacheMutationTests {
         await store.finish()
         #expect(store.state.pendingVoiceOverFocus == nil)
     }
+
+    @MainActor
+    @Test(arguments: [
+        (removed: ["101", "103"], focus: FavoritesReducer.VoiceOverFocusTarget.gallery("102")),
+        (removed: ["103", "104"], focus: .gallery("102")),
+        (removed: ["102", "103"], focus: .gallery("104")),
+        (removed: ["101", "102", "103", "104"], focus: .empty)
+    ])
+    func removingSeveralFocusesTheNextRemainingGallery(
+        removed: [String],
+        focus: FavoritesReducer.VoiceOverFocusTarget
+    ) async {
+        for favoritesIndex in [-1, 1] {
+            var state = FavoritesReducer.State()
+            state.favoritesIndex = favoritesIndex
+            state.rawGalleries[favoritesIndex] = ["101", "102", "103", "104"].map({ makeGallery(gid: $0) })
+            let store = TestStore(initialState: state, reducer: FavoritesReducer.init)
+            store.exhaustivity = .off
+
+            await store.send(.favorites(.delegate(.didRemove(gids: removed))))
+
+            #expect(store.state.pendingVoiceOverFocus == focus)
+        }
+    }
 }

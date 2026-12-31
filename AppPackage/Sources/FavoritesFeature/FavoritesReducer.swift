@@ -97,6 +97,7 @@ public struct FavoritesReducer: Sendable {
         case binding(BindingAction<State>)
         case onPresented
         case loginSucceeded
+        case signedOut
         case delegate(Delegate)
         case galleryTapped(Gallery)
         case reading(GalleryReadingReducer.Action)
@@ -108,6 +109,8 @@ public struct FavoritesReducer: Sendable {
         case selectTapped
         case selectGalleryTapped(gid: String)
         case endSelection
+        case moveSelectionTapped
+        case removeSelectionTapped
         case toggleSelection(gid: String)
         case toggleSelectAll
         case pushGalleryDetail(Gallery)
@@ -166,6 +169,8 @@ public struct FavoritesReducer: Sendable {
                         let isLoggedIn = cookieClient.didLogin
                         if !wasLoggedIn && isLoggedIn {
                             await send(.loginSucceeded)
+                        } else if wasLoggedIn && !isLoggedIn {
+                            await send(.signedOut)
                         }
                         wasLoggedIn = isLoggedIn
                     }
@@ -179,6 +184,11 @@ public struct FavoritesReducer: Sendable {
             case .loginSucceeded:
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
+
+            // The chosen galleries were the account's, so signing out leaves them behind (D-09).
+            case .signedOut:
+                state.selection.end()
+                return .none
 
             case .selectTapped:
                 guard cookieClient.didLogin, state.galleries?.isEmpty == false else { return .none }
@@ -208,6 +218,16 @@ public struct FavoritesReducer: Sendable {
                 guard state.selection.isActive else { return .none }
                 state.selection.toggleAll(visibleIDs: (state.galleries ?? []).map(\.id))
                 return .none
+
+            case .moveSelectionTapped:
+                let galleries = galleriesToActOn(state)
+                guard !galleries.isEmpty else { return .none }
+                return .send(.favorites(.openSelectionCategoryPicker(galleries)))
+
+            case .removeSelectionTapped:
+                let galleries = galleriesToActOn(state)
+                guard !galleries.isEmpty else { return .none }
+                return .send(.favorites(.openRemoveConfirmation(gids: galleries.map(\.gid))))
 
             case .galleryTapped(let gallery):
                 state.reading.cancelOpening()
@@ -243,9 +263,11 @@ public struct FavoritesReducer: Sendable {
                 return .none
 
             case .favorites(.delegate(.didRemove(let gids))):
+                endSelection(ifDoneWith: gids, state: &state)
                 return applyRemovedFavorites(gids: gids, recordFocus: true, state: &state)
 
             case .favorites(.delegate(.didMove(let gids, let slot))):
+                endSelection(ifDoneWith: gids, state: &state)
                 return applyMovedFavorites(gids: gids, slot: slot, recordFocus: true, state: &state)
 
             case .favorites(.delegate(.didAdd(_, let slot))):
@@ -319,6 +341,8 @@ public struct FavoritesReducer: Sendable {
 
             case .selectSortOrder(let order):
                 guard let order, order != state.sortOrder else { return .none }
+                // Another order reloads the list, so the chosen galleries are left behind (D-09).
+                state.selection.end()
                 // Selection reflects the server-confirmed order; failures keep the existing mark.
                 return .send(.fetchGalleries(sortOrder: order))
 
@@ -345,6 +369,12 @@ public struct FavoritesReducer: Sendable {
                 return .none
 
             case .fetchGalleries(let keyword, let sortOrder):
+                if let keyword, keyword != state.keyword {
+                    state.selection.end()
+                }
+                // A reload reads the first page alone, which would drop galleries chosen further down, so there is
+                // none while selecting (G-14). Only iPhone and iPad have a select mode.
+                guard !state.selection.isActive else { return .none }
                 guard state.loadingState != .loading else { return .none }
                 state.rawLoadingState[state.favoritesIndex] = .loading
                 if let keyword = keyword {
@@ -522,6 +552,14 @@ public struct FavoritesReducer: Sendable {
         .forEach(\.path, action: \.path)
         .signalsErrors(of: \.rawLoadingState, on: .favorites)
         .signalsErrors(of: \.rawFooterLoadingState, on: .favorites)
+
+        // A gallery that is no longer loaded leaves the selection, however it left the list.
+        Reduce { state, _ in
+            if state.selection.isActive {
+                state.selection.prune(loadedIDs: (state.galleries ?? []).map(\.id))
+            }
+            return .none
+        }
     }
 }
 
@@ -529,6 +567,21 @@ extension FavoritesReducer.Destination.State: Equatable, Sendable {}
 
 // MARK: - Favorites Cache Mutation & Focus Restoration
 private extension FavoritesReducer {
+    /// The chosen galleries in the list's order, for Move and Remove: none while nothing is chosen or one of the two
+    /// still runs.
+    func galleriesToActOn(_ state: State) -> [Gallery] {
+        guard state.selection.isActive, state.favorites.selectionRequest == nil else { return [] }
+        return (state.galleries ?? []).filter({ state.selection.selectedIDs.contains($0.gid) })
+    }
+
+    /// Move and Remove end select mode once they succeeded for every chosen gallery (G-02).
+    func endSelection(ifDoneWith gids: [String], state: inout State) {
+        let chosen = state.selection.selectedIDs
+        if state.selection.isActive, !chosen.isEmpty, chosen.isSubset(of: gids) {
+            state.selection.end()
+        }
+    }
+
     func nextFocusTarget(
         removing gids: Set<String>,
         from galleries: [Gallery]
