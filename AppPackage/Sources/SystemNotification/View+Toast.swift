@@ -57,26 +57,22 @@ private struct ToastViewModifier: ViewModifier {
                     // SwiftUI keeps this conditional child alive through its removal transition, so
                     // the last content stays visible while the toast slides back off-screen — no
                     // manual hold.
-                    Group {
-                        if store.state.errorInfo != nil {
-                            Button {
-                                errorButtonTapped(presentedID: id)
-                            } label: {
-                                ToastMessageView(content: toast)
-                                    .frame(minHeight: 44)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .interactiveHover(.highlight, in: .capsule)
-                        } else {
-                            ToastMessageView(content: toast)
+                    // The toast is as tall as its text. When that is more than the host's safe area holds, which
+                    // a long failure can be at the accessibility text sizes, the text scrolls inside the glass. It
+                    // is never made smaller and never cut.
+                    ViewThatFits(in: .vertical) {
+                        toastBody(toast, isError: store.state.errorInfo != nil, presentedID: id)
+                        ScrollView {
+                            toastBody(toast, isError: store.state.errorInfo != nil, presentedID: id)
                         }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .clipShape(ToastMessageView.shape)
                     }
                     .accessibilitySortPriority(-1)
-                    .platformGlassEffect(.regular, in: .capsule)
+                    .platformGlassEffect(.regular, in: ToastMessageView.shape)
                     .id(id)
                     .padding(.horizontal)
-                    .padding(.bottom)
+                    .padding(.vertical)
                     .gesture(dismissGesture(
                         isDismissible: toast.autoHide || store.state.errorInfo != nil,
                         presentedID: id
@@ -103,6 +99,23 @@ private struct ToastViewModifier: ViewModifier {
             // presents or clears the toast, and must not inherit this animation.
             .animation(toastAnimation, value: item?.state.id)
             .padding(.bottom, bottomInset)
+        }
+    }
+
+    @ContentBuilder
+    private func toastBody(_ toast: ToastContent, isError: Bool, presentedID: UUID) -> some View {
+        if isError {
+            Button {
+                errorButtonTapped(presentedID: presentedID)
+            } label: {
+                ToastMessageView(content: toast)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .interactiveHover(.highlight, in: ToastMessageView.shape)
+        } else {
+            ToastMessageView(content: toast)
         }
     }
 

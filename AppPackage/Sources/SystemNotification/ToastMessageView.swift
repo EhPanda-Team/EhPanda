@@ -1,9 +1,10 @@
 //
 //  The Liquid Glass capsule shown by `View.toast(_:)`. The layout adapts SystemNotificationMessage
-//  (MIT, https://github.com/danielsaidi/SystemNotification): a leading symbol, a one-line bold title
-//  over an optional subtitle on a small line budget, and a hidden trailing symbol that mirrors the
-//  leading one so the text stays optically centered. The capsule is pure Liquid Glass with nothing
-//  behind it, layering glass over a Material would render it opaque.
+//  (MIT, https://github.com/danielsaidi/SystemNotification): a leading symbol, a bold title over an
+//  optional subtitle, and a hidden trailing symbol that mirrors the leading one so the text stays
+//  optically centered. At the accessibility text sizes the symbol stands over the text instead, which
+//  then has the whole width. The capsule is pure Liquid Glass with nothing behind it, layering glass
+//  over a Material would render it opaque.
 //
 
 import AppComponents
@@ -25,28 +26,36 @@ struct ToastContent: Equatable {
 }
 
 struct ToastMessageView: View {
+    /// The shape of the toast's glass: a capsule while it is no taller than its two corners, and a rounded rectangle
+    /// once its text makes it taller, so that no line reaches past a rounded end.
+    static let shape = RoundedRectangle(cornerRadius: 40, style: .circular)
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let content: ToastContent
 
-    /// The subtitle is the sentence that says *why* — why a link is unsupported, what a request
-    /// refused — and one line deletes it as soon as the text grows. Above the default size it gets
-    /// three: the capsule simply grows downward, which costs nothing but the silhouette. At and
-    /// below the default size the designed single line is kept verbatim.
-    private var subtitleLineLimit: Int {
-        dynamicTypeSize <= .large ? 1 : 3
+    var body: some View {
+        layout
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(AccessibilityIdentifiers.toastMessage)
     }
 
-    var body: some View {
-        HStack(spacing: 16) {
-            icon
-            text
-            icon.hidden()
+    @ContentBuilder
+    private var layout: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                icon
+                text
+            }
+        } else {
+            HStack(spacing: 16) {
+                icon
+                text
+                icon.hidden()
+            }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityIdentifiers.toastMessage)
     }
 
     @ContentBuilder
@@ -68,33 +77,28 @@ struct ToastMessageView: View {
         }
     }
 
-    // The title stays one line, so the capsule keeps its designed silhouette; the subtitle keeps a
-    // budget rather than free rein (see `subtitleLineLimit`). Anything past the budget is still
-    // truncated rather than allowed to grow the capsule without bound: the unabridged text lives on
-    // the detail surface the toast taps through to, and VoiceOver still reads the full string.
+    // Neither line has a limit: a toast's text is never cut, so it wraps onto as many lines as it
+    // needs and the capsule grows upward with it, until `View.toast(_:)` has no more height to give
+    // it and lets it scroll.
     private var text: some View {
         VStack(spacing: 2) {
             Text(content.title)
                 .font(.footnote.bold())
                 .foregroundStyle(.primary)
-                .lineLimit(1)
             if let subtitle = content.subtitle {
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(subtitleLineLimit)
             }
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Collapses line breaks so a multi-line message still occupies exactly one line.
-///
-/// `lineLimit(1)` alone would not be enough: several `AppError` messages are deliberately two
-/// sentences separated by a newline, and limiting those to one line would drop the second sentence
-/// outright rather than truncate the whole. Joining first keeps the sentence that would otherwise
-/// vanish visible up to the truncation point.
-private func singleLine(_ text: String) -> String {
+/// Collapses line breaks so a message runs on as one paragraph. Several `AppError` messages are two
+/// sentences separated by a newline, and in a toast the second follows the first.
+private func paragraph(_ text: String) -> String {
     text.split(whereSeparator: \.isNewline)
         .map({ $0.trimmingCharacters(in: .whitespaces) })
         .filter({ !$0.isEmpty })
@@ -121,8 +125,8 @@ extension AppAlertState where Action == Never {
         }
         return .init(
             icon: icon,
-            title: singleLine(String(state: title)),
-            subtitle: message.map({ singleLine(String(state: $0)) }),
+            title: paragraph(String(state: title)),
+            subtitle: message.map({ paragraph(String(state: $0)) }),
             autoHide: autoHide
         )
     }
