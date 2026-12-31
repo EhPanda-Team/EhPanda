@@ -1,0 +1,35 @@
+name: Plumber
+# Checks the workflows themselves with Plumber (https://github.com/getplumber/plumber): a change that widens a job's
+# token, leaves a token in a checkout, passes every secret to a called workflow or adds an action that actions.lock
+# does not record shows up in review, and the job fails under 85/100. The findings go to Code Scanning.
+#
+# It runs on every pull request and on pushes to `develop` and `main`, so the results of both branches stay current.
+# Nothing is published outside the repository. .plumber.yaml holds the trusted actions and the checks switched off.
+on:
+  push:
+    branches: ['develop', 'main']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  Plumber:
+    name: Workflow check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Plumber reads the workflow states and one run log to check the token scopes.
+      actions: read
+      # The findings go to Code Scanning.
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          # Nothing in this job pushes, so no token stays in the checkout's git configuration.
+          persist-credentials: false
+      - name: Run Plumber
+        uses: getplumber/plumber@v0.7.39
+        with:
+          min-points: 85
+          # A pull request from a fork gets a read-only token, so its Code Scanning upload is skipped.
+          upload-sarif: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
