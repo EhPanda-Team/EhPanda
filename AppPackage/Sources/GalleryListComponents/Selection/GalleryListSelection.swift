@@ -9,17 +9,35 @@ public enum GallerySelectionMark: Equatable, Sendable {
 }
 
 /// The selection a ``GalleryList`` shows: while it is active a tap on a gallery chooses it instead of opening it, and
-/// the gallery offers no read gesture, context menu or custom accessibility action. A page without select mode passes
-/// none.
+/// the gallery offers no read gesture, context menu or custom accessibility action. Until then, on iPhone and iPad, a
+/// gallery's context menu and custom actions offer `Select`, which starts select mode with it. A page without select
+/// mode passes none.
 public struct GalleryListSelection {
     public let isActive: Bool
     public let selectedIDs: Set<String>
     public let toggle: (String) -> Void
+    private let start: (String) -> Void
 
-    public init(isActive: Bool, selectedIDs: Set<String>, toggle: @escaping (String) -> Void) {
+    /// - Parameter start: Enters select mode with that gallery chosen.
+    public init(
+        isActive: Bool,
+        selectedIDs: Set<String>,
+        toggle: @escaping (String) -> Void,
+        start: @escaping (String) -> Void
+    ) {
         self.isActive = isActive
         self.selectedIDs = selectedIDs
         self.toggle = toggle
+        self.start = start
+    }
+
+    /// What `Select` on a gallery does: nothing while selecting, and nothing outside iPhone and iPad.
+    var startAction: ((String) -> Void)? {
+        #if os(iOS)
+        isActive ? nil : start
+        #else
+        nil
+        #endif
     }
 
     func mark(for id: String) -> GallerySelectionMark? {

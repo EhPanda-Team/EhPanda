@@ -225,6 +225,50 @@ struct GalleryListFavoritesAccessibilityTests {
     }
 
     @Test(arguments: [GalleryListDisplayMode.row, .grid])
+    func pageWithSelectModeListsSelectAfterReadAndStartsWithThatGallery(
+        displayMode: GalleryListDisplayMode
+    ) throws {
+        let gallery = makeGallery(gid: "4007")
+        var startedWith: [String] = []
+        let actions = GalleryListFavoriteActions(
+            isSignedIn: true,
+            user: User(),
+            onAdd: { _, _ in },
+            onChangeCategory: { _, _ in },
+            onRemove: { _ in },
+            onOpenCategoryPicker: { _ in }
+        )
+
+        try withIsolatedStorage {
+            let view = GalleryList(
+                displayMode: displayMode,
+                galleries: [gallery],
+                pageNumber: nil,
+                loadingState: .idle,
+                footerLoadingState: .idle,
+                readAction: { _ in },
+                favoriteActions: actions,
+                selection: GalleryListSelection(
+                    isActive: false,
+                    selectedIDs: [],
+                    toggle: { _ in },
+                    start: { startedWith.append($0) }
+                )
+            )
+            .environment(\.locale, Locale(identifier: "en_US"))
+
+            try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
+                let item = try itemElement(in: elements, galleryID: gallery.id)
+                let customActions = item.accessibilityCustomActions ?? []
+                #expect(customActions.map(\.name) == ["Read", "Select", "Add to Favorites"])
+                let selectAction = try #require(customActions.first(where: { $0.name == "Select" }))
+                #expect(Self.activate(selectAction))
+            }
+        }
+        #expect(startedWith == ["4007"])
+    }
+
+    @Test(arguments: [GalleryListDisplayMode.row, .grid])
     func selectionActiveOmitsAllRowAndGridCustomActions(displayMode: GalleryListDisplayMode) throws {
         let gallery = makeGallery(gid: "4004", favoriteTagIndex: 1, favoriteTagName: "Read Later")
         let actions = GalleryListFavoriteActions(
@@ -245,7 +289,7 @@ struct GalleryListFavoritesAccessibilityTests {
                 footerLoadingState: .idle,
                 readAction: { _ in },
                 favoriteActions: actions,
-                selection: GalleryListSelection(isActive: true, selectedIDs: [], toggle: { _ in })
+                selection: GalleryListSelection(isActive: true, selectedIDs: [], toggle: { _ in }, start: { _ in })
             )
             .environment(\.locale, Locale(identifier: "en_US"))
 

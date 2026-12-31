@@ -398,7 +398,8 @@ private struct DetailList: View {
     }
 
     private var hasContextMenu: Bool {
-        !isSelecting && (readAction != nil || favoriteActions?.isSignedIn == true)
+        !isSelecting
+            && (readAction != nil || favoriteActions?.isSignedIn == true || selection?.startAction != nil)
     }
 
     private func activate(_ gallery: Gallery) {
@@ -433,6 +434,7 @@ private struct DetailList: View {
             ForEach(galleries) { gallery in
                 let effective = effectiveGallery(gallery)
                 let mark = selection?.mark(for: gallery.id)
+                let selectAction = selection?.startAction.map { start in { start(gallery.id) } }
                 Button {
                     activate(gallery)
                 } label: {
@@ -456,6 +458,7 @@ private struct DetailList: View {
                     GalleryRowContextMenuContent(
                         gallery: gallery,
                         readAction: readAction,
+                        selectAction: selectAction,
                         favoriteActions: favoriteActions
                     )
                 })
@@ -469,6 +472,10 @@ private struct DetailList: View {
                                 onChangeCategory: { favoriteActions.onOpenCategoryPicker(effective) },
                                 onRemove: { favoriteActions.onRemove(effective) }
                             )
+                        }
+                        // Declared in reverse of the rotor's order: Read, Select, then the favorite actions.
+                        if let selectAction {
+                            Button(.RLocalizable.myTagsSelect, action: selectAction)
                         }
                         if let readAction {
                             Button(.RLocalizable.read) { readAction(gallery) }

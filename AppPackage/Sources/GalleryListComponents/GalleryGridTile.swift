@@ -40,6 +40,11 @@ struct GalleryGridTile: View {
         selection?.mark(for: gallery.id)
     }
 
+    /// `Select` of the context menu and the custom actions, where the page offers it.
+    private var selectAction: (() -> Void)? {
+        selection?.startAction.map { start in { start(gallery.id) } }
+    }
+
     private var usesMacBatchContextMenu: Bool {
         #if os(macOS)
         batchTargets.count > 1
@@ -56,7 +61,7 @@ struct GalleryGridTile: View {
         return !isSelecting
             && (readAction != nil || favoriteActions?.isSignedIn == true || gallery.galleryURL != nil)
         #else
-        !isSelecting && (readAction != nil || favoriteActions?.isSignedIn == true)
+        !isSelecting && (readAction != nil || favoriteActions?.isSignedIn == true || selectAction != nil)
         #endif
     }
 
@@ -157,6 +162,7 @@ struct GalleryGridTile: View {
                 GalleryRowContextMenuContent(
                     gallery: gallery,
                     readAction: readAction,
+                    selectAction: selectAction,
                     favoriteActions: favoriteActions
                 )
                 #endif
@@ -179,6 +185,10 @@ struct GalleryGridTile: View {
                         onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
                         onRemove: { favoriteActions.onRemove(effectiveGallery) }
                     )
+                }
+                // Declared in reverse of the rotor's order: Read, Select, then the favorite actions.
+                if let selectAction {
+                    Button(.RLocalizable.myTagsSelect, action: selectAction)
                 }
                 if let readAction {
                     Button(.RLocalizable.read) { readAction(gallery) }
@@ -209,6 +219,8 @@ struct GalleryRowContextMenuContent: View {
 
     let gallery: Gallery
     let readAction: ((Gallery) -> Void)?
+    /// Enters select mode with this gallery; only iPhone and iPad have one.
+    var selectAction: (() -> Void)?
     let favoriteActions: GalleryListFavoriteActions?
 
     private var effectiveGallery: Gallery {
@@ -222,6 +234,13 @@ struct GalleryRowContextMenuContent: View {
                     readAction(gallery)
                 } label: {
                     Label(.RLocalizable.read, systemSymbol: .bookFill)
+                }
+            }
+        }
+        if let selectAction {
+            Section {
+                Button(action: selectAction) {
+                    Label(.RLocalizable.myTagsSelect, systemSymbol: .checkmarkCircle)
                 }
             }
         }

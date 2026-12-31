@@ -106,6 +106,7 @@ public struct FavoritesReducer: Sendable {
         case externalFavoritesMoved([String], slot: Int)
         case externalFavoriteAdded(slot: Int)
         case selectTapped
+        case selectGalleryTapped(gid: String)
         case endSelection
         case toggleSelection(gid: String)
         case toggleSelectAll
@@ -183,6 +184,15 @@ public struct FavoritesReducer: Sendable {
                 guard cookieClient.didLogin, state.galleries?.isEmpty == false else { return .none }
                 state.reading.cancelOpening()
                 state.selection.begin()
+                return .none
+
+            // A gallery's own Select starts select mode with that gallery chosen.
+            case .selectGalleryTapped(let gid):
+                let visibleIDs = (state.galleries ?? []).map(\.id)
+                guard !state.selection.isActive, cookieClient.didLogin, visibleIDs.contains(gid) else { return .none }
+                state.reading.cancelOpening()
+                state.selection.begin()
+                state.selection.toggle(id: gid, visibleIDs: visibleIDs)
                 return .none
 
             case .endSelection:

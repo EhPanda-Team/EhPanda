@@ -71,6 +71,28 @@ struct FavoritesSelectionTests {
 
     @MainActor
     @Test
+    func selectOnAGalleryStartsSelectModeWithItChosen() async {
+        let store = Self.makeStore()
+
+        // A gallery that is not loaded starts nothing.
+        await store.send(.selectGalleryTapped(gid: "9"))
+        await store.send(.selectGalleryTapped(gid: "2")) {
+            $0.selection = GallerySelection(isActive: true, selectedIDs: ["2"], anchorID: "2")
+        }
+        // While selecting, it leaves the selection as it is.
+        await store.send(.selectGalleryTapped(gid: "3"))
+    }
+
+    @MainActor
+    @Test
+    func selectOnAGalleryWhileSignedOutDoesNothing() async {
+        let store = Self.makeStore(cookieClient: .noop)
+
+        await store.send(.selectGalleryTapped(gid: "1"))
+    }
+
+    @MainActor
+    @Test
     func togglingOutsideSelectModeChangesNothing() async {
         let store = Self.makeStore()
 

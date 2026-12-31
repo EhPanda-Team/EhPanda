@@ -154,7 +154,8 @@ public struct FavoritesView: View {
                 selection: GalleryListSelection(
                     isActive: store.selection.isActive,
                     selectedIDs: store.selection.selectedIDs,
-                    toggle: { store.send(.toggleSelection(gid: $0)) }
+                    toggle: { store.send(.toggleSelection(gid: $0)) },
+                    start: { store.send(.selectGalleryTapped(gid: $0)) }
                 ),
                 downloadBadges: store.downloadBadges,
                 galleryFocus: $focusedGalleryID,

@@ -124,7 +124,8 @@ struct GallerySelectionCellTests {
                 selection: GalleryListSelection(
                     isActive: true,
                     selectedIDs: ["5003"],
-                    toggle: { toggled.append($0) }
+                    toggle: { toggled.append($0) },
+                    start: { _ in }
                 )
             )
             .environment(\.dynamicTypeSize, typeSize)
