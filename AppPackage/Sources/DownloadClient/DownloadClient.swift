@@ -35,6 +35,10 @@ public struct DownloadClient: Sendable {
     public var updateRemoteVersion: @Sendable (String, DownloadVersionMetadata) async -> DownloadedGallery?
     public var enqueue: @Sendable (DownloadRequestPayload) async throws -> Void
     public var togglePause: @Sendable (String) async throws -> Void
+    /// Pauses an active or queued download and refuses any other status, so it never starts one.
+    public var pause: @Sendable (String) async throws -> Void
+    /// Resumes a paused or failed download and refuses any other status, so it never pauses one.
+    public var resume: @Sendable (String) async throws -> Void
     public var performQueueOperation: @Sendable (String, DownloadQueueOperation) async throws -> Void
     public var retry: @Sendable (String, DownloadStartMode) async throws -> Void
     public var retryPages: @Sendable (String, [Int]) async throws -> Void
@@ -174,6 +178,8 @@ extension DownloadClient {
             },
             enqueue: { payload in try await manager.enqueue(payload: payload).get() },
             togglePause: { gid in try await manager.togglePause(gid: gid).get() },
+            pause: { gid in try await manager.pauseIfActiveOrQueued(gid: gid).get() },
+            resume: { gid in try await manager.resumeIfPausedOrFailed(gid: gid).get() },
             performQueueOperation: { gid, operation in
                 try await manager.performQueueOperation(gid: gid, operation: operation).get()
             },
@@ -244,6 +250,8 @@ extension DownloadClient {
         updateRemoteVersion: { _, _ in nil },
         enqueue: { _ in },
         togglePause: { _ in },
+        pause: { _ in },
+        resume: { _ in },
         performQueueOperation: { _, _ in },
         retry: { _, _ in },
         retryPages: { _, _ in },

@@ -172,7 +172,8 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         let updateDownload = sampleDownload(gid: "303", title: "Update", status: .updateAvailable, folderName: "A")
 
         let moved = LockedBox<[(String, String)]>([])
-        let toggled = LockedBox<[String]>([])
+        let paused = LockedBox<[String]>([])
+        let resumed = LockedBox<[String]>([])
         let retried = LockedBox<[String]>([])
         let deleted = LockedBox<[String]>([])
         let addedFavs = LockedBox<[(String, Int)]>([])
@@ -194,8 +195,11 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
                 $0.downloadClient.moveDownload = { gid, folder in
                     moved.value.append((gid, folder))
                 }
-                $0.downloadClient.togglePause = { gid in
-                    toggled.value.append(gid)
+                $0.downloadClient.pause = { gid in
+                    paused.value.append(gid)
+                }
+                $0.downloadClient.resume = { gid in
+                    resumed.value.append(gid)
                 }
                 $0.downloadClient.retry = { gid, _ in
                     retried.value.append(gid)
@@ -220,10 +224,13 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         #expect(moved.value.map(\.0) == ["302", "303"])
         #expect(moved.value.allSatisfy({ $0.1 == "B" }))
 
-        // Batch pause/resume toggles eligible items.
-        await store.send(.toggleDownloadsPause(gids: ["301", "302"]))
+        // Batch pause takes the active download and batch resume the paused one; neither inverts the other.
+        await store.send(.pauseDownloads(gids: ["301", "302"]))
         await store.finish()
-        #expect(toggled.value == ["301", "302"])
+        #expect(paused.value == ["301"])
+        await store.send(.resumeDownloads(gids: ["301", "302"]))
+        await store.finish()
+        #expect(resumed.value == ["302"])
 
         // Batch update retries updateAvailable items.
         await store.send(.updateDownloads(gids: ["301", "303"]))
@@ -236,13 +243,13 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         #expect(addedFavs.value.map(\.0) == ["301", "302"])
         #expect(addedFavs.value.allSatisfy({ $0.1 == 4 }))
 
-        // Batch delete presents confirmation dialog, then deletes all selected and clears selection.
+        // Batch delete asks first, then deletes all selected, the active one last, and clears the selection.
         await store.send(.deleteDownloadsButtonTapped(gids: ["301", "302", "303"]))
         #expect(store.state.confirmationDialog != nil)
         await store.send(.confirmationDialog(.presented(.confirmBatchDelete(["301", "302", "303"]))))
         await store.skipReceivedActions()
         await store.finish()
-        #expect(deleted.value == ["301", "302", "303"])
+        #expect(deleted.value == ["302", "303", "301"])
         #expect(store.state.selectedGIDs.isEmpty)
     }
 

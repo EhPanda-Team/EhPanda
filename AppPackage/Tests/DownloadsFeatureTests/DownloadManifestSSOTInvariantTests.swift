@@ -48,7 +48,7 @@ import TestingSupport
 ///
 /// **Contract-faithful choreography, everywhere.** No state is installed through a non-production
 /// seam: an operation-level `verificationErrors` entry arrives only by running `verifyImages`,
-/// the target's queue membership only through `togglePause` or `retryPages`, the process boundary
+/// the target's queue membership only through `togglePause`, the explicit resume or `retryPages`, the process boundary
 /// only as a fresh coordinator over the same storage root, and every external mutation is a direct
 /// file operation with no client call. The one fixture seam used is the BLOCKER gallery's queue
 /// entry, which is scaffolding rather than the regime under test: it parks a runner on
@@ -188,7 +188,8 @@ struct DownloadManifestSSOTInvariantTests: DownloadFeatureTestCase {
     /// (`.active`/`.queued` are in motion; a clean complete record is terminal, because it is not
     /// asking for work). For every such state at least one forward affordance must SUCCEED when
     /// actually called: `togglePause`, `retryPages` over `retryablePageIndices`, or
-    /// `verifyImages` followed by one of those on the state it produces.
+    /// `verifyImages` followed by one of those on the state it produces. The explicit resume, the
+    /// other route a batch takes into the queue, is driven by its own case below.
     ///
     /// Predicates alone are not enough, and that is the whole lesson of G-15-5: its dead end had
     /// predicates that each looked reasonable in isolation — the button was on the screen with an
@@ -243,8 +244,40 @@ struct DownloadManifestSSOTInvariantTests: DownloadFeatureTestCase {
         }
     }
 
+    /// The explicit resume (D-12) over the same family: it starts exactly the states that owe work and
+    /// are not already moving, lands them `.queued` under the predicted mode, and refuses the rest
+    /// without moving them. It reads the status the record derives, so it keeps no record of its own.
+    @Test(arguments: SSOTStateCase.all)
+    func testTheExplicitResumeStartsExactlyTheStatesThatOweWork(_ testCase: SSOTStateCase) async throws {
+        let staged = try await stage(testCase)
+        defer { staged.tearDown() }
+        let manager = staged.fixture.manager
+        let download = try #require(await manager.fetchDownload(gid: testCase.gid))
+
+        switch testCase.expectedRegime {
+        case .inMotion, .terminalComplete:
+            guard case .failure = await manager.resumeIfPausedOrFailed(gid: testCase.gid) else {
+                Issue.record("\(testCase.name): the resume accepted a state that owes no start.")
+                return
+            }
+            let refused = try #require(await manager.fetchDownload(gid: testCase.gid))
+            #expect(refused.displayStatus == download.displayStatus, "\(testCase.name): a refusal moved it.")
+
+        case .nonTerminalIncomplete(let queuedMode):
+            try await manager.resumeIfPausedOrFailed(gid: testCase.gid).get()
+
+            let started = try #require(await manager.fetchDownload(gid: testCase.gid))
+            #expect(started.displayStatus == .queued, "\(testCase.name): resumed but not schedulable.")
+            #expect(started.lastError == nil, "\(testCase.name): a resumed record still carries a failure.")
+            #expect(
+                await manager.queuedMode(for: started) == queuedMode,
+                "\(testCase.name): the resume resolved a mode the record's shape does not predict."
+            )
+        }
+    }
+
     /// Family 3's FIFTH entrance, driven separately because the table's regimes reach the queue
-    /// through `togglePause` and `retryPages` only.
+    /// through `togglePause`, the explicit resume and `retryPages` only.
     ///
     /// `verificationErrors` outranks queue membership in `displayStatus`, so the rule on its
     /// declaration — anything that enqueues must clear it at or before the enqueue — is what stops a

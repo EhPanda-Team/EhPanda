@@ -16,6 +16,9 @@ import SystemNotification
 
 public struct DownloadsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     @AccessibilityFocusState private var focusedRowID: String?
     @State private var inspectorOriginID: String?
@@ -98,8 +101,23 @@ public struct DownloadsView: View {
                 ReadingView(store: store)
                 .privacyMask()
             }
-            // Reports refused Pause/Resume and default-folder creation failures.
-            .toast($store.scope(\.$toast, action: \.toast))
+            // Reports refused Pause/Resume, failed batches and default-folder creation failures.
+            .toast(
+                $store.scope(\.$toast, action: \.toast),
+                onErrorTap: { errorInfo in
+                    #if os(macOS)
+                    presentMacErrorInfo?(errorInfo)
+                    #else
+                    store.send(.presentErrorInfo(errorInfo))
+                    #endif
+                }
+            )
+            #if !os(macOS)
+            .sheet(item: $store.destination.errorInfo) { errorInfo in
+                ErrorInfoView(errorInfo: errorInfo.wrappedValue)
+                    .privacyMask()
+            }
+            #endif
             .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
             .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
                 focusedRowID = gid

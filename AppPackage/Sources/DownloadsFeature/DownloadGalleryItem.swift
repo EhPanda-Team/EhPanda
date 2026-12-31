@@ -292,14 +292,14 @@ private extension DownloadGalleryItem {
                 }
                 if !pausableGIDs.isEmpty {
                     Button {
-                        store.send(.toggleDownloadsPause(gids: pausableGIDs))
+                        store.send(.pauseDownloads(gids: pausableGIDs))
                     } label: {
                         Label(.pause, systemSymbol: .pauseFill)
                     }
                 }
                 if !resumableGIDs.isEmpty {
                     Button {
-                        store.send(.toggleDownloadsPause(gids: resumableGIDs))
+                        store.send(.resumeDownloads(gids: resumableGIDs))
                     } label: {
                         Label(.resume, systemSymbol: .playFill)
                     }

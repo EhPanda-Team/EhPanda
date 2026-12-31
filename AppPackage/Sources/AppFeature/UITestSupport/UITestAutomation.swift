@@ -42,7 +42,7 @@ public enum UITestAutomation {
     }
 
     #if DEBUG
-    /// Which arm of `togglePause`'s refusal `EHPANDA_UITEST_FORCE_PAUSE_REFUSAL` forces.
+    /// Which arm of a Pause or Resume refusal `EHPANDA_UITEST_FORCE_PAUSE_REFUSAL` forces.
     ///
     /// **The two values are the two refusals the boundary can actually answer**, and both are
     /// unreachable by hand on a device: `canTogglePause` excludes every status that produces them,
@@ -51,12 +51,12 @@ public enum UITestAutomation {
     /// whitespace is trimmed, and any other value is not an override at all, the same disposition
     /// an unrecognised `EHPANDA_AUTOMATION_TAB` gets.
     ///
-    /// **The override reaches BOTH surfaces**, because it replaces the endpoint rather than a
-    /// screen's handling of it: the downloads list's swipe/context-menu Pause (which reports since
-    /// DEF-15-05) and the inspector's Pause both raise it. Device recipe: launch with only this key
-    /// set — no stubbed network, so the real library is on screen — open Downloads, and tap
-    /// Pause/Resume on any active or paused download. The refusal toast appears from the list; the
-    /// inspector's row does the same from inside the sheet.
+    /// **The override reaches BOTH surfaces**, because it replaces the endpoints rather than a
+    /// screen's handling of them: the downloads list's swipe/context-menu Pause (which reports since
+    /// DEF-15-05) and the inspector's Pause both raise it, and so do the pause and resume of a batch.
+    /// Device recipe: launch with only this key set (no stubbed network, so the real library is on
+    /// screen), open Downloads, and tap Pause/Resume on any active or paused download. The refusal
+    /// toast appears from the list; the inspector's row does the same from inside the sheet.
     ///
     /// Note the one cost: installing the override reads `$0.downloadClient`, which creates the live
     /// `DownloadClient` inside `AppLaunch.init`, earlier than it would otherwise be built. That
@@ -70,6 +70,14 @@ public enum UITestAutomation {
             case .notFound: .notFound
             case .unknown: .unknown
             }
+        }
+
+        /// Replaces the toggle and both explicit endpoints, so no Pause or Resume control gets past the refusal.
+        func install(into downloadClient: inout DownloadClient) {
+            let error = error
+            downloadClient.togglePause = { _ in throw error }
+            downloadClient.pause = { _ in throw error }
+            downloadClient.resume = { _ in throw error }
         }
     }
 
@@ -325,7 +333,7 @@ public enum UITestAutomation {
                     $0.clipboardClient = clipboardClient
                 }
                 if let refusal = configuration.pauseRefusal {
-                    $0.downloadClient.togglePause = { _ in throw refusal.error }
+                    refusal.install(into: &$0.downloadClient)
                 }
                 if let feedback = configuration.feedback {
                     $0.feedbackClient = feedback.client

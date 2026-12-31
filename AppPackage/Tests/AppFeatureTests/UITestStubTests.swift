@@ -736,6 +736,17 @@ struct UITestStubTests {
         #expect(UITestAutomation.PauseRefusal.notFound.error == .notFound)
         #expect(UITestAutomation.PauseRefusal.unknown.error == .unknown)
     }
+
+    /// The toggle of a single row and the pause and resume of a batch are all refused, so a UI test can force either.
+    @Test(arguments: [UITestAutomation.PauseRefusal.notFound, .unknown])
+    func pauseRefusalRefusesEveryPauseAndResumeEndpoint(_ refusal: UITestAutomation.PauseRefusal) async {
+        var client = DownloadClient()
+        refusal.install(into: &client)
+
+        await #expect(throws: refusal.error) { try await client.togglePause("1") }
+        await #expect(throws: refusal.error) { try await client.pause("1") }
+        await #expect(throws: refusal.error) { try await client.resume("1") }
+    }
 }
 
 // MARK: Report form scenarios (18.1-04)
