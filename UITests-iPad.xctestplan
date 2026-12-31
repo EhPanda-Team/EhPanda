@@ -23,6 +23,8 @@
         "name": "EhPandaUITests"
       },
       "selectedTests": [
+        "AccessibilityAuditUITests/testDownloadsSelectionAudit()",
+        "AccessibilityAuditUITests/testFavoritesSelectionAudit()",
         "AccessibilityAuditUITests/testPadFeedbackPageAudit()",
         "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
@@ -67,7 +69,9 @@
         "NativeVisualPolicyUITests/testDialogAndMenuStayAnchoredThroughTurns()",
         "ReadingOrientationUITests/testAutomaticLayoutPreservesThePageOnRotationAndReentry()",
         "ReadingOrientationUITests/testDisablingAutomationKeepsManualDirectionAfterRotation()",
-        "ReportFormUITests/testThePadFormSheetAndCommandReturn()"
+        "ReportFormUITests/testThePadFormSheetAndCommandReturn()",
+        "SelectionModeUITests/testDownloadsSelectionDeletesTwoAndReportsRefusedResume()",
+        "SelectionModeUITests/testFavoritesSelectionKeepsCountAcrossLayoutSwitchAndRotation()"
       ],
       "parallelizable": true
     }

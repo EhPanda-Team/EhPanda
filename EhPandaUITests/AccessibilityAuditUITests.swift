@@ -143,6 +143,60 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app, surface: "Favorites (login placeholder)")
     }
 
+    func testFavoritesSelectionAudit() throws {
+        for size: UIContentSizeCategory in [.large, .accessibilityExtraExtraExtraLarge] {
+            let app = try launch(
+                tab: "favorites",
+                preferredContentSizeCategory: size,
+                environment: [
+                    "EHPANDA_AUTOMATION_IPB_MEMBER_ID": "fixture-member",
+                    "EHPANDA_AUTOMATION_IPB_PASS_HASH": "fixture-session"
+                ]
+            )
+            defer { app.terminate() }
+            let first = app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1001")].firstMatch
+            let second = app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1002")].firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 15))
+            let navBar = app.requireLibraryNavigationTitle("Favorites")
+            app.enterGallerySelectionMode(in: navBar)
+            first.tapWhenHittable("First")
+            for _ in 0..<6 where !(second.exists && second.isHittable) {
+                app.swipeUp()
+            }
+            second.tapWhenHittable("Second")
+            try audit(app, surface: "Favorites (selecting, \(size == .large ? "Large" : "AX5"))")
+        }
+    }
+
+    func testDownloadsSelectionAudit() throws {
+        let root = try SelectionDownloadsFixture.create(named: "AuditSelection", count: 2)
+        defer { SelectionDownloadsFixture.remove(root) }
+        for size: UIContentSizeCategory in [.large, .accessibilityExtraExtraExtraLarge] {
+            let name = size == .large ? "Large" : "AX5"
+            let app = try launch(
+                tab: "downloads",
+                preferredContentSizeCategory: size,
+                environment: ["EHPANDA_UITEST_DOWNLOAD_ROOT": root.path()]
+            )
+            defer { app.terminate() }
+            let first = app.descendants(matching: .any)[
+                AccessibilityIdentifiers.downloadGallery(gid: "9102")
+            ].firstMatch
+            let second = app.descendants(matching: .any)[
+                AccessibilityIdentifiers.downloadGallery(gid: "9101")
+            ].firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 15))
+            let navBar = app.requireLibraryNavigationTitle("Downloads")
+            app.enterGallerySelectionMode(in: navBar)
+            first.tapWhenHittable("First")
+            for _ in 0..<6 where !(second.exists && second.isHittable) {
+                app.swipeUp()
+            }
+            second.tapWhenHittable("Second")
+            try audit(app, surface: "Downloads (selecting, \(name))")
+        }
+    }
+
     func testSettingRootAudit() throws {
         let app = try launch(tab: "setting")
         requireNavigationTitle("Settings", in: app)

@@ -105,4 +105,25 @@ extension XCUIApplication {
         }
         XCTAssertTrue(detail.waitForNonExistence(timeout: 10), "Detail must actually close.", file: file, line: line)
     }
+
+    func enterGallerySelectionMode(
+        in navBar: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let overflow = navBar.buttons.matching(UITestConstants.overflowButtonPredicate).firstMatch
+        overflow.tapWhenHittable("More", file: file, line: line)
+        let start = buttons.matching(
+            NSPredicate(
+                format: "identifier == %@ OR label == %@",
+                AccessibilityIdentifiers.gallerySelectionStart,
+                "Select"
+            )
+        ).firstMatch
+        start.tapWhenHittable("Select", file: file, line: line)
+        XCTAssertTrue(
+            buttons[AccessibilityIdentifiers.gallerySelectionConfirm].firstMatch.waitForExistence(timeout: 10),
+            "Selection confirmation button did not appear.",
+            file: file,
+            line: line
+        )
+    }
 }
