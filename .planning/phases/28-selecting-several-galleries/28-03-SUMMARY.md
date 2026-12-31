@@ -81,7 +81,7 @@ Pictures: `.airbuild/jobs/phase-28/03/live/`.
 
 ## Open
 
-- **Pull to refresh while selecting (G-14).** Nothing reloads and the selection stays, but a pull still shows the refresh spinner. SwiftUI has no switch for `refreshable`, and edit mode does not remove the control either (tried in a probe). Attaching the modifier only outside select mode would rebuild the list and lose the exact scroll position. My Tags, which G-14 names as the model, also keeps `refreshable` attached, and its reducer reloads on it while selecting.
+- **Pull to refresh while selecting (G-14): closed.** Nothing reloads and the selection stays, but a pull still shows the refresh spinner. SwiftUI has no switch for `refreshable`, and edit mode does not remove the control either (tried in a probe). Attaching the modifier only outside select mode would rebuild the list and lose the exact scroll position. The designer's answer (2026-12-31): the spinner stays.
 - **iPad grid pushed to the side.** With the grid scrolled, a rotation moves its content right by part of the sidebar's width, and the last column leaves the screen. It happens outside select mode too, and also after a switch from list to grid with the selection bar. Scrolling puts it back. The grid's `scrollPosition(id:anchor:)` line is the same on `develop`; `develop` was not built to see it there.
 
 ## Deviations from Plan
