@@ -29,7 +29,9 @@ public struct DownloadsView: View {
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
     #else
-    @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
+    @State private var gridWidth: CGFloat?
     #endif
     @Bindable private var store: StoreOf<DownloadsReducer>
 
@@ -174,7 +176,9 @@ private extension DownloadsView {
         #if os(macOS)
         [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 8, alignment: .top)]
         #else
-        [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)]
+        GalleryGridLayout.columns(
+            minimumCellWidth: minCellWidth, gridWidth: gridWidth, dynamicTypeSize: dynamicTypeSize
+        )
         #endif
     }
 
@@ -302,6 +306,9 @@ private extension DownloadsView {
                     }
                 }
                 .scrollTargetLayout()
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    gridWidth = $0
+                }
                 .padding(.horizontal)
                 .platformScrollEdgeEffect(.soft, for: .top)
             }

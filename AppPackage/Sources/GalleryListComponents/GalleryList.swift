@@ -523,7 +523,9 @@ private struct GridList: View {
     @State private var marqueeBaseSelection = Set<String>()
     private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
     #else
-    @ScaledMetric(relativeTo: .callout) private var minCellWidth: CGFloat = 180
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
+    @State private var gridWidth: CGFloat?
     #endif
     /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
     /// caption of the first covers, so the grid's own row gap sets it off on both sides (owner decision,
@@ -749,7 +751,9 @@ private struct GridList: View {
         #if os(macOS)
         [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 8, alignment: .top)]
         #else
-        [GridItem(.adaptive(minimum: minCellWidth), spacing: 12, alignment: .top)]
+        GalleryGridLayout.columns(
+            minimumCellWidth: minCellWidth, gridWidth: gridWidth, dynamicTypeSize: dynamicTypeSize
+        )
         #endif
     }
 
@@ -816,6 +820,9 @@ private struct GridList: View {
         .padding(.top, notice == nil ? 8 : 0)
         .padding(.bottom, 8)
         #else
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+            gridWidth = $0
+        }
         .padding(.horizontal)
         #endif
     }

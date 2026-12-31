@@ -24,7 +24,7 @@ struct DownloadGalleryItem: View {
 
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
-    @State private var gridCellWidth: CGFloat?
+    @State private var gridCellSize: CGSize?
     #if os(macOS)
     @State private var showsMacInspector = false
     #endif
@@ -138,8 +138,8 @@ private extension DownloadGalleryItem {
         } label: {
             gridCell
                 .contentShape(.rect(cornerRadius: 15))
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
-                    gridCellWidth = $0
+                .onGeometryChange(for: CGSize.self, of: \.size) {
+                    gridCellSize = $0
                 }
         }
         #if os(macOS)
@@ -170,11 +170,9 @@ private extension DownloadGalleryItem {
                 managementMenu
             }
         } preview: {
-            gridCell
-                .frame(width: gridCellWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(12)
-                .background(.background, in: .rect(cornerRadius: 24))
+            GalleryLiftedCard(cellSize: gridCellSize) {
+                gridCell
+            }
         }
         .accessibilityActions {
             deleteButton(role: .destructive)

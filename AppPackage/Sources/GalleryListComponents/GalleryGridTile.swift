@@ -10,7 +10,7 @@ import SwiftUI
 
 struct GalleryGridTile: View {
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
-    @State private var cellWidth: CGFloat?
+    @State private var cellSize: CGSize?
 
     let gallery: Gallery
     let showsRating: Bool
@@ -108,8 +108,8 @@ struct GalleryGridTile: View {
         } label: {
             tileContent
                 .contentShape(.rect(cornerRadius: 15))
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
-                    cellWidth = $0
+                .onGeometryChange(for: CGSize.self, of: \.size) {
+                    cellSize = $0
                 }
         }
         #if os(macOS)
@@ -168,11 +168,9 @@ struct GalleryGridTile: View {
                 #endif
             },
             preview: {
-                tileContent
-                    .frame(width: cellWidth)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .background(.background, in: .rect(cornerRadius: 24))
+                GalleryLiftedCard(cellSize: cellSize) {
+                    tileContent
+                }
             }
         ))
         .accessibilityActions {
