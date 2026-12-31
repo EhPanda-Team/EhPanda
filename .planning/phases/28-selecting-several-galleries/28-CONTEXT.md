@@ -50,8 +50,8 @@ Requirements: SELECT-01 to SELECT-07.
 ### macOS
 
 - **D-18:** On the Favorites and Downloads pages a click selects one gallery, Command-click toggles, Shift-click selects a range, a double-click opens, Command-A and Edit > Select All select every loaded gallery, and Escape or a click on empty space clears. Return opens a single focused selection. Changing the category, folder, order, search or sidebar destination clears. Other browse pages keep their click behaviour.
-- **D-19:** The Favorites menu for several galleries is Copy Link, Open in Browser, a divider, Change Category and Remove from Favorites. Change Category sends one request. Remove asks in one alert that states the count.
-- **D-20:** The Downloads menu for several galleries is Pause, Resume, Move to, the favorites actions when signed in, then `Delete N Downloads`, which asks in one alert that states the count.
+- **D-19:** The Favorites menu for several galleries is Copy Link, Open in Browser, a divider, Change Category and Remove from Favorites. Change Category sends one request. Remove asks in one alert that states the count. Add to Favorites stays above Change Category while a selected gallery is not a favorite (G-10).
+- **D-20:** The Downloads menu for several galleries keeps the order of the single-gallery menu (design answer G-08, 2026-12-31, replaces the earlier order): Copy Link, Open in Browser | Move to | Update, Pause, Resume | the favorites actions when signed in | `Delete N Downloads`, which asks in one alert that states the count.
 
 ### How the work is done
 
