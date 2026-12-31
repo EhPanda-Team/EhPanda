@@ -15,6 +15,7 @@ import GalleryClient
 import HapticsClient
 import HomeFeature
 import LogsClient
+import NetworkingFeature
 import Testing
 import TestingSupport
 @testable import UserDefaultsClient
@@ -64,6 +65,7 @@ struct SelectionClearingTests {
         state.tabBarState.macSidebarItem = page == .favorites ? .favorites : .downloads
         state.libraryState.selection = page == .favorites ? .favorites(-1) : .downloads(.all)
         state.downloadsState.downloads = [download]
+        state.favoritesState.rawGalleries[-1] = [download.gallery]
         if isSelecting {
             switch page {
             case .favorites:
@@ -81,6 +83,9 @@ struct SelectionClearingTests {
             $0.downloadClient.fetchDownloads = { [download] }
             $0.favoritesClient = .noop
             $0.galleryClient = .noop
+            $0.galleryClient.fetchFavoritesGalleries = { _, _, _, _ in
+                .init(pageNumber: PageNumber(), galleries: [download.gallery])
+            }
             $0.hapticsClient = .noop
             $0.homeClient = .noop
             $0.logsClient = .noop

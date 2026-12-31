@@ -587,8 +587,9 @@ public struct FavoritesReducer: Sendable {
 
         // A gallery that is no longer loaded leaves the selection, however it left the list.
         Reduce { state, _ in
-            if state.selection.isActive || !state.selection.selectedIDs.isEmpty || state.selection.anchorID != nil {
-                state.selection.prune(loadedIDs: (state.galleries ?? []).map(\.id))
+            if let galleries = state.galleries,
+               state.selection.isActive || !state.selection.selectedIDs.isEmpty || state.selection.anchorID != nil {
+                state.selection.prune(loadedIDs: galleries.map(\.id))
             }
             return .none
         }

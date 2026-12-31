@@ -731,6 +731,7 @@ private struct SelectAllMenuWindow {
         defer: true
     )
     let monitor = MacSelectAllMonitor.MonitorNSView()
+    let tableScrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 100, height: 300))
     let table = NSTableView(frame: NSRect(x: 0, y: 0, width: 100, height: 300))
     let textField = NSTextField(frame: NSRect(x: 100, y: 0, width: 200, height: 24))
     let coordinator = MacSelectAllMonitor.Coordinator(
@@ -741,7 +742,9 @@ private struct SelectAllMenuWindow {
         coordinator.standsInForGrid = true
         coordinator.view = monitor
         monitor.coordinator = coordinator
-        for view in [monitor, table, textField] {
+        table.addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("sidebar")))
+        tableScrollView.documentView = table
+        for view in [monitor, tableScrollView, textField] {
             window.contentView?.addSubview(view)
         }
     }
