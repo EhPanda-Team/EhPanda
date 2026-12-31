@@ -426,17 +426,42 @@ Plans:
 **Requirements**: SELECT-01, SELECT-02, SELECT-03, SELECT-04, SELECT-05, SELECT-06, SELECT-07
 **Success Criteria** (what must be TRUE):
 
-  1. User can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control and leave it with Done, in list and grid layouts, keeping the selection through a layout switch or rotation; swipe actions and context menus are disabled meanwhile, and on Mac Command-A selects all and Escape leaves selection mode.
+  1. On iPhone and iPad, user can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control and leave it with the icon-only confirm button, in list and grid layouts, keeping the selection through a layout switch or rotation; swipe actions and context menus are disabled meanwhile. On macOS both pages select Finder-style without a mode, the existing context menu acts on the selection, Command-A selects all and Escape clears.
   2. User sees how many galleries are selected, announced to VoiceOver when it changes, can select all loaded rows, finds the actions disabled when nothing is selected, and sees the selection cleared when the folder, order or search changes.
   3. User can move the selected favorites to another folder with one request, and remove them after one confirmation that states the count; a failed batch shows one toast, keeps the selection and is attempted once.
-  4. User can delete the selected downloads after one confirmation that states the count (a partial failure says how many were deleted), and pause the selected active downloads or resume the selected paused ones without inverting the state of mixed selections.
+  4. User can delete the selected downloads after one confirmation that states the count (a partial failure says how many were deleted), and pause the selected active or queued downloads or resume the selected paused or failed ones without inverting the state of mixed selections.
 
 **Notes**:
 
 - Placed after the Mac phases so the Mac keys of SELECT-07 ship and are verified with it.
 - Research recommends reducer-owned selection in both layouts (the grid has no selection API); a `List(selection:)` spike is optional.
 
-**Plans**: TBD
+**Plans**: 9 plans in 5 waves
+
+**Wave 1**
+
+- [ ] 28-01-PLAN.md - shared selection pieces and selection mode on the Favorites page, end to end
+- [ ] 28-02-PLAN.md - explicit pause and resume, and batch pause, resume and delete with one result each
+
+**Wave 2**
+
+- [ ] 28-03-PLAN.md - Favorites on iPhone and iPad: move, remove, clearing, VoiceOver, keyboard and pointer
+- [ ] 28-04-PLAN.md - Downloads on iPhone and iPad: pause, resume and delete a selection
+
+**Wave 3**
+
+- [ ] 28-05-PLAN.md - leaving a page ends the selection, and Select All in the macOS menu bar
+- [ ] 28-06-PLAN.md - macOS Favorites: Finder-style clicks, the updated context menu, one alert
+- [ ] 28-07-PLAN.md - macOS Downloads: the updated context menu and its alert
+
+**Wave 4**
+
+- [ ] 28-08-PLAN.md - UI tests, snapshot scenarios and the advisory report
+
+**Wave 5**
+
+- [ ] 28-09-PLAN.md - final verification of all gates and all ten boards
+
 **UI hint**: yes
 
 ### Phase 29: Image Search
@@ -618,7 +643,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 10/12 | In Progress | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-28 |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-31 |
-| 28. Selecting Several Galleries | New Platforms & Requested Features | 0/TBD | Not started | - |
+| 28. Selecting Several Galleries | New Platforms & Requested Features | 0/9 | Planned | - |
 | 29. Image Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 30. Image Limit | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 31. Site Profile Copy | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-28 |

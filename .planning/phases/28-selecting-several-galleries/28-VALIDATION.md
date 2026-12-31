@@ -1,0 +1,101 @@
+---
+phase: "28"
+slug: "selecting-several-galleries"
+status: draft
+nyquist_compliant: true
+wave_0_complete: false
+created: "2026-12-31"
+---
+
+# Phase 28 - Validation Strategy
+
+> How the phase is checked while it is built, and which plan covers which goal, requirement and decision. The commands are written out in the plans. Plan 28-09 fills in the results.
+
+## Test Infrastructure
+
+| Property | Value |
+|----------|-------|
+| **Framework** | Swift Testing (package and hosted tests), XCTest (`EhPandaUITests`, `EhPandaMacUITests`, `VisualSnapshotTests`) |
+| **Test plans** | `AppPackage/Tests/FeatureTests.xctestplan`, `AppPackage/Tests/FeatureTests-macOS.xctestplan`, `UITests.xctestplan`, `UITests-iPad.xctestplan`, `UITests-macOS.xctestplan` |
+| **Simulators** | `EhPanda iPhone Air` and `EhPanda iPad Pro 11-inch (M5)` on iOS 27.3 |
+| **Quick run** | the FeatureTests command of the task, limited to the modules it changes |
+| **Full suite** | Plan 28-09 Task 1 |
+| **Gates** | `lint_check.py`, `fast_check.sh`, `check_repo.py`, `check_catalogs.py`, `app_storage_isolation.py`, `platform_build_check.py` for macOS and visionOS |
+| **Runtime** | not measured for this phase; each summary records its runs |
+
+## Physical devices
+
+"On physical iPhones and iPads, use Device MCP only. Never run a UI test there, not even as a fallback. If Device MCP can't do something, stop, show the owner what you tried, and wait for his yes before using any other tool or anything that brings up a passcode prompt. Put this rule in every helper's brief. No brief may make an exception."
+
+## Sampling
+
+- After every task: its commands, before the commit.
+- After every plan: its live check against the named boards, with the differences written down.
+- After every wave: FeatureTests of all changed modules on the merged branch, on iOS and macOS.
+- No three tasks in a row are without an automated check.
+
+## Test hygiene
+
+- Suites that touch app storage use `@Suite(.isolatedAppStorage)`, hosted tests use `withIsolatedAppStorage`, snapshot tests use `makeIsolatedAppStorage()`. `python3 Scripts/lint/app_storage_isolation.py check` proves it.
+- Tests that write downloads use a folder of their own and remove it in a teardown block.
+
+## Coverage: requirements
+
+| Requirement | Plans | Automated | Live |
+|---|---|---|---|
+| SELECT-01 | 28-01, 28-03, 28-04 | `FavoritesSelectionTests`, `DownloadsSelectionModeTests`, `SelectionModeUITests` | 28-01, 28-03, 28-04, 28-09 |
+| SELECT-02 | 28-01, 28-03, 28-04, 28-05 | the same, `SelectionClearingTests` | 28-03, 28-04, 28-05, 28-09 |
+| SELECT-03 | 28-03, 28-06 | `GalleryFavoritesBatchTests` | 28-03, 28-06, 28-09 |
+| SELECT-04 | 28-03, 28-06 | `GalleryFavoritesBatchTests`, `FavoritesCacheMutationTests` | 28-03, 28-06, 28-09 |
+| SELECT-05 | 28-02, 28-04, 28-07 | `DownloadsBatchActionTests`, `SelectionModeUITests` | 28-04, 28-07, 28-09 |
+| SELECT-06 | 28-02, 28-04, 28-07 | `DownloadExplicitPauseResumeTests`, `DownloadsBatchActionTests` | 28-04, 28-07, 28-09 |
+| SELECT-07 | 28-01, 28-03 to 28-07 | `GallerySelectionCellTests`, `MacFinderSelectionTests`, `MacCommandsTests` | 28-03 to 28-07, 28-09 |
+
+## Coverage: roadmap success criteria
+
+| Criterion | Plans |
+|---|---|
+| 1. Enter, leave, keep, gestures off, macOS selection | 28-01, 28-03, 28-04, 28-05, 28-06, 28-07 |
+| 2. Count, select all, disabled actions, clearing | 28-01, 28-03, 28-04, 28-05 |
+| 3. Move and remove favorites | 28-03, 28-06 |
+| 4. Delete, pause and resume downloads | 28-02, 28-04, 28-07 |
+
+## Coverage: decisions
+
+| Decision | Plans |
+|---|---|
+| D-01 | 28-06, 28-07, 28-09 |
+| D-02 | 28-01, 28-09 |
+| D-03 | 28-01, 28-03, 28-04, 28-08, 28-09 |
+| D-04 | 28-01, 28-09 |
+| D-05, D-06, D-07, D-08 | 28-01, 28-04 |
+| D-09 | 28-03, 28-04, 28-05 |
+| D-10 | 28-01 |
+| D-11 | 28-03 |
+| D-12 | 28-02, 28-04, 28-07 |
+| D-13 | 28-02, 28-03, 28-04, 28-06 |
+| D-14 | 28-02, 28-07 |
+| D-15 | 28-03, 28-04, 28-06, 28-07 |
+| D-16 | 28-01 |
+| D-17 | 28-03, 28-04 |
+| D-18 | 28-05, 28-06 |
+| D-19 | 28-06 |
+| D-20 | 28-07 |
+| D-21, D-22 | gates of the plans that need copy or an answer |
+| D-23 | every plan |
+| D-24 | 28-01, 28-04, 28-06 |
+| D-25 | 28-03, 28-04, 28-08, 28-09 |
+
+## Coverage: research
+
+| Finding in `28-RESEARCH.md` | Plans |
+|---|---|
+| Reducer-owned selection in both layouts | 28-01, 28-03, 28-04 |
+| Batch favorites requests exist | 28-03 |
+| Explicit pause and resume beside the toggle | 28-02 |
+| Clearing on folder, order, search and tab | 28-03, 28-04, 28-05 |
+| macOS advice and other superseded points | not used; see "Research corrections" in `28-CONTEXT.md` |
+
+## Results
+
+Filled in by Plan 28-09.

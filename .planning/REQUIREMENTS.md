@@ -142,8 +142,9 @@
 
 ### SELECT - Selecting several galleries
 
-- [ ] **SELECT-01**: User can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control, and leave it with Done.
+- [ ] **SELECT-01**: User can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control on iPhone and iPad, and leave it with the icon-only confirm button.
   - Works in both list and grid layouts; a layout switch or rotation keeps the selection.
+  - On macOS both pages select Finder-style without a mode; the existing context menu acts on the selection.
 - [ ] **SELECT-02**: User sees how many galleries are selected, announced to VoiceOver when it changes, and can select all loaded rows.
   - Actions are disabled when nothing is selected; selection is cleared when the folder, order or search changes.
 - [ ] **SELECT-03**: User can move the selected favorites to another folder with one request.
@@ -151,9 +152,9 @@
   - A failed batch shows one toast and keeps the selection; the request is attempted once.
 - [ ] **SELECT-05**: User can delete the selected downloads after one confirmation that states the count.
   - A partial failure says how many were deleted.
-- [ ] **SELECT-06**: User can pause the selected downloads that are active and resume the selected downloads that are paused, without inverting the state of mixed selections.
-- [ ] **SELECT-07**: User sees swipe actions and context menus disabled while in selection mode.
-  - On Mac, Command-A selects all and Escape leaves selection mode.
+- [ ] **SELECT-06**: User can pause the selected downloads that are active or queued and resume the selected downloads that are paused or failed, without inverting the state of mixed selections.
+- [ ] **SELECT-07**: User sees swipe actions and context menus disabled while in selection mode on iPhone and iPad.
+  - On macOS, Command-A selects all and Escape clears the selection.
 
 ### FILTER - In-app filters for site lists
 
