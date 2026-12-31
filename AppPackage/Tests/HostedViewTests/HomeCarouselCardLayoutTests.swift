@@ -7,6 +7,9 @@ import SwiftUI
 import Testing
 import UIKit
 
+/// The Home carousel card's layout, read from each label's accessibility frame. The card's stats are one VoiceOver
+/// element in the app, so the layout cases host it with `groupsSlideshowInformation` off; one case hosts it as the app
+/// does and reads that element.
 @MainActor
 @Suite(.accessibilityRuntime)
 struct HomeCarouselCardLayoutTests {
@@ -38,9 +41,8 @@ struct HomeCarouselCardLayoutTests {
         }
     }
 
-    private static func read(compact: Bool, size: DynamicTypeSize) throws -> Laid {
-        let width = compact ? phoneCardWidth : padCardWidth
-        let card = withDependencies {
+    private static func card(compact: Bool) -> GalleryCardCell {
+        withDependencies {
             $0.context = .preview
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
@@ -49,6 +51,11 @@ struct HomeCarouselCardLayoutTests {
                 usesCompactInformation: compact, webImageSuccessAction: { _ in }
             )
         }
+    }
+
+    private static func read(compact: Bool, size: DynamicTypeSize) throws -> Laid {
+        let width = compact ? phoneCardWidth : padCardWidth
+        let card = Self.card(compact: compact)
         let content = VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: "Top")
             card.frame(width: width)
@@ -59,6 +66,7 @@ struct HomeCarouselCardLayoutTests {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.dynamicTypeSize, size)
         .environment(\.locale, Locale(identifier: "en_US"))
+        .environment(\.groupsSlideshowInformation, false)
         let window = CGSize(width: width + 40, height: 3000)
         return try AccessibilityElements.read(of: content, size: window) { elements in
             let frames = elements.compactMap { element -> (label: String, frame: CGRect)? in
@@ -70,6 +78,32 @@ struct HomeCarouselCardLayoutTests {
             let line = try #require(frames.first(where: { $0.label == "Title line" })?.frame)
             let card = CGRect(x: top.minX, y: top.maxY, width: width, height: bottom.minY - top.maxY)
             return Laid(frames: frames, card: card, titleLine: line.height)
+        }
+    }
+
+    @Test(arguments: [true, false], [DynamicTypeSize.large, .accessibility1, .accessibility3, .accessibility5])
+    func theStatsAreOneElementThatReadsEachValueAfterItsLabel(compact: Bool, size: DynamicTypeSize) throws {
+        let width = compact ? Self.phoneCardWidth : Self.padCardWidth
+        let content = Self.card(compact: compact)
+            .frame(width: width)
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.dynamicTypeSize, size)
+            .environment(\.locale, Locale(identifier: "en_US"))
+        try AccessibilityElements.read(of: content, size: CGSize(width: width + 40, height: 3000)) { elements in
+            let labels = elements.compactMap({ $0.accessibilityLabel })
+            let information = try #require(
+                elements
+                    .filter({ AccessibilityElements.identifier(of: $0) == "home_slideshow_information" })
+                    .compactMap({ $0.accessibilityLabel })
+                    .first(where: { !$0.isEmpty }),
+                "The card has no information element; \(labels)."
+            )
+            for stat in ["Rating, 4.5", "Pages, 57", "Category, Doujinshi"] {
+                #expect(information.contains(stat), "\"\(information)\" does not read \"\(stat)\".")
+            }
+            for label in ["Rating", "Pages", "Category"] {
+                #expect(!labels.contains(label), "\(label) is an element of its own; \(labels).")
+            }
         }
     }
 

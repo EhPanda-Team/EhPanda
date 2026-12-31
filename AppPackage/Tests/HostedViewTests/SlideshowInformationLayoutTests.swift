@@ -15,7 +15,8 @@ import UIKit
 /// "label value", below the cover on the iPhone and under the title on the iPad. These tests host the card at the
 /// width it has in the app (the carousel gives a card 0.9 of the 420 pt iPhone scene, 378 pt, and 751 pt on the iPad)
 /// and read each label's accessibility frame. A label is whole when it is exactly one line tall, which is the height
-/// of any other caption-sized text in the same environment.
+/// of any other caption-sized text in the same environment. The stats are one VoiceOver element in the app, so these
+/// tests host the card with `groupsSlideshowInformation` off (``HomeCarouselCardLayoutTests`` reads that element).
 @MainActor
 @Suite(.accessibilityRuntime)
 struct SlideshowInformationLayoutTests {
@@ -150,6 +151,7 @@ struct SlideshowInformationLayoutTests {
         .environment(\.dynamicTypeSize, size)
         .environment(\.locale, Locale(identifier: identifier))
         .environment(\.layoutDirection, direction)
+        .environment(\.groupsSlideshowInformation, false)
         let window = try CGSize(width: width + 40, height: max(HostedView.sceneSize().height, 2000))
         return try AccessibilityElements.read(of: content, size: window) { elements in
             let frames = elements.compactMap { element -> (label: String, frame: CGRect)? in
