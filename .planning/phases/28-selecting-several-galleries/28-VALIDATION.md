@@ -1,10 +1,11 @@
 ---
 phase: "28"
 slug: "selecting-several-galleries"
-status: draft
+status: verified
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-31"
+updated: "2027-01-01"
 ---
 
 # Phase 28 - Validation Strategy
@@ -108,4 +109,27 @@ created: "2026-12-31"
 
 ## Results
 
-Filled in by Plan 28-09.
+Verified across `d07d4df19` (code baseline) and `HEAD` `d357de711` (adds `28-08-SUMMARY.md` only; zero code diff against `d07d4df19`) on 2027-01-01 (`+08:00`):
+
+| Gate | Command / Scope | Commit | Date | Host / Target | Result |
+|---|---|---|---|---|---|
+| SwiftLint | `python3 Scripts/lint/lint_check.py --swiftlint all` | `d357de711` | 2027-01-01 | Local Mac | Passed (`SwiftLint: no violation.`) |
+| Fast lint & script checks | `Scripts/lint/fast_check.sh` | `d357de711` | 2027-01-01 | Local Mac | Passed (1,503 script tests across 6 suites, dependency allowlist, pin & test plan checks, string catalogs, cookie audit, suppression check, Ruff, ShellCheck, shfmt, actionlint) |
+| Repo rules | `python3 Scripts/lint/check_repo.py` | `d357de711` | 2027-01-01 | Local Mac | Passed (`rc=0`) |
+| String catalogs | `python3 Scripts/catalog/check_catalogs.py` | `d357de711` | 2027-01-01 | Local Mac | Passed (0 problems in 26 catalogs, 1,357 keys) |
+| App storage isolation | `python3 Scripts/lint/app_storage_isolation.py check` | `d357de711` | 2027-01-01 | Local Mac | Passed (0 break(s) of the app-storage isolation rule) |
+| UserDefaults plist check | `ls $HOME/Library/Preferences/` | `d357de711` | 2027-01-01 | Local Mac | Passed (zero new `UserDefaults` plists created by Phase 28 or Plan 28-09 verification runs) |
+| macOS build check | `python3 Scripts/lint/platform_build_check.py --platform macos --output .airbuild/jobs/phase-28/09/macos` | `d357de711` | 2027-01-01 | Local Mac | Passed (0 compiler warnings/errors in repo code; no shared public AppKit type; Info.plist clean) |
+| visionOS build check | `python3 Scripts/lint/platform_build_check.py --platform visionos` | `d07d4df19` | 2027-01-01 | Full-suite Mac mini | Passed (0 compiler warnings/errors in repo code; no shared public UIKit type) |
+| iOS unit & hosted tests | `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda -testPlan FeatureTests` | `d07d4df19` | 2027-01-01 | Full-suite Mac mini (iOS Simulator) | Passed (**6,092 runs / 3,624 methods**, 0 failed, 0 runtime warnings, 492.8s) |
+| macOS unit & hosted tests | `xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda-macOS -testPlan FeatureTests-macOS CODE_SIGNING_ALLOWED=NO` | `d07d4df19` | 2027-01-01 | Full-suite Mac mini (`macOS`) | Passed (**5,227 runs / 3,166 methods**, 0 failed, 53.8s; fixes all 4 earlier `SelectionClearingTests` / `MacCommandsTests` failures) |
+| iPhone selection UI & audit tests | `xcodebuild test ... -testPlan UITests -only-testing:EhPandaUITests/SelectionModeUITests -only-testing:.../testFavoritesSelectionAudit -only-testing:.../testDownloadsSelectionAudit` | `d357de711` | 2027-01-01 | `EhPanda select iPhone` (iOS 27.3) | Passed (4 of 4 passed, 0 failed, 0 skipped) |
+| iPad selection UI & audit tests | `xcodebuild test ... -testPlan UITests-iPad -only-testing:EhPandaUITests/SelectionModeUITests -only-testing:.../testFavoritesSelectionAudit -only-testing:.../testDownloadsSelectionAudit` | `d357de711` | 2027-01-01 | `EhPanda select iPad` (iPadOS 27.3) | Passed (4 of 4 passed, 0 failed, 0 skipped) |
+| macOS UI tests (build only) | `xcodebuild build-for-testing -project EhPanda.xcodeproj -scheme EhPanda-macOS -testPlan UITests-macOS CODE_SIGNING_ALLOWED=NO` | `d317dd31e` | 2027-01-01 | Local Mac | `TEST BUILD SUCCEEDED` (not launched locally under the headless focus rule) |
+| Advisory visual report | `Scripts/visual/snapshot_advisory.py --groups favorites,downloads --base 7b7bff5a0cc5` | `d07d4df19` | 2027-01-01 | Local Mac | Exit `0` (`added: 18`, `beyond-tolerance: 38`, `within-tolerance: 1`, `identical-digest: 2`, `notApplicable: 1`, `noisy: 0`); report at `.capture/p28-08-advisory/report/index.html` |
+
+## Human-Check Items (Pending Owner Go-Ahead)
+
+1. **Live macOS UI execution and foreground window inspection** (`Favorites-Selection-Mac`, `Downloads-Selection-Mac`, `UITests-macOS` live run): deferred per headless rule prohibiting foreground window launch or screen-focus capture without explicit owner go-ahead.
+2. **Physical iPhone / iPad live check & real signed-in batch Move** (`SELECT-03`, `FAV-11`, `T-28-19`, `T-28-20`): Device MCP only on physical devices; real account Favorites mutations require explicit owner authorization before moving two real favorites with notes and moving them back.
+3. **Owner visual review** of the fresh captures under `.airbuild/jobs/phase-28/09/captures/` alongside `28-VERIFICATION.md`.
