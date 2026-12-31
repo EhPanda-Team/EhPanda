@@ -139,6 +139,16 @@ struct AppReducer {
     @Dependency(\.appLaunchAutomationClient) private var appLaunchAutomationClient
 
     var body: some Reducer<State, Action> {
+        features
+            // Around all of them, so that every route to another tab, Library source or sidebar destination is seen
+            // after the reducer that takes it.
+            .onChange(of: \.shownSelectionPage) { left, state in
+                endSelectionEffect(leaving: left, state: state)
+            }
+    }
+
+    @ReducerBuilder<State, Action>
+    private var features: some Reducer<State, Action> {
         BindingReducer()
             .onChange(of: \.presentationState.destination) { oldValue, state in
                 // A window regular in both dimensions presents Setting as a sheet; when it's
@@ -781,7 +791,9 @@ private extension AppReducer {
                     if !state.favoritesState.path.isEmpty {
                         state.favoritesState.path.removeAll()
                         effects.append(hapticEffect)
-                    } else if cookieClient.didLogin {
+                    } else if cookieClient.didLogin, !state.favoritesState.selection.isActive {
+                        // A reload would drop galleries chosen further down, as a pull would (G-14). iPad keeps its
+                        // tabs while selecting.
                         effects.append(.send(.favorites(.fetchGalleries())))
                         effects.append(hapticEffect)
                     }
