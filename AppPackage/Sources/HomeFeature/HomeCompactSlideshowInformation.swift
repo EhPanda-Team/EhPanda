@@ -11,13 +11,16 @@ struct HomeCompactSlideshowInformation: View {
     let gallery: Gallery
     var stacksStats = false
 
+    private var statLines: HomeSlideshowStatLines {
+        HomeSlideshowStatLines(
+            rating: gallery.rating, pageCount: gallery.pageCount, category: gallery.category, valueFont: .caption
+        )
+    }
+
     var body: some View {
         Group {
             if stacksStats {
-                HomeSlideshowStatLines(
-                    rating: gallery.rating, pageCount: gallery.pageCount, category: gallery.category,
-                    valueFont: .caption
-                )
+                statLines
             } else {
                 // Both grids keep their one-line widths, so the layout can read the narrower grid's width as the
                 // least the stats need (its proposal of zero width gets the last option at that width).
@@ -29,8 +32,9 @@ struct HomeCompactSlideshowInformation: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home_slideshow_information")
+        // All three stats, also when the narrower grid has no room to draw the category.
+        .homeSlideshowSpokenStats { statLines }
+        .homeSlideshowInformationElement()
     }
 
     private func metadata(showsCategory: Bool) -> some View {

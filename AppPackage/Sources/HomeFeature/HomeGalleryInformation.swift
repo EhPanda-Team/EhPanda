@@ -72,13 +72,17 @@ struct HomeSlideshowInformation: View {
             }
             .font(.subheadline)
             statistics
+                .homeSlideshowSpokenStats {
+                    HomeSlideshowStatLines(
+                        pageCount: gallery.pageCount, category: gallery.category, valueFont: .subheadline
+                    )
+                }
                 .frame(maxWidth: 360, alignment: .leading)
             if !gallery.homeSlideshowTags.isEmpty {
                 HomeSlideshowTags(gallery: gallery)
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home_slideshow_information")
+        .homeSlideshowInformationElement()
     }
 
     /// Pages and category in two equal columns, or, when the columns do not fit the 360 pt this block is capped at,
@@ -111,6 +115,10 @@ struct HomeSlideshowInformation: View {
 
     @ViewBuilder private var ratingAndLanguage: some View {
         HomeGalleryRating(rating: gallery.rating)
+            .homeSlideshowSpokenStats {
+                Text(.homeMetadataRating)
+                Text(gallery.rating.halfRounded, format: .number.precision(.fractionLength(1)))
+            }
         if let language = gallery.language {
             Text(language.value).foregroundStyle(.secondary)
         }
