@@ -576,6 +576,51 @@ struct SelectionToolbarTests {
         }
     }
 
+    // MARK: Back button
+
+    /// A collapsed split view shows Favorites with a way back to the categories. Selecting takes it away, so the page
+    /// cannot be left with its selection open, and confirming brings it back.
+    @Test
+    func selectingTakesTheWayBackAway() async throws {
+        try await withIsolatedAppStorage(named: "SelectionToolbarTests") { defaults in
+            try await withDependencies {
+                $0.context = .preview
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
+                $0.cookieClient = .previewLoggedIn
+            } operation: {
+                let store = Store(initialState: FavoritesReducer.State(), reducer: FavoritesReducer.init)
+                let host = NavigationSplitView(preferredCompactColumn: .constant(.detail)) {
+                    Color.clear
+                } detail: {
+                    FavoritesView(store: store)
+                }
+                .environment(\.horizontalSizeClass, .compact)
+
+                try await HostedView.withRoot(of: host, size: Self.phoneSize) { root in
+                    let window = try #require(root.window)
+                    @MainActor func showsBackButton() -> Bool {
+                        AccessibilityElements.elements(under: window).contains(where: {
+                            AccessibilityElements.identifier(of: $0) == "BackButton"
+                                && ($0 as? UIView).map({ Self.isOnScreen($0, in: window) }) != false
+                        })
+                    }
+                    try await Task.sleep(for: .seconds(1))
+                    try #require(showsBackButton(), "There is no way back before selecting.")
+
+                    store.send(.binding(.set(\.selection, GallerySelection(isActive: true))))
+                    try await Task.sleep(for: .seconds(1))
+                    _ = try Self.element(AccessibilityIdentifiers.gallerySelectionConfirm, in: window)
+                    #expect(!showsBackButton())
+
+                    store.send(.endSelection)
+                    try await Task.sleep(for: .seconds(1))
+                    #expect(showsBackButton())
+                }
+            }
+        }
+    }
+
     /// Hosts Favorites in a tab view, starts selecting and looks for the tabs.
     private func expectTabs(hidden: Bool, under hidesTabBarWhileSelecting: Bool) async throws {
         let store = Store(initialState: FavoritesReducer.State(), reducer: FavoritesReducer.init)

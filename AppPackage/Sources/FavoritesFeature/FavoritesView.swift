@@ -134,6 +134,8 @@ public struct FavoritesView: View {
             .modifier(LibraryNavigationTitle(
                 title: navigationTitle, menu: libraryTitleMenu, selectionTitle: selectionTitle
             ))
+            // In a collapsed split view the way back to the categories would leave the selection open behind it.
+            .platformNavigationBarBackButtonHidden(store.selection.isActive)
             // macOS has no tab bar and no select mode.
             #if os(iOS)
             .toolbar(store.selection.isActive && hidesTabBarWhileSelecting ? .hidden : .automatic, for: .tabBar)
