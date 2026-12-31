@@ -28,6 +28,13 @@ struct LibraryReducer: Sendable {
             }
         }
 
+        /// Whether the tabs leave while a Library page selects galleries (owner decision, 2026-12-31). A compact width
+        /// takes them away, where they lie at the bottom under the page's action row. A regular width keeps them at the
+        /// top. Without the sidebar, on iPhone, they lie at the bottom in either width and always leave.
+        static func hidesTabBarWhileSelecting(isCompactWidth: Bool, usesSidebar: Bool) -> Bool {
+            isCompactWidth || !usesSidebar
+        }
+
         init(selection: LibraryGroup? = nil) {
             self.selection = selection
         }

@@ -11,21 +11,31 @@ import SFSafeSymbolsExt
 import SwiftUI
 
 struct LibraryView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Bindable var store: StoreOf<LibraryReducer>
     var favoritesStore: StoreOf<FavoritesReducer>
     var downloadsStore: StoreOf<DownloadsReducer>
 
+    /// Read here, not in the page, because a split view's column has a size class of its own.
+    private var hidesTabBarWhileSelecting: Bool {
+        LibraryReducer.State.hidesTabBarWhileSelecting(
+            isCompactWidth: horizontalSizeClass == .compact, usesSidebar: store.usesSidebar
+        )
+    }
+
     var body: some View {
         Group {
             if store.usesSidebar {
                 LibrarySidebarView(
-                    store: store, favoritesStore: favoritesStore, downloadsStore: downloadsStore
+                    store: store, favoritesStore: favoritesStore, downloadsStore: downloadsStore,
+                    hidesTabBarWhileSelecting: hidesTabBarWhileSelecting
                 )
             } else {
                 LibraryDetailView(
                     selection: store.selection, favoritesStore: favoritesStore,
                     downloadsStore: downloadsStore, showsCategoryControls: true,
+                    hidesTabBarWhileSelecting: hidesTabBarWhileSelecting,
                     libraryTitleMenu: LibraryTitleMenu(
                         selection: $store.selection.sending(\.select),
                         favoritesIndex: favoritesStore.favoritesIndex,
@@ -48,6 +58,7 @@ private struct LibrarySidebarView: View {
     let store: StoreOf<LibraryReducer>
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
+    let hidesTabBarWhileSelecting: Bool
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
@@ -57,7 +68,8 @@ private struct LibrarySidebarView: View {
         } detail: {
             LibraryDetailView(
                 selection: store.selection, favoritesStore: favoritesStore,
-                downloadsStore: downloadsStore, showsCategoryControls: false, libraryTitleMenu: nil
+                downloadsStore: downloadsStore, showsCategoryControls: false,
+                hidesTabBarWhileSelecting: hidesTabBarWhileSelecting, libraryTitleMenu: nil
             )
             .platformScrollEdgeEffect(.soft, for: .top)
         }
@@ -71,13 +83,15 @@ private struct LibraryDetailView: View {
     let favoritesStore: StoreOf<FavoritesReducer>
     let downloadsStore: StoreOf<DownloadsReducer>
     let showsCategoryControls: Bool
+    let hidesTabBarWhileSelecting: Bool
     let libraryTitleMenu: LibraryTitleMenu?
 
     var body: some View {
         switch selection {
         case .favorites:
             FavoritesView(
-                store: favoritesStore, showsCategoryControls: showsCategoryControls, libraryTitleMenu: libraryTitleMenu
+                store: favoritesStore, showsCategoryControls: showsCategoryControls,
+                hidesTabBarWhileSelecting: hidesTabBarWhileSelecting, libraryTitleMenu: libraryTitleMenu
             )
         case .downloads:
             DownloadsView(

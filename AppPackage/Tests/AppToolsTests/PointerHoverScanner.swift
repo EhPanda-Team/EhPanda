@@ -4,8 +4,8 @@ import Foundation
 /// button style, tap gesture and custom `ButtonStyle`? Source text is only trustworthy when read the way the compiler
 /// reads it, so three passes come first, each keeping the byte length and the line breaks: (1) comments, strings of
 /// every kind and non-ASCII bytes become spaces, so a site or helper named there does not count; (2) `#if` is
-/// evaluated for iOS, the only platform the package builds for; (3) `#Preview` bodies, compiled into the app but
-/// never shown, go blank.
+/// evaluated for iOS, the platform the audit reads (a test of another platform's code names it); (3) `#Preview`
+/// bodies, compiled into the app but never shown, go blank.
 enum PointerHoverScanner {
     /// The kinds of control the audit reads.
     enum SiteKind: String, CaseIterable, Sendable {
@@ -35,6 +35,11 @@ enum PointerHoverScanner {
         }
     }
 
+    /// The platform whose `#if` branches are read.
+    enum Platform: String, Sendable {
+        case iOS, macOS
+    }
+
     /// The members that count as a hover after a site.
     static let hoverMembers: Set<String> = ["interactiveHover", "interactiveIconHover", "cellRowHover"]
     /// The members a custom button style may carry in its body instead.
@@ -45,9 +50,10 @@ extension PointerHoverScanner {
     /// `source` with comments, strings, non-ASCII bytes, inactive `#if` branches and `#Preview` bodies blanked.
     ///
     /// The result is ASCII of the same byte length, with every line break kept.
-    static func preprocessed(_ source: String) -> String {
+    static func preprocessed(_ source: String, platform: Platform = .iOS) -> String {
         var blanker = CommentAndStringBlanker(source: Array(source.utf8))
-        return ascii(blankingPreviewBlocks(in: ConditionalEvaluator.evaluate(blanker.blankedBytes())))
+        let active = ConditionalEvaluator.evaluate(blanker.blankedBytes(), platform: platform)
+        return ascii(blankingPreviewBlocks(in: active))
     }
 
     private static func blankingPreviewBlocks(in bytes: [UInt8]) -> [UInt8] {
@@ -565,9 +571,10 @@ private struct CommentAndStringBlanker {
     }
 }
 
-/// Evaluates `#if` for iOS and blanks what the compiler would skip. The grammar is `!`, `&&`, `||`, parentheses,
-/// `true`, `false`, `os(X)` (true only for iOS), `canImport(X)` (false only for AppKit) and every other name or call
-/// (`DEBUG`, `targetEnvironment(…)`), which is true: better to read a branch the compiler may skip than miss one.
+/// Evaluates `#if` for one platform and blanks what the compiler would skip. The grammar is `!`, `&&`, `||`,
+/// parentheses, `true`, `false`, `os(X)` (true only for the platform), `canImport(X)` (false only for AppKit on iOS and
+/// for UIKit on macOS) and every other name or call (`DEBUG`, `targetEnvironment(…)`), which is true: better to read a
+/// branch the compiler may skip than miss one.
 private enum ConditionalEvaluator {
     private struct Frame {
         let parentActive: Bool
@@ -582,7 +589,7 @@ private enum ConditionalEvaluator {
         case close
     }
 
-    static func evaluate(_ bytes: [UInt8]) -> [UInt8] {
+    static func evaluate(_ bytes: [UInt8], platform: PointerHoverScanner.Platform) -> [UInt8] {
         var output = bytes
         var stack = [Frame]()
         var lineStart = 0
@@ -590,7 +597,7 @@ private enum ConditionalEvaluator {
             let lineEnd = bytes[lineStart...].firstIndex(of: Ascii.newline) ?? bytes.count
             let text = ascii(bytes[lineStart..<lineEnd]).trimmingCharacters(in: .whitespacesAndNewlines)
             if let directive = directive(in: text) {
-                apply(directive, to: &stack)
+                apply(directive, to: &stack, platform: platform)
                 blank(&output, in: lineStart..<lineEnd)
             } else if stack.last?.active == false {
                 blank(&output, in: lineStart..<lineEnd)
@@ -600,18 +607,20 @@ private enum ConditionalEvaluator {
         return output
     }
 
-    private static func apply(_ directive: Directive, to stack: inout [Frame]) {
+    private static func apply(
+        _ directive: Directive, to stack: inout [Frame], platform: PointerHoverScanner.Platform
+    ) {
         switch directive {
         case .open(let condition):
             let parentActive = stack.last?.active ?? true
-            let value = isTrue(condition)
+            let value = isTrue(condition, on: platform)
             stack.append(Frame(parentActive: parentActive, taken: value, active: parentActive && value))
         case .elseIf(let condition):
             guard var frame = stack.popLast() else { return }
             if frame.taken {
                 frame.active = false
             } else {
-                let value = isTrue(condition)
+                let value = isTrue(condition, on: platform)
                 frame.active = frame.parentActive && value
                 frame.taken = value
             }
@@ -648,14 +657,15 @@ private enum ConditionalEvaluator {
         return String(rest)
     }
 
-    private static func isTrue(_ condition: String) -> Bool {
-        var parser = ConditionParser(bytes: Array(condition.utf8))
+    private static func isTrue(_ condition: String, on platform: PointerHoverScanner.Platform) -> Bool {
+        var parser = ConditionParser(bytes: Array(condition.utf8), platform: platform)
         return parser.parseOr()
     }
 }
 
 private struct ConditionParser {
     let bytes: [UInt8]
+    let platform: PointerHoverScanner.Platform
     var cursor = 0
 
     mutating func parseOr() -> Bool {
@@ -704,8 +714,8 @@ private struct ConditionParser {
         }
         switch name {
         case "false": return false
-        case "os": return argument == "iOS"
-        case "canImport": return argument != "AppKit"
+        case "os": return argument == platform.rawValue
+        case "canImport": return argument != (platform == .iOS ? "AppKit" : "UIKit")
         default: return true
         }
     }

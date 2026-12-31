@@ -20,18 +20,27 @@ public struct FavoritesView: View {
     /// The search field comes back open after select mode when the list is at its top (`selectionListTop`).
     @State private var returnsSearchExpanded = false
     @SharedReader(.didLogin) private var didLogin: Bool
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    /// The layout switch of select mode writes the list's layout.
+    @Shared(.setting) private var setting: Setting
+    #endif
     @Bindable private var store: StoreOf<FavoritesReducer>
 
     private let showsCategoryControls: Bool
+    private let hidesTabBarWhileSelecting: Bool
     private let libraryTitleMenu: LibraryTitleMenu?
     private let embedsNavigationStack: Bool
 
     public init(
         store: StoreOf<FavoritesReducer>, showsCategoryControls: Bool = false,
+        hidesTabBarWhileSelecting: Bool = false,
         libraryTitleMenu: LibraryTitleMenu? = nil, embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.showsCategoryControls = showsCategoryControls
+        self.hidesTabBarWhileSelecting = hidesTabBarWhileSelecting
         self.libraryTitleMenu = libraryTitleMenu
         self.embedsNavigationStack = embedsNavigationStack
     }
@@ -127,7 +136,12 @@ public struct FavoritesView: View {
             ))
             // macOS has no tab bar and no select mode.
             #if os(iOS)
-            .toolbar(store.selection.isActive && showsCategoryControls ? .hidden : .automatic, for: .tabBar)
+            .toolbar(store.selection.isActive && hidesTabBarWhileSelecting ? .hidden : .automatic, for: .tabBar)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if store.selection.isActive {
+                    selectionActions
+                }
+            }
             #endif
     }
 
@@ -162,6 +176,13 @@ public struct FavoritesView: View {
                 scrollPositionID: $store.visibleGalleryID
             )
             .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
+            #if os(iOS)
+            // The action row's edge is the system's effect on the list. Outside select mode it stays as the Library
+            // sets it.
+            .platformScrollEdgeEffect(
+                store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
+            )
+            #endif
             .animation(reduceMotion ? nil : .default, value: (store.galleries ?? []).map(\.id))
             .accessibilityIdentifier(AccessibilityIdentifiers.favoritesGalleryList)
             .overlay {
@@ -202,15 +223,31 @@ public struct FavoritesView: View {
     }
 
     #if os(iOS)
-    /// The bar in select mode. Leaving is the system's confirm button, a checkmark without a text label.
     private func selectionToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .confirmationAction) {
-            Button(role: .confirm) {
-                store.send(.endSelection)
-            }
-            .accessibilityLabel(.RLocalizable.accessibilityDoneSelecting)
-            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionConfirm)
+        SelectionBarContent(
+            selectedCount: store.selection.selectedIDs.count,
+            emptyTitle: .RLocalizable.selectionSelectGalleries,
+            areAllSelected: store.selection.containsAll(of: (store.galleries ?? []).map(\.id)),
+            layout: Binding($setting).galleryListPresentation[.favorites],
+            toggleSelectAll: { store.send(.toggleSelectAll) },
+            confirm: { store.send(.endSelection) }
+        )
+    }
+
+    /// The actions on the selected galleries. Both are off until they are wired up.
+    private var selectionActions: some View {
+        SelectionToolbar {
+            SelectionToolbarButton(.RLocalizable.myTagsMove, systemSymbol: .folder) {}
+                .disabled(true)
+                .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionMove)
+            SelectionToolbarButton(
+                .RLocalizable.myTagsRemove, systemSymbol: .heartSlash, colorRole: .destructive
+            ) {}
+                .disabled(true)
+                .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionRemove)
         }
+        // The board stands the row 4 pt above the safe area on iPhone and 12 pt above it in a wide window.
+        .padding(.bottom, horizontalSizeClass == .regular ? 12 : 4)
     }
     #endif
 

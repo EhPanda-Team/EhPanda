@@ -166,6 +166,17 @@ public enum AccessibilityIdentifiers {
     public static let gallerySelectionStart = "gallery-selection-start"
     /// The confirm button that leaves select mode.
     public static let gallerySelectionConfirm = "gallery-selection-confirm"
+    /// `Select All`, or `Deselect All`, at the leading edge of the bar in select mode.
+    public static let gallerySelectionSelectAll = "gallery-selection-select-all"
+    /// The one-tap layout switch of the bar in select mode.
+    public static let gallerySelectionLayoutSwitch = "gallery-selection-layout-switch"
+    /// The actions of the row at the bottom in select mode: Move and Remove on Favorites, Pause, Resume and Delete on
+    /// Downloads.
+    public static let gallerySelectionMove = "gallery-selection-move"
+    public static let gallerySelectionRemove = "gallery-selection-remove"
+    public static let gallerySelectionPause = "gallery-selection-pause"
+    public static let gallerySelectionResume = "gallery-selection-resume"
+    public static let gallerySelectionDelete = "gallery-selection-delete"
     /// The mark on a cover. It is hidden from accessibility, so only the view tree carries it.
     public static let gallerySelectionBadge = "gallery-selection-badge"
 

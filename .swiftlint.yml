@@ -217,10 +217,11 @@ custom_rules:
     # `dynamicTypeSize.isAccessibilitySize` have no `(` after the name and stay legal (Phase 16 D-17).
     regex: '\.dynamicTypeSize\s*\('
     message: 'Capping or clamping Dynamic Type with .dynamicTypeSize(...) is banned (Phase 10 D-02). Read @Environment(\.dynamicTypeSize) and reflow instead.'
-    # Owner-approved toolbar parity is confined to the reader's lower controls.
-    # The companion rule below still rejects every other range in that file.
+    # Owner-approved toolbar parity is confined to the reader's lower controls, and the owner's cap on the
+    # action row of select mode to that row. The companion rules below still reject every other range there.
     excluded:
       - '.*/Sources/ReadingFeature/Support/ControlPanel\.swift$'
+      - '.*/Sources/GalleryListComponents/Selection/SelectionToolbar\.swift$'
     excluded_match_kinds:
       - comment
       # `doccomment`, NOT `doc_comment`. An unrecognised kind makes SwiftLint discard the WHOLE
@@ -236,6 +237,20 @@ custom_rules:
       - '.*/Sources/ReadingFeature/Support/ControlPanel\.swift$'
     regex: '\.dynamicTypeSize\s*\((?!DynamicTypeSize\.large\.\.\.DynamicTypeSize\.xxLarge\))'
     message: 'Only the owner-approved native toolbar range .large ... .xxLarge is permitted for the lower reading controls.'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    severity: error
+
+  # Owner message 25831 (2026-12-31): "labels in the row should be cut off from a specific dynamic type and never
+  # grow bigger. The row is one line only." That type is Extra Large (Phase 28 D-04).
+  selection_toolbar_dynamic_type_range:
+    name: "Selection Toolbar Dynamic Type Range"
+    included:
+      - '.*/Sources/GalleryListComponents/Selection/SelectionToolbar\.swift$'
+    regex: '\.dynamicTypeSize\s*\((?!\.\.\.DynamicTypeSize\.xLarge\))'
+    message: 'Only the owner-approved cap ...DynamicTypeSize.xLarge is permitted for the action row of select mode.'
     excluded_match_kinds:
       - comment
       - doccomment
