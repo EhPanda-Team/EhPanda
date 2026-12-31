@@ -58,12 +58,13 @@ status: complete
 2. **Hover audit allowance for the layout menu of 28-01** - `9e2d084b0` (test)
 3. **Selection bar and action row on Favorites** - `ac7caf2fd` (feat)
 4. **Planning records** - `ab9e1667b` (docs)
+5. **No way back while selecting in a narrow window** - `cd2a34934` (fix)
 
 A separate fix, `6d4928ad5`, keeps two grid columns only on iPhone. The earlier `664a47334` had applied that floor to iPad too.
 
 ## Test Results
 
-The tree these commits hold was tested as build fs16.
+The tree of the commits above was tested as build fs16. The back button fix that followed was tested as build fs17.
 
 | Run | Result |
 | --- | --- |
@@ -71,21 +72,37 @@ The tree these commits hold was tested as build fs16.
 | macOS build | No warning in repository code |
 | visionOS build | No warning in repository code |
 
+fs17 ran the same iOS test list on an iPhone 18 Pro simulator, iOS 27.3: 196 tests (397 runs with arguments) passed, 0 failed, among them the new `selectingTakesTheWayBackAway`. The macOS and visionOS builds showed no warning in repository code.
+
 Five probes each broke one behaviour on purpose, and each turned the intended test of `SelectionToolbarTests` red: a text label on the confirm button, a confirm button that is not pinned, no confirm button (five tests), tabs kept by the view, and tabs kept in a compact width.
 
 SwiftLint, the app storage isolation check, `check_repo.py` and `check_catalogs.py` (26 catalogs, 1,358 keys) passed on the committed tree.
 
 ## Live Check
 
-Build fs16 on an iPhone simulator (402 x 874 pt) and an 11-inch iPad Pro simulator, iOS 27.3, light appearance, stubbed network with fixture data.
+Simulators on iOS 27.3, stubbed network with fixture data.
 
-- iPhone: while selecting, the tabs and the search field are gone. After the confirm button both are back.
-- iPad, landscape: the Front Page grid has six columns. On Favorites the tabs stay at the top while selecting, and the sidebar and the search field stay.
-- iPad, window 375 pt wide: the grid has one column (two in a build without the fix). While selecting, the tabs are gone and the count is left out. The back button of the collapsed split view stays next to `Select All`. After confirming, the title came back as the small inline title, not the large one; the cause was not looked into.
+Build fs16:
 
-Pictures: `.airbuild/jobs/phase-28/10/live/iphone-fs16-before-after.png` and `ipad-fs16-before-after.png`.
+- iPhone (402 x 874 pt): list and grid match `Favorites-Selection-iPhone` and `Favorites-Grid-Selection-iPhone`, light and dark. While selecting, the tabs and the search field are gone. After the confirm button both are back.
+- 11-inch iPad Pro, landscape: compared with `Favorites-Selection-iPad`, light and dark. The tabs stay at the top while selecting, and the sidebar and the search field stay. The Front Page grid has six columns.
+- iPhone SE (375 pt), German, largest text size: compared with the board at that size. A long press shows the Large Content Viewer for `Deselect All`, the layout switch, the confirm button, Move and Remove. The viewer calls the confirm button by the system's word for it.
+- iPhone Duo, closed, open and half folded: the action row stays clear of the fold when the fold is active. Open and flat, the fold is inactive and the row crosses the middle.
 
-The pictures were not compared with the boards.
+Differences from the boards, and what was decided:
+
+- The grid ground stays white. The boards were wrong and are being corrected; `28-CONTEXT.md` D-03 and the expected text of this plan now say so.
+- The count on iPhone Duo may sit where iOS places it, even on the fold: it is a label, and only buttons move off the fold. G-16 records the exception.
+- Move and Remove are drawn enabled and are off until 28-03.
+
+iPad window 375 pt wide:
+
+- The grid has one column (two in a build without the fix). While selecting, the tabs are gone and the count is left out.
+- The collapsed split view kept its back button next to `Select All`, and tapping it left the column with select mode open. Fixed in fs17: while selecting there is no back button, and a swipe that goes back while browsing does nothing. After confirming, the button and the swipe are back. Photos behaves the same on a pushed page: `Select All` takes the back button's place and the swipe does nothing.
+- After confirming, the title comes back as the small inline title, not the large one, until the list is pulled. It follows from switching the title display to inline while selecting; accepted.
+- After the window is widened again the search field is missing, as on Downloads. This is the system's behavior; accepted.
+
+Pictures: `.airbuild/jobs/phase-28/10/live/` (`boards-iphone.png`, `boards-ipad.png`, `se-ax5.png`, `se-lcv.png`, `duo.png`, `narrow-back-and-title.png`, `narrow-search.png`, `fix/compare-photos.png`).
 
 ## Deviations from Plan
 
@@ -96,11 +113,8 @@ The pictures were not compared with the boards.
 
 ## Not Verified
 
-- No comparison with `Favorites-Selection-iPhone`, `Favorites-Grid-Selection-iPhone` or `Favorites-Selection-iPad`, and no dark appearance.
-- The smallest iPhone in German at the largest text size was not looked at live; hosted tests cover the narrow bar.
-- The Large Content Viewer of the action row was not tried with a long press.
-- iPhone Duo, open and half folded, was not looked at live; hosted tests cover the placement.
-- The back button in the narrow iPad window was not tapped while selecting. A change of tab or sidebar destination ends select mode only with 28-05.
+- A change of tab or sidebar destination ends select mode only with 28-05.
+- VoiceOver was not run by hand; hosted tests cover the order and the names.
 - No physical device was used.
 
 ## Next Phase Readiness

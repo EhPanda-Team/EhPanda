@@ -22,7 +22,7 @@ Requirements: SELECT-01 to SELECT-07.
 
 - **D-01:** On macOS, moving and deleting several galleries updates the existing context menu. No selection UI is added there: no `Select` button, no confirm button, no checkboxes, no changed toolbar. Selection is Finder-style.
 - **D-02:** On iPhone and iPad, selection mode ends with an icon-only confirm button made with `Button(role: .confirm)`. It has no "Done" text label.
-- **D-03:** On iPad, the ground of the top toolbar matches the grouped background. The bottom edge uses the real system scroll edge effect, never a drawn gradient and never a solid footer. The gradient on the boards stands in for the system effect.
+- **D-03:** On iPad, the ground of the top toolbar matches the page below it: the grouped background over the list, the system background over the grid, which keeps it (designer, 2026-12-31, card 26321). The bottom edge uses the real system scroll edge effect, never a drawn gradient and never a solid footer. The gradient on the boards stands in for the system effect.
 - **D-04:** The bottom action row stays on one line, with its type capped at Extra Large as drawn. The AX5 layouts are built as drawn.
 
 ### Selection mode on iPhone and iPad
