@@ -26,6 +26,8 @@ public struct FavoritesView: View {
     @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// The layout switch of select mode writes the list's layout.
     @Shared(.setting) private var setting: Setting
+    /// The width of the page, which decides the room the selection bar has for its title.
+    @State private var pageWidth: CGFloat = 0
     #endif
     @Bindable private var store: StoreOf<FavoritesReducer>
 
@@ -147,6 +149,7 @@ public struct FavoritesView: View {
             // macOS has no tab bar and no select mode.
             #if os(iOS)
             .toolbar(store.selection.isActive && hidesTabBarWhileSelecting ? .hidden : .automatic, for: .tabBar)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { pageWidth = $0 }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 if store.selection.isActive {
                     selectionActions
@@ -236,9 +239,12 @@ public struct FavoritesView: View {
 
     #if os(iOS)
     private func selectionToolbar() -> some ToolbarContent {
-        SelectionBarContent(
+        let loadedIDs = (store.galleries ?? []).map(\.id)
+        return SelectionBarContent(
             selectedCount: store.selection.selectedIDs.count,
-            areAllSelected: store.selection.containsAll(of: (store.galleries ?? []).map(\.id)),
+            loadedCount: loadedIDs.count,
+            pageWidth: pageWidth,
+            areAllSelected: store.selection.containsAll(of: loadedIDs),
             layout: Binding($setting).galleryListPresentation[.favorites],
             isDisabled: runningSelectionRequest != nil,
             toggleSelectAll: { store.send(.toggleSelectAll) },

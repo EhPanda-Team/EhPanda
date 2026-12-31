@@ -45,7 +45,7 @@ struct SelectionToolbarTests {
 
     private func barHost(
         selectedCount: Int = 2, areAllSelected: Bool = false, layout: GalleryListDisplayMode = .row,
-        locale: Locale = Locale(identifier: "en_US")
+        locale: Locale = Locale(identifier: "en_US"), pageWidth: CGFloat = phoneSize.width
     ) -> some View {
         NavigationStack {
             Color.clear
@@ -53,6 +53,8 @@ struct SelectionToolbarTests {
                 .toolbar {
                     SelectionBarContent(
                         selectedCount: selectedCount,
+                        loadedCount: 24,
+                        pageWidth: pageWidth,
                         areAllSelected: areAllSelected,
                         layout: .constant(layout),
                         toggleSelectAll: {},
@@ -177,7 +179,7 @@ struct SelectionToolbarTests {
     func theTrailingControlsStayInANarrowBar(language: String) throws {
         let locale = Locale(identifier: language)
         try withIsolatedStorage {
-            let host = barHost(areAllSelected: true, locale: locale)
+            let host = barHost(areAllSelected: true, locale: locale, pageWidth: Self.narrowSize.width)
             try HostedView.withRoot(of: host, size: Self.narrowSize) { root in
                 let window = try #require(root.window)
                 let leading = try Self.element(AccessibilityIdentifiers.gallerySelectionSelectAll, in: window)
@@ -208,7 +210,7 @@ struct SelectionToolbarTests {
         let whole = UIHostingController(rootView: Text(verbatim: title).font(.headline))
             .sizeThatFits(in: CGSize(width: 1_000, height: 100)).width
         try withIsolatedStorage {
-            let host = barHost(selectedCount: 0, locale: locale)
+            let host = barHost(selectedCount: 0, locale: locale, pageWidth: Self.narrowSize.width)
             try HostedView.withRoot(of: host, size: Self.narrowSize) { root in
                 let window = try #require(root.window)
                 try #require(root.traitCollection.preferredContentSizeCategory == .large)
@@ -251,7 +253,9 @@ struct SelectionToolbarTests {
         // With nothing selected the middle holds its longest text.
         let selectedCount = areAllSelected ? 24 : 0
         return try withIsolatedStorage {
-            let host = barHost(selectedCount: selectedCount, areAllSelected: areAllSelected, locale: locale)
+            let host = barHost(
+                selectedCount: selectedCount, areAllSelected: areAllSelected, locale: locale, pageWidth: width
+            )
             return try HostedView.withRoot(of: host, size: CGSize(width: width, height: 700)) { root in
                 let window = try #require(root.window)
                 try Self.useLargestTextSize(in: window, root: root)
@@ -369,6 +373,30 @@ struct SelectionToolbarTests {
             selectedCount: 2, areAllSelected: false
         ),
         BarPicture(
+            name: "bar-375-en-none-selected", width: 375, language: "en_US", isLargestText: false,
+            selectedCount: 0, areAllSelected: false
+        ),
+        BarPicture(
+            name: "bar-375-en-all-selected", width: 375, language: "en_US", isLargestText: false,
+            selectedCount: 24, areAllSelected: true
+        ),
+        BarPicture(
+            name: "bar-375-de-none-selected", width: 375, language: "de", isLargestText: false,
+            selectedCount: 0, areAllSelected: false
+        ),
+        BarPicture(
+            name: "bar-375-de-all-selected", width: 375, language: "de", isLargestText: false,
+            selectedCount: 24, areAllSelected: true
+        ),
+        BarPicture(
+            name: "bar-375-ja-none-selected", width: 375, language: "ja", isLargestText: false,
+            selectedCount: 0, areAllSelected: false
+        ),
+        BarPicture(
+            name: "bar-375-ja-all-selected", width: 375, language: "ja", isLargestText: false,
+            selectedCount: 24, areAllSelected: true
+        ),
+        BarPicture(
             name: "bar-375-de-ax5-none-selected", width: 375, language: "de", isLargestText: true,
             selectedCount: 0, areAllSelected: false
         ),
@@ -385,7 +413,7 @@ struct SelectionToolbarTests {
         try withIsolatedStorage {
             let host = barHost(
                 selectedCount: picture.selectedCount, areAllSelected: picture.areAllSelected,
-                locale: Locale(identifier: picture.language)
+                locale: Locale(identifier: picture.language), pageWidth: picture.width
             )
             try HostedView.withRoot(of: host, size: CGSize(width: picture.width, height: 700)) { root in
                 let window = try #require(root.window)
