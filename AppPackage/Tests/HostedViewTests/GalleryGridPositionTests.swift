@@ -12,7 +12,10 @@ import UIKit
 /// The gallery grid beside a split view's sidebar, where the page reaches under a leading safe area. Once a reader has
 /// scrolled the grid, turning the iPad keeps every column on screen, also when the grid came from the list.
 @MainActor
-@Suite(.accessibilityRuntime)
+@Suite(
+    .accessibilityRuntime,
+    .enabled("Only iPad shows a sidebar beside the page") { await UIDevice.current.userInterfaceIdiom == .pad }
+)
 struct GalleryGridPositionTests {
     @Observable
     final class Page {
