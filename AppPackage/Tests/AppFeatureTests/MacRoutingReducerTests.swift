@@ -173,6 +173,8 @@ struct MacRoutingReducerTests {
         #expect(store.state.activeMacNewDawn == greeting)
     }
 
+    // The login window is macOS only; iPhone and iPad go to the Setting tab for it.
+    #if os(macOS)
     @MainActor
     @Test
     func archivesLoginDelegateOpensMacLoginWindowAcrossStacks() async throws {
@@ -228,6 +230,7 @@ struct MacRoutingReducerTests {
         #expect(downloadsStore.state.pendingMacWindowRequest == .login)
         await downloadsStore.skipInFlightEffects()
     }
+    #endif
 }
 
 private extension MacRoutingReducerTests {

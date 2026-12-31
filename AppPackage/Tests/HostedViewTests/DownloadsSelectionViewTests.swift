@@ -6,6 +6,7 @@ import CookieClient
 import DownloadClient
 @testable import DownloadsFeature
 import Foundation
+import GalleryListComponents
 import Sharing
 import SwiftUI
 import Testing
@@ -91,8 +92,10 @@ struct DownloadsSelectionViewTests {
                     state.selection = GallerySelection(isActive: true, selectedIDs: selectedIDs)
                 }
                 state.runningBatch = running
+                // Two columns on iPad too, where one would put the third gallery off the page at this width.
                 let view = DownloadsView(store: Store(initialState: state, reducer: DownloadsReducer.init))
                     .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.galleryGridKeepsTwoColumns, true)
                 try HostedView.withRoot(of: view, size: Self.size) { root in
                     let window = try #require(root.window)
                     try body(AccessibilityElements.elements(under: window), root)

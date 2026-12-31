@@ -8,8 +8,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The columns of the gallery grid on iPhone and on iPad, and the card a cell of it lifts into. The host app runs on an
-/// iPhone, so the grid follows the device for the iPhone cases and is told for the iPad ones.
+/// The columns of the gallery grid on iPhone and on iPad, and the card a cell of it lifts into. The grid follows the
+/// device for the iPhone case, which therefore runs on iPhone only, and is told for the iPad ones.
 @MainActor
 @Suite(.accessibilityRuntime)
 struct GalleryGridColumnsTests {
@@ -85,7 +85,12 @@ struct GalleryGridColumnsTests {
         }
     }
 
-    @Test(arguments: GalleryGridColumnsTests.widths, [DynamicTypeSize.large, .xxxLarge])
+    @Test(
+        .enabled("The grid keeps two columns on its own on iPhone only") {
+            await UIDevice.current.userInterfaceIdiom == .phone
+        },
+        arguments: GalleryGridColumnsTests.widths, [DynamicTypeSize.large, .xxxLarge]
+    )
     func everyIPhoneWidthShowsTwoColumnsBelowTheAccessibilitySizes(
         width: CGFloat, textSize: DynamicTypeSize
     ) throws {
