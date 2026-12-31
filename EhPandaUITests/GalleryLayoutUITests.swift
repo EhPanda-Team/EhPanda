@@ -18,7 +18,7 @@ final class GalleryLayoutUITests: XCTestCase {
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", size.rawValue]
             try launchFavorites(app)
             defer { app.terminate() }
-            let picker = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")]
+            let picker = app.galleryLayoutPicker(scope: "favorites")
             picker.tapWhenHittable("Presentation at \(size.rawValue)")
             app.buttons["Grid"].tapWhenHittable("Grid at \(size.rawValue)")
             app.requireLibraryNavigationTitle("Favorites")
@@ -41,7 +41,7 @@ final class GalleryLayoutUITests: XCTestCase {
         let app = XCUIApplication()
         try launchFavorites(app)
         defer { app.terminate() }
-        let picker = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")]
+        let picker = app.galleryLayoutPicker(scope: "favorites")
         picker.tapWhenHittable("Favorites layout")
         app.buttons["List"].tapWhenHittable("Favorites Row")
         let gallery = app.staticTexts["Library Study 12"].firstMatch
@@ -121,7 +121,7 @@ final class GalleryLayoutUITests: XCTestCase {
         let app = XCUIApplication()
         try launchFavorites(app)
         defer { app.terminate() }
-        app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")].tapWhenHittable("Favorites layout")
+        app.galleryLayoutPicker(scope: "favorites").tapWhenHittable("Favorites layout")
         app.buttons[layout].tapWhenHittable(layout)
         let content = app.descendants(matching: .any)[AccessibilityIdentifiers.favoritesGalleryList].firstMatch
         let nextPage = app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1025")]
@@ -139,7 +139,7 @@ final class GalleryLayoutUITests: XCTestCase {
             "EHPANDA_AUTOMATION_IPB_PASS_HASH": "fixture-session"
         ])
         XCTAssertTrue(
-            app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")].waitForExistence(timeout: 15)
+            app.galleryLayoutPicker(scope: "favorites").waitForExistence(timeout: 15)
         )
         XCTAssertTrue(app.staticTexts["Library Study 01"].firstMatch.waitForExistence(timeout: 15))
     }

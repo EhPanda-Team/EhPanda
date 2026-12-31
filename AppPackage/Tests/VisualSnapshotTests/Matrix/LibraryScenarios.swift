@@ -382,51 +382,6 @@ enum LibraryScenarios {
         _ = await HostedWindowCapture.settle(window)
         tap?()
         try await RevealStep.awaitDialogPlatter()(window)
-        try await syncDisabledBarControls(in: window)
-    }
-
-    /// Waits for SwiftUI's toolbar update after a row confirmation to disable `GalleryLayoutPicker`'s bar item, then
-    /// toggles `isEnabled` once under the already-dimmed bar so UIKit computes the same disabled+dimmed symbol color
-    /// regardless of whether `.disabled(true)` arrived before or after the dialog dimmed the bar.
-    private static func syncDisabledBarControls(in window: UIWindow) async throws {
-        guard hasPresentedAlert(in: window.rootViewController) else { return }
-        let navigations = navigationControllers(in: window.rootViewController)
-        guard !navigations.isEmpty else { return }
-        func allItems(of navigation: UINavigationController) -> [UIBarButtonItem] {
-            guard let item = navigation.topViewController?.navigationItem else { return [] }
-            let grouped = (item.leadingItemGroups + item.centerItemGroups + item.trailingItemGroups)
-                .flatMap(\.barButtonItems)
-            let pinned = item.pinnedTrailingGroup?.barButtonItems ?? []
-            return (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? []) + grouped + pinned
-        }
-        let clock = ContinuousClock()
-        var budget = StepBudget(.seconds(2))
-        while !budget.isSpent {
-            budget.look()
-            if navigations.flatMap(allItems(of:)).contains(where: { !$0.isEnabled }) {
-                break
-            }
-            try await clock.sleep(for: .milliseconds(100))
-        }
-        for navigation in navigations {
-            let disabled = allItems(of: navigation).filter({ !$0.isEnabled })
-            guard !disabled.isEmpty else { continue }
-            disabled.forEach({ $0.isEnabled = true })
-            navigation.navigationBar.setNeedsLayout()
-            navigation.navigationBar.layoutIfNeeded()
-            disabled.forEach({ $0.isEnabled = false })
-            navigation.navigationBar.setNeedsLayout()
-            navigation.navigationBar.layoutIfNeeded()
-        }
-        window.layoutIfNeeded()
-        try await BrowsingScenarios.waitForRest(window)
-    }
-
-    private static func hasPresentedAlert(in controller: UIViewController?) -> Bool {
-        guard let controller else { return false }
-        if controller.presentedViewController is UIAlertController { return true }
-        if let presented = controller.presentedViewController, hasPresentedAlert(in: presented) { return true }
-        return controller.children.contains(where: hasPresentedAlert(in:))
     }
 
     /// Downloads in the Library, in the first synthetic folder, as the Library shows it on each device. A
@@ -607,12 +562,6 @@ enum LibraryScenarios {
             if let match = clearButton(in: subview) { return match }
         }
         return nil
-    }
-
-    private static func navigationControllers(in controller: UIViewController?) -> [UINavigationController] {
-        guard let controller else { return [] }
-        let own = (controller as? UINavigationController).map({ [$0] }) ?? []
-        return own + controller.children.flatMap(navigationControllers(in:))
     }
 
     private static func firstView<View: UIView>(of type: View.Type, in view: UIView) -> View? {

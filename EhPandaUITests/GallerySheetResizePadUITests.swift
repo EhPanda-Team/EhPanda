@@ -222,7 +222,7 @@ final class GallerySheetResizePadUITests: XCTestCase {
         if overflow.waitForExistence(timeout: 5) {
             overflow.tapWhenHittable("Detail Search overflow menu")
         }
-        let layoutByID = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "search")].firstMatch
+        let layoutByID = app.galleryLayoutPicker(scope: "search")
         let layoutByLabel = app.buttons[Copy.layout].firstMatch
         if layoutByID.waitForExistence(timeout: 3) {
             layoutByID.tapWhenHittable("Search layout picker")

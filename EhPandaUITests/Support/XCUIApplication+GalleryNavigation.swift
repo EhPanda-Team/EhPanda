@@ -4,6 +4,11 @@ import XCTest
 
 @MainActor
 extension XCUIApplication {
+    /// The bar's layout menu, whatever element type it reports.
+    func galleryLayoutPicker(scope: String) -> XCUIElement {
+        descendants(matching: .any)[AccessibilityIdentifiers.galleryLayout(scope: scope)].firstMatch
+    }
+
     @discardableResult
     func requireLibraryNavigationTitle(
         _ source: String, file: StaticString = #filePath, line: UInt = #line

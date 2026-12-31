@@ -22,7 +22,7 @@ final class GalleryCardUITests: XCTestCase {
             addTeardownBlock { app.terminate() }
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", size.rawValue]
             try launch(app, fixtures: fixtures)
-            app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")].tapWhenHittable("Layout")
+            app.galleryLayoutPicker(scope: "favorites").tapWhenHittable("Layout")
             app.buttons["Grid"].tapWhenHittable("Grid")
             let first = app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1001")]
             let second = app.buttons[AccessibilityIdentifiers.galleryListItem(id: "1002")]
@@ -66,7 +66,7 @@ final class GalleryCardUITests: XCTestCase {
         addTeardownBlock { app.terminate() }
         try app.launchStubbed(extraEnvironment: ["EHPANDA_AUTOMATION_TAB": "home"])
         app.buttons["Show All"].firstMatch.tapWhenHittable("Front Page")
-        app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "frontpage")].tapWhenHittable("Front Page layout")
+        app.galleryLayoutPicker(scope: "frontpage").tapWhenHittable("Front Page layout")
         app.buttons["Grid"].tapWhenHittable("Front Page Grid")
         let ratings = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH %@", AccessibilityIdentifiers.galleryGridRatingPrefix
@@ -84,7 +84,7 @@ final class GalleryCardUITests: XCTestCase {
         addTeardownBlock { app.terminate() }
         try launch(app, fixtures: fixtures)
         for layout in ["List", "Grid"] {
-            app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")].tapWhenHittable("Layout")
+            app.galleryLayoutPicker(scope: "favorites").tapWhenHittable("Layout")
             app.buttons[layout].tapWhenHittable(layout)
             for title in [shortTitle, longTitle] {
                 XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 10))
@@ -112,7 +112,7 @@ final class GalleryCardUITests: XCTestCase {
             UITestConstants.fixtureDirectoryEnvironmentKey: fixtures.path()
         ])
         XCTAssertTrue(
-            app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")].waitForExistence(timeout: 15)
+            app.galleryLayoutPicker(scope: "favorites").waitForExistence(timeout: 15)
         )
     }
 

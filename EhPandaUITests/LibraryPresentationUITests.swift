@@ -23,7 +23,7 @@ final class LibraryPresentationUITests: XCTestCase {
         app.requireLibraryNavigationTitle("Favorites")
         let titleMenu = app.descendants(matching: .any)[AccessibilityIdentifiers.libraryTitleMenu].firstMatch
         let usesTitleMenu = titleMenu.exists
-        let presentation = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")]
+        let presentation = app.galleryLayoutPicker(scope: "favorites")
         presentation.tapWhenHittable("Favorites presentation")
         app.buttons["Grid"].tapWhenHittable("Favorites Grid")
         assertGrid(in: app)
@@ -80,13 +80,13 @@ final class LibraryPresentationUITests: XCTestCase {
         ])
         let titleMenu = app.descendants(matching: .any)[AccessibilityIdentifiers.libraryTitleMenu].firstMatch
         if titleMenu.waitForExistence(timeout: 10) {
-            let presentation = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")]
+            let presentation = app.galleryLayoutPicker(scope: "favorites")
             presentation.tapWhenHittable("Favorites presentation")
             app.buttons["Grid"].tapWhenHittable("Favorites Grid")
             titleMenu.tapWhenHittable("Library source menu")
             app.buttons["Downloads"].tapWhenHittable("Phone Library Downloads")
             XCTAssertTrue(
-                app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "downloads")].waitForExistence(timeout: 10)
+                app.galleryLayoutPicker(scope: "downloads").waitForExistence(timeout: 10)
             )
             app.requireLibraryNavigationTitle("Downloads")
             app.buttons["Filters"].tapWhenHittable("Download folder menu")
@@ -105,7 +105,7 @@ final class LibraryPresentationUITests: XCTestCase {
         }
         let favorites = app.buttons[AccessibilityIdentifiers.libraryFavorites(index: -1)]
         favorites.tapWhenHittable("All Favorites category")
-        let picker = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "favorites")]
+        let picker = app.galleryLayoutPicker(scope: "favorites")
         picker.tapWhenHittable("Favorites presentation")
         app.buttons["Grid"].tapWhenHittable("Favorites Grid")
         if !favorites.isHittable {
@@ -118,7 +118,7 @@ final class LibraryPresentationUITests: XCTestCase {
         }
         downloads.tapWhenHittable("Inbox download folder after returning")
         XCTAssertTrue(
-            app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "downloads")].waitForExistence(timeout: 10)
+            app.galleryLayoutPicker(scope: "downloads").waitForExistence(timeout: 10)
         )
         if !downloads.isHittable {
             app.descendants(matching: .any)["BackButton"].firstMatch.tapWhenHittable("Return to categories")
@@ -150,7 +150,7 @@ final class LibraryPresentationUITests: XCTestCase {
             "EHPANDA_AUTOMATION_TAB": "downloads",
             "EHPANDA_UITEST_DOWNLOAD_ROOT": root.path()
         ])
-        let picker = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: "downloads")]
+        let picker = app.galleryLayoutPicker(scope: "downloads")
         XCTAssertTrue(picker.waitForExistence(timeout: 15))
         picker.tapWhenHittable("Downloads presentation")
         app.buttons["List"].tapWhenHittable("Downloads Row")
@@ -280,7 +280,7 @@ final class LibraryPresentationUITests: XCTestCase {
     }
 
     private func assertLibraryTapActions(in app: XCUIApplication, source: String, item: String) throws {
-        let picker = app.buttons[AccessibilityIdentifiers.galleryLayout(scope: source)]
+        let picker = app.galleryLayoutPicker(scope: source)
         XCTAssertTrue(picker.waitForExistence(timeout: 15))
         for layout in ["List", "Grid"] {
             picker.tapWhenHittable("Choose Library layout")

@@ -213,6 +213,18 @@ public struct FavoritesView: View {
     }
     #endif
 
+    /// The checkmark moves only once the server confirms the order (`selectSortOrder`).
+    private func sortOrderPicker(_ orders: [FavoritesSortOrder]) -> some View {
+        Picker(selection: $store.sortOrder.sending(\.selectSortOrder)) {
+            ForEach(orders) { order in
+                Text(order.value).tag(Optional(order))
+            }
+        } label: {
+            Text(.sortOrder)
+        }
+        .pickerStyle(.inline)
+    }
+
     @ContentBuilder private func browsingToolbar() -> some ToolbarContent {
         #if os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
@@ -229,28 +241,24 @@ public struct FavoritesView: View {
             .menuIndicator(.hidden)
             .accessibilityIdentifier("library-favorites-category")
         }
-        #else
-        ToolbarItem(placement: .platformTopBarTrailing) {
-            GalleryLayoutPicker(scope: .favorites)
-        }
-        #endif
         ToolbarItem(placement: .platformTopBarTrailing) {
             Menu {
-                Picker(selection: $store.sortOrder.sending(\.selectSortOrder)) {
-                    ForEach(FavoritesSortOrder.allCases) { order in
-                        Text(order.value).tag(Optional(order))
-                    }
-                } label: {
-                    Text(.sortOrder)
-                }
-                .pickerStyle(.inline)
+                sortOrderPicker(FavoritesSortOrder.allCases)
             } label: {
                 Label(.sortOrder, systemSymbol: .arrowUpArrowDown)
             }
-            #if os(macOS)
             .menuIndicator(.hidden)
-            #endif
         }
+        #else
+        // The layout and the sort order share one menu, each in a section of its own.
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            GalleryLayoutPicker(
+                scope: .favorites, additionalTitle: .sortOrder, additionalValue: store.sortOrder?.value
+            ) {
+                sortOrderPicker([.favoritedTime, .lastUpdateTime])
+            }
+        }
+        #endif
         #if os(macOS)
         ToolbarItem(placement: .platformTopBarTrailing) {
             DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
