@@ -55,7 +55,26 @@ extension GallerySelection {
     }
 }
 
+extension GallerySelection {
+    /// What VoiceOver hears when this selection follows `previous`: the new count, or the empty title once the last
+    /// gallery is dropped. Nothing while the number of chosen galleries stays, and nothing when select mode ends.
+    func announcement(after previous: GallerySelection) -> LocalizedStringResource? {
+        let previousCount = previous.isActive ? previous.selectedIDs.count : 0
+        guard isActive, selectedIDs.count != previousCount else { return nil }
+        return title
+    }
+}
+
 extension View {
+    /// Speaks how many galleries are chosen, once for each change of that number.
+    public func selectionAnnouncements(_ selection: GallerySelection) -> some View {
+        onChange(of: selection) { previous, current in
+            if let announcement = current.announcement(after: previous) {
+                AccessibilityNotification.Announcement(String(localized: announcement)).post()
+            }
+        }
+    }
+
     /// The motion of select mode, for the page's gallery list: the badges and rings come and go with the system's own
     /// transition, and at once under Reduce Motion. A page adds no gate of its own.
     public func selectionMotion(_ selection: GallerySelection) -> some View {

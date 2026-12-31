@@ -117,8 +117,8 @@ public struct SelectionToolbarButton: View {
     private let isRunning: Bool
     private let action: () -> Void
 
-    /// - Parameter isRunning: `true` while the action is on its way: a progress view takes the symbol's place and the
-    ///   button does not act.
+    /// - Parameter isRunning: `true` while the action is on its way: a progress view takes the control's place, keeps
+    ///   its spoken name, and the button does not act.
     public init(
         _ title: LocalizedStringResource,
         systemSymbol: SFSymbol,
@@ -135,15 +135,17 @@ public struct SelectionToolbarButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            Group {
                 if isRunning {
                     ProgressView()
                 } else {
-                    Image(systemSymbol: systemSymbol)
+                    HStack(spacing: 6) {
+                        Image(systemSymbol: systemSymbol)
+                        Text(title)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
                 }
-                Text(title)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isEnabled ? AnyShapeStyle(colorRole.color) : AnyShapeStyle(.tertiary))
@@ -152,6 +154,7 @@ public struct SelectionToolbarButton: View {
         }
         .buttonStyle(.plain)
         .interactiveHover(.highlight, in: .capsule)
+        .accessibilityLabel(title)
         .disabled(isRunning)
         .accessibilityShowsLargeContentViewer {
             Label(title, systemSymbol: systemSymbol)

@@ -17,6 +17,7 @@ import TagTranslationFeature
 public struct FavoritesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedGalleryID: String?
+    @AccessibilityFocusState private var isEmptyStateFocused: Bool
     /// The search field comes back open after select mode when the list is at its top (`selectionListTop`).
     @State private var returnsSearchExpanded = false
     @SharedReader(.didLogin) private var didLogin: Bool
@@ -68,6 +69,11 @@ public struct FavoritesView: View {
         store.selection.isActive ? store.selection.title : nil
     }
 
+    /// Which action on the selection is on its way, if one is. The page's other controls are off meanwhile.
+    private var runningSelectionRequest: GalleryFavoritesReducer.SelectionRequestKind? {
+        store.favorites.selectionRequest?.kind
+    }
+
     /// The compact Library hides the field while selecting; the iPad sidebar layout keeps it (G-12).
     private var hidesSearchField: Bool {
         store.selection.isActive && showsCategoryControls
@@ -77,6 +83,7 @@ public struct FavoritesView: View {
         content
             .animation(.default, value: didLogin)
             .selectionMotion(store.selection)
+            .selectionAnnouncements(store.selection)
             #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).quickSearch
@@ -113,6 +120,7 @@ public struct FavoritesView: View {
                     focusedGalleryID = id
                 case .empty:
                     focusedGalleryID = nil
+                    isEmptyStateFocused = true
                 }
                 store.send(.clearPendingVoiceOverFocus)
             }
@@ -178,6 +186,7 @@ public struct FavoritesView: View {
                 scrollPositionID: $store.visibleGalleryID
             )
             .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
+            .disabled(store.selection.isActive && runningSelectionRequest != nil)
             #if os(iOS)
             // The action row's edge is the system's effect on the list. Outside select mode it stays as the Library
             // sets it.
@@ -189,6 +198,7 @@ public struct FavoritesView: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.favoritesGalleryList)
             .overlay {
                 emptyView
+                    .accessibilityFocused($isEmptyStateFocused)
                     .animation(.default) {
                         $0.visible(store.isEmpty)
                     }
@@ -231,22 +241,35 @@ public struct FavoritesView: View {
             emptyTitle: .RLocalizable.selectionSelectGalleries,
             areAllSelected: store.selection.containsAll(of: (store.galleries ?? []).map(\.id)),
             layout: Binding($setting).galleryListPresentation[.favorites],
+            isDisabled: runningSelectionRequest != nil,
             toggleSelectAll: { store.send(.toggleSelectAll) },
             confirm: { store.send(.endSelection) }
         )
     }
 
-    /// The actions on the selected galleries. Both are off until they are wired up.
+    /// The actions on the selected galleries. One runs at a time.
     private var selectionActions: some View {
-        SelectionToolbar {
-            SelectionToolbarButton(.RLocalizable.myTagsMove, systemSymbol: .folder) {}
-                .disabled(true)
-                .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionMove)
+        @Bindable var favorites = store.scope(\.favorites, action: \.favorites)
+        let running = runningSelectionRequest
+        let isDisabled = store.selection.selectedIDs.isEmpty || running != nil
+        return SelectionToolbar {
             SelectionToolbarButton(
-                .RLocalizable.myTagsRemove, systemSymbol: .heartSlash, colorRole: .destructive
-            ) {}
-                .disabled(true)
-                .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionRemove)
+                .RLocalizable.myTagsMove, systemSymbol: .folder, isRunning: running == .move
+            ) {
+                store.send(.moveSelectionTapped)
+            }
+            .disabled(isDisabled)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionMove)
+            SelectionToolbarButton(
+                .RLocalizable.myTagsRemove, systemSymbol: .heartSlash, colorRole: .destructive,
+                isRunning: running == .remove
+            ) {
+                store.send(.removeSelectionTapped)
+            }
+            .disabled(isDisabled)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionRemove)
+            // On the control that asks, so the confirmation points at it.
+            .confirmationDialog($favorites.scope(\.$removeConfirmation, action: \.removeConfirmation))
         }
         // The board stands the row 4 pt above the safe area on iPhone and 12 pt above it in a wide window.
         .padding(.bottom, horizontalSizeClass == .regular ? 12 : 4)

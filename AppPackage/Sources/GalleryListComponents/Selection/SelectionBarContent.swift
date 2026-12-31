@@ -18,6 +18,7 @@ public struct SelectionBarContent: ToolbarContent {
     private let emptyTitle: LocalizedStringResource
     private let areAllSelected: Bool
     private let layout: Binding<GalleryListDisplayMode>
+    private let isDisabled: Bool
     private let toggleSelectAll: () -> Void
     private let confirm: () -> Void
 
@@ -26,6 +27,7 @@ public struct SelectionBarContent: ToolbarContent {
     ///   - emptyTitle: What the middle says while none is.
     ///   - areAllSelected: `true` once every loaded gallery is chosen; the leading control then deselects them all.
     ///   - layout: The layout of the page's gallery list.
+    ///   - isDisabled: `true` while an action on the selection runs, which turns every control of the bar off.
     ///   - toggleSelectAll: Chooses every loaded gallery, or none.
     ///   - confirm: Leaves select mode.
     public init(
@@ -33,6 +35,7 @@ public struct SelectionBarContent: ToolbarContent {
         emptyTitle: LocalizedStringResource,
         areAllSelected: Bool,
         layout: Binding<GalleryListDisplayMode>,
+        isDisabled: Bool = false,
         toggleSelectAll: @escaping () -> Void,
         confirm: @escaping () -> Void
     ) {
@@ -40,6 +43,7 @@ public struct SelectionBarContent: ToolbarContent {
         self.emptyTitle = emptyTitle
         self.areAllSelected = areAllSelected
         self.layout = layout
+        self.isDisabled = isDisabled
         self.toggleSelectAll = toggleSelectAll
         self.confirm = confirm
     }
@@ -54,6 +58,7 @@ public struct SelectionBarContent: ToolbarContent {
                 // The bar may leave the count out, so VoiceOver reads it here too.
                 .accessibilityValue(.RLocalizable.selectionCount(count: selectedCount), isEnabled: selectedCount > 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionSelectAll)
+                .disabled(isDisabled)
         }
         // Above the layout switch, so that the switch moves into the overflow menu before the leading text does.
         .visibilityPriority(ToolbarItemVisibilityPriority(higherThan: .high))
@@ -65,6 +70,7 @@ public struct SelectionBarContent: ToolbarContent {
         }
         ToolbarItem(placement: .topBarTrailing) {
             SelectionLayoutSwitch(layout: layout)
+                .disabled(isDisabled)
         }
         .visibilityPriority(.high)
         // The only item pinned here. On iOS 27.3 the bar showed just the first of two items placed in this slot, as two
@@ -74,6 +80,9 @@ public struct SelectionBarContent: ToolbarContent {
             Button(role: .confirm, action: confirm)
                 .accessibilityLabel(.RLocalizable.accessibilityDoneSelecting)
                 .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionConfirm)
+                // Escape leaves select mode from a keyboard.
+                .keyboardShortcut(.cancelAction)
+                .disabled(isDisabled)
         }
     }
 }
