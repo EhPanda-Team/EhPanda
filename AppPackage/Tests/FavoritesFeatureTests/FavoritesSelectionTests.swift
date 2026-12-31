@@ -118,6 +118,32 @@ struct FavoritesSelectionTests {
 
     @MainActor
     @Test
+    func changingTheCategoryEndsSelectMode() async {
+        var state = FavoritesReducer.State()
+        state.rawGalleries[state.favoritesIndex] = [Self.makeGallery(gid: "1")]
+        // The other category has its galleries already, so changing to it starts no load.
+        state.rawGalleries[2] = [Self.makeGallery(gid: "2")]
+        let store = TestStore(initialState: state, reducer: FavoritesReducer.init) {
+            $0.cookieClient = .previewLoggedIn
+            $0.hapticsClient = .noop
+        }
+        await store.send(.selectTapped) {
+            $0.selection = GallerySelection(isActive: true)
+        }
+        await store.send(.toggleSelection(gid: "1")) {
+            $0.selection = GallerySelection(isActive: true, selectedIDs: ["1"], anchorID: "1")
+        }
+
+        // The category on screen already: nothing changes.
+        await store.send(.setFavoritesIndex(-1))
+        await store.send(.setFavoritesIndex(2)) {
+            $0.favoritesIndex = 2
+            $0.selection = GallerySelection()
+        }
+    }
+
+    @MainActor
+    @Test
     func editingTheQueryEndsSelectMode() async {
         let store = Self.makeStore()
 

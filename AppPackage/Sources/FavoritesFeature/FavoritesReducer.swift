@@ -326,6 +326,8 @@ public struct FavoritesReducer: Sendable {
                 guard index != state.favoritesIndex else { return .none }
                 state.favoritesIndex = index
                 state.reading.cancelOpening()
+                // Another category shows other galleries; the chosen ones are left behind (D-09).
+                state.selection.end()
                 guard cookieClient.didLogin else { return .none }
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
