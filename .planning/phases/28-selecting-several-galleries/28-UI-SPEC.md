@@ -21,7 +21,7 @@ updated: "2026-12-31"
 | Requirement | Boards | Behaviour docs (`../ehpanda-design/app/`) | Status |
 |---|---|---|---|
 | SELECT-01 enter and leave, both layouts | `Favorites-Selection-iPhone`, `Favorites-Grid-Selection-iPhone`, `Favorites-Selection-iPad`, `Downloads-Selection-iPhone`, `Downloads-Grid-Selection-iPhone`, `Downloads-Selection-iPad` | `behavior/09-favorites.md` 167-172, `behavior/10-downloads.md` 210-215 | Ready; `Select` placement open (G-01) |
-| SELECT-02 count, select all, clearing | the same six boards | `behavior/09-favorites.md` 172-174, 180; `behavior/10-downloads.md` 210-223 | Ready; strings missing |
+| SELECT-02 count, select all, clearing | the same six boards | `behavior/09-favorites.md` 172-174, 180; `behavior/10-downloads.md` 210-223 | Ready |
 | SELECT-03 move favorites | the Favorites boards; `Favorites-Selection-Mac` | `behavior/09-favorites.md` 175-178, 183-190 | Ready; mixed category open (G-04) |
 | SELECT-04 remove favorites | `Favorites-Remove-Confirmation-iPhone`; `Favorites-Selection-Mac` | `behavior/09-favorites.md` 175-179, 183-190 | Ready; macOS alert not drawn (G-08) |
 | SELECT-05 delete downloads | `Downloads-BatchDelete-Confirmation-iPhone`; `Downloads-Selection-Mac` | `behavior/10-downloads.md` 205, 210-223 | Ready; partial failure form open (G-05) |
@@ -47,7 +47,7 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 - No new control. Selected galleries carry the border drawn on `Favorites-Selection-Mac` and `Downloads-Selection-Mac`; selecting moves nothing.
 - Click, Command-click, Shift-click, double-click, Command-A, Edit > Select All, Escape, empty click and Return as in D-18.
 - Favorites menu as drawn: Copy Link, Open in Browser, divider, Change Category, Remove from Favorites.
-- Downloads menu in the order of `behavior/10-downloads.md` 205: Pause, Resume, Move to, favorites actions when signed in, `Delete N Downloads`.
+- Downloads menu in the order of the single-gallery menu (G-08, `behavior/10-downloads.md` 206): Copy Link, Open in Browser | Move to | Update, Pause, Resume | Add to Favorites, Change Category, Remove from Favorites (signed in) | `Delete N Downloads`. An empty section is left out with its divider.
 - Default arrow pointer, no dragging of galleries.
 
 ## 4. When the selection changes by itself
@@ -84,29 +84,36 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 - Reduce Motion: any movement for entering, leaving or selecting is replaced by no animation. The motion itself is not specified (G-11).
 - State is never shown by colour alone: the badge has a checkmark.
 
-## 7. Strings without approved copy
+## 7. Strings
 
-None of these exist in all six languages with approved wording. They come as `28-STRINGS.json`. The English of the boards is quoted so that the copywriter can find it; it is not the approved copy.
+All texts are approved in six languages in `28-STRINGS.json` (18 keys); `28-COPY.md` has the glosses. No plan waits for a text. Where the English on a board or in the behaviour text differs from the JSON, the JSON wins.
 
-| ID | Where | On the board or in the behaviour text |
-|---|---|---|
-| S-01 | Selection bar, count | `2 Selected` (plural forms) |
-| S-02 | Selection bar, Favorites, nothing selected | `Select Galleries` |
-| S-03 | Selection bar, Downloads, nothing selected | `Select Downloads` |
-| S-04 | Favorites confirmation, title | `Remove 2 Favorites?` and the singular |
-| S-05 | Favorites confirmation, message | `These 2 galleries will be removed from your Favorites.` and the singular |
-| S-06 | Favorites confirmation, action | `Remove 2 Favorites` and the singular |
-| S-07 | Downloads confirmation, title | `Delete 2 Downloads?`; today's key has no singular and reads "Delete 1 Downloads?" |
-| S-08 | Downloads confirmation, message with active downloads | `This will cancel active downloads and remove 2 galleries from this device.` and the singular |
-| S-09 | Downloads confirmation, message without active downloads | not written anywhere (G-18) |
-| S-10 | Downloads confirmation action and macOS menu item | `Delete 2 Downloads` and the singular |
-| S-11 | Partial deletion | not written anywhere (G-05) |
-| S-12 | Refused or partly refused Pause and Resume | not written anywhere (G-05) |
-| S-13 | Spoken name of the confirm button | not written anywhere (G-13) |
-| S-14 | Spoken name of the layout switch | not written anywhere (G-13) |
-| S-15 | Title of the toast for a failed batch, if the single-gallery titles don't fit several | `favorites.change_category_failed` and `favorites.remove_failed` exist |
+"Shared" is `AppPackage/Sources/Resources/Resources/Localizable.xcstrings`, "Downloads" is `AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings`. Plan 28-01 adds every shared key, Plan 28-02 every Downloads key. No other plan changes a catalog.
 
-Approved wording that exists only inside `SettingFeature` and moves into the shared catalog unchanged once the copywriter confirms it fits here: `my_tags.select`, `my_tags.deselect_all`, `my_tags.move`, `my_tags.remove`. Already shared: `menu.select_all`, `change_category`, `remove_from_favorites`, `open_in_browser`, `menu.copy_link`, `cancel`, `delete`. Already in `DownloadsFeature`: `pause`, `resume`, `move_to_folder`.
+| ID | Key | Catalog | Added by | Used by |
+|---|---|---|---|---|
+| S-01 | `selection.count` | shared | 28-01 | 28-01, 28-03, 28-04, 28-06, 28-07, 28-10 |
+| S-02 | `selection.select_galleries` | shared | 28-01 | 28-01, 28-10 |
+| S-03 | `selection.select_downloads` | Downloads | 28-02 | 28-04 |
+| S-04 | `favorites.remove_confirmation.title` | shared | 28-01 | 28-03, 28-06, 28-07 |
+| S-05 | `favorites.remove_confirmation.message` | shared | 28-01 | 28-03, 28-06, 28-07 |
+| S-06 | `favorites.remove_confirmation.action` | shared | 28-01 | 28-03, 28-06, 28-07 |
+| S-07 | `delete_downloads_count` (exists, changed in place) | Downloads | 28-02 | 28-02, 28-04, 28-07 |
+| S-08 | `downloads.delete_confirmation.message_active` | Downloads | 28-02 | 28-02, 28-04, 28-07 |
+| S-09 | `downloads.delete_confirmation.message_inactive` | Downloads | 28-02 | 28-02, 28-04, 28-07 |
+| S-10 | `downloads.delete_confirmation.action` (also the macOS menu item) | Downloads | 28-02 | 28-02, 28-04, 28-07 |
+| S-11 | `downloads.delete_partial_failed` | Downloads | 28-02 | 28-02 |
+| S-12 | `downloads.pause_failed_count` | Downloads | 28-02 | 28-02 |
+| S-12 | `downloads.resume_failed_count` | Downloads | 28-02 | 28-02 |
+| S-13 | `accessibility.done_selecting` | shared | 28-01 | 28-01, 28-10, 28-04 |
+| S-14 | `accessibility.switch_to_grid` | shared | 28-01 | 28-10, 28-04 |
+| S-14 | `accessibility.switch_to_list` | shared | 28-01 | 28-10, 28-04 |
+| S-15 | `favorites.remove_batch_failed` | shared | 28-01 | 28-03 |
+| S-15 | `favorites.add_batch_failed` | shared | 28-01 | 28-03, 28-06, 28-07 |
+
+Plan 28-01 moves four approved texts from the `SettingFeature` catalog into the shared one, unchanged: `my_tags.select` (used by 28-01 and 28-04), `my_tags.deselect_all` (28-10, 28-04), `my_tags.move` and `my_tags.remove` (28-10).
+
+Reused as they are: `favorites.change_category_failed` for a failed move of any size, `favorites.remove_failed` and `favorites.add_failed` for one gallery, `menu.select_all`, `change_category`, `remove_from_favorites`, `open_in_browser`, `menu.copy_link`, `cancel` and `delete` in the shared catalog, and `pause`, `resume` and `move_to_folder` in the Downloads catalog.
 
 ## 8. Design gaps
 
@@ -121,30 +128,31 @@ The recommendation is a proposal for the answer, not a decision. Answers go into
 | G-05 | Form of the report for a partial deletion and for a refused Pause or Resume | One toast with the count; diagnostic details as for other failures | 28-02 |
 | G-06 | The iPad top tab bar while selecting: absent on the boards, while the text replaces the tab bar on iPhone only | Follow the boards and hide it | 28-03, 28-04 |
 | G-07 | No iPad board for the confirmations, for the Favorites list or for the Downloads grid | Same components; the dialog anchors to the control that opened it | 28-03, 28-04 |
-| G-08 | No board for the macOS alerts and none for the Downloads menu | System alert with the text of the iPhone confirmation; menu order from the behaviour text | 28-06, 28-07 |
+| G-08 | No board for the macOS alerts and none for the Downloads menu | Answered differently: see G-08 in `28-DESIGN-ANSWERS.md` | 28-06, 28-07 |
 | G-09 | Whether Remove for several galleries also asks on the other macOS browse pages and in the Downloads menu | Ask everywhere, because the same menu would behave differently by page | 28-06, 28-07 |
 | G-10 | Update and Add to Favorites exist in today's macOS menus for several galleries and are missing from the design | Keep both where they apply | 28-06, 28-07 |
 | G-11 | Motion for entering, leaving and selecting | System default transitions, none under Reduce Motion | 28-01 |
 | G-12 | Search field hidden on iPhone while selecting: what happens to an active query and an open keyboard | Keep the query, close the keyboard | 28-01, 28-04 |
-| G-13 | Spoken names of the confirm button and the layout switch | From the copywriter (S-13, S-14) | 28-01 |
-| G-14 | Refresh and date seek while selecting | Allow both; drop galleries that are no longer loaded | 28-03 |
+| G-13 | Spoken names of the confirm button and the layout switch | Answered with the texts of S-13 and S-14 (section 7) | 28-01, 28-10 |
+| G-14 | Refresh and date seek while selecting | Answered differently: see G-14 in `28-DESIGN-ANSWERS.md` | 28-03, 28-04 |
 | G-15 | The macOS marquee and Command-C exist and are not in the design | Keep both unchanged | 28-06, 28-07 |
 | G-16 | iPhone landscape and iPhone Duo while selecting are not drawn | Same components in the available width; show the result before it is accepted | 28-08 |
 | G-17 | No visionOS design | No `Select` control on visionOS; the build stays clean | 28-01, 28-04 |
-| G-18 | Delete message when no selected download is active | From the copywriter (S-09) | 28-02 |
+| G-18 | Delete message when no selected download is active | Answered with the text of S-09 (section 7) | 28-02 |
 
 ## 9. Verification index
 
 | Board | Built by | Live check |
 |---|---|---|
-| `Favorites-Selection-iPhone` | 28-01, 28-03 | 28-01 Task 1, 28-03 Task 3, 28-09 |
-| `Favorites-Grid-Selection-iPhone` | 28-01, 28-03 | 28-01 Task 2, 28-03 Task 3, 28-09 |
+| `Favorites-Selection-iPhone` | 28-01, 28-10, 28-03 | 28-01 Task 1, 28-10 Task 2, 28-03 Task 3, 28-09 |
+| `Favorites-Grid-Selection-iPhone` | 28-01, 28-10, 28-03 | 28-01 Task 2, 28-03 Task 3, 28-09 |
 | `Favorites-Remove-Confirmation-iPhone` | 28-03 | 28-03 Task 3, 28-09 |
-| `Favorites-Selection-iPad` | 28-01, 28-03 | 28-03 Task 3, 28-09 |
+| `Favorites-Selection-iPad` | 28-01, 28-10, 28-03 | 28-10 Task 2, 28-03 Task 3, 28-09 |
 | `Downloads-Selection-iPhone` | 28-04 | 28-04 Task 3, 28-09 |
 | `Downloads-Grid-Selection-iPhone` | 28-04 | 28-04 Task 3, 28-09 |
 | `Downloads-BatchDelete-Confirmation-iPhone` | 28-02 (state), 28-04 | 28-04 Task 3, 28-09 |
 | `Downloads-Selection-iPad` | 28-04 | 28-04 Task 3, 28-09 |
 | `Favorites-Selection-Mac` | 28-06 | 28-06 Task 3, 28-09 |
 | `Downloads-Selection-Mac` | 28-07 | 28-07 Task 2, 28-09 |
-| `SelectionBadge`, `SelectionBadge/Unselected`, `SelectionToolbar`, `SelectionToolbar/Downloads` | 28-01 | 28-01 Tasks 2 and 3 |
+| `SelectionBadge`, `SelectionBadge/Unselected` | 28-01 | 28-01 Task 2 |
+| `SelectionToolbar`, `SelectionToolbar/Downloads` | 28-10 | 28-10 Task 2, 28-04 Task 3 |

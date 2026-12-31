@@ -1,0 +1,1974 @@
+{
+  "meta": {
+    "phase": "Phase 28: Selecting Several Galleries (SELECT-01 to SELECT-07)",
+    "date": "2026-12-31",
+    "locales": [
+      "en",
+      "de",
+      "ja",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "key_count": 18,
+    "shape": "Each catalog maps a key to its String Catalog entry, ready to copy into the `strings` object of the named file. `delete_downloads_count` updates the existing entry in DownloadsFeature in place.",
+    "confirmed_shared_moves_from_SettingFeature": [
+      "my_tags.select",
+      "my_tags.deselect_all",
+      "my_tags.move",
+      "my_tags.remove"
+    ],
+    "reused_existing_keys": {
+      "S-15 change category batch failure title": "Resources::favorites.change_category_failed fits both single and batch operations in all 6 locales unchanged."
+    },
+    "item_map": {
+      "S-01": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: selection.count",
+      "S-02": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: selection.select_galleries",
+      "S-03": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: selection.select_downloads",
+      "S-04": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.title",
+      "S-05": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.message",
+      "S-06": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.action",
+      "S-07": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: delete_downloads_count (updated in place with singular)",
+      "S-08": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: downloads.delete_confirmation.message_active",
+      "S-09": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: downloads.delete_confirmation.message_inactive",
+      "S-10": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: downloads.delete_confirmation.action",
+      "S-11": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: downloads.delete_partial_failed",
+      "S-12": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: downloads.pause_failed_count & downloads.resume_failed_count",
+      "S-13": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: accessibility.done_selecting",
+      "S-14": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: accessibility.switch_to_grid & accessibility.switch_to_list",
+      "S-15": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_batch_failed & favorites.add_batch_failed (plus reused favorites.change_category_failed)"
+    }
+  },
+  "catalogs": {
+    "AppPackage/Sources/Resources/Resources/Localizable.xcstrings": {
+      "selection.count": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Selected"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Selected"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg ausgewählt"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg ausgewählt"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件を選択中"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg개 선택됨"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "已选 %arg 项"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "已選取 %arg 項"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "selection.select_galleries": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Select Galleries"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Galerien auswählen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ギャラリーを選択"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "갤러리 선택"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "选择画廊"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選取畫廊"
+            }
+          }
+        }
+      },
+      "favorites.remove_confirmation.title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Remove Favorite?"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Remove %arg Favorites?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Favorit entfernen?"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Favoriten entfernen?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件をお気に入りから削除しますか？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "즐겨찾기 %arg개를 삭제할까요?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "要取消收藏 %arg 个画廊吗？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "要取消收藏 %arg 個畫廊嗎？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "favorites.remove_confirmation.message": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "This gallery will be removed from Favorites."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "These %arg galleries will be removed from Favorites."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Die ausgewählte Galerie wird aus den Favoriten entfernt."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Die %arg ausgewählten Galerien werden aus den Favoriten entfernt."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "選択した%arg件のギャラリーをお気に入りから削除します。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "선택한 갤러리 %arg개를 즐겨찾기에서 삭제합니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "将从收藏中移除 %arg 个画廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "會從收藏移除 %arg 個畫廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "favorites.remove_confirmation.action": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Remove Favorite"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Remove %arg Favorites"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Favorit entfernen"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Favoriten entfernen"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件をお気に入りから削除"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "즐겨찾기 %arg개 삭제"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "取消收藏 %arg 个画廊"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "取消收藏 %arg 個畫廊"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "accessibility.done_selecting": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Done selecting"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Auswahl beenden"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選択を完了"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "선택 완료"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "完成选择"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "完成選取"
+            }
+          }
+        }
+      },
+      "accessibility.switch_to_grid": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Switch to grid layout"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Zur Rasterdarstellung wechseln"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "グリッド表示に切り替え"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "격자 보기로 전환"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切换为网格视图"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切換為格狀顯示"
+            }
+          }
+        }
+      },
+      "accessibility.switch_to_list": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Switch to list layout"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Zur Listendarstellung wechseln"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "リスト表示に切り替え"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "목록 보기로 전환"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切换为列表视图"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切換為列表顯示"
+            }
+          }
+        }
+      },
+      "favorites.remove_batch_failed": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Couldn’t Remove from Favorites"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Favoriten nicht entfernt"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "お気に入りから削除できません"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "즐겨찾기에서 삭제하지 못함"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "无法取消收藏"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無法取消收藏"
+            }
+          }
+        }
+      },
+      "favorites.add_batch_failed": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Couldn’t Add to Favorites"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Favoriten nicht gespeichert"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "お気に入りに追加できません"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "즐겨찾기에 추가하지 못함"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "无法添加到收藏"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無法加入收藏"
+            }
+          }
+        }
+      }
+    },
+    "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings": {
+      "selection.select_downloads": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Select Downloads"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Downloads auswählen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ダウンロードを選択"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "다운로드 선택"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "选择下载项"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選取下載項目"
+            }
+          }
+        }
+      },
+      "delete_downloads_count": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Delete Download?"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Delete %arg Downloads?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Download löschen?"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Downloads löschen?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロードを削除しますか？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드 %arg개를 삭제할까요?"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "要删除 %arg 个下载项吗？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "要刪除 %arg 個下載項目嗎？"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.delete_confirmation.message_active": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "This will cancel the current download and remove it from this device."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "This will cancel active downloads and remove %arg galleries from this device."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Der laufende Download wird abgebrochen und die Galerie von diesem Gerät entfernt."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Laufende Downloads werden abgebrochen und die %arg Galerien von diesem Gerät entfernt."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "進行中のダウンロードをキャンセルし、%arg件のギャラリーをこのデバイスから削除します。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "진행 중인 다운로드를 취소하고 갤러리 %arg개를 이 기기에서 삭제합니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "将取消正在进行的下载，并从此设备移除 %arg 个画廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "會取消進行中的下載，並從此裝置移除 %arg 個畫廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.delete_confirmation.message_inactive": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "This will remove the downloaded gallery from this device."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "This will remove %arg downloaded galleries from this device."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Die heruntergeladene Galerie wird von diesem Gerät entfernt."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Die %arg heruntergeladenen Galerien werden von diesem Gerät entfernt."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロード済みギャラリーをこのデバイスから削除します。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드한 갤러리 %arg개를 이 기기에서 삭제합니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "将从此设备移除 %arg 个已下载的画廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "會從此裝置移除 %arg 個已下載的畫廊。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.delete_confirmation.action": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Delete Download"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Delete %arg Downloads"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "Download löschen"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Downloads löschen"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロードを削除"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드 %arg개 삭제"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "删除 %arg 个下载项"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "刪除 %arg 個下載項目"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.delete_partial_failed": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg download couldn’t be deleted."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg downloads couldn’t be deleted."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Download konnte nicht gelöscht werden."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Downloads konnten nicht gelöscht werden."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロードを削除できませんでした。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드 %arg개를 삭제하지 못했습니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "未能删除 %arg 个下载项。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "有 %arg 個下載項目無法刪除。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.pause_failed_count": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg download couldn’t be paused."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg downloads couldn’t be paused."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Download konnte nicht pausiert werden."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Downloads konnten nicht pausiert werden."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロードを一時停止できませんでした。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드 %arg개를 일시 정지하지 못했습니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "无法暂停 %arg 个下载项。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "有 %arg 個下載項目無法暫停。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "downloads.resume_failed_count": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg download couldn’t be resumed."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg downloads couldn’t be resumed."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Download konnte nicht fortgesetzt werden."
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg Downloads konnten nicht fortgesetzt werden."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg件のダウンロードを再開できませんでした。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "다운로드 %arg개를 재개하지 못했습니다."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "无法继续 %arg 个下载项。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@count@"
+            },
+            "substitutions": {
+              "count": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "有 %arg 個下載項目無法繼續。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

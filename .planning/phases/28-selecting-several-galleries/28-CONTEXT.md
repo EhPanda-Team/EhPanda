@@ -55,7 +55,7 @@ Requirements: SELECT-01 to SELECT-07.
 
 ### How the work is done
 
-- **D-21:** Every new or changed user-facing string comes from the approved six-language pack `28-STRINGS.json` in this folder. No plan writes, translates or shortens a string.
+- **D-21:** Every new or changed user-facing string comes from the approved six-language pack `28-STRINGS.json` in this folder. No plan writes, translates or shortens a string. The pack is complete (18 keys, 2026-12-31). Where the English on a board differs from it, the pack wins. Section 7 of `28-UI-SPEC.md` names the plan that adds each key.
 - **D-22:** A design gap is answered before the task that needs it. Answers are recorded in `28-DESIGN-ANSWERS.md` in this folder, one `- **G-NN:** ...` line each. No plan picks an answer by itself.
 - **D-23:** "On physical iPhones and iPads, use Device MCP only. Never run a UI test there, not even as a fallback. If Device MCP can't do something, stop, show the owner what you tried, and wait for his yes before using any other tool or anything that brings up a passcode prompt. Put this rule in every helper's brief. No brief may make an exception."
 - **D-24:** The reducers own the selection, in one shared value type used by both pages and both layouts. Views hold no copy of it.
@@ -80,7 +80,7 @@ Requirements: SELECT-01 to SELECT-07.
 
 Read these before planning or building.
 
-- `28-UI-SPEC.md`: boards, behaviour lines, contracts, missing strings and design gaps.
+- `28-UI-SPEC.md`: boards, behaviour lines, contracts, the strings and who adds them, and design gaps.
 - `28-RESEARCH.md`: architecture and seams. Where it disagrees with this file, this file wins (see "Research corrections" below).
 - `../ehpanda-design/app/ehpanda-app.pen` and `../ehpanda-design/app/STATUS.md` (Updated 2026-12-31): the boards.
 - `../ehpanda-design/app/behavior/09-favorites.md` lines 167 to 190, `../ehpanda-design/app/behavior/10-downloads.md` lines 205 to 223, `../ehpanda-design/app/behavior/08-library.md` lines 99 to 110.

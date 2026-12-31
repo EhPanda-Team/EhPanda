@@ -1,6 +1,6 @@
 # Phase 28 design answers
 
-From the designer, 2026-12-31. Source of record: `ehpanda-design/app/behavior/09-favorites.md`, "Selection rules the boards do not draw", and the macOS lines in `09-favorites.md` and `10-downloads.md`. Every answer holds for Favorites and for Downloads. G-13 and G-18 are texts and are added when the copywriter delivers `28-STRINGS.json`.
+From the designer, 2026-12-31. Source of record: `ehpanda-design/app/behavior/09-favorites.md`, "Selection rules the boards do not draw", and the macOS lines in `09-favorites.md` and `10-downloads.md`. Every answer holds for Favorites and for Downloads. G-13 and G-18 are texts from the copywriter; all texts are in `28-STRINGS.json`, with glosses in `28-COPY.md`.
 
 - **G-01:** `Select` is a text button (`my_tags.select`), the first item of the trailing group on iPhone and iPad: before the layout picker and Sort on Favorites, before the layout picker and Filters on Downloads. If the narrowest iPhone can't show it in German beside an uncut "Library" title, every language uses the symbol `checkmark.circle` with Select as its spoken name. Never mix the two forms.
 - **G-02:** Pause and Resume keep selection mode and the selection. Move, Remove and Delete end selection mode once every gallery succeeded. After a partial failure selection mode stays and only the failed galleries stay selected.
@@ -14,7 +14,9 @@ From the designer, 2026-12-31. Source of record: `ehpanda-design/app/behavior/09
 - **G-10:** Both stay. Add to Favorites stands above Change Category while the selection holds a gallery that is not a favorite. Update stays while a selected gallery has a newer version.
 - **G-11:** The system's own transitions for the bars and the badges, none under Reduce Motion.
 - **G-12:** Entering selection mode closes the keyboard and keeps the query and its results. Leaving brings the field back with the same query. On iPad the field stays usable; editing it ends selection mode.
+- **G-13:** The confirm button is `accessibility.done_selecting`. The layout switch is `accessibility.switch_to_grid` while the list is shown and `accessibility.switch_to_list` while the grid is shown.
 - **G-14:** Pull to refresh is off while selecting on iPhone and iPad, as on My Tags, because it reloads only the first page and would drop galleries chosen further down. Seek to Date is not in the selection bar. On macOS, where selection is always on, both stay available and galleries that are no longer loaded leave the selection.
 - **G-15:** The marquee and Command-C keep working as today.
 - **G-16:** The same components in the available width. No bar button, confirmation or text lies on the iPhone Duo's fold: when the centered bottom bar would cross it, the whole bar moves to the half that holds more of the gallery list. Captures of iPhone landscape and of iPhone Duo open, half folded and closed go to the designer before the work is accepted.
 - **G-17:** No `Select` control on visionOS.
+- **G-18:** `downloads.delete_confirmation.message_inactive`.

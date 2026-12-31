@@ -436,29 +436,33 @@ Plans:
 - Placed after the Mac phases so the Mac keys of SELECT-07 ship and are verified with it.
 - Research recommends reducer-owned selection in both layouts (the grid has no selection API); a `List(selection:)` spike is optional.
 
-**Plans**: 9 plans in 5 waves
+**Plans**: 10 plans in 6 waves
 
 **Wave 1**
 
-- [ ] 28-01-PLAN.md - shared selection pieces and selection mode on the Favorites page, end to end
+- [ ] 28-01-PLAN.md - selection value, shared texts, badge and cells, with selection mode on Favorites from Select to confirm
 - [ ] 28-02-PLAN.md - explicit pause and resume, and batch pause, resume and delete with one result each
 
 **Wave 2**
 
+- [ ] 28-10-PLAN.md - selection bar with Select All and the layout switch, action row, and checks for D-01, D-02 and D-04
+
+**Wave 3**
+
 - [ ] 28-03-PLAN.md - Favorites on iPhone and iPad: move, remove, clearing, VoiceOver, keyboard and pointer
 - [ ] 28-04-PLAN.md - Downloads on iPhone and iPad: pause, resume and delete a selection
 
-**Wave 3**
+**Wave 4**
 
 - [ ] 28-05-PLAN.md - leaving a page ends the selection, and Select All in the macOS menu bar
 - [ ] 28-06-PLAN.md - macOS Favorites: Finder-style clicks, the updated context menu, one alert
 - [ ] 28-07-PLAN.md - macOS Downloads: the updated context menu and its alert
 
-**Wave 4**
+**Wave 5**
 
 - [ ] 28-08-PLAN.md - UI tests, snapshot scenarios and the advisory report
 
-**Wave 5**
+**Wave 6**
 
 - [ ] 28-09-PLAN.md - final verification of all gates and all ten boards
 
@@ -643,7 +647,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 10/12 | In Progress | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-28 |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-31 |
-| 28. Selecting Several Galleries | New Platforms & Requested Features | 0/9 | Planned | - |
+| 28. Selecting Several Galleries | New Platforms & Requested Features | 0/10 | Planned | - |
 | 29. Image Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 30. Image Limit | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 31. Site Profile Copy | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-28 |

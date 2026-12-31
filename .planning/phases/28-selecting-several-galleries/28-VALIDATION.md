@@ -43,20 +43,20 @@ created: "2026-12-31"
 
 | Requirement | Plans | Automated | Live |
 |---|---|---|---|
-| SELECT-01 | 28-01, 28-03, 28-04 | `FavoritesSelectionTests`, `DownloadsSelectionModeTests`, `SelectionModeUITests` | 28-01, 28-03, 28-04, 28-09 |
-| SELECT-02 | 28-01, 28-03, 28-04, 28-05 | the same, `SelectionClearingTests` | 28-03, 28-04, 28-05, 28-09 |
+| SELECT-01 | 28-01, 28-10, 28-03, 28-04 | `FavoritesSelectionTests`, `SelectionToolbarTests`, `DownloadsSelectionModeTests`, `SelectionModeUITests` | 28-01, 28-10, 28-03, 28-04, 28-09 |
+| SELECT-02 | 28-01, 28-10, 28-03, 28-04, 28-05 | the same, `SelectionClearingTests` | 28-10, 28-03, 28-04, 28-05, 28-09 |
 | SELECT-03 | 28-03, 28-06 | `GalleryFavoritesBatchTests` | 28-03, 28-06, 28-09 |
 | SELECT-04 | 28-03, 28-06 | `GalleryFavoritesBatchTests`, `FavoritesCacheMutationTests` | 28-03, 28-06, 28-09 |
 | SELECT-05 | 28-02, 28-04, 28-07 | `DownloadsBatchActionTests`, `SelectionModeUITests` | 28-04, 28-07, 28-09 |
 | SELECT-06 | 28-02, 28-04, 28-07 | `DownloadExplicitPauseResumeTests`, `DownloadsBatchActionTests` | 28-04, 28-07, 28-09 |
-| SELECT-07 | 28-01, 28-03 to 28-07 | `GallerySelectionCellTests`, `MacFinderSelectionTests`, `MacCommandsTests` | 28-03 to 28-07, 28-09 |
+| SELECT-07 | 28-01, 28-10, 28-03 to 28-07 | `GallerySelectionCellTests`, `SelectionPlatformSourceTests`, `MacFinderSelectionTests`, `MacCommandsTests` | 28-03 to 28-07, 28-09 |
 
 ## Coverage: roadmap success criteria
 
 | Criterion | Plans |
 |---|---|
-| 1. Enter, leave, keep, gestures off, macOS selection | 28-01, 28-03, 28-04, 28-05, 28-06, 28-07 |
-| 2. Count, select all, disabled actions, clearing | 28-01, 28-03, 28-04, 28-05 |
+| 1. Enter, leave, keep, gestures off, macOS selection | 28-01, 28-10, 28-03, 28-04, 28-05, 28-06, 28-07 |
+| 2. Count, select all, disabled actions, clearing | 28-01, 28-10, 28-03, 28-04, 28-05 |
 | 3. Move and remove favorites | 28-03, 28-06 |
 | 4. Delete, pause and resume downloads | 28-02, 28-04, 28-07 |
 
@@ -64,33 +64,43 @@ created: "2026-12-31"
 
 | Decision | Plans |
 |---|---|
-| D-01 | 28-06, 28-07, 28-09 |
-| D-02 | 28-01, 28-09 |
-| D-03 | 28-01, 28-03, 28-04, 28-08, 28-09 |
-| D-04 | 28-01, 28-09 |
-| D-05, D-06, D-07, D-08 | 28-01, 28-04 |
+| D-01 | 28-01, 28-10, 28-04, 28-06, 28-07, 28-08, 28-09 |
+| D-02 | 28-01, 28-10, 28-09 |
+| D-03 | 28-10, 28-03, 28-04, 28-08, 28-09 |
+| D-04 | 28-10, 28-09 |
+| D-05, D-07, D-08 | 28-01, 28-04 |
+| D-06 | 28-10, 28-04 |
 | D-09 | 28-03, 28-04, 28-05 |
-| D-10 | 28-01 |
+| D-10 | 28-10, 28-04 |
 | D-11 | 28-03 |
 | D-12 | 28-02, 28-04, 28-07 |
 | D-13 | 28-02, 28-03, 28-04, 28-06 |
 | D-14 | 28-02, 28-07 |
 | D-15 | 28-03, 28-04, 28-06, 28-07 |
-| D-16 | 28-01 |
+| D-16 | 28-01, 28-10, 28-04 |
 | D-17 | 28-03, 28-04 |
 | D-18 | 28-05, 28-06 |
 | D-19 | 28-06 |
 | D-20 | 28-07 |
-| D-21, D-22 | gates of the plans that need copy or an answer |
+| D-21 | 28-01 (shared texts), 28-02 (Downloads texts) |
+| D-22 | gates of the plans that need an answer; the designer's yes in 28-08 |
 | D-23 | every plan |
 | D-24 | 28-01, 28-04, 28-06 |
 | D-25 | 28-03, 28-04, 28-08, 28-09 |
+
+## Automatic checks for D-01, D-02 and D-04
+
+| Decision | Test | Plans |
+|---|---|---|
+| D-01 | `SelectionPlatformSourceTests`: macOS source holds no select control, confirm button or cover badge, and the toolbars are as today | 28-10 creates it, 28-04 adds Downloads, 28-06 and 28-07 run it on macOS |
+| D-02 | `SelectionToolbarTests`: the confirm item has an image, no text label and a spoken name | 28-10 |
+| D-04 | `SelectionToolbarTests`: the row is as high at AX5 as at Extra Large | 28-10 |
 
 ## Coverage: research
 
 | Finding in `28-RESEARCH.md` | Plans |
 |---|---|
-| Reducer-owned selection in both layouts | 28-01, 28-03, 28-04 |
+| Reducer-owned selection in both layouts | 28-01, 28-10, 28-03, 28-04 |
 | Batch favorites requests exist | 28-03 |
 | Explicit pause and resume beside the toggle | 28-02 |
 | Clearing on folder, order, search and tab | 28-03, 28-04, 28-05 |
