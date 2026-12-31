@@ -1,5 +1,7 @@
 import AppComponents
 import AppModels
+import ComposableArchitecture
+import Foundation
 
 extension AppError {
     /// The toast a refused or failed download action renders (WR-04, WR-05, DEF-15-05).
@@ -33,5 +35,29 @@ extension AppError {
             return .error(caption: message)
         }
         return .error(caption: alertText.isEmpty ? localizedDescription : alertText)
+    }
+}
+
+extension AppAlertState where Action == Never {
+    /// The one toast of a batch that was refused in part or in whole (D-13): persistent, `message` says how
+    /// many downloads failed, and a tap opens the diagnostics of the first refusal. The gallery ID is part of
+    /// them only when a single download failed.
+    static func batchFailure(
+        _ failures: [DownloadsReducer.BatchFailure],
+        action: LocalizedStringResource,
+        message: LocalizedStringResource
+    ) -> Self? {
+        guard let first = failures.first else { return nil }
+        let reason = first.error.alertText.isEmpty ? first.error.localizedDescription : first.error.alertText
+        var context: Context = [
+            .action: AnyHashableBox(String(localized: action)),
+            .reason: AnyHashableBox(reason)
+        ]
+        if failures.count == 1, let gid = Int(first.gid) {
+            context[.gid] = AnyHashableBox(gid)
+        }
+        var toast = Self.error(ErrorInfo(error: first.error, context: context))
+        toast.message = TextState(localized: message)
+        return toast
     }
 }

@@ -18,11 +18,10 @@ import Resources
 /// is silent unless the record cannot state it — deliberately, and enumerated (DES-3).** A refused
 /// mutation leaves the row exactly as the record still describes it, and the write-through index
 /// re-renders that row through `observeDownloads`, so for most of the actions below the screen has
-/// already answered. One cannot be answered that way, so this reducer now owns a `toast` surface
-/// too — added for exactly that action (DEF-15-05), not as a general outcome channel, and rendering
-/// through the same mapping the inspector uses (see ``DownloadInspectorReducer``). The enumeration
-/// below is the complete set of result-carrying actions and is meant to be checked against `Action`
-/// when one is added — a new result-carrying action with no stated disposition contradicts this doc.
+/// already answered. Where it cannot answer that way, this reducer reports through its `toast`
+/// surface, which is not a general outcome channel (DEF-15-05). The enumeration below is the
+/// complete set of result-carrying actions and is meant to be checked against `Action` when one is
+/// added: a new result-carrying action with no stated disposition contradicts this doc.
 ///
 /// - `createDefaultFolderDone` — **reports** failure through a toast and error haptic. On success,
 ///   refresh the folder list so the new destination appears and its bootstrap action disappears.
@@ -48,6 +47,12 @@ import Resources
 ///   reason `toggleDownloadPauseDone` does: a refused queue operation (`.notFound` for a record deleted
 ///   underneath the row, `.unknown` for a status or queue place that no longer allows it) moves nothing on
 ///   screen. The success arm stays silent: `observeDownloads` re-renders the list in its new order.
+/// - `pauseDownloadsDone` and `resumeDownloadsDone`: **report** the downloads a batch could not pause or
+///   resume, with one persistent toast stating how many and one error haptic (D-13). Its diagnostics
+///   (``ErrorInfoView``) show the first refusal. A batch that succeeded stays silent.
+/// - `deleteDownloadsDone`: takes the deleted downloads out of the selection and leaves the failed ones in
+///   it (D-14). It **reports** the failed ones as the two batches above do, stating how many could not be
+///   deleted.
 /// - `favorites` (``GalleryFavoritesReducer``): **reports** failed add, move, and remove actions through a
 ///   persistent action-titled diagnostic toast (opening ``ErrorInfoView``) and error haptic, because
 ///   `DownloadManifest` does not persist favorites state and a refused remote mutation leaves both the
@@ -92,6 +97,18 @@ public struct DownloadsReducer: Sendable {
         case inspector(DownloadInspectorReducer)
         case reading(ReadingReducer)
         case folderManager(FolderManagerReducer)
+        @ReducerCaseIgnored case errorInfo(ErrorInfo)
+    }
+
+    /// A download a batch could not act on, with the client's refusal.
+    public struct BatchFailure: Equatable, Sendable {
+        public let gid: String
+        public let error: AppError
+
+        public init(gid: String, error: AppError) {
+            self.gid = gid
+            self.error = error
+        }
     }
 
     private enum CancelID {
@@ -185,6 +202,7 @@ public struct DownloadsReducer: Sendable {
         case inspectorButtonTapped(String)
         case folderManagerButtonTapped
         case toast(PresentationAction<Never>)
+        case presentErrorInfo(ErrorInfo)
         case rows(IdentifiedActionOf<DownloadRowReducer>)
 
         case selectGallery(gid: String, modifier: SelectionModifier)
@@ -196,12 +214,15 @@ public struct DownloadsReducer: Sendable {
             modifier: SelectionModifier
         )
         case moveDownloads(gids: [String], folderName: String)
-        case toggleDownloadsPause(gids: [String])
+        case pauseDownloads(gids: [String])
+        case pauseDownloadsDone([BatchFailure])
+        case resumeDownloads(gids: [String])
+        case resumeDownloadsDone([BatchFailure])
         case updateDownloads(gids: [String])
         case addFavorites(galleries: [Gallery], slot: Int)
         case deleteDownloadsButtonTapped(gids: [String])
         case deleteDownloads(gids: [String])
-        case deleteDownloadsDone(gids: [String], deletedCount: Int)
+        case deleteDownloadsDone(deletedGIDs: [String], failures: [BatchFailure])
 
         case onPresented
         case fetchDownloads
@@ -314,14 +335,61 @@ public struct DownloadsReducer: Sendable {
                     .send(.moveDownload(gid: gid, folderName: folderName))
                 }))
 
-            case .toggleDownloadsPause(let gids):
-                let targetGIDs = state.downloads
-                    .filter({ gids.contains($0.gid) && $0.canTogglePause })
-                    .map(\.gid)
-                guard !targetGIDs.isEmpty else { return .none }
-                return .merge(targetGIDs.map({ gid in
-                    .send(.toggleDownloadPause(gid))
+            case .pauseDownloads(let gids):
+                let targets = Self.batchOrder(state.downloads.filter({
+                    gids.contains($0.gid) && ($0.displayStatus == .active || $0.displayStatus == .queued)
                 }))
+                guard !targets.isEmpty else { return .none }
+                return .run { send in
+                    var failures = [BatchFailure]()
+                    for download in targets {
+                        do {
+                            try await downloadClient.pause(download.gid)
+                            // As the single pause: the active download is reported, a queued one is not.
+                            if download.displayStatus == .active {
+                                analyticsClient.send(.downloadStateChanged(.paused))
+                            }
+                        } catch {
+                            failures.append(.init(gid: download.gid, error: AppError(error)))
+                        }
+                    }
+                    await send(.pauseDownloadsDone(failures))
+                }
+
+            case .pauseDownloadsDone(let failures):
+                guard !failures.isEmpty else { return .none }
+                state.toast = .batchFailure(
+                    failures, action: .pause, message: .downloadsPauseFailedCount(count: failures.count)
+                )
+                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
+
+            case .resumeDownloads(let gids):
+                let targets = state.downloads.filter({
+                    gids.contains($0.gid) && ($0.displayStatus == .inactive || $0.displayStatus == .error)
+                })
+                guard !targets.isEmpty else { return .none }
+                return .run { send in
+                    var failures = [BatchFailure]()
+                    for download in targets {
+                        do {
+                            try await downloadClient.resume(download.gid)
+                            // Resuming a failed download is a retry, under the name the detail screen reports.
+                            analyticsClient.send(.downloadStateChanged(
+                                download.displayStatus == .error ? .retried : .resumed
+                            ))
+                        } catch {
+                            failures.append(.init(gid: download.gid, error: AppError(error)))
+                        }
+                    }
+                    await send(.resumeDownloadsDone(failures))
+                }
+
+            case .resumeDownloadsDone(let failures):
+                guard !failures.isEmpty else { return .none }
+                state.toast = .batchFailure(
+                    failures, action: .resume, message: .downloadsResumeFailedCount(count: failures.count)
+                )
+                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
 
             case .updateDownloads(let gids):
                 let targetGIDs = state.downloads
@@ -339,25 +407,25 @@ public struct DownloadsReducer: Sendable {
                 }))
 
             case .deleteDownloadsButtonTapped(let gids):
-                let validGIDs = state.downloads.filter({ gids.contains($0.gid) }).map(\.gid)
-                guard !validGIDs.isEmpty else { return .none }
-                if validGIDs.count == 1, let singleGID = validGIDs.first {
-                    return .send(.rows(.element(id: singleGID, action: .deleteButtonTapped)))
-                }
-                let hasActive = state.downloads.contains {
-                    validGIDs.contains($0.gid) && $0.canTogglePause
-                }
+                let targets = state.downloads.filter({ gids.contains($0.gid) })
+                guard !targets.isEmpty else { return .none }
+                let targetGIDs = targets.map(\.gid)
+                let count = targets.count
+                // A paused download is not running, so deleting it cancels nothing.
+                let cancelsADownload = targets.contains(where: {
+                    $0.displayStatus == .active || $0.displayStatus == .queued
+                })
                 state.confirmationDialog = ConfirmationDialogState(titleVisibility: .visible) {
-                    TextState(localized: .deleteDownloadsCount(count: validGIDs.count))
+                    TextState(localized: .deleteDownloadsCount(count: count))
                 } actions: {
-                    ButtonState(role: .destructive, action: .confirmBatchDelete(validGIDs)) {
-                        TextState(localized: .RLocalizable.delete)
+                    ButtonState(role: .destructive, action: .confirmBatchDelete(targetGIDs)) {
+                        TextState(localized: .downloadsDeleteConfirmationAction(count: count))
                     }
                 } message: {
                     TextState(
-                        localized: hasActive
-                            ? .deleteActiveDownload
-                            : .RLocalizable.deleteDownloadedGallery
+                        localized: cancelsADownload
+                            ? .downloadsDeleteConfirmationMessageActive(count: count)
+                            : .downloadsDeleteConfirmationMessageInactive(count: count)
                     )
                 }
                 return .none
@@ -369,31 +437,43 @@ public struct DownloadsReducer: Sendable {
                 return .none
 
             case .deleteDownloads(let gids):
-                guard !gids.isEmpty else { return .none }
+                // The statuses are read now, not when the dialog opened.
+                let targetGIDs = Self.batchOrder(state.downloads.filter({ gids.contains($0.gid) })).map(\.gid)
+                guard !targetGIDs.isEmpty else { return .none }
                 return .run { send in
-                    var deletedCount = 0
-                    for gid in gids {
+                    var deletedGIDs = [String]()
+                    var failures = [BatchFailure]()
+                    for gid in targetGIDs {
                         do {
                             try await downloadClient.delete(gid)
-                            deletedCount += 1
+                            deletedGIDs.append(gid)
                         } catch {
-                            continue
+                            failures.append(.init(gid: gid, error: AppError(error)))
                         }
                     }
-                    await send(.deleteDownloadsDone(gids: gids, deletedCount: deletedCount))
+                    await send(.deleteDownloadsDone(deletedGIDs: deletedGIDs, failures: failures))
                 }
 
-            case .deleteDownloadsDone(let gids, let deletedCount):
-                state.selectedGIDs.subtract(gids)
+            case .deleteDownloadsDone(let deletedGIDs, let failures):
+                state.selectedGIDs.subtract(deletedGIDs)
                 if let anchor = state.selectionAnchorGID, !state.selectedGIDs.contains(anchor) {
                     state.selectionAnchorGID = nil
                 }
-                guard deletedCount > 0 else { return .none }
-                return .run(operation: { _ in
-                    for _ in 0..<deletedCount {
+                let analytics = Effect<Action>.run { _ in
+                    for _ in deletedGIDs {
                         analyticsClient.send(.downloadStateChanged(.deleted))
                     }
-                })
+                }
+                guard !failures.isEmpty else { return analytics }
+                state.toast = .batchFailure(
+                    failures,
+                    action: .RLocalizable.delete,
+                    message: .downloadsDeletePartialFailed(count: failures.count)
+                )
+                return .merge(
+                    analytics,
+                    .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
+                )
 
             case .galleryTapped(let gid):
                 // Bail if the download vanished between the observation update and this tap; routing to
@@ -736,6 +816,10 @@ public struct DownloadsReducer: Sendable {
                  .destination(.presented(.folderManager(.deleteFolderDone))):
                 return .send(.fetchFolders)
 
+            case .presentErrorInfo(let errorInfo):
+                state.destination = .errorInfo(errorInfo)
+                return .none
+
             case .destination:
                 return .none
             }
@@ -745,6 +829,15 @@ public struct DownloadsReducer: Sendable {
         .ifLet(\.$toast, action: \.toast)
         .forEach(\.rows, action: \.rows, element: DownloadRowReducer.init)
         .forEach(\.path, action: \.path)
+    }
+
+    /// The order a batch takes its downloads in: the queued ones first and the active one last. The next queued
+    /// download starts as soon as the active one is paused or deleted, and no selected one may start on the way
+    /// (D-12).
+    private static func batchOrder(_ downloads: [DownloadedGallery]) -> [DownloadedGallery] {
+        downloads.filter({ $0.displayStatus == .queued })
+            + downloads.filter({ $0.displayStatus != .queued && $0.displayStatus != .active })
+            + downloads.filter({ $0.displayStatus == .active })
     }
 
     private func pruneSelection(state: inout State) {
