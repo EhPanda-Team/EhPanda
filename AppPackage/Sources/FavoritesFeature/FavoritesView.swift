@@ -29,6 +29,9 @@ public struct FavoritesView: View {
     /// The width of the page, which decides the room the selection bar has for its title.
     @State private var pageWidth: CGFloat = 0
     #endif
+    #if os(macOS)
+    @State private var isDraggingMarquee = false
+    #endif
     @Bindable private var store: StoreOf<FavoritesReducer>
 
     private let showsCategoryControls: Bool
@@ -85,7 +88,11 @@ public struct FavoritesView: View {
         content
             .animation(.default, value: didLogin)
             .selectionMotion(store.selection)
+            #if os(macOS)
+            .selectionAnnouncements(store.selection, isPaused: isDraggingMarquee)
+            #else
             .selectionAnnouncements(store.selection)
+            #endif
             #if !os(macOS)
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).quickSearch
@@ -182,7 +189,21 @@ public struct FavoritesView: View {
                     isActive: store.selection.isActive,
                     selectedIDs: store.selection.selectedIDs,
                     toggle: { store.send(.toggleSelection(gid: $0)) },
-                    start: { store.send(.selectGalleryTapped(gid: $0)) }
+                    start: { store.send(.selectGalleryTapped(gid: $0)) },
+                    macClickStyle: .select,
+                    selectMac: { store.send(.selectGallery(gid: $0, modifier: $1)) },
+                    selectAllMac: { store.send(.selectAllVisible) },
+                    updateMacMarquee: {
+                        store.send(.updateMarqueeSelection(
+                            intersectingGIDs: $0, baseSelection: $1, modifier: $2
+                        ))
+                    },
+                    clearMac: { store.send(.endSelection) },
+                    onMacMarqueeStateChange: {
+                        #if os(macOS)
+                        isDraggingMarquee = $0
+                        #endif
+                    }
                 ),
                 downloadBadges: store.downloadBadges,
                 galleryFocus: $focusedGalleryID,

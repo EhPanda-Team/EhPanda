@@ -113,6 +113,13 @@ public struct FavoritesReducer: Sendable {
         case removeSelectionTapped
         case toggleSelection(gid: String)
         case toggleSelectAll
+        case selectGallery(gid: String, modifier: MacGridSelectionModifier)
+        case selectAllVisible
+        case updateMarqueeSelection(
+            intersectingGIDs: Set<String>,
+            baseSelection: Set<String>,
+            modifier: MacGridSelectionModifier
+        )
         case pushGalleryDetail(Gallery)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
@@ -217,6 +224,31 @@ public struct FavoritesReducer: Sendable {
             case .toggleSelectAll:
                 guard state.selection.isActive else { return .none }
                 state.selection.toggleAll(visibleIDs: (state.galleries ?? []).map(\.id))
+                return .none
+
+            case .selectGallery(let gid, let modifier):
+                let result = MacGridSelection.applyClick(
+                    id: gid,
+                    visibleIDs: (state.galleries ?? []).map(\.id),
+                    currentSelection: state.selection.selectedIDs,
+                    anchorID: state.selection.anchorID,
+                    modifier: modifier
+                )
+                state.selection.selectedIDs = result.selectedIDs
+                state.selection.anchorID = result.anchorID
+                return .none
+
+            case .selectAllVisible:
+                state.selection.selectAll(visibleIDs: (state.galleries ?? []).map(\.id))
+                return .none
+
+            case .updateMarqueeSelection(let intersectingGIDs, let baseSelection, let modifier):
+                state.selection.selectedIDs = MacGridSelection.applyMarquee(
+                    intersectingIDs: intersectingGIDs,
+                    baseSelection: baseSelection,
+                    visibleIDs: (state.galleries ?? []).map(\.id),
+                    modifier: modifier
+                )
                 return .none
 
             case .moveSelectionTapped:
@@ -555,7 +587,7 @@ public struct FavoritesReducer: Sendable {
 
         // A gallery that is no longer loaded leaves the selection, however it left the list.
         Reduce { state, _ in
-            if state.selection.isActive {
+            if state.selection.isActive || !state.selection.selectedIDs.isEmpty || state.selection.anchorID != nil {
                 state.selection.prune(loadedIDs: (state.galleries ?? []).map(\.id))
             }
             return .none

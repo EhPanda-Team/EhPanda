@@ -22,6 +22,7 @@ struct GalleryGridTile: View {
     let selection: GalleryListSelection?
     let galleryFocus: AccessibilityFocusState<String?>.Binding
     #if os(macOS)
+    var macClickStyle: MacGalleryClickStyle = .open
     var isSelected = false
     var batchTargets = [Gallery]()
     var onSelectTile: (MacGridSelectionModifier) -> Void = { _ in }
@@ -80,9 +81,10 @@ struct GalleryGridTile: View {
     #if os(macOS)
     private func handleMacActivation(_ defaultAction: () -> Void) {
         let modifier = MacGridSelectionPlatform.currentSelectionModifier()
-        if modifier != .none {
-            onSelectTile(modifier)
-        } else {
+        switch macClickStyle.clickOutcome(modifier: modifier) {
+        case .select(let selectionModifier):
+            onSelectTile(selectionModifier)
+        case .openAndClearSelection:
             onClearSelection()
             defaultAction()
         }
@@ -103,7 +105,7 @@ struct GalleryGridTile: View {
     }
 
     var body: some View {
-        Button {
+        let tileButton = Button {
             activate()
         } label: {
             tileContent
@@ -119,90 +121,162 @@ struct GalleryGridTile: View {
         .buttonStyle(.borderless)
         .accessibilityAddTraits(selectionMark == .selected ? .isSelected : [])
         #endif
+
+        applyChrome(to: tileContentView(for: tileButton))
+    }
+
+    @ViewBuilder
+    private func tileContentView(for tileButton: some View) -> some View {
+        #if os(macOS)
+        if macClickStyle == .select {
+            // Finder-style clicks: single click selects immediately without waiting for a second click;
+            // double-click anywhere on the tile (including the cover) opens the gallery.
+            tileButton
+                .simultaneousGesture(
+                    TapGesture(count: 2)
+                        .onEnded {
+                            navigateAction?(gallery)
+                        }
+                )
+        } else {
+            tileButton
+                .modifier(GalleryReadInteraction(
+                    detailAction: {
+                        handleMacActivation { navigateAction?(gallery) }
+                    },
+                    readAction: isSelecting ? nil : readAction.map { action in
+                        {
+                            handleMacActivation { action(gallery) }
+                        }
+                    },
+                    includesAccessibilityAction: false
+                ))
+        }
+        #else
         // While selecting, the tile is a plain button: a tap anywhere, the cover included, chooses it.
-        .modifier(GalleryReadInteraction(
-            detailAction: {
+        tileButton
+            .modifier(GalleryReadInteraction(
+                detailAction: { navigateAction?(gallery) },
+                readAction: isSelecting ? nil : readAction.map { action in
+                    { action(gallery) }
+                },
+                includesAccessibilityAction: false
+            ))
+        #endif
+    }
+
+    private func applyChrome(to content: some View) -> some View {
+        content.modifier(TileChromeModifier(
+            gallery: gallery,
+            effectiveGallery: effectiveGallery,
+            isSelecting: isSelecting,
+            hasContextMenu: hasContextMenu,
+            usesMacBatchContextMenu: usesMacBatchContextMenu,
+            readAction: readAction,
+            selectAction: selectAction,
+            favoriteActions: favoriteActions,
+            galleryFocus: galleryFocus,
+            cellSize: cellSize,
+            tileContent: { tileContent },
+            isSelected: {
                 #if os(macOS)
-                handleMacActivation { navigateAction?(gallery) }
+                isSelected
                 #else
-                navigateAction?(gallery)
+                false
                 #endif
-            },
-            readAction: isSelecting ? nil : readAction.map { action in
-                {
-                    #if os(macOS)
-                    handleMacActivation { action(gallery) }
-                    #else
-                    action(gallery)
-                    #endif
-                }
-            },
-            includesAccessibilityAction: false
-        ))
-        .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-        .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
-        .accessibilityFocused(galleryFocus, equals: gallery.id)
-        .modifier(OptionalPreviewContextMenuModifier(
-            isEnabled: hasContextMenu,
-            menuItems: {
+            }(),
+            batchTargets: {
                 #if os(macOS)
-                if usesMacBatchContextMenu {
-                    GalleryGridBatchContextMenu(
-                        targets: batchTargets,
-                        favoriteActions: favoriteActions
-                    )
-                } else {
+                batchTargets
+                #else
+                []
+                #endif
+            }()
+        ))
+    }
+}
+
+private struct TileChromeModifier<TileContent: View>: ViewModifier {
+    let gallery: Gallery
+    let effectiveGallery: Gallery
+    let isSelecting: Bool
+    let hasContextMenu: Bool
+    let usesMacBatchContextMenu: Bool
+    let readAction: ((Gallery) -> Void)?
+    let selectAction: (() -> Void)?
+    let favoriteActions: GalleryListFavoriteActions?
+    let galleryFocus: AccessibilityFocusState<String?>.Binding
+    let cellSize: CGSize?
+    @ViewBuilder let tileContent: () -> TileContent
+    let isSelected: Bool
+    let batchTargets: [Gallery]
+
+    func body(content: Content) -> some View {
+        content
+            .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+            .accessibilityIdentifier(AccessibilityIdentifiers.galleryListItem(id: gallery.id))
+            .accessibilityFocused(galleryFocus, equals: gallery.id)
+            .modifier(OptionalPreviewContextMenuModifier(
+                isEnabled: hasContextMenu,
+                menuItems: {
+                    #if os(macOS)
+                    if usesMacBatchContextMenu {
+                        GalleryGridBatchContextMenu(
+                            targets: batchTargets,
+                            favoriteActions: favoriteActions
+                        )
+                    } else {
+                        GalleryRowContextMenuContent(
+                            gallery: gallery,
+                            readAction: readAction,
+                            favoriteActions: favoriteActions
+                        )
+                    }
+                    #else
                     GalleryRowContextMenuContent(
                         gallery: gallery,
                         readAction: readAction,
+                        selectAction: selectAction,
                         favoriteActions: favoriteActions
                     )
+                    #endif
+                },
+                preview: {
+                    GalleryLiftedCard(cellSize: cellSize) {
+                        tileContent()
+                    }
                 }
-                #else
-                GalleryRowContextMenuContent(
-                    gallery: gallery,
-                    readAction: readAction,
-                    selectAction: selectAction,
-                    favoriteActions: favoriteActions
-                )
-                #endif
-            },
-            preview: {
-                GalleryLiftedCard(cellSize: cellSize) {
-                    tileContent
-                }
-            }
-        ))
-        .accessibilityActions {
-            if !isSelecting {
-                if let favoriteActions {
-                    GalleryFavoritesAccessibilityActions(
-                        isSignedIn: favoriteActions.isSignedIn,
-                        isFavorite: effectiveGallery.isFavorite,
-                        onAdd: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
-                        onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
-                        onRemove: { favoriteActions.onRemove(effectiveGallery) }
-                    )
-                }
-                // Declared in reverse of the rotor's order: Read, Select, then the favorite actions.
-                if let selectAction {
-                    Button(.RLocalizable.myTagsSelect, action: selectAction)
-                }
-                if let readAction {
-                    Button(.RLocalizable.read) { readAction(gallery) }
+            ))
+            .accessibilityActions {
+                if !isSelecting {
+                    if let favoriteActions {
+                        GalleryFavoritesAccessibilityActions(
+                            isSignedIn: favoriteActions.isSignedIn,
+                            isFavorite: effectiveGallery.isFavorite,
+                            onAdd: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                            onChangeCategory: { favoriteActions.onOpenCategoryPicker(effectiveGallery) },
+                            onRemove: { favoriteActions.onRemove(effectiveGallery) }
+                        )
+                    }
+                    // Declared in reverse of the rotor's order: Read, Select, then the favorite actions.
+                    if let selectAction {
+                        Button(.RLocalizable.myTagsSelect, action: selectAction)
+                    }
+                    if let readAction {
+                        Button(.RLocalizable.read) { readAction(gallery) }
+                    }
                 }
             }
-        }
-        #if os(macOS)
-        .padding(8)
-        .overlay {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 23, style: .continuous)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
-                    .allowsHitTesting(false)
+            #if os(macOS)
+            .padding(8)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 23, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                        .allowsHitTesting(false)
+                }
             }
-        }
-        #endif
+            #endif
     }
 }
 

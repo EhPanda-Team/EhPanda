@@ -514,13 +514,14 @@ private struct DetailList: View {
 private struct GridList: View {
     @Binding private var scrollPositionID: String?
     #if os(macOS)
-    @State private var selectedIDs = Set<String>()
-    @State private var selectionAnchorID: String?
+    @State private var localSelectedIDs = Set<String>()
+    @State private var localSelectionAnchorID: String?
     @State private var itemFrames = [String: CGRect]()
     @State private var scrollViewportSize: CGSize = .zero
     @State private var marqueeStart: CGPoint?
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
+    @FocusState private var isMacGridFocused: Bool
     private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -636,14 +637,22 @@ private struct GridList: View {
     }
 
     #if os(macOS)
+    private var effectiveSelectedIDs: Set<String> {
+        selection?.selectedIDs ?? localSelectedIDs
+    }
+
+    private var effectiveMacClickStyle: MacGalleryClickStyle {
+        selection?.macClickStyle ?? .open
+    }
+
     private var marqueeRect: CGRect? {
         guard let marqueeStart, let marqueeCurrent else { return nil }
         return MacGridSelection.normalizedRect(from: marqueeStart, to: marqueeCurrent)
     }
 
     private var selectedGalleries: [Gallery] {
-        guard !selectedIDs.isEmpty else { return [] }
-        return galleries.filter({ selectedIDs.contains($0.id) })
+        guard !effectiveSelectedIDs.isEmpty else { return [] }
+        return galleries.filter({ effectiveSelectedIDs.contains($0.id) })
     }
 
     private var selectedURLs: [URL] {
@@ -666,7 +675,8 @@ private struct GridList: View {
                     canCopySelection: !selectedURLs.isEmpty,
                     onEmptyClick: clearSelection,
                     onMarqueeStart: {
-                        marqueeBaseSelection = selectedIDs
+                        marqueeBaseSelection = effectiveSelectedIDs
+                        selection?.onMacMarqueeStateChange?(true)
                     },
                     onMarqueeChange: { start, current, modifier in
                         marqueeStart = start
@@ -676,17 +686,22 @@ private struct GridList: View {
                             in: rect,
                             itemFrames: itemFrames
                         )
-                        selectedIDs = MacGridSelection.applyMarquee(
-                            intersectingIDs: intersecting,
-                            baseSelection: marqueeBaseSelection,
-                            visibleIDs: galleries.map(\.id),
-                            modifier: modifier
-                        )
+                        if let updateMacMarquee = selection?.updateMacMarquee {
+                            updateMacMarquee(intersecting, marqueeBaseSelection, modifier)
+                        } else {
+                            localSelectedIDs = MacGridSelection.applyMarquee(
+                                intersectingIDs: intersecting,
+                                baseSelection: marqueeBaseSelection,
+                                visibleIDs: galleries.map(\.id),
+                                modifier: modifier
+                            )
+                        }
                     },
                     onMarqueeEnd: {
                         marqueeStart = nil
                         marqueeCurrent = nil
                         marqueeBaseSelection = []
+                        selection?.onMacMarqueeStateChange?(false)
                     },
                     onSelectAll: selectAllVisible,
                     onCopySelection: {
@@ -709,19 +724,32 @@ private struct GridList: View {
             .coordinateSpace(name: Self.marqueeCoordinateSpace)
         }
         .platformScrollEdgeEffect(.soft, for: .top)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isMacGridFocused)
+        .onKeyPress(.return) {
+            guard effectiveMacClickStyle == .select,
+                  effectiveSelectedIDs.count == 1,
+                  let selectedID = effectiveSelectedIDs.first,
+                  let gallery = galleries.first(where: { $0.id == selectedID })
+            else { return .ignored }
+            navigateAction?(gallery)
+            return .handled
+        }
         .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
             scrollViewportSize = size
         }
         .onChange(of: galleries.map(\.id)) { _, ids in
             let idSet = Set(ids)
             itemFrames = itemFrames.filter({ idSet.contains($0.key) })
+            guard selection == nil else { return }
             let pruned = MacGridSelection.prune(
-                selection: selectedIDs,
-                anchorID: selectionAnchorID,
+                selection: localSelectedIDs,
+                anchorID: localSelectionAnchorID,
                 visibleIDs: ids
             )
-            selectedIDs = pruned.selectedIDs
-            selectionAnchorID = pruned.anchorID
+            localSelectedIDs = pruned.selectedIDs
+            localSelectionAnchorID = pruned.anchorID
         }
         .onExitCommand {
             clearSelection()
@@ -730,30 +758,47 @@ private struct GridList: View {
     }
 
     private func clearSelection() {
-        guard !selectedIDs.isEmpty || selectionAnchorID != nil else { return }
-        selectedIDs.removeAll()
-        selectionAnchorID = nil
+        if let clearMac = selection?.clearMac {
+            if !effectiveSelectedIDs.isEmpty {
+                clearMac()
+            }
+            return
+        }
+        guard !localSelectedIDs.isEmpty || localSelectionAnchorID != nil else { return }
+        localSelectedIDs.removeAll()
+        localSelectionAnchorID = nil
     }
 
     private func selectAllVisible() {
+        if let selectAllMac = selection?.selectAllMac {
+            selectAllMac()
+            return
+        }
         let result = MacGridSelection.selectAll(
             visibleIDs: galleries.map(\.id),
-            anchorID: selectionAnchorID
+            anchorID: localSelectionAnchorID
         )
-        selectedIDs = result.selectedIDs
-        selectionAnchorID = result.anchorID
+        localSelectedIDs = result.selectedIDs
+        localSelectionAnchorID = result.anchorID
     }
 
     private func handleMacTileSelection(id: String, modifier: MacGridSelectionModifier) {
+        if effectiveMacClickStyle == .select {
+            isMacGridFocused = true
+        }
+        if let selectMac = selection?.selectMac {
+            selectMac(id, modifier)
+            return
+        }
         let result = MacGridSelection.applyClick(
             id: id,
             visibleIDs: galleries.map(\.id),
-            currentSelection: selectedIDs,
-            anchorID: selectionAnchorID,
+            currentSelection: localSelectedIDs,
+            anchorID: localSelectionAnchorID,
             modifier: modifier
         )
-        selectedIDs = result.selectedIDs
-        selectionAnchorID = result.anchorID
+        localSelectedIDs = result.selectedIDs
+        localSelectionAnchorID = result.anchorID
     }
     #endif
 
@@ -777,7 +822,8 @@ private struct GridList: View {
         ) {
             ForEach(galleries) { gallery in
                 #if os(macOS)
-                let batchTargets: [Gallery] = if selectedIDs.contains(gallery.id), selectedIDs.count > 1 {
+                let batchTargets: [Gallery] = if effectiveSelectedIDs.contains(gallery.id),
+                                                 effectiveSelectedIDs.count > 1 {
                     selectedGalleries
                 } else {
                     [gallery]
@@ -792,7 +838,8 @@ private struct GridList: View {
                     favoriteActions: favoriteActions,
                     selection: selection,
                     galleryFocus: galleryFocus,
-                    isSelected: selectedIDs.contains(gallery.id),
+                    macClickStyle: effectiveMacClickStyle,
+                    isSelected: effectiveSelectedIDs.contains(gallery.id),
                     batchTargets: batchTargets,
                     onSelectTile: { modifier in
                         handleMacTileSelection(id: gallery.id, modifier: modifier)
