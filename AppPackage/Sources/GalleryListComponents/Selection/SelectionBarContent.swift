@@ -19,6 +19,7 @@ public struct SelectionBarContent: ToolbarContent {
     private let areAllSelected: Bool
     private let layout: Binding<GalleryListDisplayMode>
     private let isDisabled: Bool
+    private let isLayoutSwitchDisabled: Bool
     private let toggleSelectAll: () -> Void
     private let confirm: () -> Void
 
@@ -28,6 +29,8 @@ public struct SelectionBarContent: ToolbarContent {
     ///   - areAllSelected: `true` once every loaded gallery is chosen; the leading control then deselects them all.
     ///   - layout: The layout of the page's gallery list.
     ///   - isDisabled: `true` while an action on the selection runs, which turns every control of the bar off.
+    ///   - isLayoutSwitchDisabled: `true` turns off the layout switch alone: a page does so while it asks for a
+    ///     confirmation.
     ///   - toggleSelectAll: Chooses every loaded gallery, or none.
     ///   - confirm: Leaves select mode.
     public init(
@@ -36,6 +39,7 @@ public struct SelectionBarContent: ToolbarContent {
         areAllSelected: Bool,
         layout: Binding<GalleryListDisplayMode>,
         isDisabled: Bool = false,
+        isLayoutSwitchDisabled: Bool = false,
         toggleSelectAll: @escaping () -> Void,
         confirm: @escaping () -> Void
     ) {
@@ -44,6 +48,7 @@ public struct SelectionBarContent: ToolbarContent {
         self.areAllSelected = areAllSelected
         self.layout = layout
         self.isDisabled = isDisabled
+        self.isLayoutSwitchDisabled = isLayoutSwitchDisabled
         self.toggleSelectAll = toggleSelectAll
         self.confirm = confirm
     }
@@ -70,7 +75,7 @@ public struct SelectionBarContent: ToolbarContent {
         }
         ToolbarItem(placement: .topBarTrailing) {
             SelectionLayoutSwitch(layout: layout)
-                .disabled(isDisabled)
+                .disabled(isDisabled || isLayoutSwitchDisabled)
         }
         .visibilityPriority(.high)
         // The only item pinned here. On iOS 27.3 the bar showed just the first of two items placed in this slot, as two

@@ -98,13 +98,16 @@ public struct SelectionToolbarButton: View {
     public enum ColorRole: Sendable {
         /// The label colour.
         case standard
+        /// The app's tint, for the action that starts something.
+        case tinted
         /// The system's red, for an action that removes something.
         case destructive
 
-        var color: Color {
+        var style: AnyShapeStyle {
             switch self {
-            case .standard: .primary
-            case .destructive: .red
+            case .standard: AnyShapeStyle(.primary)
+            case .tinted: AnyShapeStyle(.tint)
+            case .destructive: AnyShapeStyle(.red)
             }
         }
     }
@@ -148,7 +151,7 @@ public struct SelectionToolbarButton: View {
                 }
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(isEnabled ? AnyShapeStyle(colorRole.color) : AnyShapeStyle(.tertiary))
+            .foregroundStyle(isEnabled ? colorRole.style : AnyShapeStyle(.tertiary))
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(.capsule)
         }
