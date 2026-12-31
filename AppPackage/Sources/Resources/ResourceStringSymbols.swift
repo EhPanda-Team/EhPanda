@@ -41,6 +41,24 @@ public nonisolated extension LocalizedStringResource {
 
         public static var myTagsRemoveFailed: LocalizedStringResource { .myTagsRemoveFailed }
 
+        public static var myTagsSelect: LocalizedStringResource { .myTagsSelect }
+
+        public static var myTagsDeselectAll: LocalizedStringResource { .myTagsDeselectAll }
+
+        public static var myTagsMove: LocalizedStringResource { .myTagsMove }
+
+        public static var myTagsRemove: LocalizedStringResource { .myTagsRemove }
+
+        public static func selectionCount(count: Int) -> LocalizedStringResource { .selectionCount(count: count) }
+
+        public static var selectionSelectGalleries: LocalizedStringResource { .selectionSelectGalleries }
+
+        public static var accessibilityDoneSelecting: LocalizedStringResource { .accessibilityDoneSelecting }
+
+        public static var accessibilitySwitchToGrid: LocalizedStringResource { .accessibilitySwitchToGrid }
+
+        public static var accessibilitySwitchToList: LocalizedStringResource { .accessibilitySwitchToList }
+
         public static var openInBrowser: LocalizedStringResource { .openInBrowser }
 
         public static var actions: LocalizedStringResource { .actions }
@@ -56,6 +74,22 @@ public nonisolated extension LocalizedStringResource {
         public static var favoritesChangeCategoryFailed: LocalizedStringResource { .favoritesChangeCategoryFailed }
 
         public static var favoritesRemoveFailed: LocalizedStringResource { .favoritesRemoveFailed }
+
+        public static func favoritesRemoveConfirmationTitle(count: Int) -> LocalizedStringResource {
+            .favoritesRemoveConfirmationTitle(count: count)
+        }
+
+        public static func favoritesRemoveConfirmationMessage(count: Int) -> LocalizedStringResource {
+            .favoritesRemoveConfirmationMessage(count: count)
+        }
+
+        public static func favoritesRemoveConfirmationAction(count: Int) -> LocalizedStringResource {
+            .favoritesRemoveConfirmationAction(count: count)
+        }
+
+        public static var favoritesRemoveBatchFailed: LocalizedStringResource { .favoritesRemoveBatchFailed }
+
+        public static var favoritesAddBatchFailed: LocalizedStringResource { .favoritesAddBatchFailed }
 
         public static var removeFromFavorites: LocalizedStringResource { .removeFromFavorites }
 

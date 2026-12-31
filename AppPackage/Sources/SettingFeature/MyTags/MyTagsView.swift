@@ -87,7 +87,7 @@ struct MyTagsView: View {
     private func toolbar() -> some ToolbarContent {
         if store.isSelecting {
             ToolbarItem(placement: .platformTopBarLeading) {
-                Button(store.areAllTagsSelected ? .myTagsDeselectAll : .myTagsSelectAll) {
+                Button(store.areAllTagsSelected ? .RLocalizable.myTagsDeselectAll : .myTagsSelectAll) {
                     store.send(store.areAllTagsSelected ? .deselectAllTapped : .selectAllTapped)
                 }
                 // J-6.
@@ -109,7 +109,7 @@ struct MyTagsView: View {
                         #if os(macOS)
                         .controlSize(.small)
                         #endif
-                        .accessibilityLabel(.myTagsMove)
+                        .accessibilityLabel(.RLocalizable.myTagsMove)
                 } else {
                     moveMenu
                 }
@@ -135,7 +135,7 @@ struct MyTagsView: View {
         } else {
             if showsSelect {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(.myTagsSelect) {
+                    Button(.RLocalizable.myTagsSelect) {
                         withAnimation(.default) { _ = store.send(.selectTapped) }
                     }
                     .disabled(store.isChangingTagSets)
@@ -165,7 +165,7 @@ struct MyTagsView: View {
                 }
             }
         } label: {
-            Label(.myTagsMove, systemSymbol: .folder)
+            Label(.RLocalizable.myTagsMove, systemSymbol: .folder)
         }
         #if os(macOS)
         .menuIndicator(.hidden)
@@ -365,7 +365,7 @@ struct MyTagsView: View {
                 Button {
                     store.send(.removeTapped(tag))
                 } label: {
-                    Label(.myTagsRemove, systemSymbol: .trash)
+                    Label(.RLocalizable.myTagsRemove, systemSymbol: .trash)
                 }
                 .tint(.red)
             }
@@ -373,7 +373,7 @@ struct MyTagsView: View {
                 Button {
                     withAnimation(.default) { _ = store.send(.selectTagTapped(tag)) }
                 } label: {
-                    Label(.myTagsSelect, systemSymbol: .checkmarkCircle)
+                    Label(.RLocalizable.myTagsSelect, systemSymbol: .checkmarkCircle)
                 }
                 .disabled(store.isChangingTagSets)
                 Divider()
@@ -391,7 +391,7 @@ struct MyTagsView: View {
                 Button(role: .destructive) {
                     store.send(.removeTapped(tag))
                 } label: {
-                    Label(.myTagsRemove, systemSymbol: .trash)
+                    Label(.RLocalizable.myTagsRemove, systemSymbol: .trash)
                 }
             }
             // VoiceOver's custom action for Show Galleries (design section 21); Remove is the swipe's.
