@@ -1,7 +1,7 @@
 import AnalyticsClient
 public import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 public import CoreGraphics
 import DownloadClient
@@ -49,7 +49,8 @@ import Resources
 ///   screen. The success arm stays silent: `observeDownloads` re-renders the list in its new order.
 /// - `pauseDownloadsDone` and `resumeDownloadsDone`: **report** the downloads a batch could not pause or
 ///   resume, with one persistent toast stating how many and one error haptic (D-13). Its diagnostics
-///   (``ErrorInfoView``) show the first refusal. A batch that succeeded stays silent.
+///   (``ErrorInfoView``) show the first refusal. A batch that succeeded stays silent. These and the next one are
+///   ``DownloadsSelectionReducer``'s.
 /// - `deleteDownloadsDone`: takes the deleted downloads out of the selection and leaves the failed ones in
 ///   it (D-14). It **reports** the failed ones as the two batches above do, stating how many could not be
 ///   deleted.
@@ -74,10 +75,17 @@ public enum DownloadsMarqueeSelection {
 
 @Reducer
 public struct DownloadsReducer: Sendable {
-    public enum SelectionModifier: Equatable, Sendable {
-        case none
-        case toggle
-        case range
+    /// An action on the chosen galleries that select mode started. One runs at a time (G-03).
+    public enum SelectionBatch: Equatable, Sendable {
+        case pause
+        case resume
+        case delete
+    }
+
+    /// Where VoiceOver goes after a deletion took galleries away (D-15).
+    public enum VoiceOverFocusTarget: Equatable, Sendable {
+        case gallery(String)
+        case empty
     }
 
     public enum Dialog: Equatable, Sendable {
@@ -129,8 +137,14 @@ public struct DownloadsReducer: Sendable {
         public var folderFilter: DownloadFolderFilter = .all
         public var folders = [String]()
         public var isCreatingDefaultFolder = false
-        public var selectedGIDs = Set<String>()
-        public var selectionAnchorGID: String?
+        /// The chosen galleries. On iPhone and iPad they are those of select mode. The macOS grid, where selection is
+        /// always on, leaves the mode off.
+        public var selection = GallerySelection()
+        /// The action select mode started and has not finished.
+        public var runningBatch: SelectionBatch?
+        /// The listed galleries when a deletion started in select mode; VoiceOver's next place is found among them.
+        public var listedBeforeDeletion = [String]()
+        public var pendingVoiceOverFocus: VoiceOverFocusTarget?
         public var rows = IdentifiedArrayOf<DownloadRowReducer.State>()
         /// Only `.loading` (until the first snapshot lands) and `.idle` ever occur: the list reads
         /// the coordinator's in-memory index, which cannot fail (DEF-15-06), so the view carries no
@@ -164,7 +178,8 @@ public struct DownloadsReducer: Sendable {
             }
         }
 
-        public var readingRequestID = UUID()
+        /// The opening of a local gallery the reader is still waiting for, if one is.
+        public var readingRequestID: UUID?
         public var usesMacWindowRouting: Bool
 
         public init(usesMacWindowRouting: Bool? = nil) {
@@ -205,13 +220,23 @@ public struct DownloadsReducer: Sendable {
         case presentErrorInfo(ErrorInfo)
         case rows(IdentifiedActionOf<DownloadRowReducer>)
 
-        case selectGallery(gid: String, modifier: SelectionModifier)
+        case selectTapped
+        case selectGalleryTapped(gid: String)
+        case endSelection
+        case toggleSelection(gid: String)
+        case toggleSelectAll
+        case pauseSelectionTapped
+        case resumeSelectionTapped
+        case deleteSelectionTapped
+        case clearPendingVoiceOverFocus
+
+        // The macOS grid's clicks, marquee and `⌘A`.
+        case selectGallery(gid: String, modifier: MacGridSelectionModifier)
         case selectAllVisible
-        case clearSelection
         case updateMarqueeSelection(
             intersectingGIDs: Set<String>,
             baseSelection: Set<String>,
-            modifier: SelectionModifier
+            modifier: MacGridSelectionModifier
         )
         case moveDownloads(gids: [String], folderName: String)
         case pauseDownloads(gids: [String])
@@ -261,219 +286,30 @@ public struct DownloadsReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
+            // Another folder or another search shows other galleries, so select mode ends with the chosen ones left
+            // behind (D-09, G-12). The same value again changes nothing.
+            .onChange(of: \.keyword) { _, state in
+                DownloadsSelectionReducer.endSelectMode(state: &state)
+                return .none
+            }
+            .onChange(of: \.folderFilter) { _, state in
+                DownloadsSelectionReducer.endSelectMode(state: &state)
+                return .none
+            }
         Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
             switch action {
             case .binding:
-                pruneSelection(state: &state)
                 return .none
 
-            case .selectGallery(let gid, let modifier):
-                let visibleIDs = state.filteredDownloads.map(\.gid)
-                guard visibleIDs.contains(gid) else { return .none }
-                switch modifier {
-                case .none:
-                    state.selectedGIDs = [gid]
-                    state.selectionAnchorGID = gid
-                case .toggle:
-                    if state.selectedGIDs.contains(gid) {
-                        state.selectedGIDs.remove(gid)
-                    } else {
-                        state.selectedGIDs.insert(gid)
-                    }
-                    state.selectionAnchorGID = gid
-                case .range:
-                    if let anchor = state.selectionAnchorGID,
-                       let anchorIndex = visibleIDs.firstIndex(of: anchor),
-                       let targetIndex = visibleIDs.firstIndex(of: gid)
-                    {
-                        let low = min(anchorIndex, targetIndex)
-                        let high = max(anchorIndex, targetIndex)
-                        state.selectedGIDs.formUnion(visibleIDs[low...high])
-                    } else {
-                        state.selectedGIDs = [gid]
-                        state.selectionAnchorGID = gid
-                    }
-                }
+            // Choosing several downloads, and every batch over them, is ``DownloadsSelectionReducer``'s.
+            case .selectTapped, .selectGalleryTapped, .endSelection, .toggleSelection, .toggleSelectAll,
+                 .pauseSelectionTapped, .resumeSelectionTapped, .deleteSelectionTapped, .clearPendingVoiceOverFocus,
+                 .selectGallery, .selectAllVisible, .updateMarqueeSelection, .moveDownloads, .pauseDownloads,
+                 .pauseDownloadsDone, .resumeDownloads, .resumeDownloadsDone, .updateDownloads, .addFavorites,
+                 .deleteDownloadsButtonTapped, .confirmationDialog, .deleteDownloads, .deleteDownloadsDone:
                 return .none
-
-            case .selectAllVisible:
-                let visibleIDs = state.filteredDownloads.map(\.gid)
-                state.selectedGIDs = Set(visibleIDs)
-                if let anchor = state.selectionAnchorGID, state.selectedGIDs.contains(anchor) {
-                    return .none
-                }
-                state.selectionAnchorGID = visibleIDs.first
-                return .none
-
-            case .clearSelection:
-                state.selectedGIDs.removeAll()
-                state.selectionAnchorGID = nil
-                return .none
-
-            case .updateMarqueeSelection(let intersectingGIDs, let baseSelection, let modifier):
-                let visibleSet = Set(state.filteredDownloads.map(\.gid))
-                let validIntersecting = intersectingGIDs.intersection(visibleSet)
-                let validBase = baseSelection.intersection(visibleSet)
-                switch modifier {
-                case .none:
-                    state.selectedGIDs = validIntersecting
-                case .toggle:
-                    state.selectedGIDs = validBase.symmetricDifference(validIntersecting)
-                case .range:
-                    state.selectedGIDs = validBase.union(validIntersecting)
-                }
-                return .none
-
-            case .moveDownloads(let gids, let folderName):
-                let targetGIDs = state.downloads
-                    .filter({ gids.contains($0.gid) && $0.displayStatus != .active && $0.folderName != folderName })
-                    .map(\.gid)
-                guard !targetGIDs.isEmpty else { return .none }
-                return .merge(targetGIDs.map({ gid in
-                    .send(.moveDownload(gid: gid, folderName: folderName))
-                }))
-
-            case .pauseDownloads(let gids):
-                let targets = Self.batchOrder(state.downloads.filter({
-                    gids.contains($0.gid) && ($0.displayStatus == .active || $0.displayStatus == .queued)
-                }))
-                guard !targets.isEmpty else { return .none }
-                return .run { send in
-                    var failures = [BatchFailure]()
-                    for download in targets {
-                        do {
-                            try await downloadClient.pause(download.gid)
-                            // As the single pause: the active download is reported, a queued one is not.
-                            if download.displayStatus == .active {
-                                analyticsClient.send(.downloadStateChanged(.paused))
-                            }
-                        } catch {
-                            failures.append(.init(gid: download.gid, error: AppError(error)))
-                        }
-                    }
-                    await send(.pauseDownloadsDone(failures))
-                }
-
-            case .pauseDownloadsDone(let failures):
-                guard !failures.isEmpty else { return .none }
-                state.toast = .batchFailure(
-                    failures, action: .pause, message: .downloadsPauseFailedCount(count: failures.count)
-                )
-                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
-
-            case .resumeDownloads(let gids):
-                let targets = state.downloads.filter({
-                    gids.contains($0.gid) && ($0.displayStatus == .inactive || $0.displayStatus == .error)
-                })
-                guard !targets.isEmpty else { return .none }
-                return .run { send in
-                    var failures = [BatchFailure]()
-                    for download in targets {
-                        do {
-                            try await downloadClient.resume(download.gid)
-                            // Resuming a failed download is a retry, under the name the detail screen reports.
-                            analyticsClient.send(.downloadStateChanged(
-                                download.displayStatus == .error ? .retried : .resumed
-                            ))
-                        } catch {
-                            failures.append(.init(gid: download.gid, error: AppError(error)))
-                        }
-                    }
-                    await send(.resumeDownloadsDone(failures))
-                }
-
-            case .resumeDownloadsDone(let failures):
-                guard !failures.isEmpty else { return .none }
-                state.toast = .batchFailure(
-                    failures, action: .resume, message: .downloadsResumeFailedCount(count: failures.count)
-                )
-                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
-
-            case .updateDownloads(let gids):
-                let targetGIDs = state.downloads
-                    .filter({ gids.contains($0.gid) && $0.canTriggerUpdate })
-                    .map(\.gid)
-                guard !targetGIDs.isEmpty else { return .none }
-                return .merge(targetGIDs.map({ gid in
-                    .send(.updateDownload(gid))
-                }))
-
-            case .addFavorites(let galleries, let slot):
-                guard !galleries.isEmpty else { return .none }
-                return .merge(galleries.map({ gallery in
-                    .send(.favorites(.add(gallery, slot: slot)))
-                }))
-
-            case .deleteDownloadsButtonTapped(let gids):
-                let targets = state.downloads.filter({ gids.contains($0.gid) })
-                guard !targets.isEmpty else { return .none }
-                let targetGIDs = targets.map(\.gid)
-                let count = targets.count
-                // A paused download is not running, so deleting it cancels nothing.
-                let cancelsADownload = targets.contains(where: {
-                    $0.displayStatus == .active || $0.displayStatus == .queued
-                })
-                state.confirmationDialog = ConfirmationDialogState(titleVisibility: .visible) {
-                    TextState(localized: .deleteDownloadsCount(count: count))
-                } actions: {
-                    ButtonState(role: .destructive, action: .confirmBatchDelete(targetGIDs)) {
-                        TextState(localized: .downloadsDeleteConfirmationAction(count: count))
-                    }
-                } message: {
-                    TextState(
-                        localized: cancelsADownload
-                            ? .downloadsDeleteConfirmationMessageActive(count: count)
-                            : .downloadsDeleteConfirmationMessageInactive(count: count)
-                    )
-                }
-                return .none
-
-            case .confirmationDialog(.presented(.confirmBatchDelete(let gids))):
-                return .send(.deleteDownloads(gids: gids))
-
-            case .confirmationDialog:
-                return .none
-
-            case .deleteDownloads(let gids):
-                // The statuses are read now, not when the dialog opened.
-                let targetGIDs = Self.batchOrder(state.downloads.filter({ gids.contains($0.gid) })).map(\.gid)
-                guard !targetGIDs.isEmpty else { return .none }
-                return .run { send in
-                    var deletedGIDs = [String]()
-                    var failures = [BatchFailure]()
-                    for gid in targetGIDs {
-                        do {
-                            try await downloadClient.delete(gid)
-                            deletedGIDs.append(gid)
-                        } catch {
-                            failures.append(.init(gid: gid, error: AppError(error)))
-                        }
-                    }
-                    await send(.deleteDownloadsDone(deletedGIDs: deletedGIDs, failures: failures))
-                }
-
-            case .deleteDownloadsDone(let deletedGIDs, let failures):
-                state.selectedGIDs.subtract(deletedGIDs)
-                if let anchor = state.selectionAnchorGID, !state.selectedGIDs.contains(anchor) {
-                    state.selectionAnchorGID = nil
-                }
-                let analytics = Effect<Action>.run { _ in
-                    for _ in deletedGIDs {
-                        analyticsClient.send(.downloadStateChanged(.deleted))
-                    }
-                }
-                guard !failures.isEmpty else { return analytics }
-                state.toast = .batchFailure(
-                    failures,
-                    action: .RLocalizable.delete,
-                    message: .downloadsDeletePartialFailed(count: failures.count)
-                )
-                return .merge(
-                    analytics,
-                    .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
-                )
 
             case .galleryTapped(let gid):
                 // Bail if the download vanished between the observation update and this tap; routing to
@@ -557,7 +393,6 @@ public struct DownloadsReducer: Sendable {
                 let outcomes = Self.outcomeTransitions(from: state.downloads, to: downloads)
                 state.downloads = downloads
                 state.loadingState = .idle
-                pruneSelection(state: &state)
                 guard !outcomes.isEmpty else { return .none }
                 return .merge(outcomes.map({ outcome in
                     .run(operation: { _ in analyticsClient.send(.downloadStateChanged(outcome)) })
@@ -572,6 +407,8 @@ public struct DownloadsReducer: Sendable {
                 .cancellable(id: CancelID.observeDownloads, cancelInFlight: true)
 
             case .refreshDownloads:
+                // No reload while selecting (G-14). Only iPhone and iPad have a select mode.
+                guard !state.selection.isActive else { return .none }
                 return .run { send in
                     await downloadClient.refreshDownloads()
                     await send(.refreshDownloadsDone)
@@ -617,7 +454,7 @@ public struct DownloadsReducer: Sendable {
                 if case .folder(let name) = state.folderFilter,
                    !folders.contains(name) {
                     state.folderFilter = .all
-                    pruneSelection(state: &state)
+                    DownloadsSelectionReducer.endSelectMode(state: &state)
                 }
                 return .none
 
@@ -829,23 +666,9 @@ public struct DownloadsReducer: Sendable {
         .ifLet(\.$toast, action: \.toast)
         .forEach(\.rows, action: \.rows, element: DownloadRowReducer.init)
         .forEach(\.path, action: \.path)
-    }
 
-    /// The order a batch takes its downloads in: the queued ones first and the active one last. The next queued
-    /// download starts as soon as the active one is paused or deleted, and no selected one may start on the way
-    /// (D-12).
-    private static func batchOrder(_ downloads: [DownloadedGallery]) -> [DownloadedGallery] {
-        downloads.filter({ $0.displayStatus == .queued })
-            + downloads.filter({ $0.displayStatus != .queued && $0.displayStatus != .active })
-            + downloads.filter({ $0.displayStatus == .active })
-    }
-
-    private func pruneSelection(state: inout State) {
-        let visibleSet = Set(state.filteredDownloads.map(\.gid))
-        state.selectedGIDs.formIntersection(visibleSet)
-        if let anchor = state.selectionAnchorGID, !visibleSet.contains(anchor) {
-            state.selectionAnchorGID = nil
-        }
+        // After the list's own handling, so it reads what that left.
+        DownloadsSelectionReducer()
     }
 }
 

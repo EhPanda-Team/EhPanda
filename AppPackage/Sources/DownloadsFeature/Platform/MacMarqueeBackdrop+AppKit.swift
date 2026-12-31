@@ -1,14 +1,15 @@
 #if os(macOS)
 import AppKit
+import AppTools
 import SwiftUI
 
 enum MacDownloadsModifierHelper {
     @MainActor
-    static func currentSelectionModifier() -> DownloadsReducer.SelectionModifier {
+    static func currentSelectionModifier() -> MacGridSelectionModifier {
         selectionModifier(for: NSEvent.modifierFlags)
     }
 
-    static func selectionModifier(for flags: NSEvent.ModifierFlags) -> DownloadsReducer.SelectionModifier {
+    static func selectionModifier(for flags: NSEvent.ModifierFlags) -> MacGridSelectionModifier {
         if flags.contains(.command) {
             return .toggle
         }
@@ -23,7 +24,7 @@ struct MacMarqueeBackdropView: NSViewRepresentable {
     let canSelectAll: Bool
     let onEmptyClick: @MainActor () -> Void
     let onMarqueeStart: @MainActor () -> Void
-    let onMarqueeChange: @MainActor (CGPoint, CGPoint, DownloadsReducer.SelectionModifier) -> Void
+    let onMarqueeChange: @MainActor (CGPoint, CGPoint, MacGridSelectionModifier) -> Void
     let onMarqueeEnd: @MainActor () -> Void
     let onSelectAll: @MainActor () -> Void
 
@@ -64,12 +65,12 @@ final class MarqueeBackdropNSView: NSView, NSUserInterfaceValidations {
     var canSelectAll = false
     var onEmptyClick: (@MainActor () -> Void)?
     var onMarqueeStart: (@MainActor () -> Void)?
-    var onMarqueeChange: (@MainActor (CGPoint, CGPoint, DownloadsReducer.SelectionModifier) -> Void)?
+    var onMarqueeChange: (@MainActor (CGPoint, CGPoint, MacGridSelectionModifier) -> Void)?
     var onMarqueeEnd: (@MainActor () -> Void)?
     var onSelectAll: (@MainActor () -> Void)?
 
     private var dragOrigin: CGPoint?
-    private var dragModifier: DownloadsReducer.SelectionModifier = .none
+    private var dragModifier: MacGridSelectionModifier = .none
     private var didStartMarquee = false
 
     override var isFlipped: Bool { true }

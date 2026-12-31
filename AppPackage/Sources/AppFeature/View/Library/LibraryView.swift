@@ -95,7 +95,8 @@ private struct LibraryDetailView: View {
             )
         case .downloads:
             DownloadsView(
-                store: downloadsStore, showsFolderManagement: showsCategoryControls, libraryTitleMenu: libraryTitleMenu
+                store: downloadsStore, showsFolderManagement: showsCategoryControls,
+                hidesTabBarWhileSelecting: hidesTabBarWhileSelecting, libraryTitleMenu: libraryTitleMenu
             )
         case .none:
             ContentUnavailableView {

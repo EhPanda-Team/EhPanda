@@ -38,11 +38,18 @@ struct DownloadGalleryItem: View {
     var onInspectorDismiss: () -> Void = {}
 
     private var download: DownloadedGallery { rowStore.download }
+    /// How this gallery draws while the page is selecting galleries, `nil` otherwise. macOS never turns the mode on.
+    private var selectionMark: GallerySelectionMark? {
+        guard store.selection.isActive else { return nil }
+        return store.selection.selectedIDs.contains(download.gid) ? .selected : .unselected
+    }
+    /// While selecting, a gallery only chooses: it has no read, swipe action, context menu or custom action (D-08).
+    private var isSelecting: Bool { selectionMark != nil }
     private var isSelected: Bool {
         #if os(macOS)
-        store.selectedGIDs.contains(download.gid)
+        store.selection.selectedIDs.contains(download.gid)
         #else
-        false
+        selectionMark == .selected
         #endif
     }
     private var isMacInspectorAnchored: Bool {
@@ -77,30 +84,37 @@ private extension DownloadGalleryItem {
     var row: some View {
         rowContent
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                inspectButton
-                if canMove {
-                    moveButton
-                        .tint(.teal)
+                if !isSelecting {
+                    inspectButton
+                    if canMove {
+                        moveButton
+                            .tint(.teal)
+                    }
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if download.canTriggerUpdate {
-                    updateButton
-                        .tint(.orange)
+                if !isSelecting {
+                    if download.canTriggerUpdate {
+                        updateButton
+                            .tint(.orange)
+                    }
+                    if download.canTogglePause {
+                        pauseButton
+                            .tint(download.displayStatus == .inactive ? .accentColor : .indigo)
+                    }
+                    deleteButton(role: nil)
+                        .tint(.red)
                 }
-                if download.canTogglePause {
-                    pauseButton
-                        .tint(download.displayStatus == .inactive ? .accentColor : .indigo)
-                }
-                deleteButton(role: nil)
-                    .tint(.red)
             }
             .accessibilityRepresentation {
                 rowContent
             }
             .contextMenu {
-                openSection
-                managementMenu
+                if !isSelecting {
+                    openSection
+                    selectSection
+                    managementMenu
+                }
             }
             .confirmationDialog(
                 $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
@@ -111,20 +125,42 @@ private extension DownloadGalleryItem {
         DownloadListRow(
             download: download,
             rowFocus: rowFocus,
-            readAction: { store.send(.openReading(download.gid)) }
+            selectionMark: selectionMark,
+            readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
+            selectAction: rowSelectAction
         ) {
-            store.send(.galleryTapped(download.gid))
+            activate()
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.downloadGallery(gid: download.gid))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityActions {
-            favoritesAccessibilityActions
-            ForEach(queueOperations.reversed(), id: \.self) { operation in
-                queueButton(operation)
+            if !isSelecting {
+                favoritesAccessibilityActions
+                ForEach(queueOperations.reversed(), id: \.self) { operation in
+                    queueButton(operation)
+                }
             }
         }
         // Swipe actions become native accessibility actions; queue operations and signed-in Favorites actions
         // have no swipe action, so the modifier above adds them in reverse rotor order. Read is provided by
-        // the tap interaction.
+        // the tap interaction, and Select by the row under it.
+    }
+
+    private var rowSelectAction: (() -> Void)? {
+        #if os(iOS)
+        isSelecting ? nil : { store.send(.selectGalleryTapped(gid: download.gid)) }
+        #else
+        nil
+        #endif
+    }
+
+    /// The tap and default action of a row or a cell: it chooses the gallery while selecting, else opens it.
+    func activate() {
+        if isSelecting {
+            store.send(.toggleSelection(gid: download.gid))
+        } else {
+            store.send(.galleryTapped(download.gid))
+        }
     }
 
     var grid: some View {
@@ -133,7 +169,7 @@ private extension DownloadGalleryItem {
             let modifier = MacDownloadsModifierHelper.currentSelectionModifier()
             store.send(.selectGallery(gid: download.gid, modifier: modifier))
             #else
-            store.send(.galleryTapped(download.gid))
+            activate()
             #endif
         } label: {
             gridCell
@@ -153,21 +189,26 @@ private extension DownloadGalleryItem {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         #else
         .buttonStyle(.borderless)
+        // While selecting, the cell is a plain button: a tap anywhere, the cover included, chooses the gallery.
         .modifier(GalleryReadInteraction(
             detailAction: { store.send(.galleryTapped(download.gid)) },
-            readAction: { store.send(.openReading(download.gid)) },
+            readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
             includesAccessibilityAction: false
         ))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         #endif
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityFocused(rowFocus, equals: download.id)
         .accessibilityIdentifier(AccessibilityIdentifiers.downloadGallery(gid: download.gid))
         .contextMenu {
-            if usesBatchContextMenu {
-                macBatchContextMenu
-            } else {
-                managementMenu
+            if !isSelecting {
+                if usesBatchContextMenu {
+                    macBatchContextMenu
+                } else {
+                    selectSection
+                    managementMenu
+                }
             }
         } preview: {
             GalleryLiftedCard(cellSize: gridCellSize) {
@@ -175,16 +216,19 @@ private extension DownloadGalleryItem {
             }
         }
         .accessibilityActions {
-            deleteButton(role: .destructive)
-            favoritesAccessibilityActions
-            ForEach(queueOperations.reversed(), id: \.self) { operation in
-                queueButton(operation)
+            if !isSelecting {
+                deleteButton(role: .destructive)
+                favoritesAccessibilityActions
+                ForEach(queueOperations.reversed(), id: \.self) { operation in
+                    queueButton(operation)
+                }
+                if download.canTogglePause { pauseButton }
+                if download.canTriggerUpdate { updateButton }
+                if canMove { moveButton }
+                inspectButton
+                selectButton
+                readButton
             }
-            if download.canTogglePause { pauseButton }
-            if download.canTriggerUpdate { updateButton }
-            if canMove { moveButton }
-            inspectButton
-            readButton
         }
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
@@ -225,7 +269,8 @@ private extension DownloadGalleryItem {
             downloadBadge: download.badge,
             showsRating: false,
             textBottomPadding: macTextBottomPadding,
-            onDownloadBadgeTap: macBadgeTapAction
+            onDownloadBadgeTap: macBadgeTapAction,
+            selectionMark: selectionMark
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
@@ -248,10 +293,11 @@ private extension DownloadGalleryItem {
 
     #if os(macOS)
     private var effectiveBatchTargets: [DownloadedGallery] {
-        guard store.selectedGIDs.contains(download.gid), store.selectedGIDs.count > 1 else {
+        let selectedIDs = store.selection.selectedIDs
+        guard selectedIDs.contains(download.gid), selectedIDs.count > 1 else {
             return [download]
         }
-        let selected = store.filteredDownloads.filter({ store.selectedGIDs.contains($0.gid) })
+        let selected = store.filteredDownloads.filter({ selectedIDs.contains($0.gid) })
         return selected.count > 1 ? selected : [download]
     }
 
@@ -366,6 +412,28 @@ private extension DownloadGalleryItem {
 
     var moveDestinations: [String] {
         store.folders.filter({ $0 != download.folderName })
+    }
+
+    /// `Select` in a gallery's press-and-hold menu, in a section of its own, and among its VoiceOver actions (G-20):
+    /// it enters select mode with this gallery chosen. iPhone and iPad only.
+    @ViewBuilder
+    var selectSection: some View {
+        #if os(iOS)
+        Section {
+            selectButton
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    var selectButton: some View {
+        #if os(iOS)
+        Button {
+            store.send(.selectGalleryTapped(gid: download.gid))
+        } label: {
+            Label(.RLocalizable.myTagsSelect, systemSymbol: .checkmarkCircle)
+        }
+        #endif
     }
 
     var detailButton: some View {

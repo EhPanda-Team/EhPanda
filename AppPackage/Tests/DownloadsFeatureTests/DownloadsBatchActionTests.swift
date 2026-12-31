@@ -1,6 +1,7 @@
 import AnalyticsClient
 import AppComponents
 import AppModels
+import AppTools
 import BackgroundProcessingClient
 import ComposableArchitecture
 @testable import DownloadClient
@@ -174,8 +175,8 @@ struct DownloadsBatchActionTests: DownloadFeatureTestCase {
         // "99" is not listed, so it is not passed on to the client.
         await store.send(.deleteDownloads(gids: ["1", "2", "5", "99"]))
         await store.receive(\.deleteDownloadsDone) {
-            $0.selectedGIDs = refused
-            $0.selectionAnchorGID = refused.contains("2") ? "2" : nil
+            $0.selection.selectedIDs = refused
+            $0.selection.anchorID = refused.contains("2") ? "2" : nil
             if !refused.isEmpty {
                 $0.toast = Self.failureToast(
                     action: .RLocalizable.delete,
@@ -241,7 +242,7 @@ struct DownloadsBatchActionTests: DownloadFeatureTestCase {
         var initialState = DownloadsReducer.State()
         initialState.loadingState = .idle
         initialState.downloads = downloads
-        initialState.selectedGIDs = Set(selected)
+        initialState.selection.selectedIDs = Set(selected)
         let store = TestStore(initialState: initialState, reducer: DownloadsReducer.init) {
             $0.analyticsClient = .noop
             $0.hapticsClient = .noop
@@ -255,7 +256,7 @@ struct DownloadsBatchActionTests: DownloadFeatureTestCase {
         case .delete:
             await store.send(.deleteDownloads(gids: selected))
             await store.receive(\.deleteDownloadsDone) {
-                $0.selectedGIDs = []
+                $0.selection.selectedIDs = []
             }
         }
         await store.finish()
@@ -347,8 +348,7 @@ private extension DownloadsBatchActionTests {
         var initialState = DownloadsReducer.State()
         initialState.loadingState = .idle
         initialState.downloads = everyStatus
-        initialState.selectedGIDs = selected
-        initialState.selectionAnchorGID = anchor
+        initialState.selection = GallerySelection(selectedIDs: selected, anchorID: anchor)
 
         @Sendable func perform(_ verb: String, _ gid: String) throws {
             recorder.calls.value.append("\(verb) \(gid)")

@@ -216,7 +216,7 @@ struct DownloadsFavoritesAccessibilityTests {
     func gridCustomActionsMatchExactUISpecOrderAcrossSignedInAndSignedOutStates() throws {
         let completed = makeDownload(gid: "8002", displayStatus: .completed)
 
-        // Signed-in non-favorite: Read, Download Status, Move, Add to Favorites, Delete.
+        // Signed-in non-favorite: Read, Select, Download Status, Move, Add to Favorites, Delete.
         try withHostedEnvironment(download: completed, marks: [:], isLoggedIn: true) { store, row in
             let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: true)
                 .environment(\.locale, Locale(identifier: "en_US"))
@@ -226,6 +226,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 #expect(
                     customActions.map(\.name) == [
                         "Read",
+                        "Select",
                         "Download Status",
                         "Move",
                         "Add to Favorites",
@@ -243,7 +244,7 @@ struct DownloadsFavoritesAccessibilityTests {
             #expect(request.behavior == .add)
         }
 
-        // Signed-in favorite: Read, Download Status, Move, Change Category, Remove from Favorites, Delete.
+        // Signed-in favorite: Read, Select, Download Status, Move, Change Category, Remove from Favorites, Delete.
         try withHostedEnvironment(download: completed, marks: ["8002": .favorited(2)], isLoggedIn: true) { store, row in
             let view = DownloadItemHost(store: store, rowStore: row, layout: .grid, isSignedIn: true)
                 .environment(\.locale, Locale(identifier: "en_US"))
@@ -253,6 +254,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 #expect(
                     customActions.map(\.name) == [
                         "Read",
+                        "Select",
                         "Download Status",
                         "Move",
                         "Change Category",
@@ -282,7 +284,7 @@ struct DownloadsFavoritesAccessibilityTests {
             try AccessibilityElements.read(of: view, size: Self.hostSize) { elements in
                 let item = try itemElement(in: elements, gid: completed.gid)
                 let names = item.accessibilityCustomActions?.map(\.name) ?? []
-                #expect(names == ["Read", "Download Status", "Move", "Delete"])
+                #expect(names == ["Read", "Select", "Download Status", "Move", "Delete"])
             }
         }
     }
@@ -304,6 +306,7 @@ struct DownloadsFavoritesAccessibilityTests {
                 #expect(
                     names == [
                         "Read",
+                        "Select",
                         "Download Status",
                         "Move",
                         "Pause",
@@ -392,37 +395,37 @@ struct DownloadsFavoritesAccessibilityTests {
             layout: .row,
             marks: [:],
             isSignedIn: true,
-            names: ["Add to Favorites", "Read", "Download Status", "Move", "Delete"]
+            names: ["Add to Favorites", "Read", "Select", "Download Status", "Move", "Delete"]
         ),
         VoiceOverActionsCase(
             layout: .row,
             marks: ["8010": .favorited(2)],
             isSignedIn: true,
-            names: ["Change Category", "Remove from Favorites", "Read", "Download Status", "Move", "Delete"]
+            names: ["Change Category", "Remove from Favorites", "Read", "Select", "Download Status", "Move", "Delete"]
         ),
         VoiceOverActionsCase(
             layout: .row,
             marks: ["8010": .favorited(2)],
             isSignedIn: false,
-            names: ["Read", "Download Status", "Move", "Delete"]
+            names: ["Read", "Select", "Download Status", "Move", "Delete"]
         ),
         VoiceOverActionsCase(
             layout: .grid,
             marks: [:],
             isSignedIn: true,
-            names: ["Read", "Download Status", "Move", "Add to Favorites", "Delete"]
+            names: ["Read", "Select", "Download Status", "Move", "Add to Favorites", "Delete"]
         ),
         VoiceOverActionsCase(
             layout: .grid,
             marks: ["8010": .favorited(2)],
             isSignedIn: true,
-            names: ["Read", "Download Status", "Move", "Change Category", "Remove from Favorites", "Delete"]
+            names: ["Read", "Select", "Download Status", "Move", "Change Category", "Remove from Favorites", "Delete"]
         ),
         VoiceOverActionsCase(
             layout: .grid,
             marks: ["8010": .favorited(2)],
             isSignedIn: false,
-            names: ["Read", "Download Status", "Move", "Delete"]
+            names: ["Read", "Select", "Download Status", "Move", "Delete"]
         )
     ])
     func voiceOverReadsEachActionOnceInRotorOrder(_ testCase: VoiceOverActionsCase) throws {

@@ -11,8 +11,14 @@ import Testing
 struct SelectionPlatformSourceTests {
     private static let listModule = "AppPackage/Sources/GalleryListComponents"
     private static let favoritesView = "AppPackage/Sources/FavoritesFeature/FavoritesView.swift"
+    private static let downloadsModule = "AppPackage/Sources/DownloadsFeature"
+    private static let downloadsView = "\(downloadsModule)/DownloadsView.swift"
+    private static let downloadItem = "\(downloadsModule)/DownloadGalleryItem.swift"
     private static let pageFiles = [
         favoritesView,
+        downloadsView,
+        downloadItem,
+        "\(downloadsModule)/DownloadsView+Subviews.swift",
         "\(listModule)/GalleryList.swift",
         "\(listModule)/GalleryGridTile.swift",
         "\(listModule)/Cells/GalleryDetailCell.swift",
@@ -78,5 +84,30 @@ struct SelectionPlatformSourceTests {
         for other in ["ToolbarItemGroup", "PlatformToolbarOverflowMenu", "SelectGalleriesMenuSection"] {
             #expect(source.contains(other) == false, "The macOS toolbar of Favorites holds \(other).")
         }
+    }
+
+    /// The Filters menu, and nothing else.
+    @Test
+    func theMacToolbarOfDownloadsHoldsOnlyTheFiltersMenu() throws {
+        let source = try Self.source(Self.downloadsView, platform: .macOS)
+
+        let groups = source.components(separatedBy: "ToolbarItemGroup(").dropFirst()
+        try #require(groups.count == 1)
+        #expect(groups.joined().contains("$store.folderFilter"))
+        for other in [
+            "ToolbarItem(", "GalleryLayoutPicker", "PlatformToolbarOverflowMenu", "SelectGalleriesMenuSection"
+        ] {
+            #expect(source.contains(other) == false, "The macOS toolbar of Downloads holds \(other).")
+        }
+    }
+
+    /// G-20 adds `Select` to a download's menu and VoiceOver actions on iPhone and iPad only.
+    @Test
+    func theMacMenuOfADownloadOffersNoSelect() throws {
+        let macSource = try Self.source(Self.downloadItem, platform: .macOS)
+        let iosSource = try Self.source(Self.downloadItem, platform: .iOS)
+
+        #expect(macSource.contains("selectGalleryTapped") == false)
+        #expect(iosSource.contains("selectGalleryTapped"))
     }
 }

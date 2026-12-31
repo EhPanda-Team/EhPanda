@@ -3,6 +3,7 @@ import AppKit
 #endif
 import AnalyticsClient
 import AppModels
+import AppTools
 import ComposableArchitecture
 import CoreGraphics
 import DownloadClient
@@ -53,7 +54,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
 
     @MainActor
     @Test
-    func singleToggleRangeSelectAllAndClearSelectionUpdateState() async {
+    func singleToggleRangeSelectAllAndEndSelectionUpdateState() async {
         let downloads = [
             sampleDownload(gid: "101", title: "Alpha", status: .completed, folderName: "Folder A"),
             sampleDownload(gid: "102", title: "Beta", status: .completed, folderName: "Folder A"),
@@ -71,51 +72,50 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
 
         // Single click selects 101 and anchors it.
         await store.send(.selectGallery(gid: "101", modifier: .none)) {
-            $0.selectedGIDs = ["101"]
-            $0.selectionAnchorGID = "101"
+            $0.selection.selectedIDs = ["101"]
+            $0.selection.anchorID = "101"
         }
 
         // Shift-click on 103 extends range across visible Folder A items [101, 102, 103].
         await store.send(.selectGallery(gid: "103", modifier: .range)) {
-            $0.selectedGIDs = ["101", "102", "103"]
+            $0.selection.selectedIDs = ["101", "102", "103"]
         }
 
         // Command-click on 102 toggles it off without clearing the rest.
         await store.send(.selectGallery(gid: "102", modifier: .toggle)) {
-            $0.selectedGIDs = ["101", "103"]
-            $0.selectionAnchorGID = "102"
+            $0.selection.selectedIDs = ["101", "103"]
+            $0.selection.anchorID = "102"
         }
 
         // Command-click on 102 again toggles it back on.
         await store.send(.selectGallery(gid: "102", modifier: .toggle)) {
-            $0.selectedGIDs = ["101", "102", "103"]
+            $0.selection.selectedIDs = ["101", "102", "103"]
         }
 
         // Plain click on 102 replaces multi-selection with [102].
         await store.send(.selectGallery(gid: "102", modifier: .none)) {
-            $0.selectedGIDs = ["102"]
+            $0.selection.selectedIDs = ["102"]
         }
 
         // Select All only selects visible galleries in Folder A (never Folder B's 104).
         await store.send(.selectAllVisible) {
-            $0.selectedGIDs = ["101", "102", "103"]
+            $0.selection.selectedIDs = ["101", "102", "103"]
         }
 
-        // Clear selection resets both selectedGIDs and anchor.
-        await store.send(.clearSelection) {
-            $0.selectedGIDs = []
-            $0.selectionAnchorGID = nil
+        // Ending the selection drops both the chosen galleries and the anchor.
+        await store.send(.endSelection) {
+            $0.selection = GallerySelection()
         }
 
         // Filtering via binding prunes selection to matching items.
         await store.send(.selectAllVisible) {
-            $0.selectedGIDs = ["101", "102", "103"]
-            $0.selectionAnchorGID = "101"
+            $0.selection.selectedIDs = ["101", "102", "103"]
+            $0.selection.anchorID = "101"
         }
         await store.send(\.binding.keyword, "Gamma") {
             $0.keyword = "Gamma"
-            $0.selectedGIDs = ["103"]
-            $0.selectionAnchorGID = nil
+            $0.selection.selectedIDs = ["103"]
+            $0.selection.anchorID = nil
         }
     }
 
@@ -130,7 +130,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         var initialState = DownloadsReducer.State()
         initialState.loadingState = .idle
         initialState.downloads = downloads
-        initialState.selectedGIDs = ["201"]
+        initialState.selection.selectedIDs = ["201"]
 
         let store = TestStore(initialState: initialState, reducer: DownloadsReducer.init) {
             $0.analyticsClient = .noop
@@ -142,7 +142,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
             baseSelection: ["201"],
             modifier: .none
         )) {
-            $0.selectedGIDs = ["202", "203"]
+            $0.selection.selectedIDs = ["202", "203"]
         }
 
         // Command-marquee (toggle) computes symmetric difference against baseSelection.
@@ -151,7 +151,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
             baseSelection: ["202", "203"],
             modifier: .toggle
         )) {
-            $0.selectedGIDs = ["201", "203"]
+            $0.selection.selectedIDs = ["201", "203"]
         }
 
         // Shift-marquee (range) unions against baseSelection.
@@ -160,7 +160,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
             baseSelection: ["201", "203"],
             modifier: .range
         )) {
-            $0.selectedGIDs = ["201", "202", "203"]
+            $0.selection.selectedIDs = ["201", "202", "203"]
         }
     }
 
@@ -182,7 +182,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         initialState.loadingState = .idle
         initialState.downloads = [activeDownload, pausedDownload, updateDownload]
         initialState.folders = ["A", "B"]
-        initialState.selectedGIDs = ["301", "302", "303"]
+        initialState.selection.selectedIDs = ["301", "302", "303"]
 
         let store = TestStore(
             initialState: initialState,
@@ -250,7 +250,7 @@ struct DownloadsSelectionTests: DownloadFeatureTestCase {
         await store.skipReceivedActions()
         await store.finish()
         #expect(deleted.value == ["302", "303", "301"])
-        #expect(store.state.selectedGIDs.isEmpty)
+        #expect(store.state.selection.selectedIDs.isEmpty)
     }
 
     #if os(macOS)

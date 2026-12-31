@@ -21,7 +21,16 @@ public struct DownloadsView: View {
     #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     @AccessibilityFocusState private var focusedRowID: String?
+    @AccessibilityFocusState private var isEmptyStateFocused: Bool
     @State private var inspectorOriginID: String?
+    /// The search field comes back open after select mode when the list is at its top (`selectionListTop`).
+    @State private var returnsSearchExpanded = false
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    /// The layout switch of select mode writes the list's layout.
+    @Shared(.setting) private var setting: Setting
+    #endif
     #if os(macOS)
     @State private var itemFrames = [String: CGRect]()
     @State private var scrollViewportSize: CGSize = .zero
@@ -39,15 +48,18 @@ public struct DownloadsView: View {
     private nonisolated static let marqueeCoordinateSpace = "downloads_grid_marquee"
 
     private let showsFolderManagement: Bool
+    private let hidesTabBarWhileSelecting: Bool
     private let libraryTitleMenu: LibraryTitleMenu?
     private let embedsNavigationStack: Bool
 
     public init(
         store: StoreOf<DownloadsReducer>, showsFolderManagement: Bool = false,
+        hidesTabBarWhileSelecting: Bool = false,
         libraryTitleMenu: LibraryTitleMenu? = nil, embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.showsFolderManagement = showsFolderManagement
+        self.hidesTabBarWhileSelecting = hidesTabBarWhileSelecting
         self.libraryTitleMenu = libraryTitleMenu
         self.embedsNavigationStack = embedsNavigationStack
     }
@@ -66,6 +78,21 @@ public struct DownloadsView: View {
         }
     }
 
+    private var selectionTitle: LocalizedStringResource? {
+        store.selection.isActive ? store.selection.title(empty: .selectionSelectDownloads) : nil
+    }
+
+    /// The compact Library hides the field while selecting; the iPad sidebar layout keeps it (G-12).
+    private var hidesSearchField: Bool {
+        store.selection.isActive && showsFolderManagement
+    }
+
+    /// Where VoiceOver goes after a deletion, once the page shows it: the empty page comes with the snapshot that
+    /// drops the last gallery, which may follow the end of the deletion.
+    private var dueVoiceOverFocus: DownloadsReducer.VoiceOverFocusTarget? {
+        store.pendingVoiceOverFocus == .empty && !showsEmptyState ? nil : store.pendingVoiceOverFocus
+    }
+
     private var rootContent: some View {
         downloadsList
             .platformScrollEdgeEffect(.soft, for: .top)
@@ -73,10 +100,16 @@ public struct DownloadsView: View {
                 if showsEmptyState {
                     emptyStateView
                         .padding(.horizontal, 24)
+                        .accessibilityFocused($isEmptyStateFocused)
                         .transition(.opacity.animation(.default))
                 }
             }
-            .searchable(text: $store.keyword, placement: .platformDrawer)
+            .selectionMotion(store.selection)
+            .selectionAnnouncements(store.selection, emptyTitle: .selectionSelectDownloads)
+            .selectionSearchable(
+                text: $store.keyword, isSelecting: store.selection.isActive, isHidden: hidesSearchField,
+                isExpanded: returnsSearchExpanded
+            )
             .macFindFocusable()
             #if !os(macOS)
             .sheet(
@@ -121,21 +154,48 @@ public struct DownloadsView: View {
                     .privacyMask()
             }
             #endif
+            // On iPhone and iPad the question about several downloads hangs on the action row's Delete.
+            #if os(macOS)
             .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
+            #endif
             .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
+                guard store.pendingVoiceOverFocus == nil else { return }
                 focusedRowID = gid
+            }
+            .onChange(of: dueVoiceOverFocus) { _, target in
+                guard let target else { return }
+                switch target {
+                case .gallery(let id):
+                    focusedRowID = id
+                case .empty:
+                    focusedRowID = nil
+                    isEmptyStateFocused = true
+                }
+                store.send(.clearPendingVoiceOverFocus)
             }
             #if os(macOS)
             .onExitCommand {
-                if !store.selectedGIDs.isEmpty {
-                    store.send(.clearSelection)
+                if !store.selection.selectedIDs.isEmpty {
+                    store.send(.endSelection)
                 }
             }
             #endif
             .modifier(LibraryNavigationTitle(
-                title: String(localized: .RLocalizable.downloads), menu: libraryTitleMenu
+                title: String(localized: .RLocalizable.downloads), menu: libraryTitleMenu,
+                selectionTitle: selectionTitle
             ))
             .toolbar(content: toolbar)
+            // In a collapsed split view the way back to the categories would leave the selection open behind it.
+            .platformNavigationBarBackButtonHidden(store.selection.isActive)
+            // macOS has no tab bar and no select mode.
+            #if os(iOS)
+            .toolbar(store.selection.isActive && hidesTabBarWhileSelecting ? .hidden : .automatic, for: .tabBar)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if store.selection.isActive {
+                    selectionActions
+                }
+            }
+            #endif
     }
 }
 
@@ -148,6 +208,16 @@ private extension DownloadsView {
 
         default:
             downloadContent(for: effectiveDisplayMode)
+            .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
+            // One request on the selection at a time (G-03).
+            .disabled(store.selection.isActive && store.runningBatch != nil)
+            #if os(iOS)
+            // The action row's edge is the system's effect on the scrolling page. Outside select mode it stays as the
+            // Library sets it.
+            .platformScrollEdgeEffect(
+                store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
+            )
+            #endif
             .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
             .refreshable { store.send(.refreshDownloads) }
             // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
@@ -236,12 +306,12 @@ private extension DownloadsView {
                     MacMarqueeBackdropView(
                         canSelectAll: !visibleRows.isEmpty,
                         onEmptyClick: {
-                            if !store.selectedGIDs.isEmpty {
-                                store.send(.clearSelection)
+                            if !store.selection.selectedIDs.isEmpty {
+                                store.send(.endSelection)
                             }
                         },
                         onMarqueeStart: {
-                            marqueeBaseSelection = store.selectedGIDs
+                            marqueeBaseSelection = store.selection.selectedIDs
                         },
                         onMarqueeChange: { start, current, modifier in
                             marqueeStart = start
@@ -375,6 +445,64 @@ private extension DownloadsView {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        #if os(iOS)
+        if store.selection.isActive {
+            selectionToolbar()
+        } else {
+            browsingToolbar()
+        }
+        #else
+        browsingToolbar()
+        #endif
+    }
+
+    #if os(iOS)
+    private func selectionToolbar() -> some ToolbarContent {
+        SelectionBarContent(
+            selectedCount: store.selection.selectedIDs.count,
+            emptyTitle: .selectionSelectDownloads,
+            areAllSelected: store.selection.containsAll(of: store.filteredDownloads.map(\.gid)),
+            layout: Binding($setting).galleryListPresentation[.downloads],
+            isDisabled: store.runningBatch != nil,
+            isLayoutSwitchDisabled: hasArmedConfirmation,
+            toggleSelectAll: { store.send(.toggleSelectAll) },
+            confirm: { store.send(.endSelection) }
+        )
+    }
+
+    /// Pause, Resume and Delete on the selected downloads, each off while it applies to none of them (D-12). One runs
+    /// at a time.
+    private var selectionActions: some View {
+        let running = store.runningBatch
+        return SelectionToolbar {
+            SelectionToolbarButton(.pause, systemSymbol: .pauseFill, isRunning: running == .pause) {
+                store.send(.pauseSelectionTapped)
+            }
+            .disabled(running != nil || !store.canPauseSelection)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionPause)
+            SelectionToolbarButton(
+                .resume, systemSymbol: .playFill, colorRole: .tinted, isRunning: running == .resume
+            ) {
+                store.send(.resumeSelectionTapped)
+            }
+            .disabled(running != nil || !store.canResumeSelection)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionResume)
+            SelectionToolbarButton(
+                .RLocalizable.delete, systemSymbol: .trash, colorRole: .destructive, isRunning: running == .delete
+            ) {
+                store.send(.deleteSelectionTapped)
+            }
+            .disabled(running != nil || !store.canDeleteSelection)
+            .accessibilityIdentifier(AccessibilityIdentifiers.gallerySelectionDelete)
+            // On the control that asks, so the confirmation points at it.
+            .confirmationDialog($store.scope(\.$confirmationDialog, action: \.confirmationDialog))
+        }
+        // The board stands the row 4 pt above the safe area on iPhone and 12 pt above it in a wide window.
+        .padding(.bottom, horizontalSizeClass == .regular ? 12 : 4)
+    }
+    #endif
+
+    @ContentBuilder private func browsingToolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
             #if !os(macOS)
             GalleryLayoutPicker(scope: .downloads)
@@ -418,6 +546,14 @@ private extension DownloadsView {
             .menuIndicator(.hidden)
             #endif
         }
+        #if os(iOS)
+        // Last in the bar, with Select as its only row (G-01).
+        PlatformToolbarOverflowMenu {
+            SelectGalleriesMenuSection(isDisabled: store.filteredDownloads.isEmpty) {
+                store.send(.selectTapped)
+            }
+        }
+        #endif
     }
 
     private var hasArmedConfirmation: Bool {

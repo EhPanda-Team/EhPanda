@@ -559,7 +559,11 @@ struct DownloadListRow: View {
     @SharedReader(.setting) private var setting: Setting
     let download: DownloadedGallery
     let rowFocus: AccessibilityFocusState<String?>.Binding
-    let readAction: () -> Void
+    var selectionMark: GallerySelectionMark?
+    /// `nil` while selecting, when no tap reads.
+    let readAction: (() -> Void)?
+    /// The `Select` of the row's VoiceOver actions, `nil` while selecting and where there is no select mode.
+    var selectAction: (() -> Void)?
     let openAction: () -> Void
 
     var body: some View {
@@ -570,7 +574,8 @@ struct DownloadListRow: View {
                 translateAction: {
                     tagTranslator.lookup(word: $0, returnOriginal: !setting.translateTags)
                 },
-                downloadBadge: download.badge
+                downloadBadge: download.badge,
+                selectionMark: selectionMark
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
@@ -582,6 +587,12 @@ struct DownloadListRow: View {
         #else
         .buttonStyle(.borderless)
         #endif
+        // Under the read interaction, so VoiceOver offers Select right after Read.
+        .accessibilityActions {
+            if let selectAction {
+                Button(.RLocalizable.myTagsSelect, action: selectAction)
+            }
+        }
         .modifier(GalleryReadInteraction(detailAction: openAction, readAction: readAction))
         .accessibilityFocused(rowFocus, equals: download.id)
         .cellRowHover()

@@ -6,6 +6,7 @@ import AppComponents
 @testable import AppFeature
 import AppLaunchAutomationClient
 import AppModels
+import AppTools
 @testable import ClipboardClient
 import ComposableArchitecture
 import CookieClient
@@ -465,7 +466,7 @@ struct MacCommandsTests {
         await store.send(.macCommandSelectAllDownloads)
         await store.receive(\.downloads.selectAllVisible)
         await store.finish()
-        #expect(store.state.downloadsState.selectedGIDs == ["801", "802"])
+        #expect(store.state.downloadsState.selection.selectedIDs == ["801", "802"])
 
         let homeStore = makeAppStore { state in
             state.tabBarState.macSidebarItem = .home
