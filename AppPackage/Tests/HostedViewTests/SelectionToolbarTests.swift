@@ -223,19 +223,13 @@ struct SelectionToolbarTests {
                 #expect(controls[1].maxX <= controls[2].minX, "\(controls)")
                 #expect(controls[2].maxX <= Self.narrowSize.width, "\(controls)")
 
-                // `Auswählen` does not fit beside `Alle auswählen`: at 375 pt the bar leaves it out, and it cuts it
-                // up to 390 pt (observed on iOS 27.3). A shorter word removes this.
-                try withKnownIssue("The German title does not fit the narrowest window.") {
-                    let element = try #require(
-                        AccessibilityElements.elements(under: window).first(where: { $0.accessibilityLabel == title }),
-                        "The bar shows no \(title)."
-                    )
-                    let middle = Self.frame(of: element, in: window)
-                    #expect(middle.width >= whole - 0.5, "\(title) has \(middle.width) of \(whole) pt.")
-                    #expect(controls[0].maxX <= middle.minX + 0.5 && middle.maxX <= controls[1].minX + 0.5)
-                } when: {
-                    language == "de"
-                }
+                let element = try #require(
+                    AccessibilityElements.elements(under: window).first(where: { $0.accessibilityLabel == title }),
+                    "The bar shows no \(title)."
+                )
+                let middle = Self.frame(of: element, in: window)
+                #expect(middle.width >= whole - 0.5, "\(title) has \(middle.width) of \(whole) pt.")
+                #expect(controls[0].maxX <= middle.minX + 0.5 && middle.maxX <= controls[1].minX + 0.5)
             }
         }
     }

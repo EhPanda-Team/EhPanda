@@ -81,7 +81,7 @@ Pictures: `.airbuild/jobs/phase-28/04/live/` (`sheet-iphone.png`, `sheet-ipad.pn
 ## Open
 
 - More button on an empty list: it stays enabled and `Select` is greyed inside. The designer confirmed this on 2026-12-31 and G-01 says so now.
-- The empty title `Select Downloads` was cut on a 402 pt iPhone. One shorter title, `Select Items`, replaced it on 2026-12-31, with a hosted test for every language on a 375 pt window. It holds for five languages. German `Auswählen` does not fit beside `Alle auswählen`: the bar leaves it out at 375 pt, cuts it up to 390 pt and shows it whole from 393 pt. The test records this as a known issue.
+- The empty title `Select Downloads` was cut on a 402 pt iPhone. One shorter title, `Select Items`, replaced it on 2026-12-31, with a hosted test for every language on a 375 pt window. The first German word, `Auswählen`, did not fit beside `Alle auswählen`; with `Auswahl` all six languages fit.
 
 ## Deviations from Plan
 

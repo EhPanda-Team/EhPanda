@@ -33,13 +33,13 @@ The title while nothing is chosen, for Favorites and Downloads alike.
 | Locale | Value | Literal Word-for-Word Gloss |
 | :--- | :--- | :--- |
 | `en` | Select Items | (English locale) |
-| `de` | Auswählen | select |
+| `de` | Auswahl | selection |
 | `ja` | 項目を選択 | items select |
 | `ko` | 항목 선택 | item select |
 | `zh-Hans` | 选择项目 | select item(s) |
 | `zh-Hant` | 選取項目 | select item(s) |
 
-Review note: from the copywriter, 2026-12-31, after `Select Downloads` did not fit the bar. It replaces `selection.select_galleries` and `selection.select_downloads` (S-03). Open: the German word does not fit the bar below 393 pt.
+Review note: from the copywriter, 2026-12-31, after `Select Downloads` did not fit the bar. It replaces `selection.select_galleries` and `selection.select_downloads` (S-03). The German word was first `Auswählen`, which did not fit the bar below 393 pt; the copywriter replaced it with `Auswahl`.
 
 ### S-04: `favorites.remove_confirmation.title` (`Resources`)
 
