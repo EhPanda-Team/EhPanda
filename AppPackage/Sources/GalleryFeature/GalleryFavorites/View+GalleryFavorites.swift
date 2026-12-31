@@ -50,7 +50,9 @@ private struct GalleryFavoritesPresentation: ViewModifier {
                     #endif
                 }
             )
-            #if !os(macOS)
+            #if os(macOS)
+            .confirmationDialog($store.scope(\.$removeConfirmation, action: \.removeConfirmation))
+            #else
             .sheet(item: $store.destination.errorInfo) { errorInfo in
                 ErrorInfoView(errorInfo: errorInfo.wrappedValue)
                     .privacyMask()
@@ -99,8 +101,15 @@ extension GalleryListFavoriteActions {
             onChangeCategory: { store.send(.move(gids: [$0.gid], slot: $1)) },
             onRemove: { store.send(.remove(gids: [$0.gid])) },
             onOpenCategoryPicker: { store.send(.openCategoryPicker($0)) },
+            onAddBatch: { store.send(.addBatch($0, slot: $1)) },
             onChangeCategoryBatch: { store.send(.move(gids: $0.map(\.gid), slot: $1)) },
-            onRemoveBatch: { store.send(.remove(gids: $0.map(\.gid))) }
+            onRemoveBatch: { galleries in
+                if galleries.count > 1 {
+                    store.send(.openRemoveConfirmation(gids: galleries.map(\.gid)))
+                } else {
+                    store.send(.remove(gids: galleries.map(\.gid)))
+                }
+            }
         )
     }
 }

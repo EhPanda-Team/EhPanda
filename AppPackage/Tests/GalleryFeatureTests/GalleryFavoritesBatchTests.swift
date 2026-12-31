@@ -5,6 +5,7 @@ import CookieClient
 import FavoritesClient
 import Foundation
 @testable import GalleryFeature
+import GalleryListComponents
 import HapticsClient
 import Resources
 import Testing
@@ -377,6 +378,57 @@ struct GalleryFavoritesBatchTests {
         #expect(english(.RLocalizable.favoritesRemoveConfirmationTitle(count: count)) == title)
         #expect(english(.RLocalizable.favoritesRemoveConfirmationMessage(count: count)) == message)
         #expect(english(.RLocalizable.favoritesRemoveConfirmationAction(count: count)) == action)
+    }
+
+    @MainActor
+    @Test
+    func batchActionsFromStoreAskBeforeRemovingMultipleAndUseAddBatch() async throws {
+        let calls = LockIsolated(Calls())
+        let haptics = LockIsolated<[HapticNotification]>([])
+        let store = withDependencies {
+            $0.cookieClient = .previewLoggedIn
+            $0.favoritesClient = makeClient(calls: calls, failingGIDs: ["3"])
+            $0.hapticsClient = HapticsClient(
+                generateFeedback: { _ in },
+                generateNotificationFeedback: { feedback in
+                    haptics.withValue({ $0.append(feedback) })
+                }
+            )
+        } operation: {
+            Store(initialState: GalleryFavoritesReducer.State(), reducer: GalleryFavoritesReducer.init)
+        }
+        let actions = GalleryListFavoriteActions.from(store, isSignedIn: true)
+        let first = makeGallery(gid: "1", favoriteTagIndex: 1)
+        let second = makeGallery(gid: "2", favoriteTagIndex: 1)
+        let third = makeGallery(gid: "3", favoriteTagIndex: nil)
+
+        // Removing two or more asks first and sends nothing until confirmed (G-09).
+        actions.onRemoveBatch([first, second])
+        #expect(store.removeConfirmation == Self.confirmation(gids: ["1", "2"]))
+        #expect(calls.value == Calls())
+
+        // Confirming sends one batch removal request.
+        store.send(.removeConfirmation(.presented(.confirm(gids: ["1", "2"]))))
+        for _ in 0..<100 where !store.inFlightGIDs.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(calls.value.removed == [["1", "2"]])
+
+        // Removing a single favorite from a mixed selection stays immediate (G-09).
+        actions.onRemoveBatch([first])
+        #expect(store.removeConfirmation == nil)
+        for _ in 0..<100 where !store.inFlightGIDs.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(calls.value.removed == [["1", "2"], ["1"]])
+
+        // Batch add uses addBatch (not individual adds) and produces one batch toast on failure.
+        actions.onAddBatch([second, third], 4)
+        for _ in 0..<100 where !store.inFlightGIDs.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(calls.value.added.sorted() == ["2", "3"])
+        #expect(store.toast?.title == TextState(localized: .RLocalizable.favoritesAddBatchFailed))
     }
 
     private func english(_ resource: LocalizedStringResource) -> String {

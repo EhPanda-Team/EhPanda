@@ -1,3 +1,4 @@
+import AppModels
 @testable import AppTools
 import Foundation
 @testable import GalleryListComponents
@@ -55,5 +56,82 @@ struct MacFinderSelectionTests {
                 == String(localized: .RLocalizable.selectionCount(count: 4))
         )
         #expect(one.announcement(afterCount: 1, wasActive: false) == nil)
+    }
+
+    @Test
+    func batchMenuContentMatchesDrawnOrderForOneCategorySeveralCategoriesAndNonFavorites() {
+        func gallery(gid: String, slot: Int?) -> Gallery {
+            Gallery(
+                gid: gid,
+                token: "tok-\(gid)",
+                title: "Gallery \(gid)",
+                rating: 4.5,
+                tags: [],
+                category: .doujinshi,
+                pageCount: 12,
+                postedDate: Date(timeIntervalSince1970: 0),
+                coverURL: nil,
+                galleryURL: URL(string: "https://e-hentai.org/g/\(gid)/tok-\(gid)/"),
+                favoriteTagIndex: slot,
+                favoriteTagName: slot.map({ "Favorites \($0)" })
+            )
+        }
+
+        // Inside one category: Copy Link, Open in Browser | Change Category (slot 2 disabled), Remove from Favorites.
+        let oneCategory = GalleryGridBatchMenuLayout(
+            targets: [gallery(gid: "1", slot: 2), gallery(gid: "2", slot: 2)],
+            favoriteMarks: [:],
+            isSignedIn: true,
+            user: User()
+        )
+        #expect(oneCategory.sections == [
+            [.copyLink, .openInBrowser],
+            [.changeCategory(disabledSlot: 2), .removeFromFavorites]
+        ])
+
+        // Across several categories: no category disabled.
+        let mixedCategories = GalleryGridBatchMenuLayout(
+            targets: [gallery(gid: "1", slot: 2), gallery(gid: "2", slot: 5)],
+            favoriteMarks: [:],
+            isSignedIn: true,
+            user: User()
+        )
+        #expect(mixedCategories.sections == [
+            [.copyLink, .openInBrowser],
+            [.changeCategory(disabledSlot: nil), .removeFromFavorites]
+        ])
+
+        // Mixed favorited and unfavorited: Add to Favorites stands above Change Category (G-10).
+        let mixedFavorites = GalleryGridBatchMenuLayout(
+            targets: [gallery(gid: "1", slot: 2), gallery(gid: "2", slot: nil)],
+            favoriteMarks: [:],
+            isSignedIn: true,
+            user: User()
+        )
+        #expect(mixedFavorites.sections == [
+            [.copyLink, .openInBrowser],
+            [.addToFavorites, .changeCategory(disabledSlot: 2), .removeFromFavorites]
+        ])
+
+        // Unfavorited only: Add to Favorites alone in the favorites section.
+        let noneFavorited = GalleryGridBatchMenuLayout(
+            targets: [gallery(gid: "1", slot: nil), gallery(gid: "2", slot: nil)],
+            favoriteMarks: [:],
+            isSignedIn: true,
+            user: User()
+        )
+        #expect(noneFavorited.sections == [
+            [.copyLink, .openInBrowser],
+            [.addToFavorites]
+        ])
+
+        // Signed out: only link actions.
+        let signedOut = GalleryGridBatchMenuLayout(
+            targets: [gallery(gid: "1", slot: 2), gallery(gid: "2", slot: 2)],
+            favoriteMarks: [:],
+            isSignedIn: false,
+            user: User()
+        )
+        #expect(signedOut.sections == [[.copyLink, .openInBrowser]])
     }
 }
