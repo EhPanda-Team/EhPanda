@@ -997,43 +997,43 @@
         }
       }
     },
-    "selection.select_galleries" : {
+    "selection.select_items" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select Galleries"
+            "value" : "Select Items"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Galerien auswählen"
+            "value" : "Auswählen"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ギャラリーを選択"
+            "value" : "項目を選択"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "갤러리 선택"
+            "value" : "항목 선택"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择画廊"
+            "value" : "选择项目"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取畫廊"
+            "value" : "選取項目"
           }
         }
       }

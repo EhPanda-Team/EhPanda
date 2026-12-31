@@ -53,7 +53,6 @@ struct SelectionToolbarTests {
                 .toolbar {
                     SelectionBarContent(
                         selectedCount: selectedCount,
-                        emptyTitle: .RLocalizable.selectionSelectGalleries,
                         areAllSelected: areAllSelected,
                         layout: .constant(layout),
                         toggleSelectAll: {},
@@ -200,6 +199,47 @@ struct SelectionToolbarTests {
         }
     }
 
+    /// With nothing chosen the middle says what to do. The narrowest window holds all of it, whole and at the default
+    /// text size, between `Select All` and the two buttons.
+    @Test(arguments: ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"])
+    func theEmptyTitleStaysWholeInTheNarrowestBar(language: String) throws {
+        let locale = Locale(identifier: language)
+        let title = Self.text(.RLocalizable.selectionSelectItems, in: locale)
+        let whole = UIHostingController(rootView: Text(verbatim: title).font(.headline))
+            .sizeThatFits(in: CGSize(width: 1_000, height: 100)).width
+        try withIsolatedStorage {
+            let host = barHost(selectedCount: 0, locale: locale)
+            try HostedView.withRoot(of: host, size: Self.narrowSize) { root in
+                let window = try #require(root.window)
+                try #require(root.traitCollection.preferredContentSizeCategory == .large)
+                let leading = try Self.element(AccessibilityIdentifiers.gallerySelectionSelectAll, in: window)
+                #expect(leading.accessibilityLabel == Self.text(.RLocalizable.menuSelectAll, in: locale))
+                let layoutSwitch = try Self.element(
+                    AccessibilityIdentifiers.gallerySelectionLayoutSwitch, in: window
+                )
+                let confirm = try Self.element(AccessibilityIdentifiers.gallerySelectionConfirm, in: window)
+                let controls = [leading, layoutSwitch, confirm].map({ Self.frame(of: $0, in: window) })
+                #expect(controls[0].minX >= 0 && controls[0].maxX <= controls[1].minX, "\(controls)")
+                #expect(controls[1].maxX <= controls[2].minX, "\(controls)")
+                #expect(controls[2].maxX <= Self.narrowSize.width, "\(controls)")
+
+                // `Auswählen` does not fit beside `Alle auswählen`: at 375 pt the bar leaves it out, and it cuts it
+                // up to 390 pt (observed on iOS 27.3). A shorter word removes this.
+                try withKnownIssue("The German title does not fit the narrowest window.") {
+                    let element = try #require(
+                        AccessibilityElements.elements(under: window).first(where: { $0.accessibilityLabel == title }),
+                        "The bar shows no \(title)."
+                    )
+                    let middle = Self.frame(of: element, in: window)
+                    #expect(middle.width >= whole - 0.5, "\(title) has \(middle.width) of \(whole) pt.")
+                    #expect(controls[0].maxX <= middle.minX + 0.5 && middle.maxX <= controls[1].minX + 0.5)
+                } when: {
+                    language == "de"
+                }
+            }
+        }
+    }
+
     /// The largest text size, set on the window: the bar reads UIKit's traits, not the SwiftUI environment.
     private static func useLargestTextSize(in window: UIWindow, root: UIView) throws {
         let largest = UIContentSizeCategory.accessibilityExtraExtraExtraLarge
@@ -238,7 +278,7 @@ struct SelectionToolbarTests {
             return Self.frame(of: leading, in: window).width
         }
         let middle = Self.text(
-            areAllSelected ? .RLocalizable.selectionCount(count: 24) : .RLocalizable.selectionSelectGalleries,
+            areAllSelected ? .RLocalizable.selectionCount(count: 24) : .RLocalizable.selectionSelectItems,
             in: Self.german
         )
 

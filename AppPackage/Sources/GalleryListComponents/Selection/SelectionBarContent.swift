@@ -15,7 +15,6 @@ public import SwiftUI
 /// speaks it. Of the controls, the layout switch is the one that may move into the overflow menu.
 public struct SelectionBarContent: ToolbarContent {
     private let selectedCount: Int
-    private let emptyTitle: LocalizedStringResource
     private let areAllSelected: Bool
     private let layout: Binding<GalleryListDisplayMode>
     private let isDisabled: Bool
@@ -25,7 +24,6 @@ public struct SelectionBarContent: ToolbarContent {
 
     /// - Parameters:
     ///   - selectedCount: How many galleries are chosen.
-    ///   - emptyTitle: What the middle says while none is.
     ///   - areAllSelected: `true` once every loaded gallery is chosen; the leading control then deselects them all.
     ///   - layout: The layout of the page's gallery list.
     ///   - isDisabled: `true` while an action on the selection runs, which turns every control of the bar off.
@@ -35,7 +33,6 @@ public struct SelectionBarContent: ToolbarContent {
     ///   - confirm: Leaves select mode.
     public init(
         selectedCount: Int,
-        emptyTitle: LocalizedStringResource,
         areAllSelected: Bool,
         layout: Binding<GalleryListDisplayMode>,
         isDisabled: Bool = false,
@@ -44,7 +41,6 @@ public struct SelectionBarContent: ToolbarContent {
         confirm: @escaping () -> Void
     ) {
         self.selectedCount = selectedCount
-        self.emptyTitle = emptyTitle
         self.areAllSelected = areAllSelected
         self.layout = layout
         self.isDisabled = isDisabled
@@ -68,7 +64,11 @@ public struct SelectionBarContent: ToolbarContent {
         // Above the layout switch, so that the switch moves into the overflow menu before the leading text does.
         .visibilityPriority(ToolbarItemVisibilityPriority(higherThan: .high))
         ToolbarItem(placement: .principal) {
-            Text(selectedCount == 0 ? emptyTitle : .RLocalizable.selectionCount(count: selectedCount))
+            Text(
+                selectedCount == 0
+                    ? .RLocalizable.selectionSelectItems
+                    : .RLocalizable.selectionCount(count: selectedCount)
+            )
                 .font(.headline)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)

@@ -79,7 +79,7 @@ public struct DownloadsView: View {
     }
 
     private var selectionTitle: LocalizedStringResource? {
-        store.selection.isActive ? store.selection.title(empty: .selectionSelectDownloads) : nil
+        store.selection.isActive ? store.selection.title : nil
     }
 
     /// The compact Library hides the field while selecting; the iPad sidebar layout keeps it (G-12).
@@ -105,7 +105,7 @@ public struct DownloadsView: View {
                 }
             }
             .selectionMotion(store.selection)
-            .selectionAnnouncements(store.selection, emptyTitle: .selectionSelectDownloads)
+            .selectionAnnouncements(store.selection)
             .selectionSearchable(
                 text: $store.keyword, isSelecting: store.selection.isActive, isHidden: hidesSearchField,
                 isExpanded: returnsSearchExpanded
@@ -460,7 +460,6 @@ private extension DownloadsView {
     private func selectionToolbar() -> some ToolbarContent {
         SelectionBarContent(
             selectedCount: store.selection.selectedIDs.count,
-            emptyTitle: .selectionSelectDownloads,
             areAllSelected: store.selection.containsAll(of: store.filteredDownloads.map(\.gid)),
             layout: Binding($setting).galleryListPresentation[.downloads],
             isDisabled: store.runningBatch != nil,

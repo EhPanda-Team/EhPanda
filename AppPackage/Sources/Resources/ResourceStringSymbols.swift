@@ -51,7 +51,7 @@ public nonisolated extension LocalizedStringResource {
 
         public static func selectionCount(count: Int) -> LocalizedStringResource { .selectionCount(count: count) }
 
-        public static var selectionSelectGalleries: LocalizedStringResource { .selectionSelectGalleries }
+        public static var selectionSelectItems: LocalizedStringResource { .selectionSelectItems }
 
         public static var accessibilityDoneSelecting: LocalizedStringResource { .accessibilityDoneSelecting }
 

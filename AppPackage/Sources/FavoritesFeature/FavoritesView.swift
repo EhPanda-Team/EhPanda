@@ -238,7 +238,6 @@ public struct FavoritesView: View {
     private func selectionToolbar() -> some ToolbarContent {
         SelectionBarContent(
             selectedCount: store.selection.selectedIDs.count,
-            emptyTitle: .RLocalizable.selectionSelectGalleries,
             areAllSelected: store.selection.containsAll(of: (store.galleries ?? []).map(\.id)),
             layout: Binding($setting).galleryListPresentation[.favorites],
             isDisabled: runningSelectionRequest != nil,
