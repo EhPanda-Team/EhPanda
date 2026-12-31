@@ -10,7 +10,7 @@
       "zh-Hans",
       "zh-Hant"
     ],
-    "key_count": 18,
+    "key_count": 17,
     "shape": "Each catalog maps a key to its String Catalog entry, ready to copy into the `strings` object of the named file. `delete_downloads_count` updates the existing entry in DownloadsFeature in place.",
     "confirmed_shared_moves_from_SettingFeature": [
       "my_tags.select",
@@ -23,8 +23,8 @@
     },
     "item_map": {
       "S-01": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: selection.count",
-      "S-02": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: selection.select_galleries",
-      "S-03": "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings :: selection.select_downloads",
+      "S-02": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: selection.select_items",
+      "S-03": "merged into S-02: one title for Favorites and Downloads",
       "S-04": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.title",
       "S-05": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.message",
       "S-06": "AppPackage/Sources/Resources/Resources/Localizable.xcstrings :: favorites.remove_confirmation.action",
@@ -190,43 +190,43 @@
           }
         }
       },
-      "selection.select_galleries": {
+      "selection.select_items": {
         "extractionState": "manual",
         "localizations": {
           "en": {
             "stringUnit": {
               "state": "translated",
-              "value": "Select Galleries"
+              "value": "Select Items"
             }
           },
           "de": {
             "stringUnit": {
               "state": "translated",
-              "value": "Galerien auswählen"
+              "value": "Auswählen"
             }
           },
           "ja": {
             "stringUnit": {
               "state": "translated",
-              "value": "ギャラリーを選択"
+              "value": "項目を選択"
             }
           },
           "ko": {
             "stringUnit": {
               "state": "translated",
-              "value": "갤러리 선택"
+              "value": "항목 선택"
             }
           },
           "zh-Hans": {
             "stringUnit": {
               "state": "translated",
-              "value": "选择画廊"
+              "value": "选择项目"
             }
           },
           "zh-Hant": {
             "stringUnit": {
               "state": "translated",
-              "value": "選取畫廊"
+              "value": "選取項目"
             }
           }
         }
@@ -885,47 +885,6 @@
       }
     },
     "AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings": {
-      "selection.select_downloads": {
-        "extractionState": "manual",
-        "localizations": {
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Select Downloads"
-            }
-          },
-          "de": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Downloads auswählen"
-            }
-          },
-          "ja": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "ダウンロードを選択"
-            }
-          },
-          "ko": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "다운로드 선택"
-            }
-          },
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "选择下载项"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "選取下載項目"
-            }
-          }
-        }
-      },
       "delete_downloads_count": {
         "extractionState": "manual",
         "localizations": {

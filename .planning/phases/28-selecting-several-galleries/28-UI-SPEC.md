@@ -20,7 +20,7 @@ updated: "2026-12-31"
 
 | Requirement | Boards | Behaviour docs (`../ehpanda-design/app/`) | Status |
 |---|---|---|---|
-| SELECT-01 enter and leave, both layouts | `Favorites-Selection-iPhone`, `Favorites-Grid-Selection-iPhone`, `Favorites-Selection-iPad`, `Downloads-Selection-iPhone`, `Downloads-Grid-Selection-iPhone`, `Downloads-Selection-iPad` | `behavior/09-favorites.md` 167-172, `behavior/10-downloads.md` 210-215 | Ready; `Select` placement open (G-01) |
+| SELECT-01 enter and leave, both layouts | `Favorites-Selection-iPhone`, `Favorites-Grid-Selection-iPhone`, `Favorites-Selection-iPad`, `Downloads-Selection-iPhone`, `Downloads-Grid-Selection-iPhone`, `Downloads-Selection-iPad` | `behavior/09-favorites.md` 167-172, `behavior/10-downloads.md` 210-215 | Ready |
 | SELECT-02 count, select all, clearing | the same six boards | `behavior/09-favorites.md` 172-174, 180; `behavior/10-downloads.md` 210-223 | Ready |
 | SELECT-03 move favorites | the Favorites boards; `Favorites-Selection-Mac` | `behavior/09-favorites.md` 175-178, 183-190 | Ready; mixed category open (G-04) |
 | SELECT-04 remove favorites | `Favorites-Remove-Confirmation-iPhone`; `Favorites-Selection-Mac` | `behavior/09-favorites.md` 175-179, 183-190 | Ready; macOS alert not drawn (G-08) |
@@ -86,15 +86,14 @@ Appearances drawn: light for every board; dark for Favorites list, grid, iPad an
 
 ## 7. Strings
 
-All texts are approved in six languages in `28-STRINGS.json` (18 keys); `28-COPY.md` has the glosses. No plan waits for a text. Where the English on a board or in the behaviour text differs from the JSON, the JSON wins.
+All texts are approved in six languages in `28-STRINGS.json` (17 keys); `28-COPY.md` has the glosses. No plan waits for a text. Where the English on a board or in the behaviour text differs from the JSON, the JSON wins.
 
 "Shared" is `AppPackage/Sources/Resources/Resources/Localizable.xcstrings`, "Downloads" is `AppPackage/Sources/DownloadsFeature/Resources/Localizable.xcstrings`. Plan 28-01 adds every shared key, Plan 28-02 every Downloads key. No other plan changes a catalog.
 
 | ID | Key | Catalog | Added by | Used by |
 |---|---|---|---|---|
 | S-01 | `selection.count` | shared | 28-01 | 28-01, 28-03, 28-04, 28-06, 28-07, 28-10 |
-| S-02 | `selection.select_galleries` | shared | 28-01 | 28-01, 28-10 |
-| S-03 | `selection.select_downloads` | Downloads | 28-02 | 28-04 |
+| S-02 | `selection.select_items` | shared | 28-01 | 28-01, 28-10, 28-04 |
 | S-04 | `favorites.remove_confirmation.title` | shared | 28-01 | 28-03, 28-06, 28-07 |
 | S-05 | `favorites.remove_confirmation.message` | shared | 28-01 | 28-03, 28-06, 28-07 |
 | S-06 | `favorites.remove_confirmation.action` | shared | 28-01 | 28-03, 28-06, 28-07 |
@@ -121,7 +120,7 @@ The recommendation is a proposal for the answer, not a decision. Answers go into
 
 | ID | Open point | Recommendation | Needed by |
 |---|---|---|---|
-| G-01 | Form, place and order of `Select` in the normal toolbar of both pages (drawn on no board) | A text button as on My Tags, first of the trailing group | 28-01, 28-04 |
+| G-01 | Form, place and order of `Select` in the normal toolbar of both pages (drawn on no board) | Answered differently: the first row of the overflow menu; on an empty list the More button stays and `Select` is greyed inside | 28-01, 28-04 |
 | G-02 | Whether selection mode ends or stays with an empty selection after a batch succeeded | Stays after Pause and Resume with the selection kept; ends after Move, Remove and Delete | 28-03, 28-04 |
 | G-03 | Look of the action row while a batch runs | As on My Tags: a progress view in place of the pressed control, the rest disabled | 28-03, 28-04 |
 | G-04 | Which category the picker marks when the selection spans several | Mark and disable a category only when every selected gallery is in it | 28-03 |

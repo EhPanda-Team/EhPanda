@@ -39,7 +39,7 @@ status: complete
 
 # Phase 28 Plan 04: Selection on Downloads Summary
 
-**Several downloads can be chosen on iPhone and iPad and paused, resumed or deleted, with the cells, bar and action row of Favorites. One point of G-01 is not met: the More button stays enabled on an empty list.**
+**Several downloads can be chosen on iPhone and iPad and paused, resumed or deleted, with the cells, bar and action row of Favorites.**
 
 ## Task Commits
 
@@ -80,8 +80,8 @@ Pictures: `.airbuild/jobs/phase-28/04/live/` (`sheet-iphone.png`, `sheet-ipad.pn
 
 ## Open
 
-- **More button on an empty list (G-01).** The `Select` row is off, but the button stays on. The system's overflow menu has no switch for that. A menu of the page's own with the same symbol could be turned off; its spoken name would need a `More` text in this module, and the plan adds none.
-- On a 402 pt iPhone the empty title is cut to `Select Downloa...`. The bar's text is left to iOS (design answer 26172); no board draws this state.
+- More button on an empty list: it stays enabled and `Select` is greyed inside. The designer confirmed this on 2026-12-31 and G-01 says so now.
+- The empty title `Select Downloads` was cut on a 402 pt iPhone. One shorter title, `Select Items`, replaced it on 2026-12-31, with a hosted test for every language on a 375 pt window. It holds for five languages. German `Auswählen` does not fit beside `Alle auswählen`: the bar leaves it out at 375 pt, cuts it up to 390 pt and shows it whole from 393 pt. The test records this as a known issue.
 
 ## Deviations from Plan
 

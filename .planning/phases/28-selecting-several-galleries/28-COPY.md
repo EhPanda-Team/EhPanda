@@ -1,6 +1,6 @@
 # EhPanda Phase 28: Selecting Several Galleries Copy (6 Locales)
 
-All 18 keys (covering `S-01` through `S-15`) were independently drafted from a zero-English facts-only brief plus each locale's shipped EhPanda baseline and reviewed by a second independent native writer per locale (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`).
+All 17 keys (covering `S-01` through `S-15`) were independently drafted from a zero-English facts-only brief plus each locale's shipped EhPanda baseline and reviewed by a second independent native writer per locale (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`).
 
 ## Confirmed Moves & Reused Keys
 
@@ -26,31 +26,20 @@ All 18 keys (covering `S-01` through `S-15`) were independently drafted from a z
 
 Review note: Converged in en/de/ja/ko; keep_w1 in zh-Hans (compact for 375 pt bar); adopt_w2 in zh-Hant (iOS Taiwan standard 項).
 
-### S-02: `selection.select_galleries` (`Resources`)
+### S-02: `selection.select_items` (`Resources`)
+
+The title while nothing is chosen, for Favorites and Downloads alike.
 
 | Locale | Value | Literal Word-for-Word Gloss |
 | :--- | :--- | :--- |
-| `en` | Select Galleries | (English locale) |
-| `de` | Galerien auswählen | Galleries select |
-| `ja` | ギャラリーを選択 | galleries select |
-| `ko` | 갤러리 선택 | gallery select |
-| `zh-Hans` | 选择画廊 | select gallery/galleries |
-| `zh-Hant` | 選取畫廊 | select gallery/galleries |
+| `en` | Select Items | (English locale) |
+| `de` | Auswählen | select |
+| `ja` | 項目を選択 | items select |
+| `ko` | 항목 선택 | item select |
+| `zh-Hans` | 选择项目 | select item(s) |
+| `zh-Hant` | 選取項目 | select item(s) |
 
-Review note: 6/6 exact convergence.
-
-### S-03: `selection.select_downloads` (`DownloadsFeature`)
-
-| Locale | Value | Literal Word-for-Word Gloss |
-| :--- | :--- | :--- |
-| `en` | Select Downloads | (English locale) |
-| `de` | Downloads auswählen | Downloads select |
-| `ja` | ダウンロードを選択 | downloads select |
-| `ko` | 다운로드 선택 | download select |
-| `zh-Hans` | 选择下载项 | select download item(s) |
-| `zh-Hant` | 選取下載項目 | select download item(s) |
-
-Review note: 6/6 exact convergence (zh-Hans/zh-Hant use 下载项/下載項目 to avoid verb ambiguity).
+Review note: from the copywriter, 2026-12-31, after `Select Downloads` did not fit the bar. It replaces `selection.select_galleries` and `selection.select_downloads` (S-03). Open: the German word does not fit the bar below 393 pt.
 
 ### S-04: `favorites.remove_confirmation.title` (`Resources`)
 
