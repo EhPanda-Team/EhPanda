@@ -27,12 +27,13 @@ Requirements: SELECT-01 to SELECT-07.
 
 ### Selection mode on iPhone and iPad
 
-- **D-05:** A `Select` control in the page toolbar starts selection mode. It is disabled while the page has no gallery, and on Favorites also while signed out. A layout switch or a rotation keeps the mode and the selection.
-- **D-06:** The selection bar holds `Select All` at the leading edge (`Deselect All` once every loaded gallery is selected), the count as a centred headline, and the layout switch and the confirm button at the trailing edge. The layout switch is one tap and shows the layout it switches to. Text in this bar stays at the Large size.
+- **D-05:** `Select`, the first row of the overflow menu in a section of its own, starts selection mode (design answer G-01). `Select` in a gallery's press-and-hold menu and VoiceOver actions starts it with that gallery selected (G-20). The overflow row is disabled while the page has no gallery, and on Favorites also while signed out. A layout switch or a rotation keeps the mode and the selection.
+- **D-06:** The selection bar holds `Select All` at the leading edge (`Deselect All` once every loaded gallery is selected), the count as a centred headline, and the layout switch and the confirm button at the trailing edge. The layout switch is one tap and shows the layout it switches to. It offers only List and Grid: the sort order cannot be changed while selecting (G-19). Text in this bar stays at the Large size.
 - **D-07:** Both cells (list and grid) show the selection badge at the bottom trailing corner of the cover, and a ring in the tint colour around the cover when selected. Badge and ring never cover the category badge and never move the layout.
 - **D-08:** While selecting, a tap or click on a cell toggles it and never opens or reads. Swipe actions, context menus and the row's custom accessibility actions are absent.
 - **D-09:** Changing the category or folder, the sort order (Favorites), the search query or the active tab clears the selection and ends selection mode. Sending the same value again does neither.
-- **D-10:** The action row takes the place of the tab bar on iPhone and floats centred at the bottom of the detail column on iPad.
+- **D-10:** The action row takes the place of the tab bar on iPhone and floats centred at the bottom of the detail column on iPad. Whether the iPad also hides its tabs is open (G-06).
+- **D-26:** Outside selection mode, Favorites on iPhone and iPad has one bar button for the layout and the sort order (G-19).
 
 ### Batch actions
 
