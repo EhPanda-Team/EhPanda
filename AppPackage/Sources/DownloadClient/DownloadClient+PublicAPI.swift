@@ -191,27 +191,67 @@ extension DownloadCoordinator {
             return .failure(.notFound)
         }
 
-        if activeGalleryID == gid {
-            return await pause(gid: gid)
-        }
-
-        if let queuedMode = queuedModes[gid] {
-            return await cancelQueuedWorkItem(download, mode: queuedMode)
+        if activeGalleryID == gid || queuedModes[gid] != nil {
+            return await pauseRunningOrQueuedWork(download)
         }
 
         switch download.displayStatus {
         case .queued, .active:
-            return await pause(gid: gid)
+            return await pauseRunningOrQueuedWork(download)
         case .inactive:
             // The one branch of this toggle that mobilizes the queue. The branches above pause an
             // active download or cancel a queued work item, and neither may start a session.
-            let result = await resume(gid: gid)
-            guard case .success = result else { return result }
-            await ensureContinuedSession()
-            return result
+            return await resumeAndEnsureContinuedSession(gid: gid)
         case .completed, .error, .updateAvailable:
             return .failure(.unknown)
         }
+    }
+
+    /// The batch's Pause (D-12). The status is read here, on the actor, with no suspension before the
+    /// decision, so a download the caller saw running and that has since stopped is refused rather than
+    /// toggled back into the queue.
+    public func pauseIfActiveOrQueued(gid: String) async -> Result<Void, AppError> {
+        guard let download = await fetchDownload(gid: gid) else {
+            return .failure(.notFound)
+        }
+
+        switch download.displayStatus {
+        case .queued, .active:
+            return await pauseRunningOrQueuedWork(download)
+        case .inactive, .completed, .error, .updateAvailable:
+            return .failure(.unknown)
+        }
+    }
+
+    /// The batch's Resume (D-12), with the status read the same way. A paused download resumes; a failed
+    /// one goes through `retry`, under the mode its error asks for.
+    public func resumeIfPausedOrFailed(gid: String) async -> Result<Void, AppError> {
+        guard let download = await fetchDownload(gid: gid) else {
+            return .failure(.notFound)
+        }
+
+        switch download.displayStatus {
+        case .inactive:
+            return await resumeAndEnsureContinuedSession(gid: gid)
+        case .error:
+            return await retry(gid: gid, mode: queuedMode(for: download))
+        case .queued, .active, .completed, .updateAvailable:
+            return .failure(.unknown)
+        }
+    }
+
+    private func pauseRunningOrQueuedWork(_ download: DownloadedGallery) async -> Result<Void, AppError> {
+        if activeGalleryID != download.gid, let queuedMode = queuedModes[download.gid] {
+            return await cancelQueuedWorkItem(download, mode: queuedMode)
+        }
+        return await pause(gid: download.gid)
+    }
+
+    private func resumeAndEnsureContinuedSession(gid: String) async -> Result<Void, AppError> {
+        let result = await resume(gid: gid)
+        guard case .success = result else { return result }
+        await ensureContinuedSession()
+        return result
     }
 
     public func delete(gid: String) async -> Result<Void, AppError> {

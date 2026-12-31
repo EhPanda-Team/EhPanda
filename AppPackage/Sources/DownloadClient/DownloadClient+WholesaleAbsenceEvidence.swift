@@ -55,9 +55,9 @@ extension DownloadCoordinator {
     /// and the card's cancel or expiry (queued galleries included) all pass, and it runs this after
     /// the cancelled run has fully exited, so the run's own write-back (K0-a) has already acted
     /// where it could; a record that write-back moved no longer carries the hashes the evidence was
-    /// taken over, and the entry declines. The in-app Pause of a QUEUED repair is `togglePause`
-    /// cancelling its work item instead, which never reaches `commitPause`, so that exit calls this
-    /// too, once the gallery is off the queue.
+    /// taken over, and the entry declines. The in-app Pause of a QUEUED repair is `togglePause` or
+    /// `pauseIfActiveOrQueued` cancelling its work item instead, which never reaches `commitPause`,
+    /// so that exit calls this too, once the gallery is off the queue.
     ///
     /// **The safety rule.** The entry is consumed whatever happens next, so it can license at most
     /// one act. It declines unless the gallery still lives in the folder Verify scanned and its
