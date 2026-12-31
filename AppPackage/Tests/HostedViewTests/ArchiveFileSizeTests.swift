@@ -1,5 +1,6 @@
 import AppModels
 import ComposableArchitecture
+import CookieClient
 import Foundation
 @testable import GalleryFeature
 import Sharing
@@ -31,14 +32,17 @@ struct ArchiveFileSizeTests {
     private static func archives() -> some View {
         var state = ArchivesReducer.State()
         state.hathArchives = [GalleryArchive.HathArchive(resolution: .x1280, fileSize: "26.2 MiB", gpPrice: "380")]
-        let store = withDependencies {
+        // The view is built in the scope too: `@SharedReader(.didLogin)` reads the cookie client when the view is made.
+        // Outside the scope it gets the unimplemented one whenever no other test holds the reader.
+        return withDependencies {
             $0.context = .preview
+            $0.cookieClient = .noop
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
-            Store(initialState: state, reducer: ArchivesReducer.init)
+            let store = Store(initialState: state, reducer: ArchivesReducer.init)
+            return ArchivesView(store: store, gid: "1", galleryURL: .mock, archiveURL: .mock)
+                .environment(\.dynamicTypeSize, .large)
+                .environment(\.locale, Locale(identifier: "de_DE"))
         }
-        return ArchivesView(store: store, gid: "1", galleryURL: .mock, archiveURL: .mock)
-            .environment(\.dynamicTypeSize, .large)
-            .environment(\.locale, Locale(identifier: "de_DE"))
     }
 }
