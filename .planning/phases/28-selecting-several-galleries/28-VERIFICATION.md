@@ -1,16 +1,143 @@
 ---
 phase: 28-selecting-several-galleries
-verified: 2027-01-01T06:55:00+08:00
+verified: 2027-01-01T09:37:00+08:00
 status: passed
-commit: d357de711
+commit: 19a4743a4
 code_commit: d07d4df19
 score: "7/7 requirements automated + all 10/10 boards live-verified (iPhone, iPad, and macOS) + real-account batch move-and-restore verified (SELECT-03, FAV-11, T-28-20)"
+fingerprint_version: 5
+covered_files:
+  - .planning/phases/28-selecting-several-galleries/28-01-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-01-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-02-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-02-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-03-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-03-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-04-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-04-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-05-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-05-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-06-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-06-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-07-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-07-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-08-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-08-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-09-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-09-SUMMARY.md
+  - .planning/phases/28-selecting-several-galleries/28-10-PLAN.md
+  - .planning/phases/28-selecting-several-galleries/28-10-SUMMARY.md
+  - AppPackage/Package.swift
+  - AppPackage/Sources/AppComponents/AppAlertState.swift
+  - AppPackage/Sources/AppComponents/LibraryNavigationTitle.swift
+  - AppPackage/Sources/AppComponents/Platform/WindowDeviceObservation.swift
+  - AppPackage/Sources/AppComponents/WindowDevice.swift
+  - AppPackage/Sources/AppFeature/DataFlow/AppReducer+MacCommands.swift
+  - AppPackage/Sources/AppFeature/DataFlow/AppReducer+Selection.swift
+  - AppPackage/Sources/AppFeature/DataFlow/AppReducer.swift
+  - AppPackage/Sources/AppFeature/UITestSupport/UITestAutomation.swift
+  - AppPackage/Sources/AppFeature/View/Library/LibraryReducer.swift
+  - AppPackage/Sources/AppFeature/View/Library/LibraryView.swift
+  - AppPackage/Sources/AppFeature/View/Mac/MacWindowBridge.swift
+  - AppPackage/Sources/AppFeature/View/Mac/Platform/MacSelectAllMonitor.swift
+  - AppPackage/Sources/AppTools/GallerySelection.swift
+  - AppPackage/Sources/AutomationIdentifiers/AccessibilityIdentifiers.swift
+  - AppPackage/Sources/DownloadClient/DownloadClient+PublicAPI.swift
+  - AppPackage/Sources/DownloadClient/DownloadClient+WholesaleAbsenceEvidence.swift
+  - AppPackage/Sources/DownloadClient/DownloadClient.swift
+  - AppPackage/Sources/DownloadsFeature/AppError+ActionFailureToast.swift
+  - AppPackage/Sources/DownloadsFeature/DownloadGalleryItem.swift
+  - AppPackage/Sources/DownloadsFeature/DownloadsReducer.swift
+  - AppPackage/Sources/DownloadsFeature/DownloadsSelectionReducer.swift
+  - AppPackage/Sources/DownloadsFeature/DownloadsView+Subviews.swift
+  - AppPackage/Sources/DownloadsFeature/DownloadsView.swift
+  - AppPackage/Sources/DownloadsFeature/Platform/MacMarqueeBackdrop+AppKit.swift
+  - AppPackage/Sources/FavoritesFeature/FavoritesReducer.swift
+  - AppPackage/Sources/FavoritesFeature/FavoritesView.swift
+  - AppPackage/Sources/GalleryFeature/GalleryFavorites/GalleryFavoritesReducer.swift
+  - AppPackage/Sources/GalleryFeature/GalleryFavorites/View+GalleryFavorites.swift
+  - AppPackage/Sources/GalleryListComponents/Cells/GalleryDetailCell.swift
+  - AppPackage/Sources/GalleryListComponents/Cells/GalleryThumbnailCell.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryGridLayout.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryGridSelectionMenu.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryGridTile.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryLayoutPicker.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryLiftedCard.swift
+  - AppPackage/Sources/GalleryListComponents/GalleryList.swift
+  - AppPackage/Sources/GalleryListComponents/Platform/GalleryGridIdiom.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/GalleryListSelection.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectGalleriesMenuSection.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectionBadge.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectionBarContent.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectionListTop.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectionSearchable.swift
+  - AppPackage/Sources/GalleryListComponents/Selection/SelectionToolbar.swift
+  - AppPackage/Sources/GalleryListComponents/View+GridLeadingMargin.swift
+  - AppPackage/Sources/HomeFeature/HomeCompactSlideshowInformation.swift
+  - AppPackage/Sources/HomeFeature/HomeGalleryInformation.swift
+  - AppPackage/Sources/HomeFeature/HomeSlideshowInformationElement.swift
+  - AppPackage/Sources/Resources/ResourceStringSymbols.swift
+  - AppPackage/Sources/SettingFeature/MyTags/MyTagsView.swift
+  - AppPackage/Sources/SystemNotification/ToastMessageView.swift
+  - AppPackage/Sources/SystemNotification/View+Toast.swift
+  - AppPackage/Tests/AppComponentsTests/FavoritesComponentsTests.swift
+  - AppPackage/Tests/AppComponentsTests/WindowDeviceReadingTests.swift
+  - AppPackage/Tests/AppFeatureTests/MacCommandsTests.swift
+  - AppPackage/Tests/AppFeatureTests/MacRoutingReducerTests.swift
+  - AppPackage/Tests/AppFeatureTests/SelectionClearingTests.swift
+  - AppPackage/Tests/AppFeatureTests/UITestStubTests.swift
+  - AppPackage/Tests/AppToolsTests/GallerySelectionTests.swift
+  - AppPackage/Tests/AppToolsTests/PointerHoverAuditTests.swift
+  - AppPackage/Tests/AppToolsTests/PointerHoverScanner.swift
+  - AppPackage/Tests/AppToolsTests/ReduceMotionGatingSourceTests.swift
+  - AppPackage/Tests/AppToolsTests/SelectionPlatformSourceTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadExplicitPauseResumeTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadManifestSSOTInvariantTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadsBatchActionTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadsMacMenuTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadsSelectionModeTests.swift
+  - AppPackage/Tests/DownloadsFeatureTests/DownloadsSelectionTests.swift
+  - AppPackage/Tests/FavoritesFeatureTests/FavoritesCacheMutationTests.swift
+  - AppPackage/Tests/FavoritesFeatureTests/FavoritesMacSelectionTests.swift
+  - AppPackage/Tests/FavoritesFeatureTests/FavoritesSelectionTests.swift
+  - AppPackage/Tests/GalleryFeatureTests/GalleryFavoritesBatchTests.swift
+  - AppPackage/Tests/GalleryListComponentsTests/GallerySelectionAnnouncementTests.swift
+  - AppPackage/Tests/GalleryListComponentsTests/MacFinderSelectionTests.swift
+  - AppPackage/Tests/HostedViewTests/ArchiveFileSizeTests.swift
+  - AppPackage/Tests/HostedViewTests/DownloadsFavoritesAccessibilityTests.swift
+  - AppPackage/Tests/HostedViewTests/DownloadsSelectionViewTests.swift
+  - AppPackage/Tests/HostedViewTests/FavoritesSelectionViewTests.swift
+  - AppPackage/Tests/HostedViewTests/GalleryGridColumnsTests.swift
+  - AppPackage/Tests/HostedViewTests/GalleryGridPositionTests.swift
+  - AppPackage/Tests/HostedViewTests/GalleryLayoutPickerTests.swift
+  - AppPackage/Tests/HostedViewTests/GalleryListFavoritesAccessibilityTests.swift
+  - AppPackage/Tests/HostedViewTests/GallerySelectionCellTests.swift
+  - AppPackage/Tests/HostedViewTests/HomeCarouselCardLayoutTests.swift
+  - AppPackage/Tests/HostedViewTests/RowConfirmationAnchorTests.swift
+  - AppPackage/Tests/HostedViewTests/SelectionTitleTests.swift
+  - AppPackage/Tests/HostedViewTests/SelectionToolbarTests.swift
+  - AppPackage/Tests/HostedViewTests/SlideshowInformationLayoutTests.swift
+  - AppPackage/Tests/HostedViewTests/ToastTextTests.swift
+  - AppPackage/Tests/VisualSnapshotTests/Matrix/LibraryScenarios.swift
+  - AppPackage/Tests/VisualSnapshotTests/Matrix/LibrarySnapshotTests.swift
+  - AppPackage/Tests/VisualSnapshotTests/Snapshots/DownloadsViewSnapshot.swift
+  - AppPackage/Tests/VisualSnapshotTests/Snapshots/FavoritesViewSnapshot.swift
+  - EhPandaMacUITests/MacSelectionUITests.swift
+  - EhPandaUITests/AccessibilityAuditUITests.swift
+  - EhPandaUITests/GalleryCardUITests.swift
+  - EhPandaUITests/GalleryLayoutUITests.swift
+  - EhPandaUITests/GallerySheetResizePadUITests.swift
+  - EhPandaUITests/LibraryPresentationUITests.swift
+  - EhPandaUITests/SelectionModeUITests.swift
+  - EhPandaUITests/Support/SelectionDownloadsFixture.swift
+  - EhPandaUITests/Support/XCUIApplication+GalleryNavigation.swift
+covered_digest: "v5:sha256:c498c77b71273e581175150bb9ebe22ddf7e915412aed1a84bbabc8dc784e9d5"
 ---
 
 # Phase 28: Selecting Several Galleries Verification
 
-**Verified commit:** `d357de711` (`HEAD`, code identical to `d07d4df19`; `d357de711` adds `28-08-SUMMARY.md` only).
-**Verifier role:** Independent verification (D-25). No app code was modified during Plan `28-09`.
+**Verified commit:** `19a4743a4` (`HEAD`, zero app/test code delta since `d07d4df19`: `git diff d07d4df19..HEAD -- AppPackage/ EhPanda/` is empty; `19a4743a4` adds `28-01-SUMMARY.md` accurately reflecting already-merged Plan `28-01` commits `a24ee28ce` and `078967651`, following documentation commits `d357de711`, `461e007e7`, `e47b6ee9b`, and `3333c69c6`).
+**Verifier role:** Independent verification (D-25). No app code was modified during Plan `28-09` or this fingerprint refresh.
 **Advisory visual report (Plan 28-08):** [report/index.html](../../../.capture/p28-08-advisory/report/index.html) ([advisory.json](../../../.capture/p28-08-advisory/advisory.json): `added: 18`, `beyond-tolerance: 38`, `within-tolerance: 1`, `identical-digest: 2`, `notApplicable: 1`, `noisy: 0`).
 **Fresh verification captures:** `.airbuild/jobs/phase-28/09/captures/` (24 iOS/iPadOS PNGs across `EhPanda select iPhone` and `EhPanda select iPad` on iOS/iPadOS 27.3 driven with Device MCP, plus 5 live macOS PNGs captured on the second Mac with Cua Driver).
 
