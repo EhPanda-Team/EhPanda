@@ -126,19 +126,15 @@ extension DownloadCoordinator {
     ) -> Bool {
         let urls = [requestURL, response.url]
             .compactMap(\.self)
-        let lowercasedURLs = urls
-            .map({ $0.absoluteString.lowercased() })
-        guard lowercasedURLs.contains(where: { url in
-            Self.imageLimitReachedImageURLSuffixes
-                .contains(where: url.hasSuffix)
-        }) else {
+        guard urls.contains(where: ImagePlaceholderFingerprint.isImageLimitReachedURL) else {
             return false
         }
 
         let byteCount = fullData?.count
             ?? responseContentLength(response)
             ?? fileSize(at: fileURL)
-        guard byteCount == ImagePlaceholderFingerprint.imageLimitReachedByteCount
+        guard let byteCount,
+              ImagePlaceholderFingerprint.matchesImageLimitByteCount(byteCount)
         else {
             return false
         }

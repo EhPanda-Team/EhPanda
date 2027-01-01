@@ -1,5 +1,5 @@
 @testable import AppFeature
-import AppModels
+@testable import AppModels
 import AppTools
 import DownloadClient
 import Foundation
@@ -248,6 +248,108 @@ struct DownloadImageParsingTests: DownloadFeatureTestCase {
             ),
             placeholderData: try fixtureData(filename: .bandwidthExceeded)
         )
+    }
+
+    @Test
+    func testFileBasedSmall509LimitImageMapsToImageLimitReached() async throws {
+        let smallData = Data(
+            repeating: 0x5A,
+            count: ImagePlaceholderFingerprint.imageLimitReachedSmallByteCount
+        )
+        let fileURL = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+            .appendingPathExtension("gif")
+        defer { removeTemporaryItem(at: fileURL) }
+        try smallData.write(to: fileURL, options: .atomic)
+
+        let manager = makeTestingDownloadCoordinator()
+        let smallLimitURL = try #require(URL(string: "https://exhentai.org/img/509s.gif"))
+        let response = try makeResponse(
+            url: smallLimitURL,
+            contentType: "image/gif",
+            contentLength: ImagePlaceholderFingerprint.imageLimitReachedSmallByteCount
+        )
+
+        let mismatchError = await manager.detectResponseError(
+            fileURL: fileURL,
+            response: response,
+            requestURL: smallLimitURL
+        )
+        #expect(mismatchError == nil)
+
+        let matchedError = await ImagePlaceholderFingerprint.$testingEntries.withValue([
+            .init(
+                byteCount: smallData.count,
+                sha1: ImagePlaceholderFingerprint.sha1Hex(for: smallData),
+                fingerprint: .imageLimitReached
+            )
+        ]) {
+            await manager.detectResponseError(
+                fileURL: fileURL,
+                response: response,
+                requestURL: smallLimitURL
+            )
+        }
+        #expect(matchedError == .imageLimitReached)
+    }
+
+    @Test
+    func testFileBasedSmall509LimitFingerprintMapsToImageLimitReachedEvenWhenURLLooksNormal() async throws {
+        let smallData = Data(
+            repeating: 0x5B,
+            count: ImagePlaceholderFingerprint.imageLimitReachedSmallByteCount
+        )
+        let fileURL = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+            .appendingPathExtension("gif")
+        defer { removeTemporaryItem(at: fileURL) }
+        try smallData.write(to: fileURL, options: .atomic)
+
+        let manager = makeTestingDownloadCoordinator()
+        let normalImageURL = try #require(URL(string: "https://ehgt.org/h/normal-small-limit/1"))
+        let response = try makeResponse(
+            url: normalImageURL,
+            contentType: "image/gif",
+            contentLength: ImagePlaceholderFingerprint.imageLimitReachedSmallByteCount
+        )
+
+        let error = await ImagePlaceholderFingerprint.$testingEntries.withValue([
+            .init(
+                byteCount: smallData.count,
+                sha1: ImagePlaceholderFingerprint.sha1Hex(for: smallData),
+                fingerprint: .imageLimitReached
+            )
+        ]) {
+            await manager.detectResponseError(
+                fileURL: fileURL,
+                response: response,
+                requestURL: normalImageURL
+            )
+        }
+        #expect(error == .imageLimitReached)
+    }
+
+    @Test
+    func testCachedSmall509LimitPlaceholderStoredUnderNormalImageURLIsRejected() async throws {
+        let smallData = Data(
+            repeating: 0x5C,
+            count: ImagePlaceholderFingerprint.imageLimitReachedSmallByteCount
+        )
+        let url = try #require(
+            URL(string: "https://ehgt.org/h/small-509-cache-\(UUID().uuidString)/1")
+        )
+        try await ImagePlaceholderFingerprint.$testingEntries.withValue([
+            .init(
+                byteCount: smallData.count,
+                sha1: ImagePlaceholderFingerprint.sha1Hex(for: smallData),
+                fingerprint: .imageLimitReached
+            )
+        ]) {
+            try await expectCachedPlaceholderRejected(
+                url: url,
+                placeholderData: smallData
+            )
+        }
     }
 
     @Test

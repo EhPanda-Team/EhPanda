@@ -81,10 +81,7 @@ public actor DownloadCoordinator {
     public static let kokomadeImageURLSuffixes = [
         "exhentai.org/img/kokomade.jpg"
     ]
-    public static let imageLimitReachedImageURLSuffixes = [
-        "exhentai.org/img/509.gif",
-        "ehgt.org/g/509.gif"
-    ]
+    public static let imageLimitReachedImageURLSuffixes = ImagePlaceholderFingerprint.imageLimitReachedURLSuffixes
 
     public struct PageResult: Sendable {
         public let index: Int

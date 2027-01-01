@@ -146,18 +146,33 @@ extension ImageClient {
         }
     }
 
-    public func fetchReaderImageAsset(
+    public func fetchReaderImageAssetResult(
         url: URL,
         onProgress: (@MainActor @Sendable (Double) -> Void)? = nil
-    ) async -> ImageAsset? {
+    ) async -> Result<ImageAsset, AppError> {
         do {
             let data = try await Self.readerImageData(
                 url: url, dataCache: dataCache, urlSession: urlSession, onProgress: onProgress
             )
-            guard let image = data.decodedImage else { return nil }
-            return .init(image: image, data: data)
+            guard let image = data.decodedImage else {
+                return .failure(.webImageFailed)
+            }
+            return .success(.init(image: image, data: data))
+        } catch let appError as AppError {
+            return .failure(appError)
         } catch {
-            // This optional reader API intentionally maps fetch or decode failure to no image asset.
+            return .failure(.webImageFailed)
+        }
+    }
+
+    public func fetchReaderImageAsset(
+        url: URL,
+        onProgress: (@MainActor @Sendable (Double) -> Void)? = nil
+    ) async -> ImageAsset? {
+        switch await fetchReaderImageAssetResult(url: url, onProgress: onProgress) {
+        case .success(let asset):
+            return asset
+        case .failure:
             return nil
         }
     }
@@ -170,6 +185,9 @@ extension ImageClient {
     ) async throws -> Data {
         if url.isFileURL {
             return try Data(contentsOf: url)
+        }
+        if ImagePlaceholderFingerprint.isImageLimitReachedURL(url) {
+            throw AppError.imageLimitReached
         }
         let cacheKeys = url.imageCacheKeys
         if let data = await dataCache.data(forKeys: cacheKeys) {
