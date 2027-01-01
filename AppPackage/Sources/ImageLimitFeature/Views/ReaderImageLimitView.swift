@@ -16,6 +16,7 @@ public struct ReaderImageLimitView: View {
     private let pageNumber: Int
     private let isSignedIn: Bool
     @Bindable private var store: StoreOf<ImageLimitReducer>
+    private let presentsConfirmationDialog: Bool
     private let onPurchaseTapped: () -> Void
     private let onReloadTapped: () -> Void
 
@@ -23,12 +24,14 @@ public struct ReaderImageLimitView: View {
         pageNumber: Int,
         isSignedIn: Bool,
         store: StoreOf<ImageLimitReducer>,
+        presentsConfirmationDialog: Bool = true,
         onPurchaseTapped: @escaping () -> Void,
         onReloadTapped: @escaping () -> Void
     ) {
         self.pageNumber = pageNumber
         self.isSignedIn = isSignedIn
         self.store = store
+        self.presentsConfirmationDialog = presentsConfirmationDialog
         self.onPurchaseTapped = onPurchaseTapped
         self.onReloadTapped = onReloadTapped
     }
@@ -200,6 +203,10 @@ public struct ReaderImageLimitView: View {
             ? .imageLimitResetButton
             : .imageLimitUnlockButton
 
+        let confirmationDialog = presentsConfirmationDialog
+            ? $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
+            : .constant(nil)
+
         return Button(action: onPurchaseTapped) {
             HStack(spacing: 8) {
                 Text(title)
@@ -217,9 +224,7 @@ public struct ReaderImageLimitView: View {
         .interactiveHover(.highlight, in: .capsule)
         .disabled(!isPurchaseEnabled)
         .accessibilityIdentifier(AccessibilityIdentifiers.readerImageLimitPurchaseButton)
-        .confirmationDialog(
-            $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
-        )
+        .confirmationDialog(confirmationDialog)
     }
 
     private var reloadButton: some View {

@@ -57,6 +57,8 @@ struct HorizontalImageStack: View {
     private let pageReloadTokens: [Int: Int]
     private let webImageLoadSuccessIndices: Set<Int>
     private let isSignedIn: Bool
+    private let isLimitDialogHost: Bool
+    private let activeLimitDialogPage: Int?
     private let imageLimitStore: StoreOf<ImageLimitReducer>?
     private let enablesLiveText: Bool
     private let liveTextGroups: [Int: [LiveTextGroup]]
@@ -81,6 +83,8 @@ struct HorizontalImageStack: View {
         pageReloadTokens: [Int: Int] = [:],
         webImageLoadSuccessIndices: Set<Int>,
         isSignedIn: Bool = false,
+        isLimitDialogHost: Bool = true,
+        activeLimitDialogPage: Int? = nil,
         imageLimitStore: StoreOf<ImageLimitReducer>? = nil,
         enablesLiveText: Bool,
         liveTextGroups: [Int: [LiveTextGroup]], focusedLiveTextGroup: LiveTextGroup?,
@@ -107,6 +111,8 @@ struct HorizontalImageStack: View {
         self.pageReloadTokens = pageReloadTokens
         self.webImageLoadSuccessIndices = webImageLoadSuccessIndices
         self.isSignedIn = isSignedIn
+        self.isLimitDialogHost = isLimitDialogHost
+        self.activeLimitDialogPage = activeLimitDialogPage
         self.imageLimitStore = imageLimitStore
         self.enablesLiveText = enablesLiveText
         self.liveTextGroups = liveTextGroups
@@ -146,6 +152,11 @@ struct HorizontalImageStack: View {
 
     func imageContainer(page: Int) -> some View {
         let currentLoadingState = loadingStates[page] ?? .idle
+        let primaryBlockedPage = visiblePages.first(where: {
+            loadingStates[$0] == .failed(.imageLimitReached)
+        })
+        let presentsConfirmationDialog = isLimitDialogHost
+            && page == (activeLimitDialogPage ?? primaryBlockedPage)
         return ImageContainer(
             index: page,
             imageURL: imageURLs[page],
@@ -156,6 +167,7 @@ struct HorizontalImageStack: View {
             isActive: isActive,
             backgroundColor: backgroundColor,
             isSignedIn: isSignedIn,
+            presentsConfirmationDialog: presentsConfirmationDialog,
             imageLimitStore: imageLimitStore,
             enablesLiveText: enablesLiveText,
             liveTextGroups: liveTextGroups[page] ?? [],
@@ -370,6 +382,7 @@ struct ImageContainer: View {
     private let isActive: Bool
     private let backgroundColor: Color
     private let isSignedIn: Bool
+    private let presentsConfirmationDialog: Bool
     private let imageLimitStore: StoreOf<ImageLimitReducer>?
     private let enablesLiveText: Bool
     private let liveTextGroups: [LiveTextGroup]
@@ -392,6 +405,7 @@ struct ImageContainer: View {
         isActive: Bool,
         backgroundColor: Color,
         isSignedIn: Bool = false,
+        presentsConfirmationDialog: Bool = true,
         imageLimitStore: StoreOf<ImageLimitReducer>? = nil,
         enablesLiveText: Bool,
         liveTextGroups: [LiveTextGroup],
@@ -413,6 +427,7 @@ struct ImageContainer: View {
         self.isActive = isActive
         self.backgroundColor = backgroundColor
         self.isSignedIn = isSignedIn
+        self.presentsConfirmationDialog = presentsConfirmationDialog
         self.imageLimitStore = imageLimitStore
         self.enablesLiveText = enablesLiveText
         self.liveTextGroups = liveTextGroups
@@ -517,6 +532,7 @@ struct ImageContainer: View {
                     pageNumber: index,
                     isSignedIn: isSignedIn,
                     store: imageLimitStore,
+                    presentsConfirmationDialog: presentsConfirmationDialog,
                     onPurchaseTapped: { imageLimitPurchaseAction?() },
                     onReloadTapped: { (limitReloadAction ?? refetchAction)(index) }
                 )

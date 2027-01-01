@@ -52,6 +52,7 @@ public struct ReadingView: View {
     @State var pagerSeed = PagerSeed()
     @State private var lowerPanelHeight: CGFloat = 0
     @State var verticalAnimatablePages = Set<Int>()
+    @State private var activeLimitDialogPage: Int?
     #if os(macOS)
     @State var macControls = MacReaderControlsState()
     @FocusState var macFocusTarget: MacReaderFocusTarget?
@@ -305,10 +306,10 @@ public struct ReadingView: View {
         .environment(\.readerZoom, ReaderZoom(zoom: zoom(at:)))
         .highPriorityGesture(
             dragGesture.simultaneously(with: tapGesture),
-            isEnabled: gestureHandler.scale > 1
+            isEnabled: gestureHandler.scale > 1 && !hasBlockedShownPage
         )
-        .gesture(tapGesture, isEnabled: gestureHandler.scale == 1)
-        .gesture(magnificationGesture)
+        .gesture(tapGesture, isEnabled: gestureHandler.scale == 1 && !hasBlockedShownPage)
+        .gesture(magnificationGesture, isEnabled: !hasBlockedShownPage)
         .modifier(
             PagesAccessibilityAttachment(
                 hasBlockedShownPage: hasBlockedShownPage,
@@ -465,6 +466,7 @@ public struct ReadingView: View {
                     id: \.self,
                     spacing: store.setting.contentDividerHeight,
                     gesture: SimultaneousGesture(magnificationGesture, tapGesture),
+                    isGestureEnabled: !hasBlockedShownPage,
                     phaseChangeAction: reportPhaseChange,
                     settleAction: reportSettle,
                     activePageID: activeStackIndex(for: store.readingSetting),
@@ -612,6 +614,8 @@ public struct ReadingView: View {
             pageReloadTokens: store.pageReloadTokens,
             webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
             isSignedIn: didLogin,
+            isLimitDialogHost: index == activeStackIndex,
+            activeLimitDialogPage: activeLimitDialogPage,
             imageLimitStore: store.scope(\.imageLimit, action: \.imageLimit),
             enablesLiveText: liveTextHandler.enablesLiveText,
             liveTextGroups: liveTextHandler.liveTextGroups,
@@ -624,7 +628,10 @@ public struct ReadingView: View {
             loadRetryAction: { store.send(.onWebImageRetry($0)) },
             loadSucceededAction: { store.send(.onWebImageSucceeded($0, pixelSize: $1)) },
             loadFailedAction: { store.send(.onWebImageFailed($0, $1)) },
-            imageLimitPurchaseAction: { store.send(.imageLimitPurchaseTapped(page: $0, visiblePages: $1)) },
+            imageLimitPurchaseAction: { page, visiblePages in
+                activeLimitDialogPage = page
+                store.send(.imageLimitPurchaseTapped(page: page, visiblePages: visiblePages))
+            },
             copyImageAction: { store.send(.copyImage($0)) },
             saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
             shareImageAction: { store.send(.shareImage($0)) }

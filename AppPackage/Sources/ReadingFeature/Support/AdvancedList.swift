@@ -70,6 +70,7 @@ where PageView: View, G: Gesture {
     private let id: KeyPath<Element, Int>
     private let spacing: CGFloat
     private let gesture: G
+    private let isGestureEnabled: Bool
     /// Reports how the list's scroll moves.
     private let phaseChangeAction: (PagerMotion, Int) -> Void
     /// Reports the page the list shows at rest, with the generation.
@@ -84,6 +85,7 @@ where PageView: View, G: Gesture {
     init<Data: RandomAccessCollection>(
         placement: PagerCommand, command: IssuedPagerCommand?, data: Data,
         id: KeyPath<Element, Int>, spacing: CGFloat, gesture: G,
+        isGestureEnabled: Bool = true,
         phaseChangeAction: @escaping (PagerMotion, Int) -> Void,
         settleAction: @escaping (Int?, Int) -> Void,
         activePageID: Int? = nil,
@@ -98,6 +100,7 @@ where PageView: View, G: Gesture {
         self.id = id
         self.spacing = spacing
         self.gesture = gesture
+        self.isGestureEnabled = isGestureEnabled
         self.phaseChangeAction = phaseChangeAction
         self.settleAction = settleAction
         self.activePageID = activePageID
@@ -118,7 +121,7 @@ where PageView: View, G: Gesture {
                     }
                     .contentShape(.rect)
                     .modifier(AboveScreenHeightLock(isPositioned: index[keyPath: id] == positionedID))
-                    .gesture(gesture)
+                    .gesture(gesture, isEnabled: isGestureEnabled)
                 }
             }
             .scrollTargetLayout()
