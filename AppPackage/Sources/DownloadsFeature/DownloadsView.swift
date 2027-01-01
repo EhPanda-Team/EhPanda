@@ -244,7 +244,7 @@ private extension DownloadsView {
     }
 
     private var effectiveDisplayMode: GalleryListDisplayMode {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .grid
         #else
         store.setting.galleryListPresentation[.downloads]
@@ -391,7 +391,7 @@ private extension DownloadsView {
             ScrollView {
                 LazyVGrid(
                     columns: gridColumns,
-                    spacing: 16
+                    spacing: GalleryGridLayout.rowSpacing
                 ) {
                     ForEach(visibleRows, id: \.state.id) { rowStore in
                         DownloadGalleryItem(
@@ -533,7 +533,7 @@ private extension DownloadsView {
 
     @ContentBuilder private func browsingToolbar() -> some ToolbarContent {
         ToolbarItemGroup(placement: .platformTopBarTrailing) {
-            #if !os(macOS)
+            #if os(iOS)
             GalleryLayoutPicker(scope: .downloads)
                 .disabled(hasArmedConfirmation)
             #endif

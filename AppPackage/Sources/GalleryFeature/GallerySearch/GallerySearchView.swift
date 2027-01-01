@@ -24,7 +24,7 @@ struct GallerySearchView: View {
     }
 
     private var displayMode: GalleryListDisplayMode {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .grid
         #else
         store.setting.galleryListPresentation[.search]
@@ -147,7 +147,9 @@ struct GallerySearchView: View {
         }
         #else
         PlatformToolbarOverflowMenu {
+            #if os(iOS)
             GalleryLayoutPicker(scope: .search)
+            #endif
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }

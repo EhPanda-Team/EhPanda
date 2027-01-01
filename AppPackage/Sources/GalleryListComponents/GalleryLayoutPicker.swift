@@ -1,5 +1,5 @@
 public import AppModels
-#if !os(macOS)
+#if os(iOS)
 import AutomationIdentifiers
 import Resources
 import SFSafeSymbols
@@ -11,7 +11,7 @@ public import SwiftUI
 /// A shared picker for the presentation of one semantic gallery list. A page can put one more choice of its own in the
 /// same menu, in a section under the layouts.
 public struct GalleryLayoutPicker<AdditionalSection: View>: View {
-    #if !os(macOS)
+    #if os(iOS)
     @Shared(.setting) private var setting: Setting
     #endif
     private let scope: GalleryListScope
@@ -37,7 +37,7 @@ public struct GalleryLayoutPicker<AdditionalSection: View>: View {
     }
 
     public var body: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         EmptyView()
         #else
         Menu {
@@ -69,7 +69,7 @@ public struct GalleryLayoutPicker<AdditionalSection: View>: View {
         #endif
     }
 
-    #if !os(macOS)
+    #if os(iOS)
     private var title: String {
         Self.joined(.RLocalizable.layout, additionalTitle)
     }

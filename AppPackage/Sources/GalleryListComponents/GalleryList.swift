@@ -137,10 +137,18 @@ public struct GalleryList: View {
     }
 
     private var effectiveDisplayMode: GalleryListDisplayMode {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .grid
         #else
         displayMode
+        #endif
+    }
+
+    private var effectiveSelection: GalleryListSelection? {
+        #if os(visionOS)
+        nil
+        #else
+        selection
         #endif
     }
 
@@ -164,7 +172,7 @@ public struct GalleryList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: selection,
+                    selection: effectiveSelection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -184,7 +192,7 @@ public struct GalleryList: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: selection,
+                    selection: effectiveSelection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition
@@ -529,10 +537,6 @@ private struct GridList: View {
     @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
     @State private var gridWidth: CGFloat?
     #endif
-    /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
-    /// caption of the first covers, so the grid's own row gap sets it off on both sides (owner decision,
-    /// 2026-11-21). A fixed 16 at every text size, like the row gap it matches, so not a `@ScaledMetric`.
-    private static let rowSpacing: CGFloat = 16
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
 
     private let galleries: [Gallery]
@@ -608,13 +612,13 @@ private struct GridList: View {
     #endif
 
     @ViewBuilder private var scrollContent: some View {
-        VStack(spacing: Self.rowSpacing) {
+        VStack(spacing: GalleryGridLayout.rowSpacing) {
             if let notice {
                 ListNoticeView(notice: notice)
                     .padding(Self.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
                     // After the reporter, so the bottom it reports stays the label's own.
-                    .padding(.top, Self.rowSpacing)
+                    .padding(.top, GalleryGridLayout.rowSpacing)
             }
             grid
         }
@@ -891,7 +895,7 @@ private struct GridList: View {
         #if os(macOS)
         8
         #else
-        Self.rowSpacing
+        GalleryGridLayout.rowSpacing
         #endif
     }
 }
