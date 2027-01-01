@@ -176,6 +176,7 @@ enum Module: String {
     case airFeedbackTests = "AirFeedbackTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
+    case updaterClientTests = "UpdaterClientTests"
     case volumeButtonClientTests = "VolumeButtonClientTests"
     case feedbackFeatureTests = "FeedbackFeatureTests"
 }
@@ -836,6 +837,7 @@ let targets: [PackageDescription.Target] = [
             .module(.readingSettingFeature),
             .module(.resources),
             .module(.systemNotification),
+            .module(.updaterClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols),
             .targetDependency(.sharing)
@@ -1064,6 +1066,7 @@ let targets: [PackageDescription.Target] = [
             .module(.readingFeature),
             .module(.searchFeature),
             .module(.settingFeature),
+            .module(.updaterClient),
             .module(.userDefaultsClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.kingfisher),
@@ -1197,7 +1200,8 @@ let targets: [PackageDescription.Target] = [
             .module(.libraryClient),
             .module(.networkingFeature),
             .module(.readingSettingFeature),
-            .module(.testingSupport)
+            .module(.testingSupport),
+            .module(.updaterClient)
         ]
     ),
     .testTarget(
@@ -1442,6 +1446,12 @@ let targets: [PackageDescription.Target] = [
         module: .volumeButtonClientTests,
         dependencies: [
             .module(.volumeButtonClient)
+        ]
+    ),
+    .testTarget(
+        module: .updaterClientTests,
+        dependencies: [
+            .module(.updaterClient)
         ]
     ),
     .testTarget(

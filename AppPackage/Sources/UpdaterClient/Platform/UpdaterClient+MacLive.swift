@@ -4,34 +4,71 @@ import Foundation
 import Sparkle
 
 @MainActor
-private enum SparkleUpdaterHolder {
-    static let controller: SPUStandardUpdaterController = {
-        let hasFeedURL = nonEmptyInfoValue(forKey: "SUFeedURL") != nil
-        let hasPublicKey = nonEmptyInfoValue(forKey: "SUPublicEDKey") != nil
-        let shouldStart = !AppInfo.isTesting && hasFeedURL && hasPublicKey
-        return SPUStandardUpdaterController(
-            startingUpdater: shouldStart,
-            updaterDelegate: nil,
-            userDriverDelegate: nil
-        )
-    }()
+private enum SparkleObserverRegistry {
+    private static var observations: [UUID: NSKeyValueObservation] = [:]
 
-    private static func nonEmptyInfoValue(forKey key: String) -> String? {
-        guard let raw = Bundle.main.object(forInfoDictionaryKey: key) as? String else {
-            return nil
-        }
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+    static func add(_ observation: NSKeyValueObservation) -> UUID {
+        let id = UUID()
+        observations[id] = observation
+        return id
+    }
+
+    static func remove(_ id: UUID) {
+        observations.removeValue(forKey: id)?.invalidate()
+    }
+}
+
+@MainActor
+private enum SparkleUpdaterHolder {
+    static let isConfigured: Bool = UpdaterConfiguration.isValid(
+        feedURL: infoValue(forKey: "SUFeedURL"),
+        publicEDKey: infoValue(forKey: "SUPublicEDKey"),
+        isTesting: AppInfo.isTesting
+    )
+
+    static let controller: SPUStandardUpdaterController = .init(
+        startingUpdater: isConfigured,
+        updaterDelegate: nil,
+        userDriverDelegate: nil
+    )
+
+    private static func infoValue(forKey key: String) -> String? {
+        Bundle.main.object(forInfoDictionaryKey: key) as? String
     }
 }
 
 extension UpdaterClient {
     static let live: Self = .init(
+        isConfigured: {
+            SparkleUpdaterHolder.isConfigured
+        },
         checkForUpdates: {
+            guard SparkleUpdaterHolder.isConfigured else { return }
             SparkleUpdaterHolder.controller.checkForUpdates(nil)
         },
         canCheckForUpdates: {
-            SparkleUpdaterHolder.controller.updater.canCheckForUpdates
+            SparkleUpdaterHolder.isConfigured && SparkleUpdaterHolder.controller.updater.canCheckForUpdates
+        },
+        canCheckForUpdatesStream: {
+            AsyncStream { continuation in
+                guard SparkleUpdaterHolder.isConfigured else {
+                    continuation.yield(false)
+                    continuation.finish()
+                    return
+                }
+                let updater = SparkleUpdaterHolder.controller.updater
+                let observation = updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { _, change in
+                    if let value = change.newValue {
+                        continuation.yield(value)
+                    }
+                }
+                let token = SparkleObserverRegistry.add(observation)
+                continuation.onTermination = { _ in
+                    Task { @MainActor in
+                        SparkleObserverRegistry.remove(token)
+                    }
+                }
+            }
         },
         automaticallyChecksForUpdates: {
             SparkleUpdaterHolder.controller.updater.automaticallyChecksForUpdates

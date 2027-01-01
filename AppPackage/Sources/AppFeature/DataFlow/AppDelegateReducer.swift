@@ -7,6 +7,7 @@ import CrashReporting
 import DownloadClient
 public import Foundation
 import LibraryClient
+import Observation
 import OSLogExt
 import Resources
 import Sharing
@@ -81,13 +82,46 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
     }
 }
 
+@Observable
+@MainActor
+final class MacUpdaterController {
+    private(set) var canCheckForUpdates = false
+    private let updaterClient: UpdaterClient
+    private var observationTask: Task<Void, Never>?
+
+    init(updaterClient: UpdaterClient) {
+        self.updaterClient = updaterClient
+        self.canCheckForUpdates = updaterClient.canCheckForUpdates()
+    }
+
+    func startObserving() {
+        guard observationTask == nil else { return }
+        canCheckForUpdates = updaterClient.canCheckForUpdates()
+        observationTask = Task { [weak self, updaterClient] in
+            for await value in updaterClient.canCheckForUpdatesStream() {
+                guard !Task.isCancelled else { break }
+                self?.canCheckForUpdates = value
+            }
+        }
+    }
+
+    func stopObserving() {
+        observationTask?.cancel()
+        observationTask = nil
+    }
+
+    func checkForUpdates() {
+        updaterClient.checkForUpdates()
+    }
+}
+
 /// The launch work every platform's application delegate shares: the store it hands the root view and the first steps
 /// after launch. The app shell's delegates only forward to it, so no public declaration of this module names
 /// a UIKit or AppKit application type.
 @MainActor public final class AppLaunch {
     @Dependency(\.downloadClient) private var downloadClient
-    @Dependency(\.updaterClient) private var updaterClient
     let store: StoreOf<AppReducer>
+    let macUpdater: MacUpdaterController
 
     public init() {
         // Before the first view: a `KFImage` copies the image library's default options when it is made.
@@ -98,6 +132,10 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         #else
         let skipsAgeAssurance = false
         #endif
+        let resolvedUpdaterClient: UpdaterClient = skipsAgeAssurance
+            ? .noop
+            : Dependency(\.updaterClient).wrappedValue
+        macUpdater = MacUpdaterController(updaterClient: resolvedUpdaterClient)
         var initialState = AppReducer.State()
         initialState.isAgeAssurancePending = !skipsAgeAssurance
         store = Store(initialState: initialState, reducer: AppReducer.init) { dependencies in
@@ -113,6 +151,14 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
             }
             #endif
         }
+    }
+
+    public var canCheckForUpdates: Bool {
+        macUpdater.canCheckForUpdates
+    }
+
+    public func checkForUpdates() {
+        macUpdater.checkForUpdates()
     }
 
     public var isFirstLaunchComplete: Bool {
@@ -144,7 +190,7 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         AirCrashReceiver.start()
         if !AppInfo.isTesting {
             #if os(macOS)
-            _ = updaterClient.canCheckForUpdates()
+            macUpdater.startObserving()
             #endif
             store.send(.appDelegate(.onLaunchFinish))
         }
