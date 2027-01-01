@@ -121,27 +121,39 @@ public struct ImageSearchView: View {
 
                 switch error {
                 case .exactFileRefused:
-                    Button(.imageSearchUseSimilarityScan) {
+                    errorActionButton(.imageSearchUseSimilarityScan) {
                         store.send(.enableSimilarityScanRecoveryTapped)
                     }
-                    .platformGlassButtonStyle()
-                    .interactiveHover(.highlight, in: .capsule)
-                    .disabled(store.isUploading)
                     .accessibilityIdentifier(AccessibilityIdentifiers.imageSearchEnableSimilarityButton)
 
                 case .signedOutExHentai:
-                    Button(.RLocalizable.login) {
+                    errorActionButton(.RLocalizable.login) {
                         store.send(.loginButtonTapped)
                     }
-                    .platformGlassButtonStyle()
-                    .interactiveHover(.highlight, in: .capsule)
-                    .disabled(store.isUploading)
 
                 case .rateLimited, .refusedFile, .networkFailed:
                     EmptyView()
                 }
             }
         }
+    }
+
+    private func errorActionButton(
+        _ title: LocalizedStringResource,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+        }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        #endif
+        .cellRowHover()
+        .disabled(store.isUploading)
     }
 
     @ViewBuilder private func errorBannerHeader(_ error: ImageSearchBannerError) -> some View {
