@@ -103,6 +103,12 @@ public struct ImageSearchReducer: Sendable {
 
         Reduce { state, action in
             switch action {
+            case .binding(\.options.useSimilarityScan):
+                guard !state.isUploading, let rawData = state.rawPickedData else {
+                    return .none
+                }
+                return prepareEffect(rawData: rawData, useSimilarityScan: state.options.useSimilarityScan)
+
             case .binding:
                 return .none
 
@@ -147,16 +153,13 @@ public struct ImageSearchReducer: Sendable {
                 return failStage1(with: imageError, state: &state)
 
             case .enableSimilarityScanRecoveryTapped:
+                state.options.useSimilarityScan = true
                 if !hasExHentaiAuth(for: state.setting.galleryHost) {
                     state.error = .signedOutExHentai
                 } else {
                     state.error = nil
                 }
-                if !state.options.useSimilarityScan {
-                    state.options.useSimilarityScan = true
-                    return .none
-                }
-                guard let rawData = state.rawPickedData else {
+                guard !state.isUploading, let rawData = state.rawPickedData else {
                     return .none
                 }
                 return prepareEffect(rawData: rawData, useSimilarityScan: true)
@@ -252,12 +255,6 @@ public struct ImageSearchReducer: Sendable {
             case .delegate:
                 return .none
             }
-        }
-        .onChange(of: \.options.useSimilarityScan) { _, state in
-            guard !state.isUploading, let rawData = state.rawPickedData else {
-                return .none
-            }
-            return prepareEffect(rawData: rawData, useSimilarityScan: state.options.useSimilarityScan)
         }
     }
 

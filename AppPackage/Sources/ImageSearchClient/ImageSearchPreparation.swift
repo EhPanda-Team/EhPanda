@@ -103,6 +103,33 @@ public enum ImageSearchPreparation: Sendable {
             throw .refusedFile
         }
 
+        // Redraw into a fresh opaque sRGB bitmap so no alpha/gain-map auxiliary image or
+        // source metadata dictionary survives into the encoded JPEG container.
+        let width = cgImage.width
+        let height = cgImage.height
+        guard width > 0, height > 0 else {
+            throw .refusedFile
+        }
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.noneSkipLast.rawValue
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            throw .refusedFile
+        }
+        context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let strippedImage = context.makeImage() else {
+            throw .refusedFile
+        }
+
         guard let destinationData = CFDataCreateMutable(nil, 0),
               let destination = CGImageDestinationCreateWithData(
                   destinationData,
@@ -114,16 +141,11 @@ public enum ImageSearchPreparation: Sendable {
             throw .refusedFile
         }
 
-        let nullMetadata: Any = kCFNull as Any
         let destinationProperties: [CFString: Any] = [
             kCGImageDestinationLossyCompressionQuality: quality,
-            kCGImagePropertyOrientation: 1,
-            kCGImagePropertyExifDictionary: nullMetadata,
-            kCGImagePropertyGPSDictionary: nullMetadata,
-            kCGImagePropertyTIFFDictionary: nullMetadata,
-            kCGImagePropertyIPTCDictionary: nullMetadata
+            kCGImageDestinationEmbedThumbnail: false
         ]
-        CGImageDestinationAddImage(destination, cgImage, destinationProperties as CFDictionary)
+        CGImageDestinationAddImage(destination, strippedImage, destinationProperties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw .refusedFile
         }

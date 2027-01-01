@@ -74,14 +74,14 @@ public struct MultipartFormData: Sendable {
     }
 
     private static func sanitizeHeaderValue(_ value: String) -> String {
-        value
-            .replacing("\r", with: "")
-            .replacing("\n", with: "")
+        String(value.unicodeScalars.filter { scalar in
+            scalar != "\r" && scalar != "\n"
+        })
     }
 
     private static func sanitizeQuotedValue(_ value: String) -> String {
-        sanitizeHeaderValue(value)
-            .replacing("\"", with: "")
-            .replacing("\\", with: "")
+        String(sanitizeHeaderValue(value).unicodeScalars.filter { scalar in
+            scalar != "\"" && scalar != "\\"
+        })
     }
 }

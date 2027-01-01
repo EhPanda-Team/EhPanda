@@ -34,7 +34,7 @@ struct ImageSearchRequestTests {
         #expect(request.value(forHTTPHeaderField: "Origin") == "https://e-hentai.org")
         #expect(request.value(forHTTPHeaderField: "Referer") == "https://e-hentai.org/")
 
-        let body = try #require(request.httpBody.flatMap({ String(data: $0, encoding: .utf8) }))
+        let body = try #require(request.httpBody.flatMap({ String(data: $0, encoding: .isoLatin1) }))
         #expect(body.contains("name=\"sfile\"; filename=\"image.jpg\""))
         #expect(body.contains("name=\"f_sfile\"\r\n\r\nFile Search\r\n"))
         #expect(body.contains("name=\"fs_similar\"\r\n\r\non\r\n"))
