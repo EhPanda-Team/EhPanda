@@ -4,6 +4,8 @@ import AppTools
 import ComposableArchitecture
 import CookieClient
 import Foundation
+import ImageLimitClient
+import ImageLimitFeature
 import LibraryClient
 import LogsClient
 import ReadingSettingFeature
@@ -63,17 +65,31 @@ struct SettingPresentationTests {
         let store = TestStore(initialState: .init(), reducer: SettingReducer.init) {
             $0.analyticsClient = .noop
             $0.cookieClient = cookieClient
+            $0.imageLimitClient = .noop
         }
 
         await store.send(.settingRowTapped(.account)) {
             $0.path.append(.account(.init()))
         }
         let id = try #require(store.state.path.ids.last)
-        await store.receive(\.path[id: id].account.onPresented)
+        await store.receive(\.path[id: id].account.onPresented) {
+            $0.path[id: id, case: \.account]?.wasLoggedIn = true
+        }
         await store.receive(\.path[id: id].account.loadCookies) {
             $0.path[id: id, case: \.account]?.ehCookiesState = cookieClient.loadCookiesState(host: .ehentai)
             $0.path[id: id, case: \.account]?.exCookiesState = cookieClient.loadCookiesState(host: .exhentai)
         }
+        await store.receive(\.path[id: id].account.imageLimit.refresh) {
+            $0.path[id: id, case: \.account]?.imageLimit.loadState = .loading
+        }
+        let noopStatus = ImageLimitStatus(
+            mode: .unlimited,
+            balances: ImageLimitBalances(galleryPoints: 0, credits: 0)
+        )
+        await store.receive(\.path[id: id].account.imageLimit.fetchStatusDone.success) {
+            $0.path[id: id, case: \.account]?.imageLimit.loadState = .loaded(noopStatus)
+        }
+        await store.receive(\.path[id: id].account.imageLimit.delegate.statusLoaded)
         // The jar subscription the same action starts is long-living by design; it is asserted in
         // `AccountSettingReducerTests`, which drives the stream by hand.
         await store.skipInFlightEffects()

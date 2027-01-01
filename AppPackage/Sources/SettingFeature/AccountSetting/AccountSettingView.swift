@@ -4,6 +4,7 @@ import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
 import CookieClient
+import ImageLimitFeature
 import Resources
 import SFSafeSymbols
 import Sharing
@@ -13,6 +14,7 @@ import SystemNotification
 struct AccountSettingView: View {
     @Bindable private var store: StoreOf<AccountSettingReducer>
     @Shared(.setting) private var setting: Setting
+    @SharedReader(.didLogin) private var didLogin: Bool
 
     init(store: StoreOf<AccountSettingReducer>) {
         self.store = store
@@ -45,6 +47,12 @@ struct AccountSettingView: View {
                     ),
                     openHostSettingsAction: { store.send(.delegate(.pushEhSetting)) },
                     manageTagsAction: { store.send(.delegate(.pushMyTags)) }
+                )
+            }
+            if didLogin {
+                AccountImageLimitSection(
+                    store: store.scope(state: \.imageLimit, action: \.imageLimit),
+                    host: setting.galleryHost
                 )
             }
             // Shown signed in and signed out: blocking is local to the device and needs no account (UI-SPEC C-10).

@@ -493,8 +493,13 @@ extension SettingReducer {
         state.$favoriteMarks.withLock({ $0.removeAll() })
         state.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
         state.isSyncingEhProfile = false
+        let resetPushedAccounts = state.path.ids
+            .filter({ state.path[id: $0]?.is(\.account) == true })
+            .map({ Effect<Action>.send(.path(.element(id: $0, action: .account(.imageLimit(.resetForSignedOut))))) })
         return .merge(
             .cancel(id: CancelID.siteProfileSync),
+            .send(.macAccount(.imageLimit(.resetForSignedOut))),
+            .merge(resetPushedAccounts),
             .run(operation: { _ in cookieClient.clearAll() }),
             .run(operation: { _ in await libraryClient.removeAllCachedImages() }),
             .run { _ in logger.notice("Logged out.") }

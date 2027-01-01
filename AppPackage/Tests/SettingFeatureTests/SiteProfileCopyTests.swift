@@ -649,6 +649,8 @@ struct SiteProfileCopyTests {
             $0.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
             $0.isSyncingEhProfile = false
         }
+        await store.receive(\.macAccount.imageLimit.resetForSignedOut)
+        await store.receive(\.path[id: accountID].account.imageLimit.resetForSignedOut)
         releaseContinuation.finish()
 
         #expect(store.state.siteProfileCopy == SiteProfileCopyState())

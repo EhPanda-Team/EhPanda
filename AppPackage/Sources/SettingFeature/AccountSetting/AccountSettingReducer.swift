@@ -6,6 +6,7 @@ public import ComposableArchitecture
 import CookieClient
 import Foundation
 import HapticsClient
+public import ImageLimitFeature
 import Resources
 
 @Reducer
@@ -33,7 +34,10 @@ public struct AccountSettingReducer: Sendable {
         @Presents public var toast: AppAlertState<Never>?
         public var ehCookiesState: CookiesState = .empty(.ehentai)
         public var exCookiesState: CookiesState = .empty(.exhentai)
+        public var imageLimit = ImageLimitReducer.State()
+        public var wasLoggedIn = false
         @Shared(.setting) public var setting: Setting
+        @Shared(.user) public var user: User
 
         /// The host the Website picker shows; get-only, so the picker binds through `galleryHostChanged`.
         public var galleryHost: GalleryHost { setting.galleryHost }
@@ -45,6 +49,7 @@ public struct AccountSettingReducer: Sendable {
         case binding(BindingAction<State>)
         case toast(PresentationAction<Never>)
         case confirmationDialog(PresentationAction<Dialog>)
+        case imageLimit(ImageLimitReducer.Action)
         case delegate(Delegate)
         case onPresented
         case logoutButtonTapped
@@ -61,6 +66,8 @@ public struct AccountSettingReducer: Sendable {
     public init() {}
 
     public var body: some Reducer<State, Action> {
+        Scope(state: \.imageLimit, action: \.imageLimit, child: ImageLimitReducer.init)
+
         BindingReducer()
             .onChange(of: \.ehCookiesState) { _, state in
                 .run(operation: { [value = state.ehCookiesState] _ in cookieClient.setCookies(state: value) })
@@ -80,7 +87,28 @@ public struct AccountSettingReducer: Sendable {
             case .galleryHostChanged(let host):
                 guard host != state.galleryHost else { return .none }
                 state.$setting.withLock({ $0.galleryHost = host })
+                if cookieClient.didLogin {
+                    return .merge(
+                        .send(.delegate(.galleryHostChanged)),
+                        .send(.imageLimit(.refresh(host: host)))
+                    )
+                }
                 return .send(.delegate(.galleryHostChanged))
+
+            case .imageLimit(.delegate(.purchaseSucceeded(_, let updatedStatus))):
+                state.toast = .success(caption: .ImageLimit.purchaseSucceeded)
+                state.$user.withLock {
+                    $0.galleryPoints = String(updatedStatus.balances.galleryPoints)
+                    $0.credits = String(updatedStatus.balances.credits)
+                }
+                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
+
+            case .imageLimit(.delegate(.purchaseFailed(let title, let message))):
+                state.toast = .error(title: title, caption: message)
+                return .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.error) })
+
+            case .imageLimit:
+                return .none
 
             case .delegate:
                 return .none
@@ -91,7 +119,9 @@ public struct AccountSettingReducer: Sendable {
             // cookie rows on every jar change, while the login/logout state on screen is read live
             // from `@SharedReader(.didLogin)`, which the same jar feeds.
             case .onPresented:
-                return .merge(
+                let isLoggedIn = cookieClient.didLogin
+                state.wasLoggedIn = isLoggedIn
+                let observeEffect: Effect<Action> = .merge(
                     .send(.loadCookies),
                     .run { send in
                         for await _ in cookieClient.cookiesDidChange() {
@@ -99,6 +129,13 @@ public struct AccountSettingReducer: Sendable {
                         }
                     }
                     .cancellable(id: CancelID.observeCookies, cancelInFlight: true)
+                )
+                guard isLoggedIn else {
+                    return observeEffect
+                }
+                return .merge(
+                    observeEffect,
+                    .send(.imageLimit(.refresh(host: state.galleryHost)))
                 )
 
             case .logoutButtonTapped:
@@ -132,6 +169,15 @@ public struct AccountSettingReducer: Sendable {
             case .loadCookies:
                 state.ehCookiesState.applyJarSnapshot(cookieClient.loadCookiesState(host: .ehentai))
                 state.exCookiesState.applyJarSnapshot(cookieClient.loadCookiesState(host: .exhentai))
+                let isLoggedIn = cookieClient.didLogin
+                let previous = state.wasLoggedIn
+                state.wasLoggedIn = isLoggedIn
+                if !previous, isLoggedIn {
+                    return .send(.imageLimit(.refresh(host: state.galleryHost)))
+                }
+                if previous, !isLoggedIn {
+                    return .send(.imageLimit(.resetForSignedOut))
+                }
                 return .none
 
             case .copyCookies(let host):
