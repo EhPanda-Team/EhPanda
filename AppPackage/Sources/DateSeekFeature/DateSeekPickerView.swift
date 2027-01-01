@@ -442,17 +442,34 @@ private struct MacDateSeekPopoverContent<PopoverContent: View>: View {
     }
 }
 
+public struct MacDateSeekPopoverModifier<PopoverContent: View>: ViewModifier {
+    @Binding private var store: StoreOf<DateSeekReducer>?
+    private let popoverContent: (DateSeekPickerView) -> PopoverContent
+
+    public init(
+        store: Binding<StoreOf<DateSeekReducer>?>,
+        @ViewBuilder content: @escaping (DateSeekPickerView) -> PopoverContent
+    ) {
+        _store = store
+        popoverContent = content
+    }
+
+    public func body(content: Content) -> some View {
+        content.popover(isPresented: Binding($store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+            if let dateSeekStore = store {
+                MacDateSeekPopoverContent(store: dateSeekStore, content: popoverContent)
+            }
+        }
+    }
+}
+
 public extension View {
     /// Anchors a native macOS Seek to Date popover directly beneath a calendar toolbar control.
     func macDateSeekPopover<PopoverContent: View>(
         store: Binding<StoreOf<DateSeekReducer>?>,
         @ViewBuilder content: @escaping (DateSeekPickerView) -> PopoverContent
-    ) -> some View {
-        popover(isPresented: Binding(store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-            if let dateSeekStore = store.wrappedValue {
-                MacDateSeekPopoverContent(store: dateSeekStore, content: content)
-            }
-        }
+    ) -> ModifiedContent<Self, MacDateSeekPopoverModifier<PopoverContent>> {
+        modifier(MacDateSeekPopoverModifier(store: store, content: content))
     }
 }
 #endif

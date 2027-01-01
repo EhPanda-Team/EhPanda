@@ -395,17 +395,34 @@ private struct TupleCategory: Identifiable {
 }
 
 #if os(macOS)
+public struct MacFiltersPopoverModifier<PopoverContent: View>: ViewModifier {
+    @Binding private var store: StoreOf<FiltersReducer>?
+    private let popoverContent: (FiltersView) -> PopoverContent
+
+    public init(
+        store: Binding<StoreOf<FiltersReducer>?>,
+        @ViewBuilder content: @escaping (FiltersView) -> PopoverContent
+    ) {
+        _store = store
+        popoverContent = content
+    }
+
+    public func body(content: Content) -> some View {
+        content.popover(isPresented: Binding($store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+            if let filtersStore = store {
+                popoverContent(FiltersView(store: filtersStore))
+            }
+        }
+    }
+}
+
 extension View {
     /// Presents `FiltersView` as a macOS toolbar popover anchored directly beneath the Filters button.
     public func macFiltersPopover<PopoverContent: View>(
         store: Binding<StoreOf<FiltersReducer>?>,
         @ViewBuilder content: @escaping (FiltersView) -> PopoverContent
-    ) -> some View {
-        popover(isPresented: Binding(store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-            if let filtersStore = store.wrappedValue {
-                content(FiltersView(store: filtersStore))
-            }
-        }
+    ) -> ModifiedContent<Self, MacFiltersPopoverModifier<PopoverContent>> {
+        modifier(MacFiltersPopoverModifier(store: store, content: content))
     }
 }
 #endif
