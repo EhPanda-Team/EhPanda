@@ -592,7 +592,11 @@ struct MacGalleryHeroHeader: View {
             guard newValue > 0 else { return }
             showsMacDownloadFolderPopover = true
         }
-        .popover(isPresented: $showsMacDownloadFolderPopover, arrowEdges: .bottom) {
+        .popover(
+            isPresented: $showsMacDownloadFolderPopover,
+            attachmentAnchor: .rect(.bounds),
+            arrowEdge: .bottom
+        ) {
             macDownloadFolderPopoverContent
         }
     }
@@ -653,7 +657,11 @@ struct MacGalleryHeroHeader: View {
             guard newValue > 0 else { return }
             showsMacFavoriteCategoryPopover = true
         }
-        .popover(isPresented: $showsMacFavoriteCategoryPopover, arrowEdges: .bottom) {
+        .popover(
+            isPresented: $showsMacFavoriteCategoryPopover,
+            attachmentAnchor: .rect(.bounds),
+            arrowEdge: .bottom
+        ) {
             macFavoriteCategoryPopoverContent
         }
     }

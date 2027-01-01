@@ -448,7 +448,7 @@ public extension View {
         store: Binding<StoreOf<DateSeekReducer>?>,
         @ViewBuilder content: @escaping (DateSeekPickerView) -> PopoverContent
     ) -> some View {
-        popover(isPresented: Binding(store), arrowEdges: .bottom) {
+        popover(isPresented: Binding(store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
             if let dateSeekStore = store.wrappedValue {
                 MacDateSeekPopoverContent(store: dateSeekStore, content: content)
             }
