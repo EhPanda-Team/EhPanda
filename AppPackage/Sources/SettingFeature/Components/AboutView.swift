@@ -38,11 +38,23 @@ struct AboutView: View {
             if store.isFeedbackAvailable {
                 feedbackSection
             }
+            #if os(visionOS)
+            Section {
+                ForEach(contacts) { contact in
+                    LinkRow(destination: contact.destination, title: Text(contact.text))
+                }
+            } header: {
+                if !store.isFeedbackAvailable {
+                    visionVersionHeader
+                }
+            }
+            #else
             Section {
                 ForEach(contacts) { contact in
                     LinkRow(destination: contact.destination, title: Text(contact.text))
                 }
             }
+            #endif
             Section(.specialThanks) {
                 ForEach(specialThanks) { specialThank in
                     LinkRow(destination: specialThank.destination, title: Text(specialThank.text))
@@ -70,6 +82,9 @@ struct AboutView: View {
         .platformScrollEdgeEffect(.soft, for: .top)
         .sheet(item: $store.scope(\.$feedback, action: \.feedback)) { feedbackStore in
             FeedbackSheet(store: feedbackStore)
+                #if os(visionOS)
+                .frame(idealWidth: 640, minHeight: 500)
+                #endif
         }
         .toast($store.scope(\.$toast, action: \.toast))
         #if os(macOS)
@@ -110,10 +125,28 @@ struct AboutView: View {
             .foregroundStyle(.primary)
             .accessibilityIdentifier(AccessibilityIdentifiers.aboutFeedbackRow)
             .cellRowHover()
+        } header: {
+            #if os(visionOS)
+            visionVersionHeader
+            #endif
         } footer: {
             Text(.feedbackAboutFooter)
         }
     }
+
+    #if os(visionOS)
+    private var visionVersionHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(.Constant.copyright)
+            Text(version)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .textCase(nil)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
+    #endif
 
     // MARK: Code level contributors
     @ViewBuilder
