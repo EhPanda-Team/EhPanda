@@ -883,7 +883,7 @@ private extension AppReducer {
         push: Action,
         state: State
     ) -> Effect<Action> {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         return .send(push)
         #else
         guard state.windowSizeClasses?.presentsModally == true else { return .send(push) }

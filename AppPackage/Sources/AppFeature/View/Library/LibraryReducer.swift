@@ -20,12 +20,16 @@ struct LibraryReducer: Sendable {
         var viewport: CGSize = .zero
 
         var usesSidebar: Bool {
+            #if os(visionOS)
+            true
+            #else
             switch device {
             case .pad, .none: true
             case .other: false
             case .duo:
                 viewport == .zero || device?.supportsLandscapePanes(in: viewport) == true
             }
+            #endif
         }
 
         /// Whether the tabs leave while a Library page selects galleries (owner decision, 2026-12-31). A compact width

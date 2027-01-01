@@ -31,10 +31,7 @@ public struct LibraryNavigationTitle: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .navigationTitle(displayedTitle)
-            // visionOS has no navigation subtitle; Phase 33 designs the Library title there.
-            #if !os(visionOS)
             .navigationSubtitle(activeMenu.map({ String(localized: $0.sourceTitle) }) ?? "")
-            #endif
             .toolbarTitleDisplayMode(menu == nil && selectionTitle == nil ? .platformInlineLarge : .inline)
             // The browser role and the title toolbar slot exist on iOS only; Phase 26 (macOS) and Phase 33 (visionOS)
             // design the Library title there.
