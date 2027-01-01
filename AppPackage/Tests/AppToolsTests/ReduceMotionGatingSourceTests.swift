@@ -140,6 +140,8 @@ struct ReduceMotionGatingSourceTests {
         // The macOS thumbnail strip jumps directly to the active page without slide animation under Reduce Motion.
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 1,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 1,
+        // The Image Search entry sheet gates preview, banner, and progress transitions (29-UI-SPEC).
+        "SearchFeature/ImageSearch/ImageSearchView.swift": 1,
         "SearchFeature/SearchRootView.swift": 1,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
         "SettingFeature/FilterRules/FilterRulesView.swift": 1,
@@ -148,8 +150,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by the one read in GalleryListComponents/Selection/GalleryListSelection.swift.
-    private static let expectedEnvironmentReadTotal = 39
+    // Raised by the one read in SearchFeature/ImageSearch/ImageSearchView.swift.
+    private static let expectedEnvironmentReadTotal = 40
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -181,6 +183,7 @@ struct ReduceMotionGatingSourceTests {
         "QuickSearchFeature/QuickSearchView.swift": 1,
         "ReadingFeature/ReadingView.swift": 3,
         "ReadingFeature/Support/ControlPanel.swift": 3,
+        "SearchFeature/ImageSearch/ImageSearchView.swift": 1,
         "SearchFeature/SearchRootView.swift": 1,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
         "SettingFeature/FilterRules/FilterRulesView.swift": 1,
@@ -188,8 +191,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by the one predicate in GalleryListComponents/Selection/GalleryListSelection.swift.
-    private static let expectedTernaryPredicateTotal = 52
+    // Raised by the one predicate in SearchFeature/ImageSearch/ImageSearchView.swift.
+    private static let expectedTernaryPredicateTotal = 53
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -229,6 +232,7 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/Support/ControlPanel.swift": 4,
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 2,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 2,
+        "SearchFeature/ImageSearch/ImageSearchView.swift": 2,
         "SearchFeature/SearchRootView.swift": 2,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 2,
         "SettingFeature/FilterRules/FilterRulesView.swift": 2,
@@ -237,8 +241,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by the two mentions in GalleryListComponents/Selection/GalleryListSelection.swift.
-    private static let expectedGateMentionTotal = 115
+    // Raised by the two mentions in SearchFeature/ImageSearch/ImageSearchView.swift.
+    private static let expectedGateMentionTotal = 117
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 13
