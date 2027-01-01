@@ -1,8 +1,8 @@
 ---
 phase: 29-image-search
-verified: 2027-01-01T17:15:00Z
+verified: 2027-01-01T17:34:29Z
 status: human_needed
-score: "9/9 requirements implemented and unit/hosted-verified; human/live verification pending for visual snapshots, advisory review, signed-in ExHentai upload UAT, and iPad/macOS UI test execution"
+score: "9/9 requirements implemented and unit/hosted/iOS-iPadOS UI-verified; human/live verification pending for visual snapshots, advisory review, macOS UI test execution, and signed-in ExHentai upload UAT"
 branch: feat/phase-29-image-search
 code_commit: 449447f59
 fingerprint_version: 5
@@ -89,7 +89,7 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
 # Phase 29: Image Search Verification Report
 
 **Phase Goal:** Users can search E-Hentai and ExHentai galleries by picking an image from the system photo picker, with similarity and cover options, clear upload/error/no-hits states, privacy-preserving handling, and full parity with site filter rules and favorites row actions.
-**Verified:** 2027-01-01T17:15:00Z
+**Verified:** 2027-01-01T17:34:29Z
 **Branch / Code HEAD:** `feat/phase-29-image-search` (`449447f59`)
 **Status:** `human_needed`
 
@@ -106,12 +106,14 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
     - `platform_build_check.py --platform visionos` (`537dfae04`, `e47d546f9`): passed (0 warnings, 0 errors; public API and `Info.plist` clean).
     - `FeatureTests-macOS` (`NetworkingFeatureTests`, `ImageSearchClientTests`, `SearchFeatureTests`, `AppFeatureTests` at `e47d546f9`): `522 / 522` passed (`804` parameterized runs, `0` failures).
     - iOS Simulator `FeatureTests` (`HostedViewTests`, `ImageSearchClientTests`, `SearchFeatureTests`, `AppFeatureTests` at `537dfae04`): `564 / 564` passed (`1,093` parameterized runs, `0` failures).
-    - iOS Simulator `UITests` (`EhPandaUITests/ImageSearchUITests` at `90f45da34`): `2 / 2` passed.
+    - iOS Simulator `UITests` (`EhPandaUITests/ImageSearchUITests` at `90f45da34`): `2 / 2` passed (`0` failures).
+    - iPhone Simulator `UITests` (`EhPandaUITests/AccessibilityAuditUITests/testImageSearchSheetAudit` at `a67f46cff`): `1 / 1` passed (`0` failures).
+    - iPad Simulator `UITests-iPad` (`EhPandaUITests/ImageSearchUITests` + `EhPandaUITests/AccessibilityAuditUITests/testImageSearchSheetAudit` at `a67f46cff`): `3 / 3` passed (`0` failures).
 - **Scope note (macOS picker):** Per locked `29-CONTEXT.md` (lines 11-13) and `.planning/REQUIREMENTS.md` (Future Requirements), Phase 29 uses out-of-process `PhotosPicker` across all four platforms (iOS 27, iPadOS 27, macOS 27, visionOS 27) and intentionally defers Files/`NSOpenPanel`, clipboard paste, and drag-and-drop to a future phase. On macOS, `ImageSearchView` presents inside a centered modal `.sheet` (never a popover) so opening the system `PhotosPicker` panel never auto-dismisses the sheet.
 - **Remaining open human / live / visual items (`human_needed`):**
   1. **Visual snapshot height measurement & `search` advisory report (`29-05` Tasks 2 & 3):** All 7 new search-group scenarios in `ImageSearchViewSnapshot.swift` and `SearchViewSnapshot.swift` currently commit `heights: .screen` placeholders; `run-snapshot-local.sh --measure-heights`, `snapshot_heights.py propose/apply`, `Scripts/visual/snapshot_advisory.py --groups search`, and side-by-side board inspection (`Light`, `Dark`, `AX5`) have not yet been executed (`.capture/phase-29/` is empty).
   2. **Live signed-in ExHentai upload POST & server refusal/rate-limit UAT (`ISEARCH-09`, `ISEARCH-05`, `29-05` Task 3):** Live signed-in `exhentai.org` form markup and `var ulhost = "https://upld.exhentai.org/upld/";` were verified during research, and stubbed unit tests cover every response path, but live authenticated ExHentai upload POST + `302` + pagination + pull-to-refresh + filters/favorites + zero-history UAT and live server refusal string checks remain open.
-  3. **iPad UI tests, Accessibility Audit UI test, macOS UI tests, and live `PhotosPicker` end-to-end walkthrough:** `UITests-iPad` (`ImageSearchUITests`, `AccessibilityAuditUITests/testImageSearchSheetAudit`) and `EhPandaMacUITests/MacImageSearchUITests` (`UITests-macOS`) are written and wired in code, but execution results are not recorded in `29-05-SUMMARY.md`; additionally, stubbed `ImageSearchUITests` stops before picking a photo from the out-of-process system `PhotosPicker`, leaving live photo selection -> upload -> results interaction for manual/UAT confirmation.
+  3. **macOS UI tests and live `PhotosPicker` end-to-end walkthrough:** `EhPandaMacUITests/MacImageSearchUITests` (`UITests-macOS`) is written and compiles, but execution results are not yet recorded; additionally, stubbed `ImageSearchUITests` stops before picking a photo from the out-of-process system `PhotosPicker`, leaving live photo selection -> upload -> results interaction for manual/UAT confirmation.
 
 ---
 
@@ -119,7 +121,7 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
 
 | ID | Requirement / Decision | Code Evidence | Test Evidence | Status |
 | --- | --- | --- | --- | --- |
-| `ISEARCH-01`, `D-01`, `D-02` | Entry button in Search (`SearchRootView` & `SearchView`); out-of-process `PhotosPicker` with zero photo library permission | `ImageSearchButton.swift`, `SearchRootView.swift` (trailing toolbar, `⇧⌘I` on `!os(macOS)`), `SearchView.swift` (overflow menu on iOS/iPadOS keyword mode; toolbar on `.image` mode & macOS/visionOS), `ImageSearchView.swift` (`PhotosPicker(selection:matching: .images, preferredItemEncoding:)` with zero `PHPhotoLibrary` usage); `App/Info.plist` omits `NSPhotoLibraryUsageDescription` | `ImageSearchUITests` (2/2 iOS Simulator per `29-05-SUMMARY.md`, asserts zero permission alert), `MacImageSearchUITests.swift` (written), `ImageSearchViewAccessibilityTests` (`large`, `accessibility5`) | Automated verified (`iPhone`); live `PhotosPicker` selection & `iPad`/`macOS` UI test runs pending |
+| `ISEARCH-01`, `D-01`, `D-02` | Entry button in Search (`SearchRootView` & `SearchView`); out-of-process `PhotosPicker` with zero photo library permission | `ImageSearchButton.swift`, `SearchRootView.swift` (trailing toolbar, `⇧⌘I` on `!os(macOS)`), `SearchView.swift` (overflow menu on iOS/iPadOS keyword mode; toolbar on `.image` mode & macOS/visionOS), `ImageSearchView.swift` (`PhotosPicker(selection:matching: .images, preferredItemEncoding:)` with zero `PHPhotoLibrary` usage); `App/Info.plist` omits `NSPhotoLibraryUsageDescription` | `ImageSearchUITests` (`2/2` iPhone, `2/2` iPad), `AccessibilityAuditUITests/testImageSearchSheetAudit` (`1/1` iPhone, `1/1` iPad), `MacImageSearchUITests.swift` (written), `ImageSearchViewAccessibilityTests` (`large`, `accessibility5`) | Automated verified (`iPhone`, `iPad`); live `PhotosPicker` selection & `macOS` UI test run pending |
 | `ISEARCH-02`, `D-03` | E-Hentai upload (`upld.e-hentai.org/image_lookup.php`), `302` `Location` capture without following, Stage 2 GET as ordinary `GalleryList` | `Defaults.URL.imageLookupEhentai`, `MultipartFormData.imageSearch`, `ImageSearchUploader` (ephemeral `URLSession`, `willPerformHTTPRedirection` `completionHandler(nil)`), `ImageSearchResultsRequest`, `GalleryClient.fetchImageSearchGalleries`, `SearchReducer` (`.image` mode), `SearchView` (`GalleryList`) | `MultipartFormDataTests`, `ImageSearchRequestTests`, `SearchImageResultsTests` (`522/522` macOS, `564/564` iOS per `29-05-SUMMARY.md`) | Code + offline verified; live E-Hentai UAT pending |
 | `ISEARCH-03`, `D-05` | `Match Similar Images` default ON, `Search Covers Only` default OFF; `fs_similar="on"` / `fs_covers="on"`, zero `fs_exp` | `ImageSearchOptions(useSimilarityScan: true, onlySearchCovers: false)`, `MultipartFormData.imageSearch`, `ImageSearchView` `optionsSection` | `MultipartFormDataTests`, `ImageSearchReducerTests`, `ImageSearchUITests` | Verified |
 | `ISEARCH-04`, `D-03`, `D-05` | Neutral filename (`image.<ext>`), EXIF/GPS/TIFF/IPTC stripping + 2048px sRGB JPEG downscale, neutral results header (zero filename / `fs_from`) | `ImageSearchPreparation.prepare` (ImageIO `CGImageSourceCreateThumbnailAtIndex` max 2048px + transform baked + opaque sRGB `CGContext` + `CGImageDestination` with `kCGImageDestinationEmbedThumbnail: false`), `ImageSearchView` (`.imageSearchSelectedPhotoAccessibility`), `SearchView` (`.imageSearchResultsTitle`), `ImageSearchHeader` (`accessibilityHidden(true)` thumbnail, zero filename) | `ImageSearchPreparationTests`, `MultipartFormDataTests`, `ImageSearchViewAccessibilityTests`, `ImageSearchResultsAccessibilityTests` | Verified |
@@ -161,7 +163,7 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
 | `Scripts/lint/check_repo.py` + `Scripts/Tests/check-cookie-logging-tests.sh` + `Scripts/check-cookie-logging.sh` + `Scripts/live-check` | Pass (`0`) | Repo module `.swiftlint.yml` & `parallelizable: true` valid; cookie logging fixtures & audit passed; `52` live-check allowlist tests OK |
 | `Scripts/visual/snapshot_matrix.py --totals` | Pass (`0`) | `171` scenarios, `24,624` coordinates, `360` not applicable, `24,264` expected pictures |
 
-### 3.2 Remote Build & Test Evidence Recorded in `29-05-SUMMARY.md`
+### 3.2 Remote Build & Test Evidence (`29-05-SUMMARY.md` + Post-Code Simulator Runs)
 
 *(Not re-executed locally per workspace restriction on local `xcodebuild`/`swift test`/`simctl` runs.)*
 
@@ -171,7 +173,9 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
 | `platform_build_check.py --platform visionos` | `537dfae04`, `e47d546f9` | Passed (`0` warnings, `0` errors; public API & `Info.plist` clean) |
 | `FeatureTests-macOS` (`NetworkingFeatureTests`, `ImageSearchClientTests`, `SearchFeatureTests`, `AppFeatureTests`) | `e47d546f9` | `522 / 522` passed (`804` parameterized runs, `0` failures) |
 | iOS Simulator `FeatureTests` (`HostedViewTests`, `ImageSearchClientTests`, `SearchFeatureTests`, `AppFeatureTests`) | `537dfae04` | `564 / 564` passed (`1,093` parameterized runs, `0` failures) |
-| iOS Simulator `UITests` (`EhPandaUITests/ImageSearchUITests`) | `90f45da34` | `2 / 2` passed |
+| iPhone Simulator `UITests` (`EhPandaUITests/ImageSearchUITests`) | `90f45da34` | `2 / 2` passed (`0` failures) |
+| iPhone Simulator `UITests` (`EhPandaUITests/AccessibilityAuditUITests/testImageSearchSheetAudit`) | `a67f46cff` | `1 / 1` passed (`0` failures) |
+| iPad Simulator `UITests-iPad` (`EhPandaUITests/ImageSearchUITests` + `EhPandaUITests/AccessibilityAuditUITests/testImageSearchSheetAudit`) | `a67f46cff` | `3 / 3` passed (`0` failures) |
 
 ---
 
@@ -183,5 +187,5 @@ covered_digest: "v5:sha256:55b1fee86dfaeff3e5cd50c81a2cee131067b830f27b5bd8c908e
 2. **Signed-in ExHentai upload UAT & live refusal-string check (`ISEARCH-09`, `ISEARCH-05`, `29-05` Task 3):**
    - Signed in to ExHentai on device/simulator: pick a photo via `PhotosPicker`, verify `POST https://upld.exhentai.org/upld/image_lookup.php` -> `302` `Location: https://exhentai.org/?f_shash=...`, verify results render as an ordinary gallery list, confirm page 2 (`next=`) pagination, confirm pull-to-refresh re-GETs without re-uploading, confirm filter rules & favorites context menu actions, and confirm Search History stays clean.
    - Verify live server rate-limit and file-refusal responses match `ImageSearchUploadDelegate` classification.
-3. **iPad UI tests, Accessibility Audit UI test, and macOS UI tests:**
-   - Execute `UITests-iPad` (`ImageSearchUITests`, `AccessibilityAuditUITests/testImageSearchSheetAudit`) and `UITests-macOS` (`MacImageSearchUITests`) and confirm green runs alongside a live `PhotosPicker` photo-pick walkthrough on macOS/iPadOS/visionOS.
+3. **macOS UI tests and live `PhotosPicker` walkthrough:**
+   - Execute `UITests-macOS` (`EhPandaMacUITests/MacImageSearchUITests`) and confirm green runs alongside a live `PhotosPicker` photo-pick walkthrough on macOS/iPadOS/visionOS.
