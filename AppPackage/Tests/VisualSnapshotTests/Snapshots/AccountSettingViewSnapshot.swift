@@ -99,12 +99,12 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 id: "settings-account-invalid-cookies",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 1055, large: 1100, accessibility5: 2703),
-                        landscape: .init(xSmall: 980, large: 1025, accessibility5: 2057)
+                        portrait: .init(xSmall: 1257, large: 1315, accessibility5: 3467),
+                        landscape: .init(xSmall: 1182, large: 1240, accessibility5: 2573)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2048),
-                        landscape: .init(xSmall: 1012, large: 1058, accessibility5: 2048)
+                        portrait: .init(xSmall: 1215, large: 1273, accessibility5: 2564),
+                        landscape: .init(xSmall: 1215, large: 1273, accessibility5: 2564)
                     )
                 ),
                 factory: .init(
