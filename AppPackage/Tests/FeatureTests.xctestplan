@@ -291,6 +291,22 @@
     },
     {
       "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitClientTests",
+        "name": "ImageLimitClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitFeatureTests",
+        "name": "ImageLimitFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
         "containerPath": "container:EhPanda.xcodeproj",
         "identifier": "A17000000000000000000006",
         "name": "VisualSnapshotTests"

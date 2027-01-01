@@ -263,6 +263,22 @@
         "name": "FavoritesClientTests"
       },
       "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitClientTests",
+        "name": "ImageLimitClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitFeatureTests",
+        "name": "ImageLimitFeatureTests"
+      },
+      "parallelizable": true
     }
   ],
   "version": 1

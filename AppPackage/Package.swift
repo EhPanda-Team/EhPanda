@@ -108,6 +108,8 @@ enum Module: String {
     case homeFeature = "HomeFeature"
     case imageClient = "ImageClient"
     case imageColors = "ImageColors"
+    case imageLimitClient = "ImageLimitClient"
+    case imageLimitFeature = "ImageLimitFeature"
     case legacyCFReadStream = "LegacyCFReadStream"
     case libraryClient = "LibraryClient"
     case liveTextTranslation = "LiveTextTranslation"
@@ -164,6 +166,8 @@ enum Module: String {
     case searchFeatureTests = "SearchFeatureTests"
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case favoritesClientTests = "FavoritesClientTests"
+    case imageLimitClientTests = "ImageLimitClientTests"
+    case imageLimitFeatureTests = "ImageLimitFeatureTests"
     case liveCheckTests = "LiveCheckTests"
     case ageAssuranceClientTests = "AgeAssuranceClientTests"
     case airFeedbackTests = "AirFeedbackTests"
@@ -518,6 +522,14 @@ let targets: [PackageDescription.Target] = [
             .targetDependency(.composableArchitecture)
         ]
     ),
+    .target(
+        module: .imageLimitClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
     // The gallery list and detail fetches reducers start, behind one dependency so a test decides their outcome.
     // Outside `NetworkingFeature`, only this module, `HomeClient` and the download client build those requests.
     .target(
@@ -789,6 +801,21 @@ let targets: [PackageDescription.Target] = [
             .module(.tagTranslationFeature),
             .targetDependency(.composableArchitecture),
             .module(.sfSafeSymbolsExt),
+            .targetDependency(.sfSafeSymbols)
+        ],
+        resources: [.process(.resources)]
+    ),
+    .target(
+        module: .imageLimitFeature,
+        dependencies: [
+            .module(.appComponents),
+            .module(.appModels),
+            .module(.appTools),
+            .module(.automationIdentifiers),
+            .module(.imageLimitClient),
+            .module(.resources),
+            .module(.sfSafeSymbolsExt),
+            .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols)
         ],
         resources: [.process(.resources)]
@@ -1436,6 +1463,28 @@ let targets: [PackageDescription.Target] = [
             .module(.networkingFeature),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
+        ]
+    ),
+    .testTarget(
+        module: .imageLimitClientTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.imageLimitClient),
+            .module(.networkingFeature),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    .testTarget(
+        module: .imageLimitFeatureTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.appTools),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
+            .module(.resources),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture)
         ]
     ),
     .liveCheckTestTarget(
