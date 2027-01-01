@@ -5,6 +5,7 @@ import AppModels
 import AppTools
 import ClipboardClient
 import ComposableArchitecture
+import CookieClient
 import DownloadClient
 import HapticsClient
 import ImageClient
@@ -46,6 +47,7 @@ extension ReadingReducer {
         }
     }
 
+    @ReducerBuilder<State, Action>
     var mainReducer: some ReducerOf<Self> {
         Scope(state: \.imageLimit, action: \.imageLimit, child: ImageLimitReducer.init)
 

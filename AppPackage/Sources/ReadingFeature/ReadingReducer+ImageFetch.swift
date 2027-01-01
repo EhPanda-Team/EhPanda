@@ -5,6 +5,7 @@ import CookieClient
 import DownloadClient
 import Foundation
 import ImageClient
+import ImageLimitFeature
 import NetworkingFeature
 
 // MARK: - Image URL Fetch Actions

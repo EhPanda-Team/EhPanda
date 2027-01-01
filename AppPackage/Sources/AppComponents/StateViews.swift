@@ -21,6 +21,10 @@ public struct LoadingView: View {
     }
 }
 
+public nonisolated extension LocalizedStringResource.RLocalizable {
+    static var loading: LocalizedStringResource { .loading }
+}
+
 /// The row under a gallery list that fetches the next page: a spinner while loading, a retry glyph once a fetch
 /// failed, nothing otherwise.
 ///

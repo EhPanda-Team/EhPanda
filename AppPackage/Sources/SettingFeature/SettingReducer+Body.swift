@@ -7,6 +7,7 @@ import EhSettingClient
 import FileClient
 import Foundation
 import GalleryFeature
+import ImageLimitFeature
 import LibraryClient
 import MyTagsClient
 import NetworkingFeature

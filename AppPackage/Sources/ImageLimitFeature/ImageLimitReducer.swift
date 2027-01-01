@@ -104,13 +104,13 @@ public struct ImageLimitReducer: Sendable {
                     state.isRefreshing = true
                 }
                 return .run { send in
-                    await send(
-                        .fetchStatusDone(
-                            await captureStatus({
-                                try await imageLimitClient.fetchStatus(host)
-                            })
-                        )
-                    )
+                    let result: Result<ImageLimitStatus, AppError>
+                    do throws(AppError) {
+                        result = .success(try await imageLimitClient.fetchStatus(host))
+                    } catch {
+                        result = .failure(error)
+                    }
+                    await send(.fetchStatusDone(result))
                 }
                 .cancellable(id: CancelID.fetchStatus, cancelInFlight: true)
 
@@ -146,13 +146,13 @@ public struct ImageLimitReducer: Sendable {
                 state.isPreparingPurchase = true
                 let host = state.activeHost
                 return .run { send in
-                    await send(
-                        .fetchPurchaseQuoteDone(
-                            await captureQuote({
-                                try await imageLimitClient.fetchPurchaseQuote(host, offer.kind)
-                            })
-                        )
-                    )
+                    let result: Result<ImageLimitPurchaseQuote, AppError>
+                    do throws(AppError) {
+                        result = .success(try await imageLimitClient.fetchPurchaseQuote(host, offer.kind))
+                    } catch {
+                        result = .failure(error)
+                    }
+                    await send(.fetchPurchaseQuoteDone(result))
                 }
                 .cancellable(id: CancelID.fetchQuote, cancelInFlight: true)
 
@@ -184,14 +184,13 @@ public struct ImageLimitReducer: Sendable {
                 let host = state.activeHost
                 let kind = quote.offer.kind
                 return .run { send in
-                    await send(
-                        .purchaseDone(
-                            kind: kind,
-                            await capturePurchase({
-                                try await imageLimitClient.purchaseResetOrUnlock(host, quote)
-                            })
-                        )
-                    )
+                    let result: Result<ImageLimitStatus, ImageLimitPurchaseError>
+                    do throws(ImageLimitPurchaseError) {
+                        result = .success(try await imageLimitClient.purchaseResetOrUnlock(host, quote))
+                    } catch {
+                        result = .failure(error)
+                    }
+                    await send(.purchaseDone(kind: kind, result))
                 }
                 .cancellable(id: CancelID.purchase, cancelInFlight: true)
 
@@ -279,35 +278,5 @@ public nonisolated extension LocalizedStringResource {
         public static var readerSignedOutNote: LocalizedStringResource { .imageLimitReaderSignedOutNote }
         public static var readerUnavailableNote: LocalizedStringResource { .imageLimitReaderUnavailableNote }
         public static var readerSolutionSignedIn: LocalizedStringResource { .imageLimitReaderSolutionSignedIn }
-    }
-}
-
-private func captureStatus(
-    _ operation: () async throws(AppError) -> ImageLimitStatus
-) async -> Result<ImageLimitStatus, AppError> {
-    do throws(AppError) {
-        return .success(try await operation())
-    } catch {
-        return .failure(error)
-    }
-}
-
-private func captureQuote(
-    _ operation: () async throws(AppError) -> ImageLimitPurchaseQuote
-) async -> Result<ImageLimitPurchaseQuote, AppError> {
-    do throws(AppError) {
-        return .success(try await operation())
-    } catch {
-        return .failure(error)
-    }
-}
-
-private func capturePurchase(
-    _ operation: () async throws(ImageLimitPurchaseError) -> ImageLimitStatus
-) async -> Result<ImageLimitStatus, ImageLimitPurchaseError> {
-    do throws(ImageLimitPurchaseError) {
-        return .success(try await operation())
-    } catch {
-        return .failure(error)
     }
 }
