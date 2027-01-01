@@ -595,24 +595,12 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/FrontPageList.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryArchive.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryDetail.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryDetailAlt.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GalleryMetadata.json",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/GallerySinglePage.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryCover.png",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleries.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleriesNext.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/LibraryGalleriesRepeat.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportOther.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportSentStub.html",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures/ReportUnavailable.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/UITestFixtures",
 			);
 			platformFilter = macos;
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "dest=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/UITestFixtures\"\nif [ \"${CONFIGURATION}\" = \"Debug\" ] && [ \"${PLATFORM_NAME}\" = \"macosx\" ]; then\n    mkdir -p \"${dest}\"\n    i=0\n    while [ \"$i\" -lt \"${SCRIPT_INPUT_FILE_COUNT}\" ]; do\n        eval src=\"\\${SCRIPT_INPUT_FILE_${i}}\"\n        cp -f \"${src}\" \"${dest}/\"\n        i=$((i + 1))\n    done\nelif [ -d \"${dest}\" ]; then\n    i=0\n    while [ \"$i\" -lt \"${SCRIPT_OUTPUT_FILE_COUNT}\" ]; do\n        eval out=\"\\${SCRIPT_OUTPUT_FILE_${i}}\"\n        rm -f \"${out}\"\n        i=$((i + 1))\n    done\nfi\n";
+			shellScript = "dest=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/UITestFixtures\"\nif [ \"${CONFIGURATION}\" = \"Debug\" ] && [ \"${PLATFORM_NAME}\" = \"macosx\" ]; then\n    mkdir -p \"${dest}\"\n    i=0\n    while [ \"$i\" -lt \"${SCRIPT_INPUT_FILE_COUNT}\" ]; do\n        eval src=\"\\${SCRIPT_INPUT_FILE_${i}}\"\n        cp -f \"${src}\" \"${dest}/\"\n        i=$((i + 1))\n    done\nelif [ -e \"${dest}\" ]; then\n    rm -rf \"${dest}\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

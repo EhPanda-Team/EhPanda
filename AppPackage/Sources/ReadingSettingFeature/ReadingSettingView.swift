@@ -238,7 +238,7 @@ public struct ReadingSettingView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .accessibilityLabel(.direction)
+                .macDirectionAccessibilityLabel()
                 .cellRowHover()
                 // The picker keeps showing the user's own direction while a webtoon is read vertically; the footer
                 // says why it is locked and how to undo it (D-03).
@@ -557,6 +557,17 @@ private struct ScaleFactorRow: View {
             }
         }
         .padding(.vertical, 10)
+        #endif
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func macDirectionAccessibilityLabel() -> some View {
+        #if os(macOS)
+        accessibilityLabel(.direction)
+        #else
+        self
         #endif
     }
 }
