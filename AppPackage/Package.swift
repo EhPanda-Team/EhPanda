@@ -529,6 +529,7 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.appModels),
             .module(.networkingFeature),
+            .module(.parserFeature),
             .targetDependency(.composableArchitecture)
         ]
     ),

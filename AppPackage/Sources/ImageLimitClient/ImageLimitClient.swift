@@ -2,6 +2,7 @@ public import AppModels
 public import ComposableArchitecture
 public import Foundation
 import NetworkingFeature
+import ParserFeature
 
 public struct ImageLimitClient: Sendable {
     public var fetchStatus: @Sendable (

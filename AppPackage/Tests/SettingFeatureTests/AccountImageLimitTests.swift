@@ -7,6 +7,7 @@ import HapticsClient
 import ImageLimitClient
 @testable import ImageLimitFeature
 @testable import SettingFeature
+import Sharing
 import Testing
 import TestingSupport
 
@@ -195,9 +196,12 @@ struct AccountImageLimitTests {
         ) {
             $0.analyticsClient = .noop
             $0.cookieClient = .testing(memberID: "12345", passHash: "0123456789abcdef0123456789abcdef")
-            $0.hapticsClient.generateNotificationFeedback = { type in
-                feedback.withValue({ $0.append(type) })
-            }
+            $0.hapticsClient = HapticsClient(
+                generateFeedback: { _ in },
+                generateNotificationFeedback: { type in
+                    feedback.withValue({ $0.append(type) })
+                }
+            )
         }
 
         await store.send(.imageLimit(.delegate(.purchaseSucceeded(.resetLimit, updatedStatus)))) {
@@ -226,9 +230,12 @@ struct AccountImageLimitTests {
         ) {
             $0.analyticsClient = .noop
             $0.cookieClient = .testing(memberID: "12345", passHash: "0123456789abcdef0123456789abcdef")
-            $0.hapticsClient.generateNotificationFeedback = { type in
-                feedback.withValue({ $0.append(type) })
-            }
+            $0.hapticsClient = HapticsClient(
+                generateFeedback: { _ in },
+                generateNotificationFeedback: { type in
+                    feedback.withValue({ $0.append(type) })
+                }
+            )
             $0.imageLimitClient.purchaseResetOrUnlock = { (_, _) async throws(ImageLimitPurchaseError) in
                 throw .siteRefused("Cooldown active.")
             }
