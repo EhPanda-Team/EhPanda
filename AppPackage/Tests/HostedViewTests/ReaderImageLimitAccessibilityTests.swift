@@ -181,26 +181,27 @@ struct ReaderImageLimitAccessibilityTests {
         dynamicTypeSize: DynamicTypeSize = .large
     ) throws -> [NSObject] {
         try withIsolatedAppStorage(named: "ReaderImageLimitAccessibilityTests") { defaults in
-            let store = withDependencies {
+            try withDependencies {
                 $0.context = .preview
                 $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
                 $0.imageLimitClient = .noop
             } operation: {
-                Store(
+                let store = Store(
                     initialState: ImageLimitReducer.State(loadState: loadState),
                     reducer: ImageLimitReducer.init
                 )
+                let view = ReaderImageLimitView(
+                    pageNumber: 4,
+                    isSignedIn: isSignedIn,
+                    store: store,
+                    onPurchaseTapped: {},
+                    onReloadTapped: {}
+                )
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+                .environment(\.locale, Locale(identifier: "en_US"))
+                return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
             }
-            let view = ReaderImageLimitView(
-                pageNumber: 4,
-                isSignedIn: isSignedIn,
-                store: store,
-                onPurchaseTapped: {},
-                onReloadTapped: {}
-            )
-            .environment(\.dynamicTypeSize, dynamicTypeSize)
-            .environment(\.locale, Locale(identifier: "en_US"))
-            return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
         }
     }
 
@@ -212,9 +213,10 @@ struct ReaderImageLimitAccessibilityTests {
             ? .testing(memberID: "member-1", passHash: "0123456789abcdef0123456789abcdef")
             : .testing()
         return try withIsolatedAppStorage(named: "ReaderPagesAccessibilityActions") { defaults in
-            let store = withDependencies {
+            try withDependencies {
                 $0.context = .preview
                 $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
                 $0.cookieClient = cookieClient
                 $0.imageLimitClient = .noop
             } operation: {
@@ -222,24 +224,24 @@ struct ReaderImageLimitAccessibilityTests {
                 state.readingProgress = 4
                 state.imageURLLoadingStates[4] = .failed(.imageLimitReached)
                 state.imageLimit = ImageLimitReducer.State(loadState: loadState)
-                return Store(initialState: state, reducer: ReadingReducer.init)
-            }
-            let view = Color.clear
-                .modifier(
-                    ReaderPagesAccessibility(
-                        store: store,
-                        page: 4,
-                        isLandscape: false,
-                        turnPage: { _ in }
+                let store = Store(initialState: state, reducer: ReadingReducer.init)
+                let view = Color.clear
+                    .modifier(
+                        ReaderPagesAccessibility(
+                            store: store,
+                            page: 4,
+                            isLandscape: false,
+                            turnPage: { _ in }
+                        )
                     )
-                )
-                .environment(\.locale, Locale(identifier: "en_US"))
-            return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { elements in
-                let pageElement = try #require(
-                    Self.element(withIdentifier: AccessibilityIdentifiers.readingPages, in: elements)
-                )
-                let actions = try AccessibilityElements.voiceOverCustomActions(of: pageElement)
-                return actions.map(\.name)
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { elements in
+                    let pageElement = try #require(
+                        Self.element(withIdentifier: AccessibilityIdentifiers.readingPages, in: elements)
+                    )
+                    let actions = try AccessibilityElements.voiceOverCustomActions(of: pageElement)
+                    return actions.map(\.name)
+                }
             }
         }
     }

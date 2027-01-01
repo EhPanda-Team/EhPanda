@@ -29,7 +29,6 @@ public struct AccountImageLimitSection: View {
         } footer: {
             sectionFooter
         }
-        .accessibilityIdentifier(AccessibilityIdentifiers.imageLimitSection)
     }
 
     private var sectionHeader: some View {
@@ -40,6 +39,8 @@ public struct AccountImageLimitSection: View {
                     .controlSize(.mini)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(AccessibilityIdentifiers.imageLimitSection)
     }
 
     @ViewBuilder private var sectionFooter: some View {

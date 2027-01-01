@@ -123,22 +123,23 @@ struct AccountImageLimitAccessibilityTests {
             balances: ImageLimitBalances(galleryPoints: 120_000, credits: 45_000, creditsPerThousandGP: 200)
         )
         let elements = try withIsolatedAppStorage(named: "AccountImageLimitAX5") { defaults in
-            let store = withDependencies {
+            try withDependencies {
                 $0.context = .preview
                 $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
                 $0.imageLimitClient = .noop
             } operation: {
-                Store(
+                let store = Store(
                     initialState: ImageLimitReducer.State(loadState: .loaded(status)),
                     reducer: ImageLimitReducer.init
                 )
+                let view = Form {
+                    AccountImageLimitSection(store: store, host: .ehentai)
+                }
+                .environment(\.dynamicTypeSize, .accessibility5)
+                .environment(\.locale, Locale(identifier: "en_US"))
+                return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
             }
-            let view = Form {
-                AccountImageLimitSection(store: store, host: .ehentai)
-            }
-            .environment(\.dynamicTypeSize, .accessibility5)
-            .environment(\.locale, Locale(identifier: "en_US"))
-            return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
         }
 
         let usageRow = try #require(
@@ -163,21 +164,22 @@ struct AccountImageLimitAccessibilityTests {
             ? .testing(memberID: "member-1", passHash: "0123456789abcdef0123456789abcdef")
             : .testing()
         return try withIsolatedAppStorage(named: "AccountImageLimitAccessibilityTests") { defaults in
-            let store = withDependencies {
+            try withDependencies {
                 $0.context = .preview
                 $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
                 $0.cookieClient = cookieClient
                 $0.imageLimitClient = .noop
             } operation: {
                 var state = AccountSettingReducer.State()
                 state.imageLimit = ImageLimitReducer.State(loadState: loadState)
-                return Store(initialState: state, reducer: AccountSettingReducer.init)
+                let store = Store(initialState: state, reducer: AccountSettingReducer.init)
+                let view = NavigationStack {
+                    AccountSettingView(store: store)
+                }
+                .environment(\.locale, Locale(identifier: "en_US"))
+                return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
             }
-            let view = NavigationStack {
-                AccountSettingView(store: store)
-            }
-            .environment(\.locale, Locale(identifier: "en_US"))
-            return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
         }
     }
 

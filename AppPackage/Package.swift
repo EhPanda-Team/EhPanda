@@ -1075,6 +1075,7 @@ let targets: [PackageDescription.Target] = [
             .module(.galleryClient),
             .module(.galleryFeature),
             .module(.hapticsClient),
+            .module(.imageLimitClient),
             .module(.imageLimitFeature),
             .module(.libraryClient),
             .module(.logsClient),
