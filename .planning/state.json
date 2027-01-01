@@ -136,7 +136,7 @@
     {
       "number": "25.1",
       "name": "In-App Feedback and Crash Reports (INSERTED)",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "26",
@@ -191,8 +191,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 6 of 16 · 62% · executing"
+    "label": "Advance to the next step (plan phase 29)",
+    "reason": "Phase 10 of 16 — needs a plan"
   },
-  "updated_at": "2027-01-01T01:37:18.174Z"
+  "updated_at": "2027-01-01T08:35:29.660Z"
 }
