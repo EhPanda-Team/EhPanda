@@ -1,0 +1,457 @@
+name: Mac release
+# Builds, signs, notarizes, packages, and publishes the macOS Developer ID release (`EhPanda-<version>.dmg` +
+# `.zip`) and Sparkle 2.10.x `appcast.xml` on `main`.
+#
+# Two entry points:
+#   - `workflow_call` from `deploy.yml` (`Mac` job, `needs: Deploy`) using the release tag and build number.
+#   - `workflow_dispatch` defaulting to `dry_run: true` and `signing_mode: adhoc` for certificate-free checks, or
+#     live publishing against an existing `release_tag`.
+#
+# Secret isolation:
+#   - `BuildMac` runs `xcodebuild` before `APP_STORE_CONNECT_NOTARY_PRIVATE_KEY` or `SPARKLE_EDDSA_PRIVATE_KEY` ever
+#     exist on disk; those keys are written only via step outputs after archiving and torn down with `if: always()`.
+#   - `DEPLOY_KEY` never reaches `BuildMac`; only `PublishMac` checks out `main` with `DEPLOY_KEY`, verifies downloaded
+#     artifacts, attaches assets to the existing release, and pushes `appcast.xml`.
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        description: 'Skip notarization, EdDSA signing, release upload, and appcast push'
+        required: false
+        type: boolean
+        default: true
+      signing_mode:
+        description: 'Signing mode (developer-id or adhoc)'
+        required: false
+        type: string
+        default: 'developer-id'
+      release_tag:
+        description: 'Existing GitHub release version tag to attach assets to'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      APPLE_DEVELOPER_ID_CERTIFICATE:
+        required: false
+      APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APP_STORE_CONNECT_NOTARY_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_NOTARY_ISSUER_ID:
+        required: false
+      APP_STORE_CONNECT_NOTARY_PRIVATE_KEY:
+        required: false
+      SPARKLE_EDDSA_PRIVATE_KEY:
+        required: false
+      TELEMETRYDECK_APP_ID:
+        required: false
+      TELEMETRYDECK_SALT:
+        required: false
+      SENTRY_DSN:
+        required: false
+      AIRFEEDBACK_APP_KEY:
+        required: false
+      SENTRY_AUTH_TOKEN:
+        required: false
+      DEPLOY_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Skip notarization, EdDSA signing, release upload, and appcast push'
+        required: false
+        type: boolean
+        default: true
+      signing_mode:
+        description: 'Signing mode'
+        required: false
+        type: choice
+        options:
+          - adhoc
+          - developer-id
+        default: adhoc
+      release_tag:
+        description: 'Optional existing GitHub release version tag (for example 3.2.0)'
+        required: false
+        type: string
+        default: ''
+
+env:
+  SCHEME_NAME: 'EhPanda'
+  MAC_SIGNING_SCRIPT_PATH: './actions-tool/mac-signing.sh'
+  PACKAGE_DMG_SCRIPT_PATH: './Scripts/release/package_macos_dmg.py'
+  APPCAST_TOOL_PATH: './actions-tool/appcast.py'
+  RELEASE_NOTES_TOOL_PATH: './actions-tool/release_notes.py'
+  RELEASE_NOTES_DIR: './ReleaseNotes'
+  UPLOAD_DSYMS_SCRIPT_PATH: './actions-tool/upload-dsyms.sh'
+  MAC_ARCHIVE_PATH: '/tmp/action-builds/EhPanda-macOS.xcarchive'
+  MAC_EXPORT_PATH: '/tmp/action-builds/EhPanda-macOS-export'
+  MAC_OUTPUT_DIR: '/tmp/action-builds/mac-release'
+  SPARKLE_TOOLS_URL: 'https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz'
+  SPARKLE_TOOLS_SHA256: '1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27'
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+jobs:
+  BuildMac:
+    runs-on: xcode-27
+    environment: mac-distribution
+    timeout-minutes: 120
+    concurrency:
+      group: mac-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      dmg_name: EhPanda-${{ steps.version.outputs.version }}.dmg
+      zip_name: EhPanda-${{ steps.version.outputs.version }}.zip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate inputs and project version
+        id: version
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGNING_MODE" != "adhoc" && "$SIGNING_MODE" != "developer-id" ]]; then
+            echo "::error::Invalid signing_mode '$SIGNING_MODE' (expected adhoc or developer-id)."
+            exit 1
+          fi
+          if [[ "$DRY_RUN" != "true" && "$SIGNING_MODE" != "developer-id" ]]; then
+            echo "::error::Live release runs (dry_run=false) require signing_mode=developer-id."
+            exit 1
+          fi
+          versions="$(grep -Eo 'MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+          [[ "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Project targets do not share one MARKETING_VERSION."; exit 1; }
+          version="$versions"
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "$version" ]]; then
+            echo "::error::release_tag '$RELEASE_TAG' does not match MARKETING_VERSION '$version'."
+            exit 1
+          fi
+          build_number="$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' EhPanda.xcodeproj/project.pbxproj | grep -Eo '[0-9]+' | sort -n | tail -1)"
+          [[ "$build_number" =~ ^[0-9]+$ ]] || { echo "::error::Invalid CURRENT_PROJECT_VERSION '$build_number'."; exit 1; }
+          python3 "$RELEASE_NOTES_TOOL_PATH" check "$RELEASE_NOTES_DIR/$version.md"
+
+          published_appcast="$RUNNER_TEMP/main-appcast.xml"
+          git fetch --no-tags --depth 1 origin main
+          if git cat-file -e "FETCH_HEAD:appcast.xml" 2>/dev/null; then
+            git show "FETCH_HEAD:appcast.xml" > "$published_appcast"
+          fi
+          if [[ "$DRY_RUN" != "true" || -f "$published_appcast" ]]; then
+            python3 "$APPCAST_TOOL_PATH" check-build "$build_number" "$published_appcast"
+          fi
+
+          {
+            echo "version=$version"
+            echo "build_number=$build_number"
+          } >> "$GITHUB_OUTPUT"
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Set up signing
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DEVELOPER_ID_CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE }}
+          APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGNING_MODE" == "developer-id" ]]; then
+            bash "$MAC_SIGNING_SCRIPT_PATH" setup
+          else
+            bash "$MAC_SIGNING_SCRIPT_PATH" adhoc-config
+          fi
+      - name: Xcode archive
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
+          TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          AIRFEEDBACK_APP_KEY: ${{ secrets.AIRFEEDBACK_APP_KEY }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "$SIGNING_MODE" == "developer-id" ]]; then
+            extra_args+=("OTHER_CODE_SIGN_FLAGS=--timestamp --keychain $MAC_KEYCHAIN")
+          else
+            extra_args+=("CODE_SIGNING_ALLOWED=NO")
+          fi
+          if [[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+            extra_args+=("SPARKLE_PUBLIC_ED_KEY=$SPARKLE_PUBLIC_ED_KEY")
+          fi
+          xcodebuild archive \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            -scheme "$SCHEME_NAME" \
+            -destination 'generic/platform=macOS' \
+            -archivePath "$MAC_ARCHIVE_PATH" \
+            -xcconfig "$MAC_XCCONFIG" \
+            "${extra_args[@]}" \
+            GCC_OPTIMIZATION_LEVEL=s \
+            SWIFT_OPTIMIZATION_LEVEL=-O \
+            TELEMETRYDECK_APP_ID="$TELEMETRYDECK_APP_ID" \
+            TELEMETRYDECK_SALT="$TELEMETRYDECK_SALT" \
+            SENTRY_DSN="$SENTRY_DSN" \
+            AIRFEEDBACK_APP_KEY="$AIRFEEDBACK_APP_KEY"
+      - name: Verify analytics credentials
+        if: ${{ !inputs.dry_run }}
+        run: |
+          app_info_plist="$MAC_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Contents/Info.plist"
+          app_id="$(plutil -extract TelemetryDeckAppID raw -o - "$app_info_plist")"
+          namespace="$(plutil -extract TelemetryDeckNamespace raw -o - "$app_info_plist")"
+          salt="$(plutil -extract TelemetryDeckSalt raw -o - "$app_info_plist")"
+          [[ ! -z "$app_id" ]] || exit 1
+          [[ ! -z "$namespace" ]] || exit 1
+          [[ ! -z "$salt" ]] || exit 1
+      - name: Verify crash reporting DSN
+        if: ${{ !inputs.dry_run }}
+        run: |
+          app_info_plist="$MAC_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Contents/Info.plist"
+          dsn="$(plutil -extract SentryDSN raw -o - "$app_info_plist" 2>/dev/null || true)"
+          [[ "$dsn" == https://* ]] || { echo "::error::The archive carries no crash reporting DSN. Set the repository secret SENTRY_DSN."; exit 1; }
+      - name: Verify AirFeedback App Key
+        if: ${{ !inputs.dry_run }}
+        run: |
+          app_info_plist="$MAC_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Contents/Info.plist"
+          app_key="$(plutil -extract AirFeedbackAppKey raw -o - "$app_info_plist" 2>/dev/null || true)"
+          [[ -n "$app_key" ]] || { echo "::error::The archive carries no AirFeedback App Key. Set the repository secret AIRFEEDBACK_APP_KEY."; exit 1; }
+      - name: Upload dSYMs
+        if: ${{ !inputs.dry_run }}
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORGANIZATION: ${{ vars.SENTRY_ORGANIZATION }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+        run: bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$MAC_ARCHIVE_PATH"
+      - name: Keep the dSYMs
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: EhPanda-macOS-dSYMs
+          path: ${{ env.MAC_ARCHIVE_PATH }}/dSYMs
+      - name: Export .app
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+        run: |
+          set -euo pipefail
+          rm -rf "$MAC_EXPORT_PATH"
+          if [[ "$SIGNING_MODE" == "developer-id" ]]; then
+            xcodebuild -exportArchive \
+              -archivePath "$MAC_ARCHIVE_PATH" \
+              -exportOptionsPlist "$MAC_EXPORT_OPTIONS" \
+              -exportPath "$MAC_EXPORT_PATH"
+          else
+            mkdir -p "$MAC_EXPORT_PATH"
+            ditto "$MAC_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app" "$MAC_EXPORT_PATH/$SCHEME_NAME.app"
+          fi
+          [[ -d "$MAC_EXPORT_PATH/$SCHEME_NAME.app" ]] || { echo "::error::Exported .app is missing."; exit 1; }
+      - name: Write Notary API key
+        id: notary-key
+        if: ${{ inputs.signing_mode == 'developer-id' && !inputs.dry_run }}
+        env:
+          APP_STORE_CONNECT_NOTARY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_KEY_ID }}
+          APP_STORE_CONNECT_NOTARY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_ISSUER_ID }}
+          APP_STORE_CONNECT_NOTARY_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_NOTARY_PRIVATE_KEY }}
+        run: bash "$MAC_SIGNING_SCRIPT_PATH" notary-key
+      - name: Package, verify, and notarize DMG and zip
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_ISSUER_ID }}
+          NOTARY_KEY_PATH: ${{ steps.notary-key.outputs.key_path }}
+        run: |
+          set -euo pipefail
+          rm -rf "$MAC_OUTPUT_DIR"
+          args=(
+            --app "$MAC_EXPORT_PATH/$SCHEME_NAME.app"
+            --output-dir "$MAC_OUTPUT_DIR"
+            --signing-mode "$SIGNING_MODE"
+            --entitlements "App/EhPanda-macOS.entitlements"
+            --expected-version "$VERSION"
+            --expected-build "$BUILD_NUMBER"
+          )
+          if [[ "$SIGNING_MODE" == "developer-id" ]]; then
+            args+=(--keychain "$MAC_KEYCHAIN" --expected-team "$APPLE_TEAM_ID")
+          fi
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          elif [[ "$SIGNING_MODE" == "developer-id" ]]; then
+            args+=(--notary-key "$NOTARY_KEY_PATH" --notary-key-id "$NOTARY_KEY_ID" --notary-issuer "$NOTARY_ISSUER_ID")
+          fi
+          python3 "$PACKAGE_DMG_SCRIPT_PATH" "${args[@]}"
+      - name: Tear down signing and Notary key
+        if: always()
+        run: bash "$MAC_SIGNING_SCRIPT_PATH" teardown
+      - name: Write Sparkle EdDSA private key
+        id: sparkle-key
+        if: ${{ inputs.signing_mode == 'developer-id' && !inputs.dry_run }}
+        env:
+          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+        run: bash "$MAC_SIGNING_SCRIPT_PATH" sparkle-key
+      - name: Sign DMG with Sparkle EdDSA and build appcast
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          SPARKLE_KEY_PATH: ${{ steps.sparkle-key.outputs.sparkle_key_path }}
+        run: |
+          set -euo pipefail
+          dmg_path="$MAC_OUTPUT_DIR/EhPanda-$VERSION.dmg"
+          notes_path="$RELEASE_NOTES_DIR/$VERSION.md"
+          candidate="$MAC_OUTPUT_DIR/appcast-candidate.xml"
+          existing_arg=()
+          if [[ -f "$RUNNER_TEMP/main-appcast.xml" ]]; then
+            existing_arg=(--appcast "$RUNNER_TEMP/main-appcast.xml")
+          fi
+          if [[ "$SIGNING_MODE" == "developer-id" && "$DRY_RUN" != "true" ]]; then
+            tools_dir="$RUNNER_TEMP/sparkle-tools"
+            mkdir -p "$tools_dir"
+            tarball="$tools_dir/Sparkle-2.10.1.tar.xz"
+            curl -sSfL "$SPARKLE_TOOLS_URL" -o "$tarball"
+            echo "$SPARKLE_TOOLS_SHA256  $tarball" | shasum -a 256 -c -
+            tar -xJf "$tarball" -C "$tools_dir" ./bin/sign_update
+            sign_json="$(python3 "$APPCAST_TOOL_PATH" sign --dmg "$dmg_path" --ed-key-file "$SPARKLE_KEY_PATH" --sign-update "$tools_dir/bin/sign_update")"
+            ed_sig="$(printf '%s' "$sign_json" | jq -r '.edSignature')"
+            printf '%s\n' "$sign_json" > "$MAC_OUTPUT_DIR/sparkle-signature.json"
+            python3 "$APPCAST_TOOL_PATH" update \
+              "${existing_arg[@]}" \
+              --output "$candidate" \
+              --version "$VERSION" \
+              --build "$BUILD_NUMBER" \
+              --dmg "$dmg_path" \
+              --notes "$notes_path" \
+              --ed-signature "$ed_sig" \
+              --repo "$GITHUB_REPOSITORY"
+            python3 "$APPCAST_TOOL_PATH" validate "$candidate"
+          else
+            python3 "$APPCAST_TOOL_PATH" update \
+              "${existing_arg[@]}" \
+              --output "$candidate" \
+              --version "$VERSION" \
+              --build "$BUILD_NUMBER" \
+              --dmg "$dmg_path" \
+              --notes "$notes_path" \
+              --dry-run \
+              --repo "$GITHUB_REPOSITORY"
+            python3 "$APPCAST_TOOL_PATH" validate "$candidate" --allow-placeholder
+          fi
+      - name: Remove Sparkle EdDSA private key
+        if: always()
+        run: bash "$MAC_SIGNING_SCRIPT_PATH" teardown
+      - name: Upload Mac release artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: EhPanda-macOS-Release
+          path: ${{ env.MAC_OUTPUT_DIR }}
+
+  PublishMac:
+    needs: BuildMac
+    if: ${{ !inputs.dry_run && inputs.signing_mode == 'developer-id' }}
+    runs-on: xcode-27
+    environment: mac-distribution
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+      - name: Download Mac release artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: EhPanda-macOS-Release
+          path: ${{ env.MAC_OUTPUT_DIR }}
+      - name: Verify artifact checksums
+        env:
+          VERSION: ${{ needs.BuildMac.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd "$MAC_OUTPUT_DIR"
+          shasum -a 256 -c "EhPanda-$VERSION.sha256"
+      - name: Attach DMG and zip to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.BuildMac.outputs.version }}
+        run: |
+          set -euo pipefail
+          dmg_name="EhPanda-$VERSION.dmg"
+          zip_name="EhPanda-$VERSION.zip"
+          dmg_path="$MAC_OUTPUT_DIR/$dmg_name"
+          zip_path="$MAC_OUTPUT_DIR/$zip_name"
+
+          release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION")"
+          [[ "$(printf '%s' "$release_json" | jq -r '.draft')" == "false" ]] || {
+            echo "::error::Release $VERSION is still a draft."
+            exit 1
+          }
+
+          gh release upload "$VERSION" "$dmg_path" "$zip_path" --clobber
+
+          verify_dir="$RUNNER_TEMP/verify-release-assets"
+          mkdir -p "$verify_dir"
+          for asset in "$dmg_name" "$zip_name"; do
+            expected_sha="$(shasum -a 256 "$MAC_OUTPUT_DIR/$asset" | awk '{print $1}')"
+            asset_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/$asset"
+            curl -sSfL "$asset_url" -o "$verify_dir/$asset"
+            actual_sha="$(shasum -a 256 "$verify_dir/$asset" | awk '{print $1}')"
+            [[ "$actual_sha" == "$expected_sha" ]] || {
+              echo "::error::Downloaded $asset SHA-256 mismatch ($actual_sha != $expected_sha)."
+              exit 1
+            }
+          done
+      - name: Commit and push appcast.xml on main
+        env:
+          VERSION: ${{ needs.BuildMac.outputs.version }}
+          BUILD_NUMBER: ${{ needs.BuildMac.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          dmg_path="$MAC_OUTPUT_DIR/EhPanda-$VERSION.dmg"
+          notes_path="$RELEASE_NOTES_DIR/$VERSION.md"
+          ed_sig="$(jq -r '.edSignature' "$MAC_OUTPUT_DIR/sparkle-signature.json")"
+          [[ -n "$ed_sig" && "$ed_sig" != "null" ]] || { echo "::error::Missing Sparkle EdDSA signature."; exit 1; }
+
+          for attempt in 1 2 3 4 5; do
+            git fetch --no-tags --depth 1 origin main
+            git checkout -B main FETCH_HEAD
+            existing_arg=()
+            if [[ -f "appcast.xml" ]]; then
+              existing_arg=(--appcast "appcast.xml")
+            fi
+            python3 "$APPCAST_TOOL_PATH" update \
+              "${existing_arg[@]}" \
+              --output "appcast.xml" \
+              --version "$VERSION" \
+              --build "$BUILD_NUMBER" \
+              --dmg "$dmg_path" \
+              --notes "$notes_path" \
+              --ed-signature "$ed_sig" \
+              --repo "$GITHUB_REPOSITORY"
+            python3 "$APPCAST_TOOL_PATH" validate "appcast.xml"
+            git add "appcast.xml"
+            git commit -m "Update appcast.xml"
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            if (( attempt < 5 )); then
+              sleep 2
+            fi
+          done
+          echo "::error::Failed to push appcast.xml after 5 attempts."
+          exit 1
