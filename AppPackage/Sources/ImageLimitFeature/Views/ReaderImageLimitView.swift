@@ -50,7 +50,7 @@ public struct ReaderImageLimitView: View {
     }
 
     public var body: some View {
-        Group {
+        VStack(spacing: 0) {
             #if os(macOS)
             macContent
             #else
@@ -58,6 +58,7 @@ public struct ReaderImageLimitView: View {
             #endif
         }
         .animation(reduceMotion ? nil : .default, value: store.loadState)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readerImageLimitView)
     }
 
@@ -214,10 +215,10 @@ public struct ReaderImageLimitView: View {
         .modifier(CapsuleProminentButtonChrome(usesOpaqueChrome: usesOpaqueContrastChrome))
         .interactiveHover(.highlight, in: .capsule)
         .disabled(!isPurchaseEnabled)
+        .accessibilityIdentifier(AccessibilityIdentifiers.readerImageLimitPurchaseButton)
         .confirmationDialog(
             $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
         )
-        .accessibilityIdentifier(AccessibilityIdentifiers.readerImageLimitPurchaseButton)
     }
 
     private var reloadButton: some View {

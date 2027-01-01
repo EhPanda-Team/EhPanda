@@ -231,6 +231,7 @@ struct ReaderImageLimitAccessibilityTests {
                             store: store,
                             page: 4,
                             isLandscape: false,
+                            isSignedIn: didLogin,
                             turnPage: { _ in }
                         )
                     )

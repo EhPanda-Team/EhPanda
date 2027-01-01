@@ -305,6 +305,7 @@ public struct ReadingView: View {
                 store: store,
                 page: store.position.displayedPage,
                 isLandscape: isLandscape,
+                isSignedIn: didLogin,
                 turnPage: turnPage(by:)
             )
         )

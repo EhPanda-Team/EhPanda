@@ -91,13 +91,17 @@ final class ImageLimitUITests: XCTestCase {
 
         // Confirm destructive Reset Limit -> updated balances + success toast.
         purchaseButton.tapWhenHittable("Reset Image Limit")
-        XCTAssertTrue(confirmAction.waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            confirmAction.waitForExistence(timeout: 15),
+            "Reset confirmation dialog did not reopen on second tap."
+        )
         confirmAction.tapWhenHittable("Confirm Reset Limit")
 
         let toast = app.descendants(matching: .any)[AccessibilityIdentifiers.toastMessage].firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 15), "Success toast did not appear after purchase.")
         XCTAssertTrue(
-            app.staticTexts[Copy.purchaseSucceeded].waitForExistence(timeout: 5) || toast.exists,
+            toast.label.contains(Copy.purchaseSucceeded)
+                || app.staticTexts[Copy.purchaseSucceeded].exists,
             "Success toast should describe the updated image limit."
         )
         let postPurchaseLog = try String(contentsOf: requestLogURL, encoding: .utf8)
@@ -110,8 +114,11 @@ final class ImageLimitUITests: XCTestCase {
 
         let usageRow = app.descendants(matching: .any)[AccessibilityIdentifiers.imageLimitUsageRow].firstMatch
         try scrollIntoReach(usageRow, in: app)
+        let badgePredicate = NSPredicate(format: "value CONTAINS %@", Copy.limitReached)
+        let badgeExpectation = XCTNSPredicateExpectation(predicate: badgePredicate, object: usageRow)
+        let badgeResult = XCTWaiter.wait(for: [badgeExpectation], timeout: 10)
         XCTAssertTrue(
-            app.staticTexts[Copy.limitReached].waitForExistence(timeout: 10),
+            badgeResult == .completed || app.staticTexts[Copy.limitReached].exists,
             "Over-limit state must show an explicit non-color Limit Reached badge."
         )
         let hasUnclampedCount = app.staticTexts
@@ -127,9 +134,10 @@ final class ImageLimitUITests: XCTestCase {
 
         let usageRow = app.descendants(matching: .any)[AccessibilityIdentifiers.imageLimitUsageRow].firstMatch
         try scrollIntoReach(usageRow, in: app)
-        let restrictedText = app.staticTexts[Copy.restricted].firstMatch
-        let restrictedMatch = restrictedText.waitForExistence(timeout: 10)
-            || (usageRow.value as? String)?.contains(Copy.restricted) == true
+        let restrictedPredicate = NSPredicate(format: "value CONTAINS %@", Copy.restricted)
+        let restrictedExpectation = XCTNSPredicateExpectation(predicate: restrictedPredicate, object: usageRow)
+        let restrictedMatch = XCTWaiter.wait(for: [restrictedExpectation], timeout: 10) == .completed
+            || app.staticTexts[Copy.restricted].exists
         XCTAssertTrue(restrictedMatch, "IP-restricted mode must show Restricted status.")
         XCTAssertFalse(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "/ 5,000")).firstMatch.exists,
@@ -138,16 +146,22 @@ final class ImageLimitUITests: XCTestCase {
 
         let unlockButton = app.buttons[AccessibilityIdentifiers.imageLimitPurchaseButton].firstMatch
         try scrollIntoReach(unlockButton, in: app)
-        XCTAssertTrue(unlockButton.label.contains(Copy.unlockButton) || app.buttons[Copy.unlockButton].exists)
+        XCTAssertTrue(
+            unlockButton.label.contains(Copy.unlockButton) || app.buttons[Copy.unlockButton].exists,
+            "IP-restricted mode must expose the 24-Hour Unlock button."
+        )
 
         unlockButton.tapWhenHittable("Unlock for 24 Hours")
         let confirmUnlock = app.buttons[Copy.unlockConfirmAction].firstMatch
         XCTAssertTrue(confirmUnlock.waitForExistence(timeout: 15), "Unlock confirmation dialog did not appear.")
         confirmUnlock.tapWhenHittable("Confirm Unlock")
 
+        let unrestrictedPredicate = NSPredicate(format: "value CONTAINS %@", Copy.unrestricted)
+        let unrestrictedExpectation = XCTNSPredicateExpectation(predicate: unrestrictedPredicate, object: usageRow)
+        let unrestrictedMatch = XCTWaiter.wait(for: [unrestrictedExpectation], timeout: 15) == .completed
+            || app.staticTexts[Copy.unrestricted].exists
         XCTAssertTrue(
-            app.staticTexts[Copy.unrestricted].waitForExistence(timeout: 15)
-                || (usageRow.value as? String)?.contains(Copy.unrestricted) == true,
+            unrestrictedMatch,
             "Confirmed 24-hour unlock did not refresh to Unrestricted."
         )
     }
@@ -252,12 +266,18 @@ private extension ImageLimitUITests {
         }
         try app.launchStubbed(extraEnvironment: environment)
         app.requireForeground()
-        XCTAssertTrue(app.navigationBars[Copy.settings].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.navigationBars[Copy.settings].waitForExistence(timeout: 15),
+            "Settings navigation bar did not appear."
+        )
 
         let accountButton = app.buttons[Copy.account].firstMatch
         try scrollIntoReach(accountButton, in: app)
         accountButton.tapWhenHittable("Account")
-        XCTAssertTrue(app.navigationBars[Copy.account].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.navigationBars[Copy.account].waitForExistence(timeout: 15),
+            "Account navigation bar did not appear."
+        )
         return app
     }
 
@@ -280,6 +300,11 @@ private extension ImageLimitUITests {
         let cancel = app.buttons[Copy.cancel].firstMatch
         if cancel.exists && cancel.isHittable {
             cancel.tapWhenHittable("Cancel confirmation dialog")
+            return
+        }
+        let popoverDismiss = app.otherElements["PopoverDismissRegion"].firstMatch
+        if popoverDismiss.exists {
+            popoverDismiss.tap()
             return
         }
         app.navigationBars[Copy.account].staticTexts[Copy.account].firstMatch.tap()

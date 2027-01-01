@@ -1,9 +1,7 @@
 import AppModels
 import AutomationIdentifiers
 import ComposableArchitecture
-import CookieClient
 import ImageLimitFeature
-import Sharing
 import SwiftUI
 
 /// Makes the reader's pages one accessibility element, in every reading direction (owner, 2026-10-11).
@@ -16,11 +14,11 @@ import SwiftUI
 /// The pages' loading states and image URLs are read in this modifier rather than in `ReadingView.body`, so a page
 /// loading updates the element and not the whole reader.
 struct ReaderPagesAccessibility: ViewModifier {
-    @SharedReader(.didLogin) private var didLogin: Bool
     let store: StoreOf<ReadingReducer>
     /// The page the reader names (`ReaderPosition.displayedPage`).
     let page: Int
     let isLandscape: Bool
+    let isSignedIn: Bool
     /// Turns the page by the given number of positions, forward when positive. The reader sends the turn as
     /// `ReadingReducer.Action.turn(toPage:)`, the one turn intent tap-to-turn and auto-play send as well.
     let turnPage: (Int) -> Void
@@ -47,7 +45,7 @@ struct ReaderPagesAccessibility: ViewModifier {
             // their declaration. SwiftUI documents no order, so this declares them in the context menu's order and
             // leaves the rest to SwiftUI rather than reversing them to match.
             .accessibilityActions {
-                if didLogin,
+                if isSignedIn,
                    let blockedPage = pages.first(where: {
                        store.imageURLLoadingStates[$0] == .failed(.imageLimitReached)
                    }),
