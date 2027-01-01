@@ -14,7 +14,7 @@ import SystemNotification
 
 struct ArchivesView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     #endif
@@ -76,7 +76,7 @@ struct ArchivesView: View {
     }
 
     @ContentBuilder private var signedOutContent: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         ContentUnavailableView {
             Label(.archivesLoginRequiredTitle, systemSymbol: .personCropCircle)
         } description: {
@@ -94,6 +94,9 @@ struct ArchivesView: View {
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .tint(.accentColor)
+            #if os(visionOS)
+            .interactiveHover(.highlight, in: .capsule)
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #else
@@ -105,14 +108,14 @@ struct ArchivesView: View {
     }
 
     private func loadedArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         macArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
         #else
         iosArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
         #endif
     }
 
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     private func macArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
         Group {
             if !store.hathArchives.isEmpty {
@@ -156,12 +159,12 @@ struct ArchivesView: View {
 
         AdaptiveStack(hSpacing: 8, vSpacing: 8) {
             macBalancePill(
-                symbol: .gCircleFill,
+                symbol: Self.galleryPointsBalanceSymbol,
                 value: balances?.galleryPoints,
                 accessibilityLabel: balances.map({ .accessibilityGalleryPointsBalance(balance: $0.galleryPoints) })
             )
             macBalancePill(
-                symbol: .cCircleFill,
+                symbol: Self.creditsBalanceSymbol,
                 value: balances?.credits,
                 accessibilityLabel: balances.map({ .accessibilityCreditsBalance(balance: $0.credits) })
             )
@@ -196,7 +199,7 @@ struct ArchivesView: View {
         .frame(maxWidth: .infinity)
         .frame(minHeight: 32)
         .padding(.horizontal, 12)
-        .background(Self.macCardFill, in: .rect(cornerRadius: 10))
+        .background(cardSurfaceStyle, in: .rect(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(Color(system: .separator), lineWidth: 1)
@@ -221,7 +224,11 @@ struct ArchivesView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
 
-            MacArchiveRadioGroup(archives: store.hathArchives, selection: $store.selectedArchive)
+            MacArchiveRadioGroup(
+                archives: store.hathArchives,
+                selection: $store.selectedArchive,
+                surfaceStyle: cardSurfaceStyle
+            )
 
             Text(.archivesResolutionHelper)
                 .font(.subheadline)
@@ -234,7 +241,10 @@ struct ArchivesView: View {
     private func macDownloadFooter(archiveURL: URL) -> some View {
         VStack(spacing: 0) {
             Divider()
-            MacDownloadFooterButton(isDisabled: store.selectedArchive == nil) {
+            MacDownloadFooterButton(
+                isDisabled: store.selectedArchive == nil,
+                usesOpaqueSurface: usesOpaqueSurface
+            ) {
                 store.send(.fetchDownloadResponse(archiveURL))
             }
             .padding(.horizontal, 16)
@@ -249,10 +259,44 @@ struct ArchivesView: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { pinnedFooterHeight = $0 }
     }
 
+    private var usesOpaqueSurface: Bool {
+        GalleryInspectorView.usesOpaqueSurface(
+            reduceTransparency: reduceTransparency,
+            colorSchemeContrast: colorSchemeContrast
+        )
+    }
+
+    private var cardSurfaceStyle: AnyShapeStyle {
+        #if os(visionOS)
+        if usesOpaqueSurface {
+            return AnyShapeStyle(GalleryInspectorView.inspectorSurfaceBackground)
+        }
+        return AnyShapeStyle(.regularMaterial)
+        #else
+        return AnyShapeStyle(Self.macCardFill)
+        #endif
+    }
+
     private static var macCardFill: Color {
         Color(light: .black.opacity(0.032), dark: .white.opacity(0.045))
     }
     #endif
+
+    static var galleryPointsBalanceSymbol: SFSymbol {
+        #if os(visionOS)
+        .gCircle
+        #else
+        .gCircleFill
+        #endif
+    }
+
+    static var creditsBalanceSymbol: SFSymbol {
+        #if os(visionOS)
+        .cCircle
+        #else
+        .cCircleFill
+        #endif
+    }
 
     static func resolvedBalances(for user: User) -> (galleryPoints: Int, credits: Int)? {
         guard let galleryPoints = user.galleryPoints.flatMap(Int.init),
@@ -384,17 +428,23 @@ struct ArchivesView: View {
     }
 }
 
-#if os(macOS)
+#if os(macOS) || os(visionOS)
 // MARK: MacArchiveRadioGroup
 private struct MacArchiveRadioGroup: View {
     @Dependency(\.hapticsClient) private var hapticsClient
 
     private let archives: [GalleryArchive.HathArchive]
     @Binding private var selection: GalleryArchive.HathArchive?
+    private let surfaceStyle: AnyShapeStyle
 
-    init(archives: [GalleryArchive.HathArchive], selection: Binding<GalleryArchive.HathArchive?>) {
+    init(
+        archives: [GalleryArchive.HathArchive],
+        selection: Binding<GalleryArchive.HathArchive?>,
+        surfaceStyle: AnyShapeStyle
+    ) {
         self.archives = archives
         _selection = selection
+        self.surfaceStyle = surfaceStyle
     }
 
     var body: some View {
@@ -414,7 +464,7 @@ private struct MacArchiveRadioGroup: View {
                 }
             }
         }
-        .background(Color(light: .black.opacity(0.032), dark: .white.opacity(0.045)))
+        .background(surfaceStyle)
         .clipShape(.rect(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -498,9 +548,9 @@ private struct MacArchiveRadioRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .interactiveHover(.highlight, in: .rect(cornerRadius: 0))
         .disabled(!archive.isValid)
         .opacity(archive.isValid ? 1 : 0.55)
-        .interactiveHover(.highlight, in: .rect(cornerRadius: 0))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -525,6 +575,7 @@ private struct MacArchiveRadioRow: View {
 
 private struct MacDownloadFooterButton: View {
     let isDisabled: Bool
+    let usesOpaqueSurface: Bool
     let action: () -> Void
 
     var body: some View {
@@ -538,17 +589,22 @@ private struct MacDownloadFooterButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 30)
         }
-        .buttonStyle(MacArchiveDownloadButtonStyle())
+        .buttonStyle(MacArchiveDownloadButtonStyle(usesOpaqueSurface: usesOpaqueSurface))
         .disabled(isDisabled)
     }
 }
 
-/// Prominent capsule style matching `Archives-Mac` in both enabled and disabled states without
-/// macOS `.borderedProminent` turning disabled tinted controls into muted sage-green.
+/// Prominent capsule style matching `Archives-Mac` and `Archives-Vision` in both enabled and disabled
+/// states without `.borderedProminent` turning disabled tinted controls into muted sage-green.
 private struct MacArchiveDownloadButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
+    let usesOpaqueSurface: Bool
+
     private static let onAccentLabel = Color(light: .white, dark: .black)
+    #if os(visionOS)
+    private static let disabledLabel = Color.secondary
+    #else
     private static let disabledFill = Color(
         light: Color(red: 0xDF / 255, green: 0xDF / 255, blue: 0xE1 / 255),
         dark: Color(red: 0x48 / 255, green: 0x48 / 255, blue: 0x48 / 255)
@@ -557,18 +613,38 @@ private struct MacArchiveDownloadButtonStyle: ButtonStyle {
         light: Color(red: 0x6C / 255, green: 0x6C / 255, blue: 0x6F / 255),
         dark: Color(red: 0x9F / 255, green: 0x9F / 255, blue: 0x9F / 255)
     )
+    #endif
+
+    private func fillStyle(isPressed: Bool) -> AnyShapeStyle {
+        if !isEnabled {
+            #if os(visionOS)
+            if usesOpaqueSurface {
+                return AnyShapeStyle(GalleryInspectorView.inspectorSurfaceBackground)
+            }
+            return AnyShapeStyle(.regularMaterial)
+            #else
+            return AnyShapeStyle(Self.disabledFill)
+            #endif
+        }
+        if isPressed {
+            return AnyShapeStyle(Color.accentColor.opacity(0.82))
+        }
+        return AnyShapeStyle(Color.accentColor)
+    }
 
     func makeBody(configuration: Configuration) -> some View {
-        let fill: Color = if !isEnabled {
-            Self.disabledFill
-        } else if configuration.isPressed {
-            Color.accentColor.opacity(0.82)
-        } else {
-            Color.accentColor
-        }
         configuration.label
             .foregroundStyle(isEnabled ? Self.onAccentLabel : Self.disabledLabel)
-            .background(fill, in: .capsule)
+            .background(fillStyle(isPressed: configuration.isPressed), in: .capsule)
+            #if os(visionOS)
+            .overlay {
+                if !isEnabled {
+                    Capsule()
+                        .strokeBorder(Color(system: .separator), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
+            #endif
             .contentShape(.capsule)
             .interactiveHover(.highlight, in: .capsule)
             .animation(.easeInOut(duration: 0.15), value: isEnabled)
@@ -656,7 +732,7 @@ private struct ArchiveFundsView: View {
                     .contentTransition(.numericText(value: Double(galleryPoints)))
                     .animation(.default, value: galleryPoints)
             } icon: {
-                Image(systemSymbol: .gCircleFill)
+                Image(systemSymbol: ArchivesView.galleryPointsBalanceSymbol)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)
@@ -666,7 +742,7 @@ private struct ArchiveFundsView: View {
                     .contentTransition(.numericText(value: Double(credits)))
                     .animation(.default, value: credits)
             } icon: {
-                Image(systemSymbol: .cCircleFill)
+                Image(systemSymbol: ArchivesView.creditsBalanceSymbol)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)

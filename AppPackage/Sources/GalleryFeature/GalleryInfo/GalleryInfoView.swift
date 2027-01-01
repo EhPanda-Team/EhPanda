@@ -10,6 +10,10 @@ import SystemNotification
 struct GalleryInfoView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
+    #if os(macOS) || os(visionOS)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #endif
     @ScaledMetric(relativeTo: .body) private var rowVerticalPadding: CGFloat = 4
     @Bindable private var store: StoreOf<GalleryInfoReducer>
     @SharedReader(.setting) private var setting: Setting
@@ -115,14 +119,14 @@ struct GalleryInfoView: View {
     /// value, so VoiceOver reads "Gallery URL, https://…" and activates the copy, instead of a bare
     /// URL or identifier as the button's name (the audit's "label not human-readable").
     var body: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         macBody
         #else
         iosBody
         #endif
     }
 
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     private var macBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -154,7 +158,7 @@ struct GalleryInfoView: View {
                     macRow(info)
                 }
             }
-            .background(Color(light: .black.opacity(0.032), dark: .white.opacity(0.045)))
+            .background(cardSurfaceStyle)
             .clipShape(.rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -162,6 +166,20 @@ struct GalleryInfoView: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    private var cardSurfaceStyle: AnyShapeStyle {
+        #if os(visionOS)
+        if GalleryInspectorView.usesOpaqueSurface(
+            reduceTransparency: reduceTransparency,
+            colorSchemeContrast: colorSchemeContrast
+        ) {
+            return AnyShapeStyle(GalleryInspectorView.inspectorSurfaceBackground)
+        }
+        return AnyShapeStyle(.regularMaterial)
+        #else
+        return AnyShapeStyle(Color(light: .black.opacity(0.032), dark: .white.opacity(0.045)))
+        #endif
     }
 
     private func macRow(_ info: Info) -> some View {
@@ -215,8 +233,8 @@ struct GalleryInfoView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(info.value == nil)
         .interactiveHover(.highlight, in: .rect(cornerRadius: 0))
+        .disabled(info.value == nil)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(info.title)
         .accessibilityValue(info.accessibilityValue ?? valueText(for: info))

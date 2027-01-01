@@ -59,7 +59,7 @@ struct TorrentsView: View {
                         .labelStyle(.iconOnly)
                 }
             }
-            #if os(macOS)
+            #if os(macOS) || os(visionOS)
             .listRowBackground(Color.clear)
             .contextMenu {
                 Button {
@@ -75,7 +75,7 @@ struct TorrentsView: View {
             }
             #endif
         }
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
         #endif
@@ -143,7 +143,7 @@ private extension TorrentsView {
         }
 
         var body: some View {
-            #if os(macOS)
+            #if os(macOS) || os(visionOS)
             macBody
             #else
             VStack(alignment: .leading, spacing: 10) {
@@ -164,7 +164,7 @@ private extension TorrentsView {
             #endif
         }
 
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         private var macBody: some View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top, spacing: 8) {
