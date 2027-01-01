@@ -106,13 +106,13 @@ public struct GallerySearchReducer: Sendable {
 
     public var body: some Reducer<State, Action> {
         BindingReducer()
-        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
             .onChange(of: \.keyword) { _, state in
                 if !state.keyword.isEmpty {
                     state.lastKeyword = state.keyword
                 }
                 return .none
             }
+        Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
         Scope(\.favorites, action: \.favorites, GalleryFavoritesReducer.init)
 
         Reduce { state, action in
