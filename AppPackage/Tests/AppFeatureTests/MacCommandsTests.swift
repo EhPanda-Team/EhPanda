@@ -82,6 +82,7 @@ struct MacCommandsTests {
         let checkCalls = LockIsolated(0)
         let (stream, continuation) = AsyncStream<Bool>.makeStream()
         var updaterClient = UpdaterClient.noop
+        updaterClient.isConfigured = { true }
         updaterClient.canCheckForUpdates = { false }
         updaterClient.canCheckForUpdatesStream = { stream }
         updaterClient.checkForUpdates = {
@@ -854,6 +855,7 @@ private extension MacCommandsTests {
                     $0.hapticsClient = .noop
                     $0.homeClient = .noop
                     $0.logsClient = .noop
+                    $0.updaterClient = .noop
                     $0.userDefaultsClient = .noop
                     $0.uuid = .incrementing
                     configureDependencies(&$0)

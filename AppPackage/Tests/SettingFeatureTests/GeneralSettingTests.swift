@@ -14,7 +14,10 @@ struct GeneralSettingTests {
         var updaterClient = UpdaterClient.noop
         updaterClient.automaticallyChecksForUpdates = { expected }
 
-        let store = TestStore(initialState: .init(), reducer: GeneralSettingReducer.init) {
+        var initialState = GeneralSettingReducer.State()
+        initialState.automaticallyChecksForUpdates = !expected
+
+        let store = TestStore(initialState: initialState, reducer: GeneralSettingReducer.init) {
             $0.analyticsClient = .noop
             $0.updaterClient = updaterClient
         }
@@ -34,7 +37,10 @@ struct GeneralSettingTests {
             recordedValues.withValue({ $0.append(enabled) })
         }
 
-        let store = TestStore(initialState: .init(), reducer: GeneralSettingReducer.init) {
+        var initialState = GeneralSettingReducer.State()
+        initialState.automaticallyChecksForUpdates = !expected
+
+        let store = TestStore(initialState: initialState, reducer: GeneralSettingReducer.init) {
             $0.analyticsClient = .noop
             $0.updaterClient = updaterClient
         }
@@ -73,6 +79,6 @@ struct GeneralSettingTests {
         await store.receive(\.macGeneral.automaticUpdatesLoaded, true) {
             $0.macGeneral.automaticallyChecksForUpdates = true
         }
-        await store.skipInFlightEffects()
+        await store.finish()
     }
 }

@@ -50,5 +50,12 @@ extension DependencyValues {
 }
 
 extension UpdaterClient {
-    public static let noop = Self()
+    public static let noop = Self(
+        isConfigured: { false },
+        checkForUpdates: {},
+        canCheckForUpdates: { false },
+        canCheckForUpdatesStream: { AsyncStream { $0.finish() } },
+        automaticallyChecksForUpdates: { false },
+        setAutomaticallyChecksForUpdates: { _ in }
+    )
 }
