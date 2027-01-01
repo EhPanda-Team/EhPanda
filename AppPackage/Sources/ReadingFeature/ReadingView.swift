@@ -279,6 +279,15 @@ public struct ReadingView: View {
         )
     }
 
+    private var hasBlockedShownPage: Bool {
+        let pages = ReaderPagesAccessibility.shownPages(
+            at: store.position.displayedPage,
+            state: store.state,
+            isLandscape: isLandscape
+        )
+        return pages.contains(where: { store.imageURLLoadingStates[$0] == .failed(.imageLimitReached) })
+    }
+
     @ContentBuilder
     var readerCanvasContent: some View {
         VStack {
@@ -301,12 +310,15 @@ public struct ReadingView: View {
         .gesture(tapGesture, isEnabled: gestureHandler.scale == 1)
         .gesture(magnificationGesture)
         .modifier(
-            ReaderPagesAccessibility(
-                store: store,
-                page: store.position.displayedPage,
-                isLandscape: isLandscape,
-                isSignedIn: didLogin,
-                turnPage: turnPage(by:)
+            PagesAccessibilityAttachment(
+                hasBlockedShownPage: hasBlockedShownPage,
+                accessibility: ReaderPagesAccessibility(
+                    store: store,
+                    page: store.position.displayedPage,
+                    isLandscape: isLandscape,
+                    isSignedIn: didLogin,
+                    turnPage: turnPage(by:)
+                )
             )
         )
         // Assistive alternatives to the edge taps and the pinch (VoiceOver criterion 5, Voice
@@ -882,6 +894,23 @@ private struct HorizontalPager<PageView: View>: View {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.landingCheckDelay) {
             reportShown()
+        }
+    }
+}
+
+private struct PagesAccessibilityAttachment: ViewModifier {
+    let hasBlockedShownPage: Bool
+    let accessibility: ReaderPagesAccessibility
+
+    func body(content: Content) -> some View {
+        if hasBlockedShownPage {
+            content.background {
+                Color.clear
+                    .allowsHitTesting(false)
+                    .modifier(accessibility)
+            }
+        } else {
+            content.modifier(accessibility)
         }
     }
 }

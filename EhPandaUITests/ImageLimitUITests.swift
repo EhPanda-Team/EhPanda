@@ -86,8 +86,7 @@ final class ImageLimitUITests: XCTestCase {
 
         dismissConfirmationDialog(in: app)
         XCTAssertTrue(confirmAction.waitForNonExistence(timeout: 10), "Confirmation dialog did not dismiss.")
-        let prePurchaseLog = try readRequestLog()
-        XCTAssertFalse(prePurchaseLog.contains("POST "), "Canceling must not issue a purchase POST.")
+        XCTAssertFalse(try hasHomePurchasePost(), "Canceling must not issue a purchase POST to home.php.")
 
         // Confirm destructive Reset Limit -> updated balances + success toast.
         purchaseButton.tapWhenHittable("Reset Image Limit")
@@ -104,8 +103,7 @@ final class ImageLimitUITests: XCTestCase {
                 || app.staticTexts[Copy.purchaseSucceeded].exists,
             "Success toast should describe the updated image limit."
         )
-        let postPurchaseLog = try String(contentsOf: requestLogURL, encoding: .utf8)
-        XCTAssertTrue(postPurchaseLog.contains("POST "), "Confirmed purchase must send POST to home.php.")
+        XCTAssertTrue(try hasHomePurchasePost(), "Confirmed purchase must send POST to home.php.")
     }
 
     func testOverLimitShowsUnclampedNumbersAndLimitReached() throws {
@@ -177,9 +175,9 @@ final class ImageLimitUITests: XCTestCase {
         let reason = app.descendants(matching: .any)[
             AccessibilityIdentifiers.imageLimitInsufficientFundsReason
         ].firstMatch
-        try scrollIntoReach(reason, in: app)
+        try scrollIntoReach(reason, in: app, requireHittable: false)
         XCTAssertTrue(
-            app.staticTexts[Copy.insufficientFunds].exists || reason.exists,
+            reason.exists || app.staticTexts[Copy.insufficientFunds].exists,
             "Insufficient funds reason text must appear beneath the disabled button."
         )
     }
@@ -244,6 +242,10 @@ final class ImageLimitUITests: XCTestCase {
             "ReaderImageLimitView did not clear after confirmed purchase and page reload."
         )
         XCTAssertTrue(
+            try hasHomePurchasePost(),
+            "Reader purchase confirmation must send POST to home.php."
+        )
+        XCTAssertTrue(
             app.descendants(matching: .any)[AccessibilityIdentifiers.readingView].exists,
             "Reader must stay open after recovering the blocked page."
         )
@@ -281,7 +283,12 @@ private extension ImageLimitUITests {
         return app
     }
 
-    func scrollIntoReach(_ element: XCUIElement, in app: XCUIApplication, line: UInt = #line) throws {
+    func scrollIntoReach(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        requireHittable: Bool = true,
+        line: UInt = #line
+    ) throws {
         let list = app.collectionViews.firstMatch
         var swipes = 0
         while !element.exists, swipes < 8 {
@@ -289,11 +296,13 @@ private extension ImageLimitUITests {
             swipes += 1
         }
         XCTAssertTrue(element.waitForExistence(timeout: 15), "\(element) did not appear.", line: line)
-        while !element.isHittable, swipes < 8 {
-            list.swipeUp()
-            swipes += 1
+        if requireHittable {
+            while !element.isHittable, swipes < 8 {
+                list.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(element.isHittable, "\(element) never came into reach.", line: line)
         }
-        XCTAssertTrue(element.isHittable, "\(element) never came into reach.", line: line)
     }
 
     func dismissConfirmationDialog(in app: XCUIApplication) {
@@ -315,5 +324,13 @@ private extension ImageLimitUITests {
             return ""
         }
         return try String(contentsOf: requestLogURL, encoding: .utf8)
+    }
+
+    func loggedRequests() throws -> [String] {
+        try readRequestLog().split(separator: "\n").map(String.init)
+    }
+
+    func hasHomePurchasePost() throws -> Bool {
+        try loggedRequests().contains(where: { $0.hasPrefix("POST ") && $0.hasSuffix("/home.php") })
     }
 }

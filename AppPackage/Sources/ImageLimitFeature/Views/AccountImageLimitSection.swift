@@ -301,6 +301,7 @@ public struct AccountImageLimitSection: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(AccessibilityIdentifiers.imageLimitInsufficientFundsReason)
             }
         }

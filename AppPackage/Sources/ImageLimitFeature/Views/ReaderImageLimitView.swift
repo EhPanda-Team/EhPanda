@@ -169,6 +169,7 @@ public struct ReaderImageLimitView: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier(AccessibilityIdentifiers.imageLimitInsufficientFundsReason)
                 } else if status.isPurchaseAffordable {
                     Text(.imageLimitReaderSolutionSignedIn)
