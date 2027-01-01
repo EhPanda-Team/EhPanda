@@ -2,7 +2,7 @@
 
 **Researched:** 2027-01-01
 **Domain:** Reverse image search on E-Hentai and ExHentai (`ISEARCH-01`..`ISEARCH-09`) across iOS 27, iPadOS 27, macOS 27, and visionOS 27
-**Confidence:** HIGH for existing codebase integration points, live E-Hentai form HTML/JS (`e-hentai.org`), and SDK `PhotosPicker` availability; MEDIUM-LOW for ExHentai upload endpoint and server-side refusal/throttle edge cases (unverified signed-in)
+**Confidence:** HIGH for existing codebase integration points, live E-Hentai and ExHentai form HTML/JS (`e-hentai.org` and signed-in `exhentai.org`), and SDK `PhotosPicker` availability; MEDIUM-LOW for exact server-side refusal/throttle edge strings (unverified against live upload POST)
 
 ## Summary
 
@@ -11,11 +11,11 @@ Phase 29 adds reverse image search ("File Search") to the Search tab (`SearchFea
 Key findings from inspecting the live `e-hentai.org` page, the Xcode 27.3 SDK interfaces, and the current `AppPackage/Sources` tree:
 
 1. **Live E-Hentai wire contract verified:** `https://e-hentai.org/` defines `var ulhost = "https://upld.e-hentai.org/";`, and `ehg_index.c.js` (`show_filesearch_pane`) injects `<form action="<ulhost>image_lookup.php" method="post" enctype="multipart/form-data">` with fields `sfile` (file), `f_sfile` (`"File Search"`), `fs_similar` (`"on"` when enabled, checked by default), and `fs_covers` (`"on"` when enabled, unchecked by default). `fs_exp` is absent from the live form. On success, the POST answers `302` with `Location: https://e-hentai.org/?f_shash=<40-hex>&fs_from=<filename>` (plus optional query parameters). On rate limit, it answers `200 text/plain` with `"Please wait a bit longer between each file search."`. On empty results, the redirected list page renders `"No hits found"` inside an ordinary list layout (`Parser.parseGalleries` returns `[]`).
-2. **ExHentai endpoint and cookie scoping (`ISEARCH-09`) need special handling:** ExHentai's upload endpoint is unverified signed-in (public clients use either `https://exhentai.org/upload/image_lookup.php` or `https://upld.exhentai.org/upld/image_lookup.php`, and the signed-in `exhentai.org/` page declares `ulhost`). Critically, `CookieClient` stores `ipb_member_id`, `ipb_pass_hash`, and `igneous` with host-exact domains (`exhentai.org` and `s.exhentai.org`, not `.exhentai.org`), so `HTTPCookieStorage.shared.cookies(for:)` will NOT automatically send session cookies to `upld.exhentai.org` or `upld.e-hentai.org`. The upload request must explicitly attach `CookieClient.sessionCookies(for: host.url)`.
+2. **Live ExHentai wire contract verified (`ISEARCH-09`) and cookie scoping:** Signed-in `https://exhentai.org/` defines `var ulhost = "https://upld.exhentai.org/upld/";` (note the `/upld/` path segment, unlike E-Hentai's `https://upld.e-hentai.org/`), and File Search renders `<form action="https://upld.exhentai.org/upld/image_lookup.php" method="post" enctype="multipart/form-data">` with the same inputs (`sfile`, `f_sfile="File Search"`, `fs_similar="on"` checked by default, `fs_covers="on"` unchecked by default, no `fs_exp`). The upload endpoint resolver must parse `var ulhost = "..."` dynamically (or map E-Hentai -> `https://upld.e-hentai.org/image_lookup.php` and ExHentai -> `https://upld.exhentai.org/upld/image_lookup.php`) and never assume `upld.exhentai.org/image_lookup.php`. Because `CookieClient` stores `ipb_member_id`, `ipb_pass_hash`, and `igneous` with host-exact domains (`exhentai.org` and `s.exhentai.org`, not `.exhentai.org`), `HTTPCookieStorage.shared.cookies(for:)` will NOT automatically send session cookies to `upld.exhentai.org` or `upld.e-hentai.org`; the upload request must explicitly attach `CookieClient.sessionCookies(for: host.url)`.
 3. **Domain fronting (`DFURLProtocol`) and upload progress conflict on `URLSession.shared`:** When `Setting.bypassesSNIFiltering` is enabled, `DFClient` registers `DFURLProtocol` globally on `URLSession.shared`. `DFURLProtocol` intercepts *every* `http`/`https` request on `URLSession.shared` via `LegacyCFReadStream`, does not list `upld.e-hentai.org` or `upld.exhentai.org` in `ResolvableDomain`, buffers the entire `HTTPBody()` in memory without reporting `didSendBodyData` progress, and auto-follows 3xx redirects without exposing `f_shash` to `SearchReducer` if handled blindly. Using a two-step flow (Step 1: `POST` upload on an ephemeral `URLSession` with a `URLSessionTaskDelegate` for real upload progress, cancellation, and `willPerformHTTPRedirection` capture; Step 2: `GET` on the captured `Location` URL via `Request.fetch` / `URLSession.shared`) solves progress, cancellation, retry safety (`attempts: 1`), pagination (`next=` cursor), and pull-to-refresh without re-uploading.
 4. **`PhotosPicker` compiles identically across iOS, iPadOS, macOS, and visionOS with zero permissions:** Verified in `_PhotosUI_SwiftUI.swiftinterface` for `iPhoneOS27.3.sdk`, `MacOSX27.3.sdk`, and `XROS27.3.sdk`. Neither `NSPhotoLibraryUsageDescription` nor `PHPhotoLibrary` authorization is required; `App/EhPanda-macOS.entitlements` already includes `com.apple.security.files.user-selected.read-write`.
 5. **Phase 24 & Phase 25 already wired the result-list requirements (`ISEARCH-07`):** Unlike older architecture notes that proposed filtering inside `GalleryClient`, `SearchReducer` and `SearchView` already apply `SiteListFilter` (`SiteFilterRules` + `MyTags` hidden tags), `SiteListSkip` (capped consecutive hidden-page skipping and `FilteredEmptyView`), `galleriesWithTitles` tag enrichment, and `GalleryFavoritesReducer` / `GalleryListFavoriteActions`. Image search results routed into `SearchReducer` inherit all of these automatically, while `SearchReducer` must guard *out* keyword history recording (`delegate(.searchPerformed)`), `SaveSearchButton` (`canSaveSearch`), and keyword `AnalyticsSignal.searchPerformed` (`ISEARCH-04`, `ISEARCH-08`).
-6. **Design repo gap:** `../ehpanda-design/app/STATUS.md` (Updated `2026-12-31`) and `../ehpanda-design/app/behavior/11-search.md` contain **no** Image Search boards or behavior specs yet. Both `@design` boards and `@naming` 6-locale strings are required before implementation.
+6. **Design repo & copy status:** `../ehpanda-design/app/STATUS.md` (Updated `2026-12-31`) and `../ehpanda-design/app/behavior/11-search.md` contain **no** Image Search boards or behavior specs yet. Product has approved the 6-language copy pack (including all requested and companion keys for `D-04` and `D-05`), which is ready for Phase 29 planning once `@design` lands the `.pen` boards.
 
 ---
 
@@ -31,7 +31,7 @@ Key findings from inspecting the live `e-hentai.org` page, the Xcode 27.3 SDK in
 | `ISEARCH-06` | Load further result pages keeping image search source | Store `SearchSource.image(resultBaseURL: URL, ...)` in `SearchReducer.State`; `fetchMoreGalleries` appends `next=<cursor>` to `resultBaseURL` | Pull-to-refresh also re-GETs `resultBaseURL` without re-uploading bytes |
 | `ISEARCH-07` | Result list has same filter rules and favorites row actions as other site lists | Inherited directly via `SearchReducer` (`siteListFilter`, `SiteListSkip`, `GalleryFavoritesReducer`) and `SearchView` (`GalleryList`, `.galleryFavorites`) | Verify `SaveSearchButton` is disabled/hidden for image source; clarify `FiltersButton` behavior |
 | `ISEARCH-08` | Entry footer states image is sent to the site; searched images not stored; image searches excluded from search history | Privacy notice in entry `Section` footer; keep `Data` transient in memory only (cleared once `302` URL resolves or sheet closes); skip `delegate(.searchPerformed)` and `historyKeywords` | Never log image bytes, dimensions, filename, or `f_shash` |
-| `ISEARCH-09` | Signed-in ExHentai user can search by image against ExHentai | Host-specific upload URL + attach `CookieClient.sessionCookies(for: host.url)` (`ipb_member_id`, `ipb_pass_hash`, `igneous`) | ExHentai upload endpoint (`exhentai.org/upload/image_lookup.php` vs `upld.exhentai.org/upld/image_lookup.php` vs page `ulhost`) unverified signed-in |
+| `ISEARCH-09` | Signed-in ExHentai user can search by image against ExHentai | `https://upld.exhentai.org/upld/image_lookup.php` (parsed from `var ulhost = "https://upld.exhentai.org/upld/"` or mapped per host) + attach `CookieClient.sessionCookies(for: host.url)` (`ipb_member_id`, `ipb_pass_hash`, `igneous`) | Live ExHentai form & `ulhost` verified signed-in; verify authenticated upload POST + `302` during Phase 29 UAT |
 
 ---
 
@@ -192,14 +192,25 @@ When the upload `POST` responds (redirect intercepted via `willPerformHTTPRedire
    - Empty result renders `<p style="text-align:center; font-style:italic; margin-bottom:10px">No hits found</p>`.
    - Category filter `<table class="itc">` is absent on `f_shash` result pages; on-device `SiteListFilter` (`SiteFilterRules` + `MyTags` hidden tags) provides all rule filtering (`ISEARCH-07`).
 
-### Unverified / Needs Signed-In Verification (`ISEARCH-05`, `ISEARCH-09`)
+### Verified on Signed-In `https://exhentai.org/` (2027-01-01, `ISEARCH-09`)
 
-1. **ExHentai upload endpoint**:
-   - Two endpoints appear in public clients and prior guest checks (`.planning/research/STACK.md`):
-     - `https://exhentai.org/upload/image_lookup.php`
-     - `https://upld.exhentai.org/upld/image_lookup.php`
-   - Signed-in `https://exhentai.org/` also defines `var ulhost = ...;` in the page HTML (same pattern as `e-hentai.org/`).
-   - **Recommendation:** Either parse `ulhost` from `<host>/` via `Parser.parseScriptVariable(name: "ulhost", doc:)` (caching per host for the session or falling back to a single host constant), OR settle the exact ExHentai constant (`https://upld.exhentai.org/upld/image_lookup.php` vs `https://exhentai.org/upload/image_lookup.php`) with a single signed-in check during Phase 29 execution. Reading `ulhost` from the host's front page when missing (or as fallback if a constant fails) makes the client resilient if E-Hentai/ExHentai ever rotates `ulhost`.
+1. **Inline JS variable on `https://exhentai.org/`**:
+   `var ulhost = "https://upld.exhentai.org/upld/";` (note the `/upld/` path segment, unlike E-Hentai's `https://upld.e-hentai.org/`).
+2. **Form markup rendered on clicking File Search on ExHentai**:
+   - Action: `https://upld.exhentai.org/upld/image_lookup.php` (`method="post"`, `enctype="multipart/form-data"`).
+   - Exact inputs:
+     - `sfile`: file input
+     - `f_sfile`: submit button, value `"File Search"`
+     - `fs_similar`: checkbox, value `"on"`, checked by default
+     - `fs_covers`: checkbox, value `"on"`, unchecked by default
+   - No `fs_exp` field.
+3. **Resolver requirement**:
+   - The upload endpoint resolver must parse `var ulhost = "..."` dynamically (or map `.ehentai` -> `https://upld.e-hentai.org/image_lookup.php` and `.exhentai` -> `https://upld.exhentai.org/upld/image_lookup.php`), and never assume `upld.exhentai.org/image_lookup.php`.
+
+### Unverified / Remaining Upload POST Checks (`ISEARCH-05`, `ISEARCH-09`)
+
+1. **End-to-end signed-in ExHentai upload POST**:
+   - Verify authenticated `POST https://upld.exhentai.org/upld/image_lookup.php` with forwarded session cookies returns `302` `Location: https://exhentai.org/?f_shash=...` during Phase 29 execution/UAT.
 2. **Exact server refusal messages and max file size / allowed formats**:
    - Site accepted a 91 KB JPEG in prior research checks (`STACK.md`). Exact maximum byte size (commonly ~10-20 MB on E-Hentai), exact accepted MIME/formats (JPEG, PNG, GIF, WebP?), and exact plain-text/HTML refusal strings for unsupported types or oversized files remain unverified until a controlled test during Phase 29 verification.
 
@@ -351,6 +362,8 @@ Reference repository: `../ehpanda-design/app/` (`ehpanda-app.pen`, `STATUS.md`, 
 ---
 
 ## 8. Exact User-Facing Strings Needed from `@naming` (6 Languages)
+
+> **Status (2027-01-01):** The 6-language copy pack (including all requested keys below and companion keys for `D-04` and `D-05`) has been approved by product and is ready for Phase 29 planning once `@design` lands the `.pen` boards.
 
 All new strings must be added to `SearchFeature/Resources/Localizable.xcstrings` (or `AppModels/Resources/Localizable.xcstrings` / `Resources/Resources/Localizable.xcstrings` for shared `AppError` cases) across all **6 currently shipped locales**: `en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`. Follow `AGENTS.md` labeled format rules (`%#@variable@` for numerics, `%@` positional for strings, coherent plural categories).
 

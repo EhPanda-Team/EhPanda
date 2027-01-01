@@ -1,7 +1,7 @@
 # Phase 29: Image Search - Context
 
 **Gathered:** 2027-01-01
-**Status:** Product decisions locked. Pending design boards/UI-SPEC and six-language copy pack before implementation planning.
+**Status:** Product decisions and six-language copy pack locked/approved. Pending design boards/UI-SPEC before implementation planning.
 
 <domain>
 ## Phase Boundary
@@ -34,13 +34,13 @@ Requirements: ISEARCH-01 to ISEARCH-09.
 
 ### Upload Endpoint and ExHentai Verification
 
-- **D-06:** Use the static live constant (`https://upld.e-hentai.org/image_lookup.php`) as the default upload endpoint for low latency, with automatic session-cached fallback discovery of `var ulhost` from the site's search page if the host changes or fails.
+- **D-06:** Use the static per-host live constants (`https://upld.e-hentai.org/image_lookup.php` for E-Hentai and `https://upld.exhentai.org/upld/image_lookup.php` for ExHentai, verified from signed-in `exhentai.org` where `var ulhost = "https://upld.exhentai.org/upld/";` and never `upld.exhentai.org/image_lookup.php`) as defaults for low latency, with automatic session-cached fallback discovery of `var ulhost` from the site's search page if the host changes or fails.
 
-### Deferred Details for Design, Copy, and Execution
+### Deferred Details for Design and Execution
 
-- Exact SF Symbol, sheet/popover geometry across iPhone/iPad/macOS/visionOS, and toolbar placement/overflow rules await design boards and `29-UI-SPEC.md`.
-- Exact localized strings in all six shipped languages (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`) await the approved copy pack.
-- ExHentai signed-in check (`ISEARCH-09`): existing fixtures under `AppPackage/Sources/TestingSupport/Resources/Parser/List/` contain only E-Hentai pages (`var ulhost = "https://upld.e-hentai.org/";`) and `ExLoginRequired.html` (guest restriction wall); no signed-in ExHentai list fixture exists in the repository. ExHentai's live `ulhost` / upload path (`https://exhentai.org/upload/image_lookup.php` vs `https://upld.exhentai.org/upld/image_lookup.php` vs the page's `var ulhost`) and cookie acceptance (`ipb_member_id`, `ipb_pass_hash`, `igneous`) must be verified with a signed-in account check during Phase 29 execution/verification, as must exact live refusal strings for bad file types/sizes (`ISEARCH-05`).
+- Exact SF Symbol, sheet/popover geometry across iPhone/iPad/macOS/visionOS, and toolbar placement/overflow rules await design boards in `../ehpanda-design/app/ehpanda-app.pen` and `29-UI-SPEC.md`.
+- The six-language copy pack (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`), including all requested and companion keys for `D-04` and `D-05`, is approved by product and ready for Phase 29 planning once the design boards land.
+- ExHentai signed-in check (`ISEARCH-09`): live signed-in `exhentai.org` `var ulhost = "https://upld.exhentai.org/upld/";` and exact File Search form fields (`action="https://upld.exhentai.org/upld/image_lookup.php"`, `sfile`, `f_sfile="File Search"`, `fs_similar="on"` default ON, `fs_covers="on"` default OFF, no `fs_exp`) are verified. Existing repository fixtures under `AppPackage/Sources/TestingSupport/Resources/Parser/List/` contain only E-Hentai pages and `ExLoginRequired.html`, so end-to-end authenticated ExHentai upload POST + `302` and exact server refusal strings for bad file types/sizes (`ISEARCH-05`) remain to be verified during Phase 29 UAT.
 </decisions>
 
 <canonical_refs>
