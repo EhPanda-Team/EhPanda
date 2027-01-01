@@ -12,6 +12,13 @@ public struct ReaderImageLimitView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #if !os(macOS)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    @ScaledMetric(relativeTo: .title2) private var compactGaugeSize: CGFloat = 24
+    @State private var availableWidth: CGFloat?
+    #endif
 
     private let pageNumber: Int
     private let isSignedIn: Bool
@@ -52,12 +59,30 @@ public struct ReaderImageLimitView: View {
             && !store.isPurchasing
     }
 
+    private var isCompactLandscape: Bool {
+        #if os(macOS)
+        false
+        #else
+        verticalSizeClass == .compact
+        #endif
+    }
+
+    #if !os(macOS)
+    private var canUseHorizontalCompactActions: Bool {
+        (availableWidth ?? 340) >= 340 && dynamicTypeSize < .accessibility3
+    }
+    #endif
+
     public var body: some View {
         VStack(spacing: 0) {
             #if os(macOS)
             macContent
             #else
-            standardContent
+            if verticalSizeClass == .compact {
+                compactLandscapeContent
+            } else {
+                portraitContent
+            }
             #endif
         }
         .animation(reduceMotion ? nil : .default, value: store.loadState)
@@ -93,7 +118,7 @@ public struct ReaderImageLimitView: View {
         .frame(maxWidth: 420)
     }
     #else
-    private var standardContent: some View {
+    private var portraitContent: some View {
         ViewThatFits(in: .vertical) {
             VStack(spacing: 16) {
                 pageHeader
@@ -116,6 +141,61 @@ public struct ReaderImageLimitView: View {
         }
         .padding(24)
         .frame(maxWidth: 380)
+    }
+
+    private var compactLandscapeContent: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 10) {
+                pageHeader
+                Image(systemSymbol: .gaugeWithDotsNeedle67percent)
+                    .font(.system(size: compactGaugeSize))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                compactTitleAndGuidance
+                compactActionRow
+                    .padding(.top, 2)
+            }
+            VStack(spacing: 8) {
+                pageHeader
+                compactTitleAndGuidance
+                compactActionRow
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+            availableWidth = width
+        }
+    }
+
+    private var compactTitleAndGuidance: some View {
+        VStack(spacing: 6) {
+            Text(AppError.imageLimitReached.localizedDescription)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            guidanceView
+                .frame(maxWidth: 460)
+        }
+    }
+
+    @ViewBuilder private var compactActionRow: some View {
+        if canUseHorizontalCompactActions {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    actionButtons
+                }
+                VStack(spacing: 10) {
+                    actionButtons
+                }
+            }
+        } else {
+            VStack(spacing: 10) {
+                actionButtons
+            }
+        }
     }
 
     private var pageHeader: some View {
@@ -218,6 +298,7 @@ public struct ReaderImageLimitView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .frame(minHeight: isCompactLandscape ? 44 : nil)
             .contentShape(.capsule)
         }
         .modifier(CapsuleProminentButtonChrome(usesOpaqueChrome: usesOpaqueContrastChrome))
@@ -230,8 +311,10 @@ public struct ReaderImageLimitView: View {
     private var reloadButton: some View {
         Button(action: onReloadTapped) {
             Label(.RLocalizable.reload, systemSymbol: .arrowClockwise)
-                .padding(.horizontal, 14)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, isCompactLandscape ? 16 : 14)
                 .padding(.vertical, 8)
+                .frame(minHeight: isCompactLandscape ? 44 : nil)
                 .contentShape(.capsule)
         }
         .modifier(CapsuleSecondaryButtonChrome(usesOpaqueChrome: usesOpaqueContrastChrome))

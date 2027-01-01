@@ -175,6 +175,101 @@ struct ReaderImageLimitAccessibilityTests {
         #expect(!unlimitedActions.contains("Reset Image Limit"))
     }
 
+    @Test
+    func compactLandscapeUsesSideBySideCapsulesAndFallsBackWhenNarrowOrAX5() throws {
+        let offer = ImageLimitPurchaseOffer(
+            kind: .resetLimit,
+            costGP: 5_000,
+            formFieldName: "reset_imagelimit",
+            formFieldValue: "Reset Quota"
+        )
+        let affordableStatus = ImageLimitStatus(
+            mode: .accountBased(used: 5_000, limit: 5_000, resetOffer: offer),
+            balances: ImageLimitBalances(galleryPoints: 25_000, credits: 1_000, creditsPerThousandGP: 200)
+        )
+        let sceneWidth = try HostedView.sceneSize().width
+        let compactWidth = min(sceneWidth, 380)
+
+        for colorScheme in [ColorScheme.light, .dark] {
+            let elements = try Self.hostedCompactReaderLimitElements(
+                loadState: .loaded(affordableStatus),
+                width: compactWidth,
+                colorScheme: colorScheme
+            )
+            let purchaseButton = try #require(
+                Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitPurchaseButton, in: elements)
+            )
+            let reloadButton = try #require(
+                Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitReloadButton, in: elements)
+            )
+            #expect(purchaseButton.accessibilityFrame.height >= 44)
+            #expect(reloadButton.accessibilityFrame.height >= 44)
+            #expect(abs(purchaseButton.accessibilityFrame.midY - reloadButton.accessibilityFrame.midY) < 12)
+            #expect(reloadButton.accessibilityFrame.minX >= purchaseButton.accessibilityFrame.maxX - 1)
+        }
+
+        let narrowElements = try Self.hostedCompactReaderLimitElements(
+            loadState: .loaded(affordableStatus),
+            width: 300
+        )
+        let narrowPurchase = try #require(
+            Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitPurchaseButton, in: narrowElements)
+        )
+        let narrowReload = try #require(
+            Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitReloadButton, in: narrowElements)
+        )
+        #expect(narrowReload.accessibilityFrame.minY >= narrowPurchase.accessibilityFrame.maxY - 1)
+
+        let ax5Elements = try Self.hostedCompactReaderLimitElements(
+            loadState: .loaded(affordableStatus),
+            width: compactWidth,
+            dynamicTypeSize: .accessibility5
+        )
+        let ax5Purchase = try #require(
+            Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitPurchaseButton, in: ax5Elements)
+        )
+        let ax5Reload = try #require(
+            Self.element(withIdentifier: AccessibilityIdentifiers.readerImageLimitReloadButton, in: ax5Elements)
+        )
+        #expect(ax5Reload.accessibilityFrame.minY >= ax5Purchase.accessibilityFrame.maxY - 1)
+        #expect(ax5Purchase.accessibilityFrame.height > 0)
+        #expect(ax5Reload.accessibilityFrame.height > 0)
+    }
+
+    private static func hostedCompactReaderLimitElements(
+        loadState: ImageLimitReducer.LoadState,
+        width: CGFloat,
+        dynamicTypeSize: DynamicTypeSize = .large,
+        colorScheme: ColorScheme = .light
+    ) throws -> [NSObject] {
+        try withIsolatedAppStorage(named: "ReaderImageLimitCompactLandscapeTests") { defaults in
+            try withDependencies {
+                $0.context = .preview
+                $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
+                $0.imageLimitClient = .noop
+            } operation: {
+                let store = Store(
+                    initialState: ImageLimitReducer.State(loadState: loadState),
+                    reducer: ImageLimitReducer.init
+                )
+                let view = ReaderImageLimitView(
+                    pageNumber: 4,
+                    isSignedIn: true,
+                    store: store,
+                    onPurchaseTapped: {},
+                    onReloadTapped: {}
+                )
+                .frame(width: width, height: 420)
+                .environment(\.verticalSizeClass, .compact)
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+                .environment(\.colorScheme, colorScheme)
+                .environment(\.locale, Locale(identifier: "en_US"))
+                return try AccessibilityElements.read(of: view, size: HostedView.sceneSize()) { $0 }
+            }
+        }
+    }
+
     private static func hostedReaderLimitElements(
         isSignedIn: Bool,
         loadState: ImageLimitReducer.LoadState,

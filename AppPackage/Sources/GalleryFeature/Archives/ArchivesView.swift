@@ -156,12 +156,12 @@ struct ArchivesView: View {
 
         AdaptiveStack(hSpacing: 8, vSpacing: 8) {
             macBalancePill(
-                symbol: .gCircleFill,
+                symbol: .gCircle,
                 value: balances?.galleryPoints,
                 accessibilityLabel: balances.map({ .accessibilityGalleryPointsBalance(balance: $0.galleryPoints) })
             )
             macBalancePill(
-                symbol: .cCircleFill,
+                symbol: .cCircle,
                 value: balances?.credits,
                 accessibilityLabel: balances.map({ .accessibilityCreditsBalance(balance: $0.credits) })
             )
@@ -656,7 +656,7 @@ private struct ArchiveFundsView: View {
                     .contentTransition(.numericText(value: Double(galleryPoints)))
                     .animation(.default, value: galleryPoints)
             } icon: {
-                Image(systemSymbol: .gCircleFill)
+                Image(systemSymbol: .gCircle)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)
@@ -666,7 +666,7 @@ private struct ArchiveFundsView: View {
                     .contentTransition(.numericText(value: Double(credits)))
                     .animation(.default, value: credits)
             } icon: {
-                Image(systemSymbol: .cCircleFill)
+                Image(systemSymbol: .cCircle)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)

@@ -85,13 +85,13 @@ public struct AccountImageLimitSection: View {
         case .loaded(let status):
             viewingLimitRow(for: status.mode)
             balanceRow(
-                symbol: .gCircleFill,
+                symbol: .gCircle,
                 title: .imageLimitGalleryPoints,
                 value: status.balances.galleryPoints,
                 identifier: AccessibilityIdentifiers.imageLimitGalleryPointsRow
             )
             balanceRow(
-                symbol: .cCircleFill,
+                symbol: .cCircle,
                 title: .imageLimitCredits,
                 value: status.balances.credits,
                 identifier: AccessibilityIdentifiers.imageLimitCreditsRow
