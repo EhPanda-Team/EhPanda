@@ -1,0 +1,1840 @@
+{
+  "meta": {
+    "phase": "Phase 30: Image Limit (LIMIT-01 to LIMIT-11)",
+    "date": "2027-01-01",
+    "locales": [
+      "en",
+      "de",
+      "ja",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "key_count": 29,
+    "shape": "Maps the target String Catalog path to ready-to-copy String Catalog entries for every Phase 30 key across all six shipped locales.",
+    "reused_existing_keys": {
+      "cancel": "Resources::cancel",
+      "retry": "Resources::retry",
+      "reload": "Resources::reload",
+      "loading": "AppComponents::LoadingView (.loading)",
+      "image_limit_reached": "AppModels::app_error.image_limit_reached"
+    }
+  },
+  "catalogs": {
+    "AppPackage/Sources/ImageLimitFeature/Resources/Localizable.xcstrings": {
+      "image_limit.section_title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Image Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildkontingent"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像の閲覧上限"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 할당량"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "图片配额"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "圖片瀏覽額度"
+            }
+          }
+        }
+      },
+      "image_limit.row_title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Viewing Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Kontingent"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "사용 현황"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "浏览配额"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "圖片額度"
+            }
+          }
+        }
+      },
+      "image_limit.usage_numbers": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ / %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "image_limit.over_limit_badge": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Limit Reached"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Aufgebraucht"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "上限に到達"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량 초과"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "已达上限"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "已用完"
+            }
+          }
+        }
+      },
+      "image_limit.near_limit_badge": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Near Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Fast aufgebraucht"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "まもなく上限"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량 임박"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "接近上限"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "即將用完"
+            }
+          }
+        }
+      },
+      "image_limit.accessibility_progress": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ of %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%#@used@ von %#@limit@ verbraucht"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "上限%#@limit@のうち%#@used@を使用"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량 %#@limit@ 중 %#@used@ 사용"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "已用 %#@used@，配额上限 %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "圖片額度已使用 %#@used@，上限 %#@limit@"
+            },
+            "substitutions": {
+              "used": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "argNum": 2,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "image_limit.mode.ip_unrestricted": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unrestricted"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Nicht eingeschränkt"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "制限なし（IP単位）"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "IP 기준 이용 가능"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "未受限（按 IP）"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "依 IP（未受限）"
+            }
+          }
+        }
+      },
+      "image_limit.mode.ip_restricted": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Restricted"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Eingeschränkt"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "制限中（IP単位）"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "IP 기준 제한됨"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "已受限（按 IP）"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "依 IP（已受限）"
+            }
+          }
+        }
+      },
+      "image_limit.mode.unlimited": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "No Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unbegrenzt"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無制限"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "제한 없음"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "无限"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無限"
+            }
+          }
+        }
+      },
+      "image_limit.mode.ip_footnote": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Image limits on this connection are tracked by IP address rather than by account, so individual counts aren’t shown."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Über diese Verbindung wird das Bildkontingent anhand deiner IP-Adresse und nicht über dein Konto erfasst. Einzelne Werte werden daher nicht angezeigt."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "この接続ではアカウントではなくIPアドレス単位で閲覧上限が管理されているため、個別の閲覧数は表示されません。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "현재 연결에서는 계정이 아닌 IP 주소 기준으로 이미지 할당량이 적용되므로 개별 사용량은 표시되지 않습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "当前连接按 IP 地址而非账号统计图片配额，因此不显示具体用量。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前的連線是以 IP 位址而非帳號計算圖片額度，因此不會顯示個別使用量。"
+            }
+          }
+        }
+      },
+      "image_limit.gallery_points": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Gallery Points"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Galeriepunkte"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ギャラリーポイント"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "갤러리 포인트"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画廊点数"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "畫廊點數"
+            }
+          }
+        }
+      },
+      "image_limit.credits": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Credits"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Credits"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "クレジット"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "크레딧"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Credits"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Credits"
+            }
+          }
+        }
+      },
+      "image_limit.reset.button": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Reset Image Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Kontingent zurücksetzen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限をリセット"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량 초기화"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重置图片配额"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重設圖片額度"
+            }
+          }
+        }
+      },
+      "image_limit.unlock.button": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unlock for 24 Hours"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Für 24 Stunden freischalten"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "制限を24時間解除"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "24시간 제한 해제"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "解锁 24 小时"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "解鎖 24 小時"
+            }
+          }
+        }
+      },
+      "image_limit.reset.confirm_title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Reset Image Limit?"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildkontingent zurücksetzen?"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限をリセットしますか？"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 할당량을 초기화할까요?"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "要重置图片配额吗？"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "要重設圖片額度嗎？"
+            }
+          }
+        }
+      },
+      "image_limit.reset.confirm_message": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Resetting your image limit costs %#@cost@ GP. If you don’t have enough GP, Credits may be converted automatically to cover the difference."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Das Zurücksetzen kostet %#@cost@ GP. Reichen deine Galeriepunkte nicht aus, können Credits automatisch zum Ausgleich umgewandelt werden."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限のリセットには%#@cost@ GPが必要です。ギャラリーポイントが不足している場合、不足分はクレジットから自動で変換されることがあります。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량을 초기화하는 데 %#@cost@ GP가 사용됩니다. 보유한 GP가 부족하면 부족한 만큼 크레딧이 자동으로 전환될 수 있습니다."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重置图片配额需要消耗 %#@cost@ GP。如果画廊点数余额不足，系统可能会自动折算 Credits 补足差额。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重設圖片額度需要花費 %#@cost@ GP。如果畫廊點數不足，網站可能會自動將 Credits 轉換為 GP 來補足差額。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "image_limit.reset.confirm_action": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Reset Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Zurücksetzen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "リセット"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "초기화"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "确认重置"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重設額度"
+            }
+          }
+        }
+      },
+      "image_limit.unlock.confirm_title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unlock for 24 Hours?"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Für 24 Stunden freischalten?"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "制限を24時間解除しますか？"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "24시간 동안 제한을 해제할까요?"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "要解锁图片配额 24 小时吗？"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "要解鎖圖片額度 24 小時嗎？"
+            }
+          }
+        }
+      },
+      "image_limit.unlock.confirm_message": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unlocking your image limit for 24 hours costs %#@cost@ GP. If you don’t have enough GP, Credits may be converted automatically to cover the difference."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Die Freischaltung für 24 Stunden kostet %#@cost@ GP. Reichen deine Galeriepunkte nicht aus, können Credits automatisch zum Ausgleich umgewandelt werden."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "24時間の制限解除には%#@cost@ GPが必要です。ギャラリーポイントが不足している場合、不足分はクレジットから自動で変換されることがあります。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "24시간 동안 할당량 제한을 해제하는 데 %#@cost@ GP가 사용됩니다. 보유한 GP가 부족하면 부족한 만큼 크레딧이 자동으로 전환될 수 있습니다."
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "解锁 24 小时需要消耗 %#@cost@ GP。如果画廊点数余额不足，系统可能会自动折算 Credits 补足差额。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "解鎖 24 小時需要花費 %#@cost@ GP。如果畫廊點數不足，網站可能會自動將 Credits 轉換為 GP 來補足差額。"
+            },
+            "substitutions": {
+              "cost": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "image_limit.unlock.confirm_action": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Unlock"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Freischalten"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "制限を解除"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "제한 해제"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "确认解锁"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "解鎖 24 小時"
+            }
+          }
+        }
+      },
+      "image_limit.insufficient_funds": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Not enough Gallery Points and Credits to cover the cost."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Deine Galeriepunkte und Credits reichen dafür nicht aus."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ギャラリーポイントとクレジットの残高が不足しています。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "보유한 갤러리 포인트와 크레딧이 부족합니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画廊点数和 Credits 余额不足，无法支付所需费用。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "畫廊點數與 Credits 餘額不足，無法支付所需 GP。"
+            }
+          }
+        }
+      },
+      "image_limit.fetch_failed": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Couldn’t load image limit details."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildkontingent konnte nicht geladen werden."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像の閲覧上限を読み込めませんでした。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 할당량 정보를 불러오지 못했습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "无法加载图片配额信息。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無法載入圖片額度資訊。"
+            }
+          }
+        }
+      },
+      "image_limit.purchase_succeeded": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Your image limit has been updated, so you can keep viewing images."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Dein Bildkontingent wurde aktualisiert und du kannst weiter Bilder ansehen."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限を更新しました。引き続き画像を閲覧できます。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "할당량이 업데이트되어 이미지를 계속 볼 수 있습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "图片配额已更新，你可以继续浏览图片。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "圖片額度已更新，現在可以繼續瀏覽圖片。"
+            }
+          }
+        }
+      },
+      "image_limit.purchase_failed": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The request couldn’t be completed. Your Gallery Points and Credits balances weren’t changed."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Der Vorgang konnte nicht abgeschlossen werden. Deine Galeriepunkte und Credits wurden nicht verändert."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "閲覧上限の更新に失敗しました。ギャラリーポイントとクレジットの残高は変更されていません。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "요청을 처리하지 못했습니다. 갤러리 포인트와 크레딧 잔액은 변경되지 않았습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "本次请求失败，你的画廊点数和 Credits 余额没有变动。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前無法完成這項操作，你的畫廊點數與 Credits 餘額沒有任何變動。"
+            }
+          }
+        }
+      },
+      "image_limit.purchase_failed_title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Couldn’t Update Image Limit"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Vorgang fehlgeschlagen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "処理を完了できませんでした"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "요청을 완료할 수 없음"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "未能完成配额操作"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無法重設或解鎖額度"
+            }
+          }
+        }
+      },
+      "image_limit.purchase_failed_with_reason": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@\n\nYour Gallery Points and Credits balances weren’t changed."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@\n\nDeine Galeriepunkte und Credits wurden nicht verändert."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@\nギャラリーポイントとクレジットの残高は変更されていません。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@\n갤러리 포인트와 크레딧 잔액은 변경되지 않았습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "网站返回：%@\n你的画廊点数和 Credits 余额没有变动。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "網站回傳訊息：%@\n你的畫廊點數與 Credits 餘額沒有任何變動。"
+            }
+          }
+        }
+      },
+      "image_limit.reader.signed_out_note": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Log in to check, reset, or unlock your image limit in EhPanda."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Melde dich an, um dein Bildkontingent in der App zu prüfen oder zurückzusetzen."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "アプリ内で閲覧上限を確認または解除するには、ログインが必要です。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "앱에서 이미지 할당량을 확인하거나 초기화하려면 먼저 로그인해야 합니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "登录账号后，才能在应用中查看或重置图片配额。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "請先登入，才能在 App 內查看或重設圖片額度。"
+            }
+          }
+        }
+      },
+      "image_limit.reader.unavailable_note": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Resetting or unlocking the image limit isn’t available for this account or connection right now."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Das Bildkontingent lässt sich für dieses Konto oder diese Verbindung derzeit nicht zurücksetzen oder freischalten."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "このアカウントや接続では、閲覧上限のリセットや解除は現在利用できません。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "현재 계정이나 연결에서는 이미지 할당량을 초기화하거나 제한을 해제할 수 없습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "当前账号或连接暂时无法重置或解锁图片配额。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "此帳號或連線目前無法重設或解鎖圖片額度。"
+            }
+          }
+        }
+      },
+      "image_limit.reader.solution_signed_in": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "You can reset or unlock your limit now using Gallery Points or Credits, or try again later."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mit Galeriepunkten oder Credits kannst du dein Bildkontingent jetzt zurücksetzen oder freischalten. Oder versuche es später erneut."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ギャラリーポイントやクレジットで今すぐ閲覧上限をリセットまたは解除するか、しばらくしてからもう一度お試しください。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "갤러리 포인트나 크레딧으로 지금 할당량을 초기화하거나 제한을 해제할 수 있습니다. 나중에 다시 시도할 수도 있습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "你可以使用画廊点数或 Credits 立即重置或解锁配额，也可以稍后再试。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "你可以使用畫廊點數或 Credits 立即重設或解鎖額度，也可以稍後再試。"
+            }
+          }
+        }
+      }
+    }
+  }
+}
