@@ -1,5 +1,5 @@
 public import AppModels
-public import SwiftUI
+import SwiftUI
 
 /// Callbacks and session context supplying favorites actions to `GalleryList` rows and grid tiles.
 @MainActor

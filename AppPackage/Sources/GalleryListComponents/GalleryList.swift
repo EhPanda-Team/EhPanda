@@ -580,6 +580,20 @@ private struct DetailList<Header: View>: View {
         }
     }
 }
+// MARK: GridListMetrics
+private enum GridListMetrics {
+    #if os(macOS)
+    nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
+    /// The sides on which the scroll view's content has its own margin.
+    static let contentMarginEdges: Edge.Set = .horizontal
+    #else
+    /// The sides on which the scroll view's content has its own margin.
+    static let contentMarginEdges: Edge.Set = .trailing
+    #endif
+    /// The gap between grid rows, and the space above and below the notice.
+    static let rowSpacing: CGFloat = 16
+}
+
 // MARK: GridList
 private struct GridList<Header: View>: View {
     @Binding private var scrollPositionID: String?
@@ -592,17 +606,12 @@ private struct GridList<Header: View>: View {
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
     @FocusState private var isMacGridFocused: Bool
-    private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.galleryGridKeepsTwoColumns) private var keepsTwoColumns
     @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
     @State private var gridWidth: CGFloat?
     #endif
-    /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
-    /// caption of the first covers, so the grid's own row gap sets it off on both sides (owner decision,
-    /// 2026-11-21). A fixed 16 at every text size, like the row gap it matches, so not a `@ScaledMetric`.
-    private static let rowSpacing: CGFloat = 16
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
 
     private let galleries: [Gallery]
@@ -675,28 +684,20 @@ private struct GridList<Header: View>: View {
         #endif
     }
 
-    /// The sides on which the scroll view's content has its own margin. On iPhone, iPad and Vision Pro the leading one
-    /// is the scroll view's (`gridLeadingMargin()`).
-    #if os(macOS)
-    private static let contentMarginEdges: Edge.Set = .horizontal
-    #else
-    private static let contentMarginEdges: Edge.Set = .trailing
-    #endif
-
     @ViewBuilder private var scrollContent: some View {
-        VStack(spacing: Self.rowSpacing) {
+        VStack(spacing: GridListMetrics.rowSpacing) {
             if showsHeader {
                 header
-                    .padding(Self.contentMarginEdges)
+                    .padding(GridListMetrics.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: notice == nil ? noticeBottom : nil))
-                    .padding(.top, Self.rowSpacing)
+                    .padding(.top, GridListMetrics.rowSpacing)
             }
             if let notice {
                 ListNoticeView(notice: notice)
-                    .padding(Self.contentMarginEdges)
+                    .padding(GridListMetrics.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
                     // After the reporter, so the bottom it reports stays the label's own.
-                    .padding(.top, showsHeader ? 0 : Self.rowSpacing)
+                    .padding(.top, showsHeader ? 0 : GridListMetrics.rowSpacing)
             }
             grid
         }
@@ -706,14 +707,14 @@ private struct GridList<Header: View>: View {
                     loadingState: footerLoadingState, isSkipCapped: true,
                     retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
                 )
-                .padding(Self.contentMarginEdges)
+                .padding(GridListMetrics.contentMarginEdges)
             } else {
                 FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
                     .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
                     // The footer hides its retry button by opacity, and a hidden control does not light.
                     .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
                     // In line with the tiles, whose corners the highlight shares.
-                    .padding(Self.contentMarginEdges)
+                    .padding(GridListMetrics.contentMarginEdges)
             }
         }
     }
@@ -803,7 +804,7 @@ private struct GridList<Header: View>: View {
                         .allowsHitTesting(false)
                 }
             }
-            .coordinateSpace(name: Self.marqueeCoordinateSpace)
+            .coordinateSpace(name: GridListMetrics.marqueeCoordinateSpace)
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .focusable()
@@ -929,7 +930,7 @@ private struct GridList<Header: View>: View {
                     onClearSelection: clearSelection
                 )
                 .onGeometryChange(for: CGRect.self) { geometry in
-                    geometry.frame(in: .named(Self.marqueeCoordinateSpace))
+                    geometry.frame(in: .named(GridListMetrics.marqueeCoordinateSpace))
                 } action: { _, frame in
                     itemFrames[gallery.id] = frame
                 }
@@ -965,7 +966,7 @@ private struct GridList<Header: View>: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.width) {
             gridWidth = $0
         }
-        .padding(Self.contentMarginEdges)
+        .padding(GridListMetrics.contentMarginEdges)
         #endif
     }
 
@@ -973,7 +974,7 @@ private struct GridList<Header: View>: View {
         #if os(macOS)
         8
         #else
-        Self.rowSpacing
+        GridListMetrics.rowSpacing
         #endif
     }
 }
