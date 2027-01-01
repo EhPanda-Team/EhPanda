@@ -178,19 +178,19 @@
 
 ### FEED - In-app feedback and crash reports
 
-- [ ] **FEED-01**: User can open Send Feedback from About, beside the website and community links.
+- [x] **FEED-01**: User can open Send Feedback from About, beside the website and community links.
   - The row and its page exist only in builds that carry the App Key.
-- [ ] **FEED-02**: User can pick one or more topics and add a note; a topic alone is enough to send.
-- [ ] **FEED-03**: User sees the exact device details (app version and build, device model, system version, language and region) before choosing to send with or without them.
-- [ ] **FEED-04**: User's report carries only what was chosen or typed. It is words only: the page can't attach a picture and the app has no code that sends one.
+- [x] **FEED-02**: User can pick one or more topics and add a note; a topic alone is enough to send.
+- [x] **FEED-03**: User sees the exact device details (app version and build, device model, system version, language and region) before choosing to send with or without them.
+- [x] **FEED-04**: User's report carries only what was chosen or typed. It is words only: the page can't attach a picture and the app has no code that sends one.
   - It never adds gallery titles, links, tags, search words, account data, cookies, error texts, logs or an identifier that repeats from one report to the next.
-- [ ] **FEED-05**: User sees progress while sending, a confirmation when the report arrived, and, when it failed, the same report ready for another try; closing the page with something typed asks first.
-- [ ] **FEED-06**: User is told on the page that feedback is anonymous and can't be answered.
-- [ ] **FEED-07**: Crashes of release builds reach the AirFeedback inbox next to the existing crash reporting, with the same start rule and the same text cleaning, and with readable function names.
+- [x] **FEED-05**: User sees progress while sending, a confirmation when the report arrived, and, when it failed, the same report ready for another try; closing the page with something typed asks first.
+- [x] **FEED-06**: User is told on the page that feedback is anonymous and can't be answered.
+- [x] **FEED-07**: Crashes of release builds reach the AirFeedback inbox next to the existing crash reporting, with the same start rule and the same text cleaning, and with readable function names.
   - Crash reports may start before the age wall is answered, as today (AGE-18-01).
-- [ ] **FEED-08**: Debug builds, test runs, builds from source and forks send no feedback and no crash reports.
-- [ ] **FEED-09**: The sender and the crash files form one self-contained module with its own tests; app values (key, text cleaning, topics) are passed in.
-- [ ] **FEED-10**: The privacy manifest, the marketplace listing's privacy answers and the website's privacy text match what is sent before a build with this feature is released.
+- [x] **FEED-08**: Debug builds, test runs, builds from source and forks send no feedback and no crash reports.
+- [x] **FEED-09**: The sender and the crash files form one self-contained module with its own tests; app values (key, text cleaning, topics) are passed in.
+- [x] **FEED-10**: The privacy manifest, the marketplace listing's privacy answers and the website's privacy text match what is sent before a build with this feature is released.
 
 ### ISEARCH - Image search
 
@@ -384,16 +384,16 @@ Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none 
 | FILTER-10 | Phase 25 | Complete |
 | FILTER-11 | Phase 25 | Complete |
 | FILTER-12 | Phase 25 | Complete |
-| FEED-01 | Phase 25.1 | Pending |
-| FEED-02 | Phase 25.1 | Pending |
-| FEED-03 | Phase 25.1 | Pending |
-| FEED-04 | Phase 25.1 | Pending |
-| FEED-05 | Phase 25.1 | Pending |
-| FEED-06 | Phase 25.1 | Pending |
-| FEED-07 | Phase 25.1 | Pending |
-| FEED-08 | Phase 25.1 | Pending |
-| FEED-09 | Phase 25.1 | Pending |
-| FEED-10 | Phase 25.1 | Pending |
+| FEED-01 | Phase 25.1 | Complete |
+| FEED-02 | Phase 25.1 | Complete |
+| FEED-03 | Phase 25.1 | Complete |
+| FEED-04 | Phase 25.1 | Complete |
+| FEED-05 | Phase 25.1 | Complete |
+| FEED-06 | Phase 25.1 | Complete |
+| FEED-07 | Phase 25.1 | Complete |
+| FEED-08 | Phase 25.1 | Complete |
+| FEED-09 | Phase 25.1 | Complete |
+| FEED-10 | Phase 25.1 | Complete |
 | ISEARCH-01 | Phase 29 | Pending |
 | ISEARCH-02 | Phase 29 | Pending |
 | ISEARCH-03 | Phase 29 | Pending |
