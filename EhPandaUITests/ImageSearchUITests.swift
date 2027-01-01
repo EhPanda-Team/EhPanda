@@ -12,41 +12,70 @@ final class ImageSearchUITests: XCTestCase {
         try app.launchStubbed(extraEnvironment: ["EHPANDA_AUTOMATION_TAB": "search"])
         app.requireForeground()
 
-        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.navigationBars["Search"].waitForExistence(timeout: 15),
+            "Search root navigation bar did not appear."
+        )
         let entryButton = app.buttons[AccessibilityIdentifiers.searchImageSearchButton].firstMatch
         entryButton.tapWhenHittable("Image Search Entry")
 
         let sheet = app.requireElement(AccessibilityIdentifiers.imageSearchSheet)
-        XCTAssertTrue(app.navigationBars["Image Search"].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.navigationBars["Image Search"].waitForExistence(timeout: 15),
+            "Image Search navigation bar did not appear."
+        )
         XCTAssertFalse(app.alerts.firstMatch.exists, "Out-of-process PhotosPicker must never trigger an alert.")
 
-        let choosePhotoButton = app.buttons[AccessibilityIdentifiers.imageSearchChoosePhotoButton].firstMatch
-        XCTAssertTrue(choosePhotoButton.waitForExistence(timeout: 10))
+        app.requireElement(AccessibilityIdentifiers.imageSearchChoosePhotoButton, timeout: 10)
 
         let similarityToggle = app.switches[AccessibilityIdentifiers.imageSearchSimilarityToggle].firstMatch
         let coversOnlyToggle = app.switches[AccessibilityIdentifiers.imageSearchCoversOnlyToggle].firstMatch
-        XCTAssertTrue(similarityToggle.waitForExistence(timeout: 10))
-        XCTAssertTrue(coversOnlyToggle.waitForExistence(timeout: 10))
-        XCTAssertEqual(similarityToggle.value as? String, "1")
-        XCTAssertEqual(coversOnlyToggle.value as? String, "0")
+        XCTAssertTrue(
+            similarityToggle.waitForExistence(timeout: 10),
+            "Match Similar Images toggle did not appear."
+        )
+        XCTAssertTrue(
+            coversOnlyToggle.waitForExistence(timeout: 10),
+            "Search Covers Only toggle did not appear."
+        )
+        XCTAssertEqual(
+            similarityToggle.value as? String,
+            "1",
+            "Match Similar Images should default to ON."
+        )
+        XCTAssertEqual(
+            coversOnlyToggle.value as? String,
+            "0",
+            "Search Covers Only should default to OFF."
+        )
 
         let privacyPredicate = NSPredicate(format: "label CONTAINS %@", "without its original filename")
-        XCTAssertTrue(app.staticTexts.matching(privacyPredicate).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts.matching(privacyPredicate).firstMatch.waitForExistence(timeout: 10),
+            "Image Search privacy footer did not appear."
+        )
 
         let startButton = app.buttons[AccessibilityIdentifiers.imageSearchStartButton].firstMatch
-        XCTAssertTrue(startButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(startButton.waitForExistence(timeout: 10), "Image Search Start button did not appear.")
         XCTAssertFalse(startButton.isEnabled, "Search button must stay disabled before a photo is picked.")
 
-        similarityToggle.tap()
-        coversOnlyToggle.tap()
-        XCTAssertTrue(Polling.wait { (similarityToggle.value as? String) == "0" })
-        XCTAssertTrue(Polling.wait { (coversOnlyToggle.value as? String) == "1" })
+        toggleFormSwitch(similarityToggle, expectedValue: "0", name: "Match Similar Images")
+        toggleFormSwitch(coversOnlyToggle, expectedValue: "1", name: "Search Covers Only")
 
         dismissImageSearchSheet(in: app, sheet: sheet)
 
-        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].exists)
-        XCTAssertFalse(app.buttons[AccessibilityIdentifiers.searchRemoveAllGalleries].exists)
+        XCTAssertTrue(
+            app.navigationBars["Search"].waitForExistence(timeout: 15),
+            "Search root navigation bar did not reappear after closing sheet."
+        )
+        XCTAssertFalse(
+            app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].exists,
+            "Closing Image Search must not append recent search keywords."
+        )
+        XCTAssertFalse(
+            app.buttons[AccessibilityIdentifiers.searchRemoveAllGalleries].exists,
+            "Closing Image Search must not append recent galleries."
+        )
     }
 
     func testPushedKeywordSearchViewOpensImageSearchSheet() throws {
@@ -59,7 +88,7 @@ final class ImageSearchUITests: XCTestCase {
         searchField.typeText("fixture\n")
 
         let resultsNav = app.navigationBars["fixture"]
-        XCTAssertTrue(resultsNav.waitForExistence(timeout: 15))
+        XCTAssertTrue(resultsNav.waitForExistence(timeout: 15), "Keyword search results navigation bar did not appear.")
 
         let overflow = resultsNav.buttons.matching(UITestConstants.overflowButtonPredicate).firstMatch
         overflow.tapWhenHittable("Search Results More")
@@ -74,10 +103,34 @@ final class ImageSearchUITests: XCTestCase {
         imageSearchMenuItem.tapWhenHittable("Search by Image")
 
         let sheet = app.requireElement(AccessibilityIdentifiers.imageSearchSheet)
-        XCTAssertTrue(app.navigationBars["Image Search"].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.navigationBars["Image Search"].waitForExistence(timeout: 15),
+            "Image Search navigation bar did not appear from pushed results."
+        )
 
         dismissImageSearchSheet(in: app, sheet: sheet)
-        XCTAssertTrue(resultsNav.waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            resultsNav.waitForExistence(timeout: 15),
+            "Keyword search results navigation bar did not reappear after closing sheet."
+        )
+    }
+
+    private func toggleFormSwitch(_ toggle: XCUIElement, expectedValue: String, name: String) {
+        XCTAssertTrue(
+            toggle.waitUntilHittable(timeout: XCUIElement.hittableTimeout),
+            "\(name) toggle never became hittable."
+        )
+        let innerSwitch = toggle.switches.firstMatch
+        if innerSwitch.exists && innerSwitch.isHittable {
+            innerSwitch.tap()
+        } else {
+            // SwiftUI Form exposes the full row frame; press inside the trailing switch control.
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 0.05)
+        }
+        XCTAssertTrue(
+            Polling.wait { (toggle.value as? String) == expectedValue },
+            "\(name) toggle did not change to \(expectedValue); value was \(String(describing: toggle.value))."
+        )
     }
 
     private func dismissImageSearchSheet(in app: XCUIApplication, sheet: XCUIElement) {
@@ -89,6 +142,6 @@ final class ImageSearchUITests: XCTestCase {
             let cancelButton = navBar.buttons["Cancel"].firstMatch
             cancelButton.tapWhenHittable("Cancel Image Search")
         }
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Image Search sheet did not dismiss.")
     }
 }
