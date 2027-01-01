@@ -112,51 +112,50 @@ public struct ImageSearchView: View {
     @ViewBuilder private var errorSection: some View {
         if let error = store.error {
             Section {
-                errorBannerContent(error)
+                errorBannerHeader(error)
+                    .padding(.vertical, 2)
                     .id(Self.errorBannerID)
+                    .accessibilityElement(children: .combine)
                     .accessibilityFocused($isErrorBannerFocused)
                     .accessibilityIdentifier(AccessibilityIdentifiers.imageSearchErrorBanner)
+
+                switch error {
+                case .exactFileRefused:
+                    Button(.imageSearchUseSimilarityScan) {
+                        store.send(.enableSimilarityScanRecoveryTapped)
+                    }
+                    .platformGlassButtonStyle()
+                    .interactiveHover(.highlight, in: .capsule)
+                    .disabled(store.isUploading)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.imageSearchEnableSimilarityButton)
+
+                case .signedOutExHentai:
+                    Button(.RLocalizable.login) {
+                        store.send(.loginButtonTapped)
+                    }
+                    .platformGlassButtonStyle()
+                    .interactiveHover(.highlight, in: .capsule)
+                    .disabled(store.isUploading)
+
+                case .rateLimited, .refusedFile, .networkFailed:
+                    EmptyView()
+                }
             }
         }
     }
 
-    @ViewBuilder private func errorBannerContent(_ error: ImageSearchBannerError) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    errorSymbol(error)
-                    errorTexts(error)
-                }
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    errorSymbol(error)
-                    errorTexts(error)
-                }
+    @ViewBuilder private func errorBannerHeader(_ error: ImageSearchBannerError) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                errorSymbol(error)
+                errorTexts(error)
             }
-
-            switch error {
-            case .exactFileRefused:
-                Button(.imageSearchUseSimilarityScan) {
-                    store.send(.enableSimilarityScanRecoveryTapped)
-                }
-                .platformGlassButtonStyle()
-                .interactiveHover(.highlight, in: .capsule)
-                .disabled(store.isUploading)
-                .accessibilityIdentifier(AccessibilityIdentifiers.imageSearchEnableSimilarityButton)
-
-            case .signedOutExHentai:
-                Button(.RLocalizable.login) {
-                    store.send(.loginButtonTapped)
-                }
-                .platformGlassButtonStyle()
-                .interactiveHover(.highlight, in: .capsule)
-                .disabled(store.isUploading)
-
-            case .rateLimited, .refusedFile, .networkFailed:
-                EmptyView()
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                errorSymbol(error)
+                errorTexts(error)
             }
         }
-        .padding(.vertical, 2)
     }
 
     private func errorSymbol(_ error: ImageSearchBannerError) -> some View {
