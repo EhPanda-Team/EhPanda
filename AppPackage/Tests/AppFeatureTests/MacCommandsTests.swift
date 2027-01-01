@@ -26,6 +26,7 @@ import SettingFeature
 import Sharing
 import Testing
 import TestingSupport
+import UpdaterClient
 @testable import UserDefaultsClient
 
 @Suite(.isolatedAppStorage)
@@ -68,6 +69,44 @@ struct MacCommandsTests {
         await modalStore.send(.macCommandSelectTab(.downloads))
         await modalStore.finish()
         #expect(modalStore.state.tabBarState.macSidebarItem == .home)
+    }
+
+    @MainActor
+    @Test
+    func updaterCommandTracksAvailabilityStreamAndForwardsCheck() async {
+        let noopController = MacUpdaterController(updaterClient: .noop)
+        #expect(!noopController.canCheckForUpdates)
+        noopController.checkForUpdates()
+        #expect(!noopController.canCheckForUpdates)
+
+        let checkCalls = LockIsolated(0)
+        let (stream, continuation) = AsyncStream<Bool>.makeStream()
+        var updaterClient = UpdaterClient.noop
+        updaterClient.canCheckForUpdates = { false }
+        updaterClient.canCheckForUpdatesStream = { stream }
+        updaterClient.checkForUpdates = {
+            checkCalls.withValue({ $0 += 1 })
+        }
+
+        let controller = MacUpdaterController(updaterClient: updaterClient)
+        #expect(!controller.canCheckForUpdates)
+        controller.startObserving()
+
+        continuation.yield(true)
+        await Task.yield()
+        await Task.yield()
+        #expect(controller.canCheckForUpdates)
+
+        controller.checkForUpdates()
+        #expect(checkCalls.value == 1)
+
+        continuation.yield(false)
+        await Task.yield()
+        await Task.yield()
+        #expect(!controller.canCheckForUpdates)
+
+        continuation.finish()
+        controller.stopObserving()
     }
 
     @MainActor
