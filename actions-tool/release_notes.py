@@ -21,6 +21,8 @@ Usage:
   release_notes.py english <file>                the English notes (SideStore, plain AltStore field)
   release_notes.py altstore <file>               {"en": ..., "de": ..., ...} for AltStore's
                                                  localizedDescriptions
+  release_notes.py appcast <file>                {"en": "<html>", "de": "<html>", ...} for
+                                                 Sparkle appcast localized descriptions
   release_notes.py github <file>                 the GitHub release body: English, then each other
                                                  language in a collapsed section; bulleted; only
                                                  English ends with the link
@@ -43,6 +45,7 @@ AltStore and SideStore show the lines as written. The file itself has no bullets
 The PR description is not read. Every command prints to stdout and fails with a message on stderr.
 """
 
+import html
 import json
 import os
 import pathlib
@@ -215,6 +218,31 @@ def description_github(text):
     return bulleted("\n".join(description(text)), MARKDOWN_BULLET)
 
 
+def altstore_appcast_safe(fragment):
+    return fragment.replace("]]>", "]]]]><![CDATA[>")
+
+
+def appcast_html(text):
+    """One language's section as HTML for Sparkle's CDATA release notes."""
+    link = last_link(text)
+    if link:
+        text = without_link(text, link)
+    lead, *items = [line for line in text.split("\n") if line.strip()]
+    parts = [f"<p>{html.escape(lead)}</p>"]
+    if items:
+        list_items = "".join(f"<li>{html.escape(item)}</li>" for item in items)
+        parts.append(f"<ul>{list_items}</ul>")
+    if link:
+        escaped_link = html.escape(link, quote=True)
+        parts.append(f'<p><a href="{escaped_link}">{html.escape(link)}</a></p>')
+    return altstore_appcast_safe("\n".join(parts))
+
+
+def appcast(notes):
+    """{code: html_fragment} for all six shipped languages in Sparkle appcast order."""
+    return {code: appcast_html(notes[code]) for code, _ in LANGUAGES}
+
+
 def github(notes):
     parts = [bulleted(notes["en"], MARKDOWN_BULLET)]
     for code, name in LANGUAGES:
@@ -298,6 +326,8 @@ def main(argv):
             print(read(args[0])["en"])
         elif command == "altstore" and len(args) == 1:
             print(json.dumps(read(args[0]), ensure_ascii=False))
+        elif command == "appcast" and len(args) == 1:
+            print(json.dumps(appcast(read(args[0])), ensure_ascii=False))
         elif command == "github" and len(args) == 1:
             sys.stdout.write(github(read(args[0])))
         elif command == "description" and args in (["altstore"], ["github"]):
