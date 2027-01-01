@@ -7,13 +7,13 @@ import NetworkingFeature
 /// Uses static per-host defaults first (`D-06`) and falls back to `var ulhost` discovery on
 /// transport failure without persisting any host override to disk.
 public actor ImageSearchUploadHostResolver {
-    public typealias HostDiscoverer = @Sendable (_ host: GalleryHost) async throws(AppError) -> URL?
+    public typealias HostDiscoverer = @Sendable (_ host: GalleryHost) async throws -> URL?
 
     private var cachedEndpoints = [GalleryHost: URL]()
     private let discoverUploadHost: HostDiscoverer
 
     public init(discoverUploadHost: HostDiscoverer? = nil) {
-        self.discoverUploadHost = discoverUploadHost ?? { host async throws(AppError) in
+        self.discoverUploadHost = discoverUploadHost ?? { host in
             try await UploadHostDiscoveryRequest(host: host).response()
         }
     }

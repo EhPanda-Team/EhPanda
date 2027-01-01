@@ -268,11 +268,13 @@ public struct ImageSearchReducer: Sendable {
         useSimilarityScan: Bool
     ) -> Effect<Action> {
         .run { send in
-            do throws(ImageSearchError) {
+            do {
                 let prepared = try await imageSearchClient.prepareImage(rawData, useSimilarityScan)
                 await send(.prepareImageDone(.success(prepared)))
-            } catch {
+            } catch let error as ImageSearchError {
                 await send(.prepareImageDone(.failure(error)))
+            } catch {
+                await send(.prepareImageDone(.failure(.refusedFile)))
             }
         }
         .cancellable(id: CancelID.prepare, cancelInFlight: true)

@@ -10,7 +10,7 @@ public struct ImageSearchClient: Sendable {
     public var prepareImage: @Sendable (
         _ rawData: Data,
         _ useSimilarityScan: Bool
-    ) async throws(ImageSearchError) -> PreparedImageSearch
+    ) async throws -> PreparedImageSearch
 
     public var upload: @Sendable (
         _ host: GalleryHost,
@@ -22,7 +22,7 @@ public struct ImageSearchClient: Sendable {
         prepareImage: @escaping @Sendable (
             _ rawData: Data,
             _ useSimilarityScan: Bool
-        ) async throws(ImageSearchError) -> PreparedImageSearch,
+        ) async throws -> PreparedImageSearch,
         upload: @escaping @Sendable (
             _ host: GalleryHost,
             _ payload: ImageSearchUploadPayload,
@@ -106,7 +106,7 @@ extension ImageSearchClient {
     private static func prepareImageOffActor(
         rawData: Data,
         useSimilarityScan: Bool
-    ) async throws(ImageSearchError) -> PreparedImageSearch {
+    ) async throws -> PreparedImageSearch {
         try ImageSearchPreparation.prepare(rawData: rawData, useSimilarityScan: useSimilarityScan)
     }
 
