@@ -212,7 +212,7 @@ final class UnloadedPageTests: XCTestCase {
             index: 1, imageURL: imageURL, pageSize: pageSize, loadingState: loadingState, slot: slot, isActive: true,
             backgroundColor: .gray, enablesLiveText: false, liveTextGroups: [], focusedLiveTextGroup: nil,
             liveTextTapAction: { _ in }, refetchAction: { _ in }, loadRetryAction: { _ in },
-            loadSucceededAction: { _, pixelSize in loadSucceededAction(pixelSize) }, loadFailedAction: { _ in }
+            loadSucceededAction: { _, pixelSize in loadSucceededAction(pixelSize) }, loadFailedAction: { _, _ in }
         )
     }
 
