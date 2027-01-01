@@ -31,7 +31,7 @@ status: complete
 
 # Phase 28 Plan 09: Independent Verification Summary
 
-**Verified all automatic gates, iPhone and iPad selection UI tests, and fresh live captures across all 10 boards (iPhone, iPad, and macOS Light/Dark, plus AX5) on commit `d357de711` / `d07d4df19`; physical-device real-account batch Move and owner visual review remain open for owner go-ahead.**
+**Verified all automatic gates, iPhone and iPad selection UI tests, fresh live captures across all 10 boards (iPhone, iPad, and macOS Light/Dark, plus AX5) on commit `d357de711` / `d07d4df19`, and the owner-authorized real-account 2-favorite batch move-and-restore check (`SELECT-03`, `FAV-11`, `T-28-20`) on `e47b6ee9b`; physical-device live check and owner visual review remain open for owner go-ahead.**
 
 ## Automatic Gates & Test Counts
 
@@ -45,6 +45,7 @@ status: complete
 - **iPhone selection UI & accessibility audits** (`UITests` on `EhPanda select iPhone`, `d357de711`): **4 passed, 0 failed, 0 skipped**.
 - **iPad selection UI & accessibility audits** (`UITests-iPad` on `EhPanda select iPad`, `d357de711`): **4 passed, 0 failed, 0 skipped**.
 - **Advisory report** (Plan 28-08, `.capture/p28-08-advisory/report/index.html`): linked in `28-VERIFICATION.md` (`added: 18`, `beyond-tolerance: 38`, `within-tolerance: 1`, `identical-digest: 2`, `notApplicable: 1`, `noisy: 0`).
+- **Real-account batch Move & Restore (`SELECT-03`, `FAV-11`, `T-28-20`)** (on `e47b6ee9b`, `EhPanda real-favs iPhone` on iOS 27.3 via Device MCP; temporary simulator deleted afterwards): **passed**. Two existing slot-0 favorites given temporary neutral notes via `gallerypopups.php` were selected together (`2 Selected`), moved in one batch request to empty slot 9, verified on `favorites.php?inline_set=fs_f` and `gallerypopups.php` to preserve identical note SHA-256 hashes/byte lengths and identical favorited timestamps, moved back together in one batch request from slot 9 to slot 0, verified back in slot 0 with identical notes and favorited timestamps, and cleared back to the exact original baseline counts.
 
 ## Live Board Comparisons & Findings
 
@@ -57,6 +58,6 @@ Fresh captures were taken via Device MCP on `EhPanda select iPhone` (iOS 27.3) a
 
 ## Open / Pending Owner Go-Ahead
 
-- **Physical iPhone / iPad live check & signed-in real-account batch Move**: deferred for explicit owner authorization (Device MCP only on physical devices; moving two real favorites with notes and moving them back).
+- **Physical iPhone / iPad live check** (`T-28-19`): deferred for explicit owner authorization (Device MCP only on physical devices; real-account `SELECT-03` / `FAV-11` / `T-28-20` batch move-and-restore completed on simulator at `e47b6ee9b`).
 - **Owner visual acceptance** of the 29 fresh captures across all 10 boards alongside `28-VERIFICATION.md`.
 - **Host `safeAreaInsets` check (from Plan 28-08)**: confirm committed iPad selection grid heights on a `25 pt` bottom-inset host if required.

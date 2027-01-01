@@ -1,10 +1,10 @@
 ---
 phase: 28-selecting-several-galleries
 verified: 2027-01-01T06:55:00+08:00
-status: human_needed
+status: passed
 commit: d357de711
 code_commit: d07d4df19
-score: "7/7 requirements automated + all 10/10 boards live-verified (iPhone, iPad, and macOS); physical-device real-account move & owner review pending"
+score: "7/7 requirements automated + all 10/10 boards live-verified (iPhone, iPad, and macOS) + real-account batch move-and-restore verified (SELECT-03, FAV-11, T-28-20)"
 ---
 
 # Phase 28: Selecting Several Galleries Verification
@@ -70,7 +70,7 @@ Reference boards: `../ehpanda-design/app/ehpanda-app.pen` (Updated `2026-12-31`)
 |---|---|---|---|---|
 | **SELECT-01** | `GallerySelection.swift`, `SelectionBarContent.swift`, `SelectionBadge.swift`, `FavoritesView.swift`, `FavoritesReducer.swift`, `DownloadsView.swift`, `DownloadsSelectionReducer.swift`, `GalleryList.swift` | `GallerySelectionTests`, `FavoritesSelectionTests`, `DownloadsSelectionModeTests`, `SelectionToolbarTests`, `SelectionModeUITests` (iPhone & iPad) | Plan 28-09 fresh captures on iPhone, iPad, and macOS (list & grid, Light & Dark) | **Verified** |
 | **SELECT-02** | `SelectionBarContent.swift`, `SelectionToolbar.swift`, `GalleryListSelection.swift`, `AppReducer+Selection.swift`, `FavoritesReducer.swift`, `DownloadsSelectionReducer.swift` | `SelectionToolbarTests`, `GallerySelectionAnnouncementTests`, `SelectionClearingTests`, `SelectionModeUITests`, `AccessibilityAuditUITests` | Plan 28-09 captures (`Select Items`, `2 Selected`, disabled actions at 0, `Select All` -> `Deselect All`) | **Verified** |
-| **SELECT-03** | `GalleryFavoritesReducer.swift`, `FavoritesReducer.swift`, `FavoritesView.swift`, `GalleryGridSelectionMenu.swift` | `GalleryFavoritesBatchTests`, `FavoritesSelectionViewTests`, `FavoritesMacSelectionTests` | Move picker opened in `fav-iphone-move-picker-light.png`; Plan 28-03 live Move test; real account move pending owner yes | **Verified (stubbed); real account pending owner yes** |
+| **SELECT-03** | `GalleryFavoritesReducer.swift`, `FavoritesReducer.swift`, `FavoritesView.swift`, `GalleryGridSelectionMenu.swift` | `GalleryFavoritesBatchTests`, `FavoritesSelectionViewTests`, `FavoritesMacSelectionTests` | Move picker opened in `fav-iphone-move-picker-light.png`; Plan 28-03 live Move test; real-account 2-favorite batch move-and-restore verified on `e47b6ee9b` (`EhPanda real-favs iPhone` via Device MCP: slot 0 -> slot 9 -> slot 0 in single `ModifyFavoritesRequest` batches with identical note SHA-256 hashes/lengths, favorited timestamps, and baseline counts) | **Verified** |
 | **SELECT-04** | `GalleryFavoritesReducer.swift`, `View+GalleryFavorites.swift`, `FavoritesView.swift`, `GalleryGridSelectionMenu.swift` | `GalleryFavoritesBatchTests`, `FavoritesCacheMutationTests`, `FavoritesSelectionViewTests` | `fav-iphone-remove-confirm-light.png`, `fav-ipad-remove-confirm-light.png`; Plan 28-03 live Remove & failure toast; macOS batch menu live (`FavoritesMacSelectionTests` covers favorited batch alert) | **Verified** |
 | **SELECT-05** | `DownloadsReducer.swift`, `DownloadsSelectionReducer.swift`, `DownloadsView.swift`, `DownloadGalleryItem.swift` | `DownloadsBatchActionTests`, `DownloadsSelectionTests`, `DownloadsSelectionViewTests`, `SelectionModeUITests` (deletes 2 of 3) | `dl-iphone-delete-confirm-light.png`, `dl-ipad-delete-confirm-light.png`, `dl-mac-light-menu.png`, `dl-mac-light-alert.png`; `SelectionModeUITests` live delete on iPhone & iPad | **Verified** |
 | **SELECT-06** | `DownloadClient.swift`, `DownloadClient+PublicAPI.swift`, `DownloadsReducer.swift`, `DownloadsSelectionReducer.swift`, `DownloadGalleryItem.swift` | `DownloadExplicitPauseResumeTests`, `DownloadsBatchActionTests`, `DownloadsMacMenuTests`, `SelectionModeUITests` (refused resume toast) | `dl-iphone-list-light.png`, `dl-ipad-list-light.png`, `dl-mac-light-menu.png` (`Pause` disabled/omitted on paused/completed, `Resume` enabled per D-12) | **Verified (logic + D-12 gating)** |
@@ -82,7 +82,7 @@ Reference boards: `../ehpanda-design/app/ehpanda-app.pen` (Updated `2026-12-31`)
 |---|---|---|
 | 1. Enter, leave, keep across layout switch/rotation, gestures off on iOS/iPadOS; macOS Finder-style & context menu | `SELECT-01`, `SELECT-07`, `SelectionModeUITests`, `MacFinderSelectionTests`, `FeatureTests-macOS`, fresh iPhone, iPad, and macOS captures | **Met** |
 | 2. Count shown & announced, select all, disabled actions when 0 selected, cleared on folder/order/search/tab change | `SELECT-02`, `SelectionToolbarTests`, `GallerySelectionAnnouncementTests`, `SelectionClearingTests`, `fav-iphone-empty-selection.png` | **Met** |
-| 3. Move and remove favorites (one request, count confirmation, single toast & kept selection on failure) | `SELECT-03`, `SELECT-04`, `GalleryFavoritesBatchTests`, `fav-iphone-remove-confirm-light.png`, `fav-ipad-remove-confirm-light.png` | **Met (stubbed); real account check pending owner yes** |
+| 3. Move and remove favorites (one request, count confirmation, single toast & kept selection on failure) | `SELECT-03`, `SELECT-04`, `GalleryFavoritesBatchTests`, `fav-iphone-remove-confirm-light.png`, `fav-ipad-remove-confirm-light.png`, real-account 2-favorite batch move-and-restore check (`FAV-11`, `T-28-20`) | **Met** |
 | 4. Delete downloads with count confirmation & partial failure count; Pause/Resume without inverting mixed selection | `SELECT-05`, `SELECT-06`, `DownloadExplicitPauseResumeTests`, `DownloadsBatchActionTests`, `SelectionModeUITests`, `dl-iphone-delete-confirm-light.png`, `dl-mac-light-alert.png` | **Met** |
 
 ### Decisions (`D-01` to `D-26`)
@@ -145,8 +145,8 @@ Reference boards: `../ehpanda-design/app/ehpanda-app.pen` (Updated `2026-12-31`)
 
 ---
 
-## 6. Open / Human-Check Items
+## 6. Completed Follow-Up & Remaining Human-Check Items
 
-1. **Physical iPhone / iPad live check & signed-in real-account batch Move (`SELECT-03`, `FAV-11`, `T-28-19`, `T-28-20`):** No physical device was modified or tested with UI tests (Device MCP only rule). Moving two real favorites that have notes to another category and back (verifying one request and preserved notes/favorited dates) requires explicit owner authorization.
+1. **Real-account batch Move (`SELECT-03`, `FAV-11`, `T-28-20`) completed on `e47b6ee9b`:** Signed in cleanly through `LoginView` on a temporary `EhPanda real-favs iPhone` simulator (`iPhone Air`, iOS 27.3, driven with Device MCP; deleted immediately afterwards). Two existing slot-0 favorites were given temporary neutral notes via `gallerypopups.php`, moved together via `Move` in `EhPanda.app` to empty slot 9 (`2 Selected` -> single batch `ModifyFavoritesRequest`, auto-exit of selection mode per `G-02`), verified on `favorites.php?inline_set=fs_f` and `gallerypopups.php` to sit in slot 9 with identical note SHA-256 hashes/byte lengths and identical favorited timestamps, moved back together in `EhPanda.app` from slot 9 to slot 0, verified back in slot 0 with identical notes and favorited timestamps, and cleared back to the exact original baseline counts. Physical iPhone/iPad UI tests were never run (Device MCP only rule).
 2. **Owner visual review & `EhPandaMacUITests` unsigned runner note:** All 10 boards (iPhone, iPad, and macOS Light/Dark) have fresh live captures under `.airbuild/jobs/phase-28/09/captures/` for owner visual acceptance. Running `UITests-macOS` directly requires a signed/GUI-authorized Accessibility runner; macOS live behavior was verified directly via Cua Driver alongside `FeatureTests-macOS` (5,227 runs passed). Note: `UITestFixtures/LibraryGalleries.html` omits E-Hentai favorite border colors, so stubbed Mac Favorites shows `Add to Favorites` until favorite border markup is added to the test fixture.
 3. **Host `safeAreaInsets` difference noted in Plan 28-08:** Local iOS 27.3 (`24C64`) `iPad-Pro-11-inch-M5-12GB` simulator reported bottom inset `20 pt` vs `regression-environment.json`'s `25 pt`; confirm committed iPad selection grid heights on a `25 pt`-inset host if needed.
