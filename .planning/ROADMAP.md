@@ -57,7 +57,7 @@ Rules that hold for every phase (from `REQUIREMENTS.md`): no regression on iOS a
 - [ ] **Phase 25.1: In-App Feedback and Crash Reports (INSERTED)** - Send Feedback in About sends an anonymous report to the project's AirFeedback inbox, and crash reports reach the same inbox next to the existing crash reporting
 - [x] **Phase 26: Mac App Shell** - A native Mac app with one sidebar window, pushed gallery pages, a Settings window, sign-in, downloads, links and sandboxed app data (completed 2026-12-28)
 - [x] **Phase 27: Mac Reader, Commands & Pointer** - A resizable Mac reader with trackpad zoom and keyboard paging, menu bar commands, mouse equivalents of swipe actions, a save panel and Mac test plans (completed 2026-12-31)
-- [ ] **Phase 28: Selecting Several Galleries** - A selection mode in Favorites and Downloads to move, remove, delete, pause or resume several galleries at once
+- [x] **Phase 28: Selecting Several Galleries** - A selection mode in Favorites and Downloads to move, remove, delete, pause or resume several galleries at once (completed 2027-01-01)
 - [ ] **Phase 29: Image Search** - Search the site by a picked photo and get an ordinary, filtered gallery list
 - [ ] **Phase 30: Image Limit** - The image limit row with GP and Credits, Reset and 24-hour Unlock after a cost confirmation, the reader's limit error action and `509s.gif` detection
 - [x] **Phase 31: Site Profile Copy** - The one existing site profile is copied into the EhPanda profile, with a retry and no duplicates (completed 2026-12-28)
@@ -436,35 +436,35 @@ Plans:
 - Placed after the Mac phases so the Mac keys of SELECT-07 ship and are verified with it.
 - Research recommends reducer-owned selection in both layouts (the grid has no selection API); a `List(selection:)` spike is optional.
 
-**Plans**: 10 plans in 6 waves
+**Plans**: 10/10 plans complete in 6 waves
 
 **Wave 1**
 
-- [ ] 28-01-PLAN.md - selection value, shared texts, badge and cells, with selection mode on Favorites from Select to confirm
-- [ ] 28-02-PLAN.md - explicit pause and resume, and batch pause, resume and delete with one result each
+- [x] 28-01-PLAN.md - selection value, shared texts, badge and cells, with selection mode on Favorites from Select to confirm
+- [x] 28-02-PLAN.md - explicit pause and resume, and batch pause, resume and delete with one result each
 
 **Wave 2**
 
-- [ ] 28-10-PLAN.md - selection bar with Select All and the layout switch, action row, and checks for D-01, D-02 and D-04
+- [x] 28-10-PLAN.md - selection bar with Select All and the layout switch, action row, and checks for D-01, D-02 and D-04
 
 **Wave 3**
 
-- [ ] 28-03-PLAN.md - Favorites on iPhone and iPad: move, remove, clearing, VoiceOver, keyboard and pointer
-- [ ] 28-04-PLAN.md - Downloads on iPhone and iPad: pause, resume and delete a selection
+- [x] 28-03-PLAN.md - Favorites on iPhone and iPad: move, remove, clearing, VoiceOver, keyboard and pointer
+- [x] 28-04-PLAN.md - Downloads on iPhone and iPad: pause, resume and delete a selection
 
 **Wave 4**
 
-- [ ] 28-05-PLAN.md - leaving a page ends the selection, and Select All in the macOS menu bar
-- [ ] 28-06-PLAN.md - macOS Favorites: Finder-style clicks, the updated context menu, one alert
-- [ ] 28-07-PLAN.md - macOS Downloads: the updated context menu and its alert
+- [x] 28-05-PLAN.md - leaving a page ends the selection, and Select All in the macOS menu bar
+- [x] 28-06-PLAN.md - macOS Favorites: Finder-style clicks, the updated context menu, one alert
+- [x] 28-07-PLAN.md - macOS Downloads: the updated context menu and its alert
 
 **Wave 5**
 
-- [ ] 28-08-PLAN.md - UI tests, snapshot scenarios and the advisory report
+- [x] 28-08-PLAN.md - UI tests, snapshot scenarios and the advisory report
 
 **Wave 6**
 
-- [ ] 28-09-PLAN.md - final verification of all gates and all ten boards
+- [x] 28-09-PLAN.md - final verification of all gates and all ten boards
 
 **UI hint**: yes
 
@@ -647,7 +647,7 @@ Phases execute in numeric order: 21 → 22 → 23 → 24 → 25 → 25.1 → 26 
 | 25.1. In-App Feedback and Crash Reports (INSERTED) | New Platforms & Requested Features | 10/12 | In Progress | - |
 | 26. Mac App Shell | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-28 |
 | 27. Mac Reader, Commands & Pointer | New Platforms & Requested Features | 8/8 | Complete    | 2026-12-31 |
-| 28. Selecting Several Galleries | New Platforms & Requested Features | 0/10 | Planned | - |
+| 28. Selecting Several Galleries | New Platforms & Requested Features | 10/10 | Complete    | 2027-01-01 |
 | 29. Image Search | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 30. Image Limit | New Platforms & Requested Features | 0/TBD | Not started | - |
 | 31. Site Profile Copy | New Platforms & Requested Features | 5/5 | Complete    | 2026-12-28 |

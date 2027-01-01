@@ -142,18 +142,18 @@
 
 ### SELECT - Selecting several galleries
 
-- [ ] **SELECT-01**: User can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control on iPhone and iPad, and leave it with the icon-only confirm button.
+- [x] **SELECT-01**: User can enter a selection mode on the Favorites page and on the Downloads page from a toolbar control on iPhone and iPad, and leave it with the icon-only confirm button.
   - Works in both list and grid layouts; a layout switch or rotation keeps the selection.
   - On macOS both pages select Finder-style without a mode; the existing context menu acts on the selection.
-- [ ] **SELECT-02**: User sees how many galleries are selected, announced to VoiceOver when it changes, and can select all loaded rows.
+- [x] **SELECT-02**: User sees how many galleries are selected, announced to VoiceOver when it changes, and can select all loaded rows.
   - Actions are disabled when nothing is selected; selection is cleared when the folder, order or search changes.
-- [ ] **SELECT-03**: User can move the selected favorites to another folder with one request.
-- [ ] **SELECT-04**: User can remove the selected favorites after one confirmation that states the count.
+- [x] **SELECT-03**: User can move the selected favorites to another folder with one request.
+- [x] **SELECT-04**: User can remove the selected favorites after one confirmation that states the count.
   - A failed batch shows one toast and keeps the selection; the request is attempted once.
-- [ ] **SELECT-05**: User can delete the selected downloads after one confirmation that states the count.
+- [x] **SELECT-05**: User can delete the selected downloads after one confirmation that states the count.
   - A partial failure says how many could not be deleted.
-- [ ] **SELECT-06**: User can pause the selected downloads that are active or queued and resume the selected downloads that are paused or failed, without inverting the state of mixed selections.
-- [ ] **SELECT-07**: User sees swipe actions and context menus disabled while in selection mode on iPhone and iPad.
+- [x] **SELECT-06**: User can pause the selected downloads that are active or queued and resume the selected downloads that are paused or failed, without inverting the state of mixed selections.
+- [x] **SELECT-07**: User sees swipe actions and context menus disabled while in selection mode on iPhone and iPad.
   - On macOS, Command-A selects all and Escape clears the selection.
 
 ### FILTER - In-app filters for site lists
@@ -365,13 +365,13 @@ Coverage: 125 of 125 milestone requirements are mapped to Phases 21 to 34; none 
 | FAV-09 | Phase 24 | Complete |
 | FAV-10 | Phase 24 | Complete |
 | FAV-11 | Phase 24 | Complete |
-| SELECT-01 | Phase 28 | Pending |
-| SELECT-02 | Phase 28 | Pending |
-| SELECT-03 | Phase 28 | Pending |
-| SELECT-04 | Phase 28 | Pending |
-| SELECT-05 | Phase 28 | Pending |
-| SELECT-06 | Phase 28 | Pending |
-| SELECT-07 | Phase 28 | Pending |
+| SELECT-01 | Phase 28 | Complete |
+| SELECT-02 | Phase 28 | Complete |
+| SELECT-03 | Phase 28 | Complete |
+| SELECT-04 | Phase 28 | Complete |
+| SELECT-05 | Phase 28 | Complete |
+| SELECT-06 | Phase 28 | Complete |
+| SELECT-07 | Phase 28 | Complete |
 | FILTER-01 | Phase 25 | Complete |
 | FILTER-02 | Phase 25 | Complete |
 | FILTER-03 | Phase 25 | Complete |

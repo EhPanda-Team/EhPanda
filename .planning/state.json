@@ -151,7 +151,7 @@
     {
       "number": "28",
       "name": "Selecting Several Galleries",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "29",
@@ -192,7 +192,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 6 of 16 · 56% · executing"
+    "reason": "Phase 6 of 16 · 62% · executing"
   },
-  "updated_at": "2026-12-30T18:06:06.865Z"
+  "updated_at": "2027-01-01T01:37:18.174Z"
 }
