@@ -36,7 +36,11 @@ struct RequestImageLimitPlaceholderTests {
             .response()
         }
 
-        #expect(result == .failure(.imageLimitReached))
+        guard case .failure(let error) = result else {
+            Issue.record("Expected .failure(.imageLimitReached), got \(result)")
+            return
+        }
+        #expect(error == .imageLimitReached)
     }
 
     @Test
@@ -75,12 +79,4 @@ struct RequestImageLimitPlaceholderTests {
 private func cleanUp(session: URLSession, handle: StubHandle) {
     session.invalidateAndCancel()
     handle.tearDown()
-}
-
-extension GalleryMPVImageURLResponse: @retroactive Equatable {
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.imageURL == rhs.imageURL
-            && lhs.originalImageURL == rhs.originalImageURL
-            && lhs.skipServerIdentifier == rhs.skipServerIdentifier
-    }
 }
