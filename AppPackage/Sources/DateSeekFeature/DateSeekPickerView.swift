@@ -427,21 +427,31 @@ private struct MacSeekButton: View {
     }
 }
 
+private struct MacDateSeekPopoverContent<PopoverContent: View>: View {
+    @Bindable var store: StoreOf<DateSeekReducer>
+    let content: (DateSeekPickerView) -> PopoverContent
+
+    var body: some View {
+        content(
+            DateSeekPickerView(
+                selectedDate: $store.date,
+                navigation: store.navigation,
+                seekAction: { store.send(.performSeek($0)) }
+            )
+        )
+    }
+}
+
 public extension View {
     /// Anchors a native macOS Seek to Date popover directly beneath a calendar toolbar control.
     func macDateSeekPopover<PopoverContent: View>(
         store: Binding<StoreOf<DateSeekReducer>?>,
         @ViewBuilder content: @escaping (DateSeekPickerView) -> PopoverContent
     ) -> some View {
-        popover(item: store, arrowEdge: .bottom) { dateSeekStore in
-            @Bindable var dateSeekStore = dateSeekStore
-            content(
-                DateSeekPickerView(
-                    selectedDate: $dateSeekStore.date,
-                    navigation: dateSeekStore.navigation,
-                    seekAction: { dateSeekStore.send(.performSeek($0)) }
-                )
-            )
+        popover(isPresented: Binding(store), arrowEdge: .bottom) {
+            if let dateSeekStore = store.wrappedValue {
+                MacDateSeekPopoverContent(store: dateSeekStore, content: content)
+            }
         }
     }
 }

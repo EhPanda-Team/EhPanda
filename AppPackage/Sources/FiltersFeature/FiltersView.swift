@@ -401,8 +401,10 @@ extension View {
         store: Binding<StoreOf<FiltersReducer>?>,
         @ViewBuilder content: @escaping (FiltersView) -> PopoverContent
     ) -> some View {
-        popover(item: store, arrowEdge: .bottom) { filtersStore in
-            content(FiltersView(store: filtersStore))
+        popover(isPresented: Binding(store), arrowEdge: .bottom) {
+            if let filtersStore = store.wrappedValue {
+                content(FiltersView(store: filtersStore))
+            }
         }
     }
 }

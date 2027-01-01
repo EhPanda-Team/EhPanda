@@ -110,8 +110,10 @@ extension View {
         store: Binding<StoreOf<NewSavedSearchReducer>?>,
         @ViewBuilder content: @escaping (NewSavedSearchView) -> PopoverContent
     ) -> some View {
-        popover(item: store, arrowEdge: .bottom) { saveStore in
-            content(NewSavedSearchView(store: saveStore))
+        popover(isPresented: Binding(store), arrowEdge: .bottom) {
+            if let saveStore = store.wrappedValue {
+                content(NewSavedSearchView(store: saveStore))
+            }
         }
     }
 }
