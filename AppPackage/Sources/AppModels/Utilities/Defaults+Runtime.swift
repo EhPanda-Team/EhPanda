@@ -57,6 +57,6 @@ extension Defaults.URL {
     public static func exchangeGP(host: GalleryHost) -> Foundation.URL {
         host.url
             .appending(path: "exchange.php")
-            .appending(queryItems: [URLQueryItem(name: "t", value: "gp")])
+            .appending(queryItems: ["t": "gp"])
     }
 }

@@ -2,7 +2,7 @@ public import AppModels
 import AppTools
 public import Foundation
 import Kanna
-import ParserFeature
+public import ParserFeature
 
 public struct ImageLimitsHomeRequest: Request {
     public init(

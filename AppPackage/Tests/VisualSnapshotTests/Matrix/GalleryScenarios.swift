@@ -667,7 +667,7 @@ extension GalleryScenarios {
             state.imageURLLoadingStates = [1: .loading]
         case .imageLimit:
             let offer = ImageLimitPurchaseOffer(
-                kind: .resetQuota,
+                kind: .resetLimit,
                 costGP: 5_120,
                 formFieldName: "reset_imagelimit",
                 formFieldValue: "Reset Quota",

@@ -64,7 +64,7 @@ struct UITestImageLimitStubTests {
                     #expect(homeSnapshot.mode == .ipBased(isRestricted: false, unlockOffer: nil))
                     #expect(balances.galleryPoints == 123_000)
                 case (.insufficient, false):
-                    #expect(homeSnapshot.mode.purchaseOffer?.kind == .resetQuota)
+                    #expect(homeSnapshot.mode.purchaseOffer?.kind == .resetLimit)
                     #expect(balances.totalGP == 600)
                 case (.overLimit, true):
                     #expect(balances.galleryPoints == 119_880)

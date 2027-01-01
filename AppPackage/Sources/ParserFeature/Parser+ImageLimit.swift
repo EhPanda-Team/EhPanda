@@ -120,7 +120,7 @@ extension Parser {
 
 // MARK: Helpers
 private extension Parser {
-    static func imageLimitsHomebox(in doc: any HTMLDocument) -> XMLElement? {
+    static func imageLimitsHomebox(in doc: any HTMLDocument) -> (any XMLElement)? {
         guard let heading = doc.xpath("//h2").first(where: { node in
             normalizedText(node.text).caseInsensitiveCompare("Image Limits") == .orderedSame
         }) else {
@@ -131,13 +131,13 @@ private extension Parser {
         )
     }
 
-    static func homeboxParagraphs(in homebox: XMLElement) -> [XMLElement] {
+    static func homeboxParagraphs(in homebox: any XMLElement) -> [any XMLElement] {
         homebox.xpath(".//p").filter({ $0.at_xpath(".//input") == nil })
     }
 
     static func parseAccountBasedMode(
-        in homebox: XMLElement,
-        paragraphs: [XMLElement]
+        in homebox: any XMLElement,
+        paragraphs: [any XMLElement]
     ) -> ImageLimitMode? {
         for paragraph in paragraphs {
             let text = normalizedText(paragraph.text).lowercased()
@@ -159,7 +159,7 @@ private extension Parser {
     }
 
     static func parsePurchaseOffer(
-        in homebox: XMLElement,
+        in homebox: any XMLElement,
         defaultKind: ImageLimitPurchaseOffer.Kind
     ) -> ImageLimitPurchaseOffer? {
         guard let form = homebox.xpath(".//form").first(where: { formNode in
@@ -197,7 +197,7 @@ private extension Parser {
         )
     }
 
-    static func parseOfferCostGP(in homebox: XMLElement) -> Int? {
+    static func parseOfferCostGP(in homebox: any XMLElement) -> Int? {
         for paragraph in homeboxParagraphs(in: homebox) {
             let text = normalizedText(paragraph.text)
             let lowercased = text.lowercased()
@@ -228,7 +228,7 @@ private extension Parser {
 
     static func parseImageLimitRefusalMessage(
         doc: any HTMLDocument,
-        homebox: XMLElement
+        homebox: any XMLElement
     ) -> String? {
         let explicitNoticeNodes = homebox.xpath(
             ".//*[contains(concat(' ', normalize-space(@class), ' '), ' error ')"
@@ -237,7 +237,7 @@ private extension Parser {
         let pageNoticeNodes = doc.xpath(
             "//div[contains(concat(' ', normalize-space(@class), ' '), ' d ')]//p"
         )
-        for node in explicitNoticeNodes + pageNoticeNodes {
+        for node in Array(explicitNoticeNodes) + Array(pageNoticeNodes) {
             if let sanitized = sanitizeRefusalText(node.text) {
                 return sanitized
             }
@@ -279,7 +279,7 @@ private extension Parser {
         return String(collapsed.prefix(200))
     }
 
-    static func parseAvailableCredits(in buySection: XMLElement) -> Int? {
+    static func parseAvailableCredits(in buySection: any XMLElement) -> Int? {
         for candidate in sectionTextCandidates(in: buySection) {
             if let value = labeledValue(
                 in: candidate,
@@ -293,7 +293,7 @@ private extension Parser {
         return nil
     }
 
-    static func parseAvailableGP(in sellSection: XMLElement) -> Int? {
+    static func parseAvailableGP(in sellSection: any XMLElement) -> Int? {
         for candidate in sectionTextCandidates(in: sellSection) {
             if let value = labeledValue(
                 in: candidate,
@@ -352,7 +352,7 @@ private extension Parser {
         return nil
     }
 
-    static func sectionTextCandidates(in section: XMLElement) -> [String] {
+    static func sectionTextCandidates(in section: any XMLElement) -> [String] {
         var candidates = section.xpath(".//div | .//p").map({ normalizedText($0.text) })
         candidates.append(normalizedText(section.text))
         return candidates.filter({ !$0.isEmpty })

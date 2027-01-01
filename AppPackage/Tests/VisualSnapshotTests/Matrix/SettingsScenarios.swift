@@ -102,7 +102,7 @@ enum SettingsScenarios {
         switch kind {
         case .normal, .confirmation:
             let offer = ImageLimitPurchaseOffer(
-                kind: .resetQuota,
+                kind: .resetLimit,
                 costGP: 1_240,
                 formFieldName: "reset_imagelimit",
                 formFieldValue: "Reset Quota",
@@ -116,7 +116,7 @@ enum SettingsScenarios {
             client = stubbedImageLimitClient(status: status, offer: offer)
         case .overLimit:
             let offer = ImageLimitPurchaseOffer(
-                kind: .resetQuota,
+                kind: .resetLimit,
                 costGP: 5_120,
                 formFieldName: "reset_imagelimit",
                 formFieldValue: "Reset Quota",

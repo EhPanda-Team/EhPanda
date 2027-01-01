@@ -1,5 +1,5 @@
 import AnimatedImageFeature
-import AppModels
+public import AppModels
 public import AppTools
 import ComposableArchitecture
 public import Dependencies

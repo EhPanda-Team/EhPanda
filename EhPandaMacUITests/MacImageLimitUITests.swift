@@ -60,7 +60,7 @@ final class MacImageLimitUITests: MacAppTestCase {
             "ReaderImageLimitView did not appear for 509 placeholder."
         )
 
-        let purchaseButton = blockedView.buttons[AccessibilityIdentifiers.imageLimitPurchaseButton].firstMatch
+        let purchaseButton = blockedView.buttons[AccessibilityIdentifiers.readerImageLimitPurchaseButton].firstMatch
         clickWhenHittable(purchaseButton, name: "Reader Reset Image Limit")
 
         let confirmAction = app.buttons[Copy.resetConfirmAction].firstMatch

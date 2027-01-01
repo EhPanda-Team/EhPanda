@@ -217,7 +217,7 @@ final class ImageLimitUITests: XCTestCase {
             "509 placeholder did not surface ReaderImageLimitView."
         )
 
-        let purchaseButton = blockedView.buttons[AccessibilityIdentifiers.imageLimitPurchaseButton].firstMatch
+        let purchaseButton = blockedView.buttons[AccessibilityIdentifiers.readerImageLimitPurchaseButton].firstMatch
         XCTAssertTrue(purchaseButton.waitForExistence(timeout: 10), "Reader purchase button missing.")
         purchaseButton.tapWhenHittable("Reader Reset Image Limit")
 
