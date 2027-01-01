@@ -1,7 +1,7 @@
 ---
 phase: 30
 slug: image-limit
-status: ready-for-design-and-capture
+status: ready-for-design
 researched: 2027-01-01
 head: "2dd4b8050"
 design_gate: required
@@ -22,11 +22,11 @@ Phase 30 adds signed-in image viewing quota visibility (`home.php`), Gallery Poi
 
 Five structural findings shape the phase plan:
 
-1. **No Image Limit UI, parser, request, or design boards exist yet.** `SettingFeature` (`AccountSettingReducer`, `AccountSettingView`), `NetworkingFeature`, and `ParserFeature` have no `home.php` or `exchange.php` endpoints, and `../ehpanda-design/app/STATUS.md` (`Updated: 2026-12-31`) has no Image Limit boards or behavior entries in `18-settings.md` or `17-reader.md`. Because `ROADMAP.md` marks Phase 30 with `UI hint: yes` and `AGENTS.local.md` requires design-first execution, the design pass and 6-language copy pass must land before UI implementation plans start.
+1. **No Image Limit UI, parser, or request implementation exists yet, while the 6-language copy pack is approved.** `SettingFeature` (`AccountSettingReducer`, `AccountSettingView`), `NetworkingFeature`, and `ParserFeature` have no `home.php` or `exchange.php` endpoints, and `../ehpanda-design/app/STATUS.md` (`Updated: 2026-12-31`) has no Image Limit boards or behavior entries in `18-settings.md` or `17-reader.md`. The 6-language copy pack (all Phase 30 keys with named `%#@variable@` substitutions and CLDR plurals) is approved by product and ready for Phase 30 planning once the `.pen` boards land from the design pass.
 2. **A critical reader bug currently hides `.imageLimitReached`.** `ImageClient.readerImageData` (`AppPackage/Sources/ImageClient/ImageClient.swift`) throws `AppError.imageLimitReached` when bytes match `509.gif`, **but `ImageClient.fetchReaderImageAsset` catches every error and returns `nil`**. `ByteRoutedReaderImage` (`AppPackage/Sources/ReadingFeature/ReadingViewComponents.swift`) then calls `onFailed()`, which sets `imageURLLoadingStates[page] = .failed(.webImageFailed)` instead of `.failed(.imageLimitReached)`. Additionally, `Parser.parseGalleryNormalImageURL` and `GalleryMPVImageURLRequest` do not reject `509.gif` / `509s.gif` URLs at page-detection time.
 3. **`509` detection is split across three uncoordinated places.** `ImagePlaceholderFingerprint` (`AppPackage/Sources/AppModels/Support/ImagePlaceholderFingerprint.swift`) knows only `509.gif` (28,658 bytes, SHA-1 `f54b887b017694dc25eb1a1404f71981885f8ed9`), `DownloadClient+Manager.swift` hardcodes `imageLimitReachedImageURLSuffixes` with only `509.gif`, and `DownloadClient+ResponseValidationHelpers.swift` / `DownloadClient+ResponseValidation.swift` pre-gate file inspection on `== ImagePlaceholderFingerprint.imageLimitReachedByteCount`. Centralizing both byte fingerprints and URL suffixes in `ImagePlaceholderFingerprint` prevents `509s.gif` (1,009 bytes, SHA-1 `6a0379fb64e30cc810f1ef368f586d714beddb04`) from drifting between reader, downloader, and page detection.
 4. **Account settings and Reader cannot depend on each other.** `SettingFeature` imports `GalleryFeature` and `ReadingSettingFeature`, while `ReadingFeature` imports `ReadingSettingFeature` and `NetworkingFeature`. Introducing dedicated `ImageLimitClient` and `ImageLimitFeature` modules avoids module cycles and lets both `AccountSettingReducer` and `ReadingReducer` share one tested confirmation and state machine.
-5. **Signed-in HTML captures are a hard prerequisite for parser/write fidelity.** Public checks verified `509.gif` and `509s.gif`, but `home.php` Image Limits box markup (account-based, IP-based unrestricted, IP-based restricted, unlimited/donator), `exchange.php` `kGP`/Credits markup and conversion rate, and the exact Reset / 24-hour Unlock POST form fields and response/error HTML require a signed-in capture pass with all account identifiers scrubbed before committing fixtures.
+5. **Live account-based `home.php` and `exchange.php?t=gp` markup is verified; IP-based and POST variants still need capture.** Live structural inspection confirmed the exact DOM and form fields for account-based `home.php` (`Image Limits` box) and `exchange.php?t=gp` (`Credits` + `kGP` balances and `Credits per 1000 GP` rates). IP-based unrestricted/restricted, unlimited/donator, and Reset/Unlock POST response/error HTML remain to be captured with identifiers scrubbed before committing fixtures.
 
 ---
 
@@ -245,28 +245,47 @@ Create `AppPackage/Sources/AppModels/Support/ImageLimit.swift`:
 
 ### 3.3 `NetworkingFeature` & `ParserFeature`
 
+#### Verified Live Markup Contract (`home.php` & `exchange.php?t=gp`)
+
+Structural capture of live signed-in pages verified the following exact HTML contract (with synthetic values shown):
+
+1. **`home.php` (`Image Limits` box):**
+   - `<h2>Image Limits</h2>` is followed immediately by `<div class="homebox">` containing:
+     - `<p>You are currently at <strong>1,234</strong> towards your account limit of <strong>5,000</strong>.</p>`
+     - `<p>You can reset your image quota by spending <strong>1,234</strong> GP.</p>`
+     - `<form action="" method="post"><p><input type="submit" name="reset_imagelimit" value="Reset Quota" style="width:120px"></p></form>` (when cost is `0` or unavailable, the `<input>` carries `disabled="disabled"`).
+   - Reset POST payload: `reset_imagelimit=Reset+Quota` (`application/x-www-form-urlencoded`).
+   - `home.php` does not display `GP` or `Credits` balances in the Image Limits box; those are fetched from `exchange.php?t=gp`.
+
+2. **`exchange.php?t=gp` (The GP Exchange):**
+   - URL: `https://e-hentai.org/exchange.php?t=gp` (and check `exhentai.org` parity during capture).
+   - Inside `<div class="outer">`, the two market summary blocks (`Last 8 Hours (Credits per 1000 GP)` and `Last 24 Hours (Credits per 1000 GP)`) expose `<strong>High</strong>: {high} Credits`, `<strong>Low</strong>: {low} Credits`, `<strong>Avg</strong>: {avg} Credits`, and `<strong>Vol</strong>: {vol} kGP` (e.g., `Avg: 200 Credits` per `1000 GP`), which can inform Credit-to-GP shortfall affordability checks (`LIMIT-07`).
+   - Inside the balance `<div class="outer">`, two `<div style="margin-top:5px; font-weight:bold">` rows appear:
+     - Under `<h2>Buy GP</h2>`: `Available: 42,000 Credits`
+     - Under `<h2>Sell GP</h2>`: `Available: 125 kGP` (`1 kGP = 1,000 GP`; convert integer/decimal `kGP` to `GP` via exact decimal scaling by `1,000`).
+
 #### `Parser+ImageLimit.swift` (`ParserFeature`)
 Uses `Kanna` (existing dependency, no second HTML parser):
 1. `parseImageLimitsHome(doc: any HTMLDocument) throws -> ImageLimitHomeSnapshot`:
    - Checks `Parser.parseResponseError(doc: doc)` first; rejects login walls (`kokomade`, `bounce_login.php` without home markup) -> `.loginRequired` and IP bans -> `.ipBanned`.
-   - Verifies the document is actually `home.php` (e.g., presence of the Image Limits heading/box or `home.php` structure), throwing `.parseFailed` if a 2xx page is the wrong page (`REQUIREMENTS.md` rule: "a 2xx answer with the wrong page counts as a failure").
+   - Verifies the document is actually `home.php` (presence of `<h2>Image Limits</h2>` / `<div class="homebox">`), throwing `.parseFailed` if a 2xx page is the wrong page (`REQUIREMENTS.md` rule: "a 2xx answer with the wrong page counts as a failure").
    - Extracts:
-     - Mode: account-based (`used` / `limit` integers, parsing comma-separated numbers), IP-based unrestricted, IP-based restricted, or unlimited/donator.
-     - Reset / Unlock form fields and GP cost (exact `<form>` / `<input>` / text structure to be verified in signed-in capture).
+     - Mode: account-based (`used` / `limit` integers from `<strong>` tags inside the `Image Limits` `<div class="homebox">`, parsing comma-separated numbers), IP-based unrestricted, IP-based restricted, or unlimited/donator.
+     - Reset / Unlock form (`name="reset_imagelimit"`, `value`, `disabled` attribute, and GP cost from the `"spending <strong>...</strong> GP"` paragraph; plus IP-based unlock form fields once captured).
      - Any site error/notice banner returned after a Reset/Unlock POST (e.g. insufficient funds / cooldown / refusal text) so failed purchases surface the site's reason (`LIMIT-07`).
 2. `parseExchangeBalances(doc: any HTMLDocument) throws -> ImageLimitBalances`:
-   - Verifies the document is `exchange.php` (or extracts balances from `home.php` if `home.php` also shows them - confirm in signed-in capture!).
-   - Parses GP (handling `kGP` decimal/comma strings -> `Int` GP) and Credits (`Int`), plus current Credit-to-GP exchange rate if displayed on `exchange.php` (`LIMIT-02`, `LIMIT-07`).
+   - Verifies the document is `exchange.php?t=gp` (presence of `Buy GP` / `Sell GP` inside `<div class="outer">`).
+   - Parses `Available: {credits} Credits` under `<h2>Buy GP</h2>` -> `Int` Credits, `Available: {kgp} kGP` under `<h2>Sell GP</h2>` -> `Int` GP (`kGP * 1,000`), plus optional `Last 24 Hours` `High` / `Avg` Credits per `1000 GP` rate (`LIMIT-02`, `LIMIT-07`).
    - Throws `.parseFailed` on unexpected HTML.
 
 #### `Request+ImageLimit.swift` (`NetworkingFeature`)
 - `ImageLimitsHomeRequest` (`GET <host>/home.php`):
   - Idempotent read (`fetch` default retries allowed, `requireSuccessStatus(response)`), parses via `Parser.parseImageLimitsHome`.
-- `ExchangeBalancesRequest` (`GET <host>/exchange.php`):
-  - Idempotent read (`requireSuccessStatus(response)`), parses via `Parser.parseExchangeBalances`. (Note: verify in signed-in capture whether `exchange.php` exists on `exhentai.org` or only `e-hentai.org`, and whether GP/Credits are on `home.php` too!)
+- `ExchangeBalancesRequest` (`GET <host>/exchange.php?t=gp`):
+  - Idempotent read (`requireSuccessStatus(response)`), parses via `Parser.parseExchangeBalances`. (Note: verify whether `exchange.php?t=gp` is served on `exhentai.org` or only `e-hentai.org`.)
 - `ImageLimitPurchaseRequest` (`POST <host>/home.php`):
   - **CRITICAL (`LIMIT-05`, `LIMIT-06`, Pitfall 1 & Pitfall 5):**
-    - MUST pass `attempts: 1` to `fetch(request, in: urlSession, attempts: 1)`. Never retry a GP-spending POST!
+    - Submits `reset_imagelimit=Reset+Quota` (or the captured IP-unlock field) with `attempts: 1` (`fetch(request, in: urlSession, attempts: 1)`). Never retry a GP-spending POST!
     - MUST call `try requireSuccessStatus(response)`.
     - MUST parse the returned HTML (`Parser.parseImageLimitsHome` or refusal message check) to verify the purchase actually returned the `home.php` page and detect any site refusal message (throwing a typed error carrying the site's reason if the purchase failed on a 2xx response).
 
@@ -372,16 +391,16 @@ Following `AGENTS.md` ("Platform boundary") and `AppPackage/Sources/AppTools/`:
 
 Because E-Hentai forum login is behind Cloudflare and image-limit/GP pages require an authenticated session, **signed-in HTML captures are required before finalizing `Parser+ImageLimit.swift` and `Request+ImageLimit.swift`**. (Can use the existing E-Hentai account from the password book during capture execution.)
 
-### 5.1 Pages & Responses to Capture
+### 5.1 Pages & Responses Status
 
-| # | Target | Method & URL | Purpose / Fields to Verify |
+| # | Target | Method & URL | Status & Fields |
 | :--- | :--- | :--- | :--- |
-| 1 | Account-based `home.php` | `GET https://e-hentai.org/home.php` (and check `https://exhentai.org/home.php`) | Exact HTML of the `"Image Limits"` box: `used` & `limit` selectors, Reset GP cost text, Reset `<form>` action URL, hidden/submit `<input>` names & values, and whether `home.php` also displays current GP/Credits or links to `exchange.php`. Also test `exhentai.org/home.php` parity. |
-| 2 | IP-based `home.php` (unrestricted & restricted) | `GET https://e-hentai.org/home.php` (non-donator/IP-tracked state or cleared/IP mode) | Exact wording & DOM structure for IP-based unrestricted (no numbers) and IP-based restricted (`24-hour Unlock` form fields, GP cost, disabled vs enabled button attributes). |
-| 3 | Unlimited / Donator `home.php` (if reachable, or verified DOM difference) | `GET https://e-hentai.org/home.php` | Exact markup when image viewing is unlimited (verify no bar / no Reset form). |
-| 4 | `exchange.php` | `GET https://e-hentai.org/exchange.php` (and check `exhentai.org/exchange.php`) | Exact HTML for GP balance (`kGP` format, decimal/commas), Credits balance, Credit-to-GP exchange rate / 24h high rate text, and whether `exhentai.org` serves `exchange.php` or 404s. |
-| 5 | Reset / Unlock POST response (success & refusal) | `POST https://e-hentai.org/home.php` (with captured form fields) | Confirm HTTP status, returned HTML (whether it renders updated `home.php` directly or redirects), and exact error/refusal HTML/text when funds are insufficient or action is refused (`LIMIT-07`). |
-| 6 | Live `509s.gif` & `509.gif` check | `GET https://ehgt.org/g/509s.gif` and `https://exhentai.org/img/509s.gif` (plus `509.gif`) | Confirm current byte length (`1,009` / `28,658`), SHA-1 (`6a0379fb64e30cc810f1ef368f586d714beddb04` / `f54b887b017694dc25eb1a1404f71981885f8ed9`), and check where `509s.gif` is served in HTML (viewer page `/s/...` vs thumbnail/preview vs MPV JSON). |
+| 1 | Account-based `home.php` | `GET https://e-hentai.org/home.php` | **Structural markup verified:** `<h2>Image Limits</h2>` + `<div class="homebox">`, `<strong>{used}</strong>` / `<strong>{limit}</strong>`, `spending <strong>{cost}</strong> GP`, form `name="reset_imagelimit" value="Reset Quota"` with optional `disabled="disabled"`. Still check `exhentai.org/home.php` parity and commit scrubbed fixture. |
+| 2 | IP-based `home.php` (unrestricted & restricted) | `GET https://e-hentai.org/home.php` | **Pending capture:** exact wording & DOM structure for IP-based unrestricted (no numbers) and IP-based restricted (`24-hour Unlock` form field name/value, GP cost, `disabled` attribute). |
+| 3 | Unlimited / Donator `home.php` (if reachable) | `GET https://e-hentai.org/home.php` | **Pending capture:** exact markup when image viewing is unlimited (verify no bar / no Reset form). |
+| 4 | `exchange.php?t=gp` | `GET https://e-hentai.org/exchange.php?t=gp` | **Structural markup verified:** inside `.outer`, `Available: {credits} Credits` under `<h2>Buy GP</h2>`, `Available: {kgp} kGP` under `<h2>Sell GP</h2>`, plus `Last 8/24 Hours (Credits per 1000 GP)` `High`/`Low`/`Avg`. Still check `exhentai.org` parity and commit scrubbed fixture. |
+| 5 | Reset / Unlock POST response (success & refusal) | `POST https://e-hentai.org/home.php` | **Pending capture:** confirm HTTP status, returned HTML (direct `home.php` vs redirect), and exact error/refusal HTML/text when funds are insufficient or action is refused (`LIMIT-07`). |
+| 6 | Live `509s.gif` & `509.gif` check | `GET https://ehgt.org/g/509s.gif` and `https://exhentai.org/img/509s.gif` (plus `509.gif`) | Byte lengths (`1,009` / `28,658`) and SHA-1s (`6a0379fb...` / `f54b887b...`) verified; confirm where `509s.gif` appears in live HTML / MPV responses. |
 
 ### 5.2 Scrubbing Rules Before Committing Fixtures
 
@@ -431,7 +450,9 @@ Before placing any captured HTML into `AppPackage/Sources/TestingSupport/Resourc
 
 ## 7. Required 6-Language Copy List (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`)
 
-Every new user-facing and accessibility string must be localized across all 6 currently shipped locales (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`), with named `%#@...@` substitutions for numeric parameters and matching CLDR plural categories (`one`/`other` for `en`/`de`; `other` only for `ja`/`ko`/`zh-Hans`/`zh-Hant`, verified by `Scripts/catalog/check_catalogs.py`).
+**Status:** Approved by product (all Phase 30 keys with named `%#@variable@` substitutions and valid CLDR plural categories are ready for Phase 30 planning once the `.pen` boards land from the design pass).
+
+Every new user-facing and accessibility string is localized across all 6 currently shipped locales (`en`, `de`, `ja`, `ko`, `zh-Hans`, `zh-Hant`), with named `%#@...@` substitutions for numeric parameters and matching CLDR plural categories (`one`/`other` for `en`/`de`; `other` only for `ja`/`ko`/`zh-Hans`/`zh-Hant`, verified by `Scripts/catalog/check_catalogs.py`).
 
 ### Existing Reusable Keys (Do Not Duplicate)
 - `AppModels`: `app_error.image_limit_reached` (`"Image Limit Reached"`), `app_error.image_limit_reached_description` (`"You’ve reached your image viewing limit."`), `app_error.image_limit_reached_solution` (note: currently `"Wait for your limit to reset, then try again."` - keep or verify whether solution text needs updating).
@@ -504,7 +525,7 @@ Suggested module home: `ImageLimitFeature/Resources/Localizable.xcstrings` (or `
 
 ## 9. Open Questions (Resolved by Signed-In Capture & Design Pass)
 
-1. **`home.php` and `exchange.php` live HTML structure:** Exact selectors, form `<input>` names/values for Reset and 24-hour Unlock, how `kGP` / `GP` / `Credits` and conversion rates appear across `home.php` and `exchange.php`, whether `exhentai.org/home.php` and `exhentai.org/exchange.php` mirror `e-hentai.org` or if `exchange.php` is `e-hentai.org`-only, and whether IP-based *unrestricted* mode also exposes 24-hour Unlock or only IP-based *restricted* mode.
+1. **Remaining uncaptured `home.php` / POST variants:** Account-based `home.php` and `exchange.php?t=gp` markup are now verified. Still to confirm via signed-in capture: IP-based unrestricted/restricted `home.php` (including 24-hour Unlock form input name/value and whether unrestricted mode exposes Unlock), unlimited `home.php`, Reset/Unlock POST response & refusal HTML, and `exhentai.org` parity for `home.php` / `exchange.php?t=gp`.
 2. **Where `509s.gif` appears on live site:** Confirmed served at `ehgt.org/g/509s.gif` and `exhentai.org/img/509s.gif` (1,009 bytes); verify during capture whether it appears in `/s/` page HTML, previews, thumbnails, or MPV responses.
 3. **Reader dual-page spread behavior on purchase (`LIMIT-09`):** When two pages are visible side by side in landscape Dual-Page Mode and both fail with `.imageLimitReached`, confirm whether purchasing from one page reloads only that page or both currently displayed pages in the spread.
 4. **UI design decisions (design pass gate):** Exact section placement and visual layout in `AccountSettingView` (iOS, iPad, Mac, Vision), non-color over-limit indicator style, and reader `UnloadedPage` limit-error layout.
