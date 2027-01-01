@@ -8,6 +8,16 @@ enum MacVerticalScrollStep: Equatable, Sendable {
     case pageDown
 }
 
+enum ReaderReadout {
+    static func compact(pages: [Int], total: Int) -> String {
+        if pages.count >= 2, let first = pages.first, let last = pages.last {
+            return "\(first)-\(last) / \(total)"
+        }
+        return "\(pages.first ?? 1) / \(total)"
+    }
+}
+
+/// Shared hardware keyboard command mapping used by both macOS and visionOS readers.
 enum MacReaderKeyCommand: Equatable, Sendable {
     case turnPage(Int)
     case scrollVertical(MacVerticalScrollStep)
@@ -78,3 +88,5 @@ enum MacReaderKeyCommand: Equatable, Sendable {
         }
     }
 }
+
+typealias VisionReaderKeyCommand = MacReaderKeyCommand

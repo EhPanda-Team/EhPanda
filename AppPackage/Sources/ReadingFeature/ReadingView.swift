@@ -6,7 +6,6 @@ import AutomationIdentifiers
 public import ComposableArchitecture
 import Dependencies
 import HapticsClient
-import LiveTextTranslation
 import Observation
 import OSLogExt
 import ReadingSettingFeature
@@ -15,6 +14,9 @@ import SFSafeSymbolsExt
 import Sharing
 public import SwiftUI
 import SystemNotification
+#if !os(visionOS)
+import LiveTextTranslation
+#endif
 #if DEBUG
 import Synchronization
 #endif
@@ -27,7 +29,9 @@ public struct ReadingView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     #endif
@@ -42,17 +46,24 @@ public struct ReadingView: View {
     // model clamps keep every write safe.
     @Shared(.setting) var setting: Setting
 
+    #if !os(visionOS)
     @State var liveTextHandler = LiveTextHandler()
+    #endif
     @State var autoPlayHandler = AutoPlayHandler()
     @State var gestureHandler = GestureHandler()
+    #if os(iOS)
     @State var closeSwipeController = CloseSwipeController()
+    @State private var lowerPanelHeight: CGFloat = 0
+    #endif
     @State var deviceState: WindowDevice?
     @State var pagerSeed = PagerSeed()
-    @State private var lowerPanelHeight: CGFloat = 0
     @State var verticalAnimatablePages = Set<Int>()
     #if os(macOS)
     @State var macControls = MacReaderControlsState()
     @FocusState var macFocusTarget: MacReaderFocusTarget?
+    #elseif os(visionOS)
+    @State var visionVerticalScrollRequest: VerticalScrollRequest?
+    @FocusState var visionFocusTarget: VisionReaderFocusTarget?
     #endif
     let macPresentationMode: MacReaderPresentationMode
     let onErrorTap: (@MainActor @Sendable (ErrorInfo) -> Void)?
@@ -99,6 +110,7 @@ public struct ReadingView: View {
         Self.effectiveStripWidthFraction(readingSetting: store.readingSetting, isLandscape: isLandscape)
     }
 
+    #if os(iOS)
     private var closeSwipeMode: CloseSwipeMode {
         store.readingSetting.readingDirection == .vertical ? .verticalEdgeInward : .horizontalSwipeDown
     }
@@ -111,10 +123,13 @@ public struct ReadingView: View {
         #endif
         return store.showsPanel ? .automatic : .hidden
     }
+    #endif
 
     private var effectiveToastBottomInset: CGFloat {
         #if os(macOS)
         macControls.showsControls ? macControls.lowerPanelHeight : 0
+        #elseif os(visionOS)
+        0
         #else
         store.showsPanel ? lowerPanelHeight : 0
         #endif
@@ -124,6 +139,8 @@ public struct ReadingView: View {
         Group {
             #if os(macOS)
             macReaderBody
+            #elseif os(visionOS)
+            visionReaderBody
             #else
             iosReaderBody
             #endif
@@ -151,9 +168,11 @@ public struct ReadingView: View {
         .onChange(of: scenePhase, initial: true) {
             let isActive = scenePhase == .active
             store.send(.onScenePhaseChanged(isActive))
+            #if os(iOS)
             if !isActive {
                 closeSwipeController.cancelPopForInactiveScene()
             }
+            #endif
         }
         .onChange(of: store.manualTurnCount) {
             autoPlayHandler.policy = .off
@@ -167,6 +186,9 @@ public struct ReadingView: View {
             item: $store.scope(\.$destination, action: \.destination).readingSetting
         ) { readingSettingStore in
             NavigationStack {
+                #if os(visionOS)
+                ReadingSettingView(store: readingSettingStore, showsDoneButton: true)
+                #else
                 ReadingSettingView(store: readingSettingStore)
                     .toolbar {
                         // In a window compact in height the sheet covers the whole screen, so it carries
@@ -181,7 +203,11 @@ public struct ReadingView: View {
                             }
                         }
                     }
+                #endif
             }
+            #if os(visionOS)
+            .frame(minWidth: 440, idealWidth: 480, minHeight: 480, idealHeight: 560)
+            #endif
             .privacyMask()
         }
         .sheet(item: $store.destination.share, id: \.id) { shareItemBox in
@@ -212,19 +238,21 @@ public struct ReadingView: View {
                 }
             }
         )
+        #if !os(visionOS)
         .environment(liveTextHandler.translator)
         .liveTextTranslations(for: liveTextHandler.translator)
+        .animation(.default, value: liveTextHandler.enablesLiveText)
+        .animation(.default, value: liveTextHandler.liveTextGroups)
+        .animation(.default, value: liveTextHandler.translator.translatedPages)
+        #endif
 
         // Pan and zoom: the page still follows the finger — these animate only the eased settle
         // after each gesture step, which is position / size motion, so Reduce Motion drops it. The
         // Live Text swaps are opacity-only and stay animated; `showsPanel` keeps its animation for
         // the panel's fade, whose slide `ControlPanel` removes on its own (D-29).
         .animation(reduceMotion ? nil : .linear(duration: 0.1), value: gestureHandler.offset)
-        .animation(.default, value: liveTextHandler.enablesLiveText)
-        .animation(.default, value: liveTextHandler.liveTextGroups)
-        .animation(.default, value: liveTextHandler.translator.translatedPages)
         .animation(reduceMotion ? nil : .default, value: gestureHandler.scale)
-        .animation(.default, value: store.showsPanel)
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .default, value: store.showsPanel)
         // D-02 exception candidate: teardown of two view-owned `@State` handlers that hold live
         // work of their own — `liveTextHandler`'s in-flight Vision requests and `autoPlayHandler`'s
         // ticking task. Neither is reducer state, so no reducer action can stand in for this,
@@ -236,11 +264,45 @@ public struct ReadingView: View {
         // reason: cancels view-owned live-text and autoplay handlers on view teardown.
         // swiftlint:disable:next lifecycle_modifiers
         .onDisappear {
+            #if !os(visionOS)
             liveTextHandler.cancelRequests()
+            #endif
             autoPlayHandler.policy = .off
         }
     }
 
+    #if os(visionOS)
+    private var visionReaderBody: some View {
+        applyVisionLifecycle {
+            NavigationStack {
+                visionCanvas {
+                    readerCanvasContent
+                }
+                .toolbar(content: visionReadingToolbar)
+                .toolbarTitleDisplayMode(.inline)
+                .platformNavigationBarVisibility(store.showsPanel ? .visible : .hidden)
+                .platformNavigationBarBackground(.hidden)
+            }
+            .ornament(
+                visibility: store.showsPanel && store.gallery.pageCount > 1 ? .visible : .hidden,
+                attachmentAnchor: .scene(.bottom),
+                contentAlignment: .center
+            ) {
+                VisionReaderOrnament(
+                    showsPanel: store.showsPanel,
+                    showsSliderPreview: $store.showsSliderPreview,
+                    sliderValue: $store.sliderValue,
+                    isReversed: store.readingSetting.readingDirection == .rightToLeft,
+                    range: 1...Float(max(store.gallery.pageCount, 1)),
+                    previewURLs: store.displayPreviewURLs,
+                    fetchPreviewURLsAction: { store.send(.fetchPreviewURLs($0)) }
+                )
+            }
+        }
+    }
+    #endif
+
+    #if os(iOS)
     private var iosReaderBody: some View {
         NavigationStack {
             content
@@ -276,6 +338,7 @@ public struct ReadingView: View {
             retryAllFailedImagesAction: { store.send(.retryAllFailedWebImages) }
         )
     }
+    #endif
 
     @ContentBuilder
     var readerCanvasContent: some View {
@@ -327,6 +390,7 @@ public struct ReadingView: View {
         }
     }
 
+    #if os(iOS)
     @ContentBuilder
     var content: some View {
         readerCanvasContent
@@ -422,6 +486,7 @@ public struct ReadingView: View {
                 .ignoresSafeArea()
         }
     }
+    #endif
 
     func updateReadingLayout() {
         let size = gestureHandler.containerSize
@@ -470,6 +535,8 @@ public struct ReadingView: View {
     private var macVerticalScrollRequest: VerticalScrollRequest? {
         #if os(macOS)
         macControls.verticalScrollRequest
+        #elseif os(visionOS)
+        visionVerticalScrollRequest
         #else
         nil
         #endif
@@ -502,6 +569,9 @@ public struct ReadingView: View {
 
     @ContentBuilder
     private func changeTriggers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
+        #if os(visionOS)
+        pageAndAutoPlayTriggers(content: content)
+        #else
         pageAndAutoPlayTriggers(content: content)
             // LiveText
             .onChange(of: liveTextHandler.enablesLiveText) { _, newValue in
@@ -525,6 +595,7 @@ public struct ReadingView: View {
                     store.send(.liveTextTranslationFailed(failure))
                 }
             }
+        #endif
     }
 
     @ContentBuilder
@@ -581,6 +652,17 @@ public struct ReadingView: View {
         let isActive = setting.readingDirection == .vertical
             ? index == activeStackIndex || verticalAnimatablePages.contains(index)
             : index == activeStackIndex
+        #if os(visionOS)
+        let enablesLiveText = false
+        let liveTextGroups = [Int: [LiveTextGroup]]()
+        let focusedLiveTextGroup: LiveTextGroup? = nil
+        let liveTextTapAction: (LiveTextGroup) -> Void = { _ in }
+        #else
+        let enablesLiveText = liveTextHandler.enablesLiveText
+        let liveTextGroups = liveTextHandler.liveTextGroups
+        let focusedLiveTextGroup = liveTextHandler.focusedLiveTextGroup
+        let liveTextTapAction = liveTextHandler.setFocusedLiveTextGroup
+        #endif
         HorizontalImageStack(
             index: index,
             slot: slot,
@@ -592,10 +674,10 @@ public struct ReadingView: View {
             pageSizes: store.pageSizes,
             loadingStates: store.imageURLLoadingStates,
             webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
-            enablesLiveText: liveTextHandler.enablesLiveText,
-            liveTextGroups: liveTextHandler.liveTextGroups,
-            focusedLiveTextGroup: liveTextHandler.focusedLiveTextGroup,
-            liveTextTapAction: liveTextHandler.setFocusedLiveTextGroup,
+            enablesLiveText: enablesLiveText,
+            liveTextGroups: liveTextGroups,
+            focusedLiveTextGroup: focusedLiveTextGroup,
+            liveTextTapAction: liveTextTapAction,
             fetchAction: { store.send(.fetchImageURLs($0)) },
             refetchAction: { store.send(.refetchImageURLs($0)) },
             prefetchAction: { store.send(.prefetchImages(fromIndex: $0, prefetchLimit: store.setting.prefetchLimit)) },
@@ -633,6 +715,7 @@ extension ReadingView {
     private func reportSettle(_ shown: Int?, generation: Int) {
         store.send(.pagerSettled(shown: shown, generation: generation))
     }
+    #if !os(visionOS)
     func analyzeImageForLiveText(page: Int) {
         guard liveTextHandler.needsAnalysis(page: page) else {
             return
@@ -709,6 +792,7 @@ extension ReadingView {
                 store.language?.codes
         )
     }
+    #endif
 }
 
 /// What the pager lays out: a change builds a new pager (`ReadingReducer.Action.pagerRebuilt`), placed on the page the
