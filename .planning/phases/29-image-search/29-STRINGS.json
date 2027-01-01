@@ -1,0 +1,1094 @@
+{
+  "meta": {
+    "phase": "Phase 29: Image Search (ISEARCH-01 to ISEARCH-09)",
+    "date": "2027-01-01",
+    "locales": [
+      "en",
+      "de",
+      "ja",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "key_count": 23,
+    "shape": "Each catalog maps a key to its String Catalog entry, ready to copy into the `strings` object of the named file. Literal '%' in `image_search_uploading_progress_accessibility` is escaped as '%%' for NSString/String Catalog formatting."
+  },
+  "catalogs": {
+    "AppPackage/Sources/SearchFeature/Resources/Localizable.xcstrings": {
+      "image_search": {
+        "comment": "Image Search sheet title (and compact toolbar button title if short label is preferred).",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Image Search"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildsuche"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像検索"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 검색"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以图搜索"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以圖搜尋"
+            }
+          }
+        }
+      },
+      "image_search_entry_button": {
+        "comment": "Full action label for Search root/results toolbar accessibility, overflow menu, and tooltip.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Search by Image"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mit Bild suchen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像で検索"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지로 검색"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以图搜索"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以圖搜尋"
+            }
+          }
+        }
+      },
+      "image_search_results_title": {
+        "comment": "Neutral results navigation bar title. Never displays the picked photo's filename.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Image Search Results"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildsuchergebnisse"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像検索の結果"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 검색 결과"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以图搜索结果"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以圖搜尋結果"
+            }
+          }
+        }
+      },
+      "image_search_choose_photo": {
+        "comment": "Initial photo picker button when no photo is selected.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Choose Photo"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Foto auswählen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "写真を選択"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "사진 선택"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "选择照片"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選擇照片"
+            }
+          }
+        }
+      },
+      "image_search_change_photo": {
+        "comment": "Button to replace the currently selected photo.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Change Photo"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Foto ändern"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "写真を変更"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "사진 변경"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "更换照片"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "更換照片"
+            }
+          }
+        }
+      },
+      "image_search_selected_photo_accessibility": {
+        "comment": "VoiceOver label for the selected photo thumbnail preview (no filename).",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Selected photo for image search"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ausgewähltes Foto für die Bildsuche"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "検索用に選択した写真"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 검색에 선택한 사진"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "用于以图搜索的照片"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "已選擇的搜尋照片"
+            }
+          }
+        }
+      },
+      "image_search_start": {
+        "comment": "Primary button in the Image Search sheet that starts uploading and searching.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Search"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Suchen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "検索"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "검색"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "搜索"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "搜尋"
+            }
+          }
+        }
+      },
+      "image_search_options_header": {
+        "comment": "Form section header above the two boolean search toggles.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Options"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Suchoptionen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "検索オプション"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "검색 옵션"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "搜索选项"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "搜尋選項"
+            }
+          }
+        }
+      },
+      "image_search_use_similarity_scan": {
+        "comment": "Toggle (default ON) for visual similarity matching. Referenced verbatim in no-hits and exact-file error copy.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Match Similar Images"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ähnliche Bilder einbeziehen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "似た画像も探す"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "유사 이미지 포함"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "匹配相似图片"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "比對相似圖片"
+            }
+          }
+        }
+      },
+      "image_search_only_search_covers": {
+        "comment": "Toggle (default OFF) to restrict search to gallery covers. Referenced verbatim in no-hits copy.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Search Covers Only"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Nur Titelbilder durchsuchen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "表紙のみを検索"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "표지만 검색"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "仅搜索画廊封面"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "僅搜尋畫廊封面"
+            }
+          }
+        }
+      },
+      "image_search_privacy_footer": {
+        "comment": "Privacy disclosure shown before upload: image is sent without its original filename, not kept locally, and search is not saved to history.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Your photo is uploaded to the site without its original filename to run the search. EhPanda doesn’t keep the photo or save the search to your history."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Das ausgewählte Bild wird für die Suche auf die Website hochgeladen, ohne den ursprünglichen Dateinamen zu übermitteln. EhPanda speichert das Bild nicht und übernimmt es nicht in den Suchverlauf."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選択した画像は検索のためサイトに送信されますが、元のファイル名は送られません。EhPandaに画像が保存されたり、検索履歴に残ったりすることはありません。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "선택한 이미지는 검색을 위해 사이트에 업로드되며 원본 파일 이름은 전송되지 않습니다. EhPanda는 이미지를 보관하거나 검색 기록에 남기지 않습니다."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "所选图片会上传至网站用于搜索，但不会发送原始文件名。EhPanda 不会保留这张图片，也不会将其记入搜索历史。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "你選擇的圖片會上傳至網站進行搜尋，但不會傳送原始檔名。EhPanda 不會保留這張圖片，也不會將這次搜尋加入搜尋紀錄。"
+            }
+          }
+        }
+      },
+      "image_search_uploading": {
+        "comment": "Determinate upload progress label (reuses shipped Cancel action).",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Uploading Image…"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bild wird hochgeladen …"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像をアップロード中…"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 업로드 중…"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "正在上传图片…"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "正在上傳圖片"
+            }
+          }
+        }
+      },
+      "image_search_uploading_progress_accessibility": {
+        "comment": "VoiceOver determinate progress announcement using named integer substitution %#@percent@.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Uploading image, %#@percent@%%"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Wird hochgeladen, %#@percent@ Prozent"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "アップロード中、%#@percent@パーセント"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 업로드 중, %#@percent@%%"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "正在上传，已完成 %#@percent@%%"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "正在上傳圖片，已完成 %#@percent@%%"
+            },
+            "substitutions": {
+              "percent": {
+                "argNum": 1,
+                "formatSpecifier": "lld",
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%arg"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "image_search_no_hits_title": {
+        "comment": "Dedicated no-hits empty-state heading.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "No Matching Galleries"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Keine passenden Galerien"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "一致するギャラリーが見つかりません"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "일치하는 갤러리가 없습니다"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "未找到匹配的画廊"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "找不到相符的畫廊"
+            }
+          }
+        }
+      },
+      "image_search_no_hits_description": {
+        "comment": "Dedicated no-hits explanation referencing exact locale toggle names.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Try another photo. You can also broaden your search by turning on Match Similar Images or turning off Search Covers Only."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Versuche es mit einem anderen Bild. Für mehr Treffer kannst du „Ähnliche Bilder einbeziehen“ aktivieren oder „Nur Titelbilder durchsuchen“ deaktivieren."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "別の画像を試すか、「似た画像も探す」をオン、「表紙のみを検索」をオフにすると見つかることがあります。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "다른 이미지로 다시 시도하거나 '유사 이미지 포함'을 켜고 '표지만 검색'을 꺼서 검색 범위를 넓혀 보세요."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "可以换一张图片试试，或开启“匹配相似图片”、关闭“仅搜索画廊封面”来扩大搜索范围。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "請改用其他圖片再試，或開啟「比對相似圖片」、關閉「僅搜尋畫廊封面」來擴大搜尋範圍。"
+            }
+          }
+        }
+      },
+      "image_search_no_hits_action": {
+        "comment": "Primary button on the no-hits view (per Phase 29 Decision 4) to pick another photo or adjust search options.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Edit Image Search"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bildsuche anpassen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "画像検索をやり直す"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 검색 다시 열기"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重新以图搜索"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "重新以圖搜尋"
+            }
+          }
+        }
+      },
+      "image_search_rate_limited_title": {
+        "comment": "Error title when the site rate-limits image searches.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Too Many Searches"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Zu viele Anfragen"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "検索が一時的に制限されています"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지 검색 일시 제한"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "搜索过于频繁"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "以圖搜尋暫時受限"
+            }
+          }
+        }
+      },
+      "image_search_rate_limited_description": {
+        "comment": "Error body advising the user to wait and retry later.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The site limits how often you can search by image. Wait a moment, then try again."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Die Website begrenzt, wie oft du die Bildsuche nutzen kannst. Warte einen Moment und versuche es dann erneut."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "短時間に行える画像検索にはサイト側の制限があります。しばらく時間をおいてから、もう一度お試しください。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "사이트에서 이미지 검색 빈도를 제한하고 있습니다. 잠시 후 다시 시도해 주세요."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "网站对以图搜索的频率有限制，请稍等片刻再试。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "網站對以圖搜尋的頻率設有限制，請稍候片刻再試。"
+            }
+          }
+        }
+      },
+      "image_search_refused_file_title": {
+        "comment": "Error title for both server-refused uploads and local exact-file refusals.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Image Not Accepted"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bild nicht akzeptiert"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "この画像は使用できません"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "이미지를 사용할 수 없음"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "无法使用此图片"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "無法使用這張圖片"
+            }
+          }
+        }
+      },
+      "image_search_refused_file_description": {
+        "comment": "Error body when the site refuses the uploaded image format or size.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The site didn’t accept this image format or file size. Choose a smaller JPEG or PNG image and try again."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Die Website akzeptiert dieses Dateiformat oder diese Dateigröße nicht. Wähle ein kleineres Bild in einem gängigen Format wie JPEG oder PNG."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "形式またはサイズがサイトで受け付けられませんでした。JPEGやPNGなど、一般的な形式でサイズを抑えた画像を選んでお試しください。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "사이트에서 지원하지 않는 파일 형식이거나 용량이 너무 큽니다. 용량이 더 작은 JPEG 또는 PNG 이미지를 선택해 보세요."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "网站不接受这张图片的格式或大小。请换一张体积更小的常见格式图片，例如 JPEG 或 PNG。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "網站不接受這個檔案的格式或大小。請改選較小的常見格式圖片（例如 JPEG 或 PNG）。"
+            }
+          }
+        }
+      },
+      "image_search_exact_file_refused_description": {
+        "comment": "Error body when Similarity Scan is OFF and user picks HEIC/ProRAW or oversized file (per Phase 29 Decision 5); references exact locale similarity toggle name.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Exact matching can’t convert or resize this photo without breaking the match. Turn Match Similar Images back on, or choose an original JPEG, PNG, or GIF within the size limit."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Bei der exakten Suche kann die Datei nicht umgewandelt oder verkleinert werden, da sonst keine Übereinstimmung möglich ist. Aktiviere „Ähnliche Bilder einbeziehen“ wieder oder wähle eine Originaldatei im JPEG-, PNG- oder GIF-Format mit zulässiger Dateigröße."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "完全一致の検索では、画像を変換したり縮小したりすると一致しなくなるため、形式やサイズを変更できません。「似た画像も探す」をオンに戻すか、上限サイズ以内のオリジナル画像（JPEG、PNG、またはGIF）を選んでください。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "원본 그대로 검색할 때는 파일이 바뀌면 일치하지 않으므로 이미지를 변환하거나 크기를 줄일 수 없습니다. '유사 이미지 포함'을 다시 켜거나 허용 용량 이내의 원본 JPEG, PNG 또는 GIF 파일을 선택해 주세요."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "精确匹配不能转换格式或压缩图片，否则会导致匹配失效。请重新开启“匹配相似图片”，或选择未超出大小限制的 JPEG、PNG 或 GIF 原图。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "完全比對無法轉換格式或縮小檔案，否則會導致比對失敗。請重新開啟「比對相似圖片」，或改選未超過大小上限的原始 JPEG、PNG 或 GIF 檔案。"
+            }
+          }
+        }
+      },
+      "image_search_network_error_title": {
+        "comment": "Optional image-search-specific network error title if not reusing existing error title.",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Network Error"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Netzwerkfehler"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "ネットワークエラー"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "네트워크 오류"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "网络错误"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "網路錯誤"
+            }
+          }
+        }
+      },
+      "image_search_network_error_description": {
+        "comment": "Optional image-search-specific network error body (paired with shipped Retry).",
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The image couldn’t be uploaded because of a network error. Check your network connection, then try again."
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Das Bild konnte wegen eines Netzwerkfehlers nicht gesendet werden. Überprüfe deine Netzwerkverbindung und versuche es erneut."
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "接続の問題により画像を送信できませんでした。ネットワーク接続を確認して、もう一度お試しください。"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "네트워크 오류로 이미지를 전송하지 못했습니다. 네트워크 연결을 확인한 후 다시 시도해 주세요."
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "由于网络问题，图片未能上传。请检查网络连接后再试。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "因網路錯誤而無法傳送圖片，請檢查網路連線後再試。"
+            }
+          }
+        }
+      }
+    }
+  }
+}
