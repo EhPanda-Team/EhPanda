@@ -11,6 +11,7 @@ import OSLogExt
 import Resources
 import Sharing
 import SwiftUI
+import UpdaterClient
 
 private let logger = Logger(category: .init(describing: AppDelegateReducer.self))
 
@@ -85,6 +86,7 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
 /// a UIKit or AppKit application type.
 @MainActor public final class AppLaunch {
     @Dependency(\.downloadClient) private var downloadClient
+    @Dependency(\.updaterClient) private var updaterClient
     let store: StoreOf<AppReducer>
 
     public init() {
@@ -101,6 +103,7 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         store = Store(initialState: initialState, reducer: AppReducer.init) { dependencies in
             if skipsAgeAssurance {
                 dependencies.ageAssuranceClient = .noop
+                dependencies.updaterClient = .noop
             }
             #if DEBUG
             if let configuration, configuration.shouldUseVisualTestHost {
@@ -140,6 +143,9 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         CrashReporter.start()
         AirCrashReceiver.start()
         if !AppInfo.isTesting {
+            #if os(macOS)
+            _ = updaterClient.canCheckForUpdates()
+            #endif
             store.send(.appDelegate(.onLaunchFinish))
         }
     }

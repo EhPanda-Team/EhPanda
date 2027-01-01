@@ -51,6 +51,7 @@ IOS_ONLY_KEYS = (
 MACOS_FORBIDDEN_KEYS = KEYS + IOS_ONLY_KEYS
 MACOS_ONLY_KEYS = {
     'NSPrefersDisplaySafeAreaCompatibilityMode': False,
+    'SUEnableInstallerLauncherService': True,
 }
 PLATFORM_KEYS = ('ios', 'macos', 'visionos')
 

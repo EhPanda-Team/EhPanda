@@ -35,6 +35,7 @@ var dependencies: [PackageDescription.Package.Dependency] = [
         ]
     ),
     .package(url: "https://github.com/pointfreeco/swift-sharing", from: "2.10.1"),
+    .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
     .package(url: "https://github.com/tid-kijyun/Kanna", from: "6.1.0"),
     .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.7")
 ]
@@ -55,6 +56,11 @@ extension PackageDescription.Target.Dependency {
     static let sfSafeSymbols: Self = .product(name: "SFSafeSymbols", package: "SFSafeSymbols")
     static let sharing: Self = .product(name: "Sharing", package: "swift-sharing")
     static let snapshotTesting: Self = .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
+    static let sparkle: Self = .product(
+        name: "Sparkle",
+        package: "Sparkle",
+        condition: .when(platforms: [.macOS])
+    )
     static let telemetryDeck: Self = .product(name: "TelemetryDeck", package: "SwiftSDK")
 }
 
@@ -128,6 +134,7 @@ enum Module: String {
     case sfSafeSymbolsExt = "SFSafeSymbolsExt"
     case systemNotification = "SystemNotification"
     case tagTranslationFeature = "TagTranslationFeature"
+    case updaterClient = "UpdaterClient"
     case userDefaultsClient = "UserDefaultsClient"
     case volumeButtonClient = "VolumeButtonClient"
 
@@ -332,6 +339,7 @@ let targets: [PackageDescription.Target] = [
             .module(.animatedImageFeature),
             .module(.settingFeature),
             .module(.systemNotification),
+            .module(.updaterClient),
             .module(.userDefaultsClient),
             .targetDependency(.colorfulX),
             .targetDependency(.composableArchitecture),
@@ -573,6 +581,14 @@ let targets: [PackageDescription.Target] = [
         module: .volumeButtonClient,
         dependencies: [
             .targetDependency(.composableArchitecture)
+        ]
+    ),
+    .target(
+        module: .updaterClient,
+        dependencies: [
+            .module(.appModels),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sparkle)
         ]
     ),
     .target(

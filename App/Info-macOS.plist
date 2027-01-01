@@ -43,6 +43,8 @@
 	<false/>
 	<key>NSPrefersDisplaySafeAreaCompatibilityMode</key>
 	<false/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
 	<key>TelemetryDeckAppID</key>
