@@ -76,6 +76,13 @@ public struct Defaults: Sendable {
 
         public static let toplist = ehentai.appending(path: "toplist.php")
 
+        public static let imageLookupEhentai: Foundation.URL = .init(
+            string: "https://upld.e-hentai.org/image_lookup.php"
+        ).forceUnwrapped
+        public static let imageLookupExhentai: Foundation.URL = .init(
+            string: "https://upld.exhentai.org/upld/image_lookup.php"
+        ).forceUnwrapped
+
         // GitHub
         public static let githubAPI: Foundation.URL = .init(string: "https://api.github.com/repos/").forceUnwrapped
 
@@ -94,6 +101,7 @@ public struct Defaults: Sendable {
                 case topcat = "tl"
                 case showUser = "showuser"
                 case fSearch = "f_search"
+                case fShash = "f_shash"
                 case tagset = "tagset"
 
                 case code = "CODE"

@@ -16,6 +16,20 @@ public struct URLUtil {
         host.url.appending(queryItems: [.fSearch: keyword, .next: cursor]).applyingFilter(filter)
     }
 
+    /// Appends `next=<cursor>` to an image-search result URL, replacing any stale `next` parameter
+    /// while preserving `f_shash` and all other query items verbatim.
+    public static func moreImageSearchList(baseURL: URL, cursor: String) -> URL {
+        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
+            return baseURL.appending(queryItems: [.next: cursor])
+        }
+        var queryItems = (components.queryItems ?? []).filter {
+            $0.name != Defaults.URL.Component.Key.next.rawValue
+        }
+        queryItems.append(URLQueryItem(name: Defaults.URL.Component.Key.next.rawValue, value: cursor))
+        components.queryItems = queryItems
+        return components.url ?? baseURL.appending(queryItems: [.next: cursor])
+    }
+
     public static func frontPageList(host: GalleryHost, filter: Filter) -> URL {
         host.url.applyingFilter(filter)
     }

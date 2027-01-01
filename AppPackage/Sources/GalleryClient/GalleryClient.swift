@@ -28,6 +28,17 @@ public struct GalleryClient: Sendable {
         _ filter: AppModels.Filter,
         _ cursor: String
     ) async throws(AppError) -> GalleriesResult
+    /// The first page of Image Search results.
+    public var fetchImageSearchGalleries: @Sendable (
+        _ host: GalleryHost,
+        _ resultURL: URL
+    ) async throws(AppError) -> GalleriesResult
+    /// The next page of Image Search results.
+    public var fetchMoreImageSearchGalleries: @Sendable (
+        _ host: GalleryHost,
+        _ resultURL: URL,
+        _ cursor: String
+    ) async throws(AppError) -> GalleriesResult
     /// The date seek of Front Page, Watched, Search and Favorites.
     public var fetchDateSeekGalleries: @Sendable (
         _ host: GalleryHost,
@@ -107,6 +118,8 @@ extension GalleryClient {
     public static let live = Self(
         fetchSearchGalleries: searchGalleries,
         fetchMoreSearchGalleries: moreSearchGalleries,
+        fetchImageSearchGalleries: imageSearchGalleries,
+        fetchMoreImageSearchGalleries: moreImageSearchGalleries,
         fetchDateSeekGalleries: dateSeekGalleries,
         fetchFrontPageGalleries: frontPageGalleries,
         fetchMoreFrontPageGalleries: moreFrontPageGalleries,
@@ -136,6 +149,21 @@ extension GalleryClient {
         cursor: String
     ) async throws(AppError) -> GalleriesResult {
         try await MoreSearchGalleriesRequest(host: host, keyword: keyword, filter: filter, cursor: cursor).response()
+    }
+
+    private static func imageSearchGalleries(
+        host: GalleryHost,
+        resultURL: URL
+    ) async throws(AppError) -> GalleriesResult {
+        try await ImageSearchResultsRequest(host: host, resultURL: resultURL).response()
+    }
+
+    private static func moreImageSearchGalleries(
+        host: GalleryHost,
+        resultURL: URL,
+        cursor: String
+    ) async throws(AppError) -> GalleriesResult {
+        try await MoreImageSearchResultsRequest(host: host, resultURL: resultURL, cursor: cursor).response()
     }
 
     private static func dateSeekGalleries(
@@ -258,6 +286,8 @@ extension GalleryClient {
     public static let noop = Self(
         fetchSearchGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
         fetchMoreSearchGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
+        fetchImageSearchGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
+        fetchMoreImageSearchGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
         fetchDateSeekGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
         fetchFrontPageGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
         fetchMoreFrontPageGalleries: returning(GalleriesResult(pageNumber: PageNumber(), galleries: [])),
@@ -280,6 +310,12 @@ extension GalleryClient {
         ),
         fetchMoreSearchGalleries: IssueReporting.unimplemented(
             "GalleryClient.fetchMoreSearchGalleries", throwing: AppError.unknown
+        ),
+        fetchImageSearchGalleries: IssueReporting.unimplemented(
+            "GalleryClient.fetchImageSearchGalleries", throwing: AppError.unknown
+        ),
+        fetchMoreImageSearchGalleries: IssueReporting.unimplemented(
+            "GalleryClient.fetchMoreImageSearchGalleries", throwing: AppError.unknown
         ),
         fetchDateSeekGalleries: IssueReporting.unimplemented(
             "GalleryClient.fetchDateSeekGalleries", throwing: AppError.unknown
@@ -325,6 +361,8 @@ extension GalleryClient {
         Self(
             fetchSearchGalleries: throwing(error),
             fetchMoreSearchGalleries: throwing(error),
+            fetchImageSearchGalleries: throwing(error),
+            fetchMoreImageSearchGalleries: throwing(error),
             fetchDateSeekGalleries: throwing(error),
             fetchFrontPageGalleries: throwing(error),
             fetchMoreFrontPageGalleries: throwing(error),
