@@ -18,7 +18,7 @@ struct MultipartFormDataTests {
             boundary: "TestBoundary123"
         )
         let body = form.finalize()
-        let rendered = try #require(String(data: body, encoding: .latin1))
+        let rendered = try #require(String(data: body, encoding: .isoLatin1))
 
         #expect(form.contentTypeHeader == "multipart/form-data; boundary=TestBoundary123")
         let expected =

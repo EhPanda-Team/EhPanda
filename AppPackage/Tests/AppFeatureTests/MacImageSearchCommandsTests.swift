@@ -94,12 +94,13 @@ struct MacImageSearchCommandsTests {
         )
         let fetchedURL = Mutex<URL?>(nil)
 
+        let baseFetch = GalleryClient.noop.fetchImageSearchGalleries
         var galleryClient = GalleryClient.noop
-        galleryClient.fetchImageSearchGalleries = { _, url throws(AppError) in
+        galleryClient.fetchImageSearchGalleries = { host, url throws(AppError) in
             fetchedURL.withLock {
                 $0 = url
             }
-            return GalleriesResult(pageNumber: PageNumber(), galleries: [])
+            return try await baseFetch(host, url)
         }
 
         let store = makeAppStore(

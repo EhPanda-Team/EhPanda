@@ -6,6 +6,7 @@ import Foundation
 import HapticsClient
 import ImageSearchClient
 @testable import SearchFeature
+import Sharing
 import SwiftUI
 import Testing
 import UIKit
