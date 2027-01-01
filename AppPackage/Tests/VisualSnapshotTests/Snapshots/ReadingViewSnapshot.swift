@@ -73,14 +73,18 @@ enum ReadingViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "reader-image-limit",
-                heights: .screen,
+                heights: .viewport(
+                    reason: "19-26, owner, 2026-11-27: 「對於閱讀器這種一個螢幕高就可以測量完 UI 的頁面，可以維持螢幕高」"
+                ),
                 factory: .init(
                     make: { try GalleryScenarios.reader(.imageLimit) }, prepare: pages
                 )
             ),
             SnapshotState(
                 id: "reader-image-limit-signed-out",
-                heights: .screen,
+                heights: .viewport(
+                    reason: "19-26, owner, 2026-11-27: 「對於閱讀器這種一個螢幕高就可以測量完 UI 的頁面，可以維持螢幕高」"
+                ),
                 factory: .init(
                     signedIn: false,
                     make: { try GalleryScenarios.reader(.imageLimitSignedOut) }, prepare: pages

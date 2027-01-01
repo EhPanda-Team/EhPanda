@@ -13,12 +13,12 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 id: "settings-account-signed-in",
                 heights: .committed(
                     iphone: .init(
-                        portrait: .init(xSmall: 1055, large: 1100, accessibility5: 2950),
-                        landscape: .init(xSmall: 980, large: 1025, accessibility5: 2180)
+                        portrait: .init(xSmall: 1316, large: 1378, accessibility5: 3824),
+                        landscape: .init(xSmall: 1241, large: 1303, accessibility5: 2868)
                     ),
                     ipad: .init(
-                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2171),
-                        landscape: .init(xSmall: 1012, large: 1058, accessibility5: 2048)
+                        portrait: .init(xSmall: 1274, large: 1336, accessibility5: 2860),
+                        landscape: .init(xSmall: 1274, large: 1336, accessibility5: 2737)
                     )
                 ),
                 factory: .init(
@@ -28,7 +28,16 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "settings-account-image-limit-over-limit",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1340, large: 1404, accessibility5: 3937),
+                        landscape: .init(xSmall: 1265, large: 1329, accessibility5: 2935)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1297, large: 1363, accessibility5: 2927),
+                        landscape: .init(xSmall: 1297, large: 1363, accessibility5: 2804)
+                    )
+                ),
                 factory: .init(
                     cookies: SettingsScenarios.memberCookies,
                     make: { SettingsScenarios.accountImageLimit(.overLimit) }
@@ -36,7 +45,16 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "settings-account-image-limit-ip-restricted",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1340, large: 1406, accessibility5: 4430),
+                        landscape: .init(xSmall: 1251, large: 1315, accessibility5: 3038)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1281, large: 1346, accessibility5: 3030),
+                        landscape: .init(xSmall: 1275, large: 1338, accessibility5: 2807)
+                    )
+                ),
                 factory: .init(
                     cookies: SettingsScenarios.memberCookies,
                     make: { SettingsScenarios.accountImageLimit(.ipRestricted) }
@@ -44,7 +62,16 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "settings-account-image-limit-error",
-                heights: .screen,
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1184, large: 1256, accessibility5: 3587),
+                        landscape: .init(xSmall: 1109, large: 1164, accessibility5: 2507)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 2499),
+                        landscape: .init(xSmall: 1141, large: 1197, accessibility5: 2314)
+                    )
+                ),
                 factory: .init(
                     cookies: SettingsScenarios.memberCookies,
                     make: { SettingsScenarios.accountImageLimit(.error) }
@@ -52,7 +79,9 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
             ),
             SnapshotState(
                 id: "settings-account-image-limit-confirmation",
-                heights: .screen,
+                heights: .viewport(
+                    reason: "19-26, owner, 2026-11-27: 「alert 組件不需要測量，所以只確認到存在 alert 就足夠」"
+                ),
                 factory: .init(
                     cookies: SettingsScenarios.memberCookies,
                     make: { SettingsScenarios.accountImageLimit(.confirmation) },
