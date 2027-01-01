@@ -51,7 +51,7 @@ struct AccountSettingView: View {
             }
             if didLogin {
                 AccountImageLimitSection(
-                    store: store.scope(state: \.imageLimit, action: \.imageLimit),
+                    store: store.scope(\.imageLimit, action: \.imageLimit),
                     host: setting.galleryHost
                 )
             }

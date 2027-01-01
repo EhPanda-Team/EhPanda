@@ -599,7 +599,7 @@ public struct ReadingView: View {
             pageReloadTokens: store.pageReloadTokens,
             webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
             isSignedIn: didLogin,
-            imageLimitStore: store.scope(state: \.imageLimit, action: \.imageLimit),
+            imageLimitStore: store.scope(\.imageLimit, action: \.imageLimit),
             enablesLiveText: liveTextHandler.enablesLiveText,
             liveTextGroups: liveTextHandler.liveTextGroups,
             focusedLiveTextGroup: liveTextHandler.focusedLiveTextGroup,

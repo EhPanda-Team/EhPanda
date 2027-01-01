@@ -286,7 +286,7 @@ public struct AccountImageLimitSection: View {
             .cellRowHover()
             .disabled(!isActionEnabled)
             .confirmationDialog(
-                $store.scope(state: \.confirmationDialog, action: \.confirmationDialog)
+                $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
             )
             .accessibilityIdentifier(AccessibilityIdentifiers.imageLimitPurchaseButton)
 

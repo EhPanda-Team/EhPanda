@@ -1,5 +1,5 @@
 import AppComponents
-public import AppModels
+import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
@@ -215,7 +215,7 @@ public struct ReaderImageLimitView: View {
         .interactiveHover(.highlight, in: .capsule)
         .disabled(!isPurchaseEnabled)
         .confirmationDialog(
-            $store.scope(state: \.confirmationDialog, action: \.confirmationDialog)
+            $store.scope(\.$confirmationDialog, action: \.confirmationDialog)
         )
         .accessibilityIdentifier(AccessibilityIdentifiers.readerImageLimitPurchaseButton)
     }

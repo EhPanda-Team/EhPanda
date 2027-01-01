@@ -1,4 +1,4 @@
-public import AppComponents
+import AppComponents
 public import AppModels
 import AppTools
 public import ComposableArchitecture

@@ -66,7 +66,7 @@ public struct AccountSettingReducer: Sendable {
     public init() {}
 
     public var body: some Reducer<State, Action> {
-        Scope(state: \.imageLimit, action: \.imageLimit, child: ImageLimitReducer.init)
+        Scope(\.imageLimit, action: \.imageLimit, ImageLimitReducer.init)
 
         BindingReducer()
             .onChange(of: \.ehCookiesState) { _, state in

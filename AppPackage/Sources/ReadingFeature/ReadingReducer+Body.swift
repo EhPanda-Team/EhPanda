@@ -49,7 +49,7 @@ extension ReadingReducer {
 
     @ReducerBuilder<State, Action>
     var mainReducer: some ReducerOf<Self> {
-        Scope(state: \.imageLimit, action: \.imageLimit, child: ImageLimitReducer.init)
+        Scope(\.imageLimit, action: \.imageLimit, ImageLimitReducer.init)
 
         CombineReducers {
             lifecycleReducer
