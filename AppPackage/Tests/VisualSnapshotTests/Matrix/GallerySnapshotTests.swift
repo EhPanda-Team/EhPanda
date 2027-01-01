@@ -63,4 +63,8 @@ final class ReaderSnapshotTests: SnapshotMatrixCase {
     @MainActor func testLoading() async throws { try await capture(scenario: "reader-loading") }
     @MainActor func testLiveText() async throws { try await capture(scenario: "reader-live-text") }
     @MainActor func testSettingsSheet() async throws { try await capture(scenario: "reader-settings-sheet") }
+    @MainActor func testImageLimit() async throws { try await capture(scenario: "reader-image-limit") }
+    @MainActor func testImageLimitSignedOut() async throws {
+        try await capture(scenario: "reader-image-limit-signed-out")
+    }
 }

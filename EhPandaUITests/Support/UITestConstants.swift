@@ -37,6 +37,8 @@ enum UITestConstants {
     /// How the stub answers the Report form: `ready` (absent or unknown), `slowLoad`, `holdSend`, `failSend` or
     /// `unavailable`.
     static let reportScenarioEnvironmentKey = "EHPANDA_UITEST_REPORT_SCENARIO"
+    static let imageLimitModeEnvironmentKey = "EHPANDA_UITEST_IMAGE_LIMIT_MODE"
+    static let reader509sEnvironmentKey = "EHPANDA_UITEST_READER_509S"
     static let feedbackEnvironmentKey = "EHPANDA_UITEST_FEEDBACK"
 
     /// UIKit names a toolbar's More button itself, and the name depends on the bar holding it:

@@ -251,6 +251,11 @@ public enum UITestAutomation {
         /// seen with loaded pages. Without it no page of a stubbed reader loads, which the reader UI tests rely on
         /// (`ReaderPageProbe`). Only a stubbed-network launch reads it.
         var servesReaderPages = false
+        /// `EHPANDA_UITEST_IMAGE_LIMIT_MODE`: how `home.php` and `exchange.php?t=gp` answer in stubbed launches.
+        var imageLimitScenario = UITestStubURLProtocol.ImageLimitScenario.normal
+        /// `EHPANDA_UITEST_READER_509S=1`: reader pages return `509` placeholder bytes until a `reset_imagelimit`
+        /// purchase POST succeeds once, then serve real page images.
+        var servesReader509 = false
         var feedback: FeedbackPreset?
         #if DEBUG && canImport(Appshot) && canImport(AppshotProtocol)
         var appshotScene: AppshotProtocol.CaptureScene?
@@ -293,6 +298,8 @@ public enum UITestAutomation {
             UITestStubURLProtocol.configure(requestLog: configuration.requestLogURL)
             UITestStubURLProtocol.configure(reportScenario: configuration.reportScenario)
             UITestStubURLProtocol.configure(servesReaderPages: configuration.servesReaderPages)
+            UITestStubURLProtocol.configure(imageLimitScenario: configuration.imageLimitScenario)
+            UITestStubURLProtocol.configure(servesReader509: configuration.servesReader509)
             URLProtocol.registerClass(UITestStubURLProtocol.self)
             // Set before the first reader is built; the reader reads it as its environment default.
             ReaderUITestOptions.dropsInitialIdleReport = configuration.dropsReaderInitialIdleReport
@@ -580,6 +587,13 @@ public enum UITestAutomation {
             ),
             servesReaderPages: shouldStubNetwork
                 && trimmedValue(environment: environment, key: "EHPANDA_UITEST_READER_PAGES") == "1",
+            imageLimitScenario: UITestStubURLProtocol.ImageLimitScenario(
+                launchValue: shouldStubNetwork
+                    ? trimmedValue(environment: environment, key: "EHPANDA_UITEST_IMAGE_LIMIT_MODE")
+                    : nil
+            ),
+            servesReader509: shouldStubNetwork
+                && trimmedValue(environment: environment, key: "EHPANDA_UITEST_READER_509S") == "1",
             feedback: shouldStubNetwork
                 ? FeedbackPreset(
                     launchValue: trimmedValue(environment: environment, key: FeedbackPreset.environmentKey)

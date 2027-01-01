@@ -8,6 +8,18 @@ import XCTest
 final class SettingsSnapshotTests: SnapshotMatrixCase {
     @MainActor func testRoot() async throws { try await capture(scenario: "settings-root") }
     @MainActor func testAccountSignedIn() async throws { try await capture(scenario: "settings-account-signed-in") }
+    @MainActor func testAccountImageLimitOverLimit() async throws {
+        try await capture(scenario: "settings-account-image-limit-over-limit")
+    }
+    @MainActor func testAccountImageLimitIPRestricted() async throws {
+        try await capture(scenario: "settings-account-image-limit-ip-restricted")
+    }
+    @MainActor func testAccountImageLimitError() async throws {
+        try await capture(scenario: "settings-account-image-limit-error")
+    }
+    @MainActor func testAccountImageLimitConfirmation() async throws {
+        try await capture(scenario: "settings-account-image-limit-confirmation")
+    }
     @MainActor func testAccountInvalidCookies() async throws {
         try await capture(scenario: "settings-account-invalid-cookies")
     }

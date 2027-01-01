@@ -583,6 +583,7 @@
 				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryDetailAlt.html",
 				"$(SRCROOT)/EhPandaUITests/Fixtures/GalleryMetadata.json",
 				"$(SRCROOT)/EhPandaUITests/Fixtures/GallerySinglePage.html",
+				"$(SRCROOT)/EhPandaUITests/Fixtures/ImageLimit509.gif",
 				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryCover.png",
 				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryGalleries.html",
 				"$(SRCROOT)/EhPandaUITests/Fixtures/LibraryGalleriesNext.html",

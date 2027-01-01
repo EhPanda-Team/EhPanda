@@ -1,4 +1,5 @@
 import AppTools
+import AutomationIdentifiers
 import CoreGraphics
 import Foundation
 @testable import SettingFeature
@@ -22,7 +23,45 @@ enum AccountSettingViewSnapshot: SnapshotProvider {
                 ),
                 factory: .init(
                     cookies: SettingsScenarios.memberCookies,
-                    make: { SettingsScenarios.account(confirmingLogout: false) }
+                    make: { SettingsScenarios.accountImageLimit(.normal) }
+                )
+            ),
+            SnapshotState(
+                id: "settings-account-image-limit-over-limit",
+                heights: .screen,
+                factory: .init(
+                    cookies: SettingsScenarios.memberCookies,
+                    make: { SettingsScenarios.accountImageLimit(.overLimit) }
+                )
+            ),
+            SnapshotState(
+                id: "settings-account-image-limit-ip-restricted",
+                heights: .screen,
+                factory: .init(
+                    cookies: SettingsScenarios.memberCookies,
+                    make: { SettingsScenarios.accountImageLimit(.ipRestricted) }
+                )
+            ),
+            SnapshotState(
+                id: "settings-account-image-limit-error",
+                heights: .screen,
+                factory: .init(
+                    cookies: SettingsScenarios.memberCookies,
+                    make: { SettingsScenarios.accountImageLimit(.error) }
+                )
+            ),
+            SnapshotState(
+                id: "settings-account-image-limit-confirmation",
+                heights: .screen,
+                factory: .init(
+                    cookies: SettingsScenarios.memberCookies,
+                    make: { SettingsScenarios.accountImageLimit(.confirmation) },
+                    interact: { window in
+                        try await RevealStep.reveal(
+                            .identifier(AccessibilityIdentifiers.imageLimitPurchaseButton)
+                        )(window)
+                        try await RevealStep.awaitDialogPlatter()(window)
+                    }
                 )
             ),
             // The cookies are the state: where they are below the fold, the page is scrolled to them. The page is

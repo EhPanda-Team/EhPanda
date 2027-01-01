@@ -1082,6 +1082,7 @@ let targets: [PackageDescription.Target] = [
             .module(.settingFeature),
             .module(.userDefaultsClient),
             .targetDependency(.composableArchitecture),
+            .targetDependency(.kanna),
             .targetDependency(.kingfisher),
             .targetDependency(.sdWebImageSwiftUI),
             .targetDependency(.sharing)

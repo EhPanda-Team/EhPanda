@@ -70,6 +70,21 @@ enum ReadingViewSnapshot: SnapshotProvider {
                 factory: .init(
                     make: { try GalleryScenarios.reader(.liveText) }, prepare: GalleryScenarios.prepareLiveText
                 )
+            ),
+            SnapshotState(
+                id: "reader-image-limit",
+                heights: .screen,
+                factory: .init(
+                    make: { try GalleryScenarios.reader(.imageLimit) }, prepare: pages
+                )
+            ),
+            SnapshotState(
+                id: "reader-image-limit-signed-out",
+                heights: .screen,
+                factory: .init(
+                    signedIn: false,
+                    make: { try GalleryScenarios.reader(.imageLimitSignedOut) }, prepare: pages
+                )
             )
         ]
     }
