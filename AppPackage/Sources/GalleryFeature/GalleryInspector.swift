@@ -6,7 +6,7 @@ public import Foundation
 import Resources
 public import SwiftUI
 
-/// Typed routes hosted inside the trailing inspector column on macOS.
+/// Typed routes hosted inside the trailing inspector column on macOS and visionOS.
 @Reducer
 public enum GalleryInspector {
     case galleryInfo(GalleryInfoReducer)
@@ -27,7 +27,7 @@ public enum GalleryInspectorKind: Equatable, Sendable {
     case comments
 }
 
-/// The four fixed tabs displayed in the macOS trailing sidebar header.
+/// The four fixed tabs displayed in the trailing inspector header.
 enum GalleryInspectorTab: CaseIterable, Identifiable, Equatable, Sendable {
     case comments
     case archives
@@ -56,8 +56,11 @@ enum GalleryInspectorTab: CaseIterable, Identifiable, Equatable, Sendable {
     }
 }
 
-/// Hosts the active trailing inspector view at the designed 339 pt column width.
+/// Hosts the active trailing inspector view at 339 pt on macOS and 340 pt on visionOS.
 struct GalleryInspectorView: View {
+    static let macColumnWidth: CGFloat = 339
+    static let visionColumnWidth: CGFloat = 340
+
     static var selectedTabLabelColor: Color { Color(light: .black, dark: .white) }
     static var unselectedTabLabelColor: Color {
         Color(light: Color.black.opacity(0.62), dark: Color.white.opacity(0.68))
@@ -84,7 +87,11 @@ struct GalleryInspectorView: View {
         ) {
             return AnyShapeStyle(inspectorSurfaceBackground)
         }
+        #if os(visionOS)
+        return AnyShapeStyle(.regularMaterial)
+        #else
         return AnyShapeStyle(.clear)
+        #endif
     }
 
     static func chromeSurfaceStyle(
@@ -145,7 +152,13 @@ struct GalleryInspectorView: View {
             )
         #if os(macOS)
         content
-            .inspectorColumnWidth(339)
+            .inspectorColumnWidth(Self.macColumnWidth)
+        #elseif os(visionOS)
+        HStack(spacing: 0) {
+            Divider()
+            content
+        }
+        .frame(width: Self.visionColumnWidth)
         #else
         content
         #endif

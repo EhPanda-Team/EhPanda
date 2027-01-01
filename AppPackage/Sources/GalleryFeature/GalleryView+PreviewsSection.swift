@@ -44,7 +44,7 @@ struct PreviewsSection: View {
     }
 
     var body: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         VStack(alignment: .leading, spacing: 12) {
             macHeader
                 .padding(.horizontal)
@@ -106,7 +106,7 @@ struct PreviewsSection: View {
         #endif
     }
 
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     private var macHeader: some View {
         HStack {
             HStack(spacing: 8) {

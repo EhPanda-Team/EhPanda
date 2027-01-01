@@ -168,8 +168,34 @@ struct GalleryInspectorTests {
     }
 
     @Test
+    func defaultUsesTrailingInspectorMatchesPlatform() {
+        #if os(macOS) || os(visionOS)
+        #expect(GalleryReducer.defaultUsesTrailingInspector)
+        #else
+        #expect(!GalleryReducer.defaultUsesTrailingInspector)
+        #endif
+
+        let defaultState = GalleryReducer.State(gallery: Self.sampleGallery)
+        #expect(defaultState.usesTrailingInspector == GalleryReducer.defaultUsesTrailingInspector)
+        if GalleryReducer.defaultUsesTrailingInspector {
+            #expect(defaultState.inspector?.is(\.comments) == true)
+            #expect(defaultState.isInspectorPresented)
+        } else {
+            #expect(defaultState.inspector == nil)
+            #expect(!defaultState.isInspectorPresented)
+        }
+    }
+
+    @Test
     func fixedInspectorTabStripHasFourOrderedTabs() {
         #expect(GalleryInspectorTab.allCases == [.comments, .archives, .torrents, .galleryInfo])
+    }
+
+    @MainActor
+    @Test
+    func inspectorColumnWidthsMatchPlatformDesign() {
+        #expect(GalleryInspectorView.macColumnWidth == 339)
+        #expect(GalleryInspectorView.visionColumnWidth == 340)
     }
 
     @Test
@@ -207,6 +233,40 @@ struct GalleryInspectorTests {
 
         await store.send(.toggleInspector)
         #expect(store.state.inspector?.is(\.galleryInfo) == true)
+
+        await store.send(.archivesButtonTapped)
+        await store.receive(\.inspector.presented.archives.fetchArchive)
+        await store.skipReceivedActions(strict: false)
+        await store.skipInFlightEffects()
+        #expect(store.state.inspector?.is(\.archives) == true)
+        #expect(store.state.lastInspectorKind == .archives)
+
+        await store.send(.toggleInspector)
+        #expect(store.state.inspector == nil)
+        #expect(store.state.lastInspectorKind == .archives)
+
+        await store.send(.toggleInspector)
+        await store.receive(\.inspector.presented.archives.fetchArchive)
+        await store.skipReceivedActions(strict: false)
+        await store.skipInFlightEffects()
+        #expect(store.state.inspector?.is(\.archives) == true)
+
+        await store.send(.torrentsButtonTapped)
+        await store.receive(\.inspector.presented.torrents.fetchGalleryTorrents)
+        await store.skipReceivedActions(strict: false)
+        await store.skipInFlightEffects()
+        #expect(store.state.inspector?.is(\.torrents) == true)
+        #expect(store.state.lastInspectorKind == .torrents)
+
+        await store.send(.toggleInspector)
+        #expect(store.state.inspector == nil)
+        #expect(store.state.lastInspectorKind == .torrents)
+
+        await store.send(.toggleInspector)
+        await store.receive(\.inspector.presented.torrents.fetchGalleryTorrents)
+        await store.skipReceivedActions(strict: false)
+        await store.skipInFlightEffects()
+        #expect(store.state.inspector?.is(\.torrents) == true)
     }
 
     @MainActor
@@ -374,5 +434,49 @@ struct GalleryInspectorTests {
         await store.send(.tagDetailButtonTapped(tagDetail))
         #expect(store.state.destination == .tagDetail(tagDetail))
         #expect(store.state.inspector == nil)
+    }
+
+    @Test
+    func trailingInspectorAndToggleAreStrictlyScopedToGalleryDetail() throws {
+        let packageRoot = URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sourcesRoot = packageRoot.appending(path: "Sources")
+        let enumerator = FileManager.default.enumerator(
+            at: sourcesRoot,
+            includingPropertiesForKeys: [.isRegularFileKey]
+        )
+
+        var inspectorModifierFiles = [String]()
+        var inspectorViewUsageFiles = [String]()
+        var sidebarTrailingFiles = [String]()
+
+        while let fileURL = enumerator?.nextObject() as? URL {
+            guard fileURL.pathExtension == "swift" else { continue }
+            let relativePath = fileURL.path(percentEncoded: false)
+                .replacingOccurrences(of: sourcesRoot.path(percentEncoded: false), with: "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            let contents = try String(contentsOf: fileURL, encoding: .utf8)
+
+            if contents.contains(".inspector(isPresented:") {
+                inspectorModifierFiles.append(relativePath)
+            }
+            if contents.contains("GalleryInspectorView(") {
+                inspectorViewUsageFiles.append(relativePath)
+            }
+            if contents.contains(".sidebarTrailing") || contents.contains("sidebar.trailing") {
+                sidebarTrailingFiles.append(relativePath)
+            }
+        }
+
+        #expect(inspectorModifierFiles.sorted() == ["GalleryFeature/GalleryView.swift"])
+        #expect(inspectorViewUsageFiles.sorted() == ["GalleryFeature/GalleryView.swift"])
+        #expect(sidebarTrailingFiles.sorted() == ["GalleryFeature/GalleryView+Navigation.swift"])
+
+        let navigationPath = sourcesRoot.appending(path: "GalleryFeature/GalleryView+Navigation.swift")
+        let navigationContents = try String(contentsOf: navigationPath, encoding: .utf8)
+        #expect(navigationContents.contains(#".keyboardShortcut("i", modifiers: [.option, .command])"#))
+        #expect(navigationContents.contains("ShareLink(item: galleryURL)"))
     }
 }

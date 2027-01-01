@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(visionOS)
 import AppComponents
 import AppLaunchAutomationClient
 import AppModels
@@ -128,7 +128,9 @@ struct MacGalleryHeroHeader: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #if os(macOS)
     @Environment(\.controlActiveState) private var controlActiveState
+    #endif
     @Environment(\.locale) private var locale
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) private var user: User
@@ -826,6 +828,7 @@ private struct MacHeroPopoverRowButtonStyle: ButtonStyle {
                 in: .rect(cornerRadius: 6, style: .continuous)
             )
             .contentShape(.rect(cornerRadius: 6, style: .continuous))
+            .interactiveHover(.highlight, in: .rect(cornerRadius: 6, style: .continuous))
             .onHover { hovering in
                 isHovering = hovering
             }
