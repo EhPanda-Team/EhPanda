@@ -103,6 +103,10 @@ public nonisolated extension LocalizedStringResource {
             .ageRangeRestrictedFootnoteMacos
         }
 
+        public static var ageRangeRestrictedFootnoteVisionOS: LocalizedStringResource {
+            .ageRangeRestrictedFootnoteVisionos
+        }
+
         public static var ageWallTitle: LocalizedStringResource { .ageWallTitle }
 
         public static var ageWallBody: LocalizedStringResource { .ageWallBody }

@@ -50,7 +50,9 @@ struct AgeRestrictedView: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
             containerHeight = height
         }
+        #if !os(visionOS)
         .background(Color(system: .groupedBackground))
+        #endif
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             if newPhase == .active {
                 isTitleFocused = true
@@ -73,14 +75,23 @@ struct AgeRestrictedView: View {
         }
     }
 
+    static var visionFootnoteResource: LocalizedStringResource {
+        .RLocalizable.ageRangeRestrictedFootnoteVisionOS
+    }
+
     #if os(macOS)
     private static let horizontalMargin: CGFloat = 64
-    private static var footnoteResource: LocalizedStringResource {
+    static var footnoteResource: LocalizedStringResource {
         .RLocalizable.ageRangeRestrictedFootnoteMacOS
+    }
+    #elseif os(visionOS)
+    private static let horizontalMargin: CGFloat = 64
+    static var footnoteResource: LocalizedStringResource {
+        visionFootnoteResource
     }
     #else
     private static let horizontalMargin: CGFloat = 24
-    private static var footnoteResource: LocalizedStringResource {
+    static var footnoteResource: LocalizedStringResource {
         .RLocalizable.ageRangeRestrictedFootnoteIOS
     }
     #endif

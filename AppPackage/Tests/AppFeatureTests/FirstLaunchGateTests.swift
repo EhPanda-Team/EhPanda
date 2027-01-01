@@ -645,6 +645,31 @@ struct FirstLaunchGateTests {
             body: "Body.", footer: "Footer.", crashReports: nil, languageCode: "en"
         ) == "Body. Footer.")
     }
+
+    // MARK: visionOS Setup Assistant parity
+
+    @Test
+    func ageRangeRestrictedFootnoteVisionOSResolvesSettingsWording() {
+        let resolved = String(localized: AgeRestrictedView.visionFootnoteResource)
+        let expected =
+            "If you chose not to share your age range, you can allow sharing in Settings and return to EhPanda."
+        #expect(!resolved.isEmpty)
+        #expect(resolved == expected)
+    }
+
+    @Test(arguments: [
+        AnalyticsKeyboardStep(current: nil, offset: 1, expected: .minimal),
+        AnalyticsKeyboardStep(current: nil, offset: -1, expected: .full),
+        AnalyticsKeyboardStep(current: .minimal, offset: 1, expected: .basic),
+        AnalyticsKeyboardStep(current: .minimal, offset: -1, expected: .full),
+        AnalyticsKeyboardStep(current: .basic, offset: 1, expected: .full),
+        AnalyticsKeyboardStep(current: .basic, offset: -1, expected: .minimal),
+        AnalyticsKeyboardStep(current: .full, offset: 1, expected: .minimal),
+        AnalyticsKeyboardStep(current: .full, offset: -1, expected: .basic)
+    ])
+    func nextAnalyticsLevelWrapsAcrossAllCases(step: AnalyticsKeyboardStep) {
+        #expect(AnalyticsChoiceView.nextAnalyticsLevel(from: step.current, offset: step.offset) == step.expected)
+    }
 }
 
 // MARK: Helpers
@@ -734,6 +759,12 @@ struct StoredAnswers: Sendable {
     let version: Int?
     let level: AnalyticsLevel?
     let step: FirstLaunchReducer.Step
+}
+
+struct AnalyticsKeyboardStep: Sendable {
+    let current: AnalyticsLevel?
+    let offset: Int
+    let expected: AnalyticsLevel
 }
 
 /// Counts the deferred launch's download-client calls; every other endpoint stays a no-op.
