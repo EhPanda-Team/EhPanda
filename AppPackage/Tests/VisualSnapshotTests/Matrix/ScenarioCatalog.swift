@@ -69,6 +69,7 @@ enum ScenarioCatalog {
             HistoryViewSnapshot.self,
             SearchRootViewSnapshot.self,
             SearchViewSnapshot.self,
+            ImageSearchViewSnapshot.self,
             QuickSearchViewSnapshot.self,
             FiltersViewSnapshot.self,
             DateSeekPickerViewSnapshot.self,

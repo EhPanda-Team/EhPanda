@@ -68,6 +68,20 @@ enum SearchViewSnapshot: SnapshotProvider {
                 factory: ScenarioFactory(
                     make: { LibraryScenarios.searchResults(.failed(.networkingFailed)) }
                 ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "image-search-results-list",
+                heights: .screen,
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.imageSearchResults(.loaded(.row)) }, prepare: artwork
+                ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "image-search-results-no-hits",
+                heights: .screen,
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.imageSearchResults(.loaded(.row), noHits: true) }
+                ).restingAtTop()
             )
         ]
     }

@@ -84,6 +84,18 @@ final class UITestStubURLProtocol: URLProtocol {
         }
     }
 
+    /// How the stub answers Stage 1 image search `POST` uploads (`EHPANDA_UITEST_IMAGE_SEARCH_SCENARIO`).
+    enum ImageSearchScenario: String, CaseIterable, Sendable {
+        case ready
+        case noHits
+        case rateLimited
+        case refusedFile
+
+        init(launchValue: String?) {
+            self = launchValue.flatMap(Self.init(rawValue:)) ?? .ready
+        }
+    }
+
     /// The stub's answer to a Report form request: a fixture (`nil`: an empty body), a status and a wait.
     struct ReportAnswer: Equatable, Sendable {
         let fixtureName: String?
@@ -95,6 +107,7 @@ final class UITestStubURLProtocol: URLProtocol {
     /// The request log's file. Each line is written while the lock is held, so lines never interleave.
     private static let requestLog = Mutex<URL?>(nil)
     private static let reportScenario = Mutex(ReportScenario.ready)
+    private static let imageSearchScenario = Mutex(ImageSearchScenario.ready)
     private static let servesReaderPages = Mutex(false)
     /// Set once the loading system stops this request, so a delayed answer is not delivered after it.
     private let isStopped = Mutex(false)
@@ -156,6 +169,13 @@ final class UITestStubURLProtocol: URLProtocol {
     /// Names how the Report form's requests are answered.
     static func configure(reportScenario scenario: ReportScenario) {
         reportScenario.withLock {
+            $0 = scenario
+        }
+    }
+
+    /// Names how Stage 1 image search upload requests are answered.
+    static func configure(imageSearchScenario scenario: ImageSearchScenario) {
+        imageSearchScenario.withLock {
             $0 = scenario
         }
     }
@@ -335,6 +355,22 @@ final class UITestStubURLProtocol: URLProtocol {
         }
         if url.path() == "/api.php" {
             loadGalleryMetadata(url: url, fixtureDirectory: fixtureDirectory)
+            return
+        }
+        if (request.httpMethod ?? "GET") == "POST",
+           url.path() == "/image_lookup.php" || url.path() == "/upld/image_lookup.php" {
+            loadImageSearchUpload(url: url)
+            return
+        }
+        if url.path() == "/",
+           let fShash = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+               .queryItems?
+               .first(where: { $0.name == "f_shash" })?
+               .value,
+           fShash == "nohits" {
+            let html = #"<html><body><p style="text-align:center; font-style:italic; margin-bottom:10px">"#
+                + "No hits found</p></body></html>"
+            finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
             return
         }
         let scenario = Self.reportScenario.withLock({ $0 })
@@ -525,17 +561,53 @@ final class UITestStubURLProtocol: URLProtocol {
         return data
     }
 
+    private func loadImageSearchUpload(url: URL) {
+        let scenario = Self.imageSearchScenario.withLock({ $0 })
+        let redirectHost = url.host()?.lowercased().contains("exhentai") == true
+            ? "exhentai.org"
+            : "e-hentai.org"
+        switch scenario {
+        case .ready:
+            finish(
+                statusCode: 302,
+                data: Data(),
+                url: url,
+                mimeType: Self.htmlMIMEType,
+                extraHeaders: ["Location": "https://\(redirectHost)/?f_shash=stubshash&fs_from=image.jpg"]
+            )
+        case .noHits:
+            finish(
+                statusCode: 302,
+                data: Data(),
+                url: url,
+                mimeType: Self.htmlMIMEType,
+                extraHeaders: ["Location": "https://\(redirectHost)/?f_shash=nohits&fs_from=image.jpg"]
+            )
+        case .rateLimited:
+            let html = "<html><body>Please wait a bit longer between each file search.</body></html>"
+            finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
+        case .refusedFile:
+            let html = "<html><body>Invalid or corrupted image file.</body></html>"
+            finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
+        }
+    }
+
     private func finish(
         statusCode: Int,
         data: Data,
         url: URL,
-        mimeType: String
+        mimeType: String,
+        extraHeaders: [String: String] = [:]
     ) {
+        var headers = ["Content-Type": mimeType, "Content-Length": String(data.count)]
+        for (key, value) in extraHeaders {
+            headers[key] = value
+        }
         guard let response = HTTPURLResponse(
             url: url,
             statusCode: statusCode,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": mimeType, "Content-Length": String(data.count)]
+            headerFields: headers
         ) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return

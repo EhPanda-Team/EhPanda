@@ -35,8 +35,18 @@ public struct ImageSearchClient: Sendable {
 }
 
 extension ImageSearchClient {
-    public static let live: Self = {
-        let uploader = ImageSearchUploader()
+    public static let live: Self = .live(configuringUploadSessions: { _ in })
+
+    /// Creates a live `ImageSearchClient` allowing callers (such as `DEBUG` UI test harnesses) to
+    /// inject custom `URLProtocol` handlers on the ephemeral Stage 1 upload session.
+    public static func live(
+        configuringUploadSessions: @escaping @Sendable (URLSessionConfiguration) -> Void
+    ) -> Self {
+        let uploader = ImageSearchUploader {
+            let configuration = ImageSearchUploader.defaultConfiguration()
+            configuringUploadSessions(configuration)
+            return configuration
+        }
         let hostResolver = ImageSearchUploadHostResolver()
         return makeLive(
             cookiesForHost: { host in
@@ -46,7 +56,7 @@ extension ImageSearchClient {
             uploader: uploader,
             hostResolver: hostResolver
         )
-    }()
+    }
 
     static func makeLive(
         cookiesForHost: @escaping @Sendable (_ host: GalleryHost) -> [HTTPCookie],

@@ -10,6 +10,22 @@ final class SearchSnapshotTests: SnapshotMatrixCase {
     @MainActor func testResultsGrid() async throws { try await capture(scenario: "search-results-grid") }
     @MainActor func testResultsEmpty() async throws { try await capture(scenario: "search-results-empty") }
     @MainActor func testResultsError() async throws { try await capture(scenario: "search-results-error") }
+    @MainActor func testImageResultsList() async throws { try await capture(scenario: "image-search-results-list") }
+    @MainActor func testImageResultsNoHits() async throws {
+        try await capture(scenario: "image-search-results-no-hits")
+    }
+}
+
+final class ImageSearchSnapshotTests: SnapshotMatrixCase {
+    @MainActor func testInitial() async throws { try await capture(scenario: "image-search-initial") }
+    @MainActor func testSelected() async throws { try await capture(scenario: "image-search-selected") }
+    @MainActor func testUploading() async throws { try await capture(scenario: "image-search-uploading") }
+    @MainActor func testErrorExactRefused() async throws {
+        try await capture(scenario: "image-search-error-exact-refused")
+    }
+    @MainActor func testErrorRateLimited() async throws {
+        try await capture(scenario: "image-search-error-rate-limited")
+    }
 }
 
 final class QuickSearchSnapshotTests: SnapshotMatrixCase {
