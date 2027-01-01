@@ -213,6 +213,8 @@ public struct MacMainWindowRootView: View {
             reload: { store.send(.macCommandReloadMainWindow) },
             canFind: store.state.canFocusMainWindowFind,
             triggerFind: { store.send(.macCommandTriggerFind) },
+            canImageSearch: store.state.canOpenMacImageSearch,
+            openImageSearch: { store.send(.macCommandImageSearch) },
             hasActiveInWindowReader: activeReaderSession != nil,
             activeReaderGID: activeReaderID,
             closeInWindowReader: { store.send(.closeActiveInWindowReader) },

@@ -12,12 +12,10 @@ public actor ImageSearchUploadHostResolver {
     private var cachedEndpoints = [GalleryHost: URL]()
     private let discoverUploadHost: HostDiscoverer
 
-    public init(
-        discoverUploadHost: @escaping HostDiscoverer = { host async throws(AppError) in
+    public init(discoverUploadHost: HostDiscoverer? = nil) {
+        self.discoverUploadHost = discoverUploadHost ?? { host async throws(AppError) in
             try await UploadHostDiscoveryRequest(host: host).response()
         }
-    ) {
-        self.discoverUploadHost = discoverUploadHost
     }
 
     public func endpointURL(for host: GalleryHost) -> URL {

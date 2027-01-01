@@ -1,4 +1,5 @@
-public import AppTools
+import AppTools
+public import CasePaths
 public import Foundation
 
 /// Options configuring a site File Search (`image_lookup.php`) upload.
@@ -64,6 +65,7 @@ public struct ImageSearchSource: Equatable, Hashable, Sendable {
 }
 
 /// Distinguishes keyword searches from reverse image searches in `SearchReducer`.
+@CasePathable
 public enum SearchSource: Equatable, Hashable, Sendable {
     case keyword(String)
     case image(ImageSearchSource)

@@ -23,6 +23,8 @@ struct MacMainWindowContext {
     let reload: () -> Void
     let canFind: Bool
     let triggerFind: () -> Void
+    let canImageSearch: Bool
+    let openImageSearch: () -> Void
     let hasActiveInWindowReader: Bool
     let activeReaderGID: String?
     let closeInWindowReader: () -> Void

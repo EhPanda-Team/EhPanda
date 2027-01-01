@@ -4,7 +4,7 @@ public import ComposableArchitecture
 import CookieClient
 public import Foundation
 import HapticsClient
-import ImageSearchClient
+public import ImageSearchClient
 public import Sharing
 
 /// Handed from `ImageSearchReducer` to `SearchRootReducer` / `SearchReducer` once Stage 1 finishes.
