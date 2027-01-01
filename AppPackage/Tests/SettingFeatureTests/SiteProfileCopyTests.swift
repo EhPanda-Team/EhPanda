@@ -9,6 +9,7 @@ import EhSettingClient
 import FileClient
 import Foundation
 import HapticsClient
+import ImageLimitFeature
 import LibraryClient
 import MyTagsClient
 @testable import SettingFeature

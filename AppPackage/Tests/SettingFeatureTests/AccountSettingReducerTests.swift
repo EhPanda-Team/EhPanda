@@ -74,7 +74,13 @@ struct AccountSettingReducerTests {
     @Test
     func keystrokeEchoKeepsEditingBufferIntact() async {
         let client = CookieClient.testing(memberID: "member-fixture", passHash: "pass-fixture")
-        let store = makeStore(cookieClient: client)
+        var initialState = AccountSettingReducer.State()
+        initialState.wasLoggedIn = true
+        let store = TestStore(initialState: initialState, reducer: AccountSettingReducer.init) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = client
+            $0.imageLimitClient = .noop
+        }
 
         await store.send(.loadCookies) {
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)
@@ -98,7 +104,13 @@ struct AccountSettingReducerTests {
     @Test
     func externalIgneousUpdateReplacesOnlyIgneousBuffer() async {
         let client = CookieClient.testing(memberID: "member-fixture", passHash: "pass-fixture")
-        let store = makeStore(cookieClient: client)
+        var initialState = AccountSettingReducer.State()
+        initialState.wasLoggedIn = true
+        let store = TestStore(initialState: initialState, reducer: AccountSettingReducer.init) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = client
+            $0.imageLimitClient = .noop
+        }
 
         await store.send(.loadCookies) {
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)

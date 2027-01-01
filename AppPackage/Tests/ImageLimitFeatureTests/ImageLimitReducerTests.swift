@@ -1,3 +1,4 @@
+import AppComponents
 import AppModels
 import ComposableArchitecture
 import Foundation
@@ -80,7 +81,7 @@ struct ImageLimitReducerTests {
             initialState: ImageLimitReducer.State(),
             reducer: ImageLimitReducer.init
         ) {
-            $0.imageLimitClient.fetchStatus = { _ in
+            $0.imageLimitClient.fetchStatus = { (_) async throws(AppError) -> ImageLimitStatus in
                 let next = attempts.withValue { value in
                     value += 1
                     return value
@@ -119,7 +120,7 @@ struct ImageLimitReducerTests {
             initialState: ImageLimitReducer.State(loadState: .loaded(initial)),
             reducer: ImageLimitReducer.init
         ) {
-            $0.imageLimitClient.fetchStatus = { _ in
+            $0.imageLimitClient.fetchStatus = { (_) async throws(AppError) -> ImageLimitStatus in
                 throw .networkingFailed
             }
         }
@@ -355,8 +356,12 @@ struct ImageLimitReducerTests {
             initialState: ImageLimitReducer.State(),
             reducer: ImageLimitReducer.init
         ) {
-            $0.imageLimitClient.fetchStatus = { _ in
-                try await Task.sleep(for: .seconds(60))
+            $0.imageLimitClient.fetchStatus = { (_) async throws(AppError) -> ImageLimitStatus in
+                do {
+                    try await Task.sleep(for: .seconds(60))
+                } catch {
+                    throw .unknown
+                }
                 return ImageLimitStatus(
                     mode: .unlimited,
                     balances: ImageLimitBalances(galleryPoints: 0, credits: 0)

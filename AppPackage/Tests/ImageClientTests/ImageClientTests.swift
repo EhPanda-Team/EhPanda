@@ -227,7 +227,7 @@ struct ImageClientTests {
         defer { SharedSessionStubURLProtocol.removeHandler(for: sessionID) }
         let client = makeImageClient(dataCache: cache, urlSession: session)
 
-        try await confirmation(expectedCount: 0) { networkRequest in
+        await confirmation(expectedCount: 0) { networkRequest in
             SharedSessionStubURLProtocol.setHandler(for: sessionID) { _ in
                 networkRequest()
                 return (try makeHTTPResponse(url: url, statusCode: 200), imageData)

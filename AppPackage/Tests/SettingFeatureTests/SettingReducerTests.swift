@@ -4,6 +4,7 @@ import ComposableArchitecture
 import CookieClient
 import EhSettingClient
 import Foundation
+import ImageLimitFeature
 import LibraryClient
 @testable import SettingFeature
 import Sharing

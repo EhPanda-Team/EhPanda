@@ -16,6 +16,7 @@ public struct AccountSettingReducer: Sendable {
     }
 
     // Pushes handled by SettingReducer, which owns the Setting navigation stack.
+    @CasePathable
     public enum Delegate: Equatable, Sendable {
         case pushLogin
         case pushEhSetting

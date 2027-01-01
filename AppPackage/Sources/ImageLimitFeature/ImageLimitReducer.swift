@@ -12,6 +12,7 @@ public struct ImageLimitReducer: Sendable {
         case confirmPurchase(ImageLimitPurchaseQuote)
     }
 
+    @CasePathable
     public enum Delegate: Equatable, Sendable {
         case statusLoaded(ImageLimitStatus)
         case purchaseSucceeded(ImageLimitPurchaseOffer.Kind, ImageLimitStatus)

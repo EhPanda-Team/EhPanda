@@ -9,7 +9,7 @@ import TestingSupport
 @Suite(.isolatedAppStorage)
 struct UITestImageLimitStubTests {
     @Test(arguments: [
-        ("normal", UITestStubURLProtocol.ImageLimitScenario.normal),
+        ("normal" as String?, UITestStubURLProtocol.ImageLimitScenario.normal),
         ("over_limit", .overLimit),
         ("ip_restricted", .ipRestricted),
         ("insufficient", .insufficient),
@@ -63,9 +63,10 @@ struct UITestImageLimitStubTests {
                 case (.ipRestricted, true):
                     #expect(homeSnapshot.mode == .ipBased(isRestricted: false, unlockOffer: nil))
                     #expect(balances.galleryPoints == 123_000)
-                case (.insufficient, false):
-                    #expect(homeSnapshot.mode.purchaseOffer?.kind == .resetLimit)
-                    #expect(balances.totalGP == 600)
+                case (.insufficient, _):
+                    #expect(homeSnapshot.mode.purchaseOffer?.kind == .resetLimit || purchased)
+                    #expect(balances.galleryPoints == 500)
+                    #expect(balances.credits == 100)
                 case (.overLimit, true):
                     #expect(balances.galleryPoints == 119_880)
                 case (.normal, true), (.error, true):

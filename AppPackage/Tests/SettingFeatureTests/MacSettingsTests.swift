@@ -315,51 +315,59 @@ struct MacSettingsTests {
     @MainActor
     @Test
     func macStandaloneLoginRefreshesImageLimitAndLogoutResetsIt() async throws {
+        let storage = InMemoryStorage()
         let cookieClient = CookieClient.testing()
         let fetchedCount = LockIsolated(0)
         let expectedStatus = ImageLimitStatus(
             mode: .accountBased(used: 4_200, limit: 5_000, resetOffer: nil),
             balances: ImageLimitBalances(galleryPoints: 15_000, credits: 2_000)
         )
-        var initialState = SettingReducer.State(usesMacWindowRouting: true)
-        initialState.standaloneLogin = .init()
 
-        let store = TestStore(initialState: initialState, reducer: SettingReducer.init) {
-            $0.analyticsClient = .noop
-            $0.cookieClient = cookieClient
-            $0.dfClient = .noop
-            $0.ehSettingClient = .noop
-            $0.imageLimitClient.fetchStatus = { _ in
-                fetchedCount.withValue({ $0 += 1 })
-                return expectedStatus
+        try await withDependencies {
+            $0.defaultInMemoryStorage = storage
+        } operation: {
+            var initialState = SettingReducer.State(usesMacWindowRouting: true)
+            initialState.standaloneLogin = .init()
+
+            let store = TestStore(initialState: initialState, reducer: SettingReducer.init) {
+                $0.analyticsClient = .noop
+                $0.cookieClient = cookieClient
+                $0.defaultInMemoryStorage = storage
+                $0.dfClient = .noop
+                $0.ehSettingClient = .noop
+                $0.hapticsClient = .noop
+                $0.imageLimitClient.fetchStatus = { _ in
+                    fetchedCount.withValue({ $0 += 1 })
+                    return expectedStatus
+                }
+                $0.libraryClient = .noop
+                $0.myTagsClient = .noop
             }
-            $0.libraryClient = .noop
-            $0.myTagsClient = .noop
-        }
-        store.exhaustivity = .off
+            store.exhaustivity = .off
 
-        let loginResponse = try #require(
-            HTTPURLResponse(
-                url: Defaults.URL.login,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: [
-                    "Set-Cookie": [
-                        "\(Defaults.Cookie.ipbMemberId)=12345; Path=/",
-                        "\(Defaults.Cookie.ipbPassHash)=0123456789abcdef0123456789abcdef; Path=/"
-                    ].joined(separator: ", ")
-                ]
+            let loginResponse = try #require(
+                HTTPURLResponse(
+                    url: Defaults.URL.login,
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: [
+                        "Set-Cookie": [
+                            "\(Defaults.Cookie.ipbMemberId)=12345; Path=/",
+                            "\(Defaults.Cookie.ipbPassHash)=0123456789abcdef0123456789abcdef; Path=/"
+                        ].joined(separator: ", ")
+                    ]
+                )
             )
-        )
-        await store.send(.standaloneLogin(.presented(.loginDone(.success(loginResponse)))))
-        await store.receive(\.macAccount.loadCookies)
-        await store.receive(\.macAccount.imageLimit.fetchStatusDone.success)
-        #expect(fetchedCount.value == 1)
-        #expect(store.state.macAccount.imageLimit.loadState == .loaded(expectedStatus))
+            await store.send(.standaloneLogin(.presented(.loginDone(.success(loginResponse)))))
+            await store.receive(\.macAccount.loadCookies)
+            await store.receive(\.macAccount.imageLimit.fetchStatusDone.success)
+            #expect(fetchedCount.value == 1)
+            #expect(store.state.macAccount.imageLimit.loadState == .loaded(expectedStatus))
 
-        await store.send(.macAccount(.onLogoutConfirmButtonTapped))
-        await store.receive(\.macAccount.imageLimit.resetForSignedOut)
-        await store.finish()
-        #expect(store.state.macAccount.imageLimit.loadState == .idle)
+            await store.send(.macAccount(.onLogoutConfirmButtonTapped))
+            await store.receive(\.macAccount.imageLimit.resetForSignedOut)
+            await store.finish()
+            #expect(store.state.macAccount.imageLimit.loadState == .idle)
+        }
     }
 }

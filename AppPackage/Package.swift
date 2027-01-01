@@ -1340,6 +1340,7 @@ let targets: [PackageDescription.Target] = [
             .module(.liveTextTranslation),
             .module(.readingFeature),
             .module(.readingSettingFeature),
+            .module(.resources),
             .module(.downloadClient),
             .module(.hapticsClient),
             .module(.imageClient),
@@ -1483,6 +1484,7 @@ let targets: [PackageDescription.Target] = [
         module: .imageLimitClientTests,
         dependencies: [
             .module(.appModels),
+            .module(.appTools),
             .module(.imageLimitClient),
             .module(.networkingFeature),
             .module(.testingSupport),
@@ -1492,6 +1494,7 @@ let targets: [PackageDescription.Target] = [
     .testTarget(
         module: .imageLimitFeatureTests,
         dependencies: [
+            .module(.appComponents),
             .module(.appModels),
             .module(.appTools),
             .module(.imageLimitClient),

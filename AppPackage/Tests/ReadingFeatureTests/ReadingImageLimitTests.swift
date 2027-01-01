@@ -1,4 +1,5 @@
 import AnalyticsClient
+import AppComponents
 import AppLaunchAutomationClient
 import AppModels
 import ComposableArchitecture
@@ -9,6 +10,7 @@ import HapticsClient
 import ImageLimitClient
 @testable import ImageLimitFeature
 @testable import ReadingFeature
+import Resources
 import Sharing
 import Testing
 import TestingSupport
@@ -104,9 +106,9 @@ struct ReadingImageLimitTests {
 
         var state = ReadingReducer.State(gallery: Self.gallery)
         state.isReaderPresented = true
-        state.setting.turnsPagesWithVolumeButtons = true
-        state.imageURLs[6] = try #require(URL(string: "https://ehgt.org/h/abc/page6.jpg"))
-        state.imageURLs[7] = try #require(URL(string: "https://ehgt.org/h/abc/page7.jpg"))
+        state.$setting.withLock({ $0.turnsPagesWithVolumeButtons = true })
+        state.imageURLs[6] = URL(string: "https://ehgt.org/h/abc/page6.jpg")
+        state.imageURLs[7] = URL(string: "https://ehgt.org/h/abc/page7.jpg")
         state.imageURLLoadingStates[6] = .failed(.imageLimitReached)
         state.imageURLLoadingStates[8] = .failed(.imageLimitReached)
         state.imageLimit = ImageLimitReducer.State(loadState: .loaded(limitedStatus))
@@ -158,7 +160,7 @@ struct ReadingImageLimitTests {
             $0.imageLimit.confirmationDialog = nil
             $0.imageLimit.isPurchasing = true
         }
-        await store.receive(\.imageLimit.purchaseDone.success) {
+        await store.receive(\.imageLimit.purchaseDone) {
             $0.imageLimit.isPurchasing = false
             $0.imageLimit.loadState = .loaded(updatedStatus)
         }
@@ -181,6 +183,7 @@ struct ReadingImageLimitTests {
         // If the single reload still hits imageLimitReached, no auto-retry or auto-spend occurs.
         await store.send(.onWebImageFailed(6, .imageLimitReached)) {
             $0.imageURLLoadingStates[6] = .failed(.imageLimitReached)
+            $0.surfacedErrorKinds = [.imageLimitReached]
         }
         await store.receive(\.imageLimit.refreshIfIdle)
         await store.finish()
@@ -189,9 +192,9 @@ struct ReadingImageLimitTests {
 
     @MainActor
     @Test
-    func postPurchaseReloadClears509URLAndRefetchesPageOnce() async throws {
+    func postPurchaseReloadClears509URLAndRefetchesPageOnce() async {
         var state = ReadingReducer.State(gallery: Self.gallery)
-        state.imageURLs[6] = try #require(URL(string: "https://ehgt.org/g/509s.gif"))
+        state.imageURLs[6] = URL(string: "https://ehgt.org/g/509s.gif")
         state.imageURLLoadingStates[6] = .failed(.imageLimitReached)
         let store = makeStore(
             initialState: state,
@@ -211,7 +214,7 @@ struct ReadingImageLimitTests {
 
     @MainActor
     @Test
-    func dualPageSpreadReloadsBlockedVisiblePagesWithoutTouchingLoadedPartner() async throws {
+    func dualPageSpreadReloadsBlockedVisiblePagesWithoutTouchingLoadedPartner() async {
         let offer = ImageLimitPurchaseOffer(
             kind: .unlock24Hours,
             costGP: 2_000,
@@ -229,9 +232,9 @@ struct ReadingImageLimitTests {
         let quote = ImageLimitPurchaseQuote(status: limitedStatus, offer: offer)
 
         var bothBlocked = ReadingReducer.State(gallery: Self.gallery)
-        bothBlocked.imageURLs[6] = try #require(URL(string: "https://ehgt.org/h/abc/6.jpg"))
-        bothBlocked.imageURLs[7] = try #require(URL(string: "https://ehgt.org/h/abc/7.jpg"))
-        bothBlocked.imageURLs[8] = try #require(URL(string: "https://ehgt.org/h/abc/8.jpg"))
+        bothBlocked.imageURLs[6] = URL(string: "https://ehgt.org/h/abc/6.jpg")
+        bothBlocked.imageURLs[7] = URL(string: "https://ehgt.org/h/abc/7.jpg")
+        bothBlocked.imageURLs[8] = URL(string: "https://ehgt.org/h/abc/8.jpg")
         bothBlocked.imageURLLoadingStates[6] = .failed(.imageLimitReached)
         bothBlocked.imageURLLoadingStates[7] = .failed(.imageLimitReached)
         bothBlocked.imageURLLoadingStates[8] = .failed(.imageLimitReached)
@@ -272,7 +275,7 @@ struct ReadingImageLimitTests {
             $0.imageLimit.confirmationDialog = nil
             $0.imageLimit.isPurchasing = true
         }
-        await store.receive(\.imageLimit.purchaseDone.success) {
+        await store.receive(\.imageLimit.purchaseDone) {
             $0.imageLimit.isPurchasing = false
             $0.imageLimit.loadState = .loaded(updatedStatus)
         }
@@ -348,7 +351,7 @@ struct ReadingImageLimitTests {
             $0.imageLimit.confirmationDialog = nil
             $0.imageLimit.isPurchasing = true
         }
-        await store.receive(\.imageLimit.purchaseDone.failure) {
+        await store.receive(\.imageLimit.purchaseDone) {
             $0.imageLimit.isPurchasing = false
         }
         await store.receive(\.imageLimit.delegate.purchaseFailed) {

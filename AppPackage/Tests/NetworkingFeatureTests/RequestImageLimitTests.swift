@@ -118,6 +118,7 @@ struct RequestImageLimitTests {
         defer { cleanUp(session: session, handle: handle) }
 
         let snapshot = try await capturePurchase {
+            () async throws(ImageLimitPurchaseError) -> ImageLimitHomeSnapshot in
             try await ImageLimitPurchaseRequest(
                 host: .ehentai,
                 offer: offer,
@@ -167,6 +168,7 @@ struct RequestImageLimitTests {
         defer { cleanUp(session: session, handle: handle) }
 
         let result = await capturePurchase {
+            () async throws(ImageLimitPurchaseError) -> ImageLimitHomeSnapshot in
             try await ImageLimitPurchaseRequest(
                 host: .ehentai,
                 offer: offer,
@@ -196,6 +198,7 @@ struct RequestImageLimitTests {
         defer { cleanUp(session: refusalSession, handle: refusalHandle) }
 
         let refusalResult = await capturePurchase {
+            () async throws(ImageLimitPurchaseError) -> ImageLimitHomeSnapshot in
             try await ImageLimitPurchaseRequest(
                 host: .ehentai,
                 offer: offer,
@@ -216,6 +219,7 @@ struct RequestImageLimitTests {
         defer { cleanUp(session: wrongSession, handle: wrongHandle) }
 
         let wrongResult = await capturePurchase {
+            () async throws(ImageLimitPurchaseError) -> ImageLimitHomeSnapshot in
             try await ImageLimitPurchaseRequest(
                 host: .ehentai,
                 offer: offer,

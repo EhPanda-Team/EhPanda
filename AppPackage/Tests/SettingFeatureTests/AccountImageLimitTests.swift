@@ -1,5 +1,7 @@
+import AnalyticsClient
 import AppComponents
 import AppModels
+import AppTools
 import ComposableArchitecture
 import CookieClient
 import Foundation
@@ -30,7 +32,10 @@ struct AccountImageLimitTests {
         }
 
         await store.send(.onPresented)
-        await store.receive(\.loadCookies)
+        await store.receive(\.loadCookies) {
+            $0.ehCookiesState = cookieClient.loadCookiesState(host: .ehentai)
+            $0.exCookiesState = cookieClient.loadCookiesState(host: .exhentai)
+        }
         #expect(store.state.imageLimit.loadState == .idle)
 
         await store.send(.galleryHostChanged(.exhentai)) {
@@ -126,7 +131,10 @@ struct AccountImageLimitTests {
         }
 
         await store.send(.onPresented)
-        await store.receive(\.loadCookies)
+        await store.receive(\.loadCookies) {
+            $0.ehCookiesState = cookieClient.loadCookiesState(host: .ehentai)
+            $0.exCookiesState = cookieClient.loadCookiesState(host: .exhentai)
+        }
         #expect(store.state.imageLimit.loadState == .idle)
 
         cookieClient.setOrEditCookie(
@@ -173,7 +181,7 @@ struct AccountImageLimitTests {
     @MainActor
     @Test
     func purchaseDelegatesEmitToastsHapticsAndSyncUserBalances() async {
-        let feedback = LockIsolated<[HapticsNotificationType]>([])
+        let feedback = LockIsolated<[HapticNotification]>([])
         let offer = ImageLimitPurchaseOffer(
             kind: .resetLimit,
             costGP: 5_000,
@@ -221,11 +229,11 @@ struct AccountImageLimitTests {
         }
 
         // Verify confirmation-driven purchase failure preserves balances cleanly.
+        var failureInitialState = AccountSettingReducer.State()
+        failureInitialState.ehCookiesState = .empty(.ehentai)
+        failureInitialState.exCookiesState = .empty(.exhentai)
         let failureStore = TestStore(
-            initialState: AccountSettingReducer.State(
-                ehCookiesState: .empty(.ehentai),
-                exCookiesState: .empty(.exhentai)
-            ),
+            initialState: failureInitialState,
             reducer: AccountSettingReducer.init
         ) {
             $0.analyticsClient = .noop
