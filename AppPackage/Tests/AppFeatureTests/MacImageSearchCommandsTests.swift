@@ -13,6 +13,7 @@ import HapticsClient
 import HomeFeature
 import LogsClient
 import SearchFeature
+import SettingFeature
 import Sharing
 import Synchronization
 import Testing
