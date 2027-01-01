@@ -16,6 +16,13 @@ final class ImageSearchUITests: XCTestCase {
             app.navigationBars["Search"].waitForExistence(timeout: 15),
             "Search root navigation bar did not appear."
         )
+        clearRecentSearchKeywordsIfEnabled(in: app)
+
+        let removeAllKeywords = app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].firstMatch
+        let removeAllGalleries = app.buttons[AccessibilityIdentifiers.searchRemoveAllGalleries].firstMatch
+        XCTAssertTrue(removeAllKeywords.waitForExistence(timeout: 10), "Remove All Keywords button did not appear.")
+        XCTAssertFalse(removeAllKeywords.isEnabled, "Recent search keywords must be empty before opening sheet.")
+
         let entryButton = app.buttons[AccessibilityIdentifiers.searchImageSearchButton].firstMatch
         entryButton.tapWhenHittable("Image Search Entry")
 
@@ -69,11 +76,11 @@ final class ImageSearchUITests: XCTestCase {
             "Search root navigation bar did not reappear after closing sheet."
         )
         XCTAssertFalse(
-            app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].exists,
+            removeAllKeywords.isEnabled,
             "Closing Image Search must not append recent search keywords."
         )
         XCTAssertFalse(
-            app.buttons[AccessibilityIdentifiers.searchRemoveAllGalleries].exists,
+            removeAllGalleries.isEnabled,
             "Closing Image Search must not append recent galleries."
         )
     }
@@ -112,6 +119,27 @@ final class ImageSearchUITests: XCTestCase {
         XCTAssertTrue(
             resultsNav.waitForExistence(timeout: 15),
             "Keyword search results navigation bar did not reappear after closing sheet."
+        )
+
+        resultsNav.buttons["Search"].firstMatch.tapWhenHittable("Back to Search Root")
+        XCTAssertTrue(
+            app.navigationBars["Search"].waitForExistence(timeout: 15),
+            "Search root navigation bar did not appear on back navigation."
+        )
+        clearRecentSearchKeywordsIfEnabled(in: app)
+    }
+
+    private func clearRecentSearchKeywordsIfEnabled(in app: XCUIApplication) {
+        let removeAll = app.buttons[AccessibilityIdentifiers.searchRemoveAllKeywords].firstMatch
+        guard removeAll.waitForExistence(timeout: 5), removeAll.isEnabled else { return }
+        removeAll.tapWhenHittable("Remove All Keywords")
+        let confirm = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH %@", "Remove All", "search-remove-all")
+        ).firstMatch
+        confirm.tapWhenHittable("Confirm Remove All Keywords")
+        XCTAssertTrue(
+            Polling.wait { !removeAll.isEnabled },
+            "Recent search keywords did not clear after confirming Remove All."
         )
     }
 
