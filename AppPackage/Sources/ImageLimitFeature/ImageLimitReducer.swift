@@ -273,6 +273,8 @@ public struct ImageLimitReducer: Sendable {
 
 public nonisolated extension LocalizedStringResource {
     enum ImageLimit {
+        public static var resetButton: LocalizedStringResource { .imageLimitResetButton }
+        public static var unlockButton: LocalizedStringResource { .imageLimitUnlockButton }
         public static var purchaseSucceeded: LocalizedStringResource { .imageLimitPurchaseSucceeded }
         public static var readerSignedOutNote: LocalizedStringResource { .imageLimitReaderSignedOutNote }
         public static var readerUnavailableNote: LocalizedStringResource { .imageLimitReaderUnavailableNote }

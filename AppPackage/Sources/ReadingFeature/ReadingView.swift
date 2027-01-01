@@ -4,6 +4,7 @@ public import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
+import CookieClient
 import Dependencies
 import HapticsClient
 import LiveTextTranslation
@@ -36,6 +37,7 @@ public struct ReadingView: View {
     #endif
 
     @Bindable var store: StoreOf<ReadingReducer>
+    @SharedReader(.didLogin) private var didLogin: Bool
     // Write handle backing the reader toolbar's two-page controls. The reading-setting sheet owns its own
     // `@Shared(.setting)`. The reader lays its pages out and turns them with `store.readingSetting`, which reads a
     // webtoon vertically (D-02), and reads every other value through `store.setting`. Same underlying storage — the
@@ -404,7 +406,7 @@ public struct ReadingView: View {
             context: CloseSwipeGestureContext(
                 isZoomed: gestureHandler.scale > 1,
                 isLiveTextActive: liveTextHandler.enablesLiveText,
-                isDestinationPresented: store.destination != nil,
+                isDestinationPresented: store.hasActiveModalOrDialog,
                 showsPanel: store.showsPanel,
                 lowerPanelHeight: lowerPanelHeight,
                 cancelToken: closeSwipeController.cancelToken
@@ -546,10 +548,13 @@ public struct ReadingView: View {
                 autoPlayHandler.policy = .off
             }
             // AutoPlay
-            .onChange(of: store.destination != nil) { _, isPresented in
+            .onChange(of: store.hasActiveModalOrDialog) { _, isPresented in
                 if isPresented {
                     autoPlayHandler.policy = .off
                 }
+            }
+            .onChange(of: store.autoPlayInterruptCount) {
+                autoPlayHandler.policy = .off
             }
             .onChange(of: autoPlayHandler.tickCount) {
                 let setting = store.readingSetting
@@ -591,17 +596,22 @@ public struct ReadingView: View {
             originalImageURLs: store.displayOriginalImageURLs,
             pageSizes: store.pageSizes,
             loadingStates: store.imageURLLoadingStates,
+            pageReloadTokens: store.pageReloadTokens,
             webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
+            isSignedIn: didLogin,
+            imageLimitStore: store.scope(state: \.imageLimit, action: \.imageLimit),
             enablesLiveText: liveTextHandler.enablesLiveText,
             liveTextGroups: liveTextHandler.liveTextGroups,
             focusedLiveTextGroup: liveTextHandler.focusedLiveTextGroup,
             liveTextTapAction: liveTextHandler.setFocusedLiveTextGroup,
             fetchAction: { store.send(.fetchImageURLs($0)) },
             refetchAction: { store.send(.refetchImageURLs($0)) },
+            limitReloadAction: { store.send(.reloadLimitBlockedPage($0)) },
             prefetchAction: { store.send(.prefetchImages(fromIndex: $0, prefetchLimit: store.setting.prefetchLimit)) },
             loadRetryAction: { store.send(.onWebImageRetry($0)) },
             loadSucceededAction: { store.send(.onWebImageSucceeded($0, pixelSize: $1)) },
-            loadFailedAction: { store.send(.onWebImageFailed($0)) },
+            loadFailedAction: { store.send(.onWebImageFailed($0, $1)) },
+            imageLimitPurchaseAction: { store.send(.imageLimitPurchaseTapped(page: $0, visiblePages: $1)) },
             copyImageAction: { store.send(.copyImage($0)) },
             saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
             shareImageAction: { store.send(.shareImage($0)) }

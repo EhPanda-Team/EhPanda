@@ -154,15 +154,15 @@ struct AnalyticsEmissionTests {
 
         await store.send(.onPresented)
         await store.skipReceivedActions(strict: false)
-        await store.send(.onWebImageFailed(1))
-        await store.send(.onWebImageFailed(2))
+        await store.send(.onWebImageFailed(1, .webImageFailed))
+        await store.send(.onWebImageFailed(2, .webImageFailed))
         await store.send(.fetchThumbnailURLsDone(index: 5, result: .failure(.networkingFailed)))
-        await store.send(.onWebImageFailed(3))
+        await store.send(.onWebImageFailed(3, .webImageFailed))
         await store.send(.fetchPreviewURLsDone(index: 1, result: .failure(.parseFailed)))
         await store.send(.onPerformDismiss)
         await store.send(.onPresented)
         await store.skipReceivedActions(strict: false)
-        await store.send(.onWebImageFailed(11))
+        await store.send(.onWebImageFailed(11, .webImageFailed))
         await store.skipInFlightEffects(strict: false)
 
         // The dismissal's session signal runs in its own effect, so it is asserted apart from the

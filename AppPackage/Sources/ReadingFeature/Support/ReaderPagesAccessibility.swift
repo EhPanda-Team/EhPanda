@@ -1,6 +1,9 @@
 import AppModels
 import AutomationIdentifiers
 import ComposableArchitecture
+import CookieClient
+import ImageLimitFeature
+import Sharing
 import SwiftUI
 
 /// Makes the reader's pages one accessibility element, in every reading direction (owner, 2026-10-11).
@@ -13,6 +16,7 @@ import SwiftUI
 /// The pages' loading states and image URLs are read in this modifier rather than in `ReadingView.body`, so a page
 /// loading updates the element and not the whole reader.
 struct ReaderPagesAccessibility: ViewModifier {
+    @SharedReader(.didLogin) private var didLogin: Bool
     let store: StoreOf<ReadingReducer>
     /// The page the reader names (`ReaderPosition.displayedPage`).
     let page: Int
@@ -43,15 +47,39 @@ struct ReaderPagesAccessibility: ViewModifier {
             // their declaration. SwiftUI documents no order, so this declares them in the context menu's order and
             // leaves the rest to SwiftUI rather than reversing them to match.
             .accessibilityActions {
+                if didLogin,
+                   let blockedPage = pages.first(where: {
+                       store.imageURLLoadingStates[$0] == .failed(.imageLimitReached)
+                   }),
+                   let status = store.imageLimit.loadedStatus,
+                   status.isPurchaseAffordable,
+                   let offer = status.mode.purchaseOffer {
+                    Button {
+                        store.send(.imageLimitPurchaseTapped(page: blockedPage, visiblePages: pages))
+                    } label: {
+                        Text(
+                            offer.kind == .resetLimit
+                                ? .ImageLimit.resetButton
+                                : .ImageLimit.unlockButton
+                        )
+                    }
+                }
                 ForEach(pages, id: \.self) { page in
+                    let loadingState = store.imageURLLoadingStates[page] ?? .idle
                     PageActions(
                         page: page,
                         naming: .numbered,
                         imageURL: store.displayImageURLs[page],
                         originalImageURL: store.displayOriginalImageURLs[page],
-                        loadingState: store.imageURLLoadingStates[page] ?? .idle,
+                        loadingState: loadingState,
                         isImageLoaded: store.webImageLoadSuccessIndices.contains(page),
-                        refetchAction: { store.send(.refetchImageURLs($0)) },
+                        refetchAction: {
+                            if loadingState == .failed(.imageLimitReached) {
+                                store.send(.reloadLimitBlockedPage($0))
+                            } else {
+                                store.send(.refetchImageURLs($0))
+                            }
+                        },
                         copyImageAction: { store.send(.copyImage($0)) },
                         saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
                         shareImageAction: { store.send(.shareImage($0)) }
@@ -72,20 +100,36 @@ struct ReaderPagesAccessibility: ViewModifier {
     }
 
     private func description(of pages: [Int]) -> LocalizedStringResource {
-        Self.description(
+        let failedPages = pages.filter({ store.imageURLLoadingStates[$0]?.failed != nil })
+        let hasImageLimitFailure = pages.contains(where: {
+            store.imageURLLoadingStates[$0] == .failed(.imageLimitReached)
+        })
+        return Self.description(
             of: pages,
-            failedPages: pages.filter({ store.imageURLLoadingStates[$0]?.failed != nil }),
-            total: store.gallery.pageCount
+            failedPages: failedPages,
+            total: store.gallery.pageCount,
+            isImageLimitReached: hasImageLimitFailure
         )
     }
 
     /// The element's value: the position, as the slider reads it, then which shown page failed to load. A
     /// spread reads as a range, and names its failed page unless both failed.
-    static func description(of pages: [Int], failedPages: [Int], total: Int) -> LocalizedStringResource {
+    static func description(
+        of pages: [Int],
+        failedPages: [Int],
+        total: Int,
+        isImageLimitReached: Bool = false
+    ) -> LocalizedStringResource {
         let position: LocalizedStringResource = if let first = pages.first, let last = pages.last, first != last {
             .accessibilityPagesOf(first: first, last: last, total: total)
         } else {
             .accessibilityPageOf(current: pages.first ?? 0, total: total)
+        }
+        if isImageLimitReached, !failedPages.isEmpty {
+            return .accessibilityPageStatus(
+                String(localized: position),
+                AppError.imageLimitReached.localizedDescription
+            )
         }
         let status: LocalizedStringResource? = if failedPages.isEmpty {
             nil

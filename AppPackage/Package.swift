@@ -967,6 +967,7 @@ let targets: [PackageDescription.Target] = [
             .module(.downloadClient),
             .module(.hapticsClient),
             .module(.imageClient),
+            .module(.imageLimitFeature),
             .module(.liveTextTranslation),
             .module(.networkingFeature),
             .module(.osLogExt),
@@ -1339,6 +1340,9 @@ let targets: [PackageDescription.Target] = [
             .module(.readingSettingFeature),
             .module(.downloadClient),
             .module(.hapticsClient),
+            .module(.imageClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.volumeButtonClient),
             .targetDependency(.sharing)
         ]
