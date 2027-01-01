@@ -255,7 +255,7 @@ struct HeaderSection: View {
             guard newValue > 0 else { return }
             showsMacDownloadFolderPopover = true
         }
-        .popover(isPresented: $showsMacDownloadFolderPopover, arrowEdge: .bottom) {
+        .popover(isPresented: $showsMacDownloadFolderPopover, arrowEdges: .bottom) {
             macDownloadFolderPopoverContent
         }
         #endif
@@ -371,7 +371,7 @@ struct HeaderSection: View {
             guard newValue > 0 else { return }
             showsMacFavoriteCategoryPopover = true
         }
-        .popover(isPresented: $showsMacFavoriteCategoryPopover, arrowEdge: .bottom) {
+        .popover(isPresented: $showsMacFavoriteCategoryPopover, arrowEdges: .bottom) {
             macFavoriteCategoryPopoverContent
         }
         #endif

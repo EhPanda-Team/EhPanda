@@ -128,7 +128,7 @@ struct MacReaderToolbarActionButtons: View {
                     focusedTarget: focusedTarget,
                     action: openSettingsAction
                 )
-                .popover(isPresented: Binding($readingSettingStore), arrowEdge: .bottom) {
+                .popover(isPresented: Binding($readingSettingStore), arrowEdges: .bottom) {
                     if let settingsStore = readingSettingStore {
                         ReadingSettingView(store: settingsStore, isPopover: true)
                             .privacyMask()

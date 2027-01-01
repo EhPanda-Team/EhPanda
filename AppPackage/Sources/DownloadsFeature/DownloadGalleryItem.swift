@@ -256,7 +256,7 @@ private extension DownloadGalleryItem {
                 onInspectorDismiss()
             }
         }
-        .popover(isPresented: $showsMacInspector, arrowEdge: .trailing) {
+        .popover(isPresented: $showsMacInspector, arrowEdges: .trailing) {
             if let inspectorStore = $store.scope(\.$destination, action: \.destination).inspector.wrappedValue {
                 DownloadInspectorView(store: inspectorStore)
                     .privacyMask()

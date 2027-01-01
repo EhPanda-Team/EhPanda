@@ -86,7 +86,7 @@ struct AppActivityLogsView: View {
             } label: {
                 Label(.appActivityLogsViewRuns, systemSymbol: .clock)
             }
-            .popover(isPresented: $isRunPickerPresented, arrowEdge: .bottom) {
+            .popover(isPresented: $isRunPickerPresented, arrowEdges: .bottom) {
                 MacRunPickerPopover(store: store)
                     .privacyMask()
             }

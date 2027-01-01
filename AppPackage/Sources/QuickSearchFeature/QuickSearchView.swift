@@ -597,7 +597,7 @@ extension View {
         searchAction: @escaping (String) -> Void,
         @ViewBuilder content: @escaping (QuickSearchView) -> PopoverContent
     ) -> some View {
-        popover(isPresented: Binding(store), arrowEdge: .bottom) {
+        popover(isPresented: Binding(store), arrowEdges: .bottom) {
             if let quickSearchStore = store.wrappedValue {
                 content(QuickSearchView(store: quickSearchStore, searchAction: searchAction))
             }

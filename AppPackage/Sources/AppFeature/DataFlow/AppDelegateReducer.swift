@@ -129,12 +129,13 @@ final class MacUpdaterController {
         #if DEBUG
         let configuration = UITestAutomation.prepare(environment: AppLaunchAutomation.launchEnvironment())
         let skipsAgeAssurance = AppInfo.isTesting || configuration != nil
-        #else
-        let skipsAgeAssurance = false
-        #endif
         let resolvedUpdaterClient: UpdaterClient = skipsAgeAssurance
             ? .noop
             : Dependency(\.updaterClient).wrappedValue
+        #else
+        let skipsAgeAssurance = false
+        let resolvedUpdaterClient = Dependency(\.updaterClient).wrappedValue
+        #endif
         macUpdater = MacUpdaterController(updaterClient: resolvedUpdaterClient)
         var initialState = AppReducer.State()
         initialState.isAgeAssurancePending = !skipsAgeAssurance
