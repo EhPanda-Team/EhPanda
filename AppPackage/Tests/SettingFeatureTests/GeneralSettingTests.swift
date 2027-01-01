@@ -37,10 +37,7 @@ struct GeneralSettingTests {
             recordedValues.withValue({ $0.append(enabled) })
         }
 
-        var initialState = GeneralSettingReducer.State()
-        initialState.automaticallyChecksForUpdates = !expected
-
-        let store = TestStore(initialState: initialState, reducer: GeneralSettingReducer.init) {
+        let store = TestStore(initialState: .init(), reducer: GeneralSettingReducer.init) {
             $0.analyticsClient = .noop
             $0.updaterClient = updaterClient
         }
