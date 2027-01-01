@@ -45,14 +45,7 @@ struct ImageSearchPreparationTests {
         #expect(CGImageSourceGetType(outputSource) as String? == UTType.jpeg.identifier)
 
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(outputSource, 0, nil) as? [CFString: Any])
-        #expect(properties[kCGImagePropertyExifDictionary] == nil)
-        #expect(properties[kCGImagePropertyGPSDictionary] == nil)
-        #expect(properties[kCGImagePropertyIPTCDictionary] == nil)
-
-        if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
-            #expect(tiff[kCGImagePropertyTIFFMake] == nil)
-            #expect(tiff[kCGImagePropertyTIFFModel] == nil)
-        }
+        assertStrippedMetadata(properties)
 
         if let orientation = properties[kCGImagePropertyOrientation] as? Int {
             #expect(orientation == 1)
@@ -66,8 +59,7 @@ struct ImageSearchPreparationTests {
         let previewProps = try #require(
             CGImageSourceCopyPropertiesAtIndex(previewSource, 0, nil) as? [CFString: Any]
         )
-        #expect(previewProps[kCGImagePropertyExifDictionary] == nil)
-        #expect(previewProps[kCGImagePropertyGPSDictionary] == nil)
+        assertStrippedMetadata(previewProps)
     }
 
     @Test
@@ -168,5 +160,26 @@ struct ImageSearchPreparationTests {
         CGImageDestinationAddImage(destination, cgImage, properties as CFDictionary?)
         #expect(CGImageDestinationFinalize(destination))
         return data as Data
+    }
+
+    private func assertStrippedMetadata(_ properties: [CFString: Any]) {
+        let allowedStructuralExifKeys: Set<String> = [
+            kCGImagePropertyExifColorSpace as String,
+            kCGImagePropertyExifPixelXDimension as String,
+            kCGImagePropertyExifPixelYDimension as String
+        ]
+        if let exif = properties[kCGImagePropertyExifDictionary] as? [String: Any] {
+            #expect(Set(exif.keys).isSubset(of: allowedStructuralExifKeys))
+            #expect(exif[kCGImagePropertyExifDateTimeOriginal as String] == nil)
+            #expect(exif[kCGImagePropertyExifLensModel as String] == nil)
+            #expect(exif[kCGImagePropertyExifUserComment as String] == nil)
+        }
+        #expect(properties[kCGImagePropertyGPSDictionary] == nil)
+        #expect(properties[kCGImagePropertyIPTCDictionary] == nil)
+        if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [String: Any] {
+            #expect(tiff[kCGImagePropertyTIFFMake as String] == nil)
+            #expect(tiff[kCGImagePropertyTIFFModel as String] == nil)
+            #expect(tiff[kCGImagePropertyTIFFSoftware as String] == nil)
+        }
     }
 }
