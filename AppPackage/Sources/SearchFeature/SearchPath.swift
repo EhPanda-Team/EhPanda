@@ -1,3 +1,4 @@
+import AppModels
 public import ComposableArchitecture
 public import GalleryFeature
 

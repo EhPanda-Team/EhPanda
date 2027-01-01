@@ -6,7 +6,7 @@ import CookieClient
 public import DateSeekFeature
 import DownloadClient
 public import FiltersFeature
-import Foundation
+public import Foundation
 import GalleryClient
 public import GalleryFeature
 import HapticsClient

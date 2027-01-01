@@ -253,13 +253,11 @@ public struct ImageSearchReducer: Sendable {
                 return .none
             }
         }
-        .onChange(of: \.options.useSimilarityScan) { _, newValue in
-            Reduce { state, _ in
-                guard !state.isUploading, let rawData = state.rawPickedData else {
-                    return .none
-                }
-                return prepareEffect(rawData: rawData, useSimilarityScan: newValue)
+        .onChange(of: \.options.useSimilarityScan) { _, state in
+            guard !state.isUploading, let rawData = state.rawPickedData else {
+                return .none
             }
+            return prepareEffect(rawData: rawData, useSimilarityScan: state.options.useSimilarityScan)
         }
     }
 
