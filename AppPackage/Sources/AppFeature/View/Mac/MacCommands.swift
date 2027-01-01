@@ -45,6 +45,13 @@ public struct MacCommands: Commands {
     }
 
     public var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button(.RLocalizable.menuCheckForUpdates) {
+                launch.checkForUpdates()
+            }
+            .disabled(!launch.canCheckForUpdates)
+        }
+
         CommandGroup(after: .newItem) {
             Button(.RLocalizable.menuOpenGalleryFromClipboard) {
                 launch.store.send(.macCommandOpenGalleryFromClipboard)

@@ -257,6 +257,8 @@ public enum AccessibilityIdentifiers {
     /// The Blocked Users row.
     public static let settingBlockedUsers = "setting_blocked_users"
     public static let settingFilterRules = "setting_filter_rules"
+    /// The macOS automatic updates toggle.
+    public static let settingAutomaticUpdates = "setting_automatic_updates"
 
     // MARK: Shared surfaces
 

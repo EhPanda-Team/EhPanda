@@ -7,6 +7,7 @@ import LibraryClient
 public import OSLogExt
 import Resources
 public import Sharing
+import UpdaterClient
 
 private let logger = Logger(category: .init(describing: GeneralSettingReducer.self))
 
@@ -43,6 +44,7 @@ public struct GeneralSettingReducer: Sendable {
 
         public var loadingState: LoadingState = .idle
         public var diskImageCacheSize = "0 KB"
+        public var automaticallyChecksForUpdates = false
 
         /// The level the analytics picker shows; `nil` until the user has chosen one, when the picker shows no
         /// selection (no level is ever a default, D-06a).
@@ -70,11 +72,15 @@ public struct GeneralSettingReducer: Sendable {
         case navigateToSystemSetting
         case calculateWebImageDiskCache
         case calculateWebImageDiskCacheDone(UInt?)
+        case refreshAutomaticUpdates
+        case automaticUpdatesLoaded(Bool)
+        case automaticallyChecksForUpdatesChanged(Bool)
     }
 
     @Dependency(\.analyticsClient) private var analyticsClient
     @Dependency(\.applicationClient) private var applicationClient
     @Dependency(\.libraryClient) private var libraryClient
+    @Dependency(\.updaterClient) private var updaterClient
 
     public init() {}
 
@@ -180,6 +186,22 @@ public struct GeneralSettingReducer: Sendable {
                 formatter.allowsNonnumericFormatting = false
                 state.diskImageCacheSize = formatter.string(fromByteCount: .init(bytes))
                 return .none
+
+            case .refreshAutomaticUpdates:
+                return .run { send in
+                    let enabled = await updaterClient.automaticallyChecksForUpdates()
+                    await send(.automaticUpdatesLoaded(enabled))
+                }
+
+            case .automaticUpdatesLoaded(let enabled):
+                state.automaticallyChecksForUpdates = enabled
+                return .none
+
+            case .automaticallyChecksForUpdatesChanged(let enabled):
+                state.automaticallyChecksForUpdates = enabled
+                return .run { _ in
+                    await updaterClient.setAutomaticallyChecksForUpdates(enabled)
+                }
             }
         }
         .ifLet(\.$destination, action: \.destination)

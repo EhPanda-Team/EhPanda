@@ -228,6 +228,9 @@ struct GeneralSettingView: View {
                 #endif
             }
             analyticsSection
+            #if os(macOS)
+            updatesSection
+            #endif
         }
         .animation(rowAnimation, value: tagTranslatorHasCustomTranslations)
         .animation(rowAnimation, value: setting.enableTagsExtension)
@@ -262,6 +265,22 @@ struct GeneralSettingView: View {
             }
         }
     }
+
+    #if os(macOS)
+    private var updatesSection: some View {
+        Section {
+            AppToggle(
+                .automaticallyCheckForUpdates,
+                isOn: $store.automaticallyChecksForUpdates.sending(\.automaticallyChecksForUpdatesChanged)
+            )
+            .accessibilityIdentifier(AccessibilityIdentifiers.settingAutomaticUpdates)
+        } header: {
+            Text(.updates)
+        } footer: {
+            Text(.automaticallyCheckForUpdatesFooter)
+        }
+    }
+    #endif
 
     /// A menu picker like Appearance's Theme. At accessibility sizes it follows the Language row above: the label on
     /// its own line, the picker trailing below it.

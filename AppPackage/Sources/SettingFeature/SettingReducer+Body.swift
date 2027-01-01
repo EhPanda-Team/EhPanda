@@ -527,7 +527,10 @@ extension SettingReducer {
         case .account:
             return .send(.macAccount(.onPresented))
         case .general:
-            return .send(.macGeneral(.calculateWebImageDiskCache))
+            return .merge(
+                .send(.macGeneral(.calculateWebImageDiskCache)),
+                .send(.macGeneral(.refreshAutomaticUpdates))
+            )
         case .about:
             return .send(.macAbout(.fetchCodeContributors))
         case .appearance, .download, .reading, .laboratory:

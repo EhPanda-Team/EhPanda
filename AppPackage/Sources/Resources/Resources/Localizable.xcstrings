@@ -5114,6 +5114,83 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新加载" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新載入" } }
       }
+    },
+    "menu.check_for_updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Nach Updates suchen …" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check for Updates…" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデートを確認…" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업데이트 확인…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查更新…" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "檢查更新⋯" } }
+      }
+    },
+    "updates.unavailable_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Update-Prüfung nicht verfügbar" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Updates Unavailable" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデートを確認できません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업데이트를 확인할 수 없음" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法检查更新" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法檢查更新" } }
+      }
+    },
+    "updates.unavailable_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Automatische Update-Prüfungen sind nur in offiziellen macOS-Versionen von EhPanda verfügbar." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Automatic update checks are only available in official macOS releases of EhPanda." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "自動アップデート確認は、公式のmacOS版EhPandaでのみ利用できます。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "자동 업데이트 확인은 공식 macOS용 EhPanda에서만 사용할 수 있습니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅官方发布的 macOS 版 EhPanda 支持自动检查更新。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "只有官方發布的 macOS 版 EhPanda 才支援自動檢查更新。" } }
+      }
+    },
+    "updates.check_failed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Update-Prüfung fehlgeschlagen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Update Check Failed" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデートの確認に失敗しました" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업데이트 확인 실패" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查更新失败" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "檢查更新失敗" } }
+      }
+    },
+    "updates.check_failed_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda konnte die Update-Informationen nicht abrufen. Überprüfe deine Netzwerkverbindung und versuche es später erneut." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda couldn’t reach the update server. Check your network connection, then try again later." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデート情報を取得できませんでした。ネットワーク接続を確認して、しばらくしてからもう一度お試しください。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "업데이트 정보를 불러오지 못했습니다. 네트워크 연결을 확인한 후 잠시 후 다시 시도해 주세요." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda 暂时无法获取更新信息，请检查网络连接后稍后再试。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda 目前無法連線取得更新資訊，請檢查網路連線後再試。" } }
+      }
+    },
+    "updates.up_to_date_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda ist auf dem neuesten Stand" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda Is Up to Date" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "EhPandaは最新です" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "최신 버전입니다" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已是最新版本" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已是最新版本" } }
+      }
+    },
+    "updates.up_to_date_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda %@ ist derzeit die neueste verfügbare Version." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda %@ is currently the newest version available." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "現在ご利用のEhPanda %@が最新バージョンです。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda %@ 버전은 현재 최신 버전입니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda %@ 已是目前可用的最新版本。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "EhPanda %@ 目前已是最新版本。" } }
+      }
     }
   },
   "version" : "1.0"
