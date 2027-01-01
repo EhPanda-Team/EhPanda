@@ -65,11 +65,14 @@ struct ImageSearchReducerTests {
             reducer: ImageSearchReducer.init
         ) {
             $0.cookieClient = .noop
-            $0.hapticsClient.generateNotificationFeedback = { feedback in
-                haptics.withLock {
-                    $0.append(feedback)
+            $0.hapticsClient = HapticsClient(
+                generateFeedback: { _ in },
+                generateNotificationFeedback: { feedback in
+                    haptics.withLock {
+                        $0.append(feedback)
+                    }
                 }
-            }
+            )
             $0.imageSearchClient.prepareImage = { _, similarity in
                 if similarity {
                     return recovered
@@ -147,19 +150,18 @@ struct ImageSearchReducerTests {
             $0.preparedPayload = nil
             $0.previewData = nil
         }
-        await store.receive(
-            .delegate(
-                .completed(
-                    ImageSearchSession(
-                        source: ImageSearchSource(
-                            resultURL: resultURL,
-                            options: ImageSearchOptions()
-                        ),
-                        previewData: prepared.previewData
-                    )
-                )
+        await store.receive { action in
+            guard case .delegate(.completed(let session)) = action else {
+                return false
+            }
+            return session == ImageSearchSession(
+                source: ImageSearchSource(
+                    resultURL: resultURL,
+                    options: ImageSearchOptions()
+                ),
+                previewData: prepared.previewData
             )
-        )
+        }
     }
 
     @MainActor
@@ -235,11 +237,14 @@ struct ImageSearchReducerTests {
             reducer: ImageSearchReducer.init
         ) {
             $0.cookieClient = .noop
-            $0.hapticsClient.generateNotificationFeedback = { feedback in
-                haptics.withLock {
-                    $0.append(feedback)
+            $0.hapticsClient = HapticsClient(
+                generateFeedback: { _ in },
+                generateNotificationFeedback: { feedback in
+                    haptics.withLock {
+                        $0.append(feedback)
+                    }
                 }
-            }
+            )
             $0.imageSearchClient.upload = { _, _, _ in
                 AsyncThrowingStream { $0.finish(throwing: uploadError) }
             }

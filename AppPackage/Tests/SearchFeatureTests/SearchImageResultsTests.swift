@@ -23,7 +23,7 @@ struct SearchImageResultsTests {
     @MainActor
     @Test
     func searchRootCompletingImageSearchPushesImageResultsWithoutAppendingHistory() async throws {
-        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(sampleHash)"))
+        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(Self.sampleHash)"))
         let session = ImageSearchSession(
             source: ImageSearchSource(
                 resultURL: resultURL,
@@ -75,7 +75,7 @@ struct SearchImageResultsTests {
     @MainActor
     @Test
     func imageSearchResultsFetchPaginateAndRefreshWithoutUploadOrAnalytics() async throws {
-        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(sampleHash)"))
+        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(Self.sampleHash)"))
         let session = ImageSearchSession(
             source: ImageSearchSource(resultURL: resultURL, options: ImageSearchOptions()),
             previewData: Data([0x01])
@@ -155,7 +155,7 @@ struct SearchImageResultsTests {
     @MainActor
     @Test
     func emptyImageSearchResultsShowDedicatedNoHitsInsteadOfNotFound() async throws {
-        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(sampleHash)"))
+        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(Self.sampleHash)"))
         let session = ImageSearchSession(
             source: ImageSearchSource(resultURL: resultURL, options: ImageSearchOptions())
         )
@@ -188,7 +188,7 @@ struct SearchImageResultsTests {
     @MainActor
     @Test
     func imageResultsPreserveFilterRulesSkipCapAndFavoritesParity() async throws {
-        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(sampleHash)"))
+        let resultURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(Self.sampleHash)"))
         let session = ImageSearchSession(
             source: ImageSearchSource(resultURL: resultURL, options: ImageSearchOptions())
         )
@@ -250,7 +250,7 @@ struct SearchImageResultsTests {
     @MainActor
     @Test
     func reSearchingFromImageResultsUpdatesSourceInPlace() async throws {
-        let initialURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(sampleHash)"))
+        let initialURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(Self.sampleHash)"))
         let updatedHash = "fedcba9876543210fedcba9876543210fedcba98"
         let updatedURL = try #require(URL(string: "https://e-hentai.org/?f_shash=\(updatedHash)"))
         let initialSession = ImageSearchSession(
