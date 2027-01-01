@@ -108,6 +108,7 @@ enum Module: String {
     case homeFeature = "HomeFeature"
     case imageClient = "ImageClient"
     case imageColors = "ImageColors"
+    case imageSearchClient = "ImageSearchClient"
     case legacyCFReadStream = "LegacyCFReadStream"
     case libraryClient = "LibraryClient"
     case liveTextTranslation = "LiveTextTranslation"
@@ -152,6 +153,7 @@ enum Module: String {
     case cookieClientTests = "CookieClientTests"
     case imageClientTests = "ImageClientTests"
     case imageColorsTests = "ImageColorsTests"
+    case imageSearchClientTests = "ImageSearchClientTests"
     case libraryClientTests = "LibraryClientTests"
     case liveTextTranslationTests = "LiveTextTranslationTests"
     case markdownExtTests = "MarkdownExtTests"
@@ -321,6 +323,7 @@ let targets: [PackageDescription.Target] = [
             .module(.hapticsClient),
             .module(.homeFeature),
             .module(.imageClient),
+            .module(.imageSearchClient),
             .module(.libraryClient),
             .module(.networkingFeature),
             .module(.osLogExt),
@@ -514,6 +517,17 @@ let targets: [PackageDescription.Target] = [
         module: .favoritesClient,
         dependencies: [
             .module(.appModels),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    // Reverse image search preparation (EXIF-stripped JPEG / exact-file checks) and upload transport.
+    .target(
+        module: .imageSearchClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.appTools),
+            .module(.cookieClient),
             .module(.networkingFeature),
             .targetDependency(.composableArchitecture)
         ]
@@ -842,6 +856,7 @@ let targets: [PackageDescription.Target] = [
             .module(.galleryFeature),
             .module(.galleryListComponents),
             .module(.hapticsClient),
+            .module(.imageSearchClient),
             .module(.networkingFeature),
             .module(.previewSupport),
             .module(.quickSearchFeature),
@@ -1392,6 +1407,7 @@ let targets: [PackageDescription.Target] = [
             .module(.favoritesClient),
             .module(.galleryClient),
             .module(.hapticsClient),
+            .module(.imageSearchClient),
             .module(.testingSupport),
             .targetDependency(.sharing)
         ]
@@ -1436,6 +1452,17 @@ let targets: [PackageDescription.Target] = [
             .module(.networkingFeature),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
+        ]
+    ),
+    .testTarget(
+        module: .imageSearchClientTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.appTools),
+            .module(.cookieClient),
+            .module(.imageSearchClient),
+            .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
         ]
     ),
     .liveCheckTestTarget(

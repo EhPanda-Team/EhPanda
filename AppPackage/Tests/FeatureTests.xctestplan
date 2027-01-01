@@ -291,6 +291,14 @@
     },
     {
       "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageSearchClientTests",
+        "name": "ImageSearchClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
         "containerPath": "container:EhPanda.xcodeproj",
         "identifier": "A17000000000000000000006",
         "name": "VisualSnapshotTests"

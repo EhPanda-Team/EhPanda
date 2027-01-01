@@ -215,6 +215,37 @@ public enum AccessibilityIdentifiers {
     /// The button that clears every recently searched gallery.
     public static let searchRemoveAllGalleries = "search-remove-all-galleries"
 
+    // MARK: Image Search
+
+    /// The Search toolbar/overflow action that opens Image Search.
+    public static let searchImageSearchButton = "search_image_search_button"
+    /// The Image Search sheet/popover container.
+    public static let imageSearchSheet = "image_search_sheet"
+    /// The button that opens the photo picker when no photo is chosen.
+    public static let imageSearchChoosePhotoButton = "image_search_choose_photo_button"
+    /// The button that opens the photo picker to replace the chosen photo.
+    public static let imageSearchChangePhotoButton = "image_search_change_photo_button"
+    /// The selected photo thumbnail preview.
+    public static let imageSearchPreviewImage = "image_search_preview_image"
+    /// The Match Similar Images toggle.
+    public static let imageSearchSimilarityToggle = "image_search_similarity_toggle"
+    /// The Search Covers Only toggle.
+    public static let imageSearchCoversOnlyToggle = "image_search_covers_only_toggle"
+    /// The primary Search button that starts uploading.
+    public static let imageSearchStartButton = "image_search_start_button"
+    /// The Cancel button shown while uploading.
+    public static let imageSearchCancelUploadButton = "image_search_cancel_upload_button"
+    /// The inline error banner in the Image Search sheet.
+    public static let imageSearchErrorBanner = "image_search_error_banner"
+    /// The inline recovery button that re-enables Match Similar Images after an exact-file refusal.
+    public static let imageSearchEnableSimilarityButton = "image_search_enable_similarity_button"
+    /// The neutral results navigation header for Image Search results.
+    public static let imageSearchResultsHeader = "image_search_results_header"
+    /// The results toolbar/overflow action to edit or run another image search.
+    public static let imageSearchEditButton = "image_search_edit_button"
+    /// The dedicated empty state view when an image search returns no matching galleries.
+    public static let imageSearchNoHitsView = "image_search_no_hits_view"
+
     // MARK: First launch
 
     /// The declared age range restricted screen.
