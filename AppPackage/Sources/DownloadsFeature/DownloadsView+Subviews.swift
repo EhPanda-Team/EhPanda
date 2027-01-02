@@ -34,8 +34,7 @@ struct DownloadInspectorView: View {
         Group {
             switch store.loadingState {
             case .loading where store.inspection == nil:
-                LoadingView()
-                    .frame(maxWidth: .infinity, minHeight: 180)
+                DownloadInspectorSkeletonView()
 
             case .failed(let error) where store.inspection == nil:
                 ErrorView(error: error, action: { store.send(.loadInspection) })
@@ -181,7 +180,7 @@ struct DownloadInspectorView: View {
         Group {
             switch store.loadingState {
             case .loading where store.inspection == nil:
-                LoadingView()
+                DownloadInspectorSkeletonView()
 
             case .failed(let error) where store.inspection == nil:
                 ErrorView(error: error, action: { store.send(.loadInspection) })
@@ -274,6 +273,113 @@ struct DownloadInspectorView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: dismiss.callAsFunction)
             }
+        }
+    }
+}
+
+private struct DownloadInspectorSkeletonView: View {
+    var body: some View {
+        SkeletonContainer {
+            #if os(macOS)
+            macSkeleton
+            #else
+            iosSkeleton
+            #endif
+        }
+    }
+
+    #if os(macOS)
+    private var macSkeleton: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                SkeletonBlock(.rect(cornerRadius: 5, style: .continuous))
+                    .frame(width: 34, height: 48)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    SkeletonTextLine(.subheadline, widthFraction: 0.88)
+                    SkeletonTextLine(.caption, width: 96, usesSecondaryFill: true)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(0..<3, id: \.self) { index in
+                    pageGroupRow(index: index, isCompactMac: true)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+        }
+    }
+    #else
+    private var iosSkeleton: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    SkeletonCover(style: .standard)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        SkeletonTextLine(.headline, widthFraction: 0.88)
+                        SkeletonTextLine(.subheadline, widthFraction: 0.56, usesSecondaryFill: true)
+                    }
+                }
+                .listRowInsets(.init(top: 10, leading: 10, bottom: 10, trailing: 10))
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                ForEach(0..<3, id: \.self) { index in
+                    pageGroupRow(index: index, isCompactMac: false)
+                }
+            }
+        }
+        .platformInsetGroupedListStyle()
+    }
+    #endif
+
+    private func pageGroupRow(index: Int, isCompactMac: Bool) -> some View {
+        HStack(alignment: .top, spacing: isCompactMac ? 10 : 12) {
+            SkeletonCircle(size: isCompactMac ? 18 : 24, usesSecondaryFill: true)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    SkeletonPill(
+                        width: summaryPillWidth(for: index),
+                        height: isCompactMac ? 16 : 18,
+                        cornerRadius: 5,
+                        relativeTo: isCompactMac ? .subheadline : .body
+                    )
+                    Spacer(minLength: 8)
+                    SkeletonCircle(size: isCompactMac ? 12 : 14, usesSecondaryFill: true)
+                }
+
+                SkeletonTextLine(
+                    isCompactMac ? .caption : .callout,
+                    widthFraction: pageRangeWidthFraction(for: index),
+                    usesSecondaryFill: true
+                )
+            }
+        }
+        .padding(.vertical, isCompactMac ? 2 : 4)
+    }
+
+    private func summaryPillWidth(for index: Int) -> CGFloat {
+        switch index {
+        case 0: 112
+        case 1: 96
+        default: 84
+        }
+    }
+
+    private func pageRangeWidthFraction(for index: Int) -> CGFloat {
+        switch index {
+        case 0: 0.62
+        case 1: 0.48
+        default: 0.36
         }
     }
 }

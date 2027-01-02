@@ -209,37 +209,48 @@ public struct DownloadsView: View {
 
 // MARK: Subviews
 private extension DownloadsView {
-    @ContentBuilder private var downloadsList: some View {
-        switch store.loadingState {
-        case .loading where store.downloads.isEmpty:
-            LoadingView()
+    static func showsInitialSkeleton(loadingState: LoadingState, downloadsIsEmpty: Bool) -> Bool {
+        loadingState == .loading && downloadsIsEmpty
+    }
 
-        default:
-            downloadContent(for: effectiveDisplayMode)
-            .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
-            // One request on the selection at a time (G-03).
-            .disabled(store.selection.isActive && store.runningBatch != nil)
-            #if os(iOS)
-            // The action row's edge is the system's effect on the scrolling page. Outside select mode it stays as the
-            // Library sets it.
-            .platformScrollEdgeEffect(
-                store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
+    @ContentBuilder private var downloadsList: some View {
+        SkeletonSwapView(
+            isShowingSkeleton: Self.showsInitialSkeleton(
+                loadingState: store.loadingState,
+                downloadsIsEmpty: store.downloads.isEmpty
             )
-            #endif
-            .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
-            .refreshable { store.send(.refreshDownloads) }
-            // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
-            // list as pages land, so animating on `filteredDownloads` would animate every progress
-            // tick. Keyed on the id list, only membership moves — a confirmed delete, a folder or
-            // keyword filter change — so the deletion reads as the standard List collapse instead
-            // of the snapshot snapping the row out with no transition at all.
-            // Under Reduce Motion the row snaps out instead of collapsing; delete flow and manifest unchanged.
-            .animation(reduceMotion ? nil : .default, value: store.filteredDownloads.map(\.id))
-            .onChange(of: store.filteredDownloads.map(\.id), initial: true) { previousIDs, ids in
-                store.visibleGalleryID = GalleryScrollAnchor.retaining(
-                    store.visibleGalleryID, previousIDs: previousIDs, currentIDs: ids
+        ) {
+            GalleryListSkeleton(
+                displayMode: effectiveDisplayMode,
+                showsGridRating: false,
+                showsTags: store.setting.showTagsInList
+            )
+        } content: {
+            downloadContent(for: effectiveDisplayMode)
+                .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
+                // One request on the selection at a time (G-03).
+                .disabled(store.selection.isActive && store.runningBatch != nil)
+                #if os(iOS)
+                // The action row's edge is the system's effect on the scrolling page. Outside select mode it
+                // stays as the Library sets it.
+                .platformScrollEdgeEffect(
+                    store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
                 )
-            }
+                #endif
+                .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
+                .refreshable { store.send(.refreshDownloads) }
+                // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
+                // list as pages land, so animating on `filteredDownloads` would animate every progress
+                // tick. Keyed on the id list, only membership moves — a confirmed delete, a folder or
+                // keyword filter change — so the deletion reads as the standard List collapse instead
+                // of the snapshot snapping the row out with no transition at all.
+                // Under Reduce Motion the row snaps out instead of collapsing; delete flow and manifest unchanged.
+                .animation(reduceMotion ? nil : .default, value: store.filteredDownloads.map(\.id))
+                .onChange(of: store.filteredDownloads.map(\.id), initial: true) { previousIDs, ids in
+                    store.visibleGalleryID = GalleryScrollAnchor.retaining(
+                        store.visibleGalleryID, previousIDs: previousIDs, currentIDs: ids
+                    )
+                }
         }
     }
 
