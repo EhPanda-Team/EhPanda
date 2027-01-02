@@ -5,7 +5,37 @@
       "extractionState": "manual",
       "shouldTranslate": false,
       "localizations": {
-        "en": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "This gallery has been removed or is unavailable."
@@ -17,13 +47,229 @@
             "value": "This gallery has been removed or is unavailable."
           }
         },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "This gallery has been removed or is unavailable."
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This gallery has been removed or is unavailable."
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "This gallery has been removed or is unavailable."
@@ -47,7 +293,37 @@
       "extractionState": "manual",
       "shouldTranslate": false,
       "localizations": {
-        "en": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "https://ehpanda.app/en/privacy/"
@@ -59,16 +335,232 @@
             "value": "https://ehpanda.app/de/privacy/"
           }
         },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "https://ehpanda.app/ja/privacy/"
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "https://ehpanda.app/ko/privacy/"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://ehpanda.app/en/privacy/"
           }
         },
         "zh-Hans": {

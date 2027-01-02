@@ -7,19 +7,27 @@ import UIKit
 struct CatalogTextTests {
     static let categoryKey = "HomeFeature/Localizable/home_metadata_category"
     static let samples = CatalogTextRoles.Samples(number: 88, string: "Sample")
+    static let expectedShippedLocales = [
+        "en", "ar", "bg", "bn", "ca", "cs", "da", "de", "el", "es", "fi", "fr",
+        "gu", "he", "hi", "hr", "hu", "id", "it", "ja", "kk", "kn", "ko", "lt",
+        "ml", "mr", "ms", "nb", "nl", "or", "pa", "pl", "pt-BR", "ro", "ru", "sk",
+        "sl", "sv", "ta", "te", "th", "tr", "uk", "ur", "vi", "zh-Hans", "zh-Hant"
+    ]
 
     /// The tracer: one plain key is read from the source tree, measured in every shipped locale at Large, and the
-    /// widest locale is one of the shipped six.
+    /// widest locale is one of the shipped 47.
     @Test
     func measuresOnePlainKeyInEveryShippedLocale() throws {
         let strings = try CatalogStrings.load()
-        #expect(strings.locales == ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"])
+        #expect(strings.locales.count == 47)
+        #expect(strings.locales.first == "en")
+        #expect(strings.locales == Self.expectedShippedLocales)
 
         let widths = try strings.locales.map({ locale -> Double in
             let value = try #require(strings.plainValue(of: Self.categoryKey, locale: locale))
             return CatalogTextMeasure.width(of: value, locale: locale, style: .caption1, size: .large)
         })
-        #expect(widths.count == 6)
+        #expect(widths.count == 47)
         #expect(widths.allSatisfy({ $0 > 0 }))
 
         let widest = try #require(widths.max())
@@ -158,8 +166,12 @@ struct CatalogTextResolutionTests {
     func aKeyOrLocaleTheCatalogsLackHasNoVariants() throws {
         let strings = try CatalogStrings.load()
         #expect(strings.variants(of: "Nope/Nope/nope", locale: "en", samples: CatalogTextTests.samples).isEmpty)
-        let french = strings.variants(of: CatalogTextTests.categoryKey, locale: "fr", samples: CatalogTextTests.samples)
-        #expect(french.isEmpty)
+        let unshipped = strings.variants(
+            of: CatalogTextTests.categoryKey,
+            locale: "xx",
+            samples: CatalogTextTests.samples
+        )
+        #expect(unshipped.isEmpty)
     }
 }
 
@@ -176,8 +188,11 @@ struct CatalogTextMeasurementTests {
         #expect(table.unmeasurable.isEmpty)
         for key in table.keys {
             for locale in table.locales {
-                let metrics = try #require(table.metrics(key: key, locale: locale, size: .large))
-                #expect(metrics.width > 0, "\(key) in \(locale)")
+                for size in CatalogTextMeasure.Size.allCases {
+                    let metrics = try #require(table.metrics(key: key, locale: locale, size: size))
+                    #expect(metrics.width > 0, "\(key) in \(locale) at \(size)")
+                    #expect(!metrics.usesLastResort, "\(key) in \(locale) at \(size)")
+                }
             }
         }
     }
@@ -276,14 +291,19 @@ struct CatalogTextPicksTests {
     }
 
     @Test
-    func noShippedLocaleIsRightToLeftToday() throws {
+    func shippedRightToLeftLocalesAreArabicHebrewAndUrdu() throws {
         let strings = try CatalogStrings.load()
-        #expect(strings.locales.allSatisfy({ Locale.Language(identifier: $0).characterDirection != .rightToLeft }))
+        let expectedRTL = ["ar", "he", "ur"]
+        let actualRTL = strings.locales.filter({
+            Locale.Language(identifier: $0).characterDirection == .rightToLeft
+        })
+        #expect(actualRTL == expectedRTL)
         let ranking = try Ranking.current()
-        #expect(ranking.rightToLeft.isEmpty)
+        #expect(ranking.rightToLeft == expectedRTL)
         for key in ranking.table.keys {
             for size in CatalogTextMeasure.Size.allCases {
-                #expect(try ranking.picks(for: key, size: size).rtl == nil, "\(key)")
+                let rtl = try #require(try ranking.picks(for: key, size: size).rtl, "\(key) at \(size)")
+                #expect(expectedRTL.contains(rtl), "\(key) at \(size) picked \(rtl)")
             }
         }
     }
@@ -380,7 +400,7 @@ struct CatalogTextPicksTests {
         #expect(root["schema"] as? Int == 1)
         let locales = try #require(root["locales"] as? [String])
         #expect(locales.first == "en")
-        #expect(locales.count == 6)
+        #expect(locales.count == 47)
         let keys = try #require(root["keys"] as? [String: [String: [String: Any]]])
         #expect(keys.count == summary.keys.count)
         let counts = try #require(root["counts"] as? [String: [String: [String: Int]]])
@@ -388,10 +408,11 @@ struct CatalogTextPicksTests {
             let perKind = try #require(counts[size.rawValue])
             #expect(perKind["widest"]?.values.reduce(0, +) == keys.count)
             #expect(perKind["tallest"]?.values.reduce(0, +) == keys.count)
-            #expect(perKind["rtl"]?.values.reduce(0, +) == 0)
+            #expect(perKind["rtl"]?.values.reduce(0, +) == keys.count)
         }
         let sample = try #require(keys.values.first?["large"])
-        #expect(sample["rtl"] is NSNull)
+        let rtlPick = try #require(sample["rtl"] as? String)
+        #expect(["ar", "he", "ur"].contains(rtlPick))
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["EHPANDA_CATALOG_PICKS_OUTPUT"] != nil))

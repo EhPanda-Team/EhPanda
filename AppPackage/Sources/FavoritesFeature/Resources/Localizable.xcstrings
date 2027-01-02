@@ -4,10 +4,52 @@
     "favorites.empty.description": {
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفح الرئيسية والبحث، وأضف المعارض التي تعجبك إلى المفضلة."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгледайте Начало и Търсене и добавете галериите, които ви харесват, в Любими."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "হোম ও অনুসন্ধান ঘুরে দেখুন এবং ভালো লাগা গ্যালারিগুলো প্রিয়তে যোগ করুন।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explora Inici i Cerca, i afegeix les galeries que t'agradin als preferits."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prozkoumejte sekce Domů a Hledání a přidejte si do Oblíbených galerie, které se vám líbí."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udforsk Hjem og Søg, og føj de gallerier, du kan lide, til Favoritter."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stöbere in Start und Suche und füge Galerien, die dir gefallen, zu den Favoriten hinzu."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εξερευνήστε την Αρχική και την Αναζήτηση και προσθέστε στα Αγαπημένα τις συλλογές που σας αρέσουν."
           }
         },
         "en": {
@@ -16,16 +58,220 @@
             "value": "Explore Home and Search, and add the galleries you enjoy to Favorites."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explora Inicio y Buscar, y añade a Favoritos las galerías que te gusten."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selaa Koti- ja Haku-näkymiä ja lisää mieleisesi galleriat Suosikkeihin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parcourez Accueil et Recherche, puis ajoutez les galeries qui vous plaisent aux Favoris."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હોમ અને શોધમાં બ્રાઉઝ કરો અને તમને ગમતી ગેલેરીઓ મનપસંદમાં ઉમેરો."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גלוש בראשי ובחיפוש, והוסף למועדפים את הגלריות שאהבת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "होम और खोज देखें और अपनी पसंद की गैलरियाँ पसंदीदा में जोड़ें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Istražite Početnu i Pretraživanje te dodajte galerije koje vam se sviđaju u Omiljeno."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Böngésszen a Kezdőlapon és a Keresésben, és adja hozzá a Kedvencekhez azokat a galériákat, amelyek tetszenek."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jelajahi Beranda dan Cari, lalu tambahkan galeri yang Anda sukai ke Favorit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esplora Home e Cerca, poi aggiungi ai Preferiti le gallerie che ti piacciono."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "「ホーム」や「検索」でギャラリーを探して、気に入ったものをお気に入りに追加しましょう。"
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Басты бет» пен «Іздеу» бөлімдерін шолып, ұнаған галереяларды «Таңдаулылар» бөліміне қосыңыз."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ಮುಖಪುಟ ಮತ್ತು ಹುಡುಕಾಟವನ್ನು ಅನ್ವೇಷಿಸಿ, ನಿಮಗಿಷ್ಟವಾದ ಗ್ಯಾಲರಿಗಳನ್ನು ಮೆಚ್ಚಿನವುಗಳಿಗೆ ಸೇರಿಸಿ."
+          }
+        },
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "홈과 검색을 둘러보고 마음에 드는 갤러리를 즐겨찾기에 추가해 보세요."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naršykite „Pradžioje“ ir „Paieškoje“, o patikusias galerijas įtraukite į „Mėgstamiausius“."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ഹോം, തിരയൽ എന്നിവയിലൂടെ പോയി നിങ്ങൾക്ക് ഇഷ്ടപ്പെടുന്ന ഗാലറികൾ പ്രിയപ്പെട്ടവയിലേക്ക് ചേർക്കുക."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "होम आणि शोध एक्सप्लोर करा आणि तुम्हाला आवडणाऱ्या गॅलरीज आवडत्यांमध्ये जोडा."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terokai Utama dan Cari, kemudian tambahkan galeri yang anda suka ke Kegemaran."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utforsk Hjem og Søk, og legg til galleriene du liker i Favoritter."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verken Home en Zoek en voeg galerijen die je leuk vindt toe aan Favorieten."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ହୋମ୍ ଓ ସନ୍ଧାନ ଦେଖନ୍ତୁ ଏବଂ ଆପଣଙ୍କୁ ଭଲ ଲାଗୁଥିବା ଗ୍ୟାଲେରୀଗୁଡ଼ିକୁ ପ୍ରିୟରେ ଯୋଡ଼ନ୍ତୁ।"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਮੁੱਖ ਅਤੇ ਖੋਜ ਵਿੱਚ ਗੈਲਰੀਆਂ ਦੇਖੋ ਅਤੇ ਜਿਹੜੀਆਂ ਤੁਹਾਨੂੰ ਪਸੰਦ ਆਉਣ, ਉਹਨਾਂ ਨੂੰ ਮਨਪਸੰਦ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeglądaj karty Start i Szukaj, aby dodawać ciekawe galerie do Ulubionych."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore Início e Buscar para adicionar suas galerias preferidas aos Favoritos."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorați secțiunile Acasă și Căutare și adăugați la Favorite galeriile care vă plac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просматривайте «Главную» и «Поиск» и добавляйте понравившиеся галереи в избранное."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezrite si Domov a Hľadať a pridajte si do Obľúbených galérie, ktoré sa vám páčia."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raziščite Domov in Iskanje ter med priljubljene dodajte galerije, ki so vam všeč."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utforska Hem och Sök, och lägg till gallerier du gillar i Favoriter."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "முகப்பிலும் தேடலிலும் உலாவி, உங்களுக்குப் பிடித்த தொகுப்புகளைப் பிடித்தவையில் சேர்க்கவும்."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "హోమ్, శోధనలలో అన్వేషించి, మీకు నచ్చిన గ్యాలరీలను ఇష్టమైనవాటికి జోడించండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลองดูที่หน้าหลักหรือค้นหา แล้วเพิ่มแกลเลอรีที่ชอบไปยังรายการโปรด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana Sayfa ve Ara bölümlerine göz atın, beğendiğiniz galerileri Favoriler’e ekleyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглядайте «Головну» та «Пошук» і додавайте улюблені галереї до Вибраного."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہوم اور تلاش میں گیلریاں دیکھیں اور جو پسند آئیں انہیں پسندیدہ میں شامل کریں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khám phá Trang chủ và Tìm kiếm rồi thêm các bộ sưu tập bạn thích vào Mục yêu thích."
           }
         },
         "zh-Hans": {
@@ -45,10 +291,52 @@
     "favorites.empty.title": {
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مفضلة بعد"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все още нямате любими"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এখনো কোনো প্রিয় নেই"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encara no tens preferits"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné oblíbené"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen favoritter endnu"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Favoriten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχουν ακόμα Αγαπημένα"
           }
         },
         "en": {
@@ -57,16 +345,220 @@
             "value": "No Favorites Yet"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no tienes favoritos"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vielä suosikkeja"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun favori pour l’instant"
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હજી સુધી કોઈ મનપસંદ નથી"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין אין מועדפים"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी कोई पसंदीदा नहीं"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Još nema omiljenih galerija"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Még nincsenek kedvencek"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belum Ada Favorit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun preferito"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "お気に入りはまだありません"
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Әзірге таңдаулылар жоқ"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ಇನ್ನೂ ಯಾವುದೇ ಮೆಚ್ಚಿನವುಗಳಿಲ್ಲ"
+          }
+        },
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "아직 즐겨찾기가 없습니다"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar nėra mėgstamiausių"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ഇതുവരെ പ്രിയപ്പെട്ടവയൊന്നുമില്ല"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अद्याप आवडते नाहीत"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belum Ada Kegemaran"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen favoritter ennå"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen favorieten"
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପ୍ରିୟ ନାହିଁ"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਅਜੇ ਕੋਈ ਮਨਪਸੰਦ ਨਹੀਂ"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak ulubionych"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum favorito ainda"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu aveți încă favorite"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В избранном пока пусто"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatiaľ žiadne obľúbené"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Še nimate priljubljenih"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga favoriter ännu"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "இதுவரை பிடித்தவை இல்லை"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఇంకా ఇష్టమైనవి లేవు"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีรายการโปรด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Favori Yok"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У Вибраному ще порожньо"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی کوئی پسندیدہ نہیں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có mục yêu thích"
           }
         },
         "zh-Hans": {
@@ -86,10 +578,52 @@
     "sort_order": {
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترتيب الفرز"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подреждане"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সাজানোর ক্রম"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Criteri d'ordenació"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řazení"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorteringsrækkefølge"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sortierung"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σειρά ταξινόμησης"
           }
         },
         "en": {
@@ -98,16 +632,220 @@
             "value": "Sort Order"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lajittelujärjestys"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordre de tri"
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૉર્ટ ક્રમ"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סדר מיון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सॉर्ट क्रम"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redoslijed sortiranja"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendezési sorrend"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urutan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordinamento"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "並び順"
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сұрыптау реті"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ವಿಂಗಡಣೆ ಕ್ರಮ"
+          }
+        },
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "정렬 순서"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rikiavimo tvarka"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ക്രമീകരണ രീതി"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्रमवारी"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Susunan Isihan"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortering"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorteervolgorde"
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ସଜାଇବା କ୍ରମ"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਤਰਤੀਬ"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolejność sortowania"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenação"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordine de sortare"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сортировка"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poradie zoradenia"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstni red"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorteringsordning"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "வரிசை முறை"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "వరుస క్రమం"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลำดับการจัดเรียง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıralama Düzeni"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порядок сортування"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترتیب"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thứ tự sắp xếp"
           }
         },
         "zh-Hans": {
