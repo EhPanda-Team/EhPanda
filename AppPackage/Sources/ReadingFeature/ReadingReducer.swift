@@ -9,6 +9,7 @@ import CookieClient
 import DownloadClient
 import HapticsClient
 public import ImageClient
+public import ImageLimitFeature
 public import LiveTextTranslation
 public import NetworkingFeature
 public import ReadingSettingFeature
@@ -83,6 +84,10 @@ public struct ReadingReducer: Sendable {
         public var imageURLLoadingStates = [Int: LoadingState]()
         public var previewLoadingStates = [Int: LoadingState]()
         public var previewConfig: PreviewConfig = .normal(rows: 4)
+        public var imageLimit = ImageLimitReducer.State()
+        public var pendingLimitReloadPages = Set<Int>()
+        public var pageReloadTokens = [Int: Int]()
+        public var autoPlayInterruptCount = 0
 
         public var previewURLs = [Int: URL]()
         /// The single source of truth for downloaded page files. It is not copied into the
@@ -116,11 +121,15 @@ public struct ReadingReducer: Sendable {
         var isSceneActive = true
         var manualTurnCount = 0
 
+        public var hasActiveModalOrDialog: Bool {
+            destination != nil || imageLimit.isConfirmationPresented
+        }
+
         var shouldObserveVolumeButtons: Bool {
             isReaderPresented
                 && setting.turnsPagesWithVolumeButtons
                 && isSceneActive
-                && destination == nil
+                && !hasActiveModalOrDialog
                 && sliderScrub == nil
         }
 
@@ -346,7 +355,10 @@ public struct ReadingReducer: Sendable {
 
         case onWebImageRetry(Int)
         case onWebImageSucceeded(Int, pixelSize: PagePixelSize)
-        case onWebImageFailed(Int)
+        case onWebImageFailed(Int, AppError)
+        case imageLimit(ImageLimitReducer.Action)
+        case imageLimitPurchaseTapped(page: Int, visiblePages: [Int])
+        case reloadLimitBlockedPage(Int)
         case reloadAllWebImages
         case retryAllFailedWebImages
 

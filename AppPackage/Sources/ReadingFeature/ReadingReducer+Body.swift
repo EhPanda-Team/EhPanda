@@ -5,9 +5,11 @@ import AppModels
 import AppTools
 import ClipboardClient
 import ComposableArchitecture
+import CookieClient
 import DownloadClient
 import HapticsClient
 import ImageClient
+import ImageLimitFeature
 import Kingfisher
 import LiveTextTranslation
 import ReadingSettingFeature
@@ -45,7 +47,10 @@ extension ReadingReducer {
         }
     }
 
+    @ReducerBuilder<State, Action>
     var mainReducer: some ReducerOf<Self> {
+        Scope(\.imageLimit, action: \.imageLimit, ImageLimitReducer.init)
+
         CombineReducers {
             lifecycleReducer
             layoutReducer
@@ -104,6 +109,8 @@ extension ReadingReducer {
 
             case .onPerformDismiss:
                 state.isReaderPresented = false
+                state.pendingLimitReloadPages.removeAll()
+                state.imageLimit.confirmationDialog = nil
                 let cancelVolumeButtons: Effect<Action> = .cancel(id: ReadingCancelID.observeVolumeButtons)
                 // Flush synchronously here — this runs before the parent nils the presentation and
                 // cancels the pending debounce, so the last page swiped-to isn't lost on a normal close.
@@ -185,7 +192,14 @@ extension ReadingReducer {
                 }
                 return .send(.captureCachedPage(page))
 
-            case .onWebImageFailed(let page):
+            case .onWebImageFailed(let page, let error):
+                if error == .imageLimitReached {
+                    state.imageURLLoadingStates[page] = .failed(.imageLimitReached)
+                    guard cookieClient.didLogin else {
+                        return .none
+                    }
+                    return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
+                }
                 state.imageURLLoadingStates[page] = .failed(.webImageFailed)
                 guard let url = state.localPageURLs[page], url.isFileURL,
                       state.gallery.id.isValidGID
@@ -200,6 +214,54 @@ extension ReadingReducer {
                     await send(.loadLocalPageURLsDone(requestID: requestID, urls: localPageURLs))
                 }
                 .cancellable(id: ReadingCancelID.loadLocalPageURLs, cancelInFlight: true)
+
+            case .imageLimitPurchaseTapped(let page, let visiblePages):
+                let blockedVisible = visiblePages.filter {
+                    state.imageURLLoadingStates[$0] == .failed(.imageLimitReached)
+                }
+                state.pendingLimitReloadPages = Set([page]).union(blockedVisible)
+                state.autoPlayInterruptCount += 1
+                return .send(.imageLimit(.purchaseButtonTapped))
+
+            case .reloadLimitBlockedPage(let page):
+                guard !state.isOffline, state.localPageURLs[page] == nil else {
+                    state.imageURLLoadingStates[page] = .idle
+                    return .none
+                }
+                state.webImageLoadSuccessIndices.remove(page)
+                if let existingURL = state.imageURLs[page],
+                   !ImagePlaceholderFingerprint.isImageLimitReachedURL(existingURL) {
+                    state.imageURLLoadingStates[page] = .idle
+                    state.pageReloadTokens[page, default: 0] += 1
+                    return .none
+                }
+                state.imageURLs[page] = nil
+                state.originalImageURLs[page] = nil
+                state.imageURLLoadingStates[page] = .idle
+                return .send(.fetchImageURLs(page))
+
+            case .imageLimit(.delegate(.purchaseSucceeded)):
+                state.toast = .success(caption: .ImageLimit.purchaseSucceeded)
+                let pagesToReload = state.pendingLimitReloadPages.sorted()
+                state.pendingLimitReloadPages.removeAll()
+                let hapticEffect: Effect<Action> = .run(operation: { _ in
+                    await hapticsClient.generateNotificationFeedback(.success)
+                })
+                if pagesToReload.isEmpty {
+                    return hapticEffect
+                }
+                return .merge(
+                    [hapticEffect] + pagesToReload.map({ .send(.reloadLimitBlockedPage($0)) })
+                )
+
+            case .imageLimit(.delegate(.purchaseFailed(let title, let message))):
+                state.toast = .error(title: title, caption: message)
+                return .run(operation: { _ in
+                    await hapticsClient.generateNotificationFeedback(.error)
+                })
+
+            case .imageLimit:
+                return .none
 
             case .reloadAllWebImages:
                 guard state.contentSource == .remote else {
@@ -222,7 +284,7 @@ extension ReadingReducer {
             case .retryAllFailedWebImages:
                 guard !state.isOffline else { return .none }
                 state.imageURLLoadingStates.forEach { (page, loadingState) in
-                    if case .failed = loadingState {
+                    if case .failed(let error) = loadingState, error != .imageLimitReached {
                         state.imageURLLoadingStates[page] = .idle
                     }
                 }

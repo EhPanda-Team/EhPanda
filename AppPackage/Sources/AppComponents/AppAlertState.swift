@@ -215,6 +215,13 @@ extension AppAlertState where Action == Never {
             message: TextState(localized: caption)
         )
     }
+    public static func error(title: LocalizedStringResource, caption: LocalizedStringResource) -> Self {
+        .init(
+            style: .toast(icon: .error, autoHide: true),
+            title: TextState(localized: title),
+            message: TextState(localized: caption)
+        )
+    }
     public static func error(caption: String? = nil) -> Self {
         .init(
             style: .toast(icon: .error, autoHide: true),

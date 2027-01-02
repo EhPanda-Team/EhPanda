@@ -1,4 +1,5 @@
 #if DEBUG
+import AppModels
 import Foundation
 import Synchronization
 
@@ -96,6 +97,23 @@ final class UITestStubURLProtocol: URLProtocol {
         }
     }
 
+    /// How the stub answers `home.php` and `exchange.php?t=gp` image-limit requests (Phase 30).
+    enum ImageLimitScenario: String, CaseIterable, Sendable {
+        case normal
+        case overLimit = "over_limit"
+        case ipRestricted = "ip_restricted"
+        case insufficient
+        case error
+
+        init(launchValue: String?) {
+            self = launchValue.flatMap(Self.init(rawValue:)) ?? .normal
+        }
+    }
+
+    private struct ImageLimitLedger: Sendable {
+        var purchased = false
+        var errorFailConsumed = false
+    }
     /// The stub's answer to a Report form request: a fixture (`nil`: an empty body), a status and a wait.
     struct ReportAnswer: Equatable, Sendable {
         let fixtureName: String?
@@ -109,6 +127,9 @@ final class UITestStubURLProtocol: URLProtocol {
     private static let reportScenario = Mutex(ReportScenario.ready)
     private static let imageSearchScenario = Mutex(ImageSearchScenario.ready)
     private static let servesReaderPages = Mutex(false)
+    private static let imageLimitScenario = Mutex(ImageLimitScenario.normal)
+    private static let servesReader509 = Mutex(false)
+    private static let imageLimitLedger = Mutex(ImageLimitLedger())
     /// Set once the loading system stops this request, so a delayed answer is not delivered after it.
     private let isStopped = Mutex(false)
     /// A Report form answer held for its scenario's wait.
@@ -184,6 +205,26 @@ final class UITestStubURLProtocol: URLProtocol {
     static func configure(servesReaderPages serves: Bool) {
         servesReaderPages.withLock {
             $0 = serves
+        }
+    }
+
+    /// Names how `home.php` and `exchange.php?t=gp` are answered and resets per-launch purchase/error state.
+    static func configure(imageLimitScenario scenario: ImageLimitScenario) {
+        imageLimitScenario.withLock {
+            $0 = scenario
+        }
+        imageLimitLedger.withLock {
+            $0 = ImageLimitLedger()
+        }
+    }
+
+    /// Says whether reader pages serve `509` placeholder bytes until a `reset_imagelimit` POST succeeds.
+    static func configure(servesReader509 serves: Bool) {
+        servesReader509.withLock {
+            $0 = serves
+        }
+        imageLimitLedger.withLock {
+            $0.purchased = false
         }
     }
 
@@ -317,8 +358,12 @@ final class UITestStubURLProtocol: URLProtocol {
     /// The viewer's page is the reader's only way to a page's key. A launch that does not serve the pages answers
     /// it with a 404, like any page without a fixture, so its reader asks for no image dispatch and no page image,
     /// and every page stays the failure placeholder.
-    static func answersMultiPageViewer(at url: URL, servesReaderPages: Bool) -> Bool {
-        servesReaderPages && url.path().hasPrefix("/mpv/")
+    static func answersMultiPageViewer(
+        at url: URL,
+        servesReaderPages: Bool,
+        servesReader509: Bool = false
+    ) -> Bool {
+        (servesReaderPages || servesReader509) && url.path().hasPrefix("/mpv/")
     }
 
     /// The multi-page viewer's page: the key and the image list the reader reads its pages' keys from.
@@ -344,13 +389,36 @@ final class UITestStubURLProtocol: URLProtocol {
             }
             return
         }
-        if url.host() == Self.fixtureHost, url.path().hasPrefix("/page/") {
+        if url.host() == Self.fixtureHost,
+           url.path().hasPrefix("/page/") || url.path().hasPrefix("/page-limit/") {
+            let needs509 = Self.servesReader509.withLock({ $0 })
+                && !Self.imageLimitLedger.withLock({ $0.purchased })
+            if needs509 {
+                loadImageLimit509(url: url, fixtureDirectory: fixtureDirectory)
+                return
+            }
             let number = Int(url.deletingPathExtension().lastPathComponent) ?? 0
             finish(statusCode: 200, data: Self.pageImage(number: number), url: url, mimeType: "image/png")
             return
         }
-        if Self.answersMultiPageViewer(at: url, servesReaderPages: Self.servesReaderPages.withLock({ $0 })) {
+        if ImagePlaceholderFingerprint.isImageLimitReachedURL(url) {
+            loadImageLimit509(url: url, fixtureDirectory: fixtureDirectory)
+            return
+        }
+        if Self.answersMultiPageViewer(
+            at: url,
+            servesReaderPages: Self.servesReaderPages.withLock({ $0 }),
+            servesReader509: Self.servesReader509.withLock({ $0 })
+        ) {
             finish(statusCode: 200, data: Self.multiPageViewerPage(), url: url, mimeType: Self.htmlMIMEType)
+            return
+        }
+        if url.path() == "/home.php" {
+            loadImageLimitsHome(url: url, method: request.httpMethod ?? "GET")
+            return
+        }
+        if url.path() == "/exchange.php" {
+            loadExchangeBalances(url: url)
             return
         }
         if url.path() == "/api.php" {
@@ -433,9 +501,15 @@ final class UITestStubURLProtocol: URLProtocol {
     /// fixture and gets 404, as before.
     private func loadGalleryMetadata(url: URL, fixtureDirectory: URL?) {
         do {
+            let pagePrefix = Self.servesReader509.withLock({ $0 }) ? "/page-limit/" : "/page/"
             if let fixtureDirectory, let body = Self.body(of: request),
                let data = try Self.commentVotes.withLock({ votes in
-                   try Self.apiAnswer(requestBody: body, fixtureDirectory: fixtureDirectory, commentVotes: &votes)
+                   try Self.apiAnswer(
+                    requestBody: body,
+                    fixtureDirectory: fixtureDirectory,
+                    commentVotes: &votes,
+                    pagePathPrefix: pagePrefix
+                   )
                }) {
                 finish(statusCode: 200, data: data, url: url, mimeType: "application/json")
                 return
@@ -496,7 +570,12 @@ final class UITestStubURLProtocol: URLProtocol {
     /// `commentVotes` is the ledger the vote is held in (by comment ID, `1` up, `-1` down). The caller owns it: a
     /// launch keeps one for its whole life, and a unit test keeps its own, so cases sharing a test process, or
     /// repeating in it, never see one another's votes.
-    static func apiAnswer(requestBody: Data, fixtureDirectory: URL, commentVotes: inout [Int: Int]) throws -> Data? {
+    static func apiAnswer(
+        requestBody: Data,
+        fixtureDirectory: URL,
+        commentVotes: inout [Int: Int],
+        pagePathPrefix: String = "/page/"
+    ) throws -> Data? {
         guard let request = try JSONSerialization.jsonObject(with: requestBody) as? [String: Any],
               let method = request["method"] as? String
         else { return nil }
@@ -506,7 +585,7 @@ final class UITestStubURLProtocol: URLProtocol {
         case "imagedispatch":
             let page = request["page"] as? Int ?? 0
             return try JSONSerialization.data(
-                withJSONObject: ["i": "https://\(fixtureHost)/page/\(page).png", "s": "1"],
+                withJSONObject: ["i": "https://\(fixtureHost)\(pagePathPrefix)\(page).png", "s": "1"],
                 options: [.sortedKeys]
             )
         case "votecomment":
@@ -616,6 +695,155 @@ final class UITestStubURLProtocol: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
+    }
+
+    private func loadImageLimit509(url: URL, fixtureDirectory: URL?) {
+        guard let fixtureDirectory else {
+            finish(statusCode: 404, data: Data(), url: url, mimeType: Self.htmlMIMEType)
+            return
+        }
+        do {
+            let data = try Data(contentsOf: fixtureDirectory.appending(path: "ImageLimit509.gif"))
+            finish(statusCode: 200, data: data, url: url, mimeType: "image/gif")
+        } catch {
+            finish(statusCode: 404, data: Data(), url: url, mimeType: Self.htmlMIMEType)
+        }
+    }
+
+    private func loadImageLimitsHome(url: URL, method: String) {
+        let scenario = Self.imageLimitScenario.withLock({ $0 })
+        if method == "POST" {
+            let bodyString = Self.body(of: request).flatMap({ String(data: $0, encoding: .utf8) }) ?? ""
+            if bodyString.contains("reset_imagelimit") {
+                Self.imageLimitLedger.withLock({ $0.purchased = true })
+            }
+            let purchased = Self.imageLimitLedger.withLock({ $0.purchased })
+            let html = Self.imageLimitsHomeHTML(scenario: scenario, purchased: purchased)
+            finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
+            return
+        }
+        if scenario == .error {
+            let shouldFail = Self.imageLimitLedger.withLock { ledger -> Bool in
+                guard !ledger.errorFailConsumed else { return false }
+                ledger.errorFailConsumed = true
+                return true
+            }
+            if shouldFail {
+                finish(statusCode: 503, data: Data(), url: url, mimeType: Self.htmlMIMEType)
+                return
+            }
+        }
+        let purchased = Self.imageLimitLedger.withLock({ $0.purchased })
+        let html = Self.imageLimitsHomeHTML(scenario: scenario, purchased: purchased)
+        finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
+    }
+
+    private func loadExchangeBalances(url: URL) {
+        let scenario = Self.imageLimitScenario.withLock({ $0 })
+        let purchased = Self.imageLimitLedger.withLock({ $0.purchased })
+        let html = Self.exchangeGPHTML(scenario: scenario, purchased: purchased)
+        finish(statusCode: 200, data: Data(html.utf8), url: url, mimeType: Self.htmlMIMEType)
+    }
+
+    static func imageLimitsHomeHTML(scenario: ImageLimitScenario, purchased: Bool) -> String {
+        let homeboxBody: String
+        switch (scenario, purchased) {
+        case (.ipRestricted, false):
+            homeboxBody = """
+            <p>Image limits are currently tracked by IP address (<strong>198.51.100.1</strong>).</p>
+            <p>Your IP address is currently restricted. You can unlock 24-hour viewing by spending \
+            <strong>2,000</strong> GP.</p>
+            <form action="" method="post">
+              <p><input type="submit" name="reset_imagelimit" value="24-Hour Unlock" style="width:140px" /></p>
+            </form>
+            """
+        case (.ipRestricted, true):
+            homeboxBody = """
+            <p>Image limits are currently tracked by IP address (<strong>198.51.100.1</strong>).</p>
+            <p>Your IP address is currently unrestricted.</p>
+            """
+        case (.overLimit, false), (.insufficient, false):
+            homeboxBody = """
+            <p>You are currently at <strong>5,120</strong> towards your account limit of <strong>5,000</strong>.</p>
+            <p>You can reset your image quota by spending <strong>5,120</strong> GP.</p>
+            <form action="" method="post">
+              <p><input type="submit" name="reset_imagelimit" value="Reset Quota" style="width:120px" /></p>
+            </form>
+            """
+        case (.normal, false), (.error, false):
+            homeboxBody = """
+            <p>You are currently at <strong>1,240</strong> towards your account limit of <strong>5,000</strong>.</p>
+            <p>You can reset your image quota by spending <strong>1,240</strong> GP.</p>
+            <form action="" method="post">
+              <p><input type="submit" name="reset_imagelimit" value="Reset Quota" style="width:120px" /></p>
+            </form>
+            """
+        case (_, true):
+            homeboxBody = """
+            <p>You are currently at <strong>0</strong> towards your account limit of <strong>5,000</strong>.</p>
+            <p>You can reset your image quota by spending <strong>0</strong> GP.</p>
+            <form action="" method="post">
+              <p><input type="submit" name="reset_imagelimit" value="Reset Quota" disabled="disabled" /></p>
+            </form>
+            """
+        }
+        return """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head><title>E-Hentai Galleries - Home</title></head>
+        <body>
+        <div class="stuffbox">
+          <h2>Image Limits</h2>
+          <div class="homebox">
+            \(homeboxBody)
+          </div>
+        </div>
+        </body>
+        </html>
+        """
+    }
+
+    static func exchangeGPHTML(scenario: ImageLimitScenario, purchased: Bool) -> String {
+        let creditsText: String
+        let kGPText: String
+        switch (scenario, purchased) {
+        case (.insufficient, _):
+            creditsText = "100 Credits"
+            kGPText = "0.500 kGP"
+        case (.overLimit, true):
+            creditsText = "42,000 Credits"
+            kGPText = "119.880 kGP"
+        case (.ipRestricted, true):
+            creditsText = "42,000 Credits"
+            kGPText = "123.000 kGP"
+        case (.normal, true), (.error, true):
+            creditsText = "42,000 Credits"
+            kGPText = "123.760 kGP"
+        case (_, false):
+            creditsText = "42,000 Credits"
+            kGPText = "125.000 kGP"
+        }
+        return """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head><title>The GP Exchange - E-Hentai Galleries</title></head>
+        <body>
+        <div class="stuffbox">
+          <h1>The GP Exchange</h1>
+          <div class="outer">
+            <div>
+              <h2>Buy GP</h2>
+              <div style="margin-top:5px; font-weight:bold">Available: \(creditsText)</div>
+            </div>
+            <div>
+              <h2>Sell GP</h2>
+              <div style="margin-top:5px; font-weight:bold">Available: \(kGPText)</div>
+            </div>
+          </div>
+        </div>
+        </body>
+        </html>
+        """
     }
 }
 #endif

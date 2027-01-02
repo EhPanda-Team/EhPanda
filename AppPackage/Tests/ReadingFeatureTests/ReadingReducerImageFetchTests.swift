@@ -6,6 +6,7 @@ import CookieClient
 import DownloadClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
 @testable import ReadingFeature
 import Sharing
 import Testing
@@ -247,6 +248,7 @@ private extension ReadingReducerImageFetchTests {
                     $0.defaultInMemoryStorage = storage
                     $0.downloadClient = .noop
                     $0.hapticsClient = .noop
+                    $0.imageLimitClient = .noop
                 }
             )
         }

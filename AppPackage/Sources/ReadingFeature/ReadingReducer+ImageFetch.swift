@@ -5,6 +5,7 @@ import CookieClient
 import DownloadClient
 import Foundation
 import ImageClient
+import ImageLimitFeature
 import NetworkingFeature
 
 // MARK: - Image URL Fetch Actions
@@ -177,6 +178,9 @@ extension ReadingReducer {
                     batchRange.forEach {
                         state.imageURLLoadingStates[$0] = .failed(error)
                     }
+                    if error == .imageLimitReached, cookieClient.didLogin {
+                        return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
+                    }
                 }
                 return .none
 
@@ -214,6 +218,9 @@ extension ReadingReducer {
                 case .failure(let error):
                     batchRange.forEach {
                         state.imageURLLoadingStates[$0] = .failed(error)
+                    }
+                    if error == .imageLimitReached, cookieClient.didLogin {
+                        return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
                     }
                 }
                 return .none
@@ -267,6 +274,9 @@ extension ReadingReducer {
                     return effects.isEmpty ? .none : .merge(effects)
                 case .failure(let error):
                     state.imageURLLoadingStates[page] = .failed(error)
+                    if error == .imageLimitReached, cookieClient.didLogin {
+                        return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
+                    }
                 }
                 return .none
 
@@ -315,6 +325,9 @@ extension ReadingReducer {
                     batchRange.forEach {
                         state.imageURLLoadingStates[$0] = .failed(error)
                     }
+                    if error == .imageLimitReached, cookieClient.didLogin {
+                        return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
+                    }
                 }
                 return .none
 
@@ -360,6 +373,9 @@ extension ReadingReducer {
                     return .none
                 case .failure(let error):
                     state.imageURLLoadingStates[page] = .failed(error)
+                    if error == .imageLimitReached, cookieClient.didLogin {
+                        return .send(.imageLimit(.refreshIfIdle(host: state.setting.galleryHost)))
+                    }
                 }
                 return .none
 

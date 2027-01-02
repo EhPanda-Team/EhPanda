@@ -14,6 +14,7 @@ import Foundation
 import GalleryClient
 import HapticsClient
 import HomeFeature
+import ImageLimitClient
 import LogsClient
 import NetworkingFeature
 import Testing
@@ -88,6 +89,7 @@ struct SelectionClearingTests {
             }
             $0.hapticsClient = .noop
             $0.homeClient = .noop
+            $0.imageLimitClient = .noop
             $0.logsClient = .noop
             $0.userDefaultsClient = .noop
             $0.uuid = .incrementing

@@ -8,6 +8,7 @@ import EhSettingClient
 import FileClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
 import LibraryClient
 import LogsClient
 import MyTagsClient
@@ -131,6 +132,7 @@ struct MyTagsLaunchFetchTests {
             $0.ehSettingClient = .failing(.networkingFailed)
             $0.fileClient = .noop
             $0.hapticsClient = .noop
+            $0.imageLimitClient = .noop
             $0.libraryClient = .noop
             $0.logsClient = .noop
             $0.myTagsClient.fetchMyTags = fetch

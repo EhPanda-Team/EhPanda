@@ -17,7 +17,7 @@ struct StubFixtureCopy {
         testCase.addTeardownBlock { try FileManager.default.removeItem(at: root) }
         let source = try XCTUnwrap(Bundle(for: StubFixtureCopyBundleToken.self).resourceURL)
         for file in try FileManager.default.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)
-        where ["html", "json", "png"].contains(file.pathExtension) {
+        where ["html", "json", "png", "gif"].contains(file.pathExtension) {
             try FileManager.default.copyItem(at: file, to: root.appending(path: file.lastPathComponent))
         }
     }

@@ -25,7 +25,7 @@ SIZES = ('xSmall', 'large', 'accessibility5')
 ORIENTATIONS = ('portrait', 'landscape')
 FAMILIES = ('iphone', 'ipad')
 THEMES = ('light', 'dark')
-PLANS = ('19-05', '19-06', '19-07', '19-08', '25-13', '25.1-10', '28-08', '29-05')
+PLANS = ('19-05', '19-06', '19-07', '19-08', '25-13', '25.1-10', '28-08', '29-05', '30-06')
 WIDTH_CLASSES = {1: 'compact', 2: 'regular'}
 RULE_AXES = {'family': FAMILIES, 'orientation': ORIENTATIONS, 'locale': LOCALES, 'size': SIZES, 'theme': THEMES,
              'widthClass': tuple(WIDTH_CLASSES.values())}

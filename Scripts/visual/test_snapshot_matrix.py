@@ -149,8 +149,11 @@ class SnapshotMatrixTests(unittest.TestCase):
             snapshot_matrix.coordinates({'schema': 1, 'scenarios': [scenario('a')]}, self.env)
 
     def test_a_later_plan_in_the_list_is_accepted(self):
-        rows = snapshot_matrix.coordinates({'schema': 2, 'scenarios': [dict(scenario('a'), plan='25-13')]}, self.env)
-        self.assertTrue(rows)
+        for plan in ('25-13', '30-06'):
+            with self.subTest(plan):
+                document = {'schema': 2, 'scenarios': [dict(scenario('a'), plan=plan)]}
+                rows = snapshot_matrix.coordinates(document, self.env)
+                self.assertTrue(rows)
 
     def test_list_prints_one_units_expected_keys(self):
         keys = snapshot_matrix.expected_keys(self.document, self.env, 'iphone', 'en-large')

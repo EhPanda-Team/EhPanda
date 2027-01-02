@@ -3,6 +3,8 @@ import AppModels
 import ComposableArchitecture
 import CookieClient
 import Foundation
+import ImageLimitClient
+import ImageLimitFeature
 @testable import SettingFeature
 import Testing
 import TestingSupport
@@ -21,17 +23,34 @@ struct AccountSettingReducerTests {
         client.cookiesDidChange = { stream }
         let store = makeStore(cookieClient: client)
 
-        await store.send(.onPresented)
+        await store.send(.onPresented) {
+            $0.wasLoggedIn = true
+        }
         await store.receive(\.loadCookies) {
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)
             $0.exCookiesState = client.loadCookiesState(host: .exhentai)
         }
+        await store.receive(\.imageLimit.refresh) {
+            $0.imageLimit.loadState = .loading
+        }
+        let noopStatus = ImageLimitStatus(
+            mode: .unlimited,
+            balances: ImageLimitBalances(galleryPoints: 0, credits: 0)
+        )
+        await store.receive(\.imageLimit.fetchStatusDone.success) {
+            $0.imageLimit.loadState = .loaded(noopStatus)
+        }
+        await store.receive(\.imageLimit.delegate.statusLoaded)
 
         client.clearAll()
         continuation.yield(())
         await store.receive(\.loadCookies, timeout: .seconds(1)) {
+            $0.wasLoggedIn = false
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)
             $0.exCookiesState = client.loadCookiesState(host: .exhentai)
+        }
+        await store.receive(\.imageLimit.resetForSignedOut) {
+            $0.imageLimit.loadState = .idle
         }
 
         continuation.finish()
@@ -55,7 +74,13 @@ struct AccountSettingReducerTests {
     @Test
     func keystrokeEchoKeepsEditingBufferIntact() async {
         let client = CookieClient.testing(memberID: "member-fixture", passHash: "pass-fixture")
-        let store = makeStore(cookieClient: client)
+        var initialState = AccountSettingReducer.State()
+        initialState.wasLoggedIn = true
+        let store = TestStore(initialState: initialState, reducer: AccountSettingReducer.init) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = client
+            $0.imageLimitClient = .noop
+        }
 
         await store.send(.loadCookies) {
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)
@@ -79,7 +104,13 @@ struct AccountSettingReducerTests {
     @Test
     func externalIgneousUpdateReplacesOnlyIgneousBuffer() async {
         let client = CookieClient.testing(memberID: "member-fixture", passHash: "pass-fixture")
-        let store = makeStore(cookieClient: client)
+        var initialState = AccountSettingReducer.State()
+        initialState.wasLoggedIn = true
+        let store = TestStore(initialState: initialState, reducer: AccountSettingReducer.init) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = client
+            $0.imageLimitClient = .noop
+        }
 
         await store.send(.loadCookies) {
             $0.ehCookiesState = client.loadCookiesState(host: .ehentai)
@@ -107,6 +138,7 @@ struct AccountSettingReducerTests {
         TestStore(initialState: AccountSettingReducer.State(), reducer: AccountSettingReducer.init) {
             $0.analyticsClient = .noop
             $0.cookieClient = cookieClient
+            $0.imageLimitClient = .noop
         }
     }
 }

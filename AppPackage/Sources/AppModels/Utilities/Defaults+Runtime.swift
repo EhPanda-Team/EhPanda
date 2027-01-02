@@ -49,4 +49,14 @@ extension Defaults.URL {
     public static func favorites(host: GalleryHost) -> Foundation.URL {
         host.url.appending(path: "favorites.php")
     }
+
+    public static func home(host: GalleryHost) -> Foundation.URL {
+        host.url.appending(path: "home.php")
+    }
+
+    public static func exchangeGP(host: GalleryHost) -> Foundation.URL {
+        host.url
+            .appending(path: "exchange.php")
+            .appending(queryItems: ["t": "gp"])
+    }
 }

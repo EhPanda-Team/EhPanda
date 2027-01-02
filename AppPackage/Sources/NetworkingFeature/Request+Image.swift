@@ -327,6 +327,10 @@ public struct GalleryMPVImageURLRequest: Request {
                     throw AppError.parseFailed
                 }
 
+                if ImagePlaceholderFingerprint.isImageLimitReachedURL(imageURL) {
+                    throw AppError.imageLimitReached
+                }
+
                 let identifier: String?
                 if let integerIdentifier = dictionary["s"] as? Int {
                     identifier = integerIdentifier.description

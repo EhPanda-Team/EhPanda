@@ -86,8 +86,14 @@ public enum AccessibilityIdentifiers {
     public static let readingSliderRow = "reading_slider_row"
     /// The page previews shown above the slider while it is dragged.
     public static let readingSliderPreview = "reading_slider_preview"
-    /// The control that moves the reader's controls to the other side.
+    /// The reader's control that moves the reader's controls to the other side.
     public static let readingMoveControls = "reading_move_controls"
+    /// The reader's image-limit recovery view.
+    public static let readerImageLimitView = "reader_image_limit_view"
+    /// The Reset / 24-Hour Unlock trigger button inside the reader's image-limit recovery view.
+    public static let readerImageLimitPurchaseButton = "reader_image_limit_purchase_button"
+    /// The Reload button inside the reader's image-limit recovery view.
+    public static let readerImageLimitReloadButton = "reader_image_limit_reload_button"
 
     // MARK: Home
 
@@ -288,6 +294,14 @@ public enum AccessibilityIdentifiers {
     /// The Blocked Users row.
     public static let settingBlockedUsers = "setting_blocked_users"
     public static let settingFilterRules = "setting_filter_rules"
+    /// The Account Image Limit section and its controls.
+    public static let imageLimitSection = "image_limit_section"
+    public static let imageLimitUsageRow = "image_limit_usage_row"
+    public static let imageLimitGalleryPointsRow = "image_limit_gallery_points_row"
+    public static let imageLimitCreditsRow = "image_limit_credits_row"
+    public static let imageLimitPurchaseButton = "image_limit_purchase_button"
+    public static let imageLimitRetryButton = "image_limit_retry_button"
+    public static let imageLimitInsufficientFundsReason = "image_limit_insufficient_funds_reason"
 
     // MARK: Shared surfaces
 

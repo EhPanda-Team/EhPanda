@@ -4,6 +4,8 @@ import AppTools
 import ComposableArchitecture
 import Foundation
 @testable import GalleryFeature
+import ImageLimitClient
+import ImageLimitFeature
 import ReadingFeature
 import SwiftUI
 import UIKit
@@ -551,7 +553,8 @@ extension GalleryScenarios {
 @MainActor
 extension GalleryScenarios {
     enum ReaderState {
-        case vertical, horizontal, spread, controls, scrub, pageFailed, loading, liveText, settings
+        case vertical, horizontal, spread, controls, scrub, pageFailed, loading, liveText, settings,
+             imageLimit, imageLimitSignedOut
     }
 
     /// The pages' width in pixels: the portrait window's, so the vertical reader shows a page 1:1.
@@ -638,7 +641,7 @@ extension GalleryScenarios {
         let fixedDirection: ReadingDirection? = switch kind {
         case .vertical: .vertical
         case .horizontal, .spread, .liveText: .leftToRight
-        case .controls, .scrub, .pageFailed, .loading, .settings: nil
+        case .controls, .scrub, .pageFailed, .loading, .settings, .imageLimit, .imageLimitSignedOut: nil
         }
         @Shared(.setting) var setting
         $setting.withLock { setting in
@@ -650,6 +653,7 @@ extension GalleryScenarios {
         var state = ReadingReducer.State(
             gallery: download.gallery, contentSource: .local(download: download, manifest: download.manifest)
         )
+        var imageLimitClient: ImageLimitClient = .noop
         switch kind {
         case .controls:
             state.showsPanel = true
@@ -661,10 +665,34 @@ extension GalleryScenarios {
             state.imageURLLoadingStates = [1: .failed(.webImageFailed)]
         case .loading:
             state.imageURLLoadingStates = [1: .loading]
+        case .imageLimit:
+            let offer = ImageLimitPurchaseOffer(
+                kind: .resetLimit,
+                costGP: 5_120,
+                formFieldName: "reset_imagelimit",
+                formFieldValue: "Reset Quota",
+                isDisabledBySite: false
+            )
+            let status = ImageLimitStatus(
+                mode: .accountBased(used: 5_120, limit: 5_000, resetOffer: offer),
+                balances: ImageLimitBalances(galleryPoints: 125_000, credits: 42_000)
+            )
+            state.imageURLLoadingStates = [1: .failed(.imageLimitReached)]
+            state.imageLimit = ImageLimitReducer.State(loadState: .loaded(status))
+            imageLimitClient = ImageLimitClient(
+                fetchStatus: { _ in status },
+                fetchPurchaseQuote: { _, _ in ImageLimitPurchaseQuote(status: status, offer: offer) },
+                purchaseResetOrUnlock: { _, _ in status }
+            )
+        case .imageLimitSignedOut:
+            state.imageURLLoadingStates = [1: .failed(.imageLimitReached)]
+            imageLimitClient = .unimplemented
         case .vertical, .horizontal, .spread, .liveText, .settings:
             break
         }
-        let store = Store(initialState: state, reducer: ReadingReducer.init)
+        let store = Store(initialState: state, reducer: ReadingReducer.init) {
+            $0.imageLimitClient = imageLimitClient
+        }
         if kind == .settings {
             // The toolbar's Reading Settings, which presents the sheet through the reducer.
             store.send(.presentReadingSetting)

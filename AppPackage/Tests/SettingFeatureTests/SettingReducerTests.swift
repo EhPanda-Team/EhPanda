@@ -4,6 +4,7 @@ import ComposableArchitecture
 import CookieClient
 import EhSettingClient
 import Foundation
+import ImageLimitFeature
 import LibraryClient
 @testable import SettingFeature
 import Sharing
@@ -105,6 +106,8 @@ struct SettingReducerTests {
             $0.$favoriteMarks.withLock({ $0.removeAll() })
             $0.$siteProfileCopy.withLock({ $0 = SiteProfileCopyState() })
         }
+        await store.receive(\.macAccount.imageLimit.resetForSignedOut)
+        await store.receive(\.path[id: accountID].account.imageLimit.resetForSignedOut)
         await store.finish()
 
         #expect(store.state.user == User())

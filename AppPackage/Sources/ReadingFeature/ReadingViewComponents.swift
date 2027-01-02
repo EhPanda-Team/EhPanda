@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import ComposableArchitecture
 import ImageClient
+import ImageLimitFeature
 import Kingfisher
 import Resources
 import SDWebImage
@@ -53,17 +54,24 @@ struct HorizontalImageStack: View {
     private let originalImageURLs: [Int: URL]
     private let pageSizes: [Int: KnownPageSize]
     private let loadingStates: [Int: LoadingState]
+    private let pageReloadTokens: [Int: Int]
     private let webImageLoadSuccessIndices: Set<Int>
+    private let isSignedIn: Bool
+    private let isLimitDialogHost: Bool
+    private let activeLimitDialogPage: Int?
+    private let imageLimitStore: StoreOf<ImageLimitReducer>?
     private let enablesLiveText: Bool
     private let liveTextGroups: [Int: [LiveTextGroup]]
     private let focusedLiveTextGroup: LiveTextGroup?
     private let liveTextTapAction: (LiveTextGroup) -> Void
     private let fetchAction: (Int) -> Void
     private let refetchAction: (Int) -> Void
+    private let limitReloadAction: (Int) -> Void
     private let prefetchAction: (Int) -> Void
     private let loadRetryAction: (Int) -> Void
     private let loadSucceededAction: (Int, PagePixelSize) -> Void
-    private let loadFailedAction: (Int) -> Void
+    private let loadFailedAction: (Int, AppError) -> Void
+    private let imageLimitPurchaseAction: (Int, [Int]) -> Void
     private let copyImageAction: (URL) -> Void
     private let saveImageAction: (Int, URL) -> Void
     private let shareImageAction: (URL) -> Void
@@ -72,13 +80,23 @@ struct HorizontalImageStack: View {
         index: Int, slot: PageSlot, isActive: Bool, backgroundColor: Color,
         config: ImageStackConfig, imageURLs: [Int: URL], originalImageURLs: [Int: URL],
         pageSizes: [Int: KnownPageSize], loadingStates: [Int: LoadingState],
-        webImageLoadSuccessIndices: Set<Int>, enablesLiveText: Bool,
+        pageReloadTokens: [Int: Int] = [:],
+        webImageLoadSuccessIndices: Set<Int>,
+        isSignedIn: Bool = false,
+        isLimitDialogHost: Bool = true,
+        activeLimitDialogPage: Int? = nil,
+        imageLimitStore: StoreOf<ImageLimitReducer>? = nil,
+        enablesLiveText: Bool,
         liveTextGroups: [Int: [LiveTextGroup]], focusedLiveTextGroup: LiveTextGroup?,
         liveTextTapAction: @escaping (LiveTextGroup) -> Void,
         fetchAction: @escaping (Int) -> Void,
-        refetchAction: @escaping (Int) -> Void, prefetchAction: @escaping (Int) -> Void,
+        refetchAction: @escaping (Int) -> Void,
+        limitReloadAction: @escaping (Int) -> Void = { _ in },
+        prefetchAction: @escaping (Int) -> Void,
         loadRetryAction: @escaping (Int) -> Void, loadSucceededAction: @escaping (Int, PagePixelSize) -> Void,
-        loadFailedAction: @escaping (Int) -> Void, copyImageAction: @escaping (URL) -> Void,
+        loadFailedAction: @escaping (Int, AppError) -> Void,
+        imageLimitPurchaseAction: @escaping (Int, [Int]) -> Void = { _, _ in },
+        copyImageAction: @escaping (URL) -> Void,
         saveImageAction: @escaping (Int, URL) -> Void, shareImageAction: @escaping (URL) -> Void
     ) {
         self.index = index
@@ -90,20 +108,35 @@ struct HorizontalImageStack: View {
         self.originalImageURLs = originalImageURLs
         self.pageSizes = pageSizes
         self.loadingStates = loadingStates
+        self.pageReloadTokens = pageReloadTokens
         self.webImageLoadSuccessIndices = webImageLoadSuccessIndices
+        self.isSignedIn = isSignedIn
+        self.isLimitDialogHost = isLimitDialogHost
+        self.activeLimitDialogPage = activeLimitDialogPage
+        self.imageLimitStore = imageLimitStore
         self.enablesLiveText = enablesLiveText
         self.liveTextGroups = liveTextGroups
         self.focusedLiveTextGroup = focusedLiveTextGroup
         self.liveTextTapAction = liveTextTapAction
         self.fetchAction = fetchAction
         self.refetchAction = refetchAction
+        self.limitReloadAction = limitReloadAction
         self.prefetchAction = prefetchAction
         self.loadRetryAction = loadRetryAction
         self.loadSucceededAction = loadSucceededAction
         self.loadFailedAction = loadFailedAction
+        self.imageLimitPurchaseAction = imageLimitPurchaseAction
         self.copyImageAction = copyImageAction
         self.saveImageAction = saveImageAction
         self.shareImageAction = shareImageAction
+    }
+
+    private var visiblePages: [Int] {
+        [
+            config.isFirstAvailable ? config.firstIndex : nil,
+            config.isSecondAvailable ? config.secondIndex : nil
+        ]
+        .compactMap(\.self)
     }
 
     var body: some View {
@@ -118,19 +151,31 @@ struct HorizontalImageStack: View {
     }
 
     func imageContainer(page: Int) -> some View {
-        ImageContainer(
+        let currentLoadingState = loadingStates[page] ?? .idle
+        let primaryBlockedPage = visiblePages.first(where: {
+            loadingStates[$0] == .failed(.imageLimitReached)
+        })
+        let presentsConfirmationDialog = isLimitDialogHost
+            && page == (activeLimitDialogPage ?? primaryBlockedPage)
+        return ImageContainer(
             index: page,
             imageURL: imageURLs[page],
             pageSize: pageSizes[page]?.pixelSize,
-            loadingState: loadingStates[page] ?? .idle,
+            loadingState: currentLoadingState,
+            reloadToken: pageReloadTokens[page, default: 0],
             slot: slot,
             isActive: isActive,
             backgroundColor: backgroundColor,
+            isSignedIn: isSignedIn,
+            presentsConfirmationDialog: presentsConfirmationDialog,
+            imageLimitStore: imageLimitStore,
             enablesLiveText: enablesLiveText,
             liveTextGroups: liveTextGroups[page] ?? [],
             focusedLiveTextGroup: focusedLiveTextGroup,
             liveTextTapAction: liveTextTapAction,
             refetchAction: refetchAction,
+            limitReloadAction: limitReloadAction,
+            imageLimitPurchaseAction: { imageLimitPurchaseAction(page, visiblePages) },
             loadRetryAction: loadRetryAction,
             loadSucceededAction: loadSucceededAction,
             loadFailedAction: loadFailedAction
@@ -164,9 +209,11 @@ struct HorizontalImageStack: View {
                 naming: .plain,
                 imageURL: imageURLs[page],
                 originalImageURL: originalImageURLs[page],
-                loadingState: loadingStates[page] ?? .idle,
+                loadingState: currentLoadingState,
                 isImageLoaded: webImageLoadSuccessIndices.contains(page),
-                refetchAction: refetchAction,
+                refetchAction: currentLoadingState == .failed(.imageLimitReached)
+                    ? limitReloadAction
+                    : refetchAction,
                 copyImageAction: copyImageAction,
                 saveImageAction: saveImageAction,
                 shareImageAction: shareImageAction
@@ -330,47 +377,65 @@ struct ImageContainer: View {
     private let imageURL: URL?
     private let pageSize: PagePixelSize?
     private let loadingState: LoadingState
+    private let reloadToken: Int
     private let slot: PageSlot
     private let isActive: Bool
     private let backgroundColor: Color
+    private let isSignedIn: Bool
+    private let presentsConfirmationDialog: Bool
+    private let imageLimitStore: StoreOf<ImageLimitReducer>?
     private let enablesLiveText: Bool
     private let liveTextGroups: [LiveTextGroup]
     private let focusedLiveTextGroup: LiveTextGroup?
     private let liveTextTapAction: (LiveTextGroup) -> Void
     private let refetchAction: (Int) -> Void
+    private let limitReloadAction: ((Int) -> Void)?
+    private let imageLimitPurchaseAction: (() -> Void)?
     private let loadRetryAction: (Int) -> Void
     private let loadSucceededAction: (Int, PagePixelSize) -> Void
-    private let loadFailedAction: (Int) -> Void
+    private let loadFailedAction: (Int, AppError) -> Void
 
     /// - Parameter pageSize: The page's size in pixels as far as the reader knows it, `nil` when it knows none.
     init(
         index: Int, imageURL: URL?,
         pageSize: PagePixelSize?,
         loadingState: LoadingState,
+        reloadToken: Int = 0,
         slot: PageSlot,
         isActive: Bool,
         backgroundColor: Color,
+        isSignedIn: Bool = false,
+        presentsConfirmationDialog: Bool = true,
+        imageLimitStore: StoreOf<ImageLimitReducer>? = nil,
         enablesLiveText: Bool,
         liveTextGroups: [LiveTextGroup],
         focusedLiveTextGroup: LiveTextGroup?,
         liveTextTapAction: @escaping (LiveTextGroup) -> Void,
         refetchAction: @escaping (Int) -> Void,
+        limitReloadAction: ((Int) -> Void)? = nil,
+        imageLimitPurchaseAction: (() -> Void)? = nil,
         loadRetryAction: @escaping (Int) -> Void,
         loadSucceededAction: @escaping (Int, PagePixelSize) -> Void,
-        loadFailedAction: @escaping (Int) -> Void
+        loadFailedAction: @escaping (Int, AppError) -> Void
     ) {
         self.index = index
         self.imageURL = imageURL
         self.pageSize = pageSize
         self.loadingState = loadingState
+        self.reloadToken = reloadToken
         self.slot = slot
         self.isActive = isActive
         self.backgroundColor = backgroundColor
+        self.isSignedIn = isSignedIn
+        self.presentsConfirmationDialog = presentsConfirmationDialog
+        self.imageLimitStore = imageLimitStore
         self.enablesLiveText = enablesLiveText
         self.liveTextGroups = liveTextGroups
         self.focusedLiveTextGroup = focusedLiveTextGroup
         self.liveTextTapAction = liveTextTapAction
         self.refetchAction = refetchAction
+        self.limitReloadAction = limitReloadAction
+        self.imageLimitPurchaseAction = imageLimitPurchaseAction
         self.loadRetryAction = loadRetryAction
         self.loadSucceededAction = loadSucceededAction
         self.loadFailedAction = loadFailedAction
@@ -439,11 +504,12 @@ struct ImageContainer: View {
     @ContentBuilder private func image(url: URL?) -> some View {
         ByteRoutedReaderImage(
             url: url,
+            reloadToken: reloadToken,
             slot: slot,
             isActive: isActive,
             placeholder: { progress, fraction in placeholder(progress, fraction: fraction) },
             onSucceeded: { loadSucceededAction(index, $0) },
-            onFailed: { loadFailedAction(index) }
+            onFailed: { loadFailedAction(index, $0) }
         )
     }
 
@@ -459,6 +525,17 @@ struct ImageContainer: View {
                     tapAction: liveTextTapAction
                 )
                 .visible(enablesLiveText)
+            }
+        } else if loadingState == .failed(.imageLimitReached), let imageLimitStore {
+            UnloadedPage(slot: slot, pageSize: pageSize, backgroundColor: backgroundColor) {
+                ReaderImageLimitView(
+                    pageNumber: index,
+                    isSignedIn: isSignedIn,
+                    store: imageLimitStore,
+                    presentsConfirmationDialog: presentsConfirmationDialog,
+                    onPurchaseTapped: { imageLimitPurchaseAction?() },
+                    onReloadTapped: { (limitReloadAction ?? refetchAction)(index) }
+                )
             }
         } else {
             #if os(macOS)
@@ -531,15 +608,21 @@ struct ImageContainer: View {
 // (DataCache → cookied URLSession), routing animated bytes to SDWebImage and
 // still bytes to PlatformImage so the engine decides by content, not URL extension.
 private struct ByteRoutedReaderImage<Placeholder: View>: View {
+    private struct LoadKey: Hashable {
+        let url: URL?
+        let reloadToken: Int
+    }
+
     private static var progressUnitCount: Int64 { 10_000 }
 
     let url: URL?
+    let reloadToken: Int
     let slot: PageSlot
     let isActive: Bool
     @ContentBuilder let placeholder: (Progress?, Double) -> Placeholder
     /// Called with the loaded image's size in pixels.
     let onSucceeded: (PagePixelSize) -> Void
-    let onFailed: () -> Void
+    let onFailed: (AppError) -> Void
 
     @Dependency(\.imageClient) private var imageClient
     @State private var loaded: LoadedReaderImage?
@@ -556,7 +639,7 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
         // downloads on the reader's hottest path.
         // reason: reader page image loader relies on .task(id:) cancellation on scroll or URL change.
         // swiftlint:disable:next lifecycle_modifiers
-        content.task(id: url) {
+        content.task(id: LoadKey(url: url, reloadToken: reloadToken)) {
             await load()
         }
     }
@@ -595,23 +678,29 @@ private struct ByteRoutedReaderImage<Placeholder: View>: View {
         guard let url else { return }
         let downloadProgress = Progress(totalUnitCount: Self.progressUnitCount)
         progress = downloadProgress
-        let asset = await imageClient.fetchReaderImageAsset(url: url) { fraction in
+        let result = await imageClient.fetchReaderImageAssetResult(url: url) { fraction in
             downloadProgress.completedUnitCount = Int64(fraction * Double(Self.progressUnitCount))
             progressFraction = min(max(fraction, 0), 1)
         }
         progress = nil
         // A cancelled `.task(id:)` (scrolled off screen, URL changed) surfaces as a
-        // nil asset; it is not a load failure, so report neither success nor failure.
+        // failure; it is not a load failure, so report neither success nor failure.
         guard !Task.isCancelled else { return }
-        // An image without a pixel to draw is no page either.
-        guard let asset, let pixelSize = asset.image.readerPixelSize else {
-            onFailed()
-            return
+        switch result {
+        case .success(let asset):
+            // An image without a pixel to draw is no page either.
+            guard let pixelSize = asset.image.readerPixelSize else {
+                onFailed(.webImageFailed)
+                return
+            }
+            loaded = LoadedReaderImage(
+                representation: asset.isAnimated ? .animated(asset.data) : .still(asset.image),
+                pixelSize: pixelSize
+            )
+            onSucceeded(pixelSize)
+        case .failure(let error):
+            onFailed(error)
         }
-        loaded = LoadedReaderImage(
-            representation: asset.isAnimated ? .animated(asset.data) : .still(asset.image), pixelSize: pixelSize
-        )
-        onSucceeded(pixelSize)
     }
 }
 

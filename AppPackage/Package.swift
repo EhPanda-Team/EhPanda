@@ -108,6 +108,8 @@ enum Module: String {
     case homeFeature = "HomeFeature"
     case imageClient = "ImageClient"
     case imageColors = "ImageColors"
+    case imageLimitClient = "ImageLimitClient"
+    case imageLimitFeature = "ImageLimitFeature"
     case imageSearchClient = "ImageSearchClient"
     case legacyCFReadStream = "LegacyCFReadStream"
     case libraryClient = "LibraryClient"
@@ -166,6 +168,8 @@ enum Module: String {
     case searchFeatureTests = "SearchFeatureTests"
     case favoritesFeatureTests = "FavoritesFeatureTests"
     case favoritesClientTests = "FavoritesClientTests"
+    case imageLimitClientTests = "ImageLimitClientTests"
+    case imageLimitFeatureTests = "ImageLimitFeatureTests"
     case liveCheckTests = "LiveCheckTests"
     case ageAssuranceClientTests = "AgeAssuranceClientTests"
     case airFeedbackTests = "AirFeedbackTests"
@@ -323,6 +327,8 @@ let targets: [PackageDescription.Target] = [
             .module(.hapticsClient),
             .module(.homeFeature),
             .module(.imageClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.imageSearchClient),
             .module(.libraryClient),
             .module(.networkingFeature),
@@ -518,6 +524,15 @@ let targets: [PackageDescription.Target] = [
         dependencies: [
             .module(.appModels),
             .module(.networkingFeature),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    .target(
+        module: .imageLimitClient,
+        dependencies: [
+            .module(.appModels),
+            .module(.networkingFeature),
+            .module(.parserFeature),
             .targetDependency(.composableArchitecture)
         ]
     ),
@@ -808,6 +823,21 @@ let targets: [PackageDescription.Target] = [
         resources: [.process(.resources)]
     ),
     .target(
+        module: .imageLimitFeature,
+        dependencies: [
+            .module(.appComponents),
+            .module(.appModels),
+            .module(.appTools),
+            .module(.automationIdentifiers),
+            .module(.imageLimitClient),
+            .module(.resources),
+            .module(.sfSafeSymbolsExt),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sfSafeSymbols)
+        ],
+        resources: [.process(.resources)]
+    ),
+    .target(
         module: .settingFeature,
         dependencies: [
             .module(.feedbackFeature),
@@ -825,6 +855,7 @@ let targets: [PackageDescription.Target] = [
             .module(.fileClient),
             .module(.galleryFeature),
             .module(.hapticsClient),
+            .module(.imageLimitFeature),
             .module(.libraryClient),
             .module(.logsClient),
             .module(.myTagEditor),
@@ -952,6 +983,7 @@ let targets: [PackageDescription.Target] = [
             .module(.downloadClient),
             .module(.hapticsClient),
             .module(.imageClient),
+            .module(.imageLimitFeature),
             .module(.liveTextTranslation),
             .module(.networkingFeature),
             .module(.osLogExt),
@@ -1058,6 +1090,8 @@ let targets: [PackageDescription.Target] = [
             .module(.galleryClient),
             .module(.galleryFeature),
             .module(.hapticsClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.libraryClient),
             .module(.logsClient),
             .module(.readingFeature),
@@ -1065,6 +1099,7 @@ let targets: [PackageDescription.Target] = [
             .module(.settingFeature),
             .module(.userDefaultsClient),
             .targetDependency(.composableArchitecture),
+            .targetDependency(.kanna),
             .targetDependency(.kingfisher),
             .targetDependency(.sdWebImageSwiftUI),
             .targetDependency(.sharing)
@@ -1147,6 +1182,8 @@ let targets: [PackageDescription.Target] = [
             .module(.hapticsClient),
             .module(.homeFeature),
             .module(.imageClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.libraryClient),
             .module(.networkingFeature),
             .module(.readingFeature),
@@ -1183,6 +1220,8 @@ let targets: [PackageDescription.Target] = [
             .module(.galleryClient),
             .module(.galleryFeature),
             .module(.hapticsClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.logsClient),
             .module(.myTagEditor),
             .module(.myTagsClient),
@@ -1317,8 +1356,12 @@ let targets: [PackageDescription.Target] = [
             .module(.liveTextTranslation),
             .module(.readingFeature),
             .module(.readingSettingFeature),
+            .module(.resources),
             .module(.downloadClient),
             .module(.hapticsClient),
+            .module(.imageClient),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
             .module(.volumeButtonClient),
             .targetDependency(.sharing)
         ]
@@ -1452,6 +1495,30 @@ let targets: [PackageDescription.Target] = [
             .module(.networkingFeature),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sharing)
+        ]
+    ),
+    .testTarget(
+        module: .imageLimitClientTests,
+        dependencies: [
+            .module(.appModels),
+            .module(.appTools),
+            .module(.imageLimitClient),
+            .module(.networkingFeature),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture)
+        ]
+    ),
+    .testTarget(
+        module: .imageLimitFeatureTests,
+        dependencies: [
+            .module(.appComponents),
+            .module(.appModels),
+            .module(.appTools),
+            .module(.imageLimitClient),
+            .module(.imageLimitFeature),
+            .module(.resources),
+            .module(.testingSupport),
+            .targetDependency(.composableArchitecture)
         ]
     ),
     .testTarget(

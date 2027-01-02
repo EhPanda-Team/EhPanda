@@ -13,6 +13,11 @@ extension Parser {
         if doc.at_xpath("//img[contains(@src, 'kokomade.jpg')]") != nil {
             return .loginRequired
         }
+        for img in doc.xpath("//img[contains(@src, '509') and @src]") {
+            if let src = img["src"], ImagePlaceholderFingerprint.isImageLimitReachedURLString(src) {
+                return .imageLimitReached
+            }
+        }
 
         for candidate in responseErrorCandidates(doc: doc) {
             if let error = parseResponseError(content: candidate) {

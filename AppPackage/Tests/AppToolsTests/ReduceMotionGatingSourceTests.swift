@@ -131,6 +131,8 @@ struct ReduceMotionGatingSourceTests {
         "FiltersFeature/FiltersView.swift": 1,
         "HomeFeature/GalleryCardCell.swift": 1,
         "HomeFeature/HomeNavigationView.swift": 1,
+        "ImageLimitFeature/Views/AccountImageLimitSection.swift": 1,
+        "ImageLimitFeature/Views/ReaderImageLimitView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
         // The reader view gates its zoom and drag; its horizontal pager, a separate view since 18-07, reads the
         // value itself to gate the page slide (the same gate the reader's jump carried before).
@@ -150,8 +152,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by the one read in SearchFeature/ImageSearch/ImageSearchView.swift.
-    private static let expectedEnvironmentReadTotal = 40
+    // Raised by one read in SearchFeature/ImageSearch/ImageSearchView.swift and two reads in ImageLimitFeature/Views.
+    private static let expectedEnvironmentReadTotal = 42
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -180,6 +182,8 @@ struct ReduceMotionGatingSourceTests {
         "FiltersFeature/FiltersView.swift": 2,
         "HomeFeature/GalleryCardCell.swift": 4,
         "HomeFeature/HomeNavigationView.swift": 1,
+        "ImageLimitFeature/Views/AccountImageLimitSection.swift": 1,
+        "ImageLimitFeature/Views/ReaderImageLimitView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
         "ReadingFeature/ReadingView.swift": 3,
         "ReadingFeature/Support/ControlPanel.swift": 3,
@@ -191,8 +195,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by the one predicate in SearchFeature/ImageSearch/ImageSearchView.swift.
-    private static let expectedTernaryPredicateTotal = 53
+    // Raised by one predicate in SearchFeature/ImageSearch/ImageSearchView.swift and two predicates in ImageLimitFeature/Views.
+    private static let expectedTernaryPredicateTotal = 55
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -226,6 +230,8 @@ struct ReduceMotionGatingSourceTests {
         "FiltersFeature/FiltersView.swift": 3,
         "HomeFeature/GalleryCardCell.swift": 12,
         "HomeFeature/HomeNavigationView.swift": 2,
+        "ImageLimitFeature/Views/AccountImageLimitSection.swift": 2,
+        "ImageLimitFeature/Views/ReaderImageLimitView.swift": 2,
         "QuickSearchFeature/QuickSearchView.swift": 2,
         "ReadingFeature/ReadingView.swift": 6,
         "ReadingFeature/Support/AdvancedList.swift": 2,
@@ -241,11 +247,11 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by the two mentions in SearchFeature/ImageSearch/ImageSearchView.swift.
-    private static let expectedGateMentionTotal = 117
+    // Raised by two mentions in SearchFeature/ImageSearch/ImageSearchView.swift and four mentions in ImageLimitFeature/Views.
+    private static let expectedGateMentionTotal = 121
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
-    private static let expectedNumericTextTotal = 13
+    private static let expectedNumericTextTotal = 15
 
     // MARK: - Environment reads
 

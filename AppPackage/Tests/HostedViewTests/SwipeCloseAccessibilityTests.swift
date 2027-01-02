@@ -2,13 +2,16 @@ import AnalyticsClient
 import AppModels
 import AutomationIdentifiers
 import ComposableArchitecture
+import CookieClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
 @testable import ReadingFeature
 import Sharing
 import SwiftUI
 import Testing
 import UIKit
+import VolumeButtonClient
 
 @Reducer
 private struct EscapeHostReducer {
@@ -163,7 +166,11 @@ struct SwipeCloseAccessibilityTests {
             let impacts = LockIsolated<[HapticImpact]>([])
             try withDependencies {
                 $0.defaultAppStorage = defaults
+                $0.defaultInMemoryStorage = InMemoryStorage()
                 $0.analyticsClient = .noop
+                $0.cookieClient = .noop
+                $0.imageLimitClient = .noop
+                $0.volumeButtonClient = .noop
                 $0.hapticsClient = HapticsClient(
                     generateFeedback: { impact in impacts.withValue({ $0.append(impact) }) },
                     generateNotificationFeedback: { _ in }

@@ -59,4 +59,14 @@ public enum HTMLFilename: String, Sendable {
     // An empty set whose page offers deleting it (quick 261126-udx). No page with that control has been read, so its
     // Delete button is drawn after New and Rename in their markup, calling the site's `do_tagset_delete()`.
     case myTagsTagSet3 = "MyTagsTagSet3"
+
+    // Image Limits (`home.php` and `exchange.php?t=gp`, synthetic scrubbed markup)
+    case imageLimitsAccountNormal = "ImageLimitsAccountNormal"
+    case imageLimitsAccountOverLimit = "ImageLimitsAccountOverLimit"
+    case imageLimitsAccountDisabled = "ImageLimitsAccountDisabled"
+    case imageLimitsIPUnrestricted = "ImageLimitsIPUnrestricted"
+    case imageLimitsIPRestricted = "ImageLimitsIPRestricted"
+    case imageLimitsUnlimited = "ImageLimitsUnlimited"
+    case imageLimitsPurchaseRefused = "ImageLimitsPurchaseRefused"
+    case exchangeGP = "ExchangeGP"
 }

@@ -11,6 +11,8 @@ import DFClient
 import EhSettingClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
+import ImageLimitFeature
 import LibraryClient
 import LogsClient
 import MyTagsClient
@@ -38,6 +40,7 @@ struct MacSettingsTests {
                 $0.codeContributorsClient.fetch = { [] }
                 $0.cookieClient = cookieClient
                 $0.defaultInMemoryStorage = storage
+                $0.imageLimitClient = .noop
                 $0.libraryClient = .init(
                     initializeWebImage: {},
                     removeAllCachedImages: {},
@@ -127,6 +130,7 @@ struct MacSettingsTests {
             $0.dfClient = .noop
             $0.ehSettingClient = .noop
             $0.hapticsClient = .noop
+            $0.imageLimitClient = .noop
             $0.libraryClient = .noop
             $0.myTagsClient = .noop
         }
@@ -264,4 +268,106 @@ struct MacSettingsTests {
         #expect(window.toolbar?.displayMode == .iconOnly)
     }
     #endif
+
+    @MainActor
+    @Test
+    func macAccountSelectionRefreshesImageLimitOnlyWhenSignedIn() async {
+        let fetchedCount = LockIsolated(0)
+        let signedOutStore = TestStore(
+            initialState: SettingReducer.State(usesMacWindowRouting: true),
+            reducer: SettingReducer.init
+        ) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = .testing()
+            $0.imageLimitClient = .unimplemented
+        }
+        signedOutStore.exhaustivity = .off
+        await signedOutStore.send(.selectMacScreen(.account))
+        await signedOutStore.receive(\.macAccount.onPresented)
+        await signedOutStore.receive(\.macAccount.loadCookies)
+        await signedOutStore.skipInFlightEffects()
+        #expect(signedOutStore.state.macAccount.imageLimit.loadState == .idle)
+
+        let expectedStatus = ImageLimitStatus(
+            mode: .accountBased(used: 100, limit: 5_000, resetOffer: nil),
+            balances: ImageLimitBalances(galleryPoints: 5_000, credits: 1_000)
+        )
+        let signedInStore = TestStore(
+            initialState: SettingReducer.State(usesMacWindowRouting: true),
+            reducer: SettingReducer.init
+        ) {
+            $0.analyticsClient = .noop
+            $0.cookieClient = .testing(memberID: "member-1", passHash: "hash-1")
+            $0.imageLimitClient.fetchStatus = { _ in
+                fetchedCount.withValue({ $0 += 1 })
+                return expectedStatus
+            }
+        }
+        signedInStore.exhaustivity = .off
+        await signedInStore.send(.selectMacScreen(.account))
+        await signedInStore.receive(\.macAccount.onPresented)
+        await signedInStore.receive(\.macAccount.imageLimit.fetchStatusDone.success)
+        await signedInStore.skipInFlightEffects()
+        #expect(fetchedCount.value == 1)
+        #expect(signedInStore.state.macAccount.imageLimit.loadState == .loaded(expectedStatus))
+    }
+
+    @MainActor
+    @Test
+    func macStandaloneLoginRefreshesImageLimitAndLogoutResetsIt() async throws {
+        let storage = InMemoryStorage()
+        let cookieClient = CookieClient.testing()
+        let fetchedCount = LockIsolated(0)
+        let expectedStatus = ImageLimitStatus(
+            mode: .accountBased(used: 4_200, limit: 5_000, resetOffer: nil),
+            balances: ImageLimitBalances(galleryPoints: 15_000, credits: 2_000)
+        )
+
+        try await withDependencies {
+            $0.defaultInMemoryStorage = storage
+        } operation: {
+            var initialState = SettingReducer.State(usesMacWindowRouting: true)
+            initialState.standaloneLogin = .init()
+
+            let store = TestStore(initialState: initialState, reducer: SettingReducer.init) {
+                $0.analyticsClient = .noop
+                $0.cookieClient = cookieClient
+                $0.defaultInMemoryStorage = storage
+                $0.dfClient = .noop
+                $0.ehSettingClient = .noop
+                $0.hapticsClient = .noop
+                $0.imageLimitClient.fetchStatus = { _ in
+                    fetchedCount.withValue({ $0 += 1 })
+                    return expectedStatus
+                }
+                $0.libraryClient = .noop
+                $0.myTagsClient = .noop
+            }
+            store.exhaustivity = .off
+
+            let loginResponse = try #require(
+                HTTPURLResponse(
+                    url: Defaults.URL.login,
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: [
+                        "Set-Cookie": [
+                            "\(Defaults.Cookie.ipbMemberId)=12345; Path=/",
+                            "\(Defaults.Cookie.ipbPassHash)=0123456789abcdef0123456789abcdef; Path=/"
+                        ].joined(separator: ", ")
+                    ]
+                )
+            )
+            await store.send(.standaloneLogin(.presented(.loginDone(.success(loginResponse)))))
+            await store.receive(\.macAccount.loadCookies)
+            await store.receive(\.macAccount.imageLimit.fetchStatusDone.success)
+            #expect(fetchedCount.value == 1)
+            #expect(store.state.macAccount.imageLimit.loadState == .loaded(expectedStatus))
+
+            await store.send(.macAccount(.onLogoutConfirmButtonTapped))
+            await store.receive(\.macAccount.imageLimit.resetForSignedOut)
+            await store.finish()
+            #expect(store.state.macAccount.imageLimit.loadState == .idle)
+        }
+    }
 }

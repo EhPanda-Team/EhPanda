@@ -30,6 +30,10 @@ extension Parser {
               let imageURL = URL(string: imageURLString)
         else { throw AppError.parseFailed }
 
+        if ImagePlaceholderFingerprint.isImageLimitReachedURL(imageURL) {
+            throw AppError.imageLimitReached
+        }
+
         guard let i7Node = doc.at_xpath("//div [@id='i7']"),
               let originalImageURLString = i7Node.at_xpath("//a")?["href"],
               let originalImageURL = URL(string: originalImageURLString)

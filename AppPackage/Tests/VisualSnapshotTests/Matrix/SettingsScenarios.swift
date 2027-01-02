@@ -6,6 +6,8 @@ import ComposableArchitecture
 import CookieClient
 import Foundation
 @testable import HomeFeature
+import ImageLimitClient
+import ImageLimitFeature
 import OSLog
 import ReadingSettingFeature
 @testable import SettingFeature
@@ -24,11 +26,14 @@ enum SettingsScenarios {
     /// once its row is on screen (``RevealStep/tap(_:)``).
     static func settings(
         _ pages: [SettingPath.State], actions: [(Int, SettingPath.Action)] = [],
-        tap: (page: Int, action: SettingPath.Action)? = nil
+        tap: (page: Int, action: SettingPath.Action)? = nil,
+        imageLimitClient: ImageLimitClient = .noop
     ) -> AnyView {
         var state = SettingReducer.State()
         state.path = StackState(pages)
-        let store = Store(initialState: state, reducer: SettingReducer.init)
+        let store = Store(initialState: state, reducer: SettingReducer.init) {
+            $0.imageLimitClient = imageLimitClient
+        }
         let ids = Array(store.path.ids)
         for (index, action) in actions {
             guard let id = ids.dropFirst(index).first else { continue }
@@ -79,6 +84,84 @@ enum SettingsScenarios {
         settings(
             [.account(.init())], actions: [(0, .account(.onPresented))],
             tap: confirmingLogout ? (page: 0, action: .account(.logoutButtonTapped)) : nil
+        )
+    }
+
+    enum AccountImageLimitState {
+        case normal
+        case overLimit
+        case ipRestricted
+        case error
+        case confirmation
+    }
+
+    /// Account signed in with deterministic Image Limit status or fetch failure for Phase 30 visual snapshots.
+    static func accountImageLimit(_ kind: AccountImageLimitState) -> AnyView {
+        var accountState = AccountSettingReducer.State()
+        let client: ImageLimitClient
+        switch kind {
+        case .normal, .confirmation:
+            let offer = ImageLimitPurchaseOffer(
+                kind: .resetLimit,
+                costGP: 1_240,
+                formFieldName: "reset_imagelimit",
+                formFieldValue: "Reset Quota",
+                isDisabledBySite: false
+            )
+            let status = ImageLimitStatus(
+                mode: .accountBased(used: 1_240, limit: 5_000, resetOffer: offer),
+                balances: ImageLimitBalances(galleryPoints: 125_000, credits: 42_000)
+            )
+            accountState.imageLimit = ImageLimitReducer.State(loadState: .loaded(status))
+            client = stubbedImageLimitClient(status: status, offer: offer)
+        case .overLimit:
+            let offer = ImageLimitPurchaseOffer(
+                kind: .resetLimit,
+                costGP: 5_120,
+                formFieldName: "reset_imagelimit",
+                formFieldValue: "Reset Quota",
+                isDisabledBySite: false
+            )
+            let status = ImageLimitStatus(
+                mode: .accountBased(used: 5_120, limit: 5_000, resetOffer: offer),
+                balances: ImageLimitBalances(galleryPoints: 125_000, credits: 42_000)
+            )
+            accountState.imageLimit = ImageLimitReducer.State(loadState: .loaded(status))
+            client = stubbedImageLimitClient(status: status, offer: offer)
+        case .ipRestricted:
+            let offer = ImageLimitPurchaseOffer(
+                kind: .unlock24Hours,
+                costGP: 2_000,
+                formFieldName: "reset_imagelimit",
+                formFieldValue: "24-Hour Unlock",
+                isDisabledBySite: false
+            )
+            let status = ImageLimitStatus(
+                mode: .ipBased(isRestricted: true, unlockOffer: offer),
+                balances: ImageLimitBalances(galleryPoints: 125_000, credits: 42_000)
+            )
+            accountState.imageLimit = ImageLimitReducer.State(loadState: .loaded(status))
+            client = stubbedImageLimitClient(status: status, offer: offer)
+        case .error:
+            accountState.imageLimit = ImageLimitReducer.State(loadState: .failed(.networkingFailed))
+            client = .failing(statusError: .networkingFailed)
+        }
+        return settings(
+            [.account(accountState)],
+            actions: [(0, .account(.onPresented))],
+            tap: kind == .confirmation ? (page: 0, action: .account(.imageLimit(.purchaseButtonTapped))) : nil,
+            imageLimitClient: client
+        )
+    }
+
+    private static func stubbedImageLimitClient(
+        status: ImageLimitStatus,
+        offer: ImageLimitPurchaseOffer
+    ) -> ImageLimitClient {
+        ImageLimitClient(
+            fetchStatus: { _ in status },
+            fetchPurchaseQuote: { _, _ in ImageLimitPurchaseQuote(status: status, offer: offer) },
+            purchaseResetOrUnlock: { _, _ in status }
         )
     }
 

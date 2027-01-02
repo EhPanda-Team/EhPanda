@@ -89,13 +89,13 @@ extension ReadingView {
                             macControls.exitFullScreenAction = handler
                         },
                         canEscapeExitFullScreen: {
-                            store.destination == nil
+                            !store.hasActiveModalOrDialog
                         }
                     )
                 }
                 MacReaderTrackpadPanMonitor(
                     canPan: { locationInWindow in
-                        guard gestureHandler.scale > 1, store.destination == nil else {
+                        guard gestureHandler.scale > 1, !store.hasActiveModalOrDialog else {
                             return false
                         }
                         if macControls.showsControls,
@@ -127,7 +127,7 @@ extension ReadingView {
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .defaultFocus($macFocusTarget, .canvas)
             .onExitCommand {
-                if store.destination == nil {
+                if !store.hasActiveModalOrDialog {
                     handleMacEscapeOrDismiss()
                 }
             }
@@ -137,7 +137,7 @@ extension ReadingView {
                 }
             }
             .onChange(
-                of: store.destination != nil && store.destination?.is(\.readingSetting) != true
+                of: store.hasActiveModalOrDialog && store.destination?.is(\.readingSetting) != true
             ) { wasPresented, isPresented in
                 if wasPresented, !isPresented {
                     macFocusTarget = .canvas
@@ -224,7 +224,7 @@ extension ReadingView {
     }
 
     private func handleMacKeyPress(_ keyPress: KeyPress) -> KeyPress.Result {
-        guard store.destination == nil else {
+        guard !store.hasActiveModalOrDialog else {
             return .ignored
         }
         guard let command = MacReaderKeyCommand.map(

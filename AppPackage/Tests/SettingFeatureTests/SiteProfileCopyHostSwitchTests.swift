@@ -9,6 +9,8 @@ import EhSettingClient
 import FileClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
+import ImageLimitFeature
 import LibraryClient
 import MyTagsClient
 @testable import SettingFeature
@@ -330,10 +332,22 @@ struct SiteProfileCopyHostSwitchTests {
         } else {
             await store.receive(\.path[id: accountID].account.delegate)
         }
+        await store.receive(\.path[id: accountID].account.imageLimit.refresh) {
+            $0.path[id: accountID, case: \.account]?.imageLimit.activeHost = .exhentai
+            $0.path[id: accountID, case: \.account]?.imageLimit.loadState = .loading
+        }
         await store.receive(\.fetchMyTags)
         await store.receive(\.fetchEhProfileIndex) {
             $0.isSyncingEhProfile = true
         }
+        let noopStatus = ImageLimitStatus(
+            mode: .unlimited,
+            balances: ImageLimitBalances(galleryPoints: 0, credits: 0)
+        )
+        await store.receive(\.path[id: accountID].account.imageLimit.fetchStatusDone.success) {
+            $0.path[id: accountID, case: \.account]?.imageLimit.loadState = .loaded(noopStatus)
+        }
+        await store.receive(\.path[id: accountID].account.imageLimit.delegate.statusLoaded)
         releaseMyTags.finish()
         await store.receive(\.fetchMyTagsDone) {
             $0.$user.withLock({ $0.myTags = MyTags(tagSets: []) })
@@ -370,6 +384,7 @@ struct SiteProfileCopyHostSwitchTests {
             $0.ehSettingClient = ehSettingClient
             $0.fileClient = .noop
             $0.hapticsClient = .noop
+            $0.imageLimitClient = .noop
             $0.libraryClient = .noop
             $0.myTagsClient = myTagsClient
         }

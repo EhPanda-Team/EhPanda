@@ -287,8 +287,7 @@ extension DownloadCoordinator {
         let byteCount = responseContentLength(response)
             ?? fileSize(at: fileURL)
         guard let byteCount,
-              byteCount == ImagePlaceholderFingerprint.loginRequiredByteCount
-                || byteCount == ImagePlaceholderFingerprint.imageLimitReachedByteCount
+              ImagePlaceholderFingerprint.matchesCandidateByteCount(byteCount)
         else {
             return nil
         }

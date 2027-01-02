@@ -528,7 +528,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
 // MARK: - Audit
 
-private extension AccessibilityAuditUITests {
+extension AccessibilityAuditUITests {
     /// The audit types the gate runs, named for the log; an unlisted raw value is printed as its
     /// number so nothing the engine reports is ever dropped from the record.
     ///
@@ -616,7 +616,7 @@ private extension AccessibilityAuditUITests {
 
 // MARK: - Navigation
 
-private extension AccessibilityAuditUITests {
+extension AccessibilityAuditUITests {
     enum SwipeDirection {
         case upward
         case leftward

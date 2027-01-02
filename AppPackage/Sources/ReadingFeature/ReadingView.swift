@@ -4,6 +4,7 @@ public import AppModels
 import AppTools
 import AutomationIdentifiers
 public import ComposableArchitecture
+import CookieClient
 import Dependencies
 import HapticsClient
 import LiveTextTranslation
@@ -36,6 +37,7 @@ public struct ReadingView: View {
     #endif
 
     @Bindable var store: StoreOf<ReadingReducer>
+    @SharedReader(.didLogin) private var didLogin: Bool
     // Write handle backing the reader toolbar's two-page controls. The reading-setting sheet owns its own
     // `@Shared(.setting)`. The reader lays its pages out and turns them with `store.readingSetting`, which reads a
     // webtoon vertically (D-02), and reads every other value through `store.setting`. Same underlying storage — the
@@ -50,6 +52,7 @@ public struct ReadingView: View {
     @State var pagerSeed = PagerSeed()
     @State private var lowerPanelHeight: CGFloat = 0
     @State var verticalAnimatablePages = Set<Int>()
+    @State private var activeLimitDialogPage: Int?
     #if os(macOS)
     @State var macControls = MacReaderControlsState()
     @FocusState var macFocusTarget: MacReaderFocusTarget?
@@ -277,6 +280,15 @@ public struct ReadingView: View {
         )
     }
 
+    private var hasBlockedShownPage: Bool {
+        let pages = ReaderPagesAccessibility.shownPages(
+            at: store.position.displayedPage,
+            state: store.state,
+            isLandscape: isLandscape
+        )
+        return pages.contains(where: { store.imageURLLoadingStates[$0] == .failed(.imageLimitReached) })
+    }
+
     @ContentBuilder
     var readerCanvasContent: some View {
         VStack {
@@ -294,16 +306,20 @@ public struct ReadingView: View {
         .environment(\.readerZoom, ReaderZoom(zoom: zoom(at:)))
         .highPriorityGesture(
             dragGesture.simultaneously(with: tapGesture),
-            isEnabled: gestureHandler.scale > 1
+            isEnabled: gestureHandler.scale > 1 && !hasBlockedShownPage
         )
-        .gesture(tapGesture, isEnabled: gestureHandler.scale == 1)
-        .gesture(magnificationGesture)
+        .gesture(tapGesture, isEnabled: gestureHandler.scale == 1 && !hasBlockedShownPage)
+        .gesture(magnificationGesture, isEnabled: !hasBlockedShownPage)
         .modifier(
-            ReaderPagesAccessibility(
-                store: store,
-                page: store.position.displayedPage,
-                isLandscape: isLandscape,
-                turnPage: turnPage(by:)
+            PagesAccessibilityAttachment(
+                hasBlockedShownPage: hasBlockedShownPage,
+                accessibility: ReaderPagesAccessibility(
+                    store: store,
+                    page: store.position.displayedPage,
+                    isLandscape: isLandscape,
+                    isSignedIn: didLogin,
+                    turnPage: turnPage(by:)
+                )
             )
         )
         // Assistive alternatives to the edge taps and the pinch (VoiceOver criterion 5, Voice
@@ -404,7 +420,7 @@ public struct ReadingView: View {
             context: CloseSwipeGestureContext(
                 isZoomed: gestureHandler.scale > 1,
                 isLiveTextActive: liveTextHandler.enablesLiveText,
-                isDestinationPresented: store.destination != nil,
+                isDestinationPresented: store.hasActiveModalOrDialog,
                 showsPanel: store.showsPanel,
                 lowerPanelHeight: lowerPanelHeight,
                 cancelToken: closeSwipeController.cancelToken
@@ -450,6 +466,7 @@ public struct ReadingView: View {
                     id: \.self,
                     spacing: store.setting.contentDividerHeight,
                     gesture: SimultaneousGesture(magnificationGesture, tapGesture),
+                    isGestureEnabled: !hasBlockedShownPage,
                     phaseChangeAction: reportPhaseChange,
                     settleAction: reportSettle,
                     activePageID: activeStackIndex(for: store.readingSetting),
@@ -546,10 +563,13 @@ public struct ReadingView: View {
                 autoPlayHandler.policy = .off
             }
             // AutoPlay
-            .onChange(of: store.destination != nil) { _, isPresented in
+            .onChange(of: store.hasActiveModalOrDialog) { _, isPresented in
                 if isPresented {
                     autoPlayHandler.policy = .off
                 }
+            }
+            .onChange(of: store.autoPlayInterruptCount) {
+                autoPlayHandler.policy = .off
             }
             .onChange(of: autoPlayHandler.tickCount) {
                 let setting = store.readingSetting
@@ -591,17 +611,27 @@ public struct ReadingView: View {
             originalImageURLs: store.displayOriginalImageURLs,
             pageSizes: store.pageSizes,
             loadingStates: store.imageURLLoadingStates,
+            pageReloadTokens: store.pageReloadTokens,
             webImageLoadSuccessIndices: store.webImageLoadSuccessIndices,
+            isSignedIn: didLogin,
+            isLimitDialogHost: index == activeStackIndex,
+            activeLimitDialogPage: activeLimitDialogPage,
+            imageLimitStore: store.scope(\.imageLimit, action: \.imageLimit),
             enablesLiveText: liveTextHandler.enablesLiveText,
             liveTextGroups: liveTextHandler.liveTextGroups,
             focusedLiveTextGroup: liveTextHandler.focusedLiveTextGroup,
             liveTextTapAction: liveTextHandler.setFocusedLiveTextGroup,
             fetchAction: { store.send(.fetchImageURLs($0)) },
             refetchAction: { store.send(.refetchImageURLs($0)) },
+            limitReloadAction: { store.send(.reloadLimitBlockedPage($0)) },
             prefetchAction: { store.send(.prefetchImages(fromIndex: $0, prefetchLimit: store.setting.prefetchLimit)) },
             loadRetryAction: { store.send(.onWebImageRetry($0)) },
             loadSucceededAction: { store.send(.onWebImageSucceeded($0, pixelSize: $1)) },
-            loadFailedAction: { store.send(.onWebImageFailed($0)) },
+            loadFailedAction: { store.send(.onWebImageFailed($0, $1)) },
+            imageLimitPurchaseAction: { page, visiblePages in
+                activeLimitDialogPage = page
+                store.send(.imageLimitPurchaseTapped(page: page, visiblePages: visiblePages))
+            },
             copyImageAction: { store.send(.copyImage($0)) },
             saveImageAction: { store.send(.saveImage(page: $0, url: $1)) },
             shareImageAction: { store.send(.shareImage($0)) }
@@ -871,6 +901,23 @@ private struct HorizontalPager<PageView: View>: View {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.landingCheckDelay) {
             reportShown()
+        }
+    }
+}
+
+private struct PagesAccessibilityAttachment: ViewModifier {
+    let hasBlockedShownPage: Bool
+    let accessibility: ReaderPagesAccessibility
+
+    func body(content: Content) -> some View {
+        if hasBlockedShownPage {
+            content.background {
+                Color.clear
+                    .allowsHitTesting(false)
+                    .modifier(accessibility)
+            }
+        } else {
+            content.modifier(accessibility)
         }
     }
 }
