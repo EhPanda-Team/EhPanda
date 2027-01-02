@@ -1,6 +1,6 @@
 import AnalyticsClient
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import FiltersFeature
@@ -22,6 +22,7 @@ public struct GallerySearchReducer: Sendable {
 
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case pushHeroGallery(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
     }
 
@@ -120,7 +121,7 @@ public struct GallerySearchReducer: Sendable {
             case .binding:
                 return .none
 
-            case .delegate(.pushGallery):
+            case .delegate(.pushGallery), .delegate(.pushHeroGallery):
                 state.reading.cancelOpening()
                 return .none
 

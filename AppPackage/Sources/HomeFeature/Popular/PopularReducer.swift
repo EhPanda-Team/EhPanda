@@ -1,6 +1,6 @@
 import AnalyticsClient
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import FiltersFeature
@@ -14,6 +14,7 @@ public import Sharing
 public struct PopularReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case pushHeroGallery(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
     }
 
@@ -104,7 +105,7 @@ public struct PopularReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries)
 
-            case .delegate(.pushGallery):
+            case .delegate(.pushGallery), .delegate(.pushHeroGallery):
                 state.reading.cancelOpening()
                 return .none
 

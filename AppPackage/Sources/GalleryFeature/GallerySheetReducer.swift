@@ -1,3 +1,4 @@
+public import AppTools
 public import ComposableArchitecture
 import ReadingFeature
 
@@ -16,6 +17,10 @@ public struct GallerySheetReducer {
         /// Whether any tag/uploader/similar search screen sits in the sheet's navigation stack (DETAIL-06, D-11).
         public var containsSearch: Bool {
             path.contains(where: { $0.is(\.gallerySearch) })
+        }
+
+        public var heroOrigin: GalleryHeroID? {
+            gallery.heroOrigin
         }
 
         public var readingFlushAction: Action? {

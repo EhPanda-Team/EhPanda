@@ -23,13 +23,18 @@ public struct PopularView: View {
     public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.popular],
+            heroScope: .galleryList("popular"),
             galleries: store.displayedGalleries,
             pageNumber: nil,
             loadingState: store.loadingState,
             footerLoadingState: .idle,
             isOpeningReader: store.reading.isOpening,
             fetchAction: { store.send(.fetchGalleries) },
-            navigateAction: { store.send(.delegate(.pushGallery($0))) },
+            navigateAction: {
+                store.send(.delegate(.pushHeroGallery(
+                    $0, heroOrigin: GalleryHeroID(scope: .galleryList("popular"), gid: $0.gid)
+                )))
+            },
             readAction: { store.send(.reading(.open($0))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

@@ -287,6 +287,7 @@ private struct HomeFrontPageCellLayout: Layout {
 
 /// A shared row height keeps both cover rows aligned when metadata wraps differently.
 struct HomeFrontPageWall: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let columns: [[Gallery]]
     let maximumCoverHeight: CGFloat?
@@ -314,6 +315,11 @@ struct HomeFrontPageWall: View {
             )
         }
         .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
+        .platformMatchedTransitionSource(
+            id: GalleryHeroID(scope: .homeFrontPage, gid: gallery.gid),
+            in: galleryHeroNamespace,
+            clipShape: .rect(cornerRadius: 15, style: .continuous)
+        )
         .tint(.primary)
         .multilineTextAlignment(.leading)
     }

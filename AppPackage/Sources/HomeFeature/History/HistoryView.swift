@@ -24,6 +24,7 @@ public struct HistoryView: View {
     public var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.history],
+            heroScope: .history,
             galleries: store.filteredGalleries,
             // History pages through the device's own list, so its cursor is the index of the next entry to fetch.
             pageNumber: PageNumber(nextCursor: store.hasMoreHistory ? String(store.fetchedCount) : nil),
@@ -35,7 +36,11 @@ public struct HistoryView: View {
             notice: .historyLimitDescription(limit: GalleryHistoryEntry.historyCap),
             fetchAction: { store.send(.fetchGalleries) },
             fetchMoreAction: { store.send(.fetchMoreGalleries) },
-            navigateAction: { store.send(.delegate(.pushGallery($0))) },
+            navigateAction: {
+                store.send(.delegate(.pushHeroGallery(
+                    $0, heroOrigin: GalleryHeroID(scope: .history, gid: $0.gid)
+                )))
+            },
             readAction: { store.send(.reading(.open($0))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

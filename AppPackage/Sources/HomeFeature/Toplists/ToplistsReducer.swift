@@ -1,7 +1,7 @@
 import AnalyticsClient
 public import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 import GalleryClient
@@ -14,6 +14,7 @@ import Resources
 public struct ToplistsReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case pushHeroGallery(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
     }
 
@@ -139,7 +140,7 @@ public struct ToplistsReducer: Sendable {
                 guard state.galleries?.isEmpty != false else { return .none }
                 return .send(.fetchGalleries())
 
-            case .delegate(.pushGallery):
+            case .delegate(.pushGallery), .delegate(.pushHeroGallery):
                 state.reading.cancelOpening()
                 return .none
 

@@ -56,7 +56,11 @@ public struct SearchRootView: View {
                 hasGalleryHistory: !store.galleryHistory.isEmpty,
                 savedSearches: store.savedSearches,
                 containerHeight: containerHeight,
-                navigateGalleryAction: { store.send(.galleryTapped($0)) },
+                navigateGalleryAction: {
+                    store.send(.galleryHeroTapped(
+                        $0, heroOrigin: GalleryHeroID(scope: .recentGallery, gid: $0.gid)
+                    ))
+                },
                 navigateQuickSearchAction: { store.send(.quickSearchButtonTapped) },
                 searchKeywordAction: { keyword in
                     store.send(.setKeyword(keyword))
@@ -338,6 +342,7 @@ private struct HistoryKeywordsSection: View {
 
 // MARK: HistoryGalleriesSection
 private struct HistoryGalleriesSection: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     private let galleries: [Gallery]
     private let hasHistory: Bool
     private let navigationAction: (Gallery) -> Void
@@ -378,6 +383,11 @@ private struct HistoryGalleriesSection: View {
                             }
                             .buttonStyle(.plain)
                             .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 3))
+                            .platformMatchedTransitionSource(
+                                id: GalleryHeroID(scope: .recentGallery, gid: gallery.gid),
+                                in: galleryHeroNamespace,
+                                clipShape: .rect(cornerRadius: 10, style: .continuous)
+                            )
                             .frame(maxHeight: .infinity, alignment: .top)
                             .onGeometryChange(for: CGFloat.self, of: \.size.width) { keeper.cardWidth = $0 }
                             .recordsLeadingEdge(of: gallery.id)

@@ -1,6 +1,6 @@
 import AnalyticsClient
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 public import FiltersFeature
 import GalleryClient
@@ -21,6 +21,7 @@ public struct SearchRootReducer: Sendable {
         /// Asks the app root to open a gallery's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
+        case openHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
         case openLogin
     }
@@ -86,7 +87,9 @@ public struct SearchRootReducer: Sendable {
         case delegate(Delegate)
         case pushSearch
         case galleryTapped(Gallery)
+        case galleryHeroTapped(Gallery, heroOrigin: GalleryHeroID)
         case pushGalleryDetail(Gallery)
+        case pushHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case path(StackActionOf<SearchPath>)
         case setKeyword(String)
         case filtersButtonTapped
@@ -138,29 +141,15 @@ public struct SearchRootReducer: Sendable {
                 // tap would double-count one open across the two routes (T-14-13).
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
+            case .galleryHeroTapped(let gallery, let heroOrigin),
+                 let .path(.element(id: _, action: .search(.delegate(.pushHeroGallery(gallery, heroOrigin))))):
+                return .send(.delegate(.openHeroGalleryDetail(gallery, heroOrigin: heroOrigin)))
+
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
-                return .merge(
-                    GalleryNavigation.presentationEffect(
-                        id: state.path.appendGuardingDuplicate(.gallery(screen)),
-                        screen: screen,
-                        embed: { .path(.element(id: $0, action: .gallery($1))) }
-                    ),
-                    // Same content-free derivation as the other four gallery-detail entry paths: a
-                    // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
-                    // URL or tag text (D-06, D-09).
-                    //
-                    // Load-bearing because of the route split above: without it a search-originated
-                    // open is recorded from modal-sized windows only, so the metric is not merely
-                    // short but skewed by window size — worse than an absent one, since it still
-                    // looks complete.
-                    .run(operation: { _ in
-                        analyticsClient.send(.galleryDetailOpened(
-                            category: gallery.category,
-                            tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
-                        ))
-                    })
-                )
+                return pushGalleryDetail(gallery, heroOrigin: nil, state: &state)
+
+            case .pushHeroGalleryDetail(let gallery, let heroOrigin):
+                return pushGalleryDetail(gallery, heroOrigin: heroOrigin, state: &state)
 
             case let .path(.element(id: _, action: .search(.delegate(.openMacReader(readingState))))):
                 return .send(.delegate(.openMacReader(readingState)))
@@ -314,6 +303,35 @@ public struct SearchRootReducer: Sendable {
         )
         .ifLet(\.$destination, action: \.destination)
         .forEach(\.path, action: \.path)
+    }
+
+    private func pushGalleryDetail(
+        _ gallery: Gallery,
+        heroOrigin: GalleryHeroID?,
+        state: inout State
+    ) -> Effect<Action> {
+        let screen = GalleryPath.State.gallery(.init(gallery: gallery, heroOrigin: heroOrigin))
+        return .merge(
+            GalleryNavigation.presentationEffect(
+                id: state.path.appendGuardingDuplicate(.gallery(screen)),
+                screen: screen,
+                embed: { .path(.element(id: $0, action: .gallery($1))) }
+            ),
+            // Same content-free derivation as the other four gallery-detail entry paths: a
+            // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
+            // URL or tag text (D-06, D-09).
+            //
+            // Load-bearing because of the route split above: without it a search-originated
+            // open is recorded from modal-sized windows only, so the metric is not merely
+            // short but skewed by window size — worse than an absent one, since it still
+            // looks complete.
+            .run(operation: { _ in
+                analyticsClient.send(.galleryDetailOpened(
+                    category: gallery.category,
+                    tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
+                ))
+            })
+        )
     }
 }
 

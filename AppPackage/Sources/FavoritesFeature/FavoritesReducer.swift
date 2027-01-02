@@ -21,6 +21,7 @@ public struct FavoritesReducer: Sendable {
         /// Asks the app root to open a gallery's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
+        case openHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
         case openLogin
     }
@@ -100,6 +101,7 @@ public struct FavoritesReducer: Sendable {
         case signedOut
         case delegate(Delegate)
         case galleryTapped(Gallery)
+        case galleryHeroTapped(Gallery, heroOrigin: GalleryHeroID)
         case reading(GalleryReadingReducer.Action)
         case favorites(GalleryFavoritesReducer.Action)
         case clearPendingVoiceOverFocus
@@ -121,6 +123,7 @@ public struct FavoritesReducer: Sendable {
             modifier: MacGridSelectionModifier
         )
         case pushGalleryDetail(Gallery)
+        case pushHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case path(StackActionOf<GalleryPath>)
         case setFavoritesIndex(Int)
         case selectSortOrder(FavoritesSortOrder?)
@@ -265,24 +268,15 @@ public struct FavoritesReducer: Sendable {
                 state.reading.cancelOpening()
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
+            case .galleryHeroTapped(let gallery, let heroOrigin):
+                state.reading.cancelOpening()
+                return .send(.delegate(.openHeroGalleryDetail(gallery, heroOrigin: heroOrigin)))
+
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
-                return .merge(
-                    GalleryNavigation.presentationEffect(
-                        id: state.path.appendGuardingDuplicate(screen),
-                        screen: screen,
-                        embed: { .path(.element(id: $0, action: $1)) }
-                    ),
-                    // Same content-free derivation as the other four gallery-detail entry paths: a
-                    // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
-                    // URL or tag text (D-06, D-09).
-                    .run(operation: { _ in
-                        analyticsClient.send(.galleryDetailOpened(
-                            category: gallery.category,
-                            tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
-                        ))
-                    })
-                )
+                return pushGalleryDetail(gallery, heroOrigin: nil, state: &state)
+
+            case .pushHeroGalleryDetail(let gallery, let heroOrigin):
+                return pushGalleryDetail(gallery, heroOrigin: heroOrigin, state: &state)
 
             case .reading(.delegate(.openMacReader(let readingState))):
                 return .send(.delegate(.openMacReader(readingState)))
@@ -715,6 +709,30 @@ private extension FavoritesReducer {
         if (0...9).contains(targetSlot) {
             invalidateCategoryCache(targetSlot, state: &state)
         }
+    }
+
+    private func pushGalleryDetail(
+        _ gallery: Gallery,
+        heroOrigin: GalleryHeroID?,
+        state: inout State
+    ) -> Effect<Action> {
+        let screen = GalleryPath.State.gallery(.init(gallery: gallery, heroOrigin: heroOrigin))
+        return .merge(
+            GalleryNavigation.presentationEffect(
+                id: state.path.appendGuardingDuplicate(screen),
+                screen: screen,
+                embed: { .path(.element(id: $0, action: $1)) }
+            ),
+            // Same content-free derivation as the other four gallery-detail entry paths: a
+            // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
+            // URL or tag text (D-06, D-09).
+            .run(operation: { _ in
+                analyticsClient.send(.galleryDetailOpened(
+                    category: gallery.category,
+                    tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
+                ))
+            })
+        )
     }
 
     func invalidateCategoryCache(_ index: Int, state: inout State) {

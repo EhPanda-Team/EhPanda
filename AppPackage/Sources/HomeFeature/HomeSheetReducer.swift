@@ -88,6 +88,15 @@ public struct HomeSheetReducer {
                 state.gallery = .init(gallery: .init(gallery: gallery))
                 return .merge(.send(.gallery(.presented(.onPresented))), galleryOpened(gallery))
 
+            case .root(.frontPage(.delegate(.pushHeroGallery(let gallery, let origin)))),
+                 .root(.popular(.delegate(.pushHeroGallery(let gallery, let origin)))),
+                 .root(.toplists(.delegate(.pushHeroGallery(let gallery, let origin)))),
+                 .root(.watched(.delegate(.pushHeroGallery(let gallery, let origin)))),
+                 .root(.history(.delegate(.pushHeroGallery(let gallery, let origin)))):
+                guard state.gallery == nil else { return .none }
+                state.gallery = .init(gallery: .init(gallery: gallery, heroOrigin: origin))
+                return .merge(.send(.gallery(.presented(.onPresented))), galleryOpened(gallery))
+
             case .binding, .root, .gallery:
                 return .none
             }

@@ -16,6 +16,8 @@ import TagTranslationFeature
 
 public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     #endif
@@ -35,6 +37,7 @@ public struct GalleryView: View {
     @SharedReader(.didLogin) var didLogin: Bool
     @Bindable var store: StoreOf<GalleryReducer>
     let gid: String
+    private let usesPushHeroTransition: Bool
 
     private struct DetailLayoutAnimationState: Equatable {
         let galleryDetail: GalleryDetail?
@@ -47,13 +50,17 @@ public struct GalleryView: View {
     }
 
     public init(
-        store: StoreOf<GalleryReducer>, gid: String
+        store: StoreOf<GalleryReducer>, gid: String, usesPushHeroTransition: Bool = true
     ) {
         self.store = store
         self.gid = gid
+        self.usesPushHeroTransition = usesPushHeroTransition
     }
 
     public var body: some View {
+        let resolvedSource = usesPushHeroTransition
+            ? heroMountedRegistry?.resolvedGallerySourceID(store.heroOrigin)
+            : nil
         modalModifiers(content: { modalHostContent })
             // Height changes: the rating row unfolding, the title growing to its full length and the
             // detail sections arriving each move everything below them — the position motion Reduce
@@ -111,8 +118,34 @@ public struct GalleryView: View {
                 inspectorContent
             }
             #endif
+            .modifier(PushHeroTransitionModifier(
+                isEnabled: usesPushHeroTransition,
+                sourceID: resolvedSource,
+                namespace: galleryHeroNamespace,
+                isZoomEnabled: !reduceMotion && resolvedSource != nil
+            ))
     }
 
+}
+
+private struct PushHeroTransitionModifier: ViewModifier {
+    let isEnabled: Bool
+    let sourceID: GalleryHeroID?
+    let namespace: Namespace.ID?
+    let isZoomEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.platformHeroNavigationTransition(
+                sourceID: sourceID,
+                in: namespace,
+                isZoomEnabled: isZoomEnabled
+            )
+        } else {
+            content
+        }
+    }
 }
 
 // MARK: Navigation Helpers

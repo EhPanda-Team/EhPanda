@@ -71,6 +71,7 @@ public struct WatchedView: View {
         if didLogin {
             GalleryList(
                 displayMode: store.setting.galleryListPresentation[.watched],
+                heroScope: .galleryList("watched"),
                 galleries: store.visibleGalleries,
                 pageNumber: store.pageNumber,
                 loadingState: store.loadingState,
@@ -78,7 +79,11 @@ public struct WatchedView: View {
                 isOpeningReader: store.reading.isOpening,
                 fetchAction: { store.send(.fetchGalleries()) },
                 fetchMoreAction: { store.send(.fetchMoreGalleries) },
-                navigateAction: { store.send(.delegate(.pushGallery($0))) },
+                navigateAction: {
+                    store.send(.delegate(.pushHeroGallery(
+                        $0, heroOrigin: GalleryHeroID(scope: .galleryList("watched"), gid: $0.gid)
+                    )))
+                },
                 readAction: { store.send(.reading(.open($0))) },
                 translateAction: {
                     store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)

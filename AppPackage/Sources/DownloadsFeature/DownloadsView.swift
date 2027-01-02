@@ -387,7 +387,9 @@ private extension DownloadsView {
                       let selectedGID = store.selection.selectedIDs.first,
                       store.filteredDownloads.contains(where: { $0.gid == selectedGID })
                 else { return .ignored }
-                store.send(.galleryTapped(selectedGID))
+                store.send(.galleryHeroTapped(
+                    selectedGID, heroOrigin: GalleryHeroID(scope: .downloads, gid: selectedGID)
+                ))
                 return .handled
             }
             .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in

@@ -70,6 +70,10 @@ import Testing
 /// The Phase 35 skeleton kit centralizes its Reduce Motion handling in `SkeletonContainer.swift`:
 /// under Reduce Motion the diagonal shimmer sweep pauses to a static fill (`TimelineView` stops ticking) and
 /// skeleton-to-content swaps become instantaneous (`animation: nil` instead of the `0.2 s` `.easeOut` crossfade).
+///
+/// Phase 35 Hero Transitions (35-09) also disable zoom scale/morphing on `GalleryView` and `GallerySheetView`
+/// under Reduce Motion (`isZoomEnabled: !reduceMotion && resolvedSource != nil`), falling back to standard
+/// non-zooming navigation.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -118,6 +122,7 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/View/Mac/MacWindowBridge.swift": 1,
         "GalleryFeature/Comments/CommentsView.swift": 1,
         "GalleryFeature/Components/CommentComposer.swift": 1,
+        "GalleryFeature/GallerySheetView.swift": 1,
         "GalleryFeature/GalleryView+HeaderSection.swift": 1,
         // Hero Header (header + extracted ambient wash + scroll-reveal toolbar title).
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 3,
@@ -161,8 +166,8 @@ struct ReduceMotionGatingSourceTests {
         "SystemNotification/View+Toast.swift": 1
     ]
     // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1),
-    // SkeletonContainer (+3), and LiveTextScanCapsuleView (+1).
-    private static let expectedEnvironmentReadTotal = 47
+    // SkeletonContainer (+3), LiveTextScanCapsuleView (+1), and GallerySheetView (+1).
+    private static let expectedEnvironmentReadTotal = 48
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -226,12 +231,13 @@ struct ReduceMotionGatingSourceTests {
         "AppFeature/View/Mac/MacWindowBridge.swift": 2,
         "GalleryFeature/Comments/CommentsView.swift": 3,
         "GalleryFeature/Components/CommentComposer.swift": 2,
+        "GalleryFeature/GallerySheetView.swift": 2,
         // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
         // and the favorite heart visibility pair.
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
-        "GalleryFeature/GalleryView.swift": 5,
+        "GalleryFeature/GalleryView.swift": 6,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
         "GalleryFeature/Moderation/ReportFormView.swift": 4,
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
@@ -263,8 +269,8 @@ struct ReduceMotionGatingSourceTests {
         "SystemNotification/View+Toast.swift": 3
     ]
     // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4),
-    // SkeletonContainer (+6), and LiveTextScanCapsuleView (+2).
-    private static let expectedGateMentionTotal = 133
+    // SkeletonContainer (+6), LiveTextScanCapsuleView (+2), and Phase 35 hero transition views (+3).
+    private static let expectedGateMentionTotal = 136
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 16

@@ -96,6 +96,7 @@ public struct DownloadsReducer: Sendable {
         /// Asks the app root to open a download's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(DownloadedGallery)
+        case openHeroGalleryDetail(DownloadedGallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
         case openLogin
     }
@@ -209,7 +210,9 @@ public struct DownloadsReducer: Sendable {
         case binding(BindingAction<State>)
         case delegate(Delegate)
         case galleryTapped(String)
+        case galleryHeroTapped(String, heroOrigin: GalleryHeroID)
         case pushGalleryDetail(DownloadedGallery)
+        case pushHeroGalleryDetail(DownloadedGallery, heroOrigin: GalleryHeroID)
         case path(StackActionOf<GalleryPath>)
         case favorites(GalleryFavoritesReducer.Action)
         case destination(PresentationAction<Destination.Action>)
@@ -317,26 +320,15 @@ public struct DownloadsReducer: Sendable {
                 guard let download = state.downloads.first(where: { $0.gid == gid }) else { return .none }
                 return .send(.delegate(.openGalleryDetail(download)))
 
+            case .galleryHeroTapped(let gid, let heroOrigin):
+                guard let download = state.downloads.first(where: { $0.gid == gid }) else { return .none }
+                return .send(.delegate(.openHeroGalleryDetail(download, heroOrigin: heroOrigin)))
+
             case .pushGalleryDetail(let download):
-                // Seed the detail with the locally downloaded gallery/badge so it renders offline.
-                // The download is carried through the action, so there is no re-lookup by gid.
-                let screen = GalleryPath.State.gallery(.init(seededFrom: download))
-                // Same derivation as the other four gallery-detail entry paths, taken from the
-                // download's gallery projection so all five produce an identical payload shape.
-                let sourceGallery = download.gallery
-                return .merge(
-                    .run(operation: { _ in
-                        analyticsClient.send(.galleryDetailOpened(
-                            category: sourceGallery.category,
-                            tagNamespaces: TagNamespaceCounts(tags: sourceGallery.tags)
-                        ))
-                    }),
-                    GalleryNavigation.presentationEffect(
-                        id: state.path.appendGuardingDuplicate(screen),
-                        screen: screen,
-                        embed: { .path(.element(id: $0, action: $1)) }
-                    )
-                )
+                return pushGalleryDetail(download, heroOrigin: nil, state: &state)
+
+            case .pushHeroGalleryDetail(let download, let heroOrigin):
+                return pushGalleryDetail(download, heroOrigin: heroOrigin, state: &state)
 
             case .delegate:
                 return .none
@@ -669,6 +661,28 @@ public struct DownloadsReducer: Sendable {
 
         // After the list's own handling, so it reads what that left.
         DownloadsSelectionReducer()
+    }
+
+    private func pushGalleryDetail(
+        _ download: DownloadedGallery,
+        heroOrigin: GalleryHeroID?,
+        state: inout State
+    ) -> Effect<Action> {
+        let screen = GalleryPath.State.gallery(.init(seededFrom: download, heroOrigin: heroOrigin))
+        let sourceGallery = download.gallery
+        return .merge(
+            .run(operation: { _ in
+                analyticsClient.send(.galleryDetailOpened(
+                    category: sourceGallery.category,
+                    tagNamespaces: TagNamespaceCounts(tags: sourceGallery.tags)
+                ))
+            }),
+            GalleryNavigation.presentationEffect(
+                id: state.path.appendGuardingDuplicate(screen),
+                screen: screen,
+                embed: { .path(.element(id: $0, action: $1)) }
+            )
+        )
     }
 }
 

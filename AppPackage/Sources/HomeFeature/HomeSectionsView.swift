@@ -114,6 +114,7 @@ struct HomeSectionsView: View {
                     size: effectiveViewport, isRegularWidth: isRegularWidth
                 ).maximumSlideshowHeight,
                 navigateAction: { store.send(.galleryTapped($0, from: .left)) },
+                heroNavigateAction: { store.send(.galleryHeroTapped($0, heroOrigin: $1, from: .left)) },
                 webImageSuccessAction: { gid, result in
                     store.send(.analyzeImageColors(gid: gid, result: result))
                 }
@@ -132,7 +133,11 @@ struct HomeSectionsView: View {
                 isLoading: store.frontPageLoadingState == .loading,
                 showsRichInformation: true,
                 maximumCoverHeight: maximumFrontPageCoverHeight,
-                navigateAction: { store.send(.galleryTapped($0, from: .left)) },
+                navigateAction: {
+                    store.send(.galleryHeroTapped(
+                        $0, heroOrigin: GalleryHeroID(scope: .homeFrontPage, gid: $0.gid), from: .left
+                    ))
+                },
                 showAllAction: { store.send(.sectionTapped(.frontPage)) },
                 reloadAction: { store.send(.fetchFrontPageGalleries) }
             )
@@ -156,6 +161,7 @@ struct HomeSectionsView: View {
             showsHeading: pane != .right,
             viewportWidth: effectiveViewport.width > 0 ? effectiveViewport.width : nil,
             navigateAction: { store.send(.galleryTapped($0, from: .right)) },
+            heroNavigateAction: { store.send(.galleryHeroTapped($0, heroOrigin: $1, from: .right)) },
             showAllAction: { store.send(.sectionTapped(.toplists)) },
             reloadAction: { store.send(.fetchAllToplistsGalleries) }
         )

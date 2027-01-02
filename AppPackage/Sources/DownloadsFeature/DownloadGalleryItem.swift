@@ -22,6 +22,7 @@ struct DownloadGalleryItem: View {
         case grid
     }
 
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellSize: CGSize?
@@ -121,6 +122,11 @@ private extension DownloadGalleryItem {
             .confirmationDialog(
                 $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
             )
+            .platformMatchedTransitionSource(
+                id: heroID,
+                in: galleryHeroNamespace,
+                clipShape: .rect(cornerRadius: 10, style: .continuous)
+            )
     }
 
     var rowContent: some View {
@@ -156,12 +162,16 @@ private extension DownloadGalleryItem {
         #endif
     }
 
+    private var heroID: GalleryHeroID {
+        GalleryHeroID(scope: .downloads, gid: download.gid)
+    }
+
     /// The tap and default action of a row or a cell: it chooses the gallery while selecting, else opens it.
     func activate() {
         if isSelecting {
             store.send(.toggleSelection(gid: download.gid))
         } else {
-            store.send(.galleryTapped(download.gid))
+            store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
         }
     }
 
@@ -186,7 +196,7 @@ private extension DownloadGalleryItem {
         .simultaneousGesture(
             TapGesture(count: 2)
                 .onEnded {
-                    store.send(.galleryTapped(download.gid))
+                    store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
                 }
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -194,7 +204,7 @@ private extension DownloadGalleryItem {
         .buttonStyle(.borderless)
         // While selecting, the cell is a plain button: a tap anywhere, the cover included, chooses the gallery.
         .modifier(GalleryReadInteraction(
-            detailAction: { store.send(.galleryTapped(download.gid)) },
+            detailAction: { store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID)) },
             readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
             includesAccessibilityAction: false
         ))
@@ -235,6 +245,11 @@ private extension DownloadGalleryItem {
         }
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
+        )
+        .platformMatchedTransitionSource(
+            id: heroID,
+            in: galleryHeroNamespace,
+            clipShape: .rect(cornerRadius: 15, style: .continuous)
         )
         #if os(macOS)
         .padding(8)
@@ -457,7 +472,7 @@ private extension DownloadGalleryItem {
 
     var detailButton: some View {
         Button {
-            store.send(.galleryTapped(download.gid))
+            store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
         } label: {
             Label(.RLocalizable.detail, systemSymbol: .infoCircle)
         }

@@ -156,6 +156,15 @@ struct MacBrowseReducer {
             case let .frontPage(.delegate(.pushGallery(gallery))):
                 pushGallery(
                     gallery,
+                    heroOrigin: nil,
+                    onto: &state.frontPagePath,
+                    embed: { .frontPagePath(.element(id: $0, action: $1)) }
+                )
+
+            case let .frontPage(.delegate(.pushHeroGallery(gallery, origin))):
+                pushGallery(
+                    gallery,
+                    heroOrigin: origin,
                     onto: &state.frontPagePath,
                     embed: { .frontPagePath(.element(id: $0, action: $1)) }
                 )
@@ -163,6 +172,15 @@ struct MacBrowseReducer {
             case let .popular(.delegate(.pushGallery(gallery))):
                 pushGallery(
                     gallery,
+                    heroOrigin: nil,
+                    onto: &state.popularPath,
+                    embed: { .popularPath(.element(id: $0, action: $1)) }
+                )
+
+            case let .popular(.delegate(.pushHeroGallery(gallery, origin))):
+                pushGallery(
+                    gallery,
+                    heroOrigin: origin,
                     onto: &state.popularPath,
                     embed: { .popularPath(.element(id: $0, action: $1)) }
                 )
@@ -170,6 +188,15 @@ struct MacBrowseReducer {
             case let .watched(.delegate(.pushGallery(gallery))):
                 pushGallery(
                     gallery,
+                    heroOrigin: nil,
+                    onto: &state.watchedPath,
+                    embed: { .watchedPath(.element(id: $0, action: $1)) }
+                )
+
+            case let .watched(.delegate(.pushHeroGallery(gallery, origin))):
+                pushGallery(
+                    gallery,
+                    heroOrigin: origin,
                     onto: &state.watchedPath,
                     embed: { .watchedPath(.element(id: $0, action: $1)) }
                 )
@@ -177,6 +204,15 @@ struct MacBrowseReducer {
             case let .toplists(.delegate(.pushGallery(gallery))):
                 pushGallery(
                     gallery,
+                    heroOrigin: nil,
+                    onto: &state.toplistsPath,
+                    embed: { .toplistsPath(.element(id: $0, action: $1)) }
+                )
+
+            case let .toplists(.delegate(.pushHeroGallery(gallery, origin))):
+                pushGallery(
+                    gallery,
+                    heroOrigin: origin,
                     onto: &state.toplistsPath,
                     embed: { .toplistsPath(.element(id: $0, action: $1)) }
                 )
@@ -184,6 +220,15 @@ struct MacBrowseReducer {
             case let .history(.delegate(.pushGallery(gallery))):
                 pushGallery(
                     gallery,
+                    heroOrigin: nil,
+                    onto: &state.historyPath,
+                    embed: { .historyPath(.element(id: $0, action: $1)) }
+                )
+
+            case let .history(.delegate(.pushHeroGallery(gallery, origin))):
+                pushGallery(
+                    gallery,
+                    heroOrigin: origin,
                     onto: &state.historyPath,
                     embed: { .historyPath(.element(id: $0, action: $1)) }
                 )
@@ -243,10 +288,11 @@ struct MacBrowseReducer {
 
     private func pushGallery(
         _ gallery: Gallery,
+        heroOrigin: GalleryHeroID?,
         onto path: inout StackState<GalleryPath.State>,
         embed: (StackElementID, GalleryPath.Action) -> Action
     ) -> Effect<Action> {
-        let screen = GalleryPath.State.gallery(.init(gallery: gallery))
+        let screen = GalleryPath.State.gallery(.init(gallery: gallery, heroOrigin: heroOrigin))
         return .merge(
             GalleryNavigation.presentationEffect(
                 id: path.appendGuardingDuplicate(screen),
@@ -297,6 +343,59 @@ struct MacBrowseReducer {
 }
 
 extension AppReducer {
+    /// Flush actions for every reading session currently on top of a navigation host, so a background
+    /// force-quit persists each reader's last debounced page. A reader is presented as a `.reading`
+    /// destination of `.gallery`/`.previews` (elements of the gallery stacks), by a list screen's
+    /// `GalleryReadingReducer`, or, for the Downloads tab and the modal detail, directly as a host
+    /// destination. Any new host that can present a reader must be registered here.
+    func readingFlushEffects(_ state: State) -> [Effect<Action>] {
+        var effects: [Effect<Action>] = []
+
+        // GalleryPath stacks whose top element presents a reader.
+        if let action = state.presentationState.gallery?.readingFlushAction {
+            effects.append(.send(.presentation(.gallery(.presented(action)))))
+        }
+        if let action = state.homeState.sheet?.readingFlushAction {
+            effects.append(.send(.home(.sheet(.presented(action)))))
+        }
+        if let (id, action) = state.favoritesState.path.topReadingFlush {
+            effects.append(.send(.favorites(.path(.element(id: id, action: action)))))
+        }
+        if let (id, action) = state.downloadsState.path.topReadingFlush {
+            effects.append(.send(.downloads(.path(.element(id: id, action: action)))))
+        }
+
+        // Home / SearchRoot stack their list screens, each with its own list reader, and nest the
+        // gallery stack under a `.gallery` element.
+        if let id = state.homeState.path.ids.last,
+           let action = state.homeState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.home(.path(.element(id: id, action: action)))))
+        }
+        if let id = state.searchRootState.path.ids.last,
+           let action = state.searchRootState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.searchRoot(.path(.element(id: id, action: action)))))
+        }
+
+        // Settings nests the gallery stack under a `.gallery` element too: Detail Search opened from My Tags, and the
+        // galleries it opens (quick 261126-wzj).
+        if let id = state.settingState.path.ids.last,
+           let action = state.settingState.path[id: id]?.readingFlushAction {
+            effects.append(.send(.setting(.path(.element(id: id, action: action)))))
+        }
+
+        // Favorites' list reader and the Downloads tab present a reader directly.
+        if let action = state.favoritesState.reading.flushAction {
+            effects.append(.send(.favorites(.reading(action))))
+        }
+        if state.downloadsState.destination?.reading != nil {
+            effects.append(.send(.downloads(.destination(.presented(.reading(.flushReadingProgress))))))
+        }
+        effects.append(contentsOf: state.macBrowseState.readingFlushActions.map({ .send(.macBrowse($0)) }))
+        effects.append(contentsOf: macReaderFlushEffects(state))
+
+        return effects
+    }
+
     func handlePresentationDelegate(
         _ delegate: PresentationReducer.Delegate,
         state: inout State

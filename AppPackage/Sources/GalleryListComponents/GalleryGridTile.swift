@@ -9,11 +9,13 @@ import Sharing
 import SwiftUI
 
 struct GalleryGridTile: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var cellSize: CGSize?
 
     let gallery: Gallery
     let showsRating: Bool
+    var heroScope: GalleryHeroScope?
     let downloadBadge: DownloadBadge?
     let navigateAction: ((Gallery) -> Void)?
     let readAction: ((Gallery) -> Void)?
@@ -123,6 +125,11 @@ struct GalleryGridTile: View {
         #endif
 
         applyChrome(to: tileContentView(for: tileButton))
+            .platformMatchedTransitionSource(
+                id: heroScope.map({ GalleryHeroID(scope: $0, gid: gallery.gid) }),
+                in: galleryHeroNamespace,
+                clipShape: .rect(cornerRadius: 15, style: .continuous)
+            )
     }
 
     @ViewBuilder

@@ -46,12 +46,10 @@ extension HomeReducer {
                 return .send(.fetchAllGalleries)
 
             case .galleryTapped(let gallery, let side):
-                guard state.usesSplitLayout else { return .send(.delegate(.openGalleryDetail(gallery))) }
-                return presentSheet(
-                    root: .gallery(.init(gallery: .init(gallery: gallery))),
-                    on: side.opposite,
-                    state: &state
-                )
+                return handleGalleryTapped(gallery, heroOrigin: nil, from: side, state: &state)
+
+            case .galleryHeroTapped(let gallery, let heroOrigin, let side):
+                return handleGalleryTapped(gallery, heroOrigin: heroOrigin, from: side, state: &state)
 
             case let .path(.element(id: _, action: .frontPage(.delegate(.pushGallery(gallery))))),
                  let .path(.element(id: _, action: .popular(.delegate(.pushGallery(gallery))))),
@@ -63,6 +61,13 @@ extension HomeReducer {
                 // tap would double-count one open across the two routes (T-14-13).
                 return .send(.delegate(.openGalleryDetail(gallery)))
 
+            case let .path(.element(id: _, action: .frontPage(.delegate(.pushHeroGallery(gallery, heroOrigin))))),
+                 let .path(.element(id: _, action: .popular(.delegate(.pushHeroGallery(gallery, heroOrigin))))),
+                 let .path(.element(id: _, action: .toplists(.delegate(.pushHeroGallery(gallery, heroOrigin))))),
+                 let .path(.element(id: _, action: .watched(.delegate(.pushHeroGallery(gallery, heroOrigin))))),
+                 let .path(.element(id: _, action: .history(.delegate(.pushHeroGallery(gallery, heroOrigin))))):
+                return .send(.delegate(.openHeroGalleryDetail(gallery, heroOrigin: heroOrigin)))
+
             case let .path(.element(id: _, action: .frontPage(.delegate(.openMacReader(readingState))))),
                  let .path(.element(id: _, action: .popular(.delegate(.openMacReader(readingState))))),
                  let .path(.element(id: _, action: .toplists(.delegate(.openMacReader(readingState))))),
@@ -71,23 +76,10 @@ extension HomeReducer {
                 return .send(.delegate(.openMacReader(readingState)))
 
             case .pushGalleryDetail(let gallery):
-                let screen = GalleryPath.State.gallery(.init(gallery: gallery))
-                return .merge(
-                    GalleryNavigation.presentationEffect(
-                        id: state.path.appendGuardingDuplicate(.gallery(screen)),
-                        screen: screen,
-                        embed: { .path(.element(id: $0, action: .gallery($1))) }
-                    ),
-                    // Same content-free derivation as the other four gallery-detail entry paths: a
-                    // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
-                    // URL or tag text (D-06, D-09).
-                    .run(operation: { _ in
-                        analyticsClient.send(.galleryDetailOpened(
-                            category: gallery.category,
-                            tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
-                        ))
-                    })
-                )
+                return pushGalleryDetail(gallery, heroOrigin: nil, state: &state)
+
+            case .pushHeroGalleryDetail(let gallery, let heroOrigin):
+                return pushGalleryDetail(gallery, heroOrigin: heroOrigin, state: &state)
 
             case .delegate:
                 return .none
@@ -331,6 +323,49 @@ extension HomeReducer {
         .ifLet(\.$sheet, action: \.sheet, destination: HomeSheetReducer.init)
         // The front-page and toplists card states are not observed: Home never shows their failure.
         .signalsErrors(of: \.popularLoadingState.failed, on: .home)
+    }
+
+    private func handleGalleryTapped(
+        _ gallery: Gallery,
+        heroOrigin: GalleryHeroID?,
+        from side: HomePane,
+        state: inout State
+    ) -> Effect<Action> {
+        guard state.usesSplitLayout else {
+            return .send(.delegate(
+                heroOrigin.map({ .openHeroGalleryDetail(gallery, heroOrigin: $0) })
+                    ?? .openGalleryDetail(gallery)
+            ))
+        }
+        return presentSheet(
+            root: .gallery(.init(gallery: .init(gallery: gallery, heroOrigin: heroOrigin))),
+            on: side.opposite,
+            state: &state
+        )
+    }
+
+    private func pushGalleryDetail(
+        _ gallery: Gallery,
+        heroOrigin: GalleryHeroID?,
+        state: inout State
+    ) -> Effect<Action> {
+        let screen = GalleryPath.State.gallery(.init(gallery: gallery, heroOrigin: heroOrigin))
+        return .merge(
+            GalleryNavigation.presentationEffect(
+                id: state.path.appendGuardingDuplicate(.gallery(screen)),
+                screen: screen,
+                embed: { .path(.element(id: $0, action: .gallery($1))) }
+            ),
+            // Same content-free derivation as the other four gallery-detail entry paths: a
+            // closed `Category` plus exact per-namespace tag counts — no gid, token, title,
+            // URL or tag text (D-06, D-09).
+            .run(operation: { _ in
+                analyticsClient.send(.galleryDetailOpened(
+                    category: gallery.category,
+                    tagNamespaces: TagNamespaceCounts(tags: gallery.tags)
+                ))
+            })
+        )
     }
 
     private func presentSheet(
