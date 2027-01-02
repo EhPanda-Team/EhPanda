@@ -79,6 +79,10 @@ public struct SettingReducer: Sendable {
         public var path = StackState<SettingPath.State>()
         /// Selected screen in the split-view Settings sidebar on macOS and visionOS.
         public var selectedMacScreen: RootScreen = .account
+        /// Optional projection for platforms whose `List(selection:)` requires an optional binding.
+        public var selectedSidebarScreen: RootScreen? {
+            selectedMacScreen
+        }
         public var macAccount = AccountSettingReducer.State()
         public var macGeneral = GeneralSettingReducer.State()
         public var macAppearance = AppearanceSettingReducer.State()
@@ -160,6 +164,7 @@ public struct SettingReducer: Sendable {
         case path(StackActionOf<SettingPath>)
         case settingRowTapped(RootScreen)
         case selectMacScreen(RootScreen)
+        case selectSidebarScreen(RootScreen?)
         case prepareStandaloneLogin
         case pushLogin
         case macAccount(AccountSettingReducer.Action)

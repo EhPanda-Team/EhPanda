@@ -1,6 +1,7 @@
 import AnalyticsClient
 import ApplicationClient
 import AppModels
+import AppTools
 import ComposableArchitecture
 import CookieClient
 import DFClient
@@ -139,7 +140,7 @@ struct VisionSettingSplitViewTests {
             $0.hasLoadedInitialSetting = true
         }
         await store.receive(\.macAccount.onPresented)
-        await store.skipInFlightEffects()
+        await store.finish()
     }
 
     #if os(visionOS)

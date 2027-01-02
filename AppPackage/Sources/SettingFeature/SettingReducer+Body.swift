@@ -45,6 +45,14 @@ extension SettingReducer {
                 state.path.removeAll()
                 return macScreenInitializationEffect(for: screen)
 
+            case .selectSidebarScreen(let screen):
+                guard let screen else {
+                    return .none
+                }
+                state.selectedMacScreen = screen
+                state.path.removeAll()
+                return macScreenInitializationEffect(for: screen)
+
             case .prepareStandaloneLogin:
                 if state.standaloneLogin == nil {
                     state.standaloneLogin = .init()

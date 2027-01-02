@@ -1,4 +1,5 @@
 import AnalyticsClient
+import AppComponents
 @testable import AppFeature
 import AppLaunchAutomationClient
 import AppModels
@@ -6,7 +7,9 @@ import ClipboardClient
 import ComposableArchitecture
 import CookieClient
 import DownloadClient
+import DownloadsFeature
 import FavoritesClient
+import FavoritesFeature
 import Foundation
 import GalleryClient
 import GalleryFeature
@@ -14,6 +17,7 @@ import HapticsClient
 import HomeFeature
 import LibraryClient
 import LogsClient
+import SearchFeature
 import SettingFeature
 import Sharing
 import SwiftUI
@@ -27,7 +31,7 @@ struct VisionRoutingTests {
     @Test
     func presentationReducerKeepsModalsWhilePushingDeepLinks() async throws {
         let errorInfo = ErrorInfo(error: .parseFailed, context: [.action: "VisionTest"])
-        let greeting = Greeting(gainContent: "Dawn")
+        let greeting = Greeting(gainedEXP: 10)
         let gallery = sampleGallery(id: "42")
         let url = try #require(URL(string: "https://e-hentai.org/g/42/token-42/"))
 
@@ -52,11 +56,21 @@ struct VisionRoutingTests {
             $0.destination = .newDawn(greeting)
         }
         await store.send(.presentGalleryDetail(gallery: gallery, downloaded: nil))
-        await store.receive(\.delegate.pushDeepLinkGallery, (gallery, nil))
+        await store.receive { action in
+            if case .delegate(.pushDeepLinkGallery(let received, let deepLink)) = action {
+                return received == gallery && deepLink == nil
+            }
+            return false
+        }
         #expect(store.state.gallery == nil)
 
         await store.send(.handleGalleryLink(url: url, gallery: gallery))
-        await store.receive(\.delegate.pushDeepLinkGallery, (gallery, GalleryDeepLink()))
+        await store.receive { action in
+            if case .delegate(.pushDeepLinkGallery(let received, let deepLink)) = action {
+                return received == gallery && deepLink == GalleryDeepLink(pageIndex: nil, commentID: nil)
+            }
+            return false
+        }
         #expect(store.state.gallery == nil)
         await store.finish()
     }
@@ -72,7 +86,7 @@ struct VisionRoutingTests {
         await homeStore.skipReceivedActions(strict: false)
         await homeStore.skipInFlightEffects(strict: false)
         #expect(homeStore.state.homeState.path.count == 1)
-        #expect(homeStore.state.homeState.path.last?.routeKey == "gallery:101")
+        #expect(homeStore.state.homeState.path.last?.routeKey == "gallery/gallery:101")
 
         let favoritesStore = makeAppStore(tab: .library, librarySelection: .favorites(-1))
         await favoritesStore.send(.presentation(.handleGalleryLink(url: url, gallery: gallery)))
@@ -100,7 +114,7 @@ struct VisionRoutingTests {
         await searchStore.skipReceivedActions(strict: false)
         await searchStore.skipInFlightEffects(strict: false)
         #expect(searchStore.state.searchRootState.path.count == 1)
-        #expect(searchStore.state.searchRootState.path.last?.routeKey == "gallery:101")
+        #expect(searchStore.state.searchRootState.path.last?.routeKey == "gallery/gallery:101")
 
         let settingStore = makeAppStore(tab: .setting)
         await settingStore.send(.presentation(.handleGalleryLink(url: url, gallery: gallery)))

@@ -75,13 +75,12 @@ public struct SettingView: View {
     #elseif os(visionOS)
     private var visionBody: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            List(
-                SettingReducer.RootScreen.allCases,
-                selection: $store.selectedMacScreen.sending(\.selectMacScreen)
-            ) { screen in
-                Label(screen.value, systemSymbol: screen.symbol)
-                    .tag(screen)
-                    .cellRowHover(.sidebarSelection)
+            List(selection: $store.selectedSidebarScreen.sending(\.selectSidebarScreen)) {
+                ForEach(SettingReducer.RootScreen.allCases) { screen in
+                    Label(screen.value, systemSymbol: screen.symbol)
+                        .tag(screen)
+                        .cellRowHover(.sidebarSelection)
+                }
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(320)

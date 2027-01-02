@@ -147,7 +147,7 @@ private extension VisionSettingsExclusionsTests {
 
     static func appearanceMainBody(path: String, platform: Platform) throws -> String {
         let source = try preprocessedSource(path: path, platform: platform)
-        let marker = "// MARK: SelectAppIconView"
+        let marker = "struct SelectAppIconView"
         guard let range = source.range(of: marker) else {
             return source
         }
@@ -257,14 +257,16 @@ private extension VisionSettingsExclusionsTests {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if let condition = trimmed.dropDirective("#if") {
                 let parentActive = stack.last?.active ?? true
-                let matched = ConditionEvaluator(condition: condition, platform: platform).evaluate()
+                var evaluator = ConditionEvaluator(condition: condition, platform: platform)
+                let matched = evaluator.evaluate()
                 stack.append(Frame(parentActive: parentActive, taken: matched, active: parentActive && matched))
             } else if let condition = trimmed.dropDirective("#elseif") {
                 if var frame = stack.popLast() {
                     if frame.taken {
                         frame.active = false
                     } else {
-                        let matched = ConditionEvaluator(condition: condition, platform: platform).evaluate()
+                        var evaluator = ConditionEvaluator(condition: condition, platform: platform)
+                        let matched = evaluator.evaluate()
                         frame.active = frame.parentActive && matched
                         frame.taken = matched
                     }

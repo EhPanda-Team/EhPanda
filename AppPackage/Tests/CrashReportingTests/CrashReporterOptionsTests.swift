@@ -62,7 +62,9 @@ struct CrashReporterOptionsTests {
         #expect(options.tracesSampleRate == nil)
         #expect(options.tracesSampler == nil)
         #expect(!options.isTracingEnabled)
+        #if !os(visionOS)
         #expect(options.configureProfiling == nil)
+        #endif
         #if os(iOS) || os(visionOS)
         #expect(options.sessionReplay.sessionSampleRate == 0)
         #expect(options.sessionReplay.onErrorSampleRate == 0)

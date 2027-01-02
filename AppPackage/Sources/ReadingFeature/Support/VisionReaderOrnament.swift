@@ -3,7 +3,9 @@ import AppComponents
 import AppModels
 import AppTools
 import AutomationIdentifiers
+import ComposableArchitecture
 import Resources
+import Sharing
 import SwiftUI
 
 enum VisionReaderFocusTarget: Hashable {
@@ -62,7 +64,7 @@ struct VisionReaderOrnament: View {
                     )
                     .interactiveHover(.highlight, in: SliderHoverShape())
                     .frame(minWidth: 280, idealWidth: 360, maxWidth: 420)
-                    .accessibilityFocused(isSliderFocused)
+                    .accessibilityFocused($isSliderFocused)
                     .accessibilityLabel(.accessibilityPageSlider)
                     .accessibilityValue(
                         .accessibilityPageOf(current: Int(sliderValue), total: Int(range.upperBound))
