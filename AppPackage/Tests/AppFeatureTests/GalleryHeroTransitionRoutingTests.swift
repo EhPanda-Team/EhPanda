@@ -10,6 +10,7 @@ import DownloadClient
 import DownloadsFeature
 import FavoritesFeature
 import Foundation
+import GalleryClient
 import GalleryFeature
 import HapticsClient
 import HomeFeature
