@@ -154,13 +154,16 @@ public struct HistoryReducer: Sendable {
 
             case .fetchGalleries:
                 guard state.loadingState != .loading else { return .none }
-                state.galleries = []
-                state.fetchedCount = 0
-                state.footerLoadingState = .idle
                 let end = min(Self.pageSize, state.galleryHistory.count)
                 guard end > 0 else {
+                    state.galleries = []
+                    state.fetchedCount = 0
+                    state.footerLoadingState = .idle
                     state.loadingState = .failed(.notFound)
                     return .none
+                }
+                if state.galleries.isEmpty {
+                    state.footerLoadingState = .idle
                 }
                 let pairs = state.galleryHistory[0..<end].map({ (gid: $0.gid, token: $0.token) })
                 let host = state.setting.galleryHost
@@ -177,6 +180,7 @@ public struct HistoryReducer: Sendable {
                 state.loadingState = .idle
                 switch result {
                 case .success(let galleries):
+                    state.footerLoadingState = .idle
                     state.fetchedCount = endIndex
                     state.galleries = galleries
                     // Whole first page unresolved but more history remains: page on so the list isn't

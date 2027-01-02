@@ -81,14 +81,8 @@ struct HomePrimaryNavigationView: View {
             // pushes the sections below it down — position motion, instant under Reduce Motion
             // (D-29). The whole-content fade above and the overlays' fades are crossfades and stay.
             .animation(reduceMotion ? nil : .default, value: sectionsMotionValue)
-            .overlay {
-                LoadingView()
-                    .animation(.default) {
-                        $0.visible(
-                            store.popularLoadingState == .loading
-                                && store.popularGalleries.isEmpty
-                        )
-                    }
+            .skeletonOverlay(isShowing: showsInitialSkeleton) {
+                HomeSkeletonView()
             }
             .overlay {
                 let error = store.popularLoadingState.failed
@@ -121,6 +115,22 @@ struct HomePrimaryNavigationView: View {
             }
     }
 
+    static func showsInitialSkeleton(
+        popularLoadingState: LoadingState,
+        popularIsEmpty: Bool,
+        hasOtherSections: Bool
+    ) -> Bool {
+        popularLoadingState == .loading && popularIsEmpty && !hasOtherSections
+    }
+
+    private var showsInitialSkeleton: Bool {
+        Self.showsInitialSkeleton(
+            popularLoadingState: store.popularLoadingState,
+            popularIsEmpty: store.popularGalleries.isEmpty,
+            hasOtherSections: hasOtherSections
+        )
+    }
+
     private var hasOtherSections: Bool {
         !store.frontPageGalleries.isEmpty || store.toplistsGalleries.values.contains(where: { !$0.isEmpty })
     }
@@ -130,7 +140,9 @@ struct HomePrimaryNavigationView: View {
     }
 
     private var revealsSections: Bool {
-        let hasSettled = !store.popularGalleries.isEmpty || store.popularLoadingState.failed != nil
+        let hasSettled = !store.popularGalleries.isEmpty
+            || store.popularLoadingState.failed != nil
+            || hasOtherSections
         return hasSettled && !showsPopularError
     }
 

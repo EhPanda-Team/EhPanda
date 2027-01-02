@@ -428,10 +428,6 @@ struct CoverWallSection: View {
     }
 
     private var dataSource: [[Gallery]] {
-        var galleries = galleries
-        if galleries.isEmpty {
-            galleries = Gallery.mockGalleries(count: 25)
-        }
         // Pairs in data order, dropping an odd trailing gallery: each stack shows two covers.
         var remaining = galleries[...]
         var pairs: [[Gallery]] = []
@@ -448,42 +444,49 @@ struct CoverWallSection: View {
             reloadAction: reloadAction,
             showAllAction: showAllAction
         ) {
-            #if os(macOS)
-            ScrollView(.horizontal) {
-                HomeMacFrontPageRow(galleries: galleries, navigateAction: navigateAction)
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            #else
-            ScrollView(.horizontal) {
-                if showsRichInformation {
-                    HomeFrontPageWall(
-                        columns: dataSource, maximumCoverHeight: maximumCoverHeight, navigateAction: navigateAction
-                    )
-                } else {
-                    HStack(spacing: 20) {
-                        ForEach(dataSource, id: \.first) {
-                            VerticalCoverStack(galleries: $0, navigateAction: navigateAction)
-                        }
-                    }
-                    // The zero-width spacers that used to carry the 20pt edge inset were flexible in
-                    // height, so the row filled the section's fixed height and centred its stacks in
-                    // it. Without them the row would hug its stacks and sit at the top, 5pt higher.
-                    .frame(maxHeight: .infinity)
-                    .scrollTargetLayout()
+            if galleries.isEmpty && isLoading {
+                HomeFrontPageWallSkeleton(
+                    isRich: showsRichInformation,
+                    maximumCoverHeight: maximumCoverHeight
+                )
+            } else {
+                #if os(macOS)
+                ScrollView(.horizontal) {
+                    HomeMacFrontPageRow(galleries: galleries, navigateAction: navigateAction)
                 }
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                #else
+                ScrollView(.horizontal) {
+                    if showsRichInformation {
+                        HomeFrontPageWall(
+                            columns: dataSource, maximumCoverHeight: maximumCoverHeight, navigateAction: navigateAction
+                        )
+                    } else {
+                        HStack(spacing: 20) {
+                            ForEach(dataSource, id: \.first) {
+                                VerticalCoverStack(galleries: $0, navigateAction: navigateAction)
+                            }
+                        }
+                        // The zero-width spacers that used to carry the 20pt edge inset were flexible in
+                        // height, so the row filled the section's fixed height and centred its stacks in
+                        // it. Without them the row would hug its stacks and sit at the top, 5pt higher.
+                        .frame(maxHeight: .infinity)
+                        .scrollTargetLayout()
+                    }
+                }
+                // A release coasts as before and then settles with the nearest column's leading edge on
+                // the content margin, which is the inset the first column already rests at.
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                // A hovered cover lifts, and a hovered wall tile draws its background, past the row's edges, which the
+                // scroll view would otherwise cut off.
+                .scrollClipDisabled()
+                .frame(height: showsRichInformation ? nil : coverSize.height * 2 + 30)
+                #endif
             }
-            // A release coasts as before and then settles with the nearest column's leading edge on
-            // the content margin, which is the inset the first column already rests at.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            // A hovered cover lifts, and a hovered wall tile draws its background, past the row's edges, which the
-            // scroll view would otherwise cut off.
-            .scrollClipDisabled()
-            .frame(height: showsRichInformation ? nil : coverSize.height * 2 + 30)
-            #endif
         }
     }
 }
@@ -501,12 +504,8 @@ private struct HomeMacFrontPageRow: View {
     let galleries: [Gallery]
     let navigateAction: (Gallery) -> Void
 
-    private var displayedGalleries: [Gallery] {
-        galleries.isEmpty ? Gallery.mockGalleries(count: 14) : galleries
-    }
-
     private var columnPairs: [HomeMacFrontPageColumn] {
-        var remaining = displayedGalleries[...]
+        var remaining = galleries[...]
         var columns = [HomeMacFrontPageColumn]()
         while let first = remaining.popFirst() {
             if let second = remaining.popFirst() {
@@ -629,23 +628,23 @@ struct ToplistsSection: View {
     }
 
     static func columnGalleries(index catIndex: Int, in galleries: [Int: [Gallery]]) -> [Gallery]? {
-        guard let loaded = galleries[catIndex] else { return placeholderGalleries }
-        return loaded.isEmpty ? nil : loaded
+        guard let loaded = galleries[catIndex], !loaded.isEmpty else { return nil }
+        return loaded
     }
 
-    private static var placeholderGalleries: [Gallery] {
-        // Blank skeleton galleries have no cover, so the loading rows show the cover's own
-        // placeholder and request nothing, like the Front Page skeleton.
-        Gallery.mockGalleries(count: 6, randomID: false).map { blank in
-            var gallery = blank
-            gallery.title = "......"
-            gallery.uploader = "......"
-            return gallery
-        }
+    static func showsColumnSkeleton(
+        index catIndex: Int,
+        in galleries: [Int: [Gallery]],
+        isLoading: Bool
+    ) -> Bool {
+        galleries[catIndex] == nil && isLoading
     }
 
     private var shownTypes: [ToplistsType] {
-        ToplistsType.allCases.filter({ Self.columnGalleries(index: $0.categoryIndex, in: galleries) != nil })
+        ToplistsType.allCases.filter {
+            Self.columnGalleries(index: $0.categoryIndex, in: galleries) != nil
+                || Self.showsColumnSkeleton(index: $0.categoryIndex, in: galleries, isLoading: isLoading)
+        }
     }
 
     private func columnGalleries(type: ToplistsType) -> [Gallery] {
@@ -693,7 +692,13 @@ struct ToplistsSection: View {
     private func verticalStacks(type: ToplistsType) -> some View {
         VStack(alignment: .leading) {
             Text(type.value).font(.subheadline.bold())
-            if stacksSixGalleries {
+            if Self.showsColumnSkeleton(index: type.categoryIndex, in: galleries, isLoading: isLoading) {
+                HomeToplistsRowsSkeleton(
+                    stacksSixGalleries: stacksSixGalleries,
+                    showsRichInformation: showsRichInformation,
+                    viewportWidth: viewportWidth
+                )
+            } else if stacksSixGalleries {
                 VerticalToplistsStack(
                     galleries: Array(columnGalleries(type: type).prefix(6)),
                     startRanking: 1, showsRichInformation: showsRichInformation,

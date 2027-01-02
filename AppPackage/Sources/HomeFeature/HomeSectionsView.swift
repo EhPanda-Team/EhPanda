@@ -36,7 +36,13 @@ struct HomeSectionsView: View {
 
     private var sectionsScrollView: some View {
         let toplistsColumns = pane != .left ? store.toplistsColumnGalleries : [:]
-        let showsToplists = !ToplistsType.allCases.allSatisfy({ toplistsColumns[$0.categoryIndex]?.isEmpty == true })
+        let isToplistsLoading = !store.toplistsLoadingState.values.allSatisfy({ $0 != .loading })
+        let showsToplists = ToplistsType.allCases.contains { type in
+            ToplistsSection.columnGalleries(index: type.categoryIndex, in: toplistsColumns) != nil
+                || ToplistsSection.showsColumnSkeleton(
+                    index: type.categoryIndex, in: toplistsColumns, isLoading: isToplistsLoading
+                )
+        }
         return ScrollView(showsIndicators: false) {
             VStack {
                 if pane != .right {
@@ -120,7 +126,7 @@ struct HomeSectionsView: View {
     @ViewBuilder
     private var frontPage: some View {
         let galleries = store.visibleFrontPageGalleries
-        if galleries.count > 1 {
+        if galleries.count > 1 || (galleries.isEmpty && store.frontPageLoadingState == .loading) {
             CoverWallSection(
                 galleries: galleries,
                 isLoading: store.frontPageLoadingState == .loading,

@@ -27,8 +27,9 @@ public struct HistoryView: View {
             galleries: store.filteredGalleries,
             // History pages through the device's own list, so its cursor is the index of the next entry to fetch.
             pageNumber: PageNumber(nextCursor: store.hasMoreHistory ? String(store.fetchedCount) : nil),
-            loadingState: store.reading.isOpening ? .loading : store.loadingState,
+            loadingState: store.loadingState,
             footerLoadingState: store.footerLoadingState,
+            isOpeningReader: store.reading.isOpening,
             // A leading list section, rather than a pinned top banner, keeps the navigation title
             // intact: only the most-recent records survive the launch-time prune.
             notice: .historyLimitDescription(limit: GalleryHistoryEntry.historyCap),
