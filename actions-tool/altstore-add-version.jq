@@ -44,9 +44,11 @@ def version_key:
 
 if (.apps | type) != "array" or (.apps | length) == 0 then
   error("source has no apps")
-elif .apps[0].bundleIdentifier != $bundleIdentifier then
-  error("bundle identifier mismatch: source has \(.apps[0].bundleIdentifier), build has \($bundleIdentifier)")
 else . end
+| (.apps | map(.bundleIdentifier == $bundleIdentifier) | index(true)) as $idx
+| if $idx == null then
+    error("bundle identifier mismatch: source has \([.apps[].bundleIdentifier] | join(", ")), build has \($bundleIdentifier)")
+  else . end
 | ($ARGS.named.localizedDescriptions // null) as $localizedDescriptions
 | ($ARGS.named.assetURLs // null) as $assetURLs
 | ($ARGS.named.entitlements // null) as $entitlements
@@ -73,9 +75,9 @@ else . end
 | if $marketplaceID == null then .
   elif ($marketplaceID | type) != "string" or ($marketplaceID | test("^[0-9]+$") | not) then
     error("marketplaceID must be the app's Apple ID, digits only")
-  elif (.apps[0].marketplaceID // "") == "" then .apps[0].marketplaceID = $marketplaceID
-  elif .apps[0].marketplaceID != $marketplaceID then
-    error("marketplaceID mismatch: source has \(.apps[0].marketplaceID), given \($marketplaceID)")
+  elif (.apps[$idx].marketplaceID // "") == "" then .apps[$idx].marketplaceID = $marketplaceID
+  elif .apps[$idx].marketplaceID != $marketplaceID then
+    error("marketplaceID mismatch: source has \(.apps[$idx].marketplaceID), given \($marketplaceID)")
   else . end
 | if $localizedDescriptions == null then .
   elif ($localizedDescriptions | type) != "object"
@@ -103,9 +105,9 @@ else . end
     size: $size,
     minOSVersion: $minOSVersion
   } end)) as $entry
-| .apps[0].versions = (
+| .apps[$idx].versions = (
     [$entry]
-    + ((.apps[0].versions // [])
+    + ((.apps[$idx].versions // [])
        | map(select(
            ((.version == $entry.version and .buildVersion == $entry.buildVersion)
             or .downloadURL == $entry.downloadURL) | not
@@ -116,14 +118,14 @@ else . end
     (if ($releaseVersions | length) > 0
      then ($releaseVersions | map(version_key) | max)
      else null end) as $latestRelease
-    | .apps[0].versions = (
-        .apps[0].versions[:1]
-        + (.apps[0].versions[1:]
+    | .apps[$idx].versions = (
+        .apps[$idx].versions[:1]
+        + (.apps[$idx].versions[1:]
            | map(select($latestRelease == null or (version_key > $latestRelease))))
       )
   end
-| .apps[0].appPermissions = {
-    entitlements: (if $entitlements == null then (.apps[0].appPermissions.entitlements // [])
+| .apps[$idx].appPermissions = {
+    entitlements: (if $entitlements == null then (.apps[$idx].appPermissions.entitlements // [])
                    else $entitlements
                         | map(select(. != "application-identifier"
                                      and . != "com.apple.developer.team-identifier"))

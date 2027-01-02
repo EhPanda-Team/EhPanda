@@ -1020,6 +1020,39 @@
           "NSPhotoLibraryAddUsageDescription": "We need this permission to save images to your photo library."
         }
       }
+    },
+    {
+      "name": "EhPanda (Vision Pro)",
+      "bundleIdentifier": "app.ehpanda.visionos",
+      "developerName": "EhPanda Team",
+      "subtitle": "The E-Hentai app for Apple Vision Pro only (not for iPhone or iPad).",
+      "localizedSubtitles": {
+        "en": "The E-Hentai app for Apple Vision Pro only (not for iPhone or iPad).",
+        "de": "Die E-Hentai-App exklusiv für die Apple Vision Pro (nicht für iPhone oder iPad).",
+        "ja": "Apple Vision Pro 専用の E-Hentai アプリ（iPhone・iPad 非対応）。",
+        "ko": "Apple Vision Pro 전용 E-Hentai 앱입니다(iPhone 및 iPad에서는 사용할 수 없습니다).",
+        "zh-Hans": "专为 Apple Vision Pro 打造的 E-Hentai App（不支持 iPhone 和 iPad）。",
+        "zh-Hant": "專為 Apple Vision Pro 打造的 E-Hentai App（不支援 iPhone 與 iPad）。"
+      },
+      "localizedDescription": "EhPanda (Vision Pro) is for Apple Vision Pro only and does not run on iPhone or iPad.\n\nIt is a free, open-source native visionOS app for browsing E-Hentai. Search by category, rating, tag or page count, and save the searches you use often. Open a gallery to see its tags, rating, previews, comments, archives, torrents and metadata, and find similar galleries.\n\nRead in a spatial window by scrolling or turning pages, one or two pages at a time, with pinch zoom and keyboard navigation. Download galleries to read offline while the app stays open.\n\nSign in to use your favorites and watched tags. Toplists, tag translation, Hath archives and torrents are there too. If your network blocks E-Hentai, one switch in Settings gets you through.\n\nEhPanda is not affiliated with or endorsed by E-Hentai.",
+      "localizedDescriptions": {
+        "en": "EhPanda (Vision Pro) is for Apple Vision Pro only and does not run on iPhone or iPad.\n\nIt is a free, open-source native visionOS app for browsing E-Hentai. Search by category, rating, tag or page count, and save the searches you use often. Open a gallery to see its tags, rating, previews, comments, archives, torrents and metadata, and find similar galleries.\n\nRead in a spatial window by scrolling or turning pages, one or two pages at a time, with pinch zoom and keyboard navigation. Download galleries to read offline while the app stays open.\n\nSign in to use your favorites and watched tags. Toplists, tag translation, Hath archives and torrents are there too. If your network blocks E-Hentai, one switch in Settings gets you through.\n\nEhPanda is not affiliated with or endorsed by E-Hentai.",
+        "de": "EhPanda (Vision Pro) ist ausschließlich für die Apple Vision Pro gedacht und läuft nicht auf iPhone oder iPad.\n\nDiese kostenlose Open-Source-App ist nativ für visionOS entwickelt. Suche nach Kategorie, Bewertung, Tag oder Seitenzahl und speichere Suchen, die du oft nutzt. Öffne eine Galerie, um Tags, Bewertung, Vorschauen, Kommentare, Archive, Torrents und Metadaten zu sehen und ähnliche Galerien zu finden.\n\nLies im räumlichen Fenster durch Scrollen oder Blättern, eine oder zwei Seiten auf einmal, mit Pinch-Zoom und Tastaturnavigation. Lade Galerien zum Offline-Lesen herunter, während die App geöffnet bleibt.\n\nMelde dich an, um deine Favoriten und beobachteten Tags zu nutzen. Toplisten, Tag-Übersetzung, Hath-Archive und Torrents sind ebenfalls dabei. Wenn dein Netzwerk E-Hentai blockiert, hilft ein Schalter in den Einstellungen.\n\nEhPanda steht in keiner Verbindung zu E-Hentai und wird nicht von E-Hentai unterstützt.",
+        "ja": "EhPanda (Vision Pro) は Apple Vision Pro 専用で、iPhone や iPad では動作しません。\n\nE-Hentai のギャラリーを楽しめる、無料のオープンソース visionOS ネイティブアプリです。カテゴリ、評価、タグ、ページ数で検索でき、よく使う検索は保存しておけます。ギャラリーを開くと、タグ、評価、プレビュー、コメント、アーカイブ、トレント、メタデータを確認でき、似たギャラリーも探せます。\n\n空間ウィンドウ内でスクロールでもページめくりでも読め、1 ページずつでも見開きでも表示できます。ピンチでの拡大縮小やキーボード操作にも対応しています。アプリを開いたままギャラリーをダウンロードしてオフラインで読めます。\n\nログインすると、お気に入りやフォロー中のタグを使えます。ランキング、タグ翻訳、Hath アーカイブ、トレントにも対応。ネットワークで E-Hentai がブロックされていても、設定のスイッチをひとつオンにするだけです。\n\nEhPanda は E-Hentai と提携しておらず、E-Hentai の承認も受けていません。",
+        "ko": "EhPanda (Vision Pro)는 Apple Vision Pro 전용이며 iPhone이나 iPad에서는 실행되지 않습니다.\n\nE-Hentai를 이용할 수 있는 무료 오픈 소스 네이티브 visionOS 앱입니다. 카테고리, 평점, 태그, 페이지 수로 검색하고 자주 쓰는 검색은 저장해 둘 수 있습니다. 갤러리를 열면 태그, 평점, 미리보기, 댓글, 아카이브, 토렌트, 메타데이터를 확인하고 비슷한 갤러리도 찾을 수 있습니다.\n\n공간 윈도우에서 스크롤하거나 페이지를 넘기며 읽을 수 있고, 한 페이지씩 또는 두 페이지씩 볼 수 있으며, 핀치 확대/축소와 키보드 탐색도 지원합니다. 앱이 열려 있는 동안 갤러리를 다운로드해 오프라인으로 읽을 수 있습니다.\n\n로그인하면 즐겨찾기와 관심 태그를 사용할 수 있습니다. 상위 목록, 태그 번역, Hath 아카이브, 토렌트도 지원합니다. 네트워크에서 E-Hentai가 차단되어 있어도 설정의 스위치 하나면 됩니다.\n\nEhPanda는 E-Hentai와 제휴 관계가 없으며 E-Hentai의 승인을 받지 않았습니다.",
+        "zh-Hans": "EhPanda (Vision Pro) 仅适用于 Apple Vision Pro，无法在 iPhone 或 iPad 上运行。\n\n这是一款免费的开源原生 visionOS 应用，用于浏览 E-Hentai。可按分类、评分、标签或页数搜索，常用的搜索可以保存下来。打开画廊即可查看标签、评分、预览、评论、归档、种子和元数据，还能找到相似的画廊。\n\n可在空间窗口中滚动阅读或翻页阅读，支持单页或双页显示、捏合缩放以及键盘导航。在应用保持打开时即可下载画廊以便离线阅读。\n\n登录后即可使用收藏和关注的标签。排行榜、标签翻译、Hath 归档和种子也都支持。即使网络屏蔽了 E-Hentai，在设置中打开一个开关就能访问。\n\nEhPanda 与 E-Hentai 无关，也未获得 E-Hentai 的认可。",
+        "zh-Hant": "EhPanda (Vision Pro) 僅適用於 Apple Vision Pro，無法在 iPhone 或 iPad 上執行。\n\n這是一款免費的開源原生 visionOS App，用於瀏覽 E-Hentai。可依分類、評分、標籤或頁數搜尋，常用的搜尋可以儲存下來。打開畫廊即可查看標籤、評分、預覽、留言、存檔、種子與中繼資料，還能找到相似的畫廊。\n\n可在空間視窗中捲動閱讀或翻頁閱讀，支援單頁或雙頁顯示、雙指縮放與鍵盤導覽。在 App 保持開啟時即可下載畫廊以供離線閱讀。\n\n登入後即可使用收藏和追蹤中的標籤。排行榜、標籤翻譯、Hath 存檔和種子也都支援。即使網路封鎖了 E-Hentai，在設定中打開一個開關就能連線。\n\nEhPanda 與 E-Hentai 無關，也未獲得 E-Hentai 的認可。"
+      },
+      "iconURL": "https://raw.githubusercontent.com/EhPanda-Team/ehpanda-assets/main/app-marketplace/icon.png",
+      "tintColor": "#557F72",
+      "category": "entertainment",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSPhotoLibraryAddUsageDescription": "We need this permission to save images to your photo library."
+        }
+      }
     }
   ]
 }

@@ -351,6 +351,8 @@ class SourceTemplateTests(unittest.TestCase):
         # except what makes it a different app to AltStore. `versions` is left out: the template has none, and the
         # beta workflow adds the builds.
         expected = copy.deepcopy(ALTSTORE)
+        # AltStore.json also lists the Vision Pro entry (apps[1]); AltStoreBeta mirrors only the iOS entry.
+        expected["apps"] = expected["apps"][:1]
         expected["apps"][0].pop("versions")
         expected.update(name="EhPanda Beta", identifier="app.ehpanda.altstore.beta", featuredApps=["app.ehpanda.beta"])
         expected["apps"][0].update(name="EhPanda Beta", bundleIdentifier="app.ehpanda.beta")
