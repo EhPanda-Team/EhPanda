@@ -150,10 +150,10 @@ public struct SkeletonCover: View {
     }
 
     public init(
-        aspectRatio: CGFloat = Defaults.ImageSize.coverAspect,
+        aspectRatio: CGFloat? = nil,
         cornerRadius: CGFloat = 15
     ) {
-        self.sizing = .aspect(ratio: aspectRatio, cornerRadius: cornerRadius)
+        self.sizing = .aspect(ratio: aspectRatio ?? Defaults.ImageSize.coverAspect, cornerRadius: cornerRadius)
     }
 
     public var body: some View {

@@ -13,11 +13,11 @@ public struct SkeletonContainer<Content: View>: View {
     private let content: Content
 
     public init(
-        label: LocalizedStringResource = .RLocalizable.loading,
+        label: LocalizedStringResource? = nil,
         suppressesAccessibilityContainer: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
-        self.label = label
+        self.label = label ?? .RLocalizable.loading
         self.suppressesAccessibilityContainer = suppressesAccessibilityContainer
         self.content = content()
     }
