@@ -31,7 +31,7 @@ struct SkeletonAccessibilityAndGatingTests {
     }
 
     private static let phoneViewport = CGSize(width: 390, height: 844)
-    private static let accessibilitySizes: [DynamicTypeSize] = [
+    nonisolated private static let accessibilitySizes: [DynamicTypeSize] = [
         .accessibility1,
         .accessibility3,
         .accessibility5
@@ -41,7 +41,7 @@ struct SkeletonAccessibilityAndGatingTests {
 
     @Test(arguments: SkeletonSurface.allCases)
     func skeletonSurfaceExposesSingleLoadingElement(surface: SkeletonSurface) throws {
-        try withIsolatedStorage(named: "SkeletonSurface-\(surface.rawValue)") {
+        try Self.withIsolatedStorage(named: "SkeletonSurface-\(surface.rawValue)") {
             let view = Self.makeSurfaceView(surface)
                 .environment(\.locale, Locale(identifier: "en_US"))
                 .environment(\.dynamicTypeSize, .large)
@@ -50,14 +50,14 @@ struct SkeletonAccessibilityAndGatingTests {
                 let exposed = elements.filter({ $0 !== root && $0.isAccessibilityElement })
                 let loadingElements = exposed.filter({ $0.accessibilityLabel == "Loading" })
                 let unexpectedElements = exposed.filter({ $0.accessibilityLabel != "Loading" })
+                let unexpectedLabels = unexpectedElements.compactMap(\.accessibilityLabel)
                 #expect(
                     loadingElements.count == 1,
                     "Expected 1 Loading element for \(surface.rawValue), got \(loadingElements.count)"
                 )
                 #expect(
                     unexpectedElements.isEmpty,
-                    "Expected hidden decorative shapes for \(surface.rawValue), found "
-                        + "\(unexpectedElements.compactMap(\.accessibilityLabel))"
+                    "Expected hidden decorative shapes for \(surface.rawValue), found \(unexpectedLabels)"
                 )
             }
         }
@@ -68,7 +68,7 @@ struct SkeletonAccessibilityAndGatingTests {
     @Test
     func populatedListWithLoadingStateShowsRealCellsAndNoSkeleton() throws {
         let preview = Gallery.preview
-        try withIsolatedStorage(named: "PopulatedListLoadingGating") {
+        try Self.withIsolatedStorage(named: "PopulatedListLoadingGating") {
             let list = GalleryList(
                 displayMode: .row,
                 galleries: [preview],
@@ -96,7 +96,7 @@ struct SkeletonAccessibilityAndGatingTests {
     @Test
     func openingReaderOverlayKeepsRealCellsMounted() throws {
         let preview = Gallery.preview
-        try withIsolatedStorage(named: "OpeningReaderOverlayGating") {
+        try Self.withIsolatedStorage(named: "OpeningReaderOverlayGating") {
             let list = GalleryList(
                 displayMode: .row,
                 galleries: [preview],
@@ -169,7 +169,7 @@ struct SkeletonAccessibilityAndGatingTests {
     @Test
     func warmEntryDetailExposesKnownTitleImmediatelyWithBodySkeleton() throws {
         let gallery = Gallery.preview
-        try withIsolatedStorage(named: "WarmEntryDetail") {
+        try Self.withIsolatedStorage(named: "WarmEntryDetail") {
             var state = GalleryReducer.State(gallery: gallery)
             state.galleryDetail = nil
             state.loadingState = .loading
@@ -195,7 +195,7 @@ struct SkeletonAccessibilityAndGatingTests {
         var gallery = Gallery.preview
         gallery.title = ""
         gallery.jpnTitle = nil
-        try withIsolatedStorage(named: "ColdEntryDetail") {
+        try Self.withIsolatedStorage(named: "ColdEntryDetail") {
             var state = GalleryReducer.State(gallery: gallery)
             state.galleryDetail = nil
             state.loadingState = .loading
@@ -209,11 +209,11 @@ struct SkeletonAccessibilityAndGatingTests {
                 let exposed = elements.filter({ $0 !== root && $0.isAccessibilityElement })
                 let loadingElements = exposed.filter({ $0.accessibilityLabel == "Loading" })
                 let unexpectedElements = exposed.filter({ $0.accessibilityLabel != "Loading" })
+                let unexpectedLabels = unexpectedElements.compactMap(\.accessibilityLabel)
                 #expect(loadingElements.count == 1, "Cold-entry Detail must expose exactly one Loading element.")
                 #expect(
                     unexpectedElements.isEmpty,
-                    "Cold-entry Detail must hide all decorative shapes, found "
-                        + "\(unexpectedElements.compactMap(\.accessibilityLabel))"
+                    "Cold-entry Detail must hide all decorative shapes, found \(unexpectedLabels)"
                 )
             }
         }
