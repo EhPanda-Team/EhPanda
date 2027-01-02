@@ -194,6 +194,21 @@ python3 Scripts/visual/snapshot_report.py --run "$W/iphone" --run "$W/ipad" --fl
 
 **Cleanup.** After the decision, delete the run directories, the check output and the report (`rm -r "$W"`), and make sure nothing of the run was committed, pushed or attached.
 
+## Representative stress subset (`LOCALE-08`)
+
+Shipping 47 app languages does not multiply the 6-locale pixel-comparison baseline (`SnapshotMatrix.xctestplan` keeps its 18 `<locale>-<size>` configurations and 144 coordinates per scenario in `snapshot_matrix.py` and `contracts.py`). Instead, `LOCALE-08` exercises a representative 10-locale stress subset (`STRESS_LOCALES` in `snapshot_precheck.py` and `snapshot_advisory.py`):
+
+- **RTL scripts (3):** `ar` (Arabic cursive), `he` (Hebrew), `ur` (Urdu Nastaliq vertical ascent/descent)
+- **Long European text (3):** `de` (German), `ru` (Russian), `el` (Greek)
+- **Tall Indic / Southeast Asian scripts (2):** `ml` (Malayalam), `th` (Thai stacked marks without word spaces)
+- **CJK baseline coverage (2):** `ja` (Japanese), `zh-Hans` (Simplified Chinese)
+
+Targeted RTL and longest-text verification combines three tools without inflating the pixel baseline:
+
+1. **Advisory `--with-picks`:** `snapshot_advisory.py --with-picks` invokes `CatalogTextTests` to identify the widest, tallest, and widest-RTL catalog picks at `accessibility5`. Baseline-covered locales (such as `de` or `ja`) join the advisory slice automatically; picks outside the 18 baseline configurations (such as `ar`, `ur`, or `ml`) are reported transparently under `header.skippedPicks` so they can be inspected via targeted UI or hosted stress runs.
+2. **Precheck OCR hints:** `snapshot_precheck.LANGUAGES` provides Vision OCR language hints for every locale in `STRESS_LOCALES`, enabling `truncated` and `untranslated` checks on any stress-locale capture directory.
+3. **UI & hosted stress launches:** `EhPandaUITests/Support/LocalizedLaunch.swift` exposes `LocalizedLaunch.StressLanguage` and `LocalizedStressLaunch` across all 10 `STRESS_LOCALES`, complementing `HostedViewTests` (`RTLAndTallScriptLayoutTests`) and `CatalogTextTests` (all 47 locales `usesLastResort == false`).
+
 # Daily live check
 
 `.github/workflows/live-check.yml` runs `Scripts/live-check/run-live-check.sh --mode hosted` once a day (04:17 UTC), on dispatch, and on a push to `ci/live-check`. `DailyLiveCheckTests` (the `LiveCheck` plan; its guard-free `LiveCheckTests` target skips unless `EHPANDA_LIVE_CHECK=1`) reads as a guest, with GET only and 5 seconds apart, the front page, search, Popular, Toplists, a gallery, its reader page and first image, tag suggestions and the Report form page, and runs the app's own parsers on them. Watched, Favorites and ExHentai are skipped until the owner supplies a sign-in secret. Each page is classified `ok`, `unreachable` (a Cloudflare challenge, an IP ban page, a timeout or a 5xx: never a parser failure) or `parser` (a fixed expectation ID). `results.json` (schema 1) holds fixed enums only.

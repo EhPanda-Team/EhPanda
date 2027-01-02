@@ -43,8 +43,11 @@ import time
 from typing import NamedTuple
 
 import snapshot_matrix
+import snapshot_precheck
 import snapshot_report
 import snapshot_variation
+
+STRESS_LOCALES = snapshot_precheck.STRESS_LOCALES
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURE = ROOT / '.capture'

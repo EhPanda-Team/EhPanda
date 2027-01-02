@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The string-catalog check: every `.xcstrings` catalog of the repository against the rules AGENTS.md sets.
 
-    python3 Scripts/catalog/check_catalogs.py [--root <repository>]
+    python3 Scripts/catalog/check_catalogs.py [--root <repository>] [--locales LOCALE[,LOCALE...] | --all-47]
 
 It reads `AppPackage/Sources/*/Resources/*.xcstrings` and `App/InfoPlist.xcstrings` under the root, and the shipped
-locales from `knownRegions` of `EhPanda.xcodeproj/project.pbxproj` minus `Base`, so a language added to the project is
-checked without an edit here. The rules, each named in the output line that reports it:
+locales from `knownRegions` of `EhPanda.xcodeproj/project.pbxproj` minus `Base` (or an explicit `--locales` / `--all-47`
+override), so a language added to the project is checked without an edit here. The rules, each named in the output
+line that reports it:
 
 - `missing-locale`: a key lacks a shipped locale.
 - `non-translated`: a `shouldTranslate: false` key lacks a shipped locale. Such a key is not translated, but it still
@@ -20,8 +21,10 @@ checked without an edit here. The rules, each named in the output line that repo
   module-local catalog. It belongs in a named `%#@variable@` substitution so the generated function has a labeled
   parameter.
 - `string-substitution`: a substitution whose `formatSpecifier` is `@`; string arguments stay positional.
-- `plural-categories`: a plural without `other`; `en` and `de` with different category sets; `one` (or any category
-  but `other`) in `ja`, `ko`, `zh-Hans` or `zh-Hant`.
+- `plural-categories`: a plural without `other`; any category outside Xcode 27.3 `ComplementedPluralKeys` for the
+  locale across all 7 CLDR plural groups (`ar`, `he`, `sl`, `cs/lt/pl/ru/sk/uk`, `hr/ro`, `one/other`, and
+  `other`-only); missing required plural categories when `en` has plural variations; partial non-`other` sets on
+  non-plural numeric slots; or an unregistered locale.
 
 There is no list of keys, catalogs or locales that are skipped. The one exemption is the rule's own definition of
 `bare-numeric`: the shared `Resources` catalog, whose labels are written by hand in `ResourceStringSymbols.swift`.
@@ -57,9 +60,26 @@ PLURAL_CATEGORIES = 'plural-categories'
 # (AGENTS.md: "shared keys carry semantic labels hand-written"), so a bare numeric specifier is how its catalog says
 # them. Every module-local catalog gets its labels generated from a named substitution.
 SHARED_CATALOG_DIRECTORY = 'AppPackage/Sources/Resources/'
-# AGENTS.md: a variable's `en` category set equals its `de` set; these four are `other` only.
-PLURAL_REFERENCE, PLURAL_PARTNER = 'en', 'de'
-OTHER_ONLY_LOCALES = ('ja', 'ko', 'zh-Hans', 'zh-Hant')
+PLURAL_REFERENCE = 'en'
+# Xcode 27.3 XCStringsParser ComplementedPluralKeys across all 7 CLDR plural groups (47 target locales).
+PLURAL_GROUP_LOCALES = (
+    (frozenset({'other'}), ('id', 'ja', 'ko', 'ms', 'th', 'vi', 'zh-Hans', 'zh-Hant')),
+    (frozenset({'one', 'other'}), (
+        'bg', 'bn', 'ca', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'gu', 'hi', 'hu', 'it',
+        'kk', 'kn', 'ml', 'mr', 'nb', 'nl', 'or', 'pa', 'pt-BR', 'sv', 'ta', 'te', 'tr', 'ur',
+    )),
+    (frozenset({'one', 'few', 'other'}), ('hr', 'ro')),
+    (frozenset({'one', 'few', 'many', 'other'}), ('cs', 'lt', 'pl', 'ru', 'sk', 'uk')),
+    (frozenset({'one', 'two', 'few', 'other'}), ('sl',)),
+    (frozenset({'one', 'two', 'many', 'other'}), ('he',)),
+    (frozenset({'zero', 'one', 'two', 'few', 'many', 'other'}), ('ar',)),
+)
+EXPECTED_PLURAL_CATEGORIES = {
+    locale: categories
+    for categories, locales in PLURAL_GROUP_LOCALES
+    for locale in locales
+}
+ALL_47_LOCALES = tuple(sorted(EXPECTED_PLURAL_CATEGORIES))
 
 SPECIFIER = re.compile(
     r'%%|%#@(?P<substitution>\w+)@|%arg|'
@@ -172,6 +192,15 @@ def shown(multiset):
     return '[' + ' '.join(sorted(multiset.elements())) + ']'
 
 
+def normalize_locales(regions, source):
+    """Deduplicates `regions` minus `Base`, placing `source` first followed by alphabetical order."""
+    locales = sorted({region for region in regions if region and region != 'Base'})
+    if source in locales:
+        locales.remove(source)
+        locales.insert(0, source)
+    return locales
+
+
 def shipped_locales(root, source):
     """The locales the project ships: `knownRegions` minus `Base`, the source language first, then alphabetical."""
     try:
@@ -182,11 +211,7 @@ def shipped_locales(root, source):
     if not match:
         raise CatalogError(f'{PROJECT_FILE} has no knownRegions')
     regions = [item.strip().strip('"') for item in match.group(1).split(',')]
-    locales = sorted({region for region in regions if region and region != 'Base'})
-    if source in locales:
-        locales.remove(source)
-        locales.insert(0, source)
-    return locales
+    return normalize_locales(regions, source)
 
 
 def catalog_paths(root):
@@ -267,7 +292,7 @@ def specifier_problems(path, key, locale, entry, reference, source):
             continue
         for category in sorted(scope.forms):
             held = multiset_of(scope, category)
-            if category != 'other' and not held <= other:
+            if category != 'other' and not all(held[token] <= other[token] for token in held):
                 yield Problem(
                     path, key, locale, SPECIFIER_MISMATCH,
                     f'{scope_name(name)} {category} has {shown(held)} but other has {shown(other)}'
@@ -289,25 +314,43 @@ def specifier_problems(path, key, locale, entry, reference, source):
             )
 
 
-def category_problems(path, key, locale, entry, partner):
+def category_problems(path, key, locale, entry, reference):
+    expected = EXPECTED_PLURAL_CATEGORIES.get(locale)
+    if expected is None:
+        yield Problem(
+            path, key, locale, PLURAL_CATEGORIES,
+            f'unknown locale {locale!r}; register its Xcode CLDR plural table in EXPECTED_PLURAL_CATEGORIES'
+        )
+        return
     scopes = scopes_of(entry)
+    reference_scopes = scopes_of(reference) if reference is not None else None
     for name, scope in sorted(scopes.items()):
-        if scope.forms and 'other' not in scope.forms:
+        forms = set(scope.forms)
+        if not forms:
+            continue
+        if 'other' not in forms:
             yield Problem(path, key, locale, PLURAL_CATEGORIES, f'{scope_name(name)} has no other category')
-        if locale in OTHER_ONLY_LOCALES and set(scope.forms) - {'other'}:
-            extra = sorted(set(scope.forms) - {'other'})
+            continue
+        unexpected = forms - expected
+        if unexpected:
             yield Problem(
-                path, key, locale, PLURAL_CATEGORIES, f'{scope_name(name)} has {extra} but {locale} is other only'
+                path, key, locale, PLURAL_CATEGORIES,
+                f'{scope_name(name)} has unexpected {sorted(unexpected)} for {locale} '
+                f'(expected subset of {sorted(expected)})'
             )
-    if locale == PLURAL_PARTNER and partner is not None:
-        reference_scopes = scopes_of(partner)
-        for name in sorted(set(scopes) & set(reference_scopes)):
-            mine, theirs = set(scopes[name].forms), set(reference_scopes[name].forms)
-            if mine != theirs:
+            continue
+        ref_scope = reference_scopes.get(name) if reference_scopes is not None else None
+        if ref_scope is not None and set(ref_scope.forms) != {'other'}:
+            if forms != expected:
                 yield Problem(
                     path, key, locale, PLURAL_CATEGORIES,
-                    f'{scope_name(name)} has {sorted(mine)} but {PLURAL_REFERENCE} has {sorted(theirs)}'
+                    f'{scope_name(name)} has {sorted(forms)} but {locale} requires {sorted(expected)}'
                 )
+        elif forms not in ({'other'}, expected):
+            yield Problem(
+                path, key, locale, PLURAL_CATEGORIES,
+                f"{scope_name(name)} has partial categories {sorted(forms)}; use ['other'] or {sorted(expected)}"
+            )
 
 
 def key_problems(path, key, entry, locales, source):
@@ -329,10 +372,10 @@ def key_problems(path, key, entry, locales, source):
         yield from numeric_problems(path, key, locale, localization)
         yield from substitution_problems(path, key, locale, localization)
         yield from specifier_problems(path, key, locale, localization, parsed.get(source), source)
-        yield from category_problems(path, key, locale, localization, parsed.get(PLURAL_REFERENCE))
+        yield from category_problems(path, key, locale, localization, parsed.get(source))
 
 
-def check(root):
+def check(root, locales=None):
     """The sorted problems of every catalog under the root, and how many catalogs and keys were read."""
     problems = []
     keys = 0
@@ -341,15 +384,15 @@ def check(root):
         catalog = read_catalog(path)
         relative = path.relative_to(root).as_posix()
         source = catalog.get('sourceLanguage', 'en')
-        locales = shipped_locales(root, source)
+        target_locales = shipped_locales(root, source) if locales is None else normalize_locales(locales, source)
         for key, entry in catalog['strings'].items():
             keys += 1
-            problems.extend(key_problems(relative, key, entry, locales, source))
+            problems.extend(key_problems(relative, key, entry, target_locales, source))
     return sorted(problems), len(paths), keys
 
 
-def report(root):
-    problems, catalogs, keys = check(root)
+def report(root, locales=None):
+    problems, catalogs, keys = check(root, locales=locales)
     lines = [problem.line() for problem in problems]
     lines.append(f'{len(problems)} problems in {catalogs} catalogs, {keys} keys')
     return ('\n'.join(lines) + '\n', 1 if problems else 0)
@@ -358,9 +401,20 @@ def report(root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Check the string catalogs of the repository.')
     parser.add_argument('--root', type=Path, default=ROOT, help='the repository to check (default: this one)')
+    locale_group = parser.add_mutually_exclusive_group()
+    locale_group.add_argument('--locales', help='comma-separated locales to check instead of knownRegions')
+    locale_group.add_argument('--all-47', action='store_true',
+                              help='check all 47 target locales instead of knownRegions')
     arguments = parser.parse_args(argv)
+    locales = None
+    if arguments.all_47:
+        locales = ALL_47_LOCALES
+    elif arguments.locales is not None:
+        locales = [item.strip() for item in arguments.locales.split(',')]
+        if not locales or not all(locales):
+            parser.error('--locales names an empty element')
     try:
-        text, status = report(arguments.root.resolve())
+        text, status = report(arguments.root.resolve(), locales=locales)
     except CatalogError as error:
         print(f'error: {error}', file=sys.stderr)
         return 2
