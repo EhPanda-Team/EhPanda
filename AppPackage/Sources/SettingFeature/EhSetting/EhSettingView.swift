@@ -37,11 +37,13 @@ struct EhSettingView: View {
             guard isReady else { return }
             profilePickerFocused = true
         }
-        .overlay {
-            LoadingView()
-                .animation(.default) {
-                    $0.visible(store.loadingState == .loading)
-                }
+        .skeletonOverlay(
+            isShowing: Self.showsSkeleton(
+                hasEhSetting: store.ehSetting != nil,
+                loadingState: store.loadingState
+            )
+        ) {
+            EhSettingSkeletonView()
         }
         .overlay {
             ErrorView(
@@ -60,6 +62,10 @@ struct EhSettingView: View {
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.hostSettings(galleryHost.rawValue))
     }
+    static func showsSkeleton(hasEhSetting: Bool, loadingState: LoadingState) -> Bool {
+        !hasEhSetting && loadingState == .loading
+    }
+
     // MARK: Form
     private func form(ehSetting: Binding<EhSetting>, ehProfile: Binding<EhProfile>) -> some View {
         Form {
