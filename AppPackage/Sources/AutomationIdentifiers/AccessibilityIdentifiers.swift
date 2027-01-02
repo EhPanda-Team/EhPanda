@@ -302,6 +302,8 @@ public enum AccessibilityIdentifiers {
     public static let imageLimitPurchaseButton = "image_limit_purchase_button"
     public static let imageLimitRetryButton = "image_limit_retry_button"
     public static let imageLimitInsufficientFundsReason = "image_limit_insufficient_funds_reason"
+    /// The macOS automatic updates toggle.
+    public static let settingAutomaticUpdates = "setting_automatic_updates"
 
     // MARK: Shared surfaces
 

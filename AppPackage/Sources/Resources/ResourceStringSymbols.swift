@@ -264,6 +264,8 @@ public nonisolated extension LocalizedStringResource {
 
         public static var menuDownload: LocalizedStringResource { .menuDownload }
 
+        public static var menuCheckForUpdates: LocalizedStringResource { .menuCheckForUpdates }
+
         public static func minutes(count: Int) -> LocalizedStringResource { .minutes(count) }
 
         public static func pages(count: Int) -> LocalizedStringResource { .pages(count) }
@@ -307,6 +309,20 @@ public nonisolated extension LocalizedStringResource {
         public static func stars(count: Int) -> LocalizedStringResource { .stars(count) }
 
         public static var update: LocalizedStringResource { .update }
+
+        public static var updatesUnavailableTitle: LocalizedStringResource { .updatesUnavailableTitle }
+
+        public static var updatesUnavailableMessage: LocalizedStringResource { .updatesUnavailableMessage }
+
+        public static var updatesCheckFailedTitle: LocalizedStringResource { .updatesCheckFailedTitle }
+
+        public static var updatesCheckFailedMessage: LocalizedStringResource { .updatesCheckFailedMessage }
+
+        public static var updatesUpToDateTitle: LocalizedStringResource { .updatesUpToDateTitle }
+
+        public static func updatesUpToDateMessage(version: String) -> LocalizedStringResource {
+            .updatesUpToDateMessage(version)
+        }
     }
 
     enum RConstant {

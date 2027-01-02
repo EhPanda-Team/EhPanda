@@ -19,3 +19,7 @@ EHPANDA_URL_SCHEME = ehpanda
 // release workflows overwrite it in each packaged copy with `actions-tool/package-channel.sh`, which
 // requires `source` here, and only the signed marketplace flavor sets it at build time.
 EHPANDA_DISTRIBUTION_CHANNEL = source
+
+// Sparkle EdDSA public key (`SUPublicEDKey` in `App/Info-macOS.plist`). Empty in local builds
+// from source; populated at archive time for signed macOS releases.
+SPARKLE_PUBLIC_ED_KEY =

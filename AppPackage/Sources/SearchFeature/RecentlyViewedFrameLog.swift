@@ -1,8 +1,8 @@
-public import Foundation
 import SwiftUI
-import Synchronization
 
 #if DEBUG
+public import Foundation
+import Synchronization
 /// The Recently Viewed row's UI-test options. The app's UI-test automation sets them once at launch, from its own
 /// launch keys (`EHPANDA_UITEST_RECENT_FRAME_LOG`); no launch key is read in this module.
 public enum RecentlyViewedUITestOptions {

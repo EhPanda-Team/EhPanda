@@ -62,10 +62,11 @@ jobs:
     # contents: the release, its tag and the push of the sources.
     permissions:
       contents: write
-    # What `Announce` posts: the notes file and the release page.
+    # What `Announce` and `Mac` consume: the notes file, release page, and version tag.
     outputs:
       notes_path: ${{ steps.retrieve-data.outputs.notes_path }}
       release_url: ${{ steps.release.outputs.url }}
+      version: ${{ steps.retrieve-data.outputs.version }}
     steps:
       # The release is main's HEAD: its tag, sources and catalogue commit all belong to main.
       - name: Refuse to run off main
@@ -524,3 +525,28 @@ jobs:
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       AIRFEEDBACK_APP_KEY: ${{ secrets.AIRFEEDBACK_APP_KEY }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  # The notarized macOS release from the same commit, running in the protected `mac-distribution` environment.
+  Mac:
+    needs: Deploy
+    permissions:
+      contents: write
+    uses: ./.github/workflows/mac-release.yml
+    with:
+      dry_run: false
+      signing_mode: developer-id
+      release_tag: ${{ needs.Deploy.outputs.version }}
+    secrets:
+      APPLE_DEVELOPER_ID_CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE }}
+      APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APP_STORE_CONNECT_NOTARY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_KEY_ID }}
+      APP_STORE_CONNECT_NOTARY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_NOTARY_ISSUER_ID }}
+      APP_STORE_CONNECT_NOTARY_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_NOTARY_PRIVATE_KEY }}
+      SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+      TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
+      TELEMETRYDECK_SALT: ${{ secrets.TELEMETRYDECK_SALT }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      AIRFEEDBACK_APP_KEY: ${{ secrets.AIRFEEDBACK_APP_KEY }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}

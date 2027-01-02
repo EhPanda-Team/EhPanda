@@ -7,10 +7,12 @@ import CrashReporting
 import DownloadClient
 public import Foundation
 import LibraryClient
+import Observation
 import OSLogExt
 import Resources
 import Sharing
 import SwiftUI
+import UpdaterClient
 
 private let logger = Logger(category: .init(describing: AppDelegateReducer.self))
 
@@ -80,12 +82,46 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
     }
 }
 
+@Observable
+@MainActor
+final class MacUpdaterController {
+    private(set) var canCheckForUpdates = false
+    private let updaterClient: UpdaterClient
+    private var observationTask: Task<Void, Never>?
+
+    init(updaterClient: UpdaterClient) {
+        self.updaterClient = updaterClient
+        self.canCheckForUpdates = updaterClient.canCheckForUpdates()
+    }
+
+    func startObserving() {
+        guard observationTask == nil else { return }
+        canCheckForUpdates = updaterClient.canCheckForUpdates()
+        observationTask = Task { [weak self, updaterClient] in
+            for await value in updaterClient.canCheckForUpdatesStream() {
+                guard !Task.isCancelled else { break }
+                self?.canCheckForUpdates = value
+            }
+        }
+    }
+
+    func stopObserving() {
+        observationTask?.cancel()
+        observationTask = nil
+    }
+
+    func checkForUpdates() {
+        updaterClient.checkForUpdates()
+    }
+}
+
 /// The launch work every platform's application delegate shares: the store it hands the root view and the first steps
 /// after launch. The app shell's delegates only forward to it, so no public declaration of this module names
 /// a UIKit or AppKit application type.
 @MainActor public final class AppLaunch {
     @Dependency(\.downloadClient) private var downloadClient
     let store: StoreOf<AppReducer>
+    let macUpdater: MacUpdaterController
 
     public init() {
         // Before the first view: a `KFImage` copies the image library's default options when it is made.
@@ -93,14 +129,20 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         #if DEBUG
         let configuration = UITestAutomation.prepare(environment: AppLaunchAutomation.launchEnvironment())
         let skipsAgeAssurance = AppInfo.isTesting || configuration != nil
+        let resolvedUpdaterClient: UpdaterClient = skipsAgeAssurance
+            ? .noop
+            : Dependency(\.updaterClient).wrappedValue
         #else
         let skipsAgeAssurance = false
+        let resolvedUpdaterClient = Dependency(\.updaterClient).wrappedValue
         #endif
+        macUpdater = MacUpdaterController(updaterClient: resolvedUpdaterClient)
         var initialState = AppReducer.State()
         initialState.isAgeAssurancePending = !skipsAgeAssurance
         store = Store(initialState: initialState, reducer: AppReducer.init) { dependencies in
             if skipsAgeAssurance {
                 dependencies.ageAssuranceClient = .noop
+                dependencies.updaterClient = .noop
             }
             #if DEBUG
             if let configuration, configuration.shouldUseVisualTestHost {
@@ -110,6 +152,14 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
             }
             #endif
         }
+    }
+
+    public var canCheckForUpdates: Bool {
+        macUpdater.canCheckForUpdates
+    }
+
+    public func checkForUpdates() {
+        macUpdater.checkForUpdates()
     }
 
     public var isFirstLaunchComplete: Bool {
@@ -140,6 +190,9 @@ public struct QuitConfirmationCopy: Equatable, Sendable {
         CrashReporter.start()
         AirCrashReceiver.start()
         if !AppInfo.isTesting {
+            #if os(macOS)
+            macUpdater.startObserving()
+            #endif
             store.send(.appDelegate(.onLaunchFinish))
         }
     }

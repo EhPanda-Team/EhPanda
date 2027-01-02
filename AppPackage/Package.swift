@@ -35,6 +35,7 @@ var dependencies: [PackageDescription.Package.Dependency] = [
         ]
     ),
     .package(url: "https://github.com/pointfreeco/swift-sharing", from: "2.10.1"),
+    .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
     .package(url: "https://github.com/tid-kijyun/Kanna", from: "6.1.0"),
     .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.7")
 ]
@@ -55,6 +56,11 @@ extension PackageDescription.Target.Dependency {
     static let sfSafeSymbols: Self = .product(name: "SFSafeSymbols", package: "SFSafeSymbols")
     static let sharing: Self = .product(name: "Sharing", package: "swift-sharing")
     static let snapshotTesting: Self = .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
+    static let sparkle: Self = .product(
+        name: "Sparkle",
+        package: "Sparkle",
+        condition: .when(platforms: [.macOS])
+    )
     static let telemetryDeck: Self = .product(name: "TelemetryDeck", package: "SwiftSDK")
 }
 
@@ -131,6 +137,7 @@ enum Module: String {
     case sfSafeSymbolsExt = "SFSafeSymbolsExt"
     case systemNotification = "SystemNotification"
     case tagTranslationFeature = "TagTranslationFeature"
+    case updaterClient = "UpdaterClient"
     case userDefaultsClient = "UserDefaultsClient"
     case volumeButtonClient = "VolumeButtonClient"
 
@@ -175,6 +182,7 @@ enum Module: String {
     case airFeedbackTests = "AirFeedbackTests"
     case crashReportingTests = "CrashReportingTests"
     case catalogTextTests = "CatalogTextTests"
+    case updaterClientTests = "UpdaterClientTests"
     case volumeButtonClientTests = "VolumeButtonClientTests"
     case feedbackFeatureTests = "FeedbackFeatureTests"
 }
@@ -341,6 +349,7 @@ let targets: [PackageDescription.Target] = [
             .module(.animatedImageFeature),
             .module(.settingFeature),
             .module(.systemNotification),
+            .module(.updaterClient),
             .module(.userDefaultsClient),
             .targetDependency(.colorfulX),
             .targetDependency(.composableArchitecture),
@@ -605,6 +614,14 @@ let targets: [PackageDescription.Target] = [
         ]
     ),
     .target(
+        module: .updaterClient,
+        dependencies: [
+            .module(.appModels),
+            .targetDependency(.composableArchitecture),
+            .targetDependency(.sparkle)
+        ]
+    ),
+    .target(
         module: .appComponents,
         dependencies: [
             .module(.sfSafeSymbolsExt),
@@ -865,6 +882,7 @@ let targets: [PackageDescription.Target] = [
             .module(.readingSettingFeature),
             .module(.resources),
             .module(.systemNotification),
+            .module(.updaterClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.sfSafeSymbols),
             .targetDependency(.sharing)
@@ -1097,6 +1115,7 @@ let targets: [PackageDescription.Target] = [
             .module(.readingFeature),
             .module(.searchFeature),
             .module(.settingFeature),
+            .module(.updaterClient),
             .module(.userDefaultsClient),
             .targetDependency(.composableArchitecture),
             .targetDependency(.kanna),
@@ -1235,7 +1254,8 @@ let targets: [PackageDescription.Target] = [
             .module(.libraryClient),
             .module(.networkingFeature),
             .module(.readingSettingFeature),
-            .module(.testingSupport)
+            .module(.testingSupport),
+            .module(.updaterClient)
         ]
     ),
     .testTarget(
@@ -1485,6 +1505,12 @@ let targets: [PackageDescription.Target] = [
         module: .volumeButtonClientTests,
         dependencies: [
             .module(.volumeButtonClient)
+        ]
+    ),
+    .testTarget(
+        module: .updaterClientTests,
+        dependencies: [
+            .module(.updaterClient)
         ]
     ),
     .testTarget(

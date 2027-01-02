@@ -9,13 +9,27 @@ import unittest
 
 import bundle_keys
 import lint_check
-from bundle_keys import KEYS, MACOS_FORBIDDEN_KEYS, MACOS_ONLY_KEYS
+from bundle_keys import (
+    KEYS,
+    MACOS_FORBIDDEN_KEYS,
+    MACOS_ONLY_KEYS,
+    MACOS_REQUIRED_STRING_KEYS,
+    SPARKLE_KEYS,
+)
 
 ROOT = lint_check.ROOT
 PROJECT_FILE = ROOT / lint_check.PROJECT / 'project.pbxproj'
 CONFIGURATIONS = ('ABC3C7642593696E00E0C11B', 'ABC3C7652593696E00E0C11B')
 CONDITIONAL = '"INFOPLIST_FILE[sdk=macosx*]" = "App/Info-macOS.plist";'
 CONDITIONAL_ENTITLEMENTS = '"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "App/EhPanda-macOS.entitlements";'
+BUILT_MACOS_STRING_KEYS = {
+    'LSMinimumSystemVersion': '27.0',
+    'SUPublicEDKey': '',
+}
+SOURCE_MACOS_STRING_KEYS = {
+    'LSMinimumSystemVersion': '$(MACOSX_DEPLOYMENT_TARGET)',
+    'SUPublicEDKey': '$(SPARKLE_PUBLIC_ED_KEY)',
+}
 
 
 def source():
@@ -27,7 +41,19 @@ def minus_keys(content, removed=KEYS):
 
 
 def macos_expected():
-    return {**minus_keys(source(), MACOS_FORBIDDEN_KEYS), **MACOS_ONLY_KEYS}
+    return {
+        **minus_keys(source(), MACOS_FORBIDDEN_KEYS),
+        **MACOS_ONLY_KEYS,
+        **BUILT_MACOS_STRING_KEYS,
+    }
+
+
+def source_macos_expected():
+    return {
+        **minus_keys(source(), MACOS_FORBIDDEN_KEYS),
+        **MACOS_ONLY_KEYS,
+        **SOURCE_MACOS_STRING_KEYS,
+    }
 
 
 class FixtureCase(unittest.TestCase):
@@ -61,11 +87,18 @@ class MacOSTests(FixtureCase):
                 self.assertEqual(self.messages('macos'), [f'{key} is present and must not be'])
 
     def test_a_macos_plist_missing_a_macos_only_key_fails(self):
-        for key in MACOS_ONLY_KEYS:
+        for key in (*MACOS_ONLY_KEYS, *MACOS_REQUIRED_STRING_KEYS):
             with self.subTest(key=key):
                 self.setUp()
                 self.build('macos', minus_keys(macos_expected(), (key,)))
                 self.assertEqual(self.messages('macos'), [f'{key} is missing'])
+
+    def test_a_macos_plist_with_empty_ls_minimum_system_version_fails(self):
+        self.build('macos', {**macos_expected(), 'LSMinimumSystemVersion': ''})
+        self.assertEqual(
+            self.messages('macos'),
+            ["LSMinimumSystemVersion is '' and must be a valid string"],
+        )
 
     def test_the_macos_plist_is_read_from_contents(self):
         self.build('macos', macos_expected())
@@ -106,6 +139,14 @@ class SharedPlatformTests(FixtureCase):
             [str(item) for item in bundle_keys.findings('visionos', self.app)][0],
             'visionOS bundle: UIFileSharingEnabled is missing'
         )
+
+    def test_sparkle_keys_are_forbidden_on_ios_and_visionos(self):
+        for platform_key in ('ios', 'visionos'):
+            for key in SPARKLE_KEYS:
+                with self.subTest(platform=platform_key, key=key):
+                    self.setUp()
+                    self.build(platform_key, {**source(), key: 'unexpected'})
+                    self.assertEqual(self.messages(platform_key), [f'{key} is present and must not be'])
 
 
 class BundledCopyTests(FixtureCase):
@@ -175,7 +216,9 @@ class DerivedDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = bundle_keys.app_of('macos', directory)
             (app / 'Contents').mkdir(parents=True)
-            (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({**source(), **MACOS_ONLY_KEYS}))
+            (app / 'Contents/Info.plist').write_bytes(
+                plistlib.dumps({**source(), **MACOS_ONLY_KEYS, **BUILT_MACOS_STRING_KEYS})
+            )
             found = bundle_keys.run('macos', directory)
         self.assertEqual(
             [item.message for item in found],
@@ -197,7 +240,7 @@ class CommandLineTests(FixtureCase):
         self.assertIn('The built Info.plist of macOS has the right iOS-only keys.', text)
 
     def test_a_bad_app_exits_1_and_prints_each_finding(self):
-        self.build('macos', {**source(), **MACOS_ONLY_KEYS})
+        self.build('macos', {**source(), **MACOS_ONLY_KEYS, **BUILT_MACOS_STRING_KEYS})
         status, text = self.run_main(['--platform', 'macos', '--app', str(self.app)])
         self.assertEqual(status, 1)
         for key in MACOS_FORBIDDEN_KEYS:
@@ -227,12 +270,17 @@ class SourcePlistTests(unittest.TestCase):
 
     def test_the_macos_plist_is_the_shared_one_minus_exactly_the_forbidden_keys(self):
         macos = bundle_keys.read_plist(ROOT / 'App' / bundle_keys.MACOS_PLIST)
-        self.assertEqual(macos, macos_expected())
+        self.assertEqual(macos, source_macos_expected())
         self.assertTrue(all(key not in macos for key in MACOS_FORBIDDEN_KEYS))
         self.assertEqual(
             len(source()) - len(macos),
-            len(MACOS_FORBIDDEN_KEYS) - len(MACOS_ONLY_KEYS)
+            len(MACOS_FORBIDDEN_KEYS) - len(MACOS_ONLY_KEYS) - len(MACOS_REQUIRED_STRING_KEYS)
         )
+
+    def test_the_shared_plist_has_zero_sparkle_keys(self):
+        content = source()
+        for key in SPARKLE_KEYS:
+            self.assertNotIn(key, content)
 
     def test_the_macos_plist_text_names_none_of_the_keys(self):
         text = (ROOT / 'App' / bundle_keys.MACOS_PLIST).read_text()

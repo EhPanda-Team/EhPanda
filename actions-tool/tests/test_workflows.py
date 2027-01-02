@@ -43,14 +43,21 @@ FORBIDDEN = [
 
 # The screenshot check and its gate script are gone and no release workflow calls it or reads
 # its `aggregate` check: neither deploy.yml, nor marketplace-upload.yml (its AltStore PAL upload), nor deploy-beta.yml.
-RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml")
+RELEASE_WORKFLOWS = ("deploy.yml", "marketplace-upload.yml", "deploy-beta.yml", "mac-release.yml")
 GATE_MENTIONS = ("snapshot-gate.yml", "require-snapshot-gate",  # v1-absence-guard
                  "REQUIRE_SNAPSHOT_GATE", "SNAPSHOT_GATE_CHECK", "Require the screenshot check")
-# The one job a release job waits for: deploy.yml's announcements and AltStore PAL job both run after the release
-# (owner decision, 2026-11-21) and neither waits for the other, so a failed post cannot strand the PAL upload. The PAL
-# job is the one job that calls another workflow: the upload in marketplace-upload.yml (owner decision, 2026-11-25).
-RELEASE_NEEDS = {("deploy.yml", "Announce"): "Deploy", ("deploy.yml", "AltStorePAL"): "Deploy"}
-RELEASE_USES = {("deploy.yml", "AltStorePAL"): "./.github/workflows/marketplace-upload.yml"}
+# The one job a release job waits for: deploy.yml's announcements, AltStore PAL, and Mac jobs run after the release
+# (owner decision, 2026-11-21) and none waits for the others.
+RELEASE_NEEDS = {
+    ("deploy.yml", "Announce"): "Deploy",
+    ("deploy.yml", "AltStorePAL"): "Deploy",
+    ("deploy.yml", "Mac"): "Deploy",
+    ("mac-release.yml", "PublishMac"): "BuildMac",
+}
+RELEASE_USES = {
+    ("deploy.yml", "AltStorePAL"): "./.github/workflows/marketplace-upload.yml",
+    ("deploy.yml", "Mac"): "./.github/workflows/mac-release.yml",
+}
 
 # The measuring mode of the screenshot runner adjusts the committed heights, so only a local run may select it: the
 # words "measure" and "measurement" stay in comments and workflow names, and never set the mode or pass the flag.
@@ -255,8 +262,8 @@ class DeployWorkflowTests(unittest.TestCase):
                 self.assertNotIn("discord_url", line)
 
     def test_the_release_job_needs_nothing_and_writes_only_contents(self):
-        # The release job waits for no other job and calls no workflow; the announcements and the PAL upload follow it.
-        self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "Announce", "AltStorePAL"])
+        # The release job waits for no other job and calls no workflow; the announcements, PAL, and Mac jobs follow it.
+        self.assertEqual(list(self.deploy["jobs"]), ["Deploy", "Announce", "AltStorePAL", "Mac"])
         job = self.release
         self.assertNotIn("needs", job)
         self.assertNotIn("uses", job)
@@ -369,7 +376,8 @@ class DeployWorkflowTests(unittest.TestCase):
         step = step_named(self.announce, "Post release notes")
         self.assertEqual(step["env"]["RELEASE_NOTES_PATH"], "${{ needs.Deploy.outputs.notes_path }}")
         self.assertEqual(self.release["outputs"], {"notes_path": "${{ steps.retrieve-data.outputs.notes_path }}",
-                                                   "release_url": "${{ steps.release.outputs.url }}"})
+                                                   "release_url": "${{ steps.release.outputs.url }}",
+                                                   "version": "${{ steps.retrieve-data.outputs.version }}"})
         self.assertNotIn("steps.", json.dumps(step))
         # The secrets of the posts reach no other job.
         self.assertEqual(set(re.findall(r"secrets\.(\w+)", json.dumps(self.announce))),
@@ -720,7 +728,10 @@ class ReleasesDoNotTestTests(unittest.TestCase):
     RELEASES = {("deploy.yml", "Deploy"): {"contents": "write"},
                 ("deploy.yml", "Announce"): {"contents": "read"},
                 ("deploy.yml", "AltStorePAL"): {"contents": "read"},
+                ("deploy.yml", "Mac"): {"contents": "write"},
                 ("marketplace-upload.yml", "AltStorePAL"): {"contents": "read"},
+                ("mac-release.yml", "BuildMac"): {"contents": "read"},
+                ("mac-release.yml", "PublishMac"): {"contents": "write"},
                 ("deploy-beta.yml", "Deploy"): {"contents": "write"},
                 ("publish-pal.yml", "ProcessADP"): {"contents": "read"},
                 ("publish-pal.yml", "Publish"): {"contents": "write"}}
@@ -2986,6 +2997,99 @@ class NoTestRetryTests(unittest.TestCase):
             for flag in self.FLAGS:
                 with self.subTest(script=path.name, flag=flag):
                     self.assertNotIn(flag, text)
+
+
+@unittest.skipUnless(RUBY, "ruby is not installed")
+class MacReleaseWorkflowTests(unittest.TestCase):
+    MAC_SECRETS = {
+        "APPLE_DEVELOPER_ID_CERTIFICATE",
+        "APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD",
+        "APPLE_TEAM_ID",
+        "APP_STORE_CONNECT_NOTARY_KEY_ID",
+        "APP_STORE_CONNECT_NOTARY_ISSUER_ID",
+        "APP_STORE_CONNECT_NOTARY_PRIVATE_KEY",
+        "SPARKLE_EDDSA_PRIVATE_KEY",
+        "TELEMETRYDECK_APP_ID",
+        "TELEMETRYDECK_SALT",
+        "SENTRY_DSN",
+        "AIRFEEDBACK_APP_KEY",
+        "SENTRY_AUTH_TOKEN",
+        "DEPLOY_KEY",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.deploy = load(WORKFLOWS / "deploy.yml")
+        cls.mac = load(WORKFLOWS / "mac-release.yml")
+        cls.build_job = cls.mac["jobs"]["BuildMac"]
+        cls.publish_job = cls.mac["jobs"]["PublishMac"]
+        cls.text = (WORKFLOWS / "mac-release.yml").read_text(encoding="utf-8")
+
+    def test_environment_dispatch_defaults_and_publish_gate(self):
+        self.assertEqual(self.build_job["environment"], "mac-distribution")
+        self.assertEqual(self.publish_job["environment"], "mac-distribution")
+        triggers = self.mac.get("on", self.mac.get("true"))
+        dispatch_inputs = triggers["workflow_dispatch"]["inputs"]
+        self.assertIs(dispatch_inputs["dry_run"]["default"], True)
+        self.assertEqual(dispatch_inputs["signing_mode"]["default"], "adhoc")
+        self.assertEqual(
+            self.publish_job["if"],
+            "${{ !inputs.dry_run && inputs.signing_mode == 'developer-id' }}",
+        )
+
+    def test_secret_isolation_and_explicit_secret_forwarding(self):
+        triggers = self.mac.get("on", self.mac.get("true"))
+        call_secrets = set(triggers["workflow_call"]["secrets"])
+        self.assertEqual(call_secrets, self.MAC_SECRETS)
+        self.assertEqual(set(self.deploy["jobs"]["Mac"]["secrets"]), self.MAC_SECRETS)
+
+        self.assertNotIn("env", self.build_job)
+        archive_step = step_named(self.build_job, "Xcode archive")
+        archive_json = json.dumps(archive_step)
+        for forbidden in (
+            "APP_STORE_CONNECT_NOTARY_PRIVATE_KEY",
+            "SPARKLE_EDDSA_PRIVATE_KEY",
+            "DEPLOY_KEY",
+        ):
+            self.assertNotIn(forbidden, archive_json)
+
+        build_json = json.dumps(self.build_job)
+        self.assertNotIn("DEPLOY_KEY", build_json)
+
+        checkout_publish = step_named(self.publish_job, "Checkout")
+        self.assertEqual(checkout_publish["with"]["ssh-key"], "${{ secrets.DEPLOY_KEY }}")
+        self.assertNotIn("xcodebuild", code(json.dumps(self.publish_job)))
+
+    def test_teardown_steps_and_no_post_signing_restamp(self):
+        for step_name in ("Tear down signing and Notary key", "Remove Sparkle EdDSA private key"):
+            self.assertEqual(step_named(self.build_job, step_name)["if"], "always()")
+        self.assertNotIn("package-channel.sh", self.text)
+        self.assertEqual(
+            self.mac["env"]["DEVELOPER_DIR"],
+            "/Applications/Xcode_27.3.app/Contents/Developer",
+        )
+
+    def test_macos_plist_verifications_and_dsym_upload_precede_export(self):
+        names = [step.get("name") for step in self.build_job["steps"]]
+        verify_analytics = names.index("Verify analytics credentials")
+        verify_dsn = names.index("Verify crash reporting DSN")
+        verify_key = names.index("Verify AirFeedback App Key")
+        upload_dsyms = names.index("Upload dSYMs")
+        keep_dsyms = names.index("Keep the dSYMs")
+        export_step = names.index("Export .app")
+        self.assertEqual(verify_dsn, verify_analytics + 1)
+        self.assertEqual(verify_key, verify_dsn + 1)
+        self.assertLess(verify_key, upload_dsyms)
+        self.assertEqual(keep_dsyms, upload_dsyms + 1)
+        self.assertLess(keep_dsyms, export_step)
+
+        for name in ("Verify analytics credentials", "Verify crash reporting DSN", "Verify AirFeedback App Key"):
+            run = code(step_named(self.build_job, name)["run"])
+            self.assertIn("$MAC_ARCHIVE_PATH/Products/Applications/$SCHEME_NAME.app/Contents/Info.plist", run)
+
+        keep = step_named(self.build_job, "Keep the dSYMs")
+        self.assertEqual(keep["with"]["name"], "EhPanda-macOS-dSYMs")
+        self.assertEqual(keep["with"]["path"], "${{ env.MAC_ARCHIVE_PATH }}/dSYMs")
 
 
 if __name__ == "__main__":

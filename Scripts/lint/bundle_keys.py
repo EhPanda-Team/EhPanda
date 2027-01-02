@@ -51,7 +51,17 @@ IOS_ONLY_KEYS = (
 MACOS_FORBIDDEN_KEYS = KEYS + IOS_ONLY_KEYS
 MACOS_ONLY_KEYS = {
     'NSPrefersDisplaySafeAreaCompatibilityMode': False,
+    'SUEnableAutomaticChecks': True,
+    'SUEnableInstallerLauncherService': True,
+    'SUFeedURL': 'https://ehpanda.app/appcast.xml',
 }
+MACOS_REQUIRED_STRING_KEYS = ('LSMinimumSystemVersion', 'SUPublicEDKey')
+SPARKLE_KEYS = (
+    'SUEnableAutomaticChecks',
+    'SUEnableInstallerLauncherService',
+    'SUFeedURL',
+    'SUPublicEDKey',
+)
 PLATFORM_KEYS = ('ios', 'macos', 'visionos')
 
 
@@ -100,11 +110,22 @@ def findings(platform_key, app, root=ROOT):
                 found.append(BundleFinding(
                     platform_key, f'{key} is {built[key]!r} and must be {expected!r}'
                 ))
+        for key in MACOS_REQUIRED_STRING_KEYS:
+            if key not in built:
+                found.append(BundleFinding(platform_key, f'{key} is missing'))
+            elif not isinstance(built[key], str) or (key == 'LSMinimumSystemVersion' and not built[key].strip()):
+                found.append(BundleFinding(
+                    platform_key, f'{key} is {built[key]!r} and must be a valid string'
+                ))
     else:
         try:
             source = read_plist(Path(root) / SOURCE_PLIST)
         except ValueError as error:
             return [BundleFinding(platform_key, str(error))]
+        found += [
+            BundleFinding(platform_key, f'{key} is present and must not be')
+            for key in SPARKLE_KEYS if key in built
+        ]
         for key in KEYS:
             if key not in built:
                 found.append(BundleFinding(platform_key, f'{key} is missing'))

@@ -20,6 +20,7 @@ import MyTagsClient
 import Sharing
 import Testing
 import TestingSupport
+import UpdaterClient
 
 @Suite(.isolatedAppStorage)
 struct MacSettingsTests {
@@ -51,6 +52,7 @@ struct MacSettingsTests {
                     analyzeImageColors: { _ in .none },
                     calculateWebImageDiskCacheSize: { 2048 }
                 )
+                $0.updaterClient = .noop
             }
             store.exhaustivity = .off
 

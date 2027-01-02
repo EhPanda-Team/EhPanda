@@ -104,15 +104,34 @@ public struct NewSavedSearchView: View {
 }
 
 #if os(macOS)
+public struct MacSaveSearchPopoverModifier<PopoverContent: View>: ViewModifier {
+    @Binding private var store: StoreOf<NewSavedSearchReducer>?
+    private let popoverContent: (NewSavedSearchView) -> PopoverContent
+
+    public init(
+        store: Binding<StoreOf<NewSavedSearchReducer>?>,
+        @ViewBuilder content: @escaping (NewSavedSearchView) -> PopoverContent
+    ) {
+        _store = store
+        popoverContent = content
+    }
+
+    public func body(content: Content) -> some View {
+        content.popover(isPresented: Binding($store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+            if let saveStore = store {
+                popoverContent(NewSavedSearchView(store: saveStore))
+            }
+        }
+    }
+}
+
 extension View {
     /// Presents `NewSavedSearchView` as a macOS Safari-bookmark-style popover anchored beneath Save Search.
     public func macSaveSearchPopover<PopoverContent: View>(
         store: Binding<StoreOf<NewSavedSearchReducer>?>,
         @ViewBuilder content: @escaping (NewSavedSearchView) -> PopoverContent
-    ) -> some View {
-        popover(item: store, arrowEdge: .bottom) { saveStore in
-            content(NewSavedSearchView(store: saveStore))
-        }
+    ) -> ModifiedContent<Self, MacSaveSearchPopoverModifier<PopoverContent>> {
+        modifier(MacSaveSearchPopoverModifier(store: store, content: content))
     }
 }
 #endif

@@ -1,0 +1,18 @@
+// macOS release flavor — COMMITTED, used by `.github/workflows/mac-release.yml` when archiving
+// signed, notarized macOS builds:
+//
+//     xcodebuild archive -xcconfig Config/Mac.xcconfig ...
+//
+// The distribution channel stamp is set here at compile time because signed macOS binaries cannot
+// be modified or re-stamped after signing without invalidating the Developer ID signature and
+// notarization ticket.
+//
+// Settings passed with `-xcconfig` apply to every target, Swift packages included, above the
+// project's own files and below any `NAME=value` given on the command line.
+
+EHPANDA_DISPLAY_NAME = EhPanda
+EHPANDA_URL_SCHEME = ehpanda
+EHPANDA_DISTRIBUTION_CHANNEL = github
+
+ENABLE_HARDENED_RUNTIME[sdk=macosx*] = YES
+OTHER_CODE_SIGN_FLAGS = --timestamp $(inherited)

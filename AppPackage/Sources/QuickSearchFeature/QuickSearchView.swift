@@ -590,16 +590,44 @@ extension QuickSearchView {
 }
 
 #if os(macOS)
+public struct MacQuickSearchPopoverModifier<PopoverContent: View>: ViewModifier {
+    @Binding private var store: StoreOf<QuickSearchReducer>?
+    private let searchAction: (String) -> Void
+    private let popoverContent: (QuickSearchView) -> PopoverContent
+
+    public init(
+        store: Binding<StoreOf<QuickSearchReducer>?>,
+        searchAction: @escaping (String) -> Void,
+        @ViewBuilder content: @escaping (QuickSearchView) -> PopoverContent
+    ) {
+        _store = store
+        self.searchAction = searchAction
+        popoverContent = content
+    }
+
+    public func body(content: Content) -> some View {
+        content.popover(isPresented: Binding($store), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+            if let quickSearchStore = store {
+                popoverContent(QuickSearchView(store: quickSearchStore, searchAction: searchAction))
+            }
+        }
+    }
+}
+
 extension View {
     /// Presents `QuickSearchView` as a macOS toolbar popover anchored directly beneath the Quick Search button.
     public func macQuickSearchPopover<PopoverContent: View>(
         store: Binding<StoreOf<QuickSearchReducer>?>,
         searchAction: @escaping (String) -> Void,
         @ViewBuilder content: @escaping (QuickSearchView) -> PopoverContent
-    ) -> some View {
-        popover(item: store, arrowEdge: .bottom) { quickSearchStore in
-            content(QuickSearchView(store: quickSearchStore, searchAction: searchAction))
-        }
+    ) -> ModifiedContent<Self, MacQuickSearchPopoverModifier<PopoverContent>> {
+        modifier(
+            MacQuickSearchPopoverModifier(
+                store: store,
+                searchAction: searchAction,
+                content: content
+            )
+        )
     }
 }
 #endif

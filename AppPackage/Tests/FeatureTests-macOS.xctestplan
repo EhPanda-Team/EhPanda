@@ -287,6 +287,14 @@
         "name": "ImageSearchClientTests"
       },
       "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "UpdaterClientTests",
+        "name": "UpdaterClientTests"
+      },
+      "parallelizable": true
     }
   ],
   "version": 1

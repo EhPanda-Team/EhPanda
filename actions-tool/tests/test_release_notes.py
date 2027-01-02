@@ -404,6 +404,28 @@ class CommandLineTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, release_notes.telegram(notes, code, URL))
 
+    def test_appcast_renders_escaped_html_and_trailing_link_for_all_six_locales(self):
+        notes = release_notes.parse(TEXT)
+        notes["en"] = "Lead <tag> & fix.\nItem with & and >\n\nhttps://ehpanda.app"
+        notes["de"] = "Lead ]]>\nPunkt 1"
+        rendered = release_notes.appcast(notes)
+        self.assertEqual(list(rendered), ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"])
+        self.assertEqual(
+            rendered["en"],
+            '<p>Lead &lt;tag&gt; &amp; fix.</p>\n'
+            '<ul><li>Item with &amp; and &gt;</li></ul>\n'
+            '<p><a href="https://ehpanda.app">https://ehpanda.app</a></p>',
+        )
+        self.assertNotIn("]]>", rendered["de"])
+        self.assertIn("]]&gt;", rendered["de"])
+        self.assertEqual(release_notes.altstore_appcast_safe("x]]>y"), "x]]]]><![CDATA[>y")
+
+        cli = self.run_tool("appcast", str(FIXTURE))
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        payload = json.loads(cli.stdout)
+        self.assertEqual(list(payload), ["en", "de", "ja", "ko", "zh-Hans", "zh-Hant"])
+        self.assertIn("<ul><li>", payload["en"])
+
 
 class BetaDescriptionTests(unittest.TestCase):
     """A beta's release description stands in for the English notes when the version has no notes file yet, so it
