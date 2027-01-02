@@ -8,6 +8,7 @@ import DFClient
 import EhSettingClient
 import Foundation
 import HapticsClient
+import ImageLimitClient
 import LibraryClient
 import LogsClient
 import MyTagsClient
@@ -35,6 +36,7 @@ struct VisionSettingSplitViewTests {
             $0.dfClient = .noop
             $0.ehSettingClient = .noop
             $0.hapticsClient = .noop
+            $0.imageLimitClient = .noop
             $0.libraryClient = .noop
             $0.myTagsClient = .noop
         }

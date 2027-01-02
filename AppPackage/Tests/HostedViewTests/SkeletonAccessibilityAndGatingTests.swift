@@ -31,6 +31,7 @@ struct SkeletonAccessibilityAndGatingTests {
     }
 
     private static let phoneViewport = CGSize(width: 390, height: 844)
+    private static let loadingLabel = "Loading…"
     nonisolated private static let accessibilitySizes: [DynamicTypeSize] = [
         .accessibility1,
         .accessibility3,
@@ -48,8 +49,8 @@ struct SkeletonAccessibilityAndGatingTests {
                 .environment(\.skeletonAnimationDisabled, true)
             try AccessibilityElements.read(of: view, size: Self.phoneViewport) { elements, root in
                 let exposed = elements.filter({ $0 !== root && $0.isAccessibilityElement })
-                let loadingElements = exposed.filter({ $0.accessibilityLabel == "Loading" })
-                let unexpectedElements = exposed.filter({ $0.accessibilityLabel != "Loading" })
+                let loadingElements = exposed.filter({ $0.accessibilityLabel == Self.loadingLabel })
+                let unexpectedElements = exposed.filter({ $0.accessibilityLabel != Self.loadingLabel })
                 let unexpectedLabels = unexpectedElements.compactMap(\.accessibilityLabel)
                 #expect(
                     loadingElements.count == 1,
@@ -85,7 +86,7 @@ struct SkeletonAccessibilityAndGatingTests {
                     AccessibilityElements.identifier(of: $0) == itemIdentifier
                 })
                 let hasLoadingSkeleton = elements.contains(where: {
-                    $0 !== root && $0.isAccessibilityElement && $0.accessibilityLabel == "Loading"
+                    $0 !== root && $0.isAccessibilityElement && $0.accessibilityLabel == Self.loadingLabel
                 })
                 #expect(hasRealCell, "Expected populated gallery cell to stay visible during reload.")
                 #expect(!hasLoadingSkeleton, "Expected zero skeleton overlays when galleries are populated.")
@@ -182,7 +183,7 @@ struct SkeletonAccessibilityAndGatingTests {
             try AccessibilityElements.read(of: view, size: Self.phoneViewport) { elements, root in
                 let hasKnownTitle = elements.contains(where: { $0.accessibilityLabel == gallery.title })
                 let loadingElements = elements.filter({
-                    $0 !== root && $0.isAccessibilityElement && $0.accessibilityLabel == "Loading"
+                    $0 !== root && $0.isAccessibilityElement && $0.accessibilityLabel == Self.loadingLabel
                 })
                 #expect(hasKnownTitle, "Warm-entry Detail must expose known gallery title immediately.")
                 #expect(loadingElements.count == 1, "Warm-entry Detail body must expose one Loading element.")
@@ -207,8 +208,8 @@ struct SkeletonAccessibilityAndGatingTests {
 
             try AccessibilityElements.read(of: view, size: Self.phoneViewport) { elements, root in
                 let exposed = elements.filter({ $0 !== root && $0.isAccessibilityElement })
-                let loadingElements = exposed.filter({ $0.accessibilityLabel == "Loading" })
-                let unexpectedElements = exposed.filter({ $0.accessibilityLabel != "Loading" })
+                let loadingElements = exposed.filter({ $0.accessibilityLabel == Self.loadingLabel })
+                let unexpectedElements = exposed.filter({ $0.accessibilityLabel != Self.loadingLabel })
                 let unexpectedLabels = unexpectedElements.compactMap(\.accessibilityLabel)
                 #expect(loadingElements.count == 1, "Cold-entry Detail must expose exactly one Loading element.")
                 #expect(
@@ -290,7 +291,7 @@ struct SkeletonAccessibilityAndGatingTests {
 
         return try AccessibilityElements.read(of: cell, size: CGSize(width: width, height: 1_400)) { elements, root in
             let container = try #require(
-                elements.first(where: { $0 !== root && $0.accessibilityLabel == "Loading" }),
+                elements.first(where: { $0 !== root && $0.accessibilityLabel == Self.loadingLabel }),
                 "Missing Loading container for GalleryDetailCellSkeleton."
             )
             return container.accessibilityFrame.height
@@ -314,7 +315,7 @@ struct SkeletonAccessibilityAndGatingTests {
                 size: CGSize(width: width, height: 844)
             ) { elements, root in
                 let container = try #require(
-                    elements.first(where: { $0 !== root && $0.accessibilityLabel == "Loading" }),
+                    elements.first(where: { $0 !== root && $0.accessibilityLabel == Self.loadingLabel }),
                     "Missing Loading container for GalleryListSkeleton(.grid)."
                 )
                 return container.accessibilityFrame.height

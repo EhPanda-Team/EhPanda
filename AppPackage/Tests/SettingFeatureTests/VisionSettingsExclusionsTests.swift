@@ -147,10 +147,8 @@ private extension VisionSettingsExclusionsTests {
 
     static func appearanceMainBody(path: String, platform: Platform) throws -> String {
         let source = try preprocessedSource(path: path, platform: platform)
-        let marker = "struct SelectAppIconView"
-        guard let range = source.range(of: marker) else {
-            return source
-        }
+        let marker = "struct AppIconView"
+        let range = try #require(source.range(of: marker), "Missing \(marker) boundary in \(path).")
         return String(source[..<range.lowerBound])
     }
 

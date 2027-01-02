@@ -167,8 +167,11 @@ struct HomeSkeletonAndHistoryRefreshTests {
         #expect(!HomeSkeletonMetrics.usesTwoToplistColumns(
             viewportWidth: 390, rankingCoverWidth: 82, isMac: false
         ))
-        #expect(HomeSkeletonMetrics.usesTwoToplistColumns(
+        #expect(!HomeSkeletonMetrics.usesTwoToplistColumns(
             viewportWidth: 1024, rankingCoverWidth: 82, isMac: false
+        ))
+        #expect(HomeSkeletonMetrics.usesTwoToplistColumns(
+            viewportWidth: 1194, rankingCoverWidth: 82, isMac: false
         ))
         #expect(HomeSkeletonMetrics.usesTwoToplistColumns(
             viewportWidth: 900, rankingCoverWidth: 82, isMac: true

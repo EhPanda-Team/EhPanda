@@ -31,13 +31,13 @@ public struct SkeletonContainer<Content: View>: View {
 
     public var body: some View {
         containerBody
-            .allowsHitTesting(false)
             .modifier(
                 SkeletonAccessibilityModifier(
                     label: label,
                     suppressesContainer: suppressesAccessibilityContainer
                 )
             )
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder private var containerBody: some View {
@@ -65,9 +65,15 @@ private struct SkeletonAccessibilityModifier: ViewModifier {
         if suppressesContainer {
             content.accessibilityHidden(true)
         } else {
+            // Hide the skeleton subtree (including UIKit-backed List/Form views) and expose a single
+            // SwiftUI overlay node so VoiceOver always sees one "Loading…" element with the exact frame.
             content
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label)
+                .accessibilityHidden(true)
+                .overlay {
+                    Color.clear
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(label)
+                }
         }
     }
 }
