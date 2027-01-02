@@ -145,6 +145,7 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/ReadingView.swift": 2,
         "ReadingFeature/Support/AdvancedList.swift": 1,
         "ReadingFeature/Support/ControlPanel.swift": 1,
+        "ReadingFeature/Support/LiveTextScanCapsuleView.swift": 1,
         // The macOS thumbnail strip jumps directly to the active page without slide animation under Reduce Motion.
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 1,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 1,
@@ -159,9 +160,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1), and
-    // SkeletonContainer (+3).
-    private static let expectedEnvironmentReadTotal = 46
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1),
+    // SkeletonContainer (+3), and LiveTextScanCapsuleView (+1).
+    private static let expectedEnvironmentReadTotal = 47
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -248,6 +249,7 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/ReadingView.swift": 7,
         "ReadingFeature/Support/AdvancedList.swift": 2,
         "ReadingFeature/Support/ControlPanel.swift": 4,
+        "ReadingFeature/Support/LiveTextScanCapsuleView.swift": 2,
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 2,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 2,
         "ReadingFeature/Support/VisionReaderOrnament.swift": 2,
@@ -260,9 +262,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4), and
-    // SkeletonContainer (+6).
-    private static let expectedGateMentionTotal = 131
+    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4),
+    // SkeletonContainer (+6), and LiveTextScanCapsuleView (+2).
+    private static let expectedGateMentionTotal = 133
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 16
