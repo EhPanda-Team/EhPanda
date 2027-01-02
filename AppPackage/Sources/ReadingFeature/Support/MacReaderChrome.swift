@@ -43,6 +43,7 @@ struct MacReaderTitleCapsule: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .lineLimit(1)
+                    .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
             }
             .padding(.horizontal, 14)

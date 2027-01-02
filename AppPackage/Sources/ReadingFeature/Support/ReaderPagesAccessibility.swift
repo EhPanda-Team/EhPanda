@@ -14,6 +14,7 @@ import SwiftUI
 /// The pages' loading states and image URLs are read in this modifier rather than in `ReadingView.body`, so a page
 /// loading updates the element and not the whole reader.
 struct ReaderPagesAccessibility: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
     let store: StoreOf<ReadingReducer>
     /// The page the reader names (`ReaderPosition.displayedPage`).
     let page: Int
@@ -140,17 +141,38 @@ struct ReaderPagesAccessibility: ViewModifier {
         return .accessibilityPageStatus(String(localized: position), String(localized: status))
     }
 
+    static func scrollStep(
+        readingDirection: ReadingDirection,
+        edge: Edge,
+        layoutDirection: LayoutDirection
+    ) -> Int {
+        let physicalEdge: Edge = if layoutDirection == .rightToLeft {
+            switch edge {
+            case .leading: .trailing
+            case .trailing: .leading
+            case .top, .bottom: edge
+            }
+        } else {
+            edge
+        }
+        return switch (readingDirection, physicalEdge) {
+        case (.vertical, .bottom), (.leftToRight, .trailing), (.rightToLeft, .leading): 1
+        case (.vertical, .top), (.leftToRight, .leading), (.rightToLeft, .trailing): -1
+        default: 0
+        }
+    }
+
     /// Turns the page for a VoiceOver three-finger swipe, which reaches the element instead of the scroll view inside
     /// it. `edge` is the edge the content scrolls toward (Apple's own example refreshes on `.top`), so the swipe that
     /// scrolls on to the content below, or after in the reading direction, turns forward. The new position is
     /// announced as VoiceOver announces a scroll view's page; a turn the bounds stop announces the same position
     /// again, which VoiceOver reports as the border.
     private func scroll(toward edge: Edge) {
-        let step = switch (store.readingSetting.readingDirection, edge) {
-        case (.vertical, .bottom), (.leftToRight, .trailing), (.rightToLeft, .leading): 1
-        case (.vertical, .top), (.leftToRight, .leading), (.rightToLeft, .trailing): -1
-        default: 0
-        }
+        let step = Self.scrollStep(
+            readingDirection: store.readingSetting.readingDirection,
+            edge: edge,
+            layoutDirection: layoutDirection
+        )
         guard step != 0 else { return }
         turnPage(step)
         AccessibilityNotification.PageScrolled(String(localized: description(of: shownPages))).post()

@@ -50,6 +50,13 @@ struct ControlPanel: View {
         showsPanel && range.upperBound > range.lowerBound
     }
 
+    static func previewPageOrder(current: Int, count: Int, isReversed: Bool) -> [Int] {
+        guard count > 0 else { return [] }
+        let distance = (count - 1) / 2
+        let indices = Array((current - distance)...(current + distance))
+        return isReversed ? indices.reversed() : indices
+    }
+
     var body: some View {
         VStack {
             Spacer()
@@ -223,6 +230,7 @@ private struct LowerPanel: View {
                         .lineLimit(1)
                         .padding()
                 }
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(minHeight: 44)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sliderRowHeight = $0 }
                 .accessibilityElement(children: .contain)
@@ -307,6 +315,7 @@ private struct SliderPreivew: View {
                 .visible(checkIndex(page))
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
         // The window of slots is a pure function of `sliderValue` (and the size class / container
         // size), so the set of indices needing a URL is a *value*, not an appearance event: this
         // fires for the opening window via `initial: true` and again for every window the slider
@@ -343,13 +352,11 @@ private extension SliderPreivew {
         // Do NOT gate this on `previewURLs` being non-empty: this window drives
         // `fetchPreviewURLsAction`, so returning [] while empty deadlocks the tray (no indices →
         // no fetch → stays blank forever). `checkIndex` handles the bounds.
-        let currentIndex = Int(sliderValue)
-        let distance = (previewsCount - 1) / 2
-        let lowerBound = currentIndex - distance
-        let upperBound = currentIndex + distance
-
-        let indices = Array(lowerBound...upperBound)
-        return isReversed ? indices.reversed() : indices
+        ControlPanel.previewPageOrder(
+            current: Int(sliderValue),
+            count: previewsCount,
+            isReversed: isReversed
+        )
     }
     var previewSpacing: CGFloat { 10 }
     var previewHeight: CGFloat {
