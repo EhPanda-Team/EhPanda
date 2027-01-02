@@ -163,26 +163,50 @@ struct HomeSkeletonView: View {
         .background(Color.homeCardFallback, in: .rect(cornerRadius: 15))
     }
 
-    private var compactPopularCard: some View {
-        HStack(alignment: .top, spacing: 16) {
-            SkeletonCover(style: .homeCompact)
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    SkeletonTextLine(.subheadline, widthFraction: 0.94)
-                    SkeletonTextLine(.subheadline, widthFraction: 0.68)
+    @ViewBuilder private var compactPopularCard: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 16) {
+                    SkeletonCover(style: .homeCompact)
+                    VStack(alignment: .leading, spacing: 0) {
+                        SkeletonTextLine(.subheadline, widthFraction: 0.94)
+                        SkeletonTextLine(.subheadline, widthFraction: 0.68)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 4)
-                HStack(spacing: 14) {
-                    statColumn(labelWidth: 36, valueWidth: 28)
-                    statColumn(labelWidth: 38, valueWidth: 26)
-                    statColumn(labelWidth: 46, valueWidth: 48)
-                }
-                HStack(spacing: 6) {
-                    SkeletonPill(width: 52, height: 18, cornerRadius: 5, relativeTo: .caption2, usesSecondaryFill: true)
-                    SkeletonPill(width: 60, height: 18, cornerRadius: 5, relativeTo: .caption2, usesSecondaryFill: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    statLine(labelWidth: 64, valueWidth: 36)
+                    statLine(labelWidth: 68, valueWidth: 32)
+                    statLine(labelWidth: 84, valueWidth: 72)
                 }
             }
-            .frame(height: compactCoverSize.height)
+        } else {
+            HStack(alignment: .top, spacing: 16) {
+                SkeletonCover(style: .homeCompact)
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SkeletonTextLine(.subheadline, widthFraction: 0.94)
+                        SkeletonTextLine(.subheadline, widthFraction: 0.68)
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: 14) {
+                        statColumn(labelWidth: 36, valueWidth: 28)
+                        statColumn(labelWidth: 38, valueWidth: 26)
+                        statColumn(labelWidth: 46, valueWidth: 48)
+                    }
+                    HStack(spacing: 6) {
+                        SkeletonPill(
+                            width: 52, height: 18, cornerRadius: 5,
+                            relativeTo: .caption2, usesSecondaryFill: true
+                        )
+                        SkeletonPill(
+                            width: 60, height: 18, cornerRadius: 5,
+                            relativeTo: .caption2, usesSecondaryFill: true
+                        )
+                    }
+                }
+                .frame(minHeight: compactCoverSize.height)
+            }
         }
     }
 
@@ -215,6 +239,13 @@ struct HomeSkeletonView: View {
 
     private func statColumn(labelWidth: CGFloat, valueWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            SkeletonTextLine(.caption, width: labelWidth, usesSecondaryFill: true)
+            SkeletonTextLine(.caption, width: valueWidth)
+        }
+    }
+
+    private func statLine(labelWidth: CGFloat, valueWidth: CGFloat) -> some View {
+        HStack(spacing: 8) {
             SkeletonTextLine(.caption, width: labelWidth, usesSecondaryFill: true)
             SkeletonTextLine(.caption, width: valueWidth)
         }
