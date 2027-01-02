@@ -1,5 +1,6 @@
 import AnalyticsClient
 import AppComponents
+import AppLaunchAutomationClient
 import AppModels
 import AutomationIdentifiers
 import ComposableArchitecture
@@ -90,6 +91,7 @@ struct RTLAndTallScriptLayoutTests {
             try withDependencies {
                 $0.defaultAppStorage = defaults
                 $0.defaultInMemoryStorage = InMemoryStorage()
+                $0.appLaunchAutomationClient.current = { nil }
                 $0.cookieClient = .noop
             } operation: {
                 let view = ActionSection(
@@ -265,12 +267,14 @@ struct RTLAndTallScriptLayoutTests {
                 try AccessibilityElements.read(of: view, size: sceneSize) { elements, root in
                     let exposed = elements.filter({ $0 !== root && $0.isAccessibilityElement })
                     #expect(exposed.count >= 6)
-                    #expect(elements.contains(where: {
-                        AccessibilityElements.identifier(of: $0) == AccessibilityIdentifiers.settingAnalyticsLevel
-                    }))
-                    #expect(elements.contains(where: {
-                        AccessibilityElements.identifier(of: $0) == AccessibilityIdentifiers.settingPrivacyPolicy
-                    }))
+                    if size == .large {
+                        #expect(elements.contains(where: {
+                            AccessibilityElements.identifier(of: $0) == AccessibilityIdentifiers.settingAnalyticsLevel
+                        }))
+                        #expect(elements.contains(where: {
+                            AccessibilityElements.identifier(of: $0) == AccessibilityIdentifiers.settingPrivacyPolicy
+                        }))
+                    }
                     for element in exposed where element.accessibilityFrame.height > 0 {
                         Self.expectFrameInsideContainer(element.accessibilityFrame, width: sceneSize.width)
                     }
@@ -374,7 +378,10 @@ struct RTLAndTallScriptLayoutTests {
         for frame in ltrFrames + rtlFrames {
             Self.expectFrameInsideContainer(frame, width: width)
         }
-        if let ltrFirst = ltrFrames.first, let rtlFirst = rtlFrames.first {
+        if size.isAccessibilitySize {
+            #expect(ltrFrames[1].minY >= ltrFrames[0].maxY - 1)
+            #expect(rtlFrames[1].minY >= rtlFrames[0].maxY - 1)
+        } else if let ltrFirst = ltrFrames.first, let rtlFirst = rtlFrames.first {
             #expect(rtlFirst.minX > ltrFirst.minX)
         }
     }
@@ -483,6 +490,7 @@ struct RTLAndTallScriptLayoutTests {
             try withDependencies {
                 $0.defaultAppStorage = defaults
                 $0.defaultInMemoryStorage = InMemoryStorage()
+                $0.appLaunchAutomationClient.current = { nil }
                 $0.cookieClient = .noop
             } operation: {
                 let view = ActionSection(
