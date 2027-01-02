@@ -237,11 +237,13 @@ public struct DownloadsView: View {
 }
 
 // MARK: Subviews
-private extension DownloadsView {
+extension DownloadsView {
     static func showsInitialSkeleton(loadingState: LoadingState, downloadsIsEmpty: Bool) -> Bool {
         loadingState == .loading && downloadsIsEmpty
     }
+}
 
+private extension DownloadsView {
     @ContentBuilder private var downloadsList: some View {
         SkeletonSwapView(
             isShowingSkeleton: Self.showsInitialSkeleton(
