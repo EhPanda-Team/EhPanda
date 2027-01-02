@@ -25,6 +25,7 @@
       "selectedTests": [
         "AccessibilityAuditUITests/testDownloadsSelectionAudit()",
         "AccessibilityAuditUITests/testFavoritesSelectionAudit()",
+        "AccessibilityAuditUITests/testImageSearchSheetAudit()",
         "AccessibilityAuditUITests/testPadFeedbackPageAudit()",
         "AccessibilityAuditUITests/testPadSettingAndGalleryModalsAudit()",
         "DeepLinkPadUITests/testPadTabModalReplacedByDeepLink()",
@@ -46,6 +47,8 @@
         "FeedbackUITests/testThePadAnonymityLineCanBeReached()",
         "GallerySheetResizePadUITests/testDetailSearchGridAtAccessibilitySizeKeepsPinnedNavBarAndCellLayout()",
         "GallerySheetResizePadUITests/testGallerySheetGrowsForTagSearchStaysAcrossNestedPushAndShrinksAfterBack()",
+        "ImageSearchUITests/testPushedKeywordSearchViewOpensImageSearchSheet()",
+        "ImageSearchUITests/testSearchRootEntrySheetTogglesPrivacyFooterAndZeroHistory()",
         "FilterRulesTitleLayoutUITests/testAddRuleOpensNewRuleWithTheKeywordFieldFocused()",
         "FilterRulesTitleLayoutUITests/testEmptyStateTitleAndAddRuleAreReachableAtAX5()",
         "FilterRulesTitleLayoutUITests/testTitleAtColdLaunchAX1()",

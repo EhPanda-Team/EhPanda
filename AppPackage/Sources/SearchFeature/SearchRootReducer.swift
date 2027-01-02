@@ -29,6 +29,7 @@ public struct SearchRootReducer: Sendable {
     public enum Destination {
         case filters(FiltersReducer)
         case quickSearch(QuickSearchReducer)
+        case imageSearch(ImageSearchReducer)
     }
 
     @ObservableState
@@ -90,6 +91,7 @@ public struct SearchRootReducer: Sendable {
         case setKeyword(String)
         case filtersButtonTapped
         case quickSearchButtonTapped
+        case imageSearchButtonTapped
         case destination(PresentationAction<Destination.Action>)
 
         case appendHistoryKeyword(String)
@@ -163,6 +165,9 @@ public struct SearchRootReducer: Sendable {
             case let .path(.element(id: _, action: .search(.delegate(.openMacReader(readingState))))):
                 return .send(.delegate(.openMacReader(readingState)))
 
+            case .path(.element(id: _, action: .search(.delegate(.openLogin)))):
+                return .send(.delegate(.openLogin))
+
             case .delegate:
                 return .none
 
@@ -221,6 +226,21 @@ public struct SearchRootReducer: Sendable {
                 state.destination = .quickSearch(QuickSearchReducer.State())
                 // Records that the quick-search panel was opened from the Search-root surface (D-14).
                 return .run(operation: { _ in analyticsClient.send(.quickSearchPanelOpened(.searchRoot)) })
+
+            case .imageSearchButtonTapped:
+                state.destination = .imageSearch(ImageSearchReducer.State())
+                return .send(.destination(.presented(.imageSearch(.onPresented))))
+
+            case .destination(.presented(.imageSearch(.delegate(.completed(let session))))):
+                state.destination = nil
+                guard let id = state.path.appendGuardingDuplicate(
+                    .search(.init(imageSession: session))
+                ) else { return .none }
+                return .send(.path(.element(id: id, action: .search(.onPresented))))
+
+            case .destination(.presented(.imageSearch(.delegate(.openLogin)))):
+                state.destination = nil
+                return .send(.delegate(.openLogin))
 
             case .destination:
                 return .none
@@ -285,6 +305,11 @@ public struct SearchRootReducer: Sendable {
         .haptics(
             unwrapping: \.destination,
             case: \.filters,
+            hapticsClient: hapticsClient
+        )
+        .haptics(
+            unwrapping: \.destination,
+            case: \.imageSearch,
             hapticsClient: hapticsClient
         )
         .ifLet(\.$destination, action: \.destination)

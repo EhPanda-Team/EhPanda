@@ -95,6 +95,12 @@ public struct SearchRootView: View {
             .privacyMask()
         }
         #endif
+        .sheet(
+            item: $store.scope(\.$destination, action: \.destination).imageSearch
+        ) { store in
+            ImageSearchView(store: store)
+                .privacyMask()
+        }
         .searchable(text: $store.keyword, placement: .platformDrawerAlwaysVisible)
         .macFindFocusable()
         .searchSuggestions {
@@ -112,6 +118,14 @@ public struct SearchRootView: View {
     }
 
     @ContentBuilder private func toolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            ImageSearchButton {
+                store.send(.imageSearchButtonTapped)
+            }
+            #if !os(macOS)
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            #endif
+        }
         ToolbarItem(placement: .platformTopBarTrailing) {
             QuickSearchButton {
                 store.send(.quickSearchButtonTapped)

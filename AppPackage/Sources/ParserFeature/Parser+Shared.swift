@@ -118,6 +118,51 @@ extension Parser {
         return components.url
     }
 
+    /// Parses `var ulhost = "<url>";` and resolves the site's `image_lookup.php` endpoint when the
+    /// scheme is HTTPS and the host stays within the active site's trust boundary.
+    public static func parseUploadHost(doc: any HTMLDocument, for host: GalleryHost) -> URL? {
+        guard let raw = parseScriptVariable(name: "ulhost", doc: doc) else {
+            return nil
+        }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let url = URL(string: trimmed),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == "https",
+              components.user == nil,
+              components.password == nil,
+              let parsedHost = components.host?.lowercased(),
+              isTrustedUploadHost(parsedHost, for: host)
+        else {
+            return nil
+        }
+
+        var path = components.path
+        while path.hasSuffix("/") {
+            path.removeLast()
+        }
+        if !path.hasSuffix("/image_lookup.php") {
+            path += "/image_lookup.php"
+        }
+        components.scheme = "https"
+        components.host = parsedHost
+        components.path = path
+        components.query = nil
+        components.fragment = nil
+        return components.url
+    }
+
+    private static func isTrustedUploadHost(_ parsedHost: String, for host: GalleryHost) -> Bool {
+        let trustedDomain: String
+        switch host {
+        case .ehentai:
+            trustedDomain = "e-hentai.org"
+        case .exhentai:
+            trustedDomain = "exhentai.org"
+        }
+        return parsedHost == trustedDomain || parsedHost.hasSuffix("." + trustedDomain)
+    }
+
     static func parseScriptDate(name: String, doc: any HTMLDocument) -> Date? {
         guard let value = parseScriptVariable(name: name, doc: doc), !value.isEmpty else { return nil }
         // An invalid optional script date intentionally degrades to nil.

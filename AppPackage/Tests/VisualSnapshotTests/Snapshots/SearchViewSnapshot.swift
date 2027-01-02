@@ -68,6 +68,38 @@ enum SearchViewSnapshot: SnapshotProvider {
                 factory: ScenarioFactory(
                     make: { LibraryScenarios.searchResults(.failed(.networkingFailed)) }
                 ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "image-search-results-list",
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 1335, large: 1367, accessibility5: 4834),
+                        landscape: .init(xSmall: 1266, large: 1266, accessibility5: 2375)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1279, large: 1279, accessibility5: 2394),
+                        landscape: .init(xSmall: 1279, large: 1279, accessibility5: 2318)
+                    )
+                ),
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.imageSearchResults(.loaded(.row)) }, prepare: artwork
+                ).restingAtTop()
+            ),
+            SnapshotState(
+                id: "image-search-results-no-hits",
+                heights: .committed(
+                    iphone: .init(
+                        portrait: .init(xSmall: 912, large: 912, accessibility5: 2154),
+                        landscape: .init(xSmall: 581, large: 608, accessibility5: 1228)
+                    ),
+                    ipad: .init(
+                        portrait: .init(xSmall: 1210, large: 1210, accessibility5: 1240),
+                        landscape: .init(xSmall: 834, large: 834, accessibility5: 1124)
+                    )
+                ),
+                factory: ScenarioFactory(
+                    make: { LibraryScenarios.imageSearchResults(.loaded(.row), noHits: true) }
+                ).restingAtTop()
             )
         ]
     }

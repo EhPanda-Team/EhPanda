@@ -9,55 +9,7 @@ import SFSafeSymbolsExt
 import Sharing
 public import SwiftUI
 
-/// Callbacks and session context supplying favorites actions to `GalleryList` rows and grid tiles.
-@MainActor
-public struct GalleryListFavoriteActions {
-    public let isSignedIn: Bool
-    public let user: User
-    public let onAdd: @MainActor (Gallery, Int) -> Void
-    public let onChangeCategory: @MainActor (Gallery, Int) -> Void
-    public let onRemove: @MainActor (Gallery) -> Void
-    public let onOpenCategoryPicker: @MainActor (Gallery) -> Void
-    public let onAddBatch: @MainActor ([Gallery], Int) -> Void
-    public let onChangeCategoryBatch: @MainActor ([Gallery], Int) -> Void
-    public let onRemoveBatch: @MainActor ([Gallery]) -> Void
-
-    public init(
-        isSignedIn: Bool,
-        user: User,
-        onAdd: @escaping @MainActor (Gallery, Int) -> Void,
-        onChangeCategory: @escaping @MainActor (Gallery, Int) -> Void,
-        onRemove: @escaping @MainActor (Gallery) -> Void,
-        onOpenCategoryPicker: @escaping @MainActor (Gallery) -> Void,
-        onAddBatch: (@MainActor ([Gallery], Int) -> Void)? = nil,
-        onChangeCategoryBatch: (@MainActor ([Gallery], Int) -> Void)? = nil,
-        onRemoveBatch: (@MainActor ([Gallery]) -> Void)? = nil
-    ) {
-        self.isSignedIn = isSignedIn
-        self.user = user
-        self.onAdd = onAdd
-        self.onChangeCategory = onChangeCategory
-        self.onRemove = onRemove
-        self.onOpenCategoryPicker = onOpenCategoryPicker
-        self.onAddBatch = onAddBatch ?? { galleries, slot in
-            for gallery in galleries {
-                onAdd(gallery, slot)
-            }
-        }
-        self.onChangeCategoryBatch = onChangeCategoryBatch ?? { galleries, slot in
-            for gallery in galleries {
-                onChangeCategory(gallery, slot)
-            }
-        }
-        self.onRemoveBatch = onRemoveBatch ?? { galleries in
-            for gallery in galleries {
-                onRemove(gallery)
-            }
-        }
-    }
-}
-
-public struct GalleryList: View {
+public struct GalleryList<Header: View, CustomEmpty: View>: View {
     @AccessibilityFocusState private var localFocusedGalleryID: String?
     @State private var localScrollPositionID: String?
     /// The notice's bottom edge in the list's frame, measured only while the error view shows; `nil` until the
@@ -78,6 +30,8 @@ public struct GalleryList: View {
     private let loadingState: LoadingState
     private let footerLoadingState: LoadingState
     private let notice: LocalizedStringResource?
+    private let showsHeader: Bool
+    private let showsCustomEmpty: Bool
     private let fetchAction: (() -> Void)?
     private let fetchMoreAction: (() -> Void)?
     private let navigateAction: ((Gallery) -> Void)?
@@ -90,7 +44,10 @@ public struct GalleryList: View {
     private let filteredEmptyState: FilteredEmptyKind?
     private let isSkipCapped: Bool
     private let loadMoreAction: (() -> Void)?
+    private let loginAction: (() -> Void)?
     private let refilterValue: SiteListFilter
+    private let header: Header
+    private let customEmpty: CustomEmpty
 
     public init(
         displayMode: GalleryListDisplayMode,
@@ -98,6 +55,8 @@ public struct GalleryList: View {
         galleries: [Gallery], pageNumber: PageNumber?,
         loadingState: LoadingState, footerLoadingState: LoadingState,
         notice: LocalizedStringResource? = nil,
+        showsHeader: Bool = false,
+        showsCustomEmpty: Bool = false,
         fetchAction: (() -> Void)? = nil,
         fetchMoreAction: (() -> Void)? = nil,
         navigateAction: ((Gallery) -> Void)? = nil,
@@ -111,7 +70,10 @@ public struct GalleryList: View {
         filteredEmptyState: FilteredEmptyKind? = nil,
         isSkipCapped: Bool = false,
         loadMoreAction: (() -> Void)? = nil,
-        refilterValue: SiteListFilter = .inactive
+        loginAction: (() -> Void)? = nil,
+        refilterValue: SiteListFilter = .inactive,
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder customEmpty: () -> CustomEmpty
     ) {
         self.galleries = galleries
         self.downloadBadges = downloadBadges
@@ -121,6 +83,8 @@ public struct GalleryList: View {
         self.displayMode = displayMode
         self.showsGridRating = showsGridRating
         self.notice = notice
+        self.showsHeader = showsHeader
+        self.showsCustomEmpty = showsCustomEmpty
         self.fetchAction = fetchAction
         self.fetchMoreAction = fetchMoreAction
         self.navigateAction = navigateAction
@@ -133,7 +97,10 @@ public struct GalleryList: View {
         self.filteredEmptyState = filteredEmptyState
         self.isSkipCapped = isSkipCapped
         self.loadMoreAction = loadMoreAction
+        self.loginAction = loginAction
         self.refilterValue = refilterValue
+        self.header = header()
+        self.customEmpty = customEmpty()
     }
 
     private var effectiveDisplayMode: GalleryListDisplayMode {
@@ -144,10 +111,20 @@ public struct GalleryList: View {
         #endif
     }
 
+    private var hasTopElement: Bool {
+        notice != nil || showsHeader
+    }
+
+    private var showsOverlay: Bool {
+        loadingState.is(\.failed)
+            || (filteredEmptyState != nil && loadingState == .idle)
+            || (showsCustomEmpty && loadingState == .idle && filteredEmptyState == nil)
+    }
+
     public var body: some View {
         let focusedGalleryID = galleryFocus ?? $localFocusedGalleryID
         let scrollPosition = externalScrollPositionID ?? $localScrollPositionID
-        let measuredNoticeBottom = notice != nil && loadingState.is(\.failed) ? $noticeBottom : nil
+        let measuredNoticeBottom = hasTopElement && showsOverlay ? $noticeBottom : nil
         VStack(spacing: 0) {
             switch effectiveDisplayMode {
             case .row:
@@ -157,6 +134,7 @@ public struct GalleryList: View {
                     footerLoadingState: footerLoadingState,
                     isSkipCapped: isSkipCapped,
                     notice: notice,
+                    showsHeader: showsHeader,
                     noticeBottom: measuredNoticeBottom,
                     fetchMoreAction: fetchMoreAction,
                     loadMoreAction: loadMoreAction,
@@ -167,7 +145,8 @@ public struct GalleryList: View {
                     selection: selection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition
+                    scrollPositionID: scrollPosition,
+                    header: header
                 )
             case .grid:
                 GridList(
@@ -177,6 +156,7 @@ public struct GalleryList: View {
                     footerLoadingState: footerLoadingState,
                     isSkipCapped: isSkipCapped,
                     notice: notice,
+                    showsHeader: showsHeader,
                     noticeBottom: measuredNoticeBottom,
                     fetchMoreAction: fetchMoreAction,
                     loadMoreAction: loadMoreAction,
@@ -187,7 +167,8 @@ public struct GalleryList: View {
                     selection: selection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition
+                    scrollPositionID: scrollPosition,
+                    header: header
                 )
             }
         }
@@ -198,8 +179,8 @@ public struct GalleryList: View {
                     $0.visible(loadingState == .loading)
                 }
         }
-        // VoiceOver reads the list, and with it the notice, before the error over it.
-        .accessibilitySortPriority(notice == nil ? 0 : 1)
+        // VoiceOver reads the list, and with it the notice/header, before the overlay over it.
+        .accessibilitySortPriority(hasTopElement ? 1 : 0)
         .coordinateSpace(.galleryList)
         // The error view is on the page only while the list has failed, and fades as it comes and goes. Kept there
         // at opacity 0 it still took part in layout, and a `ContentUnavailableView` that gets less height than it
@@ -208,15 +189,25 @@ public struct GalleryList: View {
         // spacing the system gives it (`GalleryListErrorViewTests`).
         .overlay {
             if let error = loadingState.failed {
-                errorView(error)
-                    .transition(.opacity.animation(.default))
+                if error == .loginRequired, let loginAction {
+                    clearingOverlay(NotLoginView(action: loginAction))
+                        .transition(.opacity.animation(.default))
+                } else {
+                    errorView(error)
+                        .transition(.opacity.animation(.default))
+                }
             } else if let filteredEmptyState, loadingState == .idle {
-                FilteredEmptyView(
-                    kind: filteredEmptyState,
-                    headingFocus: $isFilteredEmptyHeadingFocused,
-                    action: filteredEmptyState == .moreAvailable ? loadMoreAction : fetchAction
+                clearingOverlay(
+                    FilteredEmptyView(
+                        kind: filteredEmptyState,
+                        headingFocus: $isFilteredEmptyHeadingFocused,
+                        action: filteredEmptyState == .moreAvailable ? loadMoreAction : fetchAction
+                    )
                 )
                 .transition(.opacity.animation(.default))
+            } else if showsCustomEmpty, loadingState == .idle {
+                clearingOverlay(customEmpty)
+                    .transition(.opacity.animation(.default))
             }
         }
         // The notice's measure and the wait for it are layout state of this view, not reducer state, and the
@@ -225,9 +216,9 @@ public struct GalleryList: View {
         // failure's notice unmeasured.
         // reason: notice measurement wait is view-owned layout state cancelled via .task(id:).
         // swiftlint:disable:next lifecycle_modifiers
-        .task(id: notice != nil && loadingState.is(\.failed)) {
+        .task(id: hasTopElement && showsOverlay) {
             noticeUnmeasured = false
-            guard notice != nil, loadingState.is(\.failed) else {
+            guard hasTopElement, showsOverlay else {
                 noticeBottom = nil
                 return
             }
@@ -267,13 +258,24 @@ public struct GalleryList: View {
     /// frame over the notice; a notice that is not measured within a quarter of a second is not on screen, and the
     /// view is drawn over the whole list.
     @ViewBuilder private func errorView(_ error: AppError) -> some View {
-        if notice == nil {
-            ErrorView(error: error, action: fetchAction)
+        let whole = ErrorView(error: error, action: fetchAction)
+        if !hasTopElement {
+            whole
         } else {
-            let whole = ErrorView(error: error, action: fetchAction)
+            let compact = ErrorView(error: error, showsSymbol: false, action: fetchAction)
+            clearingOverlay(whole, compact: dynamicTypeSize.isAccessibilitySize ? compact : nil)
+        }
+    }
+
+    @ViewBuilder private func clearingOverlay<Content: View>(
+        _ whole: Content,
+        compact: Content? = nil
+    ) -> some View {
+        if !hasTopElement {
+            whole
+        } else {
             NoticeClearingLayout(noticeBottom: noticeBottom ?? 0) {
-                if dynamicTypeSize.isAccessibilitySize {
-                    let compact = ErrorView(error: error, showsSymbol: false, action: fetchAction)
+                if let compact {
                     ViewThatFits(in: .vertical) {
                         whole
                         compact
@@ -288,6 +290,59 @@ public struct GalleryList: View {
             }
             .opacity(noticeBottom == nil && !noticeUnmeasured ? 0 : 1)
         }
+    }
+}
+
+extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
+    public init(
+        displayMode: GalleryListDisplayMode,
+        showsGridRating: Bool = true,
+        galleries: [Gallery], pageNumber: PageNumber?,
+        loadingState: LoadingState, footerLoadingState: LoadingState,
+        notice: LocalizedStringResource? = nil,
+        fetchAction: (() -> Void)? = nil,
+        fetchMoreAction: (() -> Void)? = nil,
+        navigateAction: ((Gallery) -> Void)? = nil,
+        readAction: ((Gallery) -> Void)? = nil,
+        translateAction: ((String) -> TagTranslationLookup)? = nil,
+        favoriteActions: GalleryListFavoriteActions? = nil,
+        selection: GalleryListSelection? = nil,
+        downloadBadges: [String: DownloadBadge] = [:],
+        galleryFocus: AccessibilityFocusState<String?>.Binding? = nil,
+        scrollPositionID: Binding<String?>? = nil,
+        filteredEmptyState: FilteredEmptyKind? = nil,
+        isSkipCapped: Bool = false,
+        loadMoreAction: (() -> Void)? = nil,
+        refilterValue: SiteListFilter = .inactive
+    ) {
+        self.init(
+            displayMode: displayMode,
+            showsGridRating: showsGridRating,
+            galleries: galleries,
+            pageNumber: pageNumber,
+            loadingState: loadingState,
+            footerLoadingState: footerLoadingState,
+            notice: notice,
+            showsHeader: false,
+            showsCustomEmpty: false,
+            fetchAction: fetchAction,
+            fetchMoreAction: fetchMoreAction,
+            navigateAction: navigateAction,
+            readAction: readAction,
+            translateAction: translateAction,
+            favoriteActions: favoriteActions,
+            selection: selection,
+            downloadBadges: downloadBadges,
+            galleryFocus: galleryFocus,
+            scrollPositionID: scrollPositionID,
+            filteredEmptyState: filteredEmptyState,
+            isSkipCapped: isSkipCapped,
+            loadMoreAction: loadMoreAction,
+            loginAction: nil,
+            refilterValue: refilterValue,
+            header: { EmptyView() },
+            customEmpty: { EmptyView() }
+        )
     }
 }
 
@@ -341,7 +396,7 @@ private struct NoticeBottomReporter: ViewModifier {
     }
 }
 // MARK: DetailList
-private struct DetailList: View {
+private struct DetailList<Header: View>: View {
     @Binding private var scrollPositionID: String?
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
@@ -351,6 +406,7 @@ private struct DetailList: View {
     private let footerLoadingState: LoadingState
     private let isSkipCapped: Bool
     private let notice: LocalizedStringResource?
+    private let showsHeader: Bool
     private let noticeBottom: Binding<CGFloat?>?
     private let fetchMoreAction: (() -> Void)?
     private let loadMoreAction: (() -> Void)?
@@ -359,10 +415,12 @@ private struct DetailList: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let favoriteActions: GalleryListFavoriteActions?
     private let selection: GalleryListSelection?
+    private let header: Header
 
     init(
         galleries: [Gallery], pageNumber: PageNumber?,
         footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
+        showsHeader: Bool = false,
         noticeBottom: Binding<CGFloat?>? = nil,
         fetchMoreAction: (() -> Void)?,
         loadMoreAction: (() -> Void)?,
@@ -373,7 +431,8 @@ private struct DetailList: View {
         selection: GalleryListSelection? = nil,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
-        scrollPositionID: Binding<String?>
+        scrollPositionID: Binding<String?>,
+        header: Header
     ) {
         _scrollPositionID = scrollPositionID
         self.galleries = galleries
@@ -382,6 +441,7 @@ private struct DetailList: View {
         self.footerLoadingState = footerLoadingState
         self.isSkipCapped = isSkipCapped
         self.notice = notice
+        self.showsHeader = showsHeader
         self.noticeBottom = noticeBottom
         self.fetchMoreAction = fetchMoreAction
         self.loadMoreAction = loadMoreAction
@@ -391,6 +451,7 @@ private struct DetailList: View {
         self.favoriteActions = favoriteActions
         self.selection = selection
         self.galleryFocus = galleryFocus
+        self.header = header
     }
 
     private var isSelecting: Bool {
@@ -426,6 +487,15 @@ private struct DetailList: View {
 
     var body: some View {
         GalleryAnchoredList(anchorID: $scrollPositionID, ids: galleries.map(\.id)) {
+            if showsHeader {
+                Section {
+                    header
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .modifier(NoticeBottomReporter(bottom: notice == nil ? noticeBottom : nil))
+                }
+            }
             if let notice {
                 ListNoticeView(notice: notice)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
@@ -510,8 +580,22 @@ private struct DetailList: View {
         }
     }
 }
+// MARK: GridListMetrics
+private enum GridListMetrics {
+    #if os(macOS)
+    nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
+    /// The sides on which the scroll view's content has its own margin.
+    static let contentMarginEdges: Edge.Set = .horizontal
+    #else
+    /// The sides on which the scroll view's content has its own margin.
+    static let contentMarginEdges: Edge.Set = .trailing
+    #endif
+    /// The gap between grid rows, and the space above and below the notice.
+    static let rowSpacing: CGFloat = 16
+}
+
 // MARK: GridList
-private struct GridList: View {
+private struct GridList<Header: View>: View {
     @Binding private var scrollPositionID: String?
     #if os(macOS)
     @State private var localSelectedIDs = Set<String>()
@@ -522,17 +606,12 @@ private struct GridList: View {
     @State private var marqueeCurrent: CGPoint?
     @State private var marqueeBaseSelection = Set<String>()
     @FocusState private var isMacGridFocused: Bool
-    private nonisolated static let marqueeCoordinateSpace = "gallery_list_grid_marquee"
     #else
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.galleryGridKeepsTwoColumns) private var keepsTwoColumns
     @ScaledMetric(relativeTo: .callout) private var minCellWidth = GalleryGridLayout.minimumCellWidth
     @State private var gridWidth: CGFloat?
     #endif
-    /// The gap between grid rows, and the space above and below the notice. The notice is the grid's header, not a
-    /// caption of the first covers, so the grid's own row gap sets it off on both sides (owner decision,
-    /// 2026-11-21). A fixed 16 at every text size, like the row gap it matches, so not a `@ScaledMetric`.
-    private static let rowSpacing: CGFloat = 16
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
 
     private let galleries: [Gallery]
@@ -542,6 +621,7 @@ private struct GridList: View {
     private let footerLoadingState: LoadingState
     private let isSkipCapped: Bool
     private let notice: LocalizedStringResource?
+    private let showsHeader: Bool
     private let noticeBottom: Binding<CGFloat?>?
     private let fetchMoreAction: (() -> Void)?
     private let loadMoreAction: (() -> Void)?
@@ -550,11 +630,13 @@ private struct GridList: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let favoriteActions: GalleryListFavoriteActions?
     private let selection: GalleryListSelection?
+    private let header: Header
 
     init(
         showsRating: Bool,
         galleries: [Gallery], pageNumber: PageNumber?,
         footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
+        showsHeader: Bool = false,
         noticeBottom: Binding<CGFloat?>? = nil,
         fetchMoreAction: (() -> Void)?,
         loadMoreAction: (() -> Void)?,
@@ -565,7 +647,8 @@ private struct GridList: View {
         selection: GalleryListSelection? = nil,
         downloadBadges: [String: DownloadBadge] = [:],
         galleryFocus: AccessibilityFocusState<String?>.Binding,
-        scrollPositionID: Binding<String?>
+        scrollPositionID: Binding<String?>,
+        header: Header
     ) {
         _scrollPositionID = scrollPositionID
         self.galleries = galleries
@@ -575,6 +658,7 @@ private struct GridList: View {
         self.footerLoadingState = footerLoadingState
         self.isSkipCapped = isSkipCapped
         self.notice = notice
+        self.showsHeader = showsHeader
         self.noticeBottom = noticeBottom
         self.fetchMoreAction = fetchMoreAction
         self.loadMoreAction = loadMoreAction
@@ -584,6 +668,7 @@ private struct GridList: View {
         self.favoriteActions = favoriteActions
         self.selection = selection
         self.galleryFocus = galleryFocus
+        self.header = header
     }
 
     var body: some View {
@@ -599,22 +684,20 @@ private struct GridList: View {
         #endif
     }
 
-    /// The sides on which the scroll view's content has its own margin. On iPhone, iPad and Vision Pro the leading one
-    /// is the scroll view's (`gridLeadingMargin()`).
-    #if os(macOS)
-    private static let contentMarginEdges: Edge.Set = .horizontal
-    #else
-    private static let contentMarginEdges: Edge.Set = .trailing
-    #endif
-
     @ViewBuilder private var scrollContent: some View {
-        VStack(spacing: Self.rowSpacing) {
+        VStack(spacing: GridListMetrics.rowSpacing) {
+            if showsHeader {
+                header
+                    .padding(GridListMetrics.contentMarginEdges)
+                    .modifier(NoticeBottomReporter(bottom: notice == nil ? noticeBottom : nil))
+                    .padding(.top, GridListMetrics.rowSpacing)
+            }
             if let notice {
                 ListNoticeView(notice: notice)
-                    .padding(Self.contentMarginEdges)
+                    .padding(GridListMetrics.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
                     // After the reporter, so the bottom it reports stays the label's own.
-                    .padding(.top, Self.rowSpacing)
+                    .padding(.top, showsHeader ? 0 : GridListMetrics.rowSpacing)
             }
             grid
         }
@@ -624,14 +707,14 @@ private struct GridList: View {
                     loadingState: footerLoadingState, isSkipCapped: true,
                     retryAction: fetchMoreAction, loadMoreAction: loadMoreAction
                 )
-                .padding(Self.contentMarginEdges)
+                .padding(GridListMetrics.contentMarginEdges)
             } else {
                 FetchMoreFooter(loadingState: footerLoadingState, retryAction: fetchMoreAction)
                     .interactiveHover(.highlight, in: .rect(cornerRadius: 15))
                     // The footer hides its retry button by opacity, and a hidden control does not light.
                     .platformHoverEffectDisabled(!footerLoadingState.is(\.failed))
                     // In line with the tiles, whose corners the highlight shares.
-                    .padding(Self.contentMarginEdges)
+                    .padding(GridListMetrics.contentMarginEdges)
             }
         }
     }
@@ -721,7 +804,7 @@ private struct GridList: View {
                         .allowsHitTesting(false)
                 }
             }
-            .coordinateSpace(name: Self.marqueeCoordinateSpace)
+            .coordinateSpace(name: GridListMetrics.marqueeCoordinateSpace)
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .focusable()
@@ -847,7 +930,7 @@ private struct GridList: View {
                     onClearSelection: clearSelection
                 )
                 .onGeometryChange(for: CGRect.self) { geometry in
-                    geometry.frame(in: .named(Self.marqueeCoordinateSpace))
+                    geometry.frame(in: .named(GridListMetrics.marqueeCoordinateSpace))
                 } action: { _, frame in
                     itemFrames[gallery.id] = frame
                 }
@@ -877,13 +960,13 @@ private struct GridList: View {
         .scrollTargetLayout()
         #if os(macOS)
         .padding(.horizontal, 12)
-        .padding(.top, notice == nil ? 8 : 0)
+        .padding(.top, (notice == nil && !showsHeader) ? 8 : 0)
         .padding(.bottom, 8)
         #else
         .onGeometryChange(for: CGFloat.self, of: \.size.width) {
             gridWidth = $0
         }
-        .padding(Self.contentMarginEdges)
+        .padding(GridListMetrics.contentMarginEdges)
         #endif
     }
 
@@ -891,7 +974,7 @@ private struct GridList: View {
         #if os(macOS)
         8
         #else
-        Self.rowSpacing
+        GridListMetrics.rowSpacing
         #endif
     }
 }

@@ -1,3 +1,4 @@
+import AppModels
 public import ComposableArchitecture
 public import GalleryFeature
 
@@ -14,8 +15,8 @@ extension SearchPath.State: Equatable {}
 extension SearchPath.State: GalleryRouteIdentifiable {
     public var routeKey: String {
         switch self {
-        case .search:
-            return "search"
+        case .search(let state):
+            return state.source.is(\.image) ? "search/image" : "search"
         case .gallery(let state):
             return "gallery/\(state.routeKey)"
         }

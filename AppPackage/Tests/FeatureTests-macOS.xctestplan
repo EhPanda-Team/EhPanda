@@ -263,6 +263,14 @@
         "name": "FavoritesClientTests"
       },
       "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageSearchClientTests",
+        "name": "ImageSearchClientTests"
+      },
+      "parallelizable": true
     }
   ],
   "version": 1

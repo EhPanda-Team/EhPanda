@@ -6,7 +6,7 @@ import CookieClient
 public import DateSeekFeature
 import DownloadClient
 public import FiltersFeature
-import Foundation
+public import Foundation
 import GalleryClient
 public import GalleryFeature
 import HapticsClient
@@ -21,6 +21,7 @@ public struct SearchReducer: Sendable {
         case pushGallery(Gallery)
         case searchPerformed(String)
         case openMacReader(ReadingReducer.State)
+        case openLogin
     }
 
     @Reducer
@@ -29,6 +30,7 @@ public struct SearchReducer: Sendable {
         case quickSearch(QuickSearchReducer)
         case newSavedSearch(NewSavedSearchReducer)
         case dateSeek(DateSeekReducer)
+        case imageSearch(ImageSearchReducer)
     }
 
     private enum CancelID {
@@ -48,6 +50,9 @@ public struct SearchReducer: Sendable {
         @Presents public var destination: Destination.State?
         public var keyword = ""
         public var lastKeyword = ""
+        public var source: SearchSource = .keyword("")
+        public var imagePreviewData: Data?
+        public var isImageSearchNoHits = false
 
         public var galleries = [Gallery]()
         public var pageNumber = PageNumber()
@@ -61,6 +66,23 @@ public struct SearchReducer: Sendable {
         public init(keyword: String = "") {
             self.keyword = keyword
             lastKeyword = keyword
+            source = .keyword(keyword)
+        }
+
+        public init(imageSession: ImageSearchSession) {
+            keyword = ""
+            lastKeyword = ""
+            source = .image(imageSession.source)
+            imagePreviewData = imageSession.previewData
+        }
+
+        public var imageSearchSource: ImageSearchSource? {
+            switch source {
+            case .image(let imageSource):
+                imageSource
+            case .keyword:
+                nil
+            }
         }
 
         public var siteListFilter: SiteListFilter {
@@ -82,7 +104,8 @@ public struct SearchReducer: Sendable {
 
         /// Whether Save Search is enabled for the keyword this page shows.
         public var canSaveSearch: Bool {
-            NewSavedSearchReducer.canSave(keyword: lastKeyword, into: savedSearches)
+            !source.is(\.image)
+                && NewSavedSearchReducer.canSave(keyword: lastKeyword, into: savedSearches)
         }
     }
 
@@ -96,6 +119,8 @@ public struct SearchReducer: Sendable {
         case quickSearchButtonTapped
         case saveSearchButtonTapped
         case dateSeekButtonTapped(DateSeekNavigation)
+        case imageSearchButtonTapped
+        case openLoginTapped
         case destination(PresentationAction<Destination.Action>)
 
         case fetchGalleries(String? = nil)
@@ -121,8 +146,9 @@ public struct SearchReducer: Sendable {
         BindingReducer()
         Scope(\.reading, action: \.reading, GalleryReadingReducer.init)
             .onChange(of: \.keyword) { _, state in
-                if !state.keyword.isEmpty {
+                if !state.source.is(\.image), !state.keyword.isEmpty {
                     state.lastKeyword = state.keyword
+                    state.source = .keyword(state.keyword)
                 }
                 return .none
             }
@@ -180,16 +206,61 @@ public struct SearchReducer: Sendable {
                 state.destination = .dateSeek(.init(navigation: navigation))
                 return .none
 
+            case .imageSearchButtonTapped:
+                let options = state.imageSearchSource?.options ?? ImageSearchOptions()
+                state.destination = .imageSearch(
+                    ImageSearchReducer.State(options: options, previewData: state.imagePreviewData)
+                )
+                return .send(.destination(.presented(.imageSearch(.onPresented))))
+
+            case .openLoginTapped:
+                return .send(.delegate(.openLogin))
+
+            case .destination(.presented(.imageSearch(.delegate(.completed(let session))))):
+                state.destination = nil
+                state.source = .image(session.source)
+                state.imagePreviewData = session.previewData
+                state.keyword = ""
+                state.lastKeyword = ""
+                state.galleries = []
+                state.isImageSearchNoHits = false
+                state.loadingState = .idle
+                state.footerLoadingState = .idle
+                return .send(.fetchGalleries())
+
+            case .destination(.presented(.imageSearch(.delegate(.openLogin)))):
+                state.destination = nil
+                return .send(.delegate(.openLogin))
+
             case .fetchGalleries(let keyword):
+                if let keyword = keyword {
+                    state.keyword = keyword
+                    state.lastKeyword = keyword
+                    state.source = .keyword(keyword)
+                    state.imagePreviewData = nil
+                    state.isImageSearchNoHits = false
+                }
+                if case .image(let imageSource) = state.source {
+                    guard state.loadingState != .loading else { return .none }
+                    state.loadingState = .loading
+                    state.isImageSearchNoHits = false
+                    state.pageNumber.resetPages()
+                    state.skip.reset()
+                    let host = state.setting.galleryHost
+                    return .run { send in
+                        let result = await Result.Swift::init { () async throws(AppError) in
+                            try await galleryClient.fetchImageSearchGalleries(host, imageSource.resultURL)
+                        }
+                        await send(.fetchGalleriesDone(result))
+                    }
+                    .cancellable(id: CancelID.fetchGalleries)
+                }
+
                 // The performed keyword is what the host records into search history: an explicit
                 // keyword when provided, otherwise the current `lastKeyword`. Emit it even when a
                 // fetch is already in flight, matching the previous host-observes-every-fetch behavior.
                 let historyEffect: Effect<Action> = .send(.delegate(.searchPerformed(keyword ?? state.lastKeyword)))
                 guard state.loadingState != .loading else { return historyEffect }
-                if let keyword = keyword {
-                    state.keyword = keyword
-                    state.lastKeyword = keyword
-                }
                 state.loadingState = .loading
                 state.pageNumber.resetPages()
                 state.skip.reset()
@@ -208,21 +279,26 @@ public struct SearchReducer: Sendable {
 
             case .fetchGalleriesDone(let result):
                 state.loadingState = .idle
-                // The performed-search signal is emitted here, at fetch completion — the only point
-                // the result count is known. The fetch-request case emits nothing, so a search is
-                // counted exactly once and retries never double-count (T-14-13). The keyword is
-                // reduced to a SearchShape at the call site and never forwarded; only its word-count
-                // bucket, tag-syntax flag and exact length cross the boundary (D-06/D-07/D-08).
-                let resultCount: Int = switch result {
-                case .success(let response): response.galleries.count
-                case .failure: 0
+                let searchPerformed: Effect<Action>
+                if state.source.is(\.image) {
+                    searchPerformed = .none
+                } else {
+                    // The performed-search signal is emitted here, at fetch completion — the only point
+                    // the result count is known. The fetch-request case emits nothing, so a search is
+                    // counted exactly once and retries never double-count (T-14-13). The keyword is
+                    // reduced to a SearchShape at the call site and never forwarded; only its word-count
+                    // bucket, tag-syntax flag and exact length cross the boundary (D-06/D-07/D-08).
+                    let resultCount: Int = switch result {
+                    case .success(let response): response.galleries.count
+                    case .failure: 0
+                    }
+                    searchPerformed = Effect<Action>.run(operation: { [keyword = state.lastKeyword] _ in
+                        analyticsClient.send(.searchPerformed(
+                            shape: SearchShape(keyword: keyword),
+                            resultCount: CountBucket(count: resultCount)
+                        ))
+                    })
                 }
-                let searchPerformed = Effect<Action>.run(operation: { [keyword = state.lastKeyword] _ in
-                    analyticsClient.send(.searchPerformed(
-                        shape: SearchShape(keyword: keyword),
-                        resultCount: CountBucket(count: resultCount)
-                    ))
-                })
                 switch result {
                 case .success(let response):
                     GalleryFavoritesReducer.State.reconcileFetchedGalleries(
@@ -248,9 +324,19 @@ public struct SearchReducer: Sendable {
                 state.footerLoadingState = .loading
                 let filter = state.searchFilter
                 let host = state.setting.galleryHost
+                let source = state.source
                 return .run { [lastKeyword = state.lastKeyword] send in
                     let result = await Result.Swift::init { () async throws(AppError) in
-                        try await galleryClient.fetchMoreSearchGalleries(host, lastKeyword, filter, cursor)
+                        switch source {
+                        case .keyword:
+                            try await galleryClient.fetchMoreSearchGalleries(host, lastKeyword, filter, cursor)
+                        case .image(let imageSource):
+                            try await galleryClient.fetchMoreImageSearchGalleries(
+                                host,
+                                imageSource.resultURL,
+                                cursor
+                            )
+                        }
                     }
                     await send(.fetchMoreGalleriesDone(result))
                 }
@@ -384,6 +470,11 @@ public struct SearchReducer: Sendable {
             case: \.dateSeek,
             hapticsClient: hapticsClient
         )
+        .haptics(
+            unwrapping: \.destination,
+            case: \.imageSearch,
+            hapticsClient: hapticsClient
+        )
         .ifLet(\.$destination, action: \.destination)
         .signalsErrors(of: \.loadingState.failed, on: .search)
         .signalsErrors(of: \.footerLoadingState.failed, on: .search)
@@ -397,6 +488,10 @@ public struct SearchReducer: Sendable {
         )
         switch step {
         case .siteEmpty:
+            if state.source.is(\.image), !state.pageNumber.hasNextPage() {
+                state.isImageSearchNoHits = true
+                return .none
+            }
             state.loadingState = .failed(.notFound)
             return state.pageNumber.hasNextPage() ? .send(.fetchMoreGalleries) : .none
         case .fetchNext:

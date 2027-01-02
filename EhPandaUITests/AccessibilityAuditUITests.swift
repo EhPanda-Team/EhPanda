@@ -263,6 +263,18 @@ final class AccessibilityAuditUITests: XCTestCase {
         requireNavigationTitle("Search", in: app)
     }
 
+    /// Image Search is a direct toolbar button on the Search root.
+    func testImageSearchSheetAudit() throws {
+        for (size, name) in [(UIContentSizeCategory.large, "Large"), (.accessibilityExtraExtraExtraLarge, "AX5")] {
+            let app = try launch(tab: "search", preferredContentSizeCategory: size)
+            defer { app.terminate() }
+            requireNavigationTitle("Search", in: app)
+            app.buttons[AccessibilityIdentifiers.searchImageSearchButton].firstMatch.tapWhenHittable("Image Search")
+            requireNavigationTitle("Image Search", in: app)
+            try audit(app, surface: "Image Search sheet (\(name))")
+        }
+    }
+
     // MARK: Setting children
 
     func testAccountSettingAudit() throws {

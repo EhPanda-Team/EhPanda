@@ -127,7 +127,7 @@ class SnapshotMatrixTests(unittest.TestCase):
 
     def test_inventory_is_valid_and_keeps_the_tracer(self):
         ids = {row['id'] for row in self.document['scenarios']}
-        self.assertTrue(130 <= len(ids) <= 170)
+        self.assertTrue(130 <= len(ids) <= 180)
         self.assertTrue({'home-populated', 'agewall-unticked', 'comments-block-confirmation'} <= ids)
         home = next(row for row in self.document['scenarios'] if row['id'] == 'home-populated')
         self.assertEqual(home['fixtureID'], 'home-finite')

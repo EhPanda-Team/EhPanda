@@ -2,6 +2,7 @@
 import AppModels
 import ComposableArchitecture
 import Resources
+import SearchFeature
 public import SwiftUI
 
 public struct MacCommands: Commands {
@@ -83,6 +84,12 @@ public struct MacCommands: Commands {
             }
             .keyboardShortcut("f", modifiers: .command)
             .disabled(readerContext != nil || mainContext?.canFind != true)
+
+            Button(ImageSearchStrings.searchByImageCommandLabel) {
+                mainContext?.openImageSearch()
+            }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            .disabled(readerContext != nil || mainContext?.canImageSearch != true)
         }
 
         SidebarCommands()

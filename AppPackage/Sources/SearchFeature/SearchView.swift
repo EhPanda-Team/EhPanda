@@ -25,6 +25,10 @@ struct SearchView: View {
         self.store = store
     }
 
+    private var isImageSearch: Bool {
+        store.source.is(\.image)
+    }
+
     var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.search],
@@ -32,6 +36,8 @@ struct SearchView: View {
             pageNumber: store.pageNumber,
             loadingState: store.reading.isOpening ? .loading : store.loadingState,
             footerLoadingState: store.footerLoadingState,
+            showsHeader: isImageSearch,
+            showsCustomEmpty: store.isImageSearchNoHits,
             fetchAction: { store.send(.fetchGalleries()) },
             fetchMoreAction: { store.send(.fetchMoreGalleries) },
             navigateAction: { store.send(.delegate(.pushGallery($0))) },
@@ -48,7 +54,21 @@ struct SearchView: View {
             filteredEmptyState: store.filteredEmptyState,
             isSkipCapped: store.skip.isCapped,
             loadMoreAction: { store.send(.loadMoreTapped) },
-            refilterValue: store.siteListFilter
+            loginAction: { store.send(.openLoginTapped) },
+            refilterValue: store.siteListFilter,
+            header: {
+                ImageSearchHeader(
+                    previewData: store.imagePreviewData,
+                    options: store.imageSearchSource?.options ?? ImageSearchOptions(),
+                    editAction: { store.send(.imageSearchButtonTapped) }
+                )
+            },
+            customEmpty: {
+                ImageSearchNoHitsView(
+                    editAction: { store.send(.imageSearchButtonTapped) },
+                    choosePhotoAction: { store.send(.imageSearchButtonTapped) }
+                )
+            }
         )
         .galleryReading(store.scope(\.reading, action: \.reading))
         .galleryFavorites(store.scope(\.favorites, action: \.favorites)) { gid in
@@ -88,19 +108,25 @@ struct SearchView: View {
             .privacyMask()
         }
         #endif
-        .searchable(text: $store.keyword, placement: .platformDrawer)
-        .macFindFocusable()
-        .searchSuggestions {
-            TagSuggestionView(
-                keyword: $store.keyword, translations: store.tagTranslator.translations,
-                showsImages: store.setting.showImagesInTags, isEnabled: store.setting.showTagsSearchSuggestion
+        .sheet(
+            item: $store.scope(\.$destination, action: \.destination).imageSearch
+        ) { store in
+            ImageSearchView(store: store)
+                .privacyMask()
+        }
+        .modifier(
+            ConditionalKeywordSearchModifier(
+                isEnabled: !isImageSearch,
+                keyword: $store.keyword,
+                translations: store.tagTranslator.translations,
+                showsImages: store.setting.showImagesInTags,
+                showsSuggestions: store.setting.showTagsSearchSuggestion,
+                submitAction: { store.send(.fetchGalleries()) }
             )
-        }
-        .onSubmit(of: .search) {
-            store.send(.fetchGalleries())
-        }
+        )
         .toolbar(content: toolbar)
-        .navigationTitle(store.lastKeyword)
+        .toolbarTitleDisplayMode(isImageSearch ? .inline : .automatic)
+        .navigationTitle(isImageSearch ? String(localized: .imageSearchResultsTitle) : store.lastKeyword)
         #if os(macOS)
         .navigationSubtitle(String(localized: .RLocalizable.search))
         #endif
@@ -116,17 +142,22 @@ struct SearchView: View {
                 store: $store.scope(\.$destination, action: \.destination).dateSeek,
                 content: { $0.privacyMask() }
             )
-            QuickSearchButton {
-                store.send(.quickSearchButtonTapped)
+            ImageSearchButton {
+                store.send(.imageSearchButtonTapped)
             }
-            .macQuickSearchPopover(
-                store: $store.scope(\.$destination, action: \.destination).quickSearch,
-                searchAction: { keyword in
-                    store.send(.destination(.dismiss))
-                    store.send(.fetchGalleries(keyword))
-                },
-                content: { $0.privacyMask() }
-            )
+            if !isImageSearch {
+                QuickSearchButton {
+                    store.send(.quickSearchButtonTapped)
+                }
+                .macQuickSearchPopover(
+                    store: $store.scope(\.$destination, action: \.destination).quickSearch,
+                    searchAction: { keyword in
+                        store.send(.destination(.dismiss))
+                        store.send(.fetchGalleries(keyword))
+                    },
+                    content: { $0.privacyMask() }
+                )
+            }
             FiltersButton {
                 store.send(.filtersButtonTapped)
             }
@@ -134,37 +165,94 @@ struct SearchView: View {
                 store: $store.scope(\.$destination, action: \.destination).filters,
                 content: { $0.privacyMask() }
             )
-            SaveSearchButton {
-                store.send(.saveSearchButtonTapped)
+            if !isImageSearch {
+                SaveSearchButton {
+                    store.send(.saveSearchButtonTapped)
+                }
+                .disabled(!store.canSaveSearch)
+                .macSaveSearchPopover(
+                    store: $store.scope(\.$destination, action: \.destination).newSavedSearch,
+                    content: { $0.privacyMask() }
+                )
             }
-            .disabled(!store.canSaveSearch)
-            .macSaveSearchPopover(
-                store: $store.scope(\.$destination, action: \.destination).newSavedSearch,
-                content: { $0.privacyMask() }
-            )
         }
         #else
         ToolbarItem(placement: .platformTopBarTrailing) {
             GalleryLayoutPicker(scope: .search)
         }
-        ToolbarItem(placement: .platformTopBarTrailing) {
-            FiltersButton {
-                store.send(.filtersButtonTapped)
+        if isImageSearch {
+            ToolbarItem(placement: .platformTopBarTrailing) {
+                ImageSearchButton {
+                    store.send(.imageSearchButtonTapped)
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
             }
-        }
-        PlatformToolbarOverflowMenu {
-            DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
-                store.send(.dateSeekButtonTapped(navigation))
+            ToolbarItem(placement: .platformTopBarTrailing) {
+                FiltersButton {
+                    store.send(.filtersButtonTapped)
+                }
             }
-            QuickSearchButton {
-                store.send(.quickSearchButtonTapped)
+            if store.dateSeekNavigation != nil {
+                PlatformToolbarOverflowMenu {
+                    DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
+                        store.send(.dateSeekButtonTapped(navigation))
+                    }
+                }
             }
-            SaveSearchButton {
-                store.send(.saveSearchButtonTapped)
+        } else {
+            ToolbarItem(placement: .platformTopBarTrailing) {
+                FiltersButton {
+                    store.send(.filtersButtonTapped)
+                }
             }
-            .disabled(!store.canSaveSearch)
+            PlatformToolbarOverflowMenu {
+                DateSeekButton(navigation: store.dateSeekNavigation) { navigation in
+                    store.send(.dateSeekButtonTapped(navigation))
+                }
+                QuickSearchButton {
+                    store.send(.quickSearchButtonTapped)
+                }
+                ImageSearchButton {
+                    store.send(.imageSearchButtonTapped)
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                SaveSearchButton {
+                    store.send(.saveSearchButtonTapped)
+                }
+                .disabled(!store.canSaveSearch)
+            }
         }
         #endif
+    }
+}
+
+private struct ConditionalKeywordSearchModifier: ViewModifier {
+    let isEnabled: Bool
+    @Binding var keyword: String
+    let translations: [String: TagTranslation]
+    let showsImages: Bool
+    let showsSuggestions: Bool
+    let submitAction: () -> Void
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+                .searchable(text: $keyword, placement: .platformDrawer)
+                .macFindFocusable()
+                .searchSuggestions {
+                    TagSuggestionView(
+                        keyword: $keyword,
+                        translations: translations,
+                        showsImages: showsImages,
+                        isEnabled: showsSuggestions
+                    )
+                }
+                .onSubmit(of: .search) {
+                    submitAction()
+                }
+        } else {
+            content
+        }
     }
 }
 

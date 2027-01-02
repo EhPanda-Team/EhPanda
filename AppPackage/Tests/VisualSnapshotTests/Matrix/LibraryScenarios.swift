@@ -150,6 +150,84 @@ enum LibraryScenarios {
         })
     }
 
+    // MARK: Image Search
+
+    enum ImageSearchState {
+        case initial
+        case selected
+        case uploading
+        case errorExactRefused
+        case errorRateLimited
+    }
+
+    private static var imageSearchPreviewSampleData: Data {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320))
+        return renderer.jpegData(withCompressionQuality: 0.9) { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 240, height: 320))
+            UIColor.systemBackground.withAlphaComponent(0.25).setFill()
+            context.fill(CGRect(x: 32, y: 48, width: 176, height: 224))
+        }
+    }
+
+    /// The Image Search sheet presented over the Search root in each entry/upload/error state.
+    static func imageSearch(_ kind: ImageSearchState) -> AnyView {
+        var imageState = ImageSearchReducer.State()
+        let sampleData = imageSearchPreviewSampleData
+        let samplePayload = ImageSearchUploadPayload(
+            data: sampleData,
+            filename: "image.jpg",
+            mimeType: "image/jpeg"
+        )
+        switch kind {
+        case .initial:
+            break
+        case .selected:
+            imageState.previewData = sampleData
+            imageState.preparedPayload = samplePayload
+        case .uploading:
+            imageState.previewData = sampleData
+            imageState.preparedPayload = samplePayload
+            imageState.isUploading = true
+            imageState.uploadProgress = 0.45
+        case .errorExactRefused:
+            imageState.options.useSimilarityScan = false
+            imageState.previewData = sampleData
+            imageState.rawPickedData = sampleData
+            imageState.error = .exactFileRefused
+        case .errorRateLimited:
+            imageState.previewData = sampleData
+            imageState.preparedPayload = samplePayload
+            imageState.error = .rateLimited
+        }
+        var root = SearchRootReducer.State()
+        root.destination = .imageSearch(imageState)
+        return AnyView(SearchRootView(store: Store(initialState: root, reducer: SearchRootReducer.init)))
+    }
+
+    /// Search results in `.image` mode (list or dedicated no-hits state).
+    static func imageSearchResults(_ content: ListContent, noHits: Bool = false) -> AnyView {
+        content.storeDisplayMode(.search)
+        let fallbackURL = URL(filePath: "/")
+        let resultURL = URL(string: "https://e-hentai.org/?f_shash=stubshash&fs_from=image.jpg") ?? fallbackURL
+        let session = ImageSearchSession(
+            source: ImageSearchSource(resultURL: resultURL, options: ImageSearchOptions()),
+            previewData: imageSearchPreviewSampleData
+        )
+        var state = SearchReducer.State(imageSession: session)
+        if noHits {
+            state.isImageSearchNoHits = true
+            state.galleries = []
+            state.loadingState = .idle
+        } else {
+            state.galleries = content.galleries()
+            state.loadingState = content.loadingState
+        }
+        return AnyView(NavigationStack {
+            SearchView(store: Store(initialState: state, reducer: SearchReducer.init))
+        })
+    }
+
     // MARK: Favorites
 
     /// How far past its top ``restAtTop(_:)`` pulls a list: more than the tallest title and search field, which

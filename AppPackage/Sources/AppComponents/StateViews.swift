@@ -219,6 +219,8 @@ private struct OptionalHeadingFocus: ViewModifier {
 }
 
 public struct NotLoginView: View {
+    public static var messageResource: LocalizedStringResource { .needLogin }
+
     private let action: () -> Void
 
     public init(action: @escaping () -> Void) {

@@ -14,6 +14,7 @@ import DownloadClient
 import FeedbackFeature
 import Foundation
 import HapticsClient
+import ImageSearchClient
 import LibraryClient
 import ReadingFeature
 import SearchFeature
@@ -247,6 +248,8 @@ public enum UITestAutomation {
         /// `EHPANDA_UITEST_REPORT_SCENARIO`: how the stub answers the Report form (18.1-04). Only a stubbed-network
         /// launch reads it; every other launch, and any unknown value, is `ready`.
         var reportScenario = UITestStubURLProtocol.ReportScenario.ready
+        /// `EHPANDA_UITEST_IMAGE_SEARCH_SCENARIO`: how the stub answers Stage 1 image search `POST` uploads.
+        var imageSearchScenario = UITestStubURLProtocol.ImageSearchScenario.ready
         /// `EHPANDA_UITEST_READER_PAGES=1`: the stub serves the reader's numbered pages, so a stubbed reader can be
         /// seen with loaded pages. Without it no page of a stubbed reader loads, which the reader UI tests rely on
         /// (`ReaderPageProbe`). Only a stubbed-network launch reads it.
@@ -292,6 +295,7 @@ public enum UITestAutomation {
             UITestStubURLProtocol.configure(fixtureDirectory: configuration.fixtureDirectory)
             UITestStubURLProtocol.configure(requestLog: configuration.requestLogURL)
             UITestStubURLProtocol.configure(reportScenario: configuration.reportScenario)
+            UITestStubURLProtocol.configure(imageSearchScenario: configuration.imageSearchScenario)
             UITestStubURLProtocol.configure(servesReaderPages: configuration.servesReaderPages)
             URLProtocol.registerClass(UITestStubURLProtocol.self)
             // Set before the first reader is built; the reader reads it as its environment default.
@@ -311,6 +315,9 @@ public enum UITestAutomation {
                 if configuration.shouldStubNetwork && !configuration.shouldUseVisualTestHost {
                     // Loading settings must not replace the offline image protocol with the live bypass protocol.
                     $0.dfClient = .noop
+                    $0.imageSearchClient = .live(configuringUploadSessions: { session in
+                        session.protocolClasses = [UITestStubURLProtocol.self] + (session.protocolClasses ?? [])
+                    })
                     $0.libraryClient = .live(configuringImageSessions: { session in
                         session.protocolClasses = [UITestStubURLProtocol.self] + (session.protocolClasses ?? [])
                     })
@@ -445,6 +452,7 @@ public enum UITestAutomation {
         dependencies.deviceClient = .live
         dependencies.downloadClient = .noop
         dependencies.hapticsClient = .noop
+        dependencies.imageSearchClient = .noop
         dependencies.libraryClient = .noop
         dependencies.userDefaultsClient = .noop
         dependencies.defaultAppStorage = appStorage
@@ -576,6 +584,11 @@ public enum UITestAutomation {
             reportScenario: UITestStubURLProtocol.ReportScenario(
                 launchValue: shouldStubNetwork
                     ? trimmedValue(environment: environment, key: "EHPANDA_UITEST_REPORT_SCENARIO")
+                    : nil
+            ),
+            imageSearchScenario: UITestStubURLProtocol.ImageSearchScenario(
+                launchValue: shouldStubNetwork
+                    ? trimmedValue(environment: environment, key: "EHPANDA_UITEST_IMAGE_SEARCH_SCENARIO")
                     : nil
             ),
             servesReaderPages: shouldStubNetwork

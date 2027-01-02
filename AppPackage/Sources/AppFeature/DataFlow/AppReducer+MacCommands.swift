@@ -61,10 +61,19 @@ extension AppReducer.State {
         switch activeMacDestination {
         case .homeRoot, .gallery, .otherGallerySubscreen:
             return false
+        case .searchResults(let state):
+            return !state.source.is(\.image)
         case .searchRoot, .frontPage, .popular, .watched, .toplists,
-             .history, .favorites, .downloads, .searchResults, .gallerySearch:
+             .history, .favorites, .downloads, .gallerySearch:
             return true
         }
+    }
+
+    var canOpenMacImageSearch: Bool {
+        isUnlocked
+            && firstLaunch.step == .complete
+            && activeInWindowReaderID == nil
+            && !hasBlockingMacModal
     }
 
     var canSelectAllMacDownloads: Bool {
@@ -345,6 +354,24 @@ extension AppReducer {
         guard state.canFocusMainWindowFind else { return .none }
         state.macFindTriggerID += 1
         return .none
+    }
+
+    func handleMacCommandImageSearch(state: inout State) -> Effect<Action> {
+        guard state.canOpenMacImageSearch else { return .none }
+        let openAction: AppReducer.Action
+        if let id = state.searchRootState.path.ids.last,
+           case .search = state.searchRootState.path[id: id] {
+            openAction = .searchRoot(.path(.element(id: id, action: .search(.imageSearchButtonTapped))))
+        } else {
+            openAction = .searchRoot(.imageSearchButtonTapped)
+        }
+        if state.tabBarState.macSidebarItem != .search {
+            return .merge(
+                .send(.tabBar(.setMacSidebarItem(.search))),
+                .send(openAction)
+            )
+        }
+        return .send(openAction)
     }
 
     func handleMacCommandSelectAllDownloads(state: inout State) -> Effect<Action> {
