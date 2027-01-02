@@ -32,16 +32,22 @@ struct SearchView: View {
     var body: some View {
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.search],
+            heroScope: .searchResults,
             galleries: store.visibleGalleries,
             pageNumber: store.pageNumber,
-            loadingState: store.reading.isOpening ? .loading : store.loadingState,
+            loadingState: store.loadingState,
             footerLoadingState: store.footerLoadingState,
+            isOpeningReader: store.reading.isOpening,
             showsHeader: isImageSearch,
             showsCustomEmpty: store.isImageSearchNoHits,
             fetchAction: { store.send(.fetchGalleries()) },
             fetchMoreAction: { store.send(.fetchMoreGalleries) },
-            navigateAction: { store.send(.delegate(.pushGallery($0))) },
-            readAction: { store.send(.reading(.open($0))) },
+            navigateAction: {
+                store.send(.delegate(.pushHeroGallery(
+                    $0, heroOrigin: GalleryHeroID(scope: .searchResults, gid: $0.gid)
+                )))
+            },
+            readAction: { store.send(.reading(.openHero($0, scope: .searchResults))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
             },

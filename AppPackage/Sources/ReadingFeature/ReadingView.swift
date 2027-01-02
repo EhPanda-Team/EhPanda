@@ -139,12 +139,18 @@ public struct ReadingView: View {
         Group {
             #if os(macOS)
             macReaderBody
+                .overlay {
+                    let baseClearance: CGFloat = macControls.showsControls ? 58 : 14
+                    let fullScreenOffset = macControls.isFullScreen ? macControls.fullScreenTopClearance : 0
+                    liveTextScanCapsuleOverlay(topClearance: baseClearance + fullScreenOffset)
+                }
             #elseif os(visionOS)
             visionReaderBody
             #else
             iosReaderBody
             #endif
         }
+        .readerZoomDismissGuard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingView)
         .accessibilityAction(.escape) {
@@ -244,6 +250,7 @@ public struct ReadingView: View {
         .animation(.default, value: liveTextHandler.enablesLiveText)
         .animation(.default, value: liveTextHandler.liveTextGroups)
         .animation(.default, value: liveTextHandler.translator.translatedPages)
+        .animation(.default, value: isScanningVisiblePage)
         #endif
 
         // Pan and zoom: the page still follows the finger — these animate only the eased settle
@@ -498,6 +505,35 @@ public struct ReadingView: View {
             SwipeCloseBubbleView(controller: closeSwipeController)
                 .ignoresSafeArea()
         }
+        .overlay {
+            liveTextScanCapsuleOverlay(topClearance: store.showsPanel ? 12 : 8)
+        }
+    }
+    #endif
+
+    #if !os(visionOS)
+    private var isScanningVisiblePage: Bool {
+        guard liveTextHandler.enablesLiveText else { return false }
+        let pages = ReaderPagesAccessibility.shownPages(
+            at: store.position.displayedPage,
+            state: store.state,
+            isLandscape: isLandscape
+        )
+        return pages.contains(where: { liveTextHandler.isScanning(page: $0) })
+    }
+
+    @ViewBuilder
+    private func liveTextScanCapsuleOverlay(topClearance: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if isScanningVisiblePage {
+                LiveTextScanCapsuleView()
+                    .padding(.top, topClearance)
+                    .transition(.opacity)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
     }
     #endif
 

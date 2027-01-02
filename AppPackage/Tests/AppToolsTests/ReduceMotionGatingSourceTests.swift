@@ -66,6 +66,14 @@ import Testing
 /// The macOS Filters popover gates the Advanced disclosure's top slide and height animation, and the macOS
 /// Gallery Hero Header gates its inline rating strip disclosure, cover-tinted wash fade (matching the Home
 /// card palette rule), download preparation pulse, and scroll-reveal toolbar title fade on `reduceMotion`.
+///
+/// The Phase 35 skeleton kit centralizes its Reduce Motion handling in `SkeletonContainer.swift`:
+/// under Reduce Motion the diagonal shimmer sweep pauses to a static fill (`TimelineView` stops ticking) and
+/// skeleton-to-content swaps become instantaneous (`animation: nil` instead of the `0.2 s` `.easeOut` crossfade).
+///
+/// Phase 35 Hero Transitions (35-09, 35-10) also disable zoom scale/morphing on `GalleryView`,
+/// `GallerySheetView`, `PreviewsView`, `View+GalleryReading`, and `DownloadsView` under Reduce Motion
+/// (`isZoomEnabled: !reduceMotion && resolvedSource != nil`), falling back to standard non-zooming navigation.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -106,12 +114,15 @@ struct ReduceMotionGatingSourceTests {
         // The first-launch checkbox and choice cards drop their glyph's replace effect (UI-SPEC C-2, C-3).
         "AppComponents/CheckboxToggleStyle.swift": 1,
         "AppComponents/ChoiceCard.swift": 1,
+        // Skeleton container shimmer pause + skeleton-to-content swap (Phase 35 LOAD-01).
+        "AppComponents/Skeleton/SkeletonContainer.swift": 3,
         "AppComponents/ViewModifiers.swift": 1,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 1,
         "AppFeature/RootView.swift": 1,
         "AppFeature/View/Mac/MacWindowBridge.swift": 1,
         "GalleryFeature/Comments/CommentsView.swift": 1,
         "GalleryFeature/Components/CommentComposer.swift": 1,
+        "GalleryFeature/GallerySheetView.swift": 1,
         "GalleryFeature/GalleryView+HeaderSection.swift": 1,
         // Hero Header (header + extracted ambient wash + scroll-reveal toolbar title).
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 3,
@@ -119,8 +130,10 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/GalleryView+Subviews.swift": 1,
         "GalleryFeature/GalleryView.swift": 1,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
+        "GalleryFeature/GalleryReading/View+GalleryReading.swift": 1,
         // The Report form's sent checkmark bounce and its animated footers (UI-SPEC C-13).
         "GalleryFeature/Moderation/ReportFormView.swift": 1,
+        "GalleryFeature/Previews/PreviewsView.swift": 1,
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
         "GalleryListComponents/GalleryList.swift": 1,
         // The one gate of select mode's motion, which every selecting page uses (G-11).
@@ -139,6 +152,7 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/ReadingView.swift": 2,
         "ReadingFeature/Support/AdvancedList.swift": 1,
         "ReadingFeature/Support/ControlPanel.swift": 1,
+        "ReadingFeature/Support/LiveTextScanCapsuleView.swift": 1,
         // The macOS thumbnail strip jumps directly to the active page without slide animation under Reduce Motion.
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 1,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 1,
@@ -153,13 +167,16 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and VisionReaderOrnament (+1).
-    private static let expectedEnvironmentReadTotal = 43
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1),
+    // SkeletonContainer (+3), LiveTextScanCapsuleView (+1), GallerySheetView (+1),
+    // PreviewsView (+1), and View+GalleryReading (+1).
+    private static let expectedEnvironmentReadTotal = 50
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
         "AppComponents/CheckboxToggleStyle.swift": 1,
         "AppComponents/ChoiceCard.swift": 1,
+        "AppComponents/Skeleton/SkeletonContainer.swift": 2,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 2,
         "AppFeature/RootView.swift": 1,
         "AppFeature/View/Mac/MacWindowBridge.swift": 1,
@@ -197,8 +214,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and Phase 33 visionOS views (+3).
-    private static let expectedTernaryPredicateTotal = 58
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), Phase 33 visionOS views (+3), and
+    // SkeletonContainer (+2).
+    private static let expectedTernaryPredicateTotal = 60
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -209,25 +227,29 @@ struct ReduceMotionGatingSourceTests {
     private static let expectedGateMentions: [String: Int] = [
         "AppComponents/CheckboxToggleStyle.swift": 2,
         "AppComponents/ChoiceCard.swift": 2,
+        "AppComponents/Skeleton/SkeletonContainer.swift": 6,
         "AppComponents/ViewModifiers.swift": 2,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 3,
         "AppFeature/RootView.swift": 2,
         "AppFeature/View/Mac/MacWindowBridge.swift": 2,
         "GalleryFeature/Comments/CommentsView.swift": 3,
         "GalleryFeature/Components/CommentComposer.swift": 2,
+        "GalleryFeature/GallerySheetView.swift": 2,
         // The read, the spin and the pulse it composes, the download ring track's ternary, the Read ring's,
         // and the favorite heart visibility pair.
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
-        "GalleryFeature/GalleryView.swift": 5,
+        "GalleryFeature/GalleryView.swift": 7,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
+        "GalleryFeature/GalleryReading/View+GalleryReading.swift": 2,
         "GalleryFeature/Moderation/ReportFormView.swift": 4,
+        "GalleryFeature/Previews/PreviewsView.swift": 2,
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
         "GalleryListComponents/GalleryList.swift": 2,
         "GalleryListComponents/Selection/GalleryListSelection.swift": 2,
         "DownloadsFeature/DownloadsView+Subviews.swift": 8,
-        "DownloadsFeature/DownloadsView.swift": 2,
+        "DownloadsFeature/DownloadsView.swift": 3,
         "FavoritesFeature/FavoritesView.swift": 2,
         "FiltersFeature/FiltersView.swift": 3,
         "HomeFeature/GalleryCardCell.swift": 12,
@@ -238,6 +260,7 @@ struct ReduceMotionGatingSourceTests {
         "ReadingFeature/ReadingView.swift": 7,
         "ReadingFeature/Support/AdvancedList.swift": 2,
         "ReadingFeature/Support/ControlPanel.swift": 4,
+        "ReadingFeature/Support/LiveTextScanCapsuleView.swift": 2,
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 2,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 2,
         "ReadingFeature/Support/VisionReaderOrnament.swift": 2,
@@ -250,8 +273,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), and Phase 33 visionOS views (+4).
-    private static let expectedGateMentionTotal = 125
+    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4),
+    // SkeletonContainer (+6), LiveTextScanCapsuleView (+2), and Phase 35 hero transition views (+9).
+    private static let expectedGateMentionTotal = 142
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 16

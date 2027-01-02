@@ -1,6 +1,6 @@
 import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 import AutomationIdentifiers
 import CasePathsCore
 import Resources
@@ -29,6 +29,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
     private let pageNumber: PageNumber?
     private let loadingState: LoadingState
     private let footerLoadingState: LoadingState
+    private let isOpeningReader: Bool
     private let notice: LocalizedStringResource?
     private let showsHeader: Bool
     private let showsCustomEmpty: Bool
@@ -41,6 +42,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
     private let selection: GalleryListSelection?
     private let displayMode: GalleryListDisplayMode
     private let showsGridRating: Bool
+    private let heroScope: GalleryHeroScope?
     private let filteredEmptyState: FilteredEmptyKind?
     private let isSkipCapped: Bool
     private let loadMoreAction: (() -> Void)?
@@ -52,8 +54,9 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
     public init(
         displayMode: GalleryListDisplayMode,
         showsGridRating: Bool = true,
+        heroScope: GalleryHeroScope? = nil,
         galleries: [Gallery], pageNumber: PageNumber?,
-        loadingState: LoadingState, footerLoadingState: LoadingState,
+        loadingState: LoadingState, footerLoadingState: LoadingState, isOpeningReader: Bool = false,
         notice: LocalizedStringResource? = nil,
         showsHeader: Bool = false,
         showsCustomEmpty: Bool = false,
@@ -80,8 +83,10 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         self.pageNumber = pageNumber
         self.loadingState = loadingState
         self.footerLoadingState = footerLoadingState
+        self.isOpeningReader = isOpeningReader
         self.displayMode = displayMode
         self.showsGridRating = showsGridRating
+        self.heroScope = heroScope
         self.notice = notice
         self.showsHeader = showsHeader
         self.showsCustomEmpty = showsCustomEmpty
@@ -129,53 +134,54 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         #endif
     }
 
+    private var showsSkeletons: Bool {
+        GalleryListLoadingPresentation.showsSkeletons(galleriesIsEmpty: galleries.isEmpty, loadingState: loadingState)
+    }
+
+    private var showsOpeningOverlay: Bool {
+        GalleryListLoadingPresentation.showsOpeningOverlay(isOpeningReader: isOpeningReader)
+    }
+
     public var body: some View {
         let focusedGalleryID = galleryFocus ?? $localFocusedGalleryID
         let scrollPosition = externalScrollPositionID ?? $localScrollPositionID
         let measuredNoticeBottom = hasTopElement && showsOverlay ? $noticeBottom : nil
-        VStack(spacing: 0) {
+        SkeletonSwapView(isShowingSkeleton: showsSkeletons) {
+            GalleryListSkeleton(
+                displayMode: effectiveDisplayMode, showsGridRating: showsGridRating,
+                notice: notice, showsHeader: showsHeader
+            ) {
+                header
+            }
+        } content: {
             switch effectiveDisplayMode {
             case .row:
                 DetailList(
-                    galleries: galleries,
-                    pageNumber: pageNumber,
-                    footerLoadingState: footerLoadingState,
-                    isSkipCapped: isSkipCapped,
-                    notice: notice,
-                    showsHeader: showsHeader,
-                    noticeBottom: measuredNoticeBottom,
-                    fetchMoreAction: fetchMoreAction,
-                    loadMoreAction: loadMoreAction,
-                    navigateAction: navigateAction,
-                    readAction: readAction,
+                    galleries: galleries, pageNumber: pageNumber,
+                    footerLoadingState: footerLoadingState, isSkipCapped: isSkipCapped,
+                    notice: notice, showsHeader: showsHeader, noticeBottom: measuredNoticeBottom,
+                    heroScope: heroScope,
+                    fetchMoreAction: fetchMoreAction, loadMoreAction: loadMoreAction,
+                    navigateAction: navigateAction, readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: effectiveSelection,
-                    downloadBadges: downloadBadges,
-                    galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition,
+                    selection: effectiveSelection, downloadBadges: downloadBadges,
+                    galleryFocus: focusedGalleryID, scrollPositionID: scrollPosition,
                     header: header
                 )
             case .grid:
                 GridList(
                     showsRating: showsGridRating,
-                    galleries: galleries,
-                    pageNumber: pageNumber,
-                    footerLoadingState: footerLoadingState,
-                    isSkipCapped: isSkipCapped,
-                    notice: notice,
-                    showsHeader: showsHeader,
-                    noticeBottom: measuredNoticeBottom,
-                    fetchMoreAction: fetchMoreAction,
-                    loadMoreAction: loadMoreAction,
-                    navigateAction: navigateAction,
-                    readAction: readAction,
+                    heroScope: heroScope,
+                    galleries: galleries, pageNumber: pageNumber,
+                    footerLoadingState: footerLoadingState, isSkipCapped: isSkipCapped,
+                    notice: notice, showsHeader: showsHeader, noticeBottom: measuredNoticeBottom,
+                    fetchMoreAction: fetchMoreAction, loadMoreAction: loadMoreAction,
+                    navigateAction: navigateAction, readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: effectiveSelection,
-                    downloadBadges: downloadBadges,
-                    galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition,
+                    selection: effectiveSelection, downloadBadges: downloadBadges,
+                    galleryFocus: focusedGalleryID, scrollPositionID: scrollPosition,
                     header: header
                 )
             }
@@ -184,7 +190,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         .overlay {
             LoadingView()
                 .animation(.default) {
-                    $0.visible(loadingState == .loading)
+                    $0.visible(showsOpeningOverlay)
                 }
         }
         // VoiceOver reads the list, and with it the notice/header, before the overlay over it.
@@ -305,8 +311,9 @@ extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
     public init(
         displayMode: GalleryListDisplayMode,
         showsGridRating: Bool = true,
+        heroScope: GalleryHeroScope? = nil,
         galleries: [Gallery], pageNumber: PageNumber?,
-        loadingState: LoadingState, footerLoadingState: LoadingState,
+        loadingState: LoadingState, footerLoadingState: LoadingState, isOpeningReader: Bool = false,
         notice: LocalizedStringResource? = nil,
         fetchAction: (() -> Void)? = nil,
         fetchMoreAction: (() -> Void)? = nil,
@@ -326,10 +333,12 @@ extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
         self.init(
             displayMode: displayMode,
             showsGridRating: showsGridRating,
+            heroScope: heroScope,
             galleries: galleries,
             pageNumber: pageNumber,
             loadingState: loadingState,
             footerLoadingState: footerLoadingState,
+            isOpeningReader: isOpeningReader,
             notice: notice,
             showsHeader: false,
             showsCustomEmpty: false,
@@ -354,57 +363,9 @@ extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
     }
 }
 
-extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
-    fileprivate static var galleryList: NamedCoordinateSpace { .named("GalleryList") }
-}
-
-/// Places its one view over the whole list, as an overlay does, unless the view's content, centred there, would
-/// reach above `noticeBottom`; then it gets only the space below the notice.
-private struct NoticeClearingLayout: Layout {
-    let noticeBottom: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let view = subviews.first else { return }
-        let contentHeight = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
-        let clearance = min(max(noticeBottom, 0), bounds.height)
-        guard (bounds.height - contentHeight) / 2 < clearance else {
-            view.place(
-                at: CGPoint(x: bounds.midX, y: bounds.midY),
-                anchor: .center,
-                proposal: ProposedViewSize(bounds.size)
-            )
-            return
-        }
-        let availableHeight = bounds.height - clearance
-        view.place(
-            at: CGPoint(x: bounds.midX, y: bounds.minY + clearance + availableHeight / 2),
-            anchor: .center,
-            proposal: ProposedViewSize(width: bounds.width, height: availableHeight)
-        )
-    }
-}
-
-/// Reports the notice's bottom edge in the list's frame to `bottom`, or nothing while `bottom` is `nil`, so a
-/// scrolling list does not update its parent on every frame.
-private struct NoticeBottomReporter: ViewModifier {
-    let bottom: Binding<CGFloat?>?
-
-    func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGFloat?.self) { geometry in
-            bottom == nil ? nil : geometry.frame(in: .galleryList).maxY
-        } action: { value in
-            if let value {
-                bottom?.wrappedValue = value
-            }
-        }
-    }
-}
 // MARK: DetailList
 private struct DetailList<Header: View>: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @Binding private var scrollPositionID: String?
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     private let galleryFocus: AccessibilityFocusState<String?>.Binding
@@ -416,6 +377,7 @@ private struct DetailList<Header: View>: View {
     private let notice: LocalizedStringResource?
     private let showsHeader: Bool
     private let noticeBottom: Binding<CGFloat?>?
+    private let heroScope: GalleryHeroScope?
     private let fetchMoreAction: (() -> Void)?
     private let loadMoreAction: (() -> Void)?
     private let navigateAction: ((Gallery) -> Void)?
@@ -430,6 +392,7 @@ private struct DetailList<Header: View>: View {
         footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
         showsHeader: Bool = false,
         noticeBottom: Binding<CGFloat?>? = nil,
+        heroScope: GalleryHeroScope? = nil,
         fetchMoreAction: (() -> Void)?,
         loadMoreAction: (() -> Void)?,
         navigateAction: ((Gallery) -> Void)? = nil,
@@ -451,6 +414,7 @@ private struct DetailList<Header: View>: View {
         self.notice = notice
         self.showsHeader = showsHeader
         self.noticeBottom = noticeBottom
+        self.heroScope = heroScope
         self.fetchMoreAction = fetchMoreAction
         self.loadMoreAction = loadMoreAction
         self.navigateAction = navigateAction
@@ -513,6 +477,9 @@ private struct DetailList<Header: View>: View {
                 let effective = effectiveGallery(gallery)
                 let mark = selection?.mark(for: gallery.id)
                 let selectAction = selection?.startAction.map { start in { start(gallery.id) } }
+                let readerHeroID = (!isSelecting && readAction != nil)
+                    ? heroScope.map({ ReaderHeroID.listCover(scope: $0, gid: gallery.gid) })
+                    : nil
                 Button {
                     activate(gallery)
                 } label: {
@@ -520,7 +487,8 @@ private struct DetailList<Header: View>: View {
                         gallery: gallery,
                         translateAction: translateAction,
                         downloadBadge: downloadBadges[gallery.gid],
-                        selectionMark: mark
+                        selectionMark: mark,
+                        readerHeroID: readerHeroID
                     )
                 }
                 .id(gallery.id)
@@ -571,6 +539,11 @@ private struct DetailList<Header: View>: View {
                     }
                 }
                 .cellRowHover()
+                .platformMatchedTransitionSource(
+                    id: heroScope.map({ GalleryHeroID(scope: $0, gid: gallery.gid) }),
+                    in: galleryHeroNamespace,
+                    clipShape: .rect(cornerRadius: 10, style: .continuous)
+                )
                 if shouldShowFooter(gallery: gallery) {
                     if isSkipCapped, footerLoadingState == .idle {
                         FetchMoreFooter(
@@ -622,6 +595,7 @@ private struct GridList<Header: View>: View {
 
     private let galleries: [Gallery]
     private let showsRating: Bool
+    private let heroScope: GalleryHeroScope?
     private let downloadBadges: [String: DownloadBadge]
     private let pageNumber: PageNumber?
     private let footerLoadingState: LoadingState
@@ -640,6 +614,7 @@ private struct GridList<Header: View>: View {
 
     init(
         showsRating: Bool,
+        heroScope: GalleryHeroScope? = nil,
         galleries: [Gallery], pageNumber: PageNumber?,
         footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
         showsHeader: Bool = false,
@@ -659,6 +634,7 @@ private struct GridList<Header: View>: View {
         _scrollPositionID = scrollPositionID
         self.galleries = galleries
         self.showsRating = showsRating
+        self.heroScope = heroScope
         self.downloadBadges = downloadBadges
         self.pageNumber = pageNumber
         self.footerLoadingState = footerLoadingState
@@ -920,6 +896,7 @@ private struct GridList<Header: View>: View {
                 GalleryGridTile(
                     gallery: gallery,
                     showsRating: showsRating,
+                    heroScope: heroScope,
                     downloadBadge: downloadBadges[gallery.gid],
                     navigateAction: navigateAction,
                     readAction: readAction,
@@ -948,6 +925,7 @@ private struct GridList<Header: View>: View {
                 GalleryGridTile(
                     gallery: gallery,
                     showsRating: showsRating,
+                    heroScope: heroScope,
                     downloadBadge: downloadBadges[gallery.gid],
                     navigateAction: navigateAction,
                     readAction: readAction,

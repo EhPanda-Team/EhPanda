@@ -1,5 +1,6 @@
 public import AppComponents
 public import AppModels
+public import AppTools
 public import ComposableArchitecture
 import DownloadClient
 public import Foundation
@@ -30,6 +31,7 @@ public struct GalleryReadingReducer: Sendable {
         @Presents public var toast: AppAlertState<Never>?
         /// The open in flight, if any. Only its own result may present the reader.
         var requestID: UUID?
+        public var heroOrigin: ReaderHeroID?
         public var usesMacWindowRouting: Bool
 
         public var isOpening: Bool { requestID != nil }
@@ -54,12 +56,14 @@ public struct GalleryReadingReducer: Sendable {
         /// Drops the open in flight because the user took another route, which its late result must not override.
         public mutating func cancelOpening() {
             requestID = nil
+            heroOrigin = nil
         }
     }
 
     public enum Action {
         case delegate(Delegate)
         case open(Gallery)
+        case openHero(Gallery, scope: GalleryHeroScope)
         case openDone(requestID: UUID, Result<ReadingReducer.State, AppError>)
         case reader(PresentationAction<ReadingReducer.Action>)
         case toast(PresentationAction<Never>)
@@ -78,14 +82,12 @@ public struct GalleryReadingReducer: Sendable {
                 return .none
 
             case .open(let gallery):
-                let requestID = uuid()
-                state.requestID = requestID
-                return .run { send in
-                    let reader = try await readerState(for: gallery)
-                    await send(.openDone(requestID: requestID, .success(reader)))
-                } catch: { error, send in
-                    await send(.openDone(requestID: requestID, .failure(AppError(error))))
-                }
+                state.heroOrigin = nil
+                return startOpenEffect(for: gallery, state: &state)
+
+            case .openHero(let gallery, scope: let scope):
+                state.heroOrigin = .listCover(scope: scope, gid: gallery.gid)
+                return startOpenEffect(for: gallery, state: &state)
 
             case .openDone(let requestID, let result):
                 guard state.requestID == requestID else { return .none }
@@ -93,11 +95,13 @@ public struct GalleryReadingReducer: Sendable {
                 switch result {
                 case .success(let reader):
                     if state.usesMacWindowRouting {
+                        state.heroOrigin = nil
                         return .send(.delegate(.openMacReader(reader)))
                     }
                     state.reader = reader
                     return .send(.reader(.presented(.onPresented)))
                 case .failure(let error):
+                    state.heroOrigin = nil
                     state.toast = .error(caption: error.alertText)
                     return .none
                 }
@@ -105,12 +109,27 @@ public struct GalleryReadingReducer: Sendable {
             case .reader(.presented(.onPerformDismiss)):
                 return .send(.reader(.dismiss))
 
+            case .reader(.dismiss):
+                state.heroOrigin = nil
+                return .none
+
             case .reader, .toast:
                 return .none
             }
         }
         .ifLet(\.$reader, action: \.reader, destination: ReadingReducer.init)
         .ifLet(\.$toast, action: \.toast)
+    }
+
+    private func startOpenEffect(for gallery: Gallery, state: inout State) -> Effect<Action> {
+        let requestID = uuid()
+        state.requestID = requestID
+        return .run { send in
+            let reader = try await readerState(for: gallery)
+            await send(.openDone(requestID: requestID, .success(reader)))
+        } catch: { error, send in
+            await send(.openDone(requestID: requestID, .failure(AppError(error))))
+        }
     }
 
     private func readerState(for gallery: Gallery) async throws -> ReadingReducer.State {

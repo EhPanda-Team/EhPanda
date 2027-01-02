@@ -28,16 +28,23 @@ public struct ToplistsView: View {
     #endif
 
     public var body: some View {
+        let heroScope = GalleryHeroScope.galleryList("toplists:\(store.type.rawValue)")
         GalleryList(
             displayMode: store.setting.galleryListPresentation[.toplists],
+            heroScope: heroScope,
             galleries: store.displayedGalleries,
             pageNumber: store.pageNumber,
-            loadingState: store.reading.isOpening ? .loading : store.loadingState ?? .idle,
+            loadingState: store.loadingState ?? .idle,
             footerLoadingState: store.footerLoadingState ?? .idle,
+            isOpeningReader: store.reading.isOpening,
             fetchAction: { store.send(.fetchGalleries()) },
             fetchMoreAction: { store.send(.fetchMoreGalleries) },
-            navigateAction: { store.send(.delegate(.pushGallery($0))) },
-            readAction: { store.send(.reading(.open($0))) },
+            navigateAction: {
+                store.send(.delegate(.pushHeroGallery(
+                    $0, heroOrigin: GalleryHeroID(scope: heroScope, gid: $0.gid)
+                )))
+            },
+            readAction: { store.send(.reading(.openHero($0, scope: heroScope))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
             },

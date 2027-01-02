@@ -16,6 +16,10 @@ import SystemNotification
 
 public struct DownloadsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
+    @Namespace private var readerHeroNamespace
+    @State private var fallbackMountedRegistry = HeroMountedSourceRegistry()
+    @State private var readerHeroOrigin: ReaderHeroID?
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     #endif
@@ -96,8 +100,20 @@ public struct DownloadsView: View {
         store.pendingVoiceOverFocus == .empty && !showsEmptyState ? nil : store.pendingVoiceOverFocus
     }
 
+    private var effectiveMountedRegistry: HeroMountedSourceRegistry {
+        heroMountedRegistry ?? fallbackMountedRegistry
+    }
+
     private var rootContent: some View {
-        downloadsList
+        let currentReaderOrigin = readerHeroOrigin
+            ?? store.destination?.reading.map({ ReaderHeroID.listCover(scope: .downloads, gid: $0.gallery.gid) })
+        let resolvedReaderID = effectiveMountedRegistry.resolvedReaderSourceID(
+            origin: currentReaderOrigin,
+            currentPage: nil
+        )
+        return downloadsList
+            .environment(\.readerHeroNamespace, readerHeroNamespace)
+            .environment(\.heroMountedRegistry, effectiveMountedRegistry)
             .platformScrollEdgeEffect(.soft, for: .top)
             .overlay {
                 if showsEmptyState {
@@ -138,11 +154,24 @@ public struct DownloadsView: View {
                     #endif
                     .privacyMask()
             }
+            .onChange(of: store.destination?.reading?.gallery.gid) { _, newGID in
+                if let newGID {
+                    readerHeroOrigin = .listCover(scope: .downloads, gid: newGID)
+                }
+            }
             .platformFullScreenCover(
-                item: $store.scope(\.$destination, action: \.destination).reading
+                item: $store.scope(\.$destination, action: \.destination).reading,
+                onDismiss: {
+                    readerHeroOrigin = nil
+                }
             ) { store in
                 ReadingView(store: store)
-                .privacyMask()
+                    .privacyMask()
+                    .platformHeroNavigationTransition(
+                        sourceID: resolvedReaderID,
+                        in: readerHeroNamespace,
+                        isZoomEnabled: !reduceMotion && resolvedReaderID != nil
+                    )
             }
             // Reports refused Pause/Resume, failed batches and default-folder creation failures.
             .toast(
@@ -208,38 +237,51 @@ public struct DownloadsView: View {
 }
 
 // MARK: Subviews
+extension DownloadsView {
+    static func showsInitialSkeleton(loadingState: LoadingState, downloadsIsEmpty: Bool) -> Bool {
+        loadingState == .loading && downloadsIsEmpty
+    }
+}
+
 private extension DownloadsView {
     @ContentBuilder private var downloadsList: some View {
-        switch store.loadingState {
-        case .loading where store.downloads.isEmpty:
-            LoadingView()
-
-        default:
-            downloadContent(for: effectiveDisplayMode)
-            .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
-            // One request on the selection at a time (G-03).
-            .disabled(store.selection.isActive && store.runningBatch != nil)
-            #if os(iOS)
-            // The action row's edge is the system's effect on the scrolling page. Outside select mode it stays as the
-            // Library sets it.
-            .platformScrollEdgeEffect(
-                store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
+        SkeletonSwapView(
+            isShowingSkeleton: Self.showsInitialSkeleton(
+                loadingState: store.loadingState,
+                downloadsIsEmpty: store.downloads.isEmpty
             )
-            #endif
-            .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
-            .refreshable { store.send(.refreshDownloads) }
-            // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
-            // list as pages land, so animating on `filteredDownloads` would animate every progress
-            // tick. Keyed on the id list, only membership moves — a confirmed delete, a folder or
-            // keyword filter change — so the deletion reads as the standard List collapse instead
-            // of the snapshot snapping the row out with no transition at all.
-            // Under Reduce Motion the row snaps out instead of collapsing; delete flow and manifest unchanged.
-            .animation(reduceMotion ? nil : .default, value: store.filteredDownloads.map(\.id))
-            .onChange(of: store.filteredDownloads.map(\.id), initial: true) { previousIDs, ids in
-                store.visibleGalleryID = GalleryScrollAnchor.retaining(
-                    store.visibleGalleryID, previousIDs: previousIDs, currentIDs: ids
+        ) {
+            GalleryListSkeleton(
+                displayMode: effectiveDisplayMode,
+                showsGridRating: false,
+                showsTags: store.setting.showTagsInList
+            )
+        } content: {
+            downloadContent(for: effectiveDisplayMode)
+                .selectionListTop(isSearchHidden: hidesSearchField, returnsSearchExpanded: $returnsSearchExpanded)
+                // One request on the selection at a time (G-03).
+                .disabled(store.selection.isActive && store.runningBatch != nil)
+                #if os(iOS)
+                // The action row's edge is the system's effect on the scrolling page. Outside select mode it
+                // stays as the Library sets it.
+                .platformScrollEdgeEffect(
+                    store.selection.isActive || tabBarPlacement == .bottomBar ? .soft : .automatic, for: .bottom
                 )
-            }
+                #endif
+                .accessibilityIdentifier(AccessibilityIdentifiers.downloadsGalleryList)
+                .refreshable { store.send(.refreshDownloads) }
+                // Scoped to row IDENTITY, never to the snapshot: `observeDownloads` re-emits the whole
+                // list as pages land, so animating on `filteredDownloads` would animate every progress
+                // tick. Keyed on the id list, only membership moves — a confirmed delete, a folder or
+                // keyword filter change — so the deletion reads as the standard List collapse instead
+                // of the snapshot snapping the row out with no transition at all.
+                // Under Reduce Motion the row snaps out instead of collapsing; delete flow and manifest unchanged.
+                .animation(reduceMotion ? nil : .default, value: store.filteredDownloads.map(\.id))
+                .onChange(of: store.filteredDownloads.map(\.id), initial: true) { previousIDs, ids in
+                    store.visibleGalleryID = GalleryScrollAnchor.retaining(
+                        store.visibleGalleryID, previousIDs: previousIDs, currentIDs: ids
+                    )
+                }
         }
     }
 
@@ -376,7 +418,9 @@ private extension DownloadsView {
                       let selectedGID = store.selection.selectedIDs.first,
                       store.filteredDownloads.contains(where: { $0.gid == selectedGID })
                 else { return .ignored }
-                store.send(.galleryTapped(selectedGID))
+                store.send(.galleryHeroTapped(
+                    selectedGID, heroOrigin: GalleryHeroID(scope: .downloads, gid: selectedGID)
+                ))
                 return .handled
             }
             .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in

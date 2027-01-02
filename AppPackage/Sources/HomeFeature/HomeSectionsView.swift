@@ -36,7 +36,13 @@ struct HomeSectionsView: View {
 
     private var sectionsScrollView: some View {
         let toplistsColumns = pane != .left ? store.toplistsColumnGalleries : [:]
-        let showsToplists = !ToplistsType.allCases.allSatisfy({ toplistsColumns[$0.categoryIndex]?.isEmpty == true })
+        let isToplistsLoading = !store.toplistsLoadingState.values.allSatisfy({ $0 != .loading })
+        let showsToplists = ToplistsType.allCases.contains { type in
+            ToplistsSection.columnGalleries(index: type.categoryIndex, in: toplistsColumns) != nil
+                || ToplistsSection.showsColumnSkeleton(
+                    index: type.categoryIndex, in: toplistsColumns, isLoading: isToplistsLoading
+                )
+        }
         return ScrollView(showsIndicators: false) {
             VStack {
                 if pane != .right {
@@ -108,6 +114,7 @@ struct HomeSectionsView: View {
                     size: effectiveViewport, isRegularWidth: isRegularWidth
                 ).maximumSlideshowHeight,
                 navigateAction: { store.send(.galleryTapped($0, from: .left)) },
+                heroNavigateAction: { store.send(.galleryHeroTapped($0, heroOrigin: $1, from: .left)) },
                 webImageSuccessAction: { gid, result in
                     store.send(.analyzeImageColors(gid: gid, result: result))
                 }
@@ -120,13 +127,17 @@ struct HomeSectionsView: View {
     @ViewBuilder
     private var frontPage: some View {
         let galleries = store.visibleFrontPageGalleries
-        if galleries.count > 1 {
+        if galleries.count > 1 || (galleries.isEmpty && store.frontPageLoadingState == .loading) {
             CoverWallSection(
                 galleries: galleries,
                 isLoading: store.frontPageLoadingState == .loading,
                 showsRichInformation: true,
                 maximumCoverHeight: maximumFrontPageCoverHeight,
-                navigateAction: { store.send(.galleryTapped($0, from: .left)) },
+                navigateAction: {
+                    store.send(.galleryHeroTapped(
+                        $0, heroOrigin: GalleryHeroID(scope: .homeFrontPage, gid: $0.gid), from: .left
+                    ))
+                },
                 showAllAction: { store.send(.sectionTapped(.frontPage)) },
                 reloadAction: { store.send(.fetchFrontPageGalleries) }
             )
@@ -150,6 +161,7 @@ struct HomeSectionsView: View {
             showsHeading: pane != .right,
             viewportWidth: effectiveViewport.width > 0 ? effectiveViewport.width : nil,
             navigateAction: { store.send(.galleryTapped($0, from: .right)) },
+            heroNavigateAction: { store.send(.galleryHeroTapped($0, heroOrigin: $1, from: .right)) },
             showAllAction: { store.send(.sectionTapped(.toplists)) },
             reloadAction: { store.send(.fetchAllToplistsGalleries) }
         )

@@ -55,6 +55,9 @@ public enum GalleryNavigation {
         case let .gallerySearch(.delegate(.pushGallery(gallery))):
             return .gallery(.init(gallery: gallery))
 
+        case let .gallerySearch(.delegate(.pushHeroGallery(gallery, origin))):
+            return .gallery(.init(gallery: gallery, heroOrigin: origin))
+
         default:
             return nil
         }

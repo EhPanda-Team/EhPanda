@@ -23,10 +23,10 @@ struct ToplistsSectionSliceTests {
 
     @MainActor
     @Test
-    func aPeriodThatNeverLoadedShowsPlaceholders() throws {
-        let column = try #require(ToplistsSection.columnGalleries(index: 15, in: [:]))
-        #expect(column.count == 6)
-        #expect(column.allSatisfy({ $0.title == "......" }))
+    func aPeriodThatNeverLoadedShowsSkeletonWhileLoading() {
+        #expect(ToplistsSection.columnGalleries(index: 15, in: [:]) == nil)
+        #expect(ToplistsSection.showsColumnSkeleton(index: 15, in: [:], isLoading: true))
+        #expect(!ToplistsSection.showsColumnSkeleton(index: 15, in: [:], isLoading: false))
     }
 
     @MainActor
@@ -35,8 +35,10 @@ struct ToplistsSectionSliceTests {
         let visible = Self.galleries(2)
         let galleries: [Int: [Gallery]] = [15: [], 13: visible]
         #expect(ToplistsSection.columnGalleries(index: 15, in: galleries) == nil)
+        #expect(!ToplistsSection.showsColumnSkeleton(index: 15, in: galleries, isLoading: true))
         #expect(ToplistsSection.columnGalleries(index: 13, in: galleries) == visible)
-        #expect(ToplistsSection.columnGalleries(index: 12, in: galleries)?.first?.title == "......")
+        #expect(ToplistsSection.columnGalleries(index: 12, in: galleries) == nil)
+        #expect(ToplistsSection.showsColumnSkeleton(index: 12, in: galleries, isLoading: true))
     }
 
     @MainActor
@@ -71,8 +73,11 @@ struct ToplistsSectionSliceTests {
         let columns = state.toplistsColumnGalleries
 
         #expect(ToplistsSection.columnGalleries(index: 15, in: columns) == nil)
+        #expect(!ToplistsSection.showsColumnSkeleton(index: 15, in: columns, isLoading: true))
         #expect(ToplistsSection.columnGalleries(index: 13, in: columns) == loaded)
-        #expect(ToplistsSection.columnGalleries(index: 12, in: columns)?.first?.title == "......")
+        #expect(!ToplistsSection.showsColumnSkeleton(index: 13, in: columns, isLoading: true))
+        #expect(ToplistsSection.columnGalleries(index: 12, in: columns) == nil)
+        #expect(ToplistsSection.showsColumnSkeleton(index: 12, in: columns, isLoading: true))
         #expect(state.showsToplists)
     }
 

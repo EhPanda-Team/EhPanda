@@ -66,11 +66,31 @@ struct MyTagsView: View {
                 secondaryAction: { store.send(.openInBrowserTapped) },
                 action: { store.send(.fetchMyTags) }
             )
-        } else if store.loadingState != .loading, let tagSet = store.selectedTagSet {
-            list(tagSet)
         } else {
-            LoadingView()
+            SkeletonSwapView(
+                isShowingSkeleton: Self.showsSkeleton(
+                    didLogin: didLogin,
+                    isSessionExpired: store.isSessionExpired,
+                    hasSelectedTagSet: store.selectedTagSet != nil,
+                    loadingState: store.loadingState
+                )
+            ) {
+                MyTagsSkeletonView()
+            } content: {
+                if let tagSet = store.selectedTagSet {
+                    list(tagSet)
+                }
+            }
         }
+    }
+
+    static func showsSkeleton(
+        didLogin: Bool,
+        isSessionExpired: Bool,
+        hasSelectedTagSet: Bool,
+        loadingState: LoadingState
+    ) -> Bool {
+        didLogin && !isSessionExpired && !hasSelectedTagSet && loadingState == .loading
     }
 
     /// Add Tag needs a signed-in, loaded page with a tag set to add to.

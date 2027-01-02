@@ -32,9 +32,7 @@ enum HomeViewSnapshot: SnapshotProvider {
                         landscape: .init(xSmall: 856, large: 888, accessibility5: 1818)
                     )
                 ),
-                factory: .init(
-                    make: { BrowsingScenarios.home(loading: .loading) }, still: BrowsingScenarios.freezeIndicators
-                )
+                factory: .init(make: { BrowsingScenarios.home(loading: .loading) })
             ),
             SnapshotState(
                 id: "home-error",

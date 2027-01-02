@@ -27,6 +27,40 @@ final class BrowsingStepTests: XCTestCase {
         XCTAssertEqual(factory.minimumReads, 7)
     }
 
+    @MainActor
+    func testLoadingSkeletonScenariosSettleDeterministicallyAndKeepSpinnerAssertions() async throws {
+        let skeletonIDs = [
+            "home-loading",
+            "front-page-loading",
+            "popular-loading",
+            "gallery-detail-loading",
+            "detail-pages-previews-loading"
+        ]
+        let window = try XCTUnwrap(HostedWindowCapture.keyWindow())
+        let appStorage = try makeIsolatedAppStorage()
+        for scenarioID in skeletonIDs {
+            let state = try ScenarioCatalog.state(scenarioID)
+            XCTAssertNil(state.factory.still, "\(scenarioID) uses static skeleton without freezeIndicators")
+            try await state.factory.prepare?()
+            let outcome = await SnapshotMatrixCase.inScenarioDependencies(state.factory, appStorage: appStorage) {
+                await HostedWindowCapture.captureAndCompare(
+                    make: state.factory.make,
+                    window: window,
+                    style: .light,
+                    reference: nil,
+                    mode: .candidate,
+                    minimumReads: state.factory.minimumReads
+                )
+            }
+            XCTAssertEqual(outcome.status, .recorded, "\(scenarioID) did not settle cleanly: \(outcome.reason ?? "")")
+        }
+
+        let readerLoading = try ScenarioCatalog.state("reader-loading")
+        XCTAssertNotNil(readerLoading.factory.still, "reader-loading keeps UnloadedPage still assertion")
+        let reportFormLoading = try ScenarioCatalog.state("report-form-loading")
+        XCTAssertNotNil(reportFormLoading.factory.still, "report-form-loading keeps LoadingView still assertion")
+    }
+
     /// A focused field's caret, once its blink is stopped and the page frozen as the caret steps freeze it, reads the
     /// same over two blink periods: a caret held by the stopped layer clock alone kept turning on and off.
     ///

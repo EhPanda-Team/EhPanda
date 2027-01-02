@@ -22,6 +22,7 @@ struct DownloadGalleryItem: View {
         case grid
     }
 
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
     @State private var gridCellSize: CGSize?
@@ -84,7 +85,7 @@ struct DownloadGalleryItem: View {
 
 private extension DownloadGalleryItem {
     var row: some View {
-        rowContent
+        rowContent(includesReaderHero: true)
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 if !isSelecting {
                     inspectButton
@@ -109,7 +110,7 @@ private extension DownloadGalleryItem {
                 }
             }
             .accessibilityRepresentation {
-                rowContent
+                rowContent(includesReaderHero: false)
             }
             .contextMenu {
                 if !isSelecting {
@@ -121,15 +122,21 @@ private extension DownloadGalleryItem {
             .confirmationDialog(
                 $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
             )
+            .platformMatchedTransitionSource(
+                id: heroID,
+                in: galleryHeroNamespace,
+                clipShape: .rect(cornerRadius: 10, style: .continuous)
+            )
     }
 
-    var rowContent: some View {
+    func rowContent(includesReaderHero: Bool) -> some View {
         DownloadListRow(
             download: download,
             rowFocus: rowFocus,
             selectionMark: selectionMark,
             readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
-            selectAction: rowSelectAction
+            selectAction: rowSelectAction,
+            readerHeroID: (!isSelecting && includesReaderHero) ? readerHeroID : nil
         ) {
             activate()
         }
@@ -156,12 +163,20 @@ private extension DownloadGalleryItem {
         #endif
     }
 
+    private var heroID: GalleryHeroID {
+        GalleryHeroID(scope: .downloads, gid: download.gid)
+    }
+
+    private var readerHeroID: ReaderHeroID {
+        ReaderHeroID.listCover(scope: .downloads, gid: download.gid)
+    }
+
     /// The tap and default action of a row or a cell: it chooses the gallery while selecting, else opens it.
     func activate() {
         if isSelecting {
             store.send(.toggleSelection(gid: download.gid))
         } else {
-            store.send(.galleryTapped(download.gid))
+            store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
         }
     }
 
@@ -175,7 +190,7 @@ private extension DownloadGalleryItem {
             activate()
             #endif
         } label: {
-            gridCell
+            gridCell(includesReaderHero: true)
                 .contentShape(.rect(cornerRadius: 15))
                 .onGeometryChange(for: CGSize.self, of: \.size) {
                     gridCellSize = $0
@@ -186,7 +201,7 @@ private extension DownloadGalleryItem {
         .simultaneousGesture(
             TapGesture(count: 2)
                 .onEnded {
-                    store.send(.galleryTapped(download.gid))
+                    store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
                 }
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -194,7 +209,7 @@ private extension DownloadGalleryItem {
         .buttonStyle(.borderless)
         // While selecting, the cell is a plain button: a tap anywhere, the cover included, chooses the gallery.
         .modifier(GalleryReadInteraction(
-            detailAction: { store.send(.galleryTapped(download.gid)) },
+            detailAction: { store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID)) },
             readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
             includesAccessibilityAction: false
         ))
@@ -215,7 +230,7 @@ private extension DownloadGalleryItem {
             }
         } preview: {
             GalleryLiftedCard(cellSize: gridCellSize) {
-                gridCell
+                gridCell(includesReaderHero: false)
             }
         }
         .accessibilityActions {
@@ -235,6 +250,11 @@ private extension DownloadGalleryItem {
         }
         .confirmationDialog(
             $rowStore.scope(\.$confirmationDialog, action: \.confirmationDialog)
+        )
+        .platformMatchedTransitionSource(
+            id: heroID,
+            in: galleryHeroNamespace,
+            clipShape: .rect(cornerRadius: 15, style: .continuous)
         )
         #if os(macOS)
         .padding(8)
@@ -265,7 +285,7 @@ private extension DownloadGalleryItem {
         #endif
     }
 
-    var gridCell: some View {
+    func gridCell(includesReaderHero: Bool) -> some View {
         GalleryThumbnailCell(
             gallery: download.gallery,
             coverSource: .static(download.coverURL),
@@ -273,7 +293,8 @@ private extension DownloadGalleryItem {
             showsRating: false,
             textBottomPadding: macTextBottomPadding,
             onDownloadBadgeTap: macBadgeTapAction,
-            selectionMark: selectionMark
+            selectionMark: selectionMark,
+            readerHeroID: (!isSelecting && includesReaderHero) ? readerHeroID : nil
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
@@ -457,7 +478,7 @@ private extension DownloadGalleryItem {
 
     var detailButton: some View {
         Button {
-            store.send(.galleryTapped(download.gid))
+            store.send(.galleryHeroTapped(download.gid, heroOrigin: heroID))
         } label: {
             Label(.RLocalizable.detail, systemSymbol: .infoCircle)
         }

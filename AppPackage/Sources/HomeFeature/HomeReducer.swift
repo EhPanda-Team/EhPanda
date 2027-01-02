@@ -1,7 +1,7 @@
 import AnalyticsClient
 public import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import Kingfisher
@@ -17,6 +17,7 @@ public struct HomeReducer: Sendable {
         /// Asks the app root to open a gallery's detail. The root knows the window's size classes,
         /// so it decides between a modal and `pushGalleryDetail` back to this host.
         case openGalleryDetail(Gallery)
+        case openHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case openAccount
         case openMacReader(ReadingReducer.State)
     }
@@ -172,7 +173,9 @@ public struct HomeReducer: Sendable {
         case viewportChanged(CGSize)
         case delegate(Delegate)
         case galleryTapped(Gallery, from: HomePane = .left)
+        case galleryHeroTapped(Gallery, heroOrigin: GalleryHeroID, from: HomePane = .left)
         case pushGalleryDetail(Gallery)
+        case pushHeroGalleryDetail(Gallery, heroOrigin: GalleryHeroID)
         case sectionTapped(HomeSectionType)
         case miscTapped(HomeMiscGridType)
         case path(StackActionOf<HomePath>)

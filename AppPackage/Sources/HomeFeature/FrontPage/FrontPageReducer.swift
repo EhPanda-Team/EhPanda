@@ -1,6 +1,6 @@
 import AnalyticsClient
 public import AppModels
-import AppTools
+public import AppTools
 public import ComposableArchitecture
 import CookieClient
 public import DateSeekFeature
@@ -17,6 +17,7 @@ public import Sharing
 public struct FrontPageReducer: Sendable {
     public enum Delegate: Equatable, Sendable {
         case pushGallery(Gallery)
+        case pushHeroGallery(Gallery, heroOrigin: GalleryHeroID)
         case openMacReader(ReadingReducer.State)
     }
 
@@ -118,7 +119,7 @@ public struct FrontPageReducer: Sendable {
                 guard state.galleries.isEmpty else { return .none }
                 return .send(.fetchGalleries)
 
-            case .delegate(.pushGallery):
+            case .delegate(.pushGallery), .delegate(.pushHeroGallery):
                 state.reading.cancelOpening()
                 return .none
 

@@ -19,6 +19,8 @@ struct TabBarView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Namespace private var galleryHeroNamespace
+    @State private var heroMountedRegistry = HeroMountedSourceRegistry()
     @Bindable private var store: StoreOf<AppReducer>
     #if os(macOS)
     @State private var macColumnVisibility: NavigationSplitViewVisibility = .all
@@ -44,6 +46,8 @@ struct TabBarView: View {
             tabs
             #endif
         }
+        .environment(\.galleryHeroNamespace, galleryHeroNamespace)
+        .environment(\.heroMountedRegistry, heroMountedRegistry)
         .privacyMask()
         #if !os(macOS)
         .sheet(item: $store.presentationState.destination.newDawn) { greeting in
@@ -64,7 +68,13 @@ struct TabBarView: View {
             item: $store.scope(\.presentationState.$gallery, action: \.presentation.gallery),
             onDismiss: { store.send(.presentation(.galleryDismissalCompleted)) }
         ) { galleryStore in
-            GallerySheetView(store: galleryStore, resizesForSearch: true)
+            GallerySheetView(
+                store: galleryStore,
+                resizesForSearch: true,
+                allowsHeroTransition: true
+            )
+            .environment(\.galleryHeroNamespace, galleryHeroNamespace)
+            .environment(\.heroMountedRegistry, heroMountedRegistry)
             .privacyMask()
         }
         #endif

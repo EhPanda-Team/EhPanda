@@ -1,6 +1,6 @@
 import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 import SFSafeSymbols
 import Sharing
 public import SwiftUI
@@ -23,19 +23,22 @@ public struct GalleryDetailCell: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
     private let selectionMark: GallerySelectionMark?
+    private let readerHeroID: ReaderHeroID?
 
     public init(
         gallery: Gallery,
         coverSource: CoverSource = .dynamic,
         translateAction: ((String) -> TagTranslationLookup)? = nil,
         downloadBadge: DownloadBadge? = nil,
-        selectionMark: GallerySelectionMark? = nil
+        selectionMark: GallerySelectionMark? = nil,
+        readerHeroID: ReaderHeroID? = nil
     ) {
         self.gallery = gallery
         self.coverSource = coverSource
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
         self.selectionMark = selectionMark
+        self.readerHeroID = readerHeroID
     }
 
     private var resolvedCoverURL: URL? {
@@ -54,13 +57,15 @@ public struct GalleryDetailCell: View {
             colorScheme: colorScheme,
             translateAction: translateAction,
             downloadBadge: downloadBadge,
-            selectionMark: selectionMark
+            selectionMark: selectionMark,
+            readerHeroID: readerHeroID
         )
     }
 }
 
 private struct GalleryDetailCellContent: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.readerHeroNamespace) private var readerHeroNamespace
     @SharedReader(.setting) private var setting: Setting
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
@@ -71,6 +76,7 @@ private struct GalleryDetailCellContent: View {
     private let translateAction: ((String) -> TagTranslationLookup)?
     private let downloadBadge: DownloadBadge?
     private let selectionMark: GallerySelectionMark?
+    private let readerHeroID: ReaderHeroID?
 
     init(
         gallery: Gallery,
@@ -78,7 +84,8 @@ private struct GalleryDetailCellContent: View {
         colorScheme: ColorScheme,
         translateAction: ((String) -> TagTranslationLookup)?,
         downloadBadge: DownloadBadge?,
-        selectionMark: GallerySelectionMark?
+        selectionMark: GallerySelectionMark?,
+        readerHeroID: ReaderHeroID?
     ) {
         self.gallery = gallery
         self.resolvedCoverURL = resolvedCoverURL
@@ -86,6 +93,7 @@ private struct GalleryDetailCellContent: View {
         self.translateAction = translateAction
         self.downloadBadge = downloadBadge
         self.selectionMark = selectionMark
+        self.readerHeroID = readerHeroID
     }
 
     private var tagColor: Color {
@@ -168,6 +176,11 @@ private struct GalleryDetailCellContent: View {
             .accessibilityHidden(true)
             .galleryReadCover()
             .selectionCoverMarks(selectionMark, in: GalleryCover.clipShape, badgeInset: 6)
+            .platformMatchedTransitionSource(
+                id: readerHeroID,
+                in: readerHeroNamespace,
+                clipShape: GalleryCover.clipShape
+            )
     }
 
     /// The designed 5pt gap is what separates single lines of text. At an accessibility size every

@@ -16,6 +16,8 @@ import TagTranslationFeature
 
 public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     #endif
@@ -27,6 +29,10 @@ public struct GalleryView: View {
     #endif
     @AccessibilityFocusState private var readButtonFocused: Bool
     @AccessibilityFocusState private var favoriteButtonFocused: Bool
+    @Namespace private var readerHeroNamespace
+    @State private var readerMountedRegistry = HeroMountedSourceRegistry()
+    @State private var readerHeroOrigin: ReaderHeroID?
+    @State private var lastReaderPage: Int?
     @State private var isHeaderVisible = true
     @State private var readingOrigin: ReadingOrigin?
     /// From the reader's presentation until its cover has finished closing; the Read button's ring grows only after.
@@ -35,6 +41,7 @@ public struct GalleryView: View {
     @SharedReader(.didLogin) var didLogin: Bool
     @Bindable var store: StoreOf<GalleryReducer>
     let gid: String
+    private let usesPushHeroTransition: Bool
 
     private struct DetailLayoutAnimationState: Equatable {
         let galleryDetail: GalleryDetail?
@@ -47,13 +54,17 @@ public struct GalleryView: View {
     }
 
     public init(
-        store: StoreOf<GalleryReducer>, gid: String
+        store: StoreOf<GalleryReducer>, gid: String, usesPushHeroTransition: Bool = true
     ) {
         self.store = store
         self.gid = gid
+        self.usesPushHeroTransition = usesPushHeroTransition
     }
 
     public var body: some View {
+        let resolvedSource = usesPushHeroTransition
+            ? heroMountedRegistry?.resolvedGallerySourceID(store.heroOrigin)
+            : nil
         modalModifiers(content: { modalHostContent })
             // Height changes: the rating row unfolding, the title growing to its full length and the
             // detail sections arriving each move everything below them — the position motion Reduce
@@ -85,6 +96,11 @@ public struct GalleryView: View {
                     isReaderOnScreen = true
                 }
             }
+            .onChange(of: store.destination?.reading?.readingProgress) { _, newPage in
+                if let newPage {
+                    lastReaderPage = newPage
+                }
+            }
             .appAlert($store.scope(\.$alert, action: \.alert))
             .toast(
                 $store.scope(\.$toast, action: \.toast),
@@ -111,8 +127,34 @@ public struct GalleryView: View {
                 inspectorContent
             }
             #endif
+            .modifier(PushHeroTransitionModifier(
+                isEnabled: usesPushHeroTransition,
+                sourceID: resolvedSource,
+                namespace: galleryHeroNamespace,
+                isZoomEnabled: !reduceMotion && resolvedSource != nil
+            ))
     }
 
+}
+
+private struct PushHeroTransitionModifier: ViewModifier {
+    let isEnabled: Bool
+    let sourceID: GalleryHeroID?
+    let namespace: Namespace.ID?
+    let isZoomEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.platformHeroNavigationTransition(
+                sourceID: sourceID,
+                in: namespace,
+                isZoomEnabled: isZoomEnabled
+            )
+        } else {
+            content
+        }
+    }
 }
 
 // MARK: Navigation Helpers
@@ -156,6 +198,14 @@ private extension GalleryView {
         #endif
     }
 
+    private var loadingMode: GalleryDetailLoadingMode {
+        GalleryDetailLoadingMode.resolve(
+            gallery: store.gallery,
+            galleryDetail: store.galleryDetail,
+            loadingState: store.loadingState
+        )
+    }
+
     var content: some View {
         ScrollView {
             detailColumn
@@ -192,16 +242,7 @@ private extension GalleryView {
             }
         }
         #endif
-        .revealed(store.galleryDetail != nil)
-        .overlay {
-            LoadingView()
-                .animation(.default) {
-                    $0.visible(
-                        store.galleryDetail == nil
-                            && store.loadingState == .loading
-                    )
-                }
-        }
+        .revealed(store.galleryDetail != nil || loadingMode != .none)
         .overlay {
             let error = store.loadingState.failed
             let retryAction: () -> Void = { store.send(.fetchGalleryDetail) }
@@ -216,199 +257,236 @@ private extension GalleryView {
     @ContentBuilder private var detailColumn: some View {
         #if os(macOS) || os(visionOS)
         VStack(alignment: .leading, spacing: 16) {
-            if let error = store.loadingState.failed,
-               store.galleryDetail != nil {
-                offlineFallbackNotice(error: error)
+            if store.galleryDetail != nil {
+                if let error = store.loadingState.failed {
+                    offlineFallbackNotice(error: error)
+                        .padding(.horizontal, 20)
+                }
+                macHeroHeader(isDetailLoading: false)
+                if !store.galleryTags.isEmpty {
+                    TagsSection(
+                        tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
+                        myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
+                        voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
+                        addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
+                        editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
+                        removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
+                        navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
+                        navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
+                        translateAction: {
+                            store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
+                        },
+                        copyTextAction: { store.send(.copyText($0)) }
+                    )
                     .padding(.horizontal, 20)
-            }
-            MacGalleryHeroHeader(
-                gallery: store.gallery,
-                galleryDetail: store.galleryDetail ?? .empty,
-                downloadBadge: store.downloadBadge,
-                downloadNeedsRepair: store.downloadNeedsRepair,
-                downloadFolders: store.downloadFolders,
-                isPreparingDownload: store.isPreparingDownload,
-                canDownload: !store.gallery.id.isEmpty
-                    && (store.setting.galleryHost == .ehentai || didLogin),
-                displayJapaneseTitle: store.setting.displayJapaneseTitle,
-                showFullTitle: store.showsFullTitle,
-                showFullTitleAction: { store.send(.toggleShowFullTitle) },
-                downloadAction: { handleDownloadAction() },
-                downloadToFolderAction: { store.send(.startDownload($0)) },
-                manageFoldersAction: { store.send(.folderManagerButtonTapped) },
-                createDefaultFolderAction: { store.send(.createDefaultFolder) },
-                favorAction: { store.send(.favorGallery($0)) },
-                unfavorAction: { store.send(.unfavorGallery) },
-                changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
-                openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
-                readingProgress: store.readingProgress,
-                isReaderOnScreen: isReaderOnScreen,
-                navigateReadingAction: {
-                    readingOrigin = .headerRead
-                    store.send(.openReading)
-                },
-                readButtonFocus: $readButtonFocused,
-                favoriteButtonFocus: $favoriteButtonFocused,
-                navigateUploaderAction: {
-                    if let uploader = store.galleryDetail?.uploader {
-                        let keyword = "uploader:" + "\"\(uploader)\""
-                        store.send(.delegate(.pushGallerySearch(keyword)))
-                    }
-                },
-                copyTextAction: { store.send(.copyText($0)) },
-                userRating: store.userRating,
-                showUserRating: store.showsUserRating,
-                showUserRatingAction: { store.send(.toggleShowUserRating) },
-                updateRatingAction: { store.send(.updateRating($0)) },
-                confirmRatingAction: { store.send(.confirmRating($0)) },
-                findSimilarAction: {
-                    if let trimmedTitle = store.galleryDetail?.trimmedTitle {
-                        store.send(.delegate(.pushGallerySearch(trimmedTitle)))
-                    }
-                },
-                onHeroTitleVisibilityChange: { isVisible in
-                    isHeaderVisible = isVisible
-                },
-                onExtractedColorsChange: { colors in
-                    macHeroColors = colors
-                },
-                macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
-                macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
-            )
-            if !store.galleryTags.isEmpty {
-                TagsSection(
-                    tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
-                    myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
-                    voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
-                    addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
-                    editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
-                    removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
-                    navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
-                    navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
-                    translateAction: {
-                        store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
-                    },
-                    copyTextAction: { store.send(.copyText($0)) }
+                }
+                if !displayPreviewURLs.isEmpty {
+                    previewsSection(isInspectorPresented: store.inspector != nil)
+                        .padding(.horizontal, 4)
+                }
+            } else if loadingMode == .warmBodyOnly {
+                macHeroHeader(isDetailLoading: true)
+                MacGalleryDetailBodySkeletonView(isInspectorPresented: store.inspector != nil)
+            } else if loadingMode == .coldFullPage {
+                MacGalleryHeroHeaderSkeletonView()
+                MacGalleryDetailBodySkeletonView(
+                    isInspectorPresented: store.inspector != nil,
+                    suppressesAccessibilityContainer: true
                 )
-                .padding(.horizontal, 20)
-            }
-            if !displayPreviewURLs.isEmpty {
-                previewsSection(isInspectorPresented: store.inspector != nil)
-                    .padding(.horizontal, 4)
             }
         }
         #else
         VStack(spacing: 30) {
-            if let error = store.loadingState.failed,
-               store.galleryDetail != nil {
-                offlineFallbackNotice(error: error)
-                    .padding(.horizontal)
-            }
-            HeaderSection(
-                gallery: store.gallery,
-                galleryDetail: store.galleryDetail ?? .empty,
-                downloadBadge: store.downloadBadge,
-                downloadNeedsRepair: store.downloadNeedsRepair,
-                downloadFolders: store.downloadFolders,
-                isPreparingDownload: store.isPreparingDownload,
-                canDownload: !store.gallery.id.isEmpty
-                    && (store.setting.galleryHost == .ehentai || didLogin),
-                displayJapaneseTitle: store.setting.displayJapaneseTitle,
-                showFullTitle: store.showsFullTitle,
-                showFullTitleAction: { store.send(.toggleShowFullTitle) },
-                downloadAction: { handleDownloadAction() },
-                downloadToFolderAction: {
-                    store.send(.startDownload($0))
-                },
-                manageFoldersAction: { store.send(.folderManagerButtonTapped) },
-                createDefaultFolderAction: { store.send(.createDefaultFolder) },
-                favorAction: { store.send(.favorGallery($0)) },
-                unfavorAction: { store.send(.unfavorGallery) },
-                readingProgress: store.readingProgress,
-                isReaderOnScreen: isReaderOnScreen,
-                navigateReadingAction: {
-                    readingOrigin = .headerRead
-                    store.send(.openReading)
-                },
-                readButtonFocus: $readButtonFocused,
-                navigateUploaderAction: {
-                    if let uploader = store.galleryDetail?.uploader {
-                        let keyword = "uploader:" + "\"\(uploader)\""
-                        store.send(.delegate(.pushGallerySearch(keyword)))
-                    }
-                },
-                copyTextAction: { store.send(.copyText($0)) },
-                changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
-                openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
-                favoriteButtonFocus: $favoriteButtonFocused,
-                macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
-                macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
-            )
-            .padding(.horizontal)
-            .onGeometryChange(for: Bool.self) { geometry in
-                guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
-                return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
-            } action: { isVisible in
-                isHeaderVisible = isVisible
-            }
-
-            DescriptionSection(
-                gallery: store.gallery,
-                galleryDetail: store.galleryDetail ?? .empty,
-                navigateGalleryInfoAction: {
-                    store.send(.galleryInfoButtonTapped)
+            if store.galleryDetail != nil {
+                if let error = store.loadingState.failed {
+                    offlineFallbackNotice(error: error)
+                        .padding(.horizontal)
                 }
-            )
-            ActionSection(
-                galleryDetail: store.galleryDetail ?? .empty,
-                userRating: store.userRating,
-                showUserRating: store.showsUserRating,
-                showUserRatingAction: { store.send(.toggleShowUserRating) },
-                updateRatingAction: { store.send(.updateRating($0)) },
-                confirmRatingAction: { store.send(.confirmRating($0)) },
-                findSimilarAction: {
-                    if let trimmedTitle = store.galleryDetail?.trimmedTitle {
-                        store.send(.delegate(.pushGallerySearch(trimmedTitle)))
+                iosHeaderSection
+                DescriptionSection(
+                    gallery: store.gallery,
+                    galleryDetail: store.galleryDetail ?? .empty,
+                    navigateGalleryInfoAction: {
+                        store.send(.galleryInfoButtonTapped)
                     }
-                }
-            )
-            if !store.galleryTags.isEmpty {
-                TagsSection(
-                    tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
-                    myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
-                    voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
-                    addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
-                    editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
-                    removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
-                    navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
-                    navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
-                    translateAction: {
-                        store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
-                    },
-                    copyTextAction: { store.send(.copyText($0)) }
                 )
-                .padding(.horizontal)
+                ActionSection(
+                    galleryDetail: store.galleryDetail ?? .empty,
+                    userRating: store.userRating,
+                    showUserRating: store.showsUserRating,
+                    showUserRatingAction: { store.send(.toggleShowUserRating) },
+                    updateRatingAction: { store.send(.updateRating($0)) },
+                    confirmRatingAction: { store.send(.confirmRating($0)) },
+                    findSimilarAction: {
+                        if let trimmedTitle = store.galleryDetail?.trimmedTitle {
+                            store.send(.delegate(.pushGallerySearch(trimmedTitle)))
+                        }
+                    }
+                )
+                if !store.galleryTags.isEmpty {
+                    TagsSection(
+                        tags: store.galleryTags, showsImages: store.setting.showImagesInTags,
+                        myTags: store.user.myTags, galleryHost: store.setting.galleryHost,
+                        voteTagAction: { store.send(.voteTag(tag: $0, weight: $1)) },
+                        addToMyTagsAction: { store.send(.addTagToMyTagsTapped(name: $0)) },
+                        editInMyTagsAction: { store.send(.editTagInMyTagsTapped(tagID: $0)) },
+                        removeFromMyTagsAction: { store.send(.removeTagFromMyTags(tagID: $0)) },
+                        navigateSearchAction: { store.send(.tagSearchTapped(keyword: $0, namespace: $1)) },
+                        navigateTagDetailAction: { store.send(.tagDetailButtonTapped($0)) },
+                        translateAction: {
+                            store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
+                        },
+                        copyTextAction: { store.send(.copyText($0)) }
+                    )
+                    .padding(.horizontal)
+                }
+                if !displayPreviewURLs.isEmpty {
+                    previewsSection(isInspectorPresented: store.inspector != nil)
+                }
+                CommentsSection(
+                    comments: store.galleryComments,
+                    moderationStore: store.scope(\.moderation, action: \.moderation),
+                    moderationAlert: { isPresented in
+                        $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
+                    },
+                    navigateCommentAction: {
+                        store.send(.commentsButtonTapped())
+                    },
+                    voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
+                )
+            } else if loadingMode == .warmBodyOnly {
+                iosHeaderSection
+                GalleryDetailBodySkeletonView()
+            } else if loadingMode == .coldFullPage {
+                GalleryHeaderSkeletonView()
+                    .padding(.horizontal)
+                GalleryDetailBodySkeletonView(suppressesAccessibilityContainer: true)
             }
-            if !displayPreviewURLs.isEmpty {
-                previewsSection(isInspectorPresented: store.inspector != nil)
-            }
-            CommentsSection(
-                comments: store.galleryComments,
-                moderationStore: store.scope(\.moderation, action: \.moderation),
-                moderationAlert: { isPresented in
-                    $store.scope(\.moderation.$alert, action: \.moderation.alert)[presentedIf: isPresented]
-                },
-                navigateCommentAction: {
-                    store.send(.commentsButtonTapped())
-                },
-                voteAction: { store.send(.voteComment(commentID: $0, vote: $1)) }
-            )
         }
         #endif
     }
 
+    #if os(macOS) || os(visionOS)
+    private func macHeroHeader(isDetailLoading: Bool) -> some View {
+        MacGalleryHeroHeader(
+            gallery: store.gallery,
+            galleryDetail: store.galleryDetail ?? .empty,
+            downloadBadge: store.downloadBadge,
+            downloadNeedsRepair: store.downloadNeedsRepair,
+            downloadFolders: store.downloadFolders,
+            isPreparingDownload: store.isPreparingDownload,
+            canDownload: !store.gallery.id.isEmpty
+                && (store.setting.galleryHost == .ehentai || didLogin),
+            displayJapaneseTitle: store.setting.displayJapaneseTitle,
+            showFullTitle: store.showsFullTitle,
+            showFullTitleAction: { store.send(.toggleShowFullTitle) },
+            downloadAction: { handleDownloadAction() },
+            downloadToFolderAction: { store.send(.startDownload($0)) },
+            manageFoldersAction: { store.send(.folderManagerButtonTapped) },
+            createDefaultFolderAction: { store.send(.createDefaultFolder) },
+            favorAction: { store.send(.favorGallery($0)) },
+            unfavorAction: { store.send(.unfavorGallery) },
+            changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
+            openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
+            readingProgress: store.readingProgress,
+            isReaderOnScreen: isReaderOnScreen,
+            navigateReadingAction: {
+                readingOrigin = .headerRead
+                readerHeroOrigin = .headerCover(gid: store.gallery.gid)
+                lastReaderPage = nil
+                store.send(.openReading)
+            },
+            readButtonFocus: $readButtonFocused,
+            favoriteButtonFocus: $favoriteButtonFocused,
+            navigateUploaderAction: {
+                if let uploader = store.galleryDetail?.uploader {
+                    let keyword = "uploader:" + "\"\(uploader)\""
+                    store.send(.delegate(.pushGallerySearch(keyword)))
+                }
+            },
+            copyTextAction: { store.send(.copyText($0)) },
+            userRating: store.userRating,
+            showUserRating: store.showsUserRating,
+            showUserRatingAction: { store.send(.toggleShowUserRating) },
+            updateRatingAction: { store.send(.updateRating($0)) },
+            confirmRatingAction: { store.send(.confirmRating($0)) },
+            findSimilarAction: {
+                if let trimmedTitle = store.galleryDetail?.trimmedTitle {
+                    store.send(.delegate(.pushGallerySearch(trimmedTitle)))
+                }
+            },
+            onHeroTitleVisibilityChange: { isVisible in
+                isHeaderVisible = isVisible
+            },
+            isDetailLoading: isDetailLoading,
+            onExtractedColorsChange: { colors in
+                macHeroColors = colors
+            },
+            macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
+            macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
+        )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
+    }
+    #else
+    private var iosHeaderSection: some View {
+        HeaderSection(
+            gallery: store.gallery,
+            galleryDetail: store.galleryDetail ?? .empty,
+            downloadBadge: store.downloadBadge,
+            downloadNeedsRepair: store.downloadNeedsRepair,
+            downloadFolders: store.downloadFolders,
+            isPreparingDownload: store.isPreparingDownload,
+            canDownload: !store.gallery.id.isEmpty
+                && (store.setting.galleryHost == .ehentai || didLogin),
+            displayJapaneseTitle: store.setting.displayJapaneseTitle,
+            showFullTitle: store.showsFullTitle,
+            showFullTitleAction: { store.send(.toggleShowFullTitle) },
+            downloadAction: { handleDownloadAction() },
+            downloadToFolderAction: {
+                store.send(.startDownload($0))
+            },
+            manageFoldersAction: { store.send(.folderManagerButtonTapped) },
+            createDefaultFolderAction: { store.send(.createDefaultFolder) },
+            favorAction: { store.send(.favorGallery($0)) },
+            unfavorAction: { store.send(.unfavorGallery) },
+            readingProgress: store.readingProgress,
+            isReaderOnScreen: isReaderOnScreen,
+            navigateReadingAction: {
+                readingOrigin = .headerRead
+                readerHeroOrigin = .headerCover(gid: store.gallery.gid)
+                lastReaderPage = nil
+                store.send(.openReading)
+            },
+            readButtonFocus: $readButtonFocused,
+            navigateUploaderAction: {
+                if let uploader = store.galleryDetail?.uploader {
+                    let keyword = "uploader:" + "\"\(uploader)\""
+                    store.send(.delegate(.pushGallerySearch(keyword)))
+                }
+            },
+            copyTextAction: { store.send(.copyText($0)) },
+            changeCategoryAction: { store.send(.changeFavoriteCategory($0)) },
+            openFavoriteCategoryPickerAction: { store.send(.openFavoriteCategoryPicker) },
+            favoriteButtonFocus: $favoriteButtonFocused,
+            macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
+            macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
+        )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
+        .padding(.horizontal)
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+            return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { isVisible in
+            isHeaderVisible = isVisible
+        }
+    }
+    #endif
+
     private func previewsSection(isInspectorPresented: Bool) -> some View {
         PreviewsSection(
+            gid: store.gallery.gid,
             pageCount: store.galleryDetail?.pageCount ?? 0,
             previewURLs: displayPreviewURLs,
             isInspectorPresented: isInspectorPresented,
@@ -417,10 +495,14 @@ private extension GalleryView {
             },
             navigateReadingAction: {
                 readingOrigin = .inlinePreview
+                readerHeroOrigin = .previewPage(gid: store.gallery.gid, page: $0)
+                lastReaderPage = $0
                 store.send(.updateReadingProgress($0))
                 store.send(.openReading)
             }
         )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
     }
 
     @ViewBuilder
@@ -497,7 +579,11 @@ private extension GalleryView {
     }
 
     private func primaryModalModifiers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
-        content()
+        let resolvedReaderID = readerMountedRegistry.resolvedReaderSourceID(
+            origin: readerHeroOrigin,
+            currentPage: lastReaderPage
+        )
+        return content()
             .platformFullScreenCover(
                 item: $store.scope(\.$destination, action: \.destination).reading,
                 onDismiss: {
@@ -506,10 +592,17 @@ private extension GalleryView {
                         readButtonFocused = true
                     }
                     readingOrigin = nil
+                    readerHeroOrigin = nil
+                    lastReaderPage = nil
                 }
             ) { store in
                 ReadingView(store: store)
                     .privacyMask()
+                    .platformHeroNavigationTransition(
+                        sourceID: resolvedReaderID,
+                        in: readerHeroNamespace,
+                        isZoomEnabled: !reduceMotion && resolvedReaderID != nil
+                    )
             }
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).archives

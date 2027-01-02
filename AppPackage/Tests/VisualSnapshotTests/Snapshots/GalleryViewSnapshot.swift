@@ -35,10 +35,7 @@ enum GalleryViewSnapshot: SnapshotProvider {
                         landscape: .init(xSmall: 834, large: 834, accessibility5: 1154)
                     )
                 ),
-                factory: .init(
-                    make: { try LibraryScenarios.detail(.loading) }, prepare: artwork,
-                    still: BrowsingScenarios.freezeIndicators
-                )
+                factory: .init(make: { try LibraryScenarios.detail(.loading) }, prepare: artwork)
             ),
             SnapshotState(
                 id: "gallery-detail-error",

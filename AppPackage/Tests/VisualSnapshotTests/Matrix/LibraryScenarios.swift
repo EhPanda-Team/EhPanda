@@ -72,9 +72,12 @@ enum LibraryScenarios {
         var state = SearchReducer.State(keyword: LibraryFixtures.resultsKeyword)
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
-        return AnyView(NavigationStack {
-            SearchView(store: Store(initialState: state, reducer: SearchReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                SearchView(store: Store(initialState: state, reducer: SearchReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     // MARK: Quick Search, Filters, Date Seek
@@ -223,9 +226,12 @@ enum LibraryScenarios {
             state.galleries = content.galleries()
             state.loadingState = content.loadingState
         }
-        return AnyView(NavigationStack {
-            SearchView(store: Store(initialState: state, reducer: SearchReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                SearchView(store: Store(initialState: state, reducer: SearchReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, !noHits && content.loadingState == .loading)
+        )
     }
 
     // MARK: Favorites
@@ -327,7 +333,10 @@ enum LibraryScenarios {
         if confirmingRemove {
             heldRowTap = { store.send(.removeSelectionTapped) }
         }
-        return favoritesLibrary(store)
+        return AnyView(
+            favoritesLibrary(store)
+                .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     /// Favorites as a list with the category picker sheet open for the first gallery, as the Change Category
@@ -617,9 +626,12 @@ enum LibraryScenarios {
         default:
             break
         }
-        return AnyView(NavigationStack {
-            GalleryView(store: store, gid: state.gid)
-        })
+        return AnyView(
+            NavigationStack {
+                GalleryView(store: store, gid: state.gid)
+            }
+            .environment(\.skeletonAnimationDisabled, kind == .loading)
+        )
     }
 
     /// The gallery as the sheet the app presents over a tab where the window is regular in both dimensions.

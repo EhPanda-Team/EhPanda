@@ -522,17 +522,50 @@ struct AppReducer {
             case let .home(.delegate(.openGalleryDetail(gallery))):
                 return openGalleryDetail(gallery, push: .home(.pushGalleryDetail(gallery)), state: state)
 
+            case let .home(.delegate(.openHeroGalleryDetail(gallery, heroOrigin))):
+                return openGalleryDetail(
+                    gallery,
+                    heroOrigin: heroOrigin,
+                    push: .home(.pushHeroGalleryDetail(gallery, heroOrigin: heroOrigin)),
+                    state: state
+                )
+
             case let .searchRoot(.delegate(.openGalleryDetail(gallery))):
                 return openGalleryDetail(gallery, push: .searchRoot(.pushGalleryDetail(gallery)), state: state)
 
+            case let .searchRoot(.delegate(.openHeroGalleryDetail(gallery, heroOrigin))):
+                return openGalleryDetail(
+                    gallery,
+                    heroOrigin: heroOrigin,
+                    push: .searchRoot(.pushHeroGalleryDetail(gallery, heroOrigin: heroOrigin)),
+                    state: state
+                )
+
             case let .favorites(.delegate(.openGalleryDetail(gallery))):
                 return openGalleryDetail(gallery, push: .favorites(.pushGalleryDetail(gallery)), state: state)
+
+            case let .favorites(.delegate(.openHeroGalleryDetail(gallery, heroOrigin))):
+                return openGalleryDetail(
+                    gallery,
+                    heroOrigin: heroOrigin,
+                    push: .favorites(.pushHeroGalleryDetail(gallery, heroOrigin: heroOrigin)),
+                    state: state
+                )
 
             case let .downloads(.delegate(.openGalleryDetail(download))):
                 return openGalleryDetail(
                     download.gallery,
                     downloaded: download,
                     push: .downloads(.pushGalleryDetail(download)),
+                    state: state
+                )
+
+            case let .downloads(.delegate(.openHeroGalleryDetail(download, heroOrigin))):
+                return openGalleryDetail(
+                    download.gallery,
+                    downloaded: download,
+                    heroOrigin: heroOrigin,
+                    push: .downloads(.pushHeroGalleryDetail(download, heroOrigin: heroOrigin)),
                     state: state
                 )
 
@@ -884,6 +917,7 @@ private extension AppReducer {
     func openGalleryDetail(
         _ gallery: Gallery,
         downloaded: DownloadedGallery? = nil,
+        heroOrigin: GalleryHeroID? = nil,
         push: Action,
         state: State
     ) -> Effect<Action> {
@@ -891,61 +925,12 @@ private extension AppReducer {
         return .send(push)
         #else
         guard state.windowSizeClasses?.presentsModally == true else { return .send(push) }
-        return .send(.presentation(.presentGalleryDetail(gallery: gallery, downloaded: downloaded)))
+        return .send(.presentation(.presentGalleryDetail(
+            gallery: gallery,
+            downloaded: downloaded,
+            heroOrigin: heroOrigin
+        )))
         #endif
-    }
-
-    /// Flush actions for every reading session currently on top of a navigation host, so a background
-    /// force-quit persists each reader's last debounced page. A reader is presented as a `.reading`
-    /// destination of `.gallery`/`.previews` (elements of the gallery stacks), by a list screen's
-    /// `GalleryReadingReducer`, or, for the Downloads tab and the modal detail, directly as a host
-    /// destination. Any new host that can present a reader must be registered here.
-    func readingFlushEffects(_ state: State) -> [Effect<Action>] {
-        var effects: [Effect<Action>] = []
-
-        // GalleryPath stacks whose top element presents a reader.
-        if let action = state.presentationState.gallery?.readingFlushAction {
-            effects.append(.send(.presentation(.gallery(.presented(action)))))
-        }
-        if let action = state.homeState.sheet?.readingFlushAction {
-            effects.append(.send(.home(.sheet(.presented(action)))))
-        }
-        if let (id, action) = state.favoritesState.path.topReadingFlush {
-            effects.append(.send(.favorites(.path(.element(id: id, action: action)))))
-        }
-        if let (id, action) = state.downloadsState.path.topReadingFlush {
-            effects.append(.send(.downloads(.path(.element(id: id, action: action)))))
-        }
-
-        // Home / SearchRoot stack their list screens, each with its own list reader, and nest the
-        // gallery stack under a `.gallery` element.
-        if let id = state.homeState.path.ids.last,
-           let action = state.homeState.path[id: id]?.readingFlushAction {
-            effects.append(.send(.home(.path(.element(id: id, action: action)))))
-        }
-        if let id = state.searchRootState.path.ids.last,
-           let action = state.searchRootState.path[id: id]?.readingFlushAction {
-            effects.append(.send(.searchRoot(.path(.element(id: id, action: action)))))
-        }
-
-        // Settings nests the gallery stack under a `.gallery` element too: Detail Search opened from My Tags, and the
-        // galleries it opens (quick 261126-wzj).
-        if let id = state.settingState.path.ids.last,
-           let action = state.settingState.path[id: id]?.readingFlushAction {
-            effects.append(.send(.setting(.path(.element(id: id, action: action)))))
-        }
-
-        // Favorites' list reader and the Downloads tab present a reader directly.
-        if let action = state.favoritesState.reading.flushAction {
-            effects.append(.send(.favorites(.reading(action))))
-        }
-        if state.downloadsState.destination?.reading != nil {
-            effects.append(.send(.downloads(.destination(.presented(.reading(.flushReadingProgress))))))
-        }
-        effects.append(contentsOf: state.macBrowseState.readingFlushActions.map({ .send(.macBrowse($0)) }))
-        effects.append(contentsOf: macReaderFlushEffects(state))
-
-        return effects
     }
 
     /// Opens a capture route's screen the way a person does: the tab first, then the control that

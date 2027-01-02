@@ -234,11 +234,15 @@ struct GalleryInspectorView: View {
     @ContentBuilder private var inspectorContent: some View {
         switch store.case {
         case .galleryInfo(let infoStore):
-            GalleryInfoView(
-                store: infoStore,
-                gallery: infoStore.gallery,
-                galleryDetail: infoStore.galleryDetail
-            )
+            if isLoading {
+                GalleryInfoInspectorSkeletonView()
+            } else {
+                GalleryInfoView(
+                    store: infoStore,
+                    gallery: infoStore.gallery,
+                    galleryDetail: infoStore.galleryDetail
+                )
+            }
         case .archives(let archivesStore):
             ArchivesView(
                 store: archivesStore,
@@ -253,6 +257,7 @@ struct GalleryInspectorView: View {
                 store: torrentsStore,
                 gid: gid,
                 token: token,
+                isDetailLoading: isLoading,
                 embedsNavigationStack: false
             )
         case .tagDetail(let detail):

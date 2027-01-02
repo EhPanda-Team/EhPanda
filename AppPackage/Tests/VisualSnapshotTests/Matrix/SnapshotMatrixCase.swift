@@ -232,7 +232,11 @@ class SnapshotMatrixCase: XCTestCase {
         let measurement = await Self.inScenarioDependencies(factory, appStorage: appStorage) {
             await HostedWindowCapture.measure(
                 make: {
-                    AnyView(try factory.make().environment(\.visibleViewportSampling, sampling))
+                    AnyView(
+                        try factory.make()
+                            .environment(\.visibleViewportSampling, sampling)
+                            .environment(\.skeletonAnimationDisabled, true)
+                    )
                 },
                 window: context.window, style: style, still: factory.still, interact: factory.interact,
                 minimumReads: factory.minimumReads, freezeViewport: { sampling.isFrozen = $0 },
@@ -306,7 +310,11 @@ class SnapshotMatrixCase: XCTestCase {
                     let view = try factory.make()
                     // The controlled 1-point shift of 19-01 Task 3; read only by the tracer's own variable.
                     let shifted = shift ? AnyView(view.padding(.top, 1)) : view
-                    return AnyView(shifted.environment(\.visibleViewportSampling, sampling))
+                    return AnyView(
+                        shifted
+                            .environment(\.visibleViewportSampling, sampling)
+                            .environment(\.skeletonAnimationDisabled, true)
+                    )
                 },
                 window: window, style: style, reference: reference, mode: mode, still: factory.still,
                 interact: factory.interact, minimumReads: factory.minimumReads,

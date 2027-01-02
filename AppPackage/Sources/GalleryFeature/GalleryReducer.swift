@@ -2,7 +2,7 @@ import AnalyticsClient
 public import AppComponents
 import AppLaunchAutomationClient
 public import AppModels
-import AppTools
+public import AppTools
 import ClipboardClient
 public import ComposableArchitecture
 import CookieClient
@@ -191,6 +191,7 @@ public struct GalleryReducer: Sendable {
         public var localPreviewRequestID = UUID()
         // A deep-link intent to act on once this detail finishes loading (see GalleryDeepLink).
         public var pendingDeepLink: GalleryDeepLink?
+        public var heroOrigin: GalleryHeroID?
 
         // Seeded from the pushing context (a tapped list item or a freshly-fetched gallery) so the
         // detail header renders immediately and `fetchGalleryDetail` has a `galleryURL`. Gallery data
@@ -199,6 +200,7 @@ public struct GalleryReducer: Sendable {
         public init(
             gallery: Gallery,
             pendingDeepLink: GalleryDeepLink? = nil,
+            heroOrigin: GalleryHeroID? = nil,
             usesTrailingInspector: Bool = GalleryReducer.defaultUsesTrailingInspector,
             usesMacWindowRouting: Bool? = nil
         ) {
@@ -209,6 +211,7 @@ public struct GalleryReducer: Sendable {
             self.gid = overlaid.id
             self.gallery = overlaid
             self.pendingDeepLink = pendingDeepLink
+            self.heroOrigin = heroOrigin
             self.usesTrailingInspector = usesTrailingInspector
             if let usesMacWindowRouting {
                 self.usesMacWindowRouting = usesMacWindowRouting
@@ -456,8 +459,8 @@ extension GalleryReducer.State {
     // Pre-populated from a local download so a downloaded gallery renders instantly and offline;
     // the live download observation keeps the state in sync afterwards. Shared by the Downloads
     // tab's inline push and the app-level modal presentation (iPad / deep link).
-    public init(seededFrom download: DownloadedGallery) {
-        self.init(gallery: download.gallery)
+    public init(seededFrom download: DownloadedGallery, heroOrigin: GalleryHeroID? = nil) {
+        self.init(gallery: download.gallery, heroOrigin: heroOrigin)
         _ = GalleryReducer().applyDownload(download, state: &self)
     }
 }

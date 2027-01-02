@@ -89,20 +89,25 @@ public struct FolderManagerView: View {
         }
     }
 
+    static func showsSkeleton(foldersIsEmpty: Bool, loadingState: LoadingState) -> Bool {
+        foldersIsEmpty && loadingState == .loading
+    }
+
     @ContentBuilder private var stateOverlay: some View {
-        switch store.loadingState {
-        case .loading where store.folders.isEmpty:
-            LoadingView()
+        if Self.showsSkeleton(foldersIsEmpty: store.folders.isEmpty, loadingState: store.loadingState) {
+            FolderManagerSkeletonView()
+        } else {
+            switch store.loadingState {
+            case .failed(let error):
+                ErrorView(error: error) {
+                    store.send(.fetchFolders)
+                }
 
-        case .failed(let error):
-            ErrorView(error: error) {
-                store.send(.fetchFolders)
-            }
-
-        case .idle, .loading:
-            if store.folders.isEmpty && store.editingField != .newFolder {
-                ContentUnavailableView {
-                    Label(.emptyFolders, systemSymbol: .folder)
+            case .idle, .loading:
+                if store.folders.isEmpty && store.editingField != .newFolder {
+                    ContentUnavailableView {
+                        Label(.emptyFolders, systemSymbol: .folder)
+                    }
                 }
             }
         }

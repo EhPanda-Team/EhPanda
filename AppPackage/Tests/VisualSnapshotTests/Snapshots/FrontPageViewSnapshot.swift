@@ -38,9 +38,7 @@ enum FrontPageViewSnapshot: SnapshotProvider {
             SnapshotState(
                 id: "front-page-loading",
                 heights: .screen,
-                factory: .init(
-                    make: { BrowsingScenarios.frontPage(.loading) }, still: BrowsingScenarios.freezeIndicators
-                )
+                factory: .init(make: { BrowsingScenarios.frontPage(.loading) })
             ),
             SnapshotState(
                 id: "front-page-error",

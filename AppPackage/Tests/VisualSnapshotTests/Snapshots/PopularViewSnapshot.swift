@@ -38,9 +38,7 @@ enum PopularViewSnapshot: SnapshotProvider {
             SnapshotState(
                 id: "popular-loading",
                 heights: .screen,
-                factory: .init(
-                    make: { BrowsingScenarios.popular(.loading) }, still: BrowsingScenarios.freezeIndicators
-                )
+                factory: .init(make: { BrowsingScenarios.popular(.loading) })
             ),
             SnapshotState(
                 id: "popular-error",

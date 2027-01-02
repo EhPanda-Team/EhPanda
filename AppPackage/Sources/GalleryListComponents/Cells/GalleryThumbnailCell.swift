@@ -1,6 +1,6 @@
 import AppComponents
 public import AppModels
-import AppTools
+public import AppTools
 import AutomationIdentifiers
 import Kingfisher
 import SFSafeSymbols
@@ -15,6 +15,7 @@ import PreviewSupport
 public struct GalleryThumbnailCell: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.readerHeroNamespace) private var readerHeroNamespace
     @SharedReader(.setting) private var setting: Setting
     @SharedReader(.user) private var user: User
     @SharedReader(.favoriteMarks) private var favoriteMarks: [String: FavoriteMark]
@@ -34,6 +35,7 @@ public struct GalleryThumbnailCell: View {
     private let textBottomPadding: CGFloat?
     private let onDownloadBadgeTap: (() -> Void)?
     private let selectionMark: GallerySelectionMark?
+    private let readerHeroID: ReaderHeroID?
 
     public init(
         gallery: Gallery,
@@ -43,7 +45,8 @@ public struct GalleryThumbnailCell: View {
         showsRating: Bool = true,
         textBottomPadding: CGFloat? = nil,
         onDownloadBadgeTap: (() -> Void)? = nil,
-        selectionMark: GallerySelectionMark? = nil
+        selectionMark: GallerySelectionMark? = nil,
+        readerHeroID: ReaderHeroID? = nil
     ) {
         self.gallery = gallery
         self.coverSource = coverSource
@@ -53,6 +56,7 @@ public struct GalleryThumbnailCell: View {
         self.textBottomPadding = textBottomPadding
         self.onDownloadBadgeTap = onDownloadBadgeTap
         self.selectionMark = selectionMark
+        self.readerHeroID = readerHeroID
     }
 
     private var backgroundColor: Color {
@@ -178,6 +182,11 @@ public struct GalleryThumbnailCell: View {
             .selectionCoverMarks(
                 selectionMark, in: .rect(cornerRadius: 15),
                 badgeInset: dynamicTypeSize.isAccessibilitySize ? 10 : 8
+            )
+            .platformMatchedTransitionSource(
+                id: readerHeroID,
+                in: readerHeroNamespace,
+                clipShape: .rect(cornerRadius: 15, style: .continuous)
             )
     }
 

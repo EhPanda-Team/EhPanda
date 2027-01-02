@@ -46,6 +46,10 @@ struct CommentsView: View {
         self.isLoading = isLoading
     }
 
+    static func showsSkeleton(commentsIsEmpty: Bool, isLoading: Bool) -> Bool {
+        commentsIsEmpty && isLoading
+    }
+
     // MARK: CommentView
     var body: some View {
         ScrollViewReader { proxy in
@@ -90,6 +94,11 @@ struct CommentsView: View {
             .scrollContentBackground(.hidden)
             .contentMargins(.bottom, didLogin ? 8 : 0, for: .scrollContent)
             #endif
+            .skeletonOverlay(
+                isShowing: Self.showsSkeleton(commentsIsEmpty: comments.isEmpty, isLoading: isLoading)
+            ) {
+                CommentsInspectorSkeletonView()
+            }
             .overlay {
                 if comments.isEmpty && !isLoading {
                     emptyStateView

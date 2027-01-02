@@ -170,14 +170,20 @@ public struct FavoritesView: View {
             GalleryList(
                 displayMode: store.setting.galleryListPresentation[.favorites],
                 showsGridRating: false,
+                heroScope: .favorites,
                 galleries: store.galleries ?? [],
                 pageNumber: store.pageNumber,
-                loadingState: store.reading.isOpening ? .loading : store.loadingState ?? .idle,
+                loadingState: store.loadingState ?? .idle,
                 footerLoadingState: store.footerLoadingState ?? .idle,
+                isOpeningReader: store.reading.isOpening,
                 fetchAction: { store.send(.fetchGalleries()) },
                 fetchMoreAction: { store.send(.fetchMoreGalleries) },
-                navigateAction: { store.send(.galleryTapped($0)) },
-                readAction: { store.send(.reading(.open($0))) },
+                navigateAction: {
+                    store.send(.galleryHeroTapped(
+                        $0, heroOrigin: GalleryHeroID(scope: .favorites, gid: $0.gid)
+                    ))
+                },
+                readAction: { store.send(.reading(.openHero($0, scope: .favorites))) },
                 translateAction: {
                     store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
                 },

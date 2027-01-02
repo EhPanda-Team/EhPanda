@@ -1,3 +1,4 @@
+import AppComponents
 @testable import AppFeature
 import AppModels
 import AppTools
@@ -386,9 +387,12 @@ extension GalleryScenarios {
         } else {
             state.loadingState = .loading
         }
-        return AnyView(NavigationStack {
-            PreviewsView(store: Store(initialState: state, reducer: PreviewsReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                PreviewsView(store: Store(initialState: state, reducer: PreviewsReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, !loaded)
+        )
     }
 
     /// The first synthetic gallery with a page on the site, which the archives, the torrents and the gallery's
@@ -432,9 +436,12 @@ extension GalleryScenarios {
         var state = GallerySearchReducer.State(keyword: GalleryFixtures.gallerySearchKeyword)
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
-        return AnyView(NavigationStack {
-            GallerySearchView(store: Store(initialState: state, reducer: GallerySearchReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                GallerySearchView(store: Store(initialState: state, reducer: GallerySearchReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     /// The gallery page with one of its sheets presented, as the reducer presents it; `then` is a user step the

@@ -35,6 +35,7 @@ private let middleBlock = windowBlocks / 2
 
 // MARK: CardSlideSection
 struct CardSlideSection: View, Equatable {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @GalleryCoverMetrics(.homeCompact) private var compactCoverSize
@@ -56,12 +57,14 @@ struct CardSlideSection: View, Equatable {
     private let carouselSize: CGSize
     private let maximumCardHeight: CGFloat
     private let navigateAction: (Gallery) -> Void
+    private let heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)?
     private let webImageSuccessAction: (String, RetrieveImageResult) -> Void
 
     init(
         galleries: [Gallery], pageIndex: Binding<Int>, currentID: String,
         colors: [Color], carouselSize: CGSize, showsRichInformation: Bool = false, maximumCardHeight: CGFloat,
         navigateAction: @escaping (Gallery) -> Void,
+        heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)? = nil,
         webImageSuccessAction: @escaping (String, RetrieveImageResult) -> Void
     ) {
         self.galleries = galleries
@@ -72,6 +75,7 @@ struct CardSlideSection: View, Equatable {
         self.carouselSize = carouselSize
         self.maximumCardHeight = maximumCardHeight
         self.navigateAction = navigateAction
+        self.heroNavigateAction = heroNavigateAction
         self.webImageSuccessAction = webImageSuccessAction
         // Seed the initial position to the MIDDLE block's entry for the inbound page index
         // (`Page.withIndex` parity: `cardPageIndex` defaults to 1, so the carousel must not open
@@ -326,8 +330,13 @@ struct CardSlideSection: View, Equatable {
     }
 
     private func card(for gallery: Gallery, id: Int) -> some View {
-        Button {
-            navigateAction(gallery)
+        let heroID = GalleryHeroID(scope: .homeCarousel(slot: logicalIndex(of: id)), gid: gallery.gid)
+        return Button {
+            if let heroNavigateAction {
+                heroNavigateAction(gallery, heroID)
+            } else {
+                navigateAction(gallery)
+            }
         } label: {
             GalleryCardCell(
                 gallery: gallery,
@@ -346,6 +355,11 @@ struct CardSlideSection: View, Equatable {
         }
         .buttonStyle(.plain)
         .interactiveHover(.lift, in: .rect(cornerRadius: 15))
+        .platformMatchedTransitionSource(
+            id: middleBlockIDs.contains(id) ? heroID : nil,
+            in: galleryHeroNamespace,
+            clipShape: .rect(cornerRadius: 15, style: .continuous)
+        )
         .frame(width: cardWidth)
         // Nearest-center handoff: `.viewAligned` settles on the nearest alignment, so the card
         // whose actual bounds cross the viewport midpoint is the card the scroll will land on.
@@ -428,10 +442,6 @@ struct CoverWallSection: View {
     }
 
     private var dataSource: [[Gallery]] {
-        var galleries = galleries
-        if galleries.isEmpty {
-            galleries = Gallery.mockGalleries(count: 25)
-        }
         // Pairs in data order, dropping an odd trailing gallery: each stack shows two covers.
         var remaining = galleries[...]
         var pairs: [[Gallery]] = []
@@ -448,42 +458,49 @@ struct CoverWallSection: View {
             reloadAction: reloadAction,
             showAllAction: showAllAction
         ) {
-            #if os(macOS)
-            ScrollView(.horizontal) {
-                HomeMacFrontPageRow(galleries: galleries, navigateAction: navigateAction)
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            #else
-            ScrollView(.horizontal) {
-                if showsRichInformation {
-                    HomeFrontPageWall(
-                        columns: dataSource, maximumCoverHeight: maximumCoverHeight, navigateAction: navigateAction
-                    )
-                } else {
-                    HStack(spacing: 20) {
-                        ForEach(dataSource, id: \.first) {
-                            VerticalCoverStack(galleries: $0, navigateAction: navigateAction)
-                        }
-                    }
-                    // The zero-width spacers that used to carry the 20pt edge inset were flexible in
-                    // height, so the row filled the section's fixed height and centred its stacks in
-                    // it. Without them the row would hug its stacks and sit at the top, 5pt higher.
-                    .frame(maxHeight: .infinity)
-                    .scrollTargetLayout()
+            if galleries.isEmpty && isLoading {
+                HomeFrontPageWallSkeleton(
+                    isRich: showsRichInformation,
+                    maximumCoverHeight: maximumCoverHeight
+                )
+            } else {
+                #if os(macOS)
+                ScrollView(.horizontal) {
+                    HomeMacFrontPageRow(galleries: galleries, navigateAction: navigateAction)
                 }
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                #else
+                ScrollView(.horizontal) {
+                    if showsRichInformation {
+                        HomeFrontPageWall(
+                            columns: dataSource, maximumCoverHeight: maximumCoverHeight, navigateAction: navigateAction
+                        )
+                    } else {
+                        HStack(spacing: 20) {
+                            ForEach(dataSource, id: \.first) {
+                                VerticalCoverStack(galleries: $0, navigateAction: navigateAction)
+                            }
+                        }
+                        // The zero-width spacers that used to carry the 20pt edge inset were flexible in
+                        // height, so the row filled the section's fixed height and centred its stacks in
+                        // it. Without them the row would hug its stacks and sit at the top, 5pt higher.
+                        .frame(maxHeight: .infinity)
+                        .scrollTargetLayout()
+                    }
+                }
+                // A release coasts as before and then settles with the nearest column's leading edge on
+                // the content margin, which is the inset the first column already rests at.
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                // A hovered cover lifts, and a hovered wall tile draws its background, past the row's edges, which the
+                // scroll view would otherwise cut off.
+                .scrollClipDisabled()
+                .frame(height: showsRichInformation ? nil : coverSize.height * 2 + 30)
+                #endif
             }
-            // A release coasts as before and then settles with the nearest column's leading edge on
-            // the content margin, which is the inset the first column already rests at.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            // A hovered cover lifts, and a hovered wall tile draws its background, past the row's edges, which the
-            // scroll view would otherwise cut off.
-            .scrollClipDisabled()
-            .frame(height: showsRichInformation ? nil : coverSize.height * 2 + 30)
-            #endif
         }
     }
 }
@@ -501,12 +518,8 @@ private struct HomeMacFrontPageRow: View {
     let galleries: [Gallery]
     let navigateAction: (Gallery) -> Void
 
-    private var displayedGalleries: [Gallery] {
-        galleries.isEmpty ? Gallery.mockGalleries(count: 14) : galleries
-    }
-
     private var columnPairs: [HomeMacFrontPageColumn] {
-        var remaining = displayedGalleries[...]
+        var remaining = galleries[...]
         var columns = [HomeMacFrontPageColumn]()
         while let first = remaining.popFirst() {
             if let second = remaining.popFirst() {
@@ -554,6 +567,7 @@ private struct HomeMacFrontPageRow: View {
 #endif
 
 struct VerticalCoverStack: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     private let galleries: [Gallery]
     private let navigateAction: (Gallery) -> Void
 
@@ -572,6 +586,11 @@ struct VerticalCoverStack: View {
             HomeFrontPageCell(gallery: gallery, showsRichInformation: false)
         }
         .interactiveHover(.lift, in: GalleryCover.clipShape)
+        .platformMatchedTransitionSource(
+            id: GalleryHeroID(scope: .homeFrontPage, gid: gallery.gid),
+            in: galleryHeroNamespace,
+            clipShape: GalleryCover.clipShape
+        )
         .tint(.primary)
         .multilineTextAlignment(.leading)
     }
@@ -585,6 +604,7 @@ struct VerticalCoverStack: View {
 
 // MARK: ToplistsSection
 struct ToplistsSection: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @GalleryCoverMetrics(.homeRanking) private var rankingCoverSize
 
@@ -595,6 +615,7 @@ struct ToplistsSection: View {
     private let showsHeading: Bool
     private let viewportWidth: CGFloat?
     private let navigateAction: (Gallery) -> Void
+    private let heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)?
     private let showAllAction: () -> Void
     private let reloadAction: () -> Void
 
@@ -603,6 +624,7 @@ struct ToplistsSection: View {
         showsRichInformation: Bool = false, showsHeading: Bool = true,
         viewportWidth: CGFloat? = nil,
         navigateAction: @escaping (Gallery) -> Void,
+        heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)? = nil,
         showAllAction: @escaping () -> Void,
         reloadAction: @escaping () -> Void
     ) {
@@ -613,6 +635,7 @@ struct ToplistsSection: View {
         self.showsHeading = showsHeading
         self.viewportWidth = viewportWidth
         self.navigateAction = navigateAction
+        self.heroNavigateAction = heroNavigateAction
         self.showAllAction = showAllAction
         self.reloadAction = reloadAction
     }
@@ -629,23 +652,23 @@ struct ToplistsSection: View {
     }
 
     static func columnGalleries(index catIndex: Int, in galleries: [Int: [Gallery]]) -> [Gallery]? {
-        guard let loaded = galleries[catIndex] else { return placeholderGalleries }
-        return loaded.isEmpty ? nil : loaded
+        guard let loaded = galleries[catIndex], !loaded.isEmpty else { return nil }
+        return loaded
     }
 
-    private static var placeholderGalleries: [Gallery] {
-        // Blank skeleton galleries have no cover, so the loading rows show the cover's own
-        // placeholder and request nothing, like the Front Page skeleton.
-        Gallery.mockGalleries(count: 6, randomID: false).map { blank in
-            var gallery = blank
-            gallery.title = "......"
-            gallery.uploader = "......"
-            return gallery
-        }
+    static func showsColumnSkeleton(
+        index catIndex: Int,
+        in galleries: [Int: [Gallery]],
+        isLoading: Bool
+    ) -> Bool {
+        galleries[catIndex] == nil && isLoading
     }
 
     private var shownTypes: [ToplistsType] {
-        ToplistsType.allCases.filter({ Self.columnGalleries(index: $0.categoryIndex, in: galleries) != nil })
+        ToplistsType.allCases.filter {
+            Self.columnGalleries(index: $0.categoryIndex, in: galleries) != nil
+                || Self.showsColumnSkeleton(index: $0.categoryIndex, in: galleries, isLoading: isLoading)
+        }
     }
 
     private func columnGalleries(type: ToplistsType) -> [Gallery] {
@@ -693,12 +716,20 @@ struct ToplistsSection: View {
     private func verticalStacks(type: ToplistsType) -> some View {
         VStack(alignment: .leading) {
             Text(type.value).font(.subheadline.bold())
-            if stacksSixGalleries {
+            if Self.showsColumnSkeleton(index: type.categoryIndex, in: galleries, isLoading: isLoading) {
+                HomeToplistsRowsSkeleton(
+                    stacksSixGalleries: stacksSixGalleries,
+                    showsRichInformation: showsRichInformation,
+                    viewportWidth: viewportWidth
+                )
+            } else if stacksSixGalleries {
                 VerticalToplistsStack(
                     galleries: Array(columnGalleries(type: type).prefix(6)),
                     startRanking: 1, showsRichInformation: showsRichInformation,
                     widthFraction: 0.9,
-                    navigateAction: navigateAction
+                    heroScope: .homeToplist(type.categoryIndex),
+                    navigateAction: navigateAction,
+                    heroNavigateAction: heroNavigateAction
                 )
             } else if isRegularWidth {
                 regularWidthGrid(type: type)
@@ -706,7 +737,9 @@ struct ToplistsSection: View {
                 VerticalToplistsStack(
                     galleries: Self.compactSlice(columnGalleries(type: type)), startRanking: 1,
                     showsRichInformation: showsRichInformation,
-                    navigateAction: navigateAction
+                    heroScope: .homeToplist(type.categoryIndex),
+                    navigateAction: navigateAction,
+                    heroNavigateAction: heroNavigateAction
                 )
             }
         }
@@ -729,14 +762,14 @@ struct ToplistsSection: View {
         Group {
             if let viewportWidth {
                 if viewportWidth * 0.8 >= twoColumnMinimumWidth {
-                    twoColumnGrid(galleries: sectionGalleries)
+                    twoColumnGrid(galleries: sectionGalleries, catIndex: type.categoryIndex)
                 } else {
-                    oneColumnGrid(galleries: sectionGalleries)
+                    oneColumnGrid(galleries: sectionGalleries, catIndex: type.categoryIndex)
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
-                    twoColumnGrid(galleries: sectionGalleries)
-                    oneColumnGrid(galleries: sectionGalleries)
+                    twoColumnGrid(galleries: sectionGalleries, catIndex: type.categoryIndex)
+                    oneColumnGrid(galleries: sectionGalleries, catIndex: type.categoryIndex)
                 }
             }
         }
@@ -747,7 +780,7 @@ struct ToplistsSection: View {
         #endif
     }
 
-    private func twoColumnGrid(galleries sectionGalleries: [Gallery]) -> some View {
+    private func twoColumnGrid(galleries sectionGalleries: [Gallery], catIndex: Int) -> some View {
         let rowCount = min(3, sectionGalleries.count)
 
         return Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 10) {
@@ -757,7 +790,8 @@ struct ToplistsSection: View {
                         regularWidthCell(
                             gallery: leadingGallery,
                             ranking: offset + 1,
-                            showsDivider: offset < rowCount - 1
+                            showsDivider: offset < rowCount - 1,
+                            catIndex: catIndex
                         )
                     }
 
@@ -767,7 +801,8 @@ struct ToplistsSection: View {
                         regularWidthCell(
                             gallery: trailingGallery,
                             ranking: offset + 4,
-                            showsDivider: trailingIndex < sectionGalleries.count - 1
+                            showsDivider: trailingIndex < sectionGalleries.count - 1,
+                            catIndex: catIndex
                         )
                     } else {
                         Color.clear.accessibilityHidden(true)
@@ -777,13 +812,14 @@ struct ToplistsSection: View {
         }
     }
 
-    private func oneColumnGrid(galleries sectionGalleries: [Gallery]) -> some View {
+    private func oneColumnGrid(galleries sectionGalleries: [Gallery], catIndex: Int) -> some View {
         VStack(spacing: 10) {
             ForEach(sectionGalleries.enumerated(), id: \.offset) { offset, gallery in
                 regularWidthCell(
                     gallery: gallery,
                     ranking: offset + 1,
-                    showsDivider: offset < sectionGalleries.count - 1
+                    showsDivider: offset < sectionGalleries.count - 1,
+                    catIndex: catIndex
                 )
             }
         }
@@ -795,11 +831,17 @@ struct ToplistsSection: View {
     private func regularWidthCell(
         gallery: Gallery,
         ranking: Int,
-        showsDivider: Bool
+        showsDivider: Bool,
+        catIndex: Int
     ) -> some View {
-        VStack(spacing: 10) {
+        let heroID = GalleryHeroID(scope: .homeToplist(catIndex), gid: gallery.gid)
+        return VStack(spacing: 10) {
             Button {
-                navigateAction(gallery)
+                if let heroNavigateAction {
+                    heroNavigateAction(gallery, heroID)
+                } else {
+                    navigateAction(gallery)
+                }
             } label: {
                 GalleryRankingCell(
                     gallery: gallery, ranking: ranking, showsRichInformation: showsRichInformation,
@@ -812,6 +854,11 @@ struct ToplistsSection: View {
             }
             .buttonStyle(.plain)
             .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
+            .platformMatchedTransitionSource(
+                id: heroID,
+                in: galleryHeroNamespace,
+                clipShape: .rect(cornerRadius: 10, style: .continuous)
+            )
             Divider().opacity(showsDivider ? 1 : 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -819,25 +866,32 @@ struct ToplistsSection: View {
 }
 
 struct VerticalToplistsStack: View {
+    @Environment(\.galleryHeroNamespace) private var galleryHeroNamespace
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let showsRichInformation: Bool
     private let galleries: [Gallery]
     private let startRanking: Int
     private let widthFraction: CGFloat?
+    private let heroScope: GalleryHeroScope?
     private let navigateAction: (Gallery) -> Void
+    private let heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)?
 
     init(
         galleries: [Gallery],
         startRanking: Int, showsRichInformation: Bool = false,
         widthFraction: CGFloat? = nil,
-        navigateAction: @escaping (Gallery) -> Void
+        heroScope: GalleryHeroScope? = nil,
+        navigateAction: @escaping (Gallery) -> Void,
+        heroNavigateAction: ((Gallery, GalleryHeroID) -> Void)? = nil
     ) {
         self.showsRichInformation = showsRichInformation
         self.galleries = galleries
         self.startRanking = startRanking
         self.widthFraction = widthFraction
+        self.heroScope = heroScope
         self.navigateAction = navigateAction
+        self.heroNavigateAction = heroNavigateAction
     }
 
     private var isRegularWidth: Bool {
@@ -851,9 +905,14 @@ struct VerticalToplistsStack: View {
     var body: some View {
         VStack(spacing: 10) {
             ForEach(galleries.enumerated(), id: \.offset) { offset, gallery in
+                let heroID = heroScope.map({ GalleryHeroID(scope: $0, gid: gallery.gid) })
                 VStack(spacing: 10) {
                     Button {
-                        navigateAction(gallery)
+                        if let heroNavigateAction, let heroID {
+                            heroNavigateAction(gallery, heroID)
+                        } else {
+                            navigateAction(gallery)
+                        }
                     } label: {
                         GalleryRankingCell(
                             gallery: gallery, ranking: startRanking + offset,
@@ -866,6 +925,11 @@ struct VerticalToplistsStack: View {
                     }
                     .buttonStyle(.plain)
                     .interactiveHover(.highlight, in: GalleryTileHoverShape(outset: 6))
+                    .platformMatchedTransitionSource(
+                        id: heroID,
+                        in: galleryHeroNamespace,
+                        clipShape: .rect(cornerRadius: 10, style: .continuous)
+                    )
                     Divider().opacity(offset == galleries.count - 1 ? 0 : 1)
                 }
             }
@@ -873,99 +937,5 @@ struct VerticalToplistsStack: View {
         .containerRelativeFrame(.horizontal) { width, _ in
             width * (widthFraction ?? (isRegularWidth ? 0.4 : 0.7))
         }
-    }
-}
-
-// MARK: MiscGridSection
-struct MiscGridSection: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private let showsRichInformation: Bool
-    private let navigateAction: (HomeMiscGridType) -> Void
-
-    init(showsRichInformation: Bool = false, navigateAction: @escaping (HomeMiscGridType) -> Void) {
-        self.showsRichInformation = showsRichInformation
-        self.navigateAction = navigateAction
-    }
-
-    var body: some View {
-        SubSection(title: .more, showAll: false) {
-            ScrollView(.horizontal) {
-                if showsRichInformation {
-                    HStack(spacing: 0) {
-                        ForEach(HomeMiscGridType.allCases) { type in
-                            Button {
-                                navigateAction(type)
-                            } label: {
-                                HomeDestinationCard(type: type)
-                            }
-                            .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-                            // The card is sized against the scroll view's container, which a content
-                            // margin would shrink, so its 20pt inset is padding that belongs to the
-                            // snap target: a snapped card rests at the inset the first one does.
-                            .padding(.leading, 20)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
-                    .scrollTargetLayout()
-                    .padding(.trailing, 20)
-                } else {
-                    HStack {
-                        let types = HomeMiscGridType.allCases
-                        ForEach(types) { type in
-                            Button {
-                                navigateAction(type)
-                            } label: {
-                                MiscGridItem(title: type.title, symbol: type.symbol).tint(.primary)
-                            }
-                            .interactiveHover(.lift, in: .rect(cornerRadius: 15))
-                            .padding(.trailing, type == types.last ? 0 : 10)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
-                    .scrollTargetLayout()
-                }
-            }
-            // Many small items, so a hard flick may carry on past several before it settles.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-            // The compact row's 16pt edge inset: the 8pt spacers it used to have plus the stack's 8pt
-            // spacing beside them.
-            .contentMargins(.horizontal, showsRichInformation ? 0 : 16, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            // A hovered tile lifts past the row's edges, which the scroll view would otherwise cut off.
-            .scrollClipDisabled()
-        }
-    }
-}
-
-struct MiscGridItem: View {
-    private let title: LocalizedStringResource
-    private let subTitle: LocalizedStringResource?
-    private let symbol: SFSymbol
-
-    init(title: LocalizedStringResource, subTitle: LocalizedStringResource? = nil, symbol: SFSymbol) {
-        self.title = title
-        self.subTitle = subTitle
-        self.symbol = symbol
-    }
-
-    // 50pt at default (.large); scales with Dynamic Type relative to the nearest text style (.largeTitle, 34pt).
-    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 50
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(title).font(.title2.bold()).frame(minWidth: 100)
-                if let subTitle = subTitle {
-                    Text(subTitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                }
-            }
-            Image(systemSymbol: symbol)
-                .font(.system(size: symbolSize, weight: .light, design: .default))
-                .foregroundStyle(.secondary)
-                .imageScale(.large)
-                .offset(x: 20, y: 20)
-        }
-        .padding(30)
-        .platformGlassEffect(.clear.tint(Color(system: .gray6)), in: .rect(cornerRadius: 15))
     }
 }

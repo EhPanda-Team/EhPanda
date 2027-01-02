@@ -88,7 +88,11 @@ struct PresentationReducer {
         case presentErrorInfo(ErrorInfo)
         case presentSetting
         case presentNewDawn(Greeting)
-        case presentGalleryDetail(gallery: Gallery, downloaded: DownloadedGallery?)
+        case presentGalleryDetail(
+            gallery: Gallery,
+            downloaded: DownloadedGallery?,
+            heroOrigin: GalleryHeroID? = nil
+        )
 
         case detectClipboardURL
         case openGalleryFromClipboard
@@ -147,7 +151,7 @@ struct PresentationReducer {
                 state.destination = .newDawn(greeting)
                 return .none
 
-            case .presentGalleryDetail(let gallery, let download):
+            case .presentGalleryDetail(let gallery, let download, let heroOrigin):
                 if state.pushesGalleryDeepLinks {
                     return .send(.delegate(.pushDeepLinkGallery(
                         gallery: download?.gallery ?? gallery,
@@ -162,9 +166,9 @@ struct PresentationReducer {
                 // path emits an identical `galleryDetailOpened` shape to the four push paths.
                 let sourceGallery = download?.gallery ?? gallery
                 if let download {
-                    state.gallery = .init(gallery: .init(seededFrom: download))
+                    state.gallery = .init(gallery: .init(seededFrom: download, heroOrigin: heroOrigin))
                 } else {
-                    state.gallery = .init(gallery: .init(gallery: gallery))
+                    state.gallery = .init(gallery: .init(gallery: gallery, heroOrigin: heroOrigin))
                 }
                 // Presenting the modal is what starts its load — the reducer-side replacement for
                 // the detail view's former `onAppear`.

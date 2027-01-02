@@ -27,12 +27,14 @@ final class LiveTextHandler {
     var enablesLiveText = false {
         didSet {
             if !enablesLiveText {
+                scanningPages.removeAll()
                 translator.endActivation()
             }
         }
     }
     var liveTextGroups = [Int: [LiveTextGroup]]()
     private(set) var focusedLiveTextGroup: LiveTextGroup?
+    private(set) var scanningPages = Set<Int>()
     let translator = LiveTextTranslator()
 
     /// Recognizes the text groups of a page image: its size, and the languages to read it in.
@@ -47,6 +49,7 @@ final class LiveTextHandler {
 
     /// The page being recognized, and the task recognizing it.
     private struct RunningRecognition {
+        let id: UUID
         let page: Int
         let work: Task<Void, Never>
     }
@@ -89,7 +92,13 @@ final class LiveTextHandler {
         queuedRecognitions.removeAll()
         recognition?.work.cancel()
         recognition = nil
+        scanningPages.removeAll()
         translator.cancel()
+    }
+
+    /// Whether Live Text is enabled and `page` currently has Vision text recognition queued or in flight.
+    func isScanning(page: Int) -> Bool {
+        enablesLiveText && scanningPages.contains(page)
     }
 
     /// Whether `page` is still to be recognized, or translated.
@@ -184,6 +193,9 @@ final class LiveTextHandler {
         queuedRecognitions[page] = RecognitionRequest(
             image: cgImage, size: size, recognitionLanguages: recognitionLanguages
         )
+        if enablesLiveText {
+            scanningPages.insert(page)
+        }
         recognizeNext()
     }
 
@@ -193,31 +205,48 @@ final class LiveTextHandler {
               let page = LiveTextPageOrder.nearest(to: translator.readingPage, among: queuedRecognitions.keys),
               let request = queuedRecognitions.removeValue(forKey: page)
         else { return }
+        if enablesLiveText {
+            scanningPages.insert(page)
+        }
         let recognizer = recognizer
+        let recognitionID = UUID()
         let task = Task { [weak self] in
+            defer {
+                if let self, self.recognition?.id == recognitionID {
+                    self.scanningPages.remove(page)
+                    self.recognition = nil
+                }
+            }
             do {
                 let groups = try await recognizer(request.image, request.size, request.recognitionLanguages)
                 guard !Task.isCancelled else { return }
-                self?.recognized(groups, of: request, page: page)
+                self?.recognized(groups, of: request, page: page, recognitionID: recognitionID)
             } catch {
                 guard !Task.isCancelled else { return }
                 logger.error("Live Text failed, page \(page, privacy: .public): \(error, privacy: .public)")
-                self?.recognitionEnded()
+                self?.recognitionEnded(page: page, recognitionID: recognitionID)
             }
         }
-        recognition = RunningRecognition(page: page, work: task)
+        recognition = RunningRecognition(id: recognitionID, page: page, work: task)
     }
 
-    private func recognized(_ groups: [LiveTextGroup], of request: RecognitionRequest, page: Int) {
+    private func recognized(
+        _ groups: [LiveTextGroup],
+        of request: RecognitionRequest,
+        page: Int,
+        recognitionID: UUID
+    ) {
         liveTextGroups[page] = groups
         translate(groups, on: request.image, page: page, recognitionLanguages: request.recognitionLanguages)
         #if DEBUG
         capture?.recognized(groups, page: page, recognitionLanguages: request.recognitionLanguages)
         #endif
-        recognitionEnded()
+        recognitionEnded(page: page, recognitionID: recognitionID)
     }
 
-    private func recognitionEnded() {
+    private func recognitionEnded(page: Int, recognitionID: UUID) {
+        guard recognition?.id == recognitionID else { return }
+        scanningPages.remove(page)
         recognition = nil
         recognizeNext()
     }
