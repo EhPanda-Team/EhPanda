@@ -150,6 +150,7 @@ public struct ReadingView: View {
             iosReaderBody
             #endif
         }
+        .readerZoomDismissGuard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.readingView)
         .accessibilityAction(.escape) {

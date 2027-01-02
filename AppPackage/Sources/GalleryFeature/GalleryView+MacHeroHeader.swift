@@ -121,6 +121,11 @@ struct MacGalleryAmbientWash: View {
 
 // MARK: MacGalleryHeroHeader
 struct MacGalleryHeroHeader: View {
+    private struct HeaderHeroVisibility: Equatable {
+        let id: ReaderHeroID?
+        let isMounted: Bool
+    }
+
     #if DEBUG
     @Dependency(\.appLaunchAutomationClient) private var appLaunchAutomationClient
     #endif
@@ -128,6 +133,8 @@ struct MacGalleryHeroHeader: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
+    @Environment(\.readerHeroNamespace) private var readerHeroNamespace
     #if os(macOS)
     @Environment(\.controlActiveState) private var controlActiveState
     #endif
@@ -178,6 +185,12 @@ struct MacGalleryHeroHeader: View {
     @ScaledMetric(relativeTo: .title2) private var userRatingSymbolSize: CGFloat = 24
     @State private var showsMacDownloadFolderPopover = false
     @State private var showsMacFavoriteCategoryPopover = false
+    @State private var isCoverVisible = true
+    @State private var isReadPillVisible = true
+
+    private var readerHeaderHeroID: ReaderHeroID? {
+        gallery.gid.isEmpty ? nil : .headerCover(gid: gallery.gid)
+    }
 
     private static let coverSize = CGSize(width: 144, height: 204)
     private static let coverCornerRadius: CGFloat = 10
@@ -333,6 +346,18 @@ struct MacGalleryHeroHeader: View {
                 y: 6
             )
             .accessibilityHidden(true)
+            .onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+                return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+            } action: { isVisible in
+                isCoverVisible = isVisible
+            }
+            .platformMatchedTransitionSource(
+                id: isCoverVisible ? readerHeaderHeroID : nil,
+                in: readerHeroNamespace,
+                clipShape: .rect(cornerRadius: Self.coverCornerRadius, style: .continuous),
+                tracksVisibility: false
+            )
     }
 
     // MARK: Metadata Stack
@@ -507,6 +532,31 @@ struct MacGalleryHeroHeader: View {
         .platformGlassProminentButtonStyle()
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+            return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { isVisible in
+            isReadPillVisible = isVisible
+        }
+        .platformMatchedTransitionSource(
+            id: (!isCoverVisible && isReadPillVisible) ? readerHeaderHeroID : nil,
+            in: readerHeroNamespace,
+            tracksVisibility: false
+        )
+        .onChange(
+            of: HeaderHeroVisibility(
+                id: readerHeaderHeroID,
+                isMounted: isCoverVisible || isReadPillVisible
+            ),
+            initial: true
+        ) { oldValue, newValue in
+            if let oldID = oldValue.id, oldID != newValue.id {
+                heroMountedRegistry?.setMounted(oldID, isMounted: false)
+            }
+            if let newID = newValue.id {
+                heroMountedRegistry?.setMounted(newID, isMounted: newValue.isMounted)
+            }
+        }
         .accessibilityValue(readButtonAccessibilityValue)
         .accessibilityFocused(readButtonFocus)
     }

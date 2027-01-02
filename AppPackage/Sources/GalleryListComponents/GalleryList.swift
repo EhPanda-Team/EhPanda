@@ -477,6 +477,9 @@ private struct DetailList<Header: View>: View {
                 let effective = effectiveGallery(gallery)
                 let mark = selection?.mark(for: gallery.id)
                 let selectAction = selection?.startAction.map { start in { start(gallery.id) } }
+                let readerHeroID = (!isSelecting && readAction != nil)
+                    ? heroScope.map({ ReaderHeroID.listCover(scope: $0, gid: gallery.gid) })
+                    : nil
                 Button {
                     activate(gallery)
                 } label: {
@@ -484,7 +487,8 @@ private struct DetailList<Header: View>: View {
                         gallery: gallery,
                         translateAction: translateAction,
                         downloadBadge: downloadBadges[gallery.gid],
-                        selectionMark: mark
+                        selectionMark: mark,
+                        readerHeroID: readerHeroID
                     )
                 }
                 .id(gallery.id)

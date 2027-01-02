@@ -9,7 +9,9 @@ struct PreviewsSection: View {
     static let macPreviewLimit = 10
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.readerHeroNamespace) private var readerHeroNamespace
 
+    let gid: String
     let pageCount: Int
     let previewURLs: [Int: URL]
     var isInspectorPresented = false
@@ -64,6 +66,11 @@ struct PreviewsSection: View {
                         }
                         .buttonStyle(.plain)
                         .interactiveHover(.lift, in: GalleryCover.clipShape)
+                        .platformMatchedTransitionSource(
+                            id: gid.isEmpty ? nil : ReaderHeroID.previewPage(gid: gid, page: preview.page),
+                            in: readerHeroNamespace,
+                            clipShape: GalleryCover.clipShape
+                        )
                         .accessibilityLabel(.accessibilityPreviewPage(page: preview.page))
 
                         Text(preview.page, format: .number)
@@ -91,6 +98,11 @@ struct PreviewsSection: View {
                         }
                         .buttonStyle(.plain)
                         .interactiveHover(.lift, in: GalleryCover.clipShape)
+                        .platformMatchedTransitionSource(
+                            id: gid.isEmpty ? nil : ReaderHeroID.previewPage(gid: gid, page: index),
+                            in: readerHeroNamespace,
+                            clipShape: GalleryCover.clipShape
+                        )
                         // The thumbnail is the button's only content; the page it opens is its name.
                         .accessibilityLabel(.accessibilityPreviewPage(page: index))
                     }
@@ -145,6 +157,7 @@ struct PreviewsSection: View {
 // The thumbnails are remote, so the canvas shows placeholders; this previews the row layout.
 #Preview("Previews row") {
     PreviewsSection(
+        gid: Gallery.preview.gid,
         pageCount: 114,
         previewURLs: [1: .mock, 2: .mock, 3: .mock, 4: .mock],
         navigatePreviewsAction: {},

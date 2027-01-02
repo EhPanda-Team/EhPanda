@@ -29,6 +29,10 @@ public struct GalleryView: View {
     #endif
     @AccessibilityFocusState private var readButtonFocused: Bool
     @AccessibilityFocusState private var favoriteButtonFocused: Bool
+    @Namespace private var readerHeroNamespace
+    @State private var readerMountedRegistry = HeroMountedSourceRegistry()
+    @State private var readerHeroOrigin: ReaderHeroID?
+    @State private var lastReaderPage: Int?
     @State private var isHeaderVisible = true
     @State private var readingOrigin: ReadingOrigin?
     /// From the reader's presentation until its cover has finished closing; the Read button's ring grows only after.
@@ -90,6 +94,11 @@ public struct GalleryView: View {
             .onChange(of: store.destination?.is(\.reading) == true) { _, isReading in
                 if isReading {
                     isReaderOnScreen = true
+                }
+            }
+            .onChange(of: store.destination?.reading?.readingProgress) { _, newPage in
+                if let newPage {
+                    lastReaderPage = newPage
                 }
             }
             .appAlert($store.scope(\.$alert, action: \.alert))
@@ -380,6 +389,8 @@ private extension GalleryView {
             isReaderOnScreen: isReaderOnScreen,
             navigateReadingAction: {
                 readingOrigin = .headerRead
+                readerHeroOrigin = .headerCover(gid: store.gallery.gid)
+                lastReaderPage = nil
                 store.send(.openReading)
             },
             readButtonFocus: $readButtonFocused,
@@ -411,6 +422,8 @@ private extension GalleryView {
             macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
             macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
         )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
     }
     #else
     private var iosHeaderSection: some View {
@@ -438,6 +451,8 @@ private extension GalleryView {
             isReaderOnScreen: isReaderOnScreen,
             navigateReadingAction: {
                 readingOrigin = .headerRead
+                readerHeroOrigin = .headerCover(gid: store.gallery.gid)
+                lastReaderPage = nil
                 store.send(.openReading)
             },
             readButtonFocus: $readButtonFocused,
@@ -454,6 +469,8 @@ private extension GalleryView {
             macOpenDownloadMenuRequestID: store.macOpenDownloadMenuRequestID,
             macOpenFavoriteMenuRequestID: store.macOpenFavoriteMenuRequestID
         )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
         .padding(.horizontal)
         .onGeometryChange(for: Bool.self) { geometry in
             guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
@@ -466,6 +483,7 @@ private extension GalleryView {
 
     private func previewsSection(isInspectorPresented: Bool) -> some View {
         PreviewsSection(
+            gid: store.gallery.gid,
             pageCount: store.galleryDetail?.pageCount ?? 0,
             previewURLs: displayPreviewURLs,
             isInspectorPresented: isInspectorPresented,
@@ -474,10 +492,14 @@ private extension GalleryView {
             },
             navigateReadingAction: {
                 readingOrigin = .inlinePreview
+                readerHeroOrigin = .previewPage(gid: store.gallery.gid, page: $0)
+                lastReaderPage = $0
                 store.send(.updateReadingProgress($0))
                 store.send(.openReading)
             }
         )
+        .environment(\.readerHeroNamespace, readerHeroNamespace)
+        .environment(\.heroMountedRegistry, readerMountedRegistry)
     }
 
     @ViewBuilder
@@ -554,7 +576,11 @@ private extension GalleryView {
     }
 
     private func primaryModalModifiers<Content: View>(@ContentBuilder content: () -> Content) -> some View {
-        content()
+        let resolvedReaderID = readerMountedRegistry.resolvedReaderSourceID(
+            origin: readerHeroOrigin,
+            currentPage: lastReaderPage
+        )
+        return content()
             .platformFullScreenCover(
                 item: $store.scope(\.$destination, action: \.destination).reading,
                 onDismiss: {
@@ -563,10 +589,17 @@ private extension GalleryView {
                         readButtonFocused = true
                     }
                     readingOrigin = nil
+                    readerHeroOrigin = nil
+                    lastReaderPage = nil
                 }
             ) { store in
                 ReadingView(store: store)
                     .privacyMask()
+                    .platformHeroNavigationTransition(
+                        sourceID: resolvedReaderID,
+                        in: readerHeroNamespace,
+                        isZoomEnabled: !reduceMotion && resolvedReaderID != nil
+                    )
             }
             .sheet(
                 item: $store.scope(\.$destination, action: \.destination).archives

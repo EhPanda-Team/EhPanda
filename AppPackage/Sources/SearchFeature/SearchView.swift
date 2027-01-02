@@ -47,7 +47,7 @@ struct SearchView: View {
                     $0, heroOrigin: GalleryHeroID(scope: .searchResults, gid: $0.gid)
                 )))
             },
-            readAction: { store.send(.reading(.open($0))) },
+            readAction: { store.send(.reading(.openHero($0, scope: .searchResults))) },
             translateAction: {
                 store.tagTranslator.lookup(word: $0, returnOriginal: !store.setting.translateTags)
             },

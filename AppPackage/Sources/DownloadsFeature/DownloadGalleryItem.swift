@@ -85,7 +85,7 @@ struct DownloadGalleryItem: View {
 
 private extension DownloadGalleryItem {
     var row: some View {
-        rowContent
+        rowContent(includesReaderHero: true)
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 if !isSelecting {
                     inspectButton
@@ -110,7 +110,7 @@ private extension DownloadGalleryItem {
                 }
             }
             .accessibilityRepresentation {
-                rowContent
+                rowContent(includesReaderHero: false)
             }
             .contextMenu {
                 if !isSelecting {
@@ -129,13 +129,14 @@ private extension DownloadGalleryItem {
             )
     }
 
-    var rowContent: some View {
+    func rowContent(includesReaderHero: Bool) -> some View {
         DownloadListRow(
             download: download,
             rowFocus: rowFocus,
             selectionMark: selectionMark,
             readAction: isSelecting ? nil : { store.send(.openReading(download.gid)) },
-            selectAction: rowSelectAction
+            selectAction: rowSelectAction,
+            readerHeroID: (!isSelecting && includesReaderHero) ? readerHeroID : nil
         ) {
             activate()
         }
@@ -166,6 +167,10 @@ private extension DownloadGalleryItem {
         GalleryHeroID(scope: .downloads, gid: download.gid)
     }
 
+    private var readerHeroID: ReaderHeroID {
+        ReaderHeroID.listCover(scope: .downloads, gid: download.gid)
+    }
+
     /// The tap and default action of a row or a cell: it chooses the gallery while selecting, else opens it.
     func activate() {
         if isSelecting {
@@ -185,7 +190,7 @@ private extension DownloadGalleryItem {
             activate()
             #endif
         } label: {
-            gridCell
+            gridCell(includesReaderHero: true)
                 .contentShape(.rect(cornerRadius: 15))
                 .onGeometryChange(for: CGSize.self, of: \.size) {
                     gridCellSize = $0
@@ -225,7 +230,7 @@ private extension DownloadGalleryItem {
             }
         } preview: {
             GalleryLiftedCard(cellSize: gridCellSize) {
-                gridCell
+                gridCell(includesReaderHero: false)
             }
         }
         .accessibilityActions {
@@ -280,7 +285,7 @@ private extension DownloadGalleryItem {
         #endif
     }
 
-    var gridCell: some View {
+    func gridCell(includesReaderHero: Bool) -> some View {
         GalleryThumbnailCell(
             gallery: download.gallery,
             coverSource: .static(download.coverURL),
@@ -288,7 +293,8 @@ private extension DownloadGalleryItem {
             showsRating: false,
             textBottomPadding: macTextBottomPadding,
             onDownloadBadgeTap: macBadgeTapAction,
-            selectionMark: selectionMark
+            selectionMark: selectionMark,
+            readerHeroID: (!isSelecting && includesReaderHero) ? readerHeroID : nil
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)

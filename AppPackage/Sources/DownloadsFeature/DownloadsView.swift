@@ -16,6 +16,10 @@ import SystemNotification
 
 public struct DownloadsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
+    @Namespace private var readerHeroNamespace
+    @State private var fallbackMountedRegistry = HeroMountedSourceRegistry()
+    @State private var readerHeroOrigin: ReaderHeroID?
     #if os(macOS)
     @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     #endif
@@ -96,8 +100,20 @@ public struct DownloadsView: View {
         store.pendingVoiceOverFocus == .empty && !showsEmptyState ? nil : store.pendingVoiceOverFocus
     }
 
+    private var effectiveMountedRegistry: HeroMountedSourceRegistry {
+        heroMountedRegistry ?? fallbackMountedRegistry
+    }
+
     private var rootContent: some View {
-        downloadsList
+        let currentReaderOrigin = readerHeroOrigin
+            ?? store.destination?.reading.map({ ReaderHeroID.listCover(scope: .downloads, gid: $0.gallery.gid) })
+        let resolvedReaderID = effectiveMountedRegistry.resolvedReaderSourceID(
+            origin: currentReaderOrigin,
+            currentPage: nil
+        )
+        return downloadsList
+            .environment(\.readerHeroNamespace, readerHeroNamespace)
+            .environment(\.heroMountedRegistry, effectiveMountedRegistry)
             .platformScrollEdgeEffect(.soft, for: .top)
             .overlay {
                 if showsEmptyState {
@@ -138,11 +154,24 @@ public struct DownloadsView: View {
                     #endif
                     .privacyMask()
             }
+            .onChange(of: store.destination?.reading?.gallery.gid) { _, newGID in
+                if let newGID {
+                    readerHeroOrigin = .listCover(scope: .downloads, gid: newGID)
+                }
+            }
             .platformFullScreenCover(
-                item: $store.scope(\.$destination, action: \.destination).reading
+                item: $store.scope(\.$destination, action: \.destination).reading,
+                onDismiss: {
+                    readerHeroOrigin = nil
+                }
             ) { store in
                 ReadingView(store: store)
-                .privacyMask()
+                    .privacyMask()
+                    .platformHeroNavigationTransition(
+                        sourceID: resolvedReaderID,
+                        in: readerHeroNamespace,
+                        isZoomEnabled: !reduceMotion && resolvedReaderID != nil
+                    )
             }
             // Reports refused Pause/Resume, failed batches and default-folder creation failures.
             .toast(

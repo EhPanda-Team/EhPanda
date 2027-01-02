@@ -71,9 +71,9 @@ import Testing
 /// under Reduce Motion the diagonal shimmer sweep pauses to a static fill (`TimelineView` stops ticking) and
 /// skeleton-to-content swaps become instantaneous (`animation: nil` instead of the `0.2 s` `.easeOut` crossfade).
 ///
-/// Phase 35 Hero Transitions (35-09) also disable zoom scale/morphing on `GalleryView` and `GallerySheetView`
-/// under Reduce Motion (`isZoomEnabled: !reduceMotion && resolvedSource != nil`), falling back to standard
-/// non-zooming navigation.
+/// Phase 35 Hero Transitions (35-09, 35-10) also disable zoom scale/morphing on `GalleryView`,
+/// `GallerySheetView`, `PreviewsView`, `View+GalleryReading`, and `DownloadsView` under Reduce Motion
+/// (`isZoomEnabled: !reduceMotion && resolvedSource != nil`), falling back to standard non-zooming navigation.
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -130,8 +130,10 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/GalleryView+Subviews.swift": 1,
         "GalleryFeature/GalleryView.swift": 1,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
+        "GalleryFeature/GalleryReading/View+GalleryReading.swift": 1,
         // The Report form's sent checkmark bounce and its animated footers (UI-SPEC C-13).
         "GalleryFeature/Moderation/ReportFormView.swift": 1,
+        "GalleryFeature/Previews/PreviewsView.swift": 1,
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
         "GalleryListComponents/GalleryList.swift": 1,
         // The one gate of select mode's motion, which every selecting page uses (G-11).
@@ -166,8 +168,9 @@ struct ReduceMotionGatingSourceTests {
         "SystemNotification/View+Toast.swift": 1
     ]
     // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1),
-    // SkeletonContainer (+3), LiveTextScanCapsuleView (+1), and GallerySheetView (+1).
-    private static let expectedEnvironmentReadTotal = 48
+    // SkeletonContainer (+3), LiveTextScanCapsuleView (+1), GallerySheetView (+1),
+    // PreviewsView (+1), and View+GalleryReading (+1).
+    private static let expectedEnvironmentReadTotal = 50
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -237,14 +240,16 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
-        "GalleryFeature/GalleryView.swift": 6,
+        "GalleryFeature/GalleryView.swift": 7,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
+        "GalleryFeature/GalleryReading/View+GalleryReading.swift": 2,
         "GalleryFeature/Moderation/ReportFormView.swift": 4,
+        "GalleryFeature/Previews/PreviewsView.swift": 2,
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
         "GalleryListComponents/GalleryList.swift": 2,
         "GalleryListComponents/Selection/GalleryListSelection.swift": 2,
         "DownloadsFeature/DownloadsView+Subviews.swift": 8,
-        "DownloadsFeature/DownloadsView.swift": 2,
+        "DownloadsFeature/DownloadsView.swift": 3,
         "FavoritesFeature/FavoritesView.swift": 2,
         "FiltersFeature/FiltersView.swift": 3,
         "HomeFeature/GalleryCardCell.swift": 12,
@@ -269,8 +274,8 @@ struct ReduceMotionGatingSourceTests {
         "SystemNotification/View+Toast.swift": 3
     ]
     // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4),
-    // SkeletonContainer (+6), LiveTextScanCapsuleView (+2), and Phase 35 hero transition views (+3).
-    private static let expectedGateMentionTotal = 136
+    // SkeletonContainer (+6), LiveTextScanCapsuleView (+2), and Phase 35 hero transition views (+9).
+    private static let expectedGateMentionTotal = 142
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 16

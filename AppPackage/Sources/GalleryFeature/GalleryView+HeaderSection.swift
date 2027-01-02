@@ -11,8 +11,15 @@ import SwiftUI
 
 // MARK: HeaderSection
 struct HeaderSection: View {
+    private struct HeaderHeroVisibility: Equatable {
+        let id: ReaderHeroID?
+        let isMounted: Bool
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.heroMountedRegistry) private var heroMountedRegistry
+    @Environment(\.readerHeroNamespace) private var readerHeroNamespace
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) var user: User
     @SharedReader(.setting) private var setting: Setting
@@ -88,6 +95,8 @@ struct HeaderSection: View {
     /// The ring's length while the reader is on screen: the page it was opened at, kept until the cover has finished
     /// closing so the growth to the new page is seen whole. `nil` draws the current progress.
     @State private var heldReadFraction: Double?
+    @State private var isCoverVisible = true
+    @State private var isReadButtonVisible = true
     #if os(macOS)
     @State private var showsMacDownloadFolderPopover = false
     @State private var showsMacFavoriteCategoryPopover = false
@@ -465,6 +474,10 @@ struct HeaderSection: View {
             }
         }
     }
+    private var readerHeaderHeroID: ReaderHeroID? {
+        gallery.gid.isEmpty ? nil : .headerCover(gid: gallery.gid)
+    }
+
     private var readButton: some View {
         Button(action: navigateReadingAction) {
             Label(.read, systemSymbol: .bookFill)
@@ -478,6 +491,31 @@ struct HeaderSection: View {
         .interactiveHover(.highlight, in: .circle)
         .overlay {
             readProgressRing
+        }
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+            return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { isVisible in
+            isReadButtonVisible = isVisible
+        }
+        .platformMatchedTransitionSource(
+            id: (!isCoverVisible && isReadButtonVisible) ? readerHeaderHeroID : nil,
+            in: readerHeroNamespace,
+            tracksVisibility: false
+        )
+        .onChange(
+            of: HeaderHeroVisibility(
+                id: readerHeaderHeroID,
+                isMounted: isCoverVisible || isReadButtonVisible
+            ),
+            initial: true
+        ) { oldValue, newValue in
+            if let oldID = oldValue.id, oldID != newValue.id {
+                heroMountedRegistry?.setMounted(oldID, isMounted: false)
+            }
+            if let newID = newValue.id {
+                heroMountedRegistry?.setMounted(newID, isMounted: newValue.isMounted)
+            }
         }
         .onChange(of: isReaderOnScreen, initial: true) { _, isReaderOnScreen in
             holdReadProgressRing(isReaderOnScreen)
@@ -627,6 +665,18 @@ struct HeaderSection: View {
     private var cover: some View {
         GalleryCover(url: gallery.coverURL, style: .hero)
             .accessibilityHidden(true)
+            .onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
+                return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+            } action: { isVisible in
+                isCoverVisible = isVisible
+            }
+            .platformMatchedTransitionSource(
+                id: isCoverVisible ? readerHeaderHeroID : nil,
+                in: readerHeroNamespace,
+                clipShape: GalleryCover.clipShape,
+                tracksVisibility: false
+            )
     }
 
     private var textColumn: some View {

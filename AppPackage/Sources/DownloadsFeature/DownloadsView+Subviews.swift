@@ -670,6 +670,7 @@ struct DownloadListRow: View {
     let readAction: (() -> Void)?
     /// The `Select` of the row's VoiceOver actions, `nil` while selecting and where there is no select mode.
     var selectAction: (() -> Void)?
+    var readerHeroID: ReaderHeroID?
     let openAction: () -> Void
 
     var body: some View {
@@ -681,7 +682,8 @@ struct DownloadListRow: View {
                     tagTranslator.lookup(word: $0, returnOriginal: !setting.translateTags)
                 },
                 downloadBadge: download.badge,
-                selectionMark: selectionMark
+                selectionMark: selectionMark,
+                readerHeroID: readerHeroID
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)

@@ -68,13 +68,19 @@ struct GalleryGridTile: View {
         #endif
     }
 
-    private var tileContent: some View {
+    private var readerHeroID: ReaderHeroID? {
+        guard !isSelecting, readAction != nil, let heroScope else { return nil }
+        return ReaderHeroID.listCover(scope: heroScope, gid: gallery.gid)
+    }
+
+    private func tileContent(includesReaderHero: Bool) -> some View {
         GalleryThumbnailCell(
             gallery: gallery,
             translateAction: translateAction,
             downloadBadge: downloadBadge,
             showsRating: showsRating,
-            selectionMark: selectionMark
+            selectionMark: selectionMark,
+            readerHeroID: includesReaderHero ? readerHeroID : nil
         )
         .tint(.primary)
         .multilineTextAlignment(.leading)
@@ -110,7 +116,7 @@ struct GalleryGridTile: View {
         let tileButton = Button {
             activate()
         } label: {
-            tileContent
+            tileContent(includesReaderHero: true)
                 .contentShape(.rect(cornerRadius: 15))
                 .onGeometryChange(for: CGSize.self, of: \.size) {
                     cellSize = $0
@@ -184,7 +190,7 @@ struct GalleryGridTile: View {
             favoriteActions: favoriteActions,
             galleryFocus: galleryFocus,
             cellSize: cellSize,
-            tileContent: { tileContent },
+            tileContent: { tileContent(includesReaderHero: false) },
             isSelected: {
                 #if os(macOS)
                 isSelected
