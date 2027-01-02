@@ -109,13 +109,19 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 offset = 2 if name == "Build visionOS" else 1
                 self.assertEqual(steps[offset]["run"], "xcodebuild -version")
                 self.assertIn("platform_build_check.py", steps[offset + 1]["run"])
-                expected_steps = offset + 4 if name == "Build macOS" else offset + 3
+                expected_steps = offset + 4
                 self.assertEqual(len(steps), expected_steps)
+                test_run = code(steps[offset + 2]["run"])
                 if name == "Build macOS":
-                    test_run = code(steps[offset + 2]["run"])
                     self.assertIn("-scheme EhPanda-macOS", test_run)
                     self.assertIn("-testPlan FeatureTests-macOS", test_run)
                     self.assertIn('-destination "platform=macOS"', test_run)
+                    self.assertIn("CODE_SIGNING_ALLOWED=NO", test_run)
+                else:
+                    self.assertIn("-scheme EhPanda-visionOS", test_run)
+                    self.assertIn("-testPlan FeatureTests-visionOS", test_run)
+                    self.assertIn('-destination "platform=visionOS Simulator,name=Apple Vision Pro"', test_run)
+                    self.assertIn('-resultBundlePath "$RUNNER_TEMP/platforms/FeatureTests-visionOS.xcresult"', test_run)
                     self.assertIn("CODE_SIGNING_ALLOWED=NO", test_run)
 
     def test_only_the_visionos_job_downloads_a_platform_and_it_downloads_the_xcode_27_3_one(self):
@@ -143,13 +149,16 @@ class PlatformsWorkflowTests(unittest.TestCase):
                 self.assertEqual(step["with"]["name"], f"platforms-{platform}-logs")
                 self.assertIn("${{ runner.temp }}/platforms/*.log", step["with"]["path"])
 
-    def test_only_macos_runs_unit_tests_and_visionos_remains_build_only(self):
-        visionos_code = "\n".join(
-            code(step["run"]) for step in self.jobs["Build visionOS"]["steps"] if "run" in step
-        )
-        for pattern in (r"xcodebuild\s+test", r"-testPlan", r"unittest", r"simctl"):
-            with self.subTest(pattern=pattern):
-                self.assertIsNone(re.search(pattern, visionos_code))
+    def test_both_jobs_run_feature_tests_without_simctl_or_unittest(self):
+        for name, scheme, test_plan in (
+            ("Build macOS", "EhPanda-macOS", "FeatureTests-macOS"),
+            ("Build visionOS", "EhPanda-visionOS", "FeatureTests-visionOS"),
+        ):
+            with self.subTest(job=name):
+                job_code = "\n".join(
+                    code(step["run"]) for step in self.jobs[name]["steps"] if "run" in step
+                )
+                self.assertRegex(job_code, rf"xcodebuild\s+test.*-scheme\s+{scheme}.*-testPlan\s+{test_plan}")
         self.assertIsNone(re.search(r"simctl|unittest", code(self.text)))
 
     def test_the_header_says_the_names_must_not_change(self):
