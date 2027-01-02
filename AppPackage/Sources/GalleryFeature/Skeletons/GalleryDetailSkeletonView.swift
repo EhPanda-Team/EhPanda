@@ -244,8 +244,8 @@ struct GalleryDetailBodySkeletonView: View {
                 Spacer(minLength: 8)
                 SkeletonTextLine(.footnote, width: 64, usesSecondaryFill: true)
             }
-            SkeletonTextLine(.body, widthFraction: 0.94)
-            SkeletonTextLine(.body, widthFraction: index == 0 ? 0.72 : 0.60, usesSecondaryFill: true)
+            SkeletonTextLine(.callout, widthFraction: 0.94)
+            SkeletonTextLine(.callout, widthFraction: index == 0 ? 0.72 : 0.60, usesSecondaryFill: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()

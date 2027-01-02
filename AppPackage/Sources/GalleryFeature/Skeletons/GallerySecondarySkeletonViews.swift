@@ -148,7 +148,7 @@ struct GalleryInfoInspectorSkeletonView: View {
     private func iosRow(sectionIndex: Int, rowIndex: Int) -> some View {
         HStack(spacing: 12) {
             SkeletonTextLine(
-                .body,
+                .callout,
                 width: labelWidth(sectionIndex: sectionIndex, rowIndex: rowIndex),
                 usesSecondaryFill: true
             )
@@ -323,7 +323,7 @@ struct FolderManagerSkeletonView: View {
             List(0..<5, id: \.self) { index in
                 HStack(spacing: 12) {
                     SkeletonCircle(size: 22, usesSecondaryFill: true)
-                    SkeletonTextLine(.body, widthFraction: titleFraction(for: index))
+                    SkeletonTextLine(.callout, widthFraction: titleFraction(for: index))
                     Spacer(minLength: 8)
                     SkeletonPill(width: 34, height: 20, relativeTo: .footnote, usesSecondaryFill: true)
                 }
