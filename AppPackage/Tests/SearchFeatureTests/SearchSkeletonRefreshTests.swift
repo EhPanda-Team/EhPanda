@@ -74,7 +74,12 @@ struct SearchSkeletonRefreshTests {
         await store.send(.fetchGalleries()) {
             $0.loadingState = .loading
         }
-        await store.receive(.delegate(.searchPerformed("artbook")))
+        await store.receive { action in
+            guard case .delegate(.searchPerformed("artbook")) = action else {
+                return false
+            }
+            return true
+        }
         #expect(store.state.galleries.isEmpty)
         #expect(store.state.visibleGalleries.isEmpty)
         #expect(store.state.loadingState == .loading)
@@ -91,7 +96,12 @@ struct SearchSkeletonRefreshTests {
         await store.send(.fetchGalleries()) {
             $0.loadingState = .loading
         }
-        await store.receive(.delegate(.searchPerformed("artbook")))
+        await store.receive { action in
+            guard case .delegate(.searchPerformed("artbook")) = action else {
+                return false
+            }
+            return true
+        }
         #expect(store.state.galleries == [initialGallery])
         #expect(store.state.visibleGalleries == [initialGallery])
         #expect(store.state.loadingState == .loading)
