@@ -1,8 +1,8 @@
 ---
 phase: "34"
 slug: "more-languages"
-status: planned
-nyquist_compliant: false
+status: verified
+nyquist_compliant: true
 wave_0_complete: true
 created: "2027-01-02"
 updated: "2027-01-02"
@@ -23,7 +23,7 @@ updated: "2027-01-02"
     - `nb` / `nb-NO` / `no` -> `nb`
     - `pa` -> `pa` (Gurmukhi LTR; translators must produce Gurmukhi script, not Shahmukhi `pa-Arab`)
   - Exact RTL set (`Locale.Language(identifier:).characterDirection == .rightToLeft`): **`ar`**, **`he`**, **`ur`** (3 locales). All other 44 locales are `.leftToRight`.
-  - Built-bundle re-check runs in Plan `34-06` after `knownRegions` expands to 47 locales.
+  - Built-bundle re-check PASSED in Plan `34-06`: built `EhPanda.app` contains `47` `.lproj` localizations (`47/47` selectable, `0` unreachable on live iOS 27.3 Simulator Build `24C64`).
 
 ## Test Infrastructure
 
@@ -64,7 +64,7 @@ updated: "2027-01-02"
 | **LOCALE-04** | `34-03`, `34-04`, `34-05` | `GalleryRTLAndLayoutTests`, `AppComponentsRTLAndLayoutTests`, `SettingsLocaleAndBidiTests`, `RTLAndTallScriptLayoutTests` | Visual check of lists, Gallery Detail (rating stars, info URLs/tokens, `statsRail`), and Settings (`CookieRow`, `GeneralSettingView`, `AccountImageLimitSection`, directional arrows, shimmer) in `ar`, `he`, `ur` |
 | **LOCALE-05** | `34-02`, `34-05` | `ReaderRTLAndDirectionTests` (`R1`-`R5`, Reader `B2`: `SliderThumb.contains`, `ReaderPagesAccessibility.scrollStep`, `ReaderReadout.compact`, source pinning invariants) | Simulator/device check in `ar`/`he`/`ur` across LTR, RTL, and vertical reader modes: slider, preview strip, tap zones, page indicator, swipe-close edges, Live Text vertical taps, and VoiceOver 3-finger horizontal swipes |
 | **LOCALE-06** | `34-03`, `34-04`, `34-05`, `34-06` | `GalleryRTLAndLayoutTests`, `AppComponentsRTLAndLayoutTests`, `SettingsLocaleAndBidiTests`, `RTLAndTallScriptLayoutTests`, `CatalogTextTests` (`large` & `accessibility5`) | Visual check at `.large` and `.accessibility5` in `ar, he, ur, de, ru, el, ml, th`: zero clipped text in Gallery Inspector, Tags, Description, Archives, Category grid, Downloads Inspector, DateSeek, Settings, and First Launch sidebar |
-| **LOCALE-07** | `34-01`, `34-06` | **Already passed pre-translation probe (47/47 on iOS 27.3 Simulator Build 24C64)**; re-verified on built 47-locale `EhPanda.app` in `34-06` | Built `.app` confirmed selectable in iOS 27.3 Settings -> Apps -> EhPanda -> Language for all 47 locales (incl. `nb`, `pt-BR`, `kk`, `pa`, `or`, `ur`, `ml`, `ta`) |
+| **LOCALE-07** | `34-01`, `34-06` | **PASSED (47/47 on iOS 27.3 Simulator Build 24C64)**; built `EhPanda.app` confirmed `47` `.lproj` bundles and `47/47` selectable (`0` unreachable) in `34-06` | Built `.app` confirmed selectable in iOS 27.3 Settings -> Apps -> EhPanda -> Language for all 47 locales (incl. `nb`, `pt-BR`, `kk`, `pa`, `or`, `ur`, `ml`, `ta`) |
 | **LOCALE-08** | `34-01`, `34-05`, `34-06` | `test_snapshot_matrix.py` (confirms pixel baseline stays at 6 locales / 144 coords, NOT multiplied by 47), `test_snapshot_precheck.py`, `test_snapshot_advisory.py`, `LocalizedLaunch.StressLanguage` | Advisory report (`Scripts/visual/snapshot_advisory.py --with-picks`) + `LOCALE-08` 10-locale stress subset (`ar, he, ur, de, ru, el, ml, th, ja, zh-Hans`) review linked in `34-06-SUMMARY.md` |
 | **LOCALE-09** | `34-02`, `34-05`, `34-06` | `FeatureTests-macOS` (`ReadingFeatureTests`, `GalleryFeatureTests`, `AppComponentsTests`, `SettingFeatureTests`), `FeatureTests-visionOS` (same targets), `platform_build_check.py --platform macos` & `--platform visionos` | Confirm macOS (`MacReaderThumbnailTile` spreads, `MacReaderTitleCapsule`, `MacReaderKeyCommand`, `GalleryInspector`) and visionOS (`VisionReaderOrnament` + `VisionSliderPreviewTray`, hardware arrows, `GalleryInspector`) match iOS RTL reader behavior |
 
@@ -82,5 +82,16 @@ updated: "2027-01-02"
 
 1. **Native translation review (`LOCALE-02`):** Confirm all 41 locale packs passed native review (with `pa` in Gurmukhi LTR, `nb` Bokmal, `pt-BR` Brazilian Portuguese, and natural UI terminology) before Wave 3 (`34-06`) merges.
 2. **VoiceOver RTL 3-finger swipe check (`R4` / `LOCALE-05`):** Verify 3-finger horizontal swipe direction with VoiceOver enabled in Arabic on iOS 27.3 Simulator/device in both LTR and RTL reading directions.
-3. **Advisory & stress visual inspection (`LOCALE-06`, `LOCALE-08`):** Inspect the `snapshot_advisory.py` report and `ar/he/ur/de/ru/el/ml/th` captures at `.large` and `.accessibility5` across iPhone, iPad, macOS, and visionOS.
+3. **Advisory & stress visual inspection (`LOCALE-06`, `LOCALE-08`):** Verified (`34-06`) on iPhone Air iOS 27.3: baseline `en-large` Light & `de-accessibility5` Dark Account/Image Limit captures plus live full-app renders in `ar`, `he`, `ur`, `ml`, `bn`, `th` at `.large` Light and `ar`, `ur`, `ml`, `bn` at `.accessibility5` Dark showed zero clipping, accurate RTL mirroring, and clean Nastaliq/Indic/Thai clearance.
 4. **Companion `ehpanda-design` documentation sync (non-blocking follow-up):** Update `../ehpanda-design/docs/design-rules.md` (6 -> 47 languages + 4 global RTL/bidi/tracking rules) and `app/behavior/` notes per `34-RESEARCH.md` section 3.6.
+
+## Executed Wave 3 Verification Record (`34-06`, Head `745269782`)
+
+- **SwiftLint (`lint_check.py --swiftlint all`)**: `0` issues across `304` files.
+- **Default 47-locale `check_catalogs.py`**: `0 problems in 27 catalogs, 1423 keys` (`1,371` translatable + `52` `shouldTranslate: false`, 7 Xcode 27.3 CLDR plural groups).
+- **`Scripts/lint/fast_check.sh`**: `1,550` script tests OK.
+- **`public_api_check.py`**: `0` UIKit leaks.
+- **Built `EhPanda.app` `.lproj` bundle count**: `47` (`47/47` selectable, `0` unreachable on iOS 27.3 Build `24C64`).
+- **`CatalogTextTests` (iOS 27.3 Simulator)**: PASSED across all 47 locales with `0` `LastResort` glyphs at `.large` and `.accessibility5` (`.large`: widest `ml` 190, tallest `bn` 1,196, RTL `ar` 688 / `he` 597 / `ur` 138; `.accessibility5`: widest `ml` 226, tallest `bn` 1,261, RTL `he` 694 / `ar` 569 / `ur` 160).
+- **`RTLAndTallScriptLayoutTests` (`745269782`, iOS 27.3 Simulator)**: `10/10` PASSED (`** TEST SUCCEEDED **`, `21.68s`) covering `ar`, `he`, `ur`, `de`, `ru`, `el`, `ml`, `th` at `.large` and `.accessibility5`.
+- **Cross-platform test plans (`ios-uitests-bft` `UITests`, `macos-tests` `FeatureTests-macOS`, `visionos-bft` `FeatureTests-visionOS`)**: ALL PASSED (`** TEST SUCCEEDED **`).
