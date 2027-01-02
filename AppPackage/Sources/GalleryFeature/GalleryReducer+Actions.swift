@@ -401,12 +401,12 @@ extension GalleryReducer {
                     .run(operation: { _ in await hapticsClient.generateNotificationFeedback(.success) })
                 )
 
-            case .updateRating(let value):
-                state.updateRating(value: value)
+            case .updateRating(let rating):
+                state.updateRating(rating)
                 return .none
 
-            case .confirmRating(let value):
-                state.updateRating(value: value)
+            case .confirmRating(let rating):
+                state.updateRating(rating)
                 return .merge(
                     .send(.rateGallery),
                     .run(operation: { _ in await hapticsClient.generateFeedback(.soft) }),

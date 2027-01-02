@@ -235,8 +235,7 @@ public struct GalleryReducer: Sendable {
             }
         }
 
-        mutating func updateRating(value: DragGesture.Value) {
-            let rating = Int(value.location.x / 31 * 2) + 1
+        mutating func updateRating(_ rating: Int) {
             userRating = min(max(rating, 1), 10)
         }
     }
@@ -267,8 +266,8 @@ public struct GalleryReducer: Sendable {
         case toggleShowFullTitle
         case toggleShowUserRating
         case copyText(String)
-        case updateRating(DragGesture.Value)
-        case confirmRating(DragGesture.Value)
+        case updateRating(Int)
+        case confirmRating(Int)
         case confirmRatingDone
         case syncGreeting(Greeting)
         case saveGalleryHistory
@@ -382,6 +381,17 @@ extension GalleryReducer {
         #else
         false
         #endif
+    }
+
+    public static func ratingValue(
+        locationX: CGFloat,
+        width: CGFloat,
+        layoutDirection: LayoutDirection
+    ) -> Int {
+        guard width > 0 else { return 1 }
+        let effectiveX = layoutDirection == .rightToLeft ? width - locationX : locationX
+        let raw = Int(floor((effectiveX / width) * 10)) + 1
+        return min(max(raw, 1), 10)
     }
 
     public func applyDownload(_ download: DownloadedGallery?, state: inout State) -> Bool {

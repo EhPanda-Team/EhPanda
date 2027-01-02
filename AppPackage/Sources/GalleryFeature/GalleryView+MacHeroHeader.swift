@@ -138,6 +138,7 @@ struct MacGalleryHeroHeader: View {
     #if os(macOS)
     @Environment(\.controlActiveState) private var controlActiveState
     #endif
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.locale) private var locale
     @SharedReader(.didLogin) private var didLogin: Bool
     @SharedReader(.user) private var user: User
@@ -172,8 +173,8 @@ struct MacGalleryHeroHeader: View {
     let userRating: Int
     let showUserRating: Bool
     let showUserRatingAction: () -> Void
-    let updateRatingAction: (DragGesture.Value) -> Void
-    let confirmRatingAction: (DragGesture.Value) -> Void
+    let updateRatingAction: (Int) -> Void
+    let confirmRatingAction: (Int) -> Void
     let findSimilarAction: () -> Void
     let onHeroTitleVisibilityChange: (Bool) -> Void
     var isDetailLoading = false
@@ -187,6 +188,7 @@ struct MacGalleryHeroHeader: View {
     @State private var showsMacFavoriteCategoryPopover = false
     @State private var isCoverVisible = true
     @State private var isReadPillVisible = true
+    @State private var ratingViewWidth: CGFloat = 0
 
     private var readerHeaderHeroID: ReaderHeroID? {
         gallery.gid.isEmpty ? nil : .headerCover(gid: gallery.gid)
@@ -293,10 +295,29 @@ struct MacGalleryHeroHeader: View {
                             galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) })
                                 ?? AnyShapeStyle(.foreground)
                         )
+                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+                            ratingViewWidth = width
+                        }
                         .gesture(
                             DragGesture(minimumDistance: 0)
-                                .onChanged(updateRatingAction)
-                                .onEnded(confirmRatingAction)
+                                .onChanged { value in
+                                    updateRatingAction(
+                                        GalleryReducer.ratingValue(
+                                            locationX: value.location.x,
+                                            width: ratingViewWidth,
+                                            layoutDirection: layoutDirection
+                                        )
+                                    )
+                                }
+                                .onEnded { value in
+                                    confirmRatingAction(
+                                        GalleryReducer.ratingValue(
+                                            locationX: value.location.x,
+                                            width: ratingViewWidth,
+                                            layoutDirection: layoutDirection
+                                        )
+                                    )
+                                }
                         )
                 }
                 .padding(.leading, Self.coverSize.width + 20)
@@ -410,7 +431,6 @@ struct MacGalleryHeroHeader: View {
         Button(action: showFullTitleAction) {
             Text(title)
                 .font(.system(size: displayTitleSize, weight: .bold))
-                .tracking(-0.2)
                 .lineSpacing(3)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(.primary)
@@ -446,10 +466,10 @@ struct MacGalleryHeroHeader: View {
 
     private var statsRail: some View {
         let ratingText = galleryDetail.rating.formatted(
-            .number.precision(.fractionLength(2)).grouping(.never)
+            .number.locale(locale).precision(.fractionLength(2)).grouping(.never)
         )
         let ratingsLabel = String(localized: .ratingsCount(count: galleryDetail.ratingCount))
-        let fileSizeDisplay = "\(galleryDetail.fileSize.formattedCount(locale: locale)) \(galleryDetail.sizeType)"
+        let fileSizeDisplay = galleryDetail.fileSize.formatted(locale: locale)
             .trimmingCharacters(in: .whitespaces)
         let fileSizeSpoken = [
             galleryDetail.fileSize.formattedCount(locale: locale),
@@ -465,7 +485,7 @@ struct MacGalleryHeroHeader: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
 
-                    Text(verbatim: "\(ratingText) (\(ratingsLabel))")
+                    Text(.galleryRatingWithCount(ratingText, ratingsLabel))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -925,6 +945,39 @@ struct MacGalleryToolbarTitle: View {
             .opacity(isHidden ? 0 : 1)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isHidden)
             .accessibilityHidden(isHidden)
+    }
+}
+
+/// Sizes a localized tag namespace column to at least `minWidth`, expanding up to `maxWidth` only when needed.
+struct NamespaceColumnLayout: Layout {
+    let minWidth: CGFloat
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else {
+            return CGSize(width: minWidth, height: 0)
+        }
+        let ideal = subview.sizeThatFits(.unspecified)
+        let columnWidth = min(max(ideal.width, minWidth), maxWidth)
+        let measured = subview.sizeThatFits(ProposedViewSize(width: columnWidth, height: proposal.height))
+        return CGSize(width: columnWidth, height: measured.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        subview.place(
+            at: CGPoint(x: bounds.maxX, y: bounds.minY),
+            anchor: .topTrailing,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
+        )
+    }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        guard let subview = subviews.first else { return nil }
+        let dimensions = subview.dimensions(in: ProposedViewSize(width: bounds.width, height: bounds.height))
+        return bounds.minY + dimensions[guide]
     }
 }
 #endif

@@ -588,10 +588,13 @@ private struct MacDownloadFooterButton: View {
                 Image(systemSymbol: .arrowDownCircle)
                     .accessibilityHidden(true)
                 Text(.downloadToHathClient)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.body.weight(.semibold))
-            .frame(maxWidth: .infinity)
-            .frame(height: 30)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 30)
         }
         .buttonStyle(MacArchiveDownloadButtonStyle(usesOpaqueSurface: usesOpaqueSurface))
         .disabled(isDisabled)

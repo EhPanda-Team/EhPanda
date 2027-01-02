@@ -9,6 +9,7 @@ import SystemNotification
 
 struct GalleryInfoView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.locale) private var locale
     #if os(macOS) || os(visionOS)
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -28,8 +29,8 @@ struct GalleryInfoView: View {
 
     private var identityInfos: [Info] {
         [
-            Info(title: .metadataId, value: galleryDetail.gid),
-            Info(title: .metadataToken, value: gallery.token),
+            Info(title: .metadataId, value: galleryDetail.gid, isolatesLTR: true),
+            Info(title: .metadataToken, value: gallery.token, isolatesLTR: true),
             Info(title: .metadataTitle, value: galleryDetail.title, prefersStacked: true),
             Info(title: .metadataJapaneseTitle, value: galleryDetail.jpnTitle, prefersStacked: true)
         ]
@@ -37,9 +38,24 @@ struct GalleryInfoView: View {
 
     private var linkInfos: [Info] {
         [
-            Info(title: .metadataGalleryUrl, value: gallery.galleryURL?.absoluteString, prefersStacked: true),
-            Info(title: .metadataCoverUrl, value: galleryDetail.coverURL?.absoluteString, prefersStacked: true),
-            Info(title: .metadataArchiveUrl, value: galleryDetail.archiveURL?.absoluteString, prefersStacked: true),
+            Info(
+                title: .metadataGalleryUrl,
+                value: gallery.galleryURL?.absoluteString,
+                prefersStacked: true,
+                isolatesLTR: true
+            ),
+            Info(
+                title: .metadataCoverUrl,
+                value: galleryDetail.coverURL?.absoluteString,
+                prefersStacked: true,
+                isolatesLTR: true
+            ),
+            Info(
+                title: .metadataArchiveUrl,
+                value: galleryDetail.archiveURL?.absoluteString,
+                prefersStacked: true,
+                isolatesLTR: true
+            ),
             Info(
                 title: .metadataTorrentUrl,
                 value: URLUtil.galleryTorrents(
@@ -47,9 +63,15 @@ struct GalleryInfoView: View {
                     gid: gallery.gid,
                     token: gallery.token
                 ).absoluteString,
-                prefersStacked: true
+                prefersStacked: true,
+                isolatesLTR: true
             ),
-            Info(title: .metadataParentUrl, value: galleryDetail.parentURL?.absoluteString, prefersStacked: true)
+            Info(
+                title: .metadataParentUrl,
+                value: galleryDetail.parentURL?.absoluteString,
+                prefersStacked: true,
+                isolatesLTR: true
+            )
         ]
     }
 
@@ -60,7 +82,7 @@ struct GalleryInfoView: View {
             Info(title: .metadataPostedDate, value: galleryDetail.formattedDateString),
             Info(title: .metadataVisibility, value: galleryDetail.visibility.value),
             Info(title: .metadataLanguage, value: String(localized: galleryDetail.language.value)),
-            Info(title: .metadataPageCount, value: String(galleryDetail.pageCount)),
+            Info(title: .metadataPageCount, value: galleryDetail.pageCount.formatted(.number.locale(locale))),
             Info(
                 title: .metadataFileSize,
                 value: galleryDetail.fileSize.formatted(locale: locale),
@@ -71,23 +93,28 @@ struct GalleryInfoView: View {
 
     private var activityInfos: [Info] {
         [
-            Info(title: .metadataFavoritedTimes, value: String(galleryDetail.favoritedCount)),
+            Info(
+                title: .metadataFavoritedTimes,
+                value: galleryDetail.favoritedCount.formatted(.number.locale(locale))
+            ),
             Info(
                 title: .metadataFavorited,
                 value: galleryDetail.isFavorited ? String(localized: .metadataYes)
                     : String(localized: .metadataNo)
             ),
-            Info(title: .metadataRatingCount, value: String(galleryDetail.ratingCount)),
+            Info(title: .metadataRatingCount, value: galleryDetail.ratingCount.formatted(.number.locale(locale))),
             Info(
                 title: .metadataAverageRating,
-                value: galleryDetail.rating.formatted(.number.precision(.fractionLength(2)).grouping(.never))
+                value: galleryDetail.rating.formatted(
+                    .number.locale(locale).precision(.fractionLength(2)).grouping(.never)
+                )
             ),
             Info(
                 title: .metadataMyRating,
                 value: galleryDetail.userRating == 0 ? nil
-                    : galleryDetail.userRating.formatted(.number.precision(.fractionLength(1)))
+                    : galleryDetail.userRating.formatted(.number.locale(locale).precision(.fractionLength(1)))
             ),
-            Info(title: .metadataTorrentCount, value: String(galleryDetail.torrentCount))
+            Info(title: .metadataTorrentCount, value: galleryDetail.torrentCount.formatted(.number.locale(locale)))
         ]
     }
 
@@ -198,6 +225,7 @@ struct GalleryInfoView: View {
                             .font(.subheadline)
                             .foregroundStyle(info.value == nil ? .tertiary : .primary)
                             .multilineTextAlignment(.leading)
+                            .environment(\.layoutDirection, effectiveLayoutDirection(for: info))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
@@ -214,6 +242,7 @@ struct GalleryInfoView: View {
                                 .foregroundStyle(info.value == nil ? .tertiary : .primary)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
+                                .environment(\.layoutDirection, effectiveLayoutDirection(for: info))
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(info.title)
@@ -223,6 +252,7 @@ struct GalleryInfoView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(info.value == nil ? .tertiary : .primary)
                                 .multilineTextAlignment(.leading)
+                                .environment(\.layoutDirection, effectiveLayoutDirection(for: info))
                         }
                     }
                 }
@@ -288,9 +318,14 @@ struct GalleryInfoView: View {
                 .font(.caption)
                 .foregroundStyle(.tint)
                 .multilineTextAlignment(.leading)
+                .environment(\.layoutDirection, effectiveLayoutDirection(for: info))
         }
         .buttonStyle(.plain)
         .interactiveHover(.highlight, in: HoverTextCapsule())
+    }
+
+    private func effectiveLayoutDirection(for info: Info) -> LayoutDirection {
+        (info.isolatesLTR && info.value != nil) ? .leftToRight : layoutDirection
     }
 
     private func valueText(for info: Info) -> String {
@@ -310,17 +345,20 @@ private struct Info: Identifiable {
     let value: String?
     let accessibilityValue: String?
     let prefersStacked: Bool
+    let isolatesLTR: Bool
 
     init(
         title: LocalizedStringResource,
         value: String?,
         accessibilityValue: String? = nil,
-        prefersStacked: Bool = false
+        prefersStacked: Bool = false,
+        isolatesLTR: Bool = false
     ) {
         self.title = title
         self.value = value
         self.accessibilityValue = accessibilityValue
         self.prefersStacked = prefersStacked
+        self.isolatesLTR = isolatesLTR
     }
 }
 
