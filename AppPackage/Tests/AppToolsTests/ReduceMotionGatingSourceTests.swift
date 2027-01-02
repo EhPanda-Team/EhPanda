@@ -66,6 +66,10 @@ import Testing
 /// The macOS Filters popover gates the Advanced disclosure's top slide and height animation, and the macOS
 /// Gallery Hero Header gates its inline rating strip disclosure, cover-tinted wash fade (matching the Home
 /// card palette rule), download preparation pulse, and scroll-reveal toolbar title fade on `reduceMotion`.
+///
+/// The Phase 35 skeleton kit centralizes its Reduce Motion handling in `SkeletonContainer.swift`:
+/// under Reduce Motion the diagonal shimmer sweep pauses to a static fill (`TimelineView` stops ticking) and
+/// skeleton-to-content swaps become instantaneous (`animation: nil` instead of the `0.2 s` `.easeOut` crossfade).
 @Suite
 struct ReduceMotionGatingSourceTests {
     private struct ScannedFile {
@@ -106,6 +110,8 @@ struct ReduceMotionGatingSourceTests {
         // The first-launch checkbox and choice cards drop their glyph's replace effect (UI-SPEC C-2, C-3).
         "AppComponents/CheckboxToggleStyle.swift": 1,
         "AppComponents/ChoiceCard.swift": 1,
+        // Skeleton container shimmer pause + skeleton-to-content swap (Phase 35 LOAD-01).
+        "AppComponents/Skeleton/SkeletonContainer.swift": 3,
         "AppComponents/ViewModifiers.swift": 1,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 1,
         "AppFeature/RootView.swift": 1,
@@ -153,13 +159,15 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and VisionReaderOrnament (+1).
-    private static let expectedEnvironmentReadTotal = 43
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), VisionReaderOrnament (+1), and
+    // SkeletonContainer (+3).
+    private static let expectedEnvironmentReadTotal = 46
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
         "AppComponents/CheckboxToggleStyle.swift": 1,
         "AppComponents/ChoiceCard.swift": 1,
+        "AppComponents/Skeleton/SkeletonContainer.swift": 2,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 2,
         "AppFeature/RootView.swift": 1,
         "AppFeature/View/Mac/MacWindowBridge.swift": 1,
@@ -197,8 +205,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and Phase 33 visionOS views (+3).
-    private static let expectedTernaryPredicateTotal = 58
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), Phase 33 visionOS views (+3), and
+    // SkeletonContainer (+2).
+    private static let expectedTernaryPredicateTotal = 60
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -209,6 +218,7 @@ struct ReduceMotionGatingSourceTests {
     private static let expectedGateMentions: [String: Int] = [
         "AppComponents/CheckboxToggleStyle.swift": 2,
         "AppComponents/ChoiceCard.swift": 2,
+        "AppComponents/Skeleton/SkeletonContainer.swift": 6,
         "AppComponents/ViewModifiers.swift": 2,
         "AppFeature/FirstLaunch/FirstLaunchGateView.swift": 3,
         "AppFeature/RootView.swift": 2,
@@ -250,8 +260,9 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), and Phase 33 visionOS views (+4).
-    private static let expectedGateMentionTotal = 125
+    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), Phase 33 visionOS views (+4), and
+    // SkeletonContainer (+6).
+    private static let expectedGateMentionTotal = 131
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
     private static let expectedNumericTextTotal = 16
