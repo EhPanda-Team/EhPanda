@@ -1,0 +1,293 @@
+{
+  "configurations": [
+    {
+      "id": "B0DEC0DE-FEED-4A11-BEEF-FEA7011E5752",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "environmentVariableEntries": [
+      {
+        "key": "EHPANDA_UITEST_STUB_NETWORK",
+        "value": "1"
+      }
+    ],
+    "testTimeoutsEnabled": true
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AppComponentsTests",
+        "name": "AppComponentsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AppFeatureTests",
+        "name": "AppFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AppModelsTests",
+        "name": "AppModelsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AppToolsTests",
+        "name": "AppToolsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "GalleryFeatureTests",
+        "name": "GalleryFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "DownloadsFeatureTests",
+        "name": "DownloadsFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "FileClientTests",
+        "name": "FileClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "HomeFeatureTests",
+        "name": "HomeFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "MarkdownExtTests",
+        "name": "MarkdownExtTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "NetworkingFeatureTests",
+        "name": "NetworkingFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ParserFeatureTests",
+        "name": "ParserFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "SettingFeatureTests",
+        "name": "SettingFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "SystemNotificationTests",
+        "name": "SystemNotificationTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "TagTranslationFeatureTests",
+        "name": "TagTranslationFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageColorsTests",
+        "name": "ImageColorsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "LibraryClientTests",
+        "name": "LibraryClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "LiveTextTranslationTests",
+        "name": "LiveTextTranslationTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "GalleryListComponentsTests",
+        "name": "GalleryListComponentsTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "CookieClientTests",
+        "name": "CookieClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageClientTests",
+        "name": "ImageClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ReadingFeatureTests",
+        "name": "ReadingFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AnalyticsClientTests",
+        "name": "AnalyticsClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "QuickSearchFeatureTests",
+        "name": "QuickSearchFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "SearchFeatureTests",
+        "name": "SearchFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "FavoritesFeatureTests",
+        "name": "FavoritesFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AgeAssuranceClientTests",
+        "name": "AgeAssuranceClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "AirFeedbackTests",
+        "name": "AirFeedbackTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "FeedbackFeatureTests",
+        "name": "FeedbackFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "CrashReportingTests",
+        "name": "CrashReportingTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "VolumeButtonClientTests",
+        "name": "VolumeButtonClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "FavoritesClientTests",
+        "name": "FavoritesClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitClientTests",
+        "name": "ImageLimitClientTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageLimitFeatureTests",
+        "name": "ImageLimitFeatureTests"
+      },
+      "parallelizable": true
+    },
+    {
+      "target": {
+        "containerPath": "container:AppPackage",
+        "identifier": "ImageSearchClientTests",
+        "name": "ImageSearchClientTests"
+      },
+      "parallelizable": true
+    }
+  ],
+  "version": 1
+}

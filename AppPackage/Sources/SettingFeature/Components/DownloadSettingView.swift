@@ -41,6 +41,10 @@ struct DownloadSettingView: View {
                     .autoRetryFailedPages,
                     isOn: Binding($setting.downloadAutoRetryFailedPages)
                 )
+            } footer: {
+                #if os(visionOS)
+                Text(.downloadsForegroundOnlyFooter)
+                #endif
             }
 
             #if os(macOS)
@@ -56,6 +60,8 @@ struct DownloadSettingView: View {
                 .foregroundStyle(.tint)
                 .cellRowHover()
             }
+            #elseif os(visionOS)
+            // visionOS downloads run only while EhPanda is open and has no cellular hardware (VISION-05, VISION-06).
             #else
             Section {
                 AppToggle(

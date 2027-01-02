@@ -374,7 +374,7 @@ extension GalleryReducer {
 // MARK: - Helpers
 extension GalleryReducer {
     public static var defaultUsesTrailingInspector: Bool {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         true
         #else
         false

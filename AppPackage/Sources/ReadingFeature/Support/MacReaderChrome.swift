@@ -14,14 +14,7 @@ public enum MacReaderPresentationMode: Equatable, Sendable {
 }
 
 #if os(macOS)
-enum MacReaderReadout {
-    static func compact(pages: [Int], total: Int) -> String {
-        if pages.count >= 2, let first = pages.first, let last = pages.last {
-            return "\(first)-\(last) / \(total)"
-        }
-        return "\(pages.first ?? 1) / \(total)"
-    }
-}
+typealias MacReaderReadout = ReaderReadout
 
 enum MacReaderFocusTarget: Hashable {
     case canvas

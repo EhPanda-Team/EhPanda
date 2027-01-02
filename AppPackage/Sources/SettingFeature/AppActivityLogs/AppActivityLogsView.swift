@@ -11,7 +11,9 @@ import SwiftUI
 struct AppActivityLogsView: View {
     @Bindable private var store: StoreOf<AppActivityLogsReducer>
 
+    #if !os(visionOS)
     @State private var keyword = ""
+    #endif
     @State private var isRunPickerPresented = false
 
     init(store: StoreOf<AppActivityLogsReducer>) {
@@ -38,6 +40,7 @@ struct AppActivityLogsView: View {
                     }
             }
             .platformScrollEdgeEffect(.soft, for: .top)
+            #if !os(visionOS)
             .searchable(text: $keyword, placement: .platformDrawer)
             .onSubmit(of: .search) {
                 store.send(.queryLogs(keyword))
@@ -47,6 +50,7 @@ struct AppActivityLogsView: View {
                     store.send(.queryLogs(newValue))
                 }
             }
+            #endif
             .toolbar(content: toolbar)
             .navigationTitle(.appActivityLogsViewTitle)
             #if !os(macOS)

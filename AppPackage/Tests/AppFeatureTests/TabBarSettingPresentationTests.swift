@@ -1,4 +1,4 @@
-#if !os(macOS)
+#if os(iOS)
 import AnalyticsClient
 @testable import AppFeature
 import AppLaunchAutomationClient

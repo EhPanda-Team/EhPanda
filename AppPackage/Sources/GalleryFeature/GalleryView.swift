@@ -17,9 +17,11 @@ import TagTranslationFeature
 public struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     #if os(macOS)
+    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
+    #endif
+    #if os(macOS) || os(visionOS)
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    @Environment(\.presentMacErrorInfo) private var presentMacErrorInfo
     @State private var macHeroColors: MacHeroAmbientColors?
     @State private var macScrollOffset: CGFloat = 0
     #endif
@@ -52,7 +54,7 @@ public struct GalleryView: View {
     }
 
     public var body: some View {
-        modalModifiers(content: { content })
+        modalModifiers(content: { modalHostContent })
             // Height changes: the rating row unfolding, the title growing to its full length and the
             // detail sections arriving each move everything below them — the position motion Reduce
             // Motion asks to remove — so `nil` lets those states land instantly. The opacity
@@ -138,17 +140,33 @@ private extension GalleryView {
         )
     }
 
+    @ContentBuilder private var modalHostContent: some View {
+        #if os(visionOS)
+        HStack(spacing: 0) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if store.isInspectorPresented {
+                inspectorContent
+                    .frame(maxHeight: .infinity)
+                    .transition(reduceMotion ? .identity : .move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        #else
+        content
+        #endif
+    }
+
     var content: some View {
         ScrollView {
             detailColumn
                 .padding(.bottom, 20)
-                #if !os(macOS)
+                #if !os(macOS) && !os(visionOS)
                 .padding(.top, 25)
                 #endif
         }
         .scrollIndicators(.hidden)
         .platformScrollEdgeEffect(.soft, for: .top)
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top
         } action: { _, newValue in
@@ -156,15 +174,21 @@ private extension GalleryView {
         }
         .background {
             if store.galleryDetail != nil {
-                MacGalleryAmbientWash(
+                let wash = MacGalleryAmbientWash(
                     colors: macHeroColors,
                     scrollOffset: macScrollOffset
                 )
                 .ignoresSafeArea(.container, edges: [.top, .bottom])
-                .backgroundExtensionEffect(
-                    isEnabled: !(reduceTransparency || colorSchemeContrast == .increased)
-                )
                 .accessibilityHidden(true)
+
+                #if os(macOS)
+                wash
+                    .backgroundExtensionEffect(
+                        isEnabled: !(reduceTransparency || colorSchemeContrast == .increased)
+                    )
+                #else
+                wash
+                #endif
             }
         }
         #endif
@@ -190,7 +214,7 @@ private extension GalleryView {
     }
 
     @ContentBuilder private var detailColumn: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         VStack(alignment: .leading, spacing: 16) {
             if let error = store.loadingState.failed,
                store.galleryDetail != nil {

@@ -6,7 +6,7 @@ import Sharing
 public import SwiftUI
 
 public struct ReadingSettingView: View {
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     @Environment(\.dismiss) private var dismiss
     #endif
     // The reading-setting editor is shared by the Setting tab and the reader sheet. Rather than hold
@@ -262,7 +262,7 @@ public struct ReadingSettingView: View {
                     Text(.directionLockedByWebtoon)
                 }
             }
-            #if !os(macOS)
+            #if os(iOS)
             Section {
                 Toggle(.matchScreenOrientation, isOn: Binding(store.sharedSetting.readingOrientation.isEnabled))
                     .interactiveHover(.highlight, in: SwitchTrackHoverShape())
@@ -327,7 +327,7 @@ public struct ReadingSettingView: View {
                 Text(.readingAppearance)
             } footer: {
                 if showsLandscapePageWidth {
-                    #if os(macOS)
+                    #if os(macOS) || os(visionOS)
                     Text(.landscapePageWidthDescriptionMacos)
                     #else
                     Text(.landscapePageWidthDescription)
@@ -348,7 +348,7 @@ public struct ReadingSettingView: View {
         }
         .platformScrollEdgeEffect(.soft, for: .top)
         .navigationTitle(.reading)
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .toolbar {
             if showsDoneButton {
                 ToolbarItem(placement: .confirmationAction) {

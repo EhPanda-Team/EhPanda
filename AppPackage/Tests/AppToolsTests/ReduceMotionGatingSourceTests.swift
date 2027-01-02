@@ -142,6 +142,7 @@ struct ReduceMotionGatingSourceTests {
         // The macOS thumbnail strip jumps directly to the active page without slide animation under Reduce Motion.
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 1,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 1,
+        "ReadingFeature/Support/VisionReaderOrnament.swift": 1,
         // The Image Search entry sheet gates preview, banner, and progress transitions (29-UI-SPEC).
         "SearchFeature/ImageSearch/ImageSearchView.swift": 1,
         "SearchFeature/SearchRootView.swift": 1,
@@ -152,8 +153,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by one read in SearchFeature/ImageSearch/ImageSearchView.swift and two reads in ImageLimitFeature/Views.
-    private static let expectedEnvironmentReadTotal = 42
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and VisionReaderOrnament (+1).
+    private static let expectedEnvironmentReadTotal = 43
 
     /// Executable lines carrying the ternary predicate, per file.
     private static let expectedTernaryPredicates: [String: Int] = [
@@ -170,7 +171,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/GalleryView+HeaderSection.swift": 4,
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 3,
         "GalleryFeature/GalleryView+Subviews.swift": 2,
-        "GalleryFeature/GalleryView.swift": 3,
+        "GalleryFeature/GalleryView.swift": 4,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 1,
         "GalleryFeature/Moderation/ReportFormView.swift": 2,
         "GalleryFeature/Torrents/TorrentsView.swift": 1,
@@ -185,8 +186,9 @@ struct ReduceMotionGatingSourceTests {
         "ImageLimitFeature/Views/AccountImageLimitSection.swift": 1,
         "ImageLimitFeature/Views/ReaderImageLimitView.swift": 1,
         "QuickSearchFeature/QuickSearchView.swift": 1,
-        "ReadingFeature/ReadingView.swift": 3,
+        "ReadingFeature/ReadingView.swift": 4,
         "ReadingFeature/Support/ControlPanel.swift": 3,
+        "ReadingFeature/Support/VisionReaderOrnament.swift": 1,
         "SearchFeature/ImageSearch/ImageSearchView.swift": 1,
         "SearchFeature/SearchRootView.swift": 1,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 1,
@@ -195,8 +197,8 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 1,
         "SystemNotification/View+Toast.swift": 1
     ]
-    // Raised by one predicate in SearchFeature/ImageSearch/ImageSearchView.swift and two predicates in ImageLimitFeature/Views.
-    private static let expectedTernaryPredicateTotal = 55
+    // Raised by ImageSearchView (+1), ImageLimitFeature/Views (+2), and Phase 33 visionOS views (+3).
+    private static let expectedTernaryPredicateTotal = 58
 
     /// The deep-linked comment scroll, the reader's page jump, and the Read button's ring growing once the
     /// reader has closed.
@@ -218,7 +220,7 @@ struct ReduceMotionGatingSourceTests {
         "GalleryFeature/GalleryView+HeaderSection.swift": 7,
         "GalleryFeature/GalleryView+MacHeroHeader.swift": 7,
         "GalleryFeature/GalleryView+Subviews.swift": 3,
-        "GalleryFeature/GalleryView.swift": 4,
+        "GalleryFeature/GalleryView.swift": 5,
         "GalleryFeature/FolderManager/FolderManagerView.swift": 2,
         "GalleryFeature/Moderation/ReportFormView.swift": 4,
         "GalleryFeature/Torrents/TorrentsView.swift": 2,
@@ -233,11 +235,12 @@ struct ReduceMotionGatingSourceTests {
         "ImageLimitFeature/Views/AccountImageLimitSection.swift": 2,
         "ImageLimitFeature/Views/ReaderImageLimitView.swift": 2,
         "QuickSearchFeature/QuickSearchView.swift": 2,
-        "ReadingFeature/ReadingView.swift": 6,
+        "ReadingFeature/ReadingView.swift": 7,
         "ReadingFeature/Support/AdvancedList.swift": 2,
         "ReadingFeature/Support/ControlPanel.swift": 4,
         "ReadingFeature/Support/MacReaderThumbnailStrip.swift": 2,
         "ReadingFeature/Support/SwipeCloseBubbleView.swift": 2,
+        "ReadingFeature/Support/VisionReaderOrnament.swift": 2,
         "SearchFeature/ImageSearch/ImageSearchView.swift": 2,
         "SearchFeature/SearchRootView.swift": 2,
         "SettingFeature/FilterRules/FilterRuleEditorView.swift": 2,
@@ -247,11 +250,11 @@ struct ReduceMotionGatingSourceTests {
         "SettingFeature/WaveForm.swift": 6,
         "SystemNotification/View+Toast.swift": 3
     ]
-    // Raised by two mentions in SearchFeature/ImageSearch/ImageSearchView.swift and four mentions in ImageLimitFeature/Views.
-    private static let expectedGateMentionTotal = 121
+    // Raised by ImageSearchView (+2), ImageLimitFeature/Views (+4), and Phase 33 visionOS views (+4).
+    private static let expectedGateMentionTotal = 125
 
     /// `.contentTransition(.numericText…)` sites across the tree; every one stays ungated (D-29).
-    private static let expectedNumericTextTotal = 15
+    private static let expectedNumericTextTotal = 16
 
     // MARK: - Environment reads
 

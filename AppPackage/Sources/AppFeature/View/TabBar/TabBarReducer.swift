@@ -335,7 +335,7 @@ extension AppReducer {
     }
 
     func opensSettingAsSheet(_ state: State) -> Bool {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         false
         #else
         state.windowSizeClasses?.presentsModally == true && state.tabBarState.tabBarItemType != .setting
@@ -348,7 +348,11 @@ extension AppReducer {
             .run(operation: { _ in await hapticsClient.generateFeedback(.soft) }),
             .send(.tabBar(.setTabBarItemType(.setting)))
         ]
+        #if os(visionOS)
+        effects.append(.send(.setting(.selectMacScreen(.account))))
+        #else
         effects.append(.send(.setting(.settingRowTapped(.account))))
+        #endif
         if !cookieClient.didLogin {
             // A Setting sheet has to finish presenting before it can push Login.
             let delay = opensSettingAsSheet(state) ? 1200 : 200
@@ -370,61 +374,66 @@ extension AppReducer {
     ) -> Effect<Action> {
         let galleryState = GalleryReducer.State(gallery: gallery, pendingDeepLink: deepLink)
         let screen = GalleryPath.State.gallery(galleryState)
-        let presentationEffect: Effect<Action> = switch state.tabBarState.macSidebarItem {
-        case .home:
-            GalleryNavigation.presentationEffect(
-                id: state.homeState.path.appendGuardingDuplicate(.gallery(screen)),
-                screen: screen,
-                embed: { .home(.path(.element(id: $0, action: .gallery($1)))) }
-            )
-        case .search:
-            GalleryNavigation.presentationEffect(
-                id: state.searchRootState.path.appendGuardingDuplicate(.gallery(screen)),
-                screen: screen,
-                embed: { .searchRoot(.path(.element(id: $0, action: .gallery($1)))) }
-            )
-        case .frontPage:
-            GalleryNavigation.presentationEffect(
-                id: state.macBrowseState.frontPagePath.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .macBrowse(.frontPagePath(.element(id: $0, action: $1))) }
-            )
-        case .popular:
-            GalleryNavigation.presentationEffect(
-                id: state.macBrowseState.popularPath.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .macBrowse(.popularPath(.element(id: $0, action: $1))) }
-            )
-        case .watched:
-            GalleryNavigation.presentationEffect(
-                id: state.macBrowseState.watchedPath.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .macBrowse(.watchedPath(.element(id: $0, action: $1))) }
-            )
-        case .toplists:
-            GalleryNavigation.presentationEffect(
-                id: state.macBrowseState.toplistsPath.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .macBrowse(.toplistsPath(.element(id: $0, action: $1))) }
-            )
-        case .history:
-            GalleryNavigation.presentationEffect(
-                id: state.macBrowseState.historyPath.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .macBrowse(.historyPath(.element(id: $0, action: $1))) }
-            )
-        case .favorites:
-            GalleryNavigation.presentationEffect(
-                id: state.favoritesState.path.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .favorites(.path(.element(id: $0, action: $1))) }
-            )
-        case .downloads:
-            GalleryNavigation.presentationEffect(
-                id: state.downloadsState.path.appendGuardingDuplicate(screen),
-                screen: screen,
-                embed: { .downloads(.path(.element(id: $0, action: $1))) }
-            )
+        let presentationEffect: Effect<Action>
+        if state.presentationState.pushesGalleryDeepLinks && !state.presentationState.usesMacWindowRouting {
+            presentationEffect = pushDeepLinkGalleryOntoActiveTab(screen, state: &state)
+        } else {
+            presentationEffect = switch state.tabBarState.macSidebarItem {
+            case .home:
+                GalleryNavigation.presentationEffect(
+                    id: state.homeState.path.appendGuardingDuplicate(.gallery(screen)),
+                    screen: screen,
+                    embed: { .home(.path(.element(id: $0, action: .gallery($1)))) }
+                )
+            case .search:
+                GalleryNavigation.presentationEffect(
+                    id: state.searchRootState.path.appendGuardingDuplicate(.gallery(screen)),
+                    screen: screen,
+                    embed: { .searchRoot(.path(.element(id: $0, action: .gallery($1)))) }
+                )
+            case .frontPage:
+                GalleryNavigation.presentationEffect(
+                    id: state.macBrowseState.frontPagePath.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .macBrowse(.frontPagePath(.element(id: $0, action: $1))) }
+                )
+            case .popular:
+                GalleryNavigation.presentationEffect(
+                    id: state.macBrowseState.popularPath.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .macBrowse(.popularPath(.element(id: $0, action: $1))) }
+                )
+            case .watched:
+                GalleryNavigation.presentationEffect(
+                    id: state.macBrowseState.watchedPath.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .macBrowse(.watchedPath(.element(id: $0, action: $1))) }
+                )
+            case .toplists:
+                GalleryNavigation.presentationEffect(
+                    id: state.macBrowseState.toplistsPath.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .macBrowse(.toplistsPath(.element(id: $0, action: $1))) }
+                )
+            case .history:
+                GalleryNavigation.presentationEffect(
+                    id: state.macBrowseState.historyPath.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .macBrowse(.historyPath(.element(id: $0, action: $1))) }
+                )
+            case .favorites:
+                GalleryNavigation.presentationEffect(
+                    id: state.favoritesState.path.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .favorites(.path(.element(id: $0, action: $1))) }
+                )
+            case .downloads:
+                GalleryNavigation.presentationEffect(
+                    id: state.downloadsState.path.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .downloads(.path(.element(id: $0, action: $1))) }
+                )
+            }
         }
         return .merge(
             presentationEffect,
@@ -435,6 +444,54 @@ extension AppReducer {
                 ))
             })
         )
+    }
+
+    private func pushDeepLinkGalleryOntoActiveTab(
+        _ screen: GalleryPath.State,
+        state: inout State
+    ) -> Effect<Action> {
+        switch state.tabBarState.tabBarItemType {
+        case .home:
+            return GalleryNavigation.presentationEffect(
+                id: state.homeState.path.appendGuardingDuplicate(.gallery(screen)),
+                screen: screen,
+                embed: { .home(.path(.element(id: $0, action: .gallery($1)))) }
+            )
+        case .library:
+            switch state.libraryState.selection {
+            case .downloads:
+                return GalleryNavigation.presentationEffect(
+                    id: state.downloadsState.path.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .downloads(.path(.element(id: $0, action: $1))) }
+                )
+            case .favorites, .none:
+                return GalleryNavigation.presentationEffect(
+                    id: state.favoritesState.path.appendGuardingDuplicate(screen),
+                    screen: screen,
+                    embed: { .favorites(.path(.element(id: $0, action: $1))) }
+                )
+            }
+        case .search:
+            return GalleryNavigation.presentationEffect(
+                id: state.searchRootState.path.appendGuardingDuplicate(.gallery(screen)),
+                screen: screen,
+                embed: { .searchRoot(.path(.element(id: $0, action: .gallery($1)))) }
+            )
+        case .setting:
+            let pushedID: StackElementID?
+            if case .gallery(let top) = state.settingState.path.last, top.routeKey == screen.routeKey {
+                pushedID = nil
+            } else {
+                state.settingState.path.append(.gallery(screen))
+                pushedID = state.settingState.path.ids.last
+            }
+            return GalleryNavigation.presentationEffect(
+                id: pushedID,
+                screen: screen,
+                embed: { .setting(.path(.element(id: $0, action: .gallery($1)))) }
+            )
+        }
     }
 
     func macSidebarSelectionEffect(

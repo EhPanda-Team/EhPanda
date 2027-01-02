@@ -1,7 +1,9 @@
 import Foundation
 @testable import LiveTextTranslation
 import Testing
+#if !os(visionOS)
 import Translation
+#endif
 
 // A page is translated from its gallery's language, or the language its text is written in, into the
 // reader's most preferred language; a page already in that language is left as it is.
@@ -16,8 +18,8 @@ struct LiveTextLanguageResolverTests {
     /// `statuses` names by their target's language code.
     private static func client(
         preferred: [String],
-        status: LanguageAvailability.Status = .installed,
-        statuses: [String: LanguageAvailability.Status] = [:]
+        status: LiveTextTranslationAvailability = .installed,
+        statuses: [String: LiveTextTranslationAvailability] = [:]
     ) -> LiveTextTranslationClient {
         LiveTextTranslationClient(
             preferredLanguages: {

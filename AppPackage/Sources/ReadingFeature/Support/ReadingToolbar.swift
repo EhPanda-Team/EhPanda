@@ -9,8 +9,11 @@ import SwiftUI
 
 struct ReadingToolbar: ToolbarContent {
     @Binding var setting: Setting
+    #if !os(visionOS)
     @Binding var enablesLiveText: Bool
     let autoPlayHandler: AutoPlayHandler
+    #endif
+    let galleryTitle: String
     let title: String
     let isLandscape: Bool
     /// Whether the open gallery is a webtoon read vertically (D-02), which leaves the two-page controls nothing to
@@ -18,10 +21,117 @@ struct ReadingToolbar: ToolbarContent {
     let forcesVerticalReading: Bool
     let dismissAction: () -> Void
     let navigateSettingAction: () -> Void
+    #if !os(visionOS)
     let reloadAllImagesAction: () -> Void
     let retryAllFailedImagesAction: () -> Void
+    #endif
+
+    #if os(visionOS)
+    init(
+        setting: Binding<Setting>,
+        galleryTitle: String,
+        title: String,
+        isLandscape: Bool,
+        forcesVerticalReading: Bool,
+        dismissAction: @escaping () -> Void,
+        navigateSettingAction: @escaping () -> Void
+    ) {
+        _setting = setting
+        self.galleryTitle = galleryTitle
+        self.title = title
+        self.isLandscape = isLandscape
+        self.forcesVerticalReading = forcesVerticalReading
+        self.dismissAction = dismissAction
+        self.navigateSettingAction = navigateSettingAction
+    }
+    #else
+    init(
+        setting: Binding<Setting>,
+        enablesLiveText: Binding<Bool>,
+        autoPlayHandler: AutoPlayHandler,
+        galleryTitle: String = "",
+        title: String,
+        isLandscape: Bool,
+        forcesVerticalReading: Bool,
+        dismissAction: @escaping () -> Void,
+        navigateSettingAction: @escaping () -> Void,
+        reloadAllImagesAction: @escaping () -> Void,
+        retryAllFailedImagesAction: @escaping () -> Void
+    ) {
+        _setting = setting
+        _enablesLiveText = enablesLiveText
+        self.autoPlayHandler = autoPlayHandler
+        self.galleryTitle = galleryTitle
+        self.title = title
+        self.isLandscape = isLandscape
+        self.forcesVerticalReading = forcesVerticalReading
+        self.dismissAction = dismissAction
+        self.navigateSettingAction = navigateSettingAction
+        self.reloadAllImagesAction = reloadAllImagesAction
+        self.retryAllFailedImagesAction = retryAllFailedImagesAction
+    }
+    #endif
 
     var body: some ToolbarContent {
+        #if os(visionOS)
+        visionBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(visionOS)
+    @ToolbarContentBuilder
+    private var visionBody: some ToolbarContent {
+        ToolbarItem(placement: .platformTopBarLeading) {
+            Button(action: dismissAction) {
+                Label(.close, systemSymbol: .xmark)
+            }
+        }
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 1) {
+                Text(galleryTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
+            }
+            .frame(maxWidth: 420)
+            .animation(.default, value: title)
+        }
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Menu {
+                Toggle(isOn: $setting.usesHorizontalDualPages) {
+                    Text(.dualPageMode)
+                }
+                Toggle(isOn: $setting.exceptCover) {
+                    Text(.showCoverAlone)
+                }
+                .disabled(!setting.usesHorizontalDualPages)
+            } label: {
+                Label(.dualPageMode, systemSymbol: .rectangleSplit2x1)
+                    .symbolVariant(
+                        setting.usesHorizontalDualPages && !forcesVerticalReading && isLandscape ? .fill : .none
+                    )
+            }
+            .disabled(forcesVerticalReading || !isLandscape)
+        }
+        ToolbarItem(placement: .platformTopBarTrailing) {
+            Button(action: navigateSettingAction) {
+                Label(.readingSettings, systemSymbol: .gearshape)
+            }
+        }
+    }
+    #else
+    @ToolbarContentBuilder
+    private var iosBody: some ToolbarContent {
         ToolbarItem(placement: .platformTopBarLeading) {
             Button(action: dismissAction) {
                 Label(.close, systemSymbol: .xmark)
@@ -100,8 +210,10 @@ struct ReadingToolbar: ToolbarContent {
             }
         }
     }
+    #endif
 }
 
+#if !os(visionOS)
 /// The Auto-Play menu. Every page turn re-evaluates the toolbar, as it is handed the page's title.
 /// The menu's one input is the handler, so those evaluations leave it as it is and it is redrawn only
 /// when the policy changes: an open menu is not rebuilt under a reader's finger, which could lose a
@@ -125,3 +237,4 @@ private struct AutoPlayMenu: View {
         }
     }
 }
+#endif

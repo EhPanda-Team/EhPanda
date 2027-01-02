@@ -47,6 +47,9 @@ public struct FiltersView: View {
                 }
                 .navigationTitle(.RLocalizable.filters)
         }
+        #if os(visionOS)
+        .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 640)
+        #endif
         #if DEBUG
         .persistentSystemOverlays(captureSystemOverlayVisibility ?? .automatic)
         #endif

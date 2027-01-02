@@ -50,15 +50,30 @@ struct PresentationReducer {
         var isAwaitingGalleryDismissal = false
         var pendingGalleryLink: PendingGalleryLink?
         var usesMacWindowRouting: Bool
+        var pushesGalleryDeepLinks: Bool
 
-        init(usesMacWindowRouting: Bool? = nil) {
+        init(usesMacWindowRouting: Bool? = nil, pushesGalleryDeepLinks: Bool? = nil) {
+            let resolvedMacWindowRouting: Bool
             if let usesMacWindowRouting {
-                self.usesMacWindowRouting = usesMacWindowRouting
+                resolvedMacWindowRouting = usesMacWindowRouting
             } else {
                 #if os(macOS)
-                self.usesMacWindowRouting = true
+                resolvedMacWindowRouting = true
                 #else
-                self.usesMacWindowRouting = false
+                resolvedMacWindowRouting = false
+                #endif
+            }
+            self.usesMacWindowRouting = resolvedMacWindowRouting
+
+            if let pushesGalleryDeepLinks {
+                self.pushesGalleryDeepLinks = pushesGalleryDeepLinks
+            } else if let usesMacWindowRouting {
+                self.pushesGalleryDeepLinks = usesMacWindowRouting
+            } else {
+                #if os(macOS) || os(visionOS)
+                self.pushesGalleryDeepLinks = true
+                #else
+                self.pushesGalleryDeepLinks = false
                 #endif
             }
         }
@@ -133,7 +148,7 @@ struct PresentationReducer {
                 return .none
 
             case .presentGalleryDetail(let gallery, let download):
-                if state.usesMacWindowRouting {
+                if state.pushesGalleryDeepLinks {
                     return .send(.delegate(.pushDeepLinkGallery(
                         gallery: download?.gallery ?? gallery,
                         deepLink: nil
@@ -229,7 +244,7 @@ struct PresentationReducer {
                         gid: gallery.id, token: gallery.token, progress: pageIndex
                     )))
                 }
-                if state.usesMacWindowRouting {
+                if state.pushesGalleryDeepLinks {
                     effects.append(.send(.delegate(.pushDeepLinkGallery(gallery: gallery, deepLink: deepLink))))
                 } else {
                     state.gallery = .init(gallery: .init(gallery: gallery, pendingDeepLink: deepLink))

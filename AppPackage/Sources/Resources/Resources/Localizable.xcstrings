@@ -4106,6 +4106,47 @@
         }
       }
     },
+    "age_range.restricted.footnote_visionos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du deinen Altersbereich nicht geteilt hast, kannst du das Teilen in den Einstellungen erlauben und zu EhPanda zurückkehren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you chose not to share your age range, you can allow sharing in Settings and return to EhPanda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年齢範囲を共有しなかった場合は、「設定」で共有を許可してから、EhPanda に戻ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연령대를 공유하지 않았다면 설정에서 공유를 허용한 뒤 EhPanda를 다시 열어 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你选择不分享年龄段，可以在设置中允许分享，然后返回 EhPanda。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你先前選擇不分享年齡層，可以在「設定」中允許分享，再回到 EhPanda。"
+          }
+        }
+      }
+    },
     "age_range.restricted.title" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -57,7 +57,13 @@ struct LaboratoryOptionRow: View {
     private static let cornerRatio: CGFloat = 0.25
     private static let glyphRatio: CGFloat = 0.72
     /// Vision Pro draws its coloured symbol tiles solid with a white glyph, and its hairlines in white.
-    private static let isVision = ProcessInfo.processInfo.isiOSAppOnVision
+    private static let isVision: Bool = {
+        #if os(visionOS)
+        true
+        #else
+        ProcessInfo.processInfo.isiOSAppOnVision
+        #endif
+    }()
 
     init(
         isOn: Binding<Bool>, title: LocalizedStringResource, explanation: LocalizedStringResource,

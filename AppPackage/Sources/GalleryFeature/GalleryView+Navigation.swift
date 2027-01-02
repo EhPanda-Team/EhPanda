@@ -18,26 +18,11 @@ extension GalleryView {
         .platformSharedBackgroundHidden()
 
         ToolbarItemGroup(placement: .primaryAction) {
-            if let galleryURL = store.gallery.galleryURL {
-                ShareLink(item: galleryURL) {
-                    Label(.RLocalizable.share, systemSymbol: .squareAndArrowUp)
-                }
-                .disabled(store.galleryDetail == nil || store.loadingState == .loading)
-            } else {
-                Button {} label: {
-                    Label(.RLocalizable.share, systemSymbol: .squareAndArrowUp)
-                }
-                .disabled(true)
-            }
-            Button {
-                store.send(.toggleInspector)
-            } label: {
-                Label(
-                    store.inspector != nil ? .inspectorHide : .inspectorShow,
-                    systemSymbol: .sidebarTrailing
-                )
-            }
-            .help(store.inspector != nil ? .inspectorHide : .inspectorShow)
+            trailingInspectorToolbarItems
+        }
+        #elseif os(visionOS)
+        ToolbarItemGroup(placement: .platformTopBarTrailing) {
+            trailingInspectorToolbarItems
         }
         #else
         PlatformToolbarOverflowMenu {
@@ -73,4 +58,33 @@ extension GalleryView {
         }
         #endif
     }
+
+    #if os(macOS) || os(visionOS)
+    @ViewBuilder
+    private var trailingInspectorToolbarItems: some View {
+        if let galleryURL = store.gallery.galleryURL {
+            ShareLink(item: galleryURL) {
+                Label(.RLocalizable.share, systemSymbol: .squareAndArrowUp)
+            }
+            .disabled(store.galleryDetail == nil || store.loadingState == .loading)
+        } else {
+            Button {} label: {
+                Label(.RLocalizable.share, systemSymbol: .squareAndArrowUp)
+            }
+            .disabled(true)
+        }
+        Button {
+            store.send(.toggleInspector)
+        } label: {
+            Label(
+                store.inspector != nil ? .inspectorHide : .inspectorShow,
+                systemSymbol: .sidebarTrailing
+            )
+        }
+        #if os(visionOS)
+        .keyboardShortcut("i", modifiers: [.option, .command])
+        #endif
+        .help(store.inspector != nil ? .inspectorHide : .inspectorShow)
+    }
+    #endif
 }

@@ -9,7 +9,7 @@ import SFSafeSymbolsExt
 public import SwiftUI
 
 public struct SettingView: View {
-    #if !os(macOS)
+    #if os(iOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isPresented) private var isPresented
     @Environment(\.tabBarPlacement) private var tabBarPlacement
@@ -26,6 +26,8 @@ public struct SettingView: View {
     public var body: some View {
         #if os(macOS)
         macBody
+        #elseif os(visionOS)
+        visionBody
         #else
         iosBody
         #endif
@@ -46,7 +48,7 @@ public struct SettingView: View {
             .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack(path: $store.scope(\.path, action: \.path)) {
-                macRootDestination(for: store.selectedMacScreen)
+                splitRootDestination(for: store.selectedMacScreen)
                     .formStyle(.grouped)
                     .toolbarTitleDisplayMode(.inline)
                     .toolbar {
@@ -70,38 +72,93 @@ public struct SettingView: View {
             MacSettingsWindowConfigurator()
         }
     }
+    #elseif os(visionOS)
+    private var visionBody: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            List(selection: $store.selectedSidebarScreen.sending(\.selectSidebarScreen)) {
+                ForEach(SettingReducer.RootScreen.allCases) { screen in
+                    Label(screen.value, systemSymbol: screen.symbol)
+                        .tag(screen)
+                        .cellRowHover(.sidebarSelection)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(320)
+            .navigationTitle(.RLocalizable.setting)
+            .platformScrollEdgeEffect(.soft, for: .top)
+        } detail: {
+            NavigationStack(path: $store.scope(\.path, action: \.path)) {
+                splitRootDestination(for: store.selectedMacScreen)
+                    .formStyle(.grouped)
+                    .toolbarTitleDisplayMode(.inline)
+            } destination: { pathStore in
+                destination(pathStore)
+                    .formStyle(.grouped)
+                    .toolbarTitleDisplayMode(.inline)
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .sheet(item: $store.scope(\.standaloneLogin, action: \.standaloneLogin)) { loginStore in
+            NavigationStack {
+                LoginView(store: loginStore)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) {
+                                store.send(.standaloneLogin(.dismiss))
+                            }
+                        }
+                    }
+            }
+            .frame(idealWidth: 640, idealHeight: 640)
+            .privacyMask()
+        }
+    }
+    #endif
 
+    #if os(macOS) || os(visionOS)
     @ContentBuilder
-    private func macRootDestination(for screen: SettingReducer.RootScreen) -> some View {
+    private func splitRootDestination(for screen: SettingReducer.RootScreen) -> some View {
         switch screen {
         case .account:
             AccountSettingView(store: store.scope(\.macAccount, action: \.macAccount))
+                #if os(macOS)
                 .navigationSubtitle(Text(verbatim: ""))
+                #endif
         case .general:
             GeneralSettingView(
                 store: store.scope(\.macGeneral, action: \.macGeneral),
                 tagTranslatorLoadingState: store.tagTranslatorLoadingState
             )
+            #if os(macOS)
             .navigationSubtitle(Text(verbatim: ""))
+            #endif
         case .appearance:
             AppearanceSettingView(store: store.scope(\.macAppearance, action: \.macAppearance))
+                #if os(macOS)
                 .navigationSubtitle(Text(verbatim: ""))
+                #endif
         case .download:
             DownloadSettingView()
+                #if os(macOS)
                 .navigationSubtitle(Text(verbatim: ""))
+                #endif
         case .reading:
             ReadingSettingView(store: store.scope(\.macReading, action: \.macReading))
+                #if os(macOS)
                 .navigationSubtitle(Text(verbatim: ""))
+                #endif
         case .laboratory:
             LaboratorySettingView(store: store.scope(\.macLaboratory, action: \.macLaboratory))
+                #if os(macOS)
                 .navigationSubtitle(Text(verbatim: ""))
+                #endif
         case .about:
             AboutView(store: store.scope(\.macAbout, action: \.macAbout))
         }
     }
     #endif
 
-    #if !os(macOS)
+    #if os(iOS)
     /// The title mode this screen is designed around, which differs by how it is presented.
     ///
     /// As a tab root the screen owns the whole tab, so its title stays prominent while the list
@@ -201,7 +258,7 @@ public struct SettingView: View {
     }
 }
 
-#if !os(macOS)
+#if os(iOS)
 // MARK: SettingRow
 /// A root row is a `Button` whose label is the row's `Label`, so it carries the button role and
 /// its visible title as both the VoiceOver label and the Voice Control name; a tap gesture with a

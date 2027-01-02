@@ -3,6 +3,7 @@ import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
 import Resources
+import SFSafeSymbols
 import SwiftUI
 
 /// The age wall (UI-SPEC C-2; AGE-18-01, D-04, D-05): the app icon, the title, the body, the approved declaration as
@@ -29,11 +30,15 @@ struct AgeWallView: View {
     }
 
     var body: some View {
-        #if os(macOS)
-        MacSetupStepLayout(mainSpacing: 20, mainBottomPadding: 20) {
-            VStack(alignment: .leading, spacing: 8) {
+        #if os(macOS) || os(visionOS)
+        MacSetupStepLayout(mainSpacing: Self.setupMainSpacing, mainBottomPadding: Self.setupBottomPadding) {
+            VStack(alignment: .leading, spacing: Self.headerSpacing) {
                 Text(.RLocalizable.ageWallTitle)
+                    #if os(macOS)
                     .font(.system(size: macTitleSize, weight: .bold))
+                    #else
+                    .font(.largeTitle.bold())
+                    #endif
                     .foregroundStyle(.primary)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused(titleFocus, equals: .ageWall)
@@ -44,16 +49,25 @@ struct AgeWallView: View {
                     .lineSpacing(2)
             }
 
-            macDeclarationBox
+            setupDeclarationBox
         } bottom: {
             footnote
             Spacer(minLength: 12)
+            #if os(macOS)
             FirstLaunchContinueButton {
                 store.send(.ageWallContinue)
             }
             .disabled(!store.isDeclarationTicked)
             .accessibilityHint(.RLocalizable.ageWallContinueHint, isEnabled: !store.isDeclarationTicked)
             .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchContinue)
+            #else
+            VisionSetupContinueButton {
+                store.send(.ageWallContinue)
+            }
+            .disabled(!store.isDeclarationTicked)
+            .accessibilityHint(.RLocalizable.ageWallContinueHint, isEnabled: !store.isDeclarationTicked)
+            .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchContinue)
+            #endif
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchAgeWall)
         #else
@@ -98,8 +112,18 @@ struct AgeWallView: View {
         #endif
     }
 
+    #if os(macOS) || os(visionOS)
     #if os(macOS)
-    private var macDeclarationBox: some View {
+    private static let setupMainSpacing: CGFloat = 20
+    private static let setupBottomPadding: CGFloat = 20
+    private static let headerSpacing: CGFloat = 8
+    #else
+    private static let setupMainSpacing: CGFloat = 24
+    private static let setupBottomPadding: CGFloat = 24
+    private static let headerSpacing: CGFloat = 10
+    #endif
+
+    private var setupDeclarationBox: some View {
         Toggle(isOn: $store.isDeclarationTicked) {
             Text(.RLocalizable.ageWallDeclaration)
                 .font(.body)
@@ -109,7 +133,11 @@ struct AgeWallView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        #if os(macOS)
         .toggleStyle(MacDeclarationToggleStyle(isHovering: $isHoveringDeclaration))
+        #else
+        .toggleStyle(VisionDeclarationToggleStyle())
+        #endif
         .accessibilityIdentifier(AccessibilityIdentifiers.firstLaunchDeclaration)
     }
     #endif
@@ -120,7 +148,11 @@ struct AgeWallView: View {
         Text(.RLocalizable.ageWallFootnote)
             .font(.footnote)
             .foregroundStyle(.secondary)
+            #if os(macOS) || os(visionOS)
+            .multilineTextAlignment(.leading)
+            #else
             .multilineTextAlignment(.center)
+            #endif
             .accessibilityIdentifier("first_launch_age_wall_footnote")
     }
 
@@ -173,6 +205,50 @@ private struct MacDeclarationToggleStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) {
+                configuration.label
+            }
+        }
+    }
+}
+#elseif os(visionOS)
+private struct VisionDeclarationToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(alignment: .top, spacing: 14) {
+                ZStack {
+                    if configuration.isOn {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color.accentColor)
+                        Image(systemSymbol: .checkmark)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(MacSetupColors.onAccentLabel)
+                    } else {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color(system: .tertiaryFill))
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(MacSetupColors.controlBorder, lineWidth: 1)
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+
+                configuration.label
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.regularMaterial, in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color(system: .separator), lineWidth: 1)
+            }
+            .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .interactiveHover(.highlight, in: .rect(cornerRadius: 16, style: .continuous))
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) {
                 configuration.label

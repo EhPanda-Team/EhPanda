@@ -42,7 +42,7 @@ struct GeneralSettingView: View {
     var body: some View {
         Form {
             Section {
-                #if os(macOS)
+                #if os(macOS) || os(visionOS)
                 Button {
                     store.send(.navigateToSystemSetting)
                 } label: {
@@ -56,7 +56,9 @@ struct GeneralSettingView: View {
                     .withExternalLinkArrow()
                     .contentShape(.rect)
                 }
+                #if os(macOS)
                 .buttonStyle(.plain)
+                #endif
                 .cellRowHover()
                 #else
                 if dynamicTypeSize.isAccessibilitySize {

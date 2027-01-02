@@ -396,9 +396,9 @@ class DeployWorkflowTests(unittest.TestCase):
         run = expand(update["run"], self.env)
         self.assertIn('entitlements="$(bash "./actions-tool/ipa-entitlements.sh" '
                       '"/tmp/action-builds/Payload/EhPanda.app")"', run)
-        self.assertIn('--argjson entitlements "$entitlements"', run)
-        self.assertIn('--argjson privacy "$RELEASE_PRIVACY"', run)
-        # The one call serves both sources.
+        self.assertIn('--argjson entitlements "$target_entitlements"', run)
+        self.assertIn('--argjson privacy "$target_privacy"', run)
+        # The one helper serves both sources and both platforms.
         self.assertEqual(run.count("--argjson entitlements"), 1)
         self.assertIn("add_version", run)
 
@@ -407,7 +407,8 @@ class DeployWorkflowTests(unittest.TestCase):
         run = expand(update["run"], self.env)
         self.assertIn("--argjson releaseVersions null", run)
         self.assertIn('-f "./actions-tool/altstore-add-version.jq"', run)
-        self.assertIn("(.apps[0].versions | length) >= 1", run)
+        self.assertIn('[.apps[] | select(.bundleIdentifier == $bundleIdentifier) | (.versions | length) >= 1] '
+                      '| all and length == 1', run)
 
     def test_the_release_step_is_the_only_tag_maker(self):
         release = step_named(self.release, "Release to GitHub")
@@ -415,6 +416,79 @@ class DeployWorkflowTests(unittest.TestCase):
         self.assertEqual(release["id"], "release")
         self.assertEqual(release["with"]["tag_name"], "${{ steps.retrieve-data.outputs.version }}")
         self.assertEqual(release["with"]["target_commitish"], "${{ github.sha }}")
+
+    def test_visionos_is_archived_from_the_same_commit_and_verified(self):
+        self.assertEqual(self.env["VISION_BUNDLE_ID"], "app.ehpanda.visionos")
+        self.assertEqual(self.env["VISION_IPA_PATH"], "/tmp/action-builds/EhPanda-VisionOS.ipa")
+        install = step_named(self.release, "Install visionOS 27 Platform")
+        self.assertEqual(action_major(install["uses"]), "nick-fields/retry@v4")
+        self.assertEqual(install["with"]["command"], "xcodebuild -downloadPlatform visionOS -buildVersion 27.3")
+
+        archive = step_named(self.release, "Xcode archive (visionOS)")
+        self.assertEqual(archive["env"], {
+            "TELEMETRYDECK_APP_ID": "${{ secrets.TELEMETRYDECK_APP_ID }}",
+            "TELEMETRYDECK_SALT": "${{ secrets.TELEMETRYDECK_SALT }}",
+            "SENTRY_DSN": "${{ secrets.SENTRY_DSN }}",
+            "AIRFEEDBACK_APP_KEY": "${{ secrets.AIRFEEDBACK_APP_KEY }}",
+        })
+        archive_run = archive["run"]
+        self.assertIn("-destination 'generic/platform=visionOS'", archive_run)
+        self.assertIn("-archivePath ${{ env.VISION_ARCHIVE_PATH }}", archive_run)
+        self.assertIn('PRODUCT_BUNDLE_IDENTIFIER="${{ env.VISION_BUNDLE_ID }}"', archive_run)
+        self.assertIn("CODE_SIGNING_ALLOWED=NO", archive_run)
+
+        names = [step.get("name") for step in self.release["steps"]]
+        for earlier, later in (
+            ("Check build number", "Xcode archive (visionOS)"),
+            ("Check the release tag", "Xcode archive (visionOS)"),
+            ("Install visionOS 27 Platform", "Xcode archive (visionOS)"),
+            ("Xcode archive (visionOS)", "Verify analytics credentials (visionOS)"),
+            ("Verify analytics credentials (visionOS)", "Verify crash reporting DSN (visionOS)"),
+            ("Verify crash reporting DSN (visionOS)", "Verify AirFeedback App Key (visionOS)"),
+            ("Verify AirFeedback App Key (visionOS)", "Upload dSYMs (visionOS)"),
+            ("Upload dSYMs (visionOS)", "Keep the visionOS dSYMs"),
+            ("Keep the visionOS dSYMs", "Export .ipa files"),
+        ):
+            self.assertLess(names.index(earlier), names.index(later))
+
+        upload = step_named(self.release, "Upload dSYMs (visionOS)")
+        self.assertEqual(code(upload["run"]).strip(), 'bash "$UPLOAD_DSYMS_SCRIPT_PATH" "$VISION_ARCHIVE_PATH"')
+        keep = step_named(self.release, "Keep the visionOS dSYMs")
+        self.assertEqual(action_major(keep["uses"]), "actions/upload-artifact@v7")
+        self.assertEqual(keep["with"], {
+            "name": "EhPanda-visionOS-dSYMs",
+            "path": "${{ env.VISION_ARCHIVE_PATH }}/dSYMs",
+        })
+
+    def test_visionos_ipa_is_thinned_with_xros_packaged_and_attached_to_release(self):
+        export_run = expand(code(step_named(self.release, "Export .ipa files")["run"]), self.env)
+        self.assertIn('sh "./actions-tool/thin-payload.sh" "$vision_app_path" xros', export_run)
+        self.assertIn('bash "./actions-tool/package-channel.sh" "$vision_app_path" altstore '
+                      '"/tmp/action-builds/EhPanda-VisionOS.ipa"', export_run)
+        for ios_ipa in ("EhPanda-GitHub.ipa", "EhPanda-AltStore.ipa", "EhPanda-SideStore.ipa"):
+            self.assertIn(ios_ipa, export_run)
+
+        validate_run = code(step_named(self.release, "Validate data")["run"])
+        self.assertIn('[[ "$vision_version" == "$RELEASE_VERSION" ]]', validate_run)
+        self.assertIn('[[ "$vision_build_version" == "$RELEASE_BUILD_VERSION" ]]', validate_run)
+        self.assertIn('[[ "$vision_bundle_id" == "$VISION_BUNDLE_ID" ]]', validate_run)
+
+        release_files = step_named(self.release, "Release to GitHub")["with"]["files"]
+        for var in ("GITHUB_IPA_PATH", "ALTSTORE_IPA_PATH", "SIDESTORE_IPA_PATH", "VISION_IPA_PATH"):
+            self.assertIn(f"${{{{ env.{var} }}}}", release_files)
+
+    def test_visionos_updates_altstore_json_second_entry_and_leaves_sidestore_ios_only(self):
+        update_run = expand(code(step_named(self.release, "Update AltStore.json and SideStore.json")["run"]), self.env)
+        self.assertIn('vision_app_path="/tmp/action-builds/visionOS-Payload/EhPanda.app"', update_run)
+        self.assertIn('vision_entitlements="$(bash "./actions-tool/ipa-entitlements.sh" "$vision_app_path")"',
+                      update_run)
+        self.assertIn('add_version "./AltStore.json" "./AltStore.json" "/tmp/action-builds/EhPanda-AltStore.ipa" '
+                      '"$localized_notes"', update_run)
+        self.assertIn('add_version "./AltStore.json" "./AltStore.json" "/tmp/action-builds/EhPanda-VisionOS.ipa" '
+                      '"$localized_notes"', update_run)
+        self.assertIn('"$vision_bundle_id" "$vision_min_os_version" "$vision_privacy" "$vision_entitlements"',
+                      update_run)
+        self.assertEqual(update_run.count("EhPanda-SideStore.ipa"), 1)
 
 
 @unittest.skipUnless(RUBY, "ruby is not installed")
@@ -1936,15 +2010,17 @@ class CrashReportingWorkflowTests(unittest.TestCase):
             self.assertEqual(set(re.findall(r"SENTRY_\w+", text)), self.SENTRY_NAMES)
 
     def test_the_dsn_reaches_only_the_archive_and_the_token_only_the_upload(self):
-        for _, _, job, _, _, _ in self.each_release():
+        for name, _, job, _, _, _ in self.each_release():
+            archive_steps = {"Xcode archive", "Xcode archive (visionOS)"} if name == "deploy.yml" else {"Xcode archive"}
+            upload_steps = {"Upload dSYMs", "Upload dSYMs (visionOS)"} if name == "deploy.yml" else {"Upload dSYMs"}
             for step in steps(job):
                 step_name = step.get("name")
                 text = json.dumps(step)
-                if step_name == "Xcode archive":
+                if step_name in archive_steps:
                     self.assertIn("SENTRY_DSN", text)
                 else:
                     self.assertNotIn("secrets.SENTRY_DSN", text, step_name)
-                if step_name == "Upload dSYMs":
+                if step_name in upload_steps:
                     self.assertIn("secrets.SENTRY_AUTH_TOKEN", text)
                 else:
                     self.assertNotIn("SENTRY_AUTH_TOKEN", text, step_name)
@@ -1960,24 +2036,25 @@ class AppKeyWorkflowTests(unittest.TestCase):
         for name, job_name, archive, _, _ in CrashReportingWorkflowTests.RELEASES:
             document = load(WORKFLOWS / name)
             with self.subTest(workflow=name, job=job_name):
-                yield document["jobs"][job_name], archive
+                yield name, document["jobs"][job_name], archive
 
     def test_the_archive_gets_the_app_key_as_a_build_setting(self):
-        for job, _ in self.each_release():
+        for _, job, _ in self.each_release():
             archive = step_named(job, "Xcode archive")
             self.assertEqual(archive["env"]["AIRFEEDBACK_APP_KEY"], "${{ secrets.AIRFEEDBACK_APP_KEY }}")
             self.assertIn('AIRFEEDBACK_APP_KEY="$AIRFEEDBACK_APP_KEY"', archive["run"])
             self.assertNotIn("secrets.", archive["run"])
 
     def test_the_app_key_secret_reaches_only_the_archive(self):
-        for job, _ in self.each_release():
+        for name, job, _ in self.each_release():
+            archive_steps = {"Xcode archive", "Xcode archive (visionOS)"} if name == "deploy.yml" else {"Xcode archive"}
             for step in steps(job):
-                if step.get("name") != "Xcode archive":
+                if step.get("name") not in archive_steps:
                     self.assertNotIn("secrets.AIRFEEDBACK_APP_KEY", json.dumps(step), step.get("name"))
             self.assertNotIn("AIRFEEDBACK_", json.dumps(job.get("env", {})))
 
     def test_the_archive_is_checked_right_after_the_dsn_and_before_the_dsym_upload(self):
-        for job, archive in self.each_release():
+        for _, job, archive in self.each_release():
             names = [step.get("name") for step in steps(job)]
             step = step_named(job, self.STEP)
             self.assertEqual(names.index(self.STEP), names.index("Verify crash reporting DSN") + 1)
@@ -1989,7 +2066,7 @@ class AppKeyWorkflowTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("plutil"), "plutil is not installed")
     def test_a_release_without_an_app_key_fails_and_no_run_prints_one(self):
-        for job, archive in self.each_release():
+        for _, job, archive in self.each_release():
             run = step_named(job, self.STEP)["run"]
             for key, status in ((None, 1), ("", 1), (self.INVENTED_KEY, 0)):
                 with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:

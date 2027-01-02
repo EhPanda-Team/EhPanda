@@ -1943,6 +1943,47 @@
         }
       }
     },
+    "downloads_foreground_only_footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Galerien werden einzeln heruntergeladen, solange EhPanda auf der Apple Vision Pro geöffnet ist. Hier legst du fest, wie viele Seiten gleichzeitig geladen werden. Die Dateien liegen im Downloads-Ordner der App."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Galleries download one at a time while EhPanda is open on Apple Vision Pro. Choose how many pages download at once. Files are saved in the app’s Downloads folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Vision ProでEhPandaを開いている間、ギャラリーは1件ずつダウンロードされます。同時にダウンロードするページ数を設定できます。ファイルはアプリの「Downloads」フォルダに保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Vision Pro에서 EhPanda가 열려 있는 동안 갤러리는 한 번에 하나씩 다운로드됩니다. 동시에 다운로드할 페이지 수를 설정할 수 있습니다. 파일은 앱의 Downloads 폴더에 저장됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Apple Vision Pro 上打开 EhPanda 期间，每次只下载一个画廊。可设置同时下载的页数。文件保存在应用的 Downloads 文件夹中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Apple Vision Pro 上開啟 EhPanda 期間，每次只下載一個畫廊。可設定同時下載的頁數。檔案儲存在 App 的 Downloads 資料夾中。"
+          }
+        }
+      }
+    },
     "ehPanda": {
       "extractionState": "manual",
       "localizations": {

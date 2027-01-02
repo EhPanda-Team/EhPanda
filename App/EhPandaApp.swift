@@ -76,6 +76,12 @@ import SwiftUI
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
         .restorationBehavior(.disabled)
+        #elseif os(visionOS)
+        WindowGroup {
+            RootView(launch: appDelegate.launch)
+        }
+        .defaultSize(width: 1280, height: 720)
+        .handlesExternalEvents(matching: ["*"])
         #else
         WindowGroup {
             RootView(launch: appDelegate.launch)

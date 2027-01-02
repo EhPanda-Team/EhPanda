@@ -46,6 +46,14 @@ extension SettingReducer {
                 state.path.removeAll()
                 return macScreenInitializationEffect(for: screen)
 
+            case .selectSidebarScreen(let screen):
+                guard let screen else {
+                    return .none
+                }
+                state.selectedMacScreen = screen
+                state.path.removeAll()
+                return macScreenInitializationEffect(for: screen)
+
             case .prepareStandaloneLogin:
                 if state.standaloneLogin == nil {
                     state.standaloneLogin = .init()
@@ -124,9 +132,13 @@ extension SettingReducer {
                 }
 
             case .syncAppIconType:
+                #if os(visionOS)
+                return .none
+                #else
                 return .run { send in
                     await send(.syncAppIconTypeDone(await applicationClient.alternateIconName()))
                 }
+                #endif
 
             case .syncAppIconTypeDone(let iconName):
                 state.$setting.withLock({ $0.appIconType = .matching(alternateIconName: iconName) })
@@ -142,7 +154,7 @@ extension SettingReducer {
 
             case .loadUserSettingsDone:
                 state.hasLoadedInitialSetting = true
-                if state.usesMacWindowRouting {
+                if state.usesSplitViewSettings {
                     return macScreenInitializationEffect(for: state.selectedMacScreen)
                 }
                 return .none
@@ -370,7 +382,7 @@ extension SettingReducer {
                 return handleLoginDone(&state)
 
             case .standaloneLogin(.dismiss):
-                return .send(.delegate(.dismissLoginWindow))
+                return state.usesMacWindowRouting ? .send(.delegate(.dismissLoginWindow)) : .none
 
             case .path(.element(id: _, action: .account(.onLogoutConfirmButtonTapped))),
                  .macAccount(.onLogoutConfirmButtonTapped):
@@ -427,12 +439,16 @@ extension SettingReducer {
     }
 
     private func handlePushLogin(_ state: inout State) -> Effect<Action> {
-        guard state.usesMacWindowRouting else {
-            return present(&state, .login(.init()))
+        if state.usesMacWindowRouting {
+            state.standaloneLogin = .init()
+            state.macLoginWindowRequestID += 1
+            return .send(.delegate(.openLoginWindow))
         }
-        state.standaloneLogin = .init()
-        state.macLoginWindowRequestID += 1
-        return .send(.delegate(.openLoginWindow))
+        if state.presentsLoginAsSheet {
+            state.standaloneLogin = .init()
+            return .none
+        }
+        return present(&state, .login(.init()))
     }
 
     private func handleAccountDelegate(

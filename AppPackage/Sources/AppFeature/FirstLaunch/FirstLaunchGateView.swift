@@ -23,7 +23,7 @@ struct FirstLaunchGateView: View {
     }
 
     var body: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         HStack(spacing: 0) {
             MacFirstLaunchSidebar(step: store.step)
             Rectangle()
@@ -40,10 +40,14 @@ struct FirstLaunchGateView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if os(macOS)
             .background(MacSetupColors.contentPaneBackground)
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #if os(macOS)
         .ignoresSafeArea(.all, edges: .top)
+        #endif
         .animation(stepAnimation, value: store.step)
         .onChange(of: store.step, initial: true) { _, step in
             focusedTitle = step
@@ -68,7 +72,7 @@ struct FirstLaunchGateView: View {
     }
 
     private var stepAnimation: Animation {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         let reducedDuration = 0.15
         let standardDuration = 0.25
         #else
@@ -79,7 +83,7 @@ struct FirstLaunchGateView: View {
     }
 
     private var stepTransition: AnyTransition {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .opacity
         #else
         reduceMotion ? .opacity : .asymmetric(

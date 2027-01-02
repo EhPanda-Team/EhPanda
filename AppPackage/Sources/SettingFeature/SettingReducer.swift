@@ -77,7 +77,12 @@ public struct SettingReducer: Sendable {
         public var isSyncingEhProfile = false
 
         public var path = StackState<SettingPath.State>()
+        /// Selected screen in the split-view Settings sidebar on macOS and visionOS.
         public var selectedMacScreen: RootScreen = .account
+        /// Optional projection for platforms whose `List(selection:)` requires an optional binding.
+        public var selectedSidebarScreen: RootScreen? {
+            selectedMacScreen
+        }
         public var macAccount = AccountSettingReducer.State()
         public var macGeneral = GeneralSettingReducer.State()
         public var macAppearance = AppearanceSettingReducer.State()
@@ -87,16 +92,48 @@ public struct SettingReducer: Sendable {
         @Presents public var standaloneLogin: LoginReducer.State?
         public var macLoginWindowRequestID = 0
         public var usesMacWindowRouting: Bool
+        public var usesSplitViewSettings: Bool
+        public var presentsLoginAsSheet: Bool
         public var tagTranslatorLoadingState: LoadingState = .idle
 
-        public init(usesMacWindowRouting: Bool? = nil) {
+        public init(
+            usesMacWindowRouting: Bool? = nil,
+            usesSplitViewSettings: Bool? = nil,
+            presentsLoginAsSheet: Bool? = nil
+        ) {
+            let resolvedMacWindowRouting: Bool
             if let usesMacWindowRouting {
-                self.usesMacWindowRouting = usesMacWindowRouting
+                resolvedMacWindowRouting = usesMacWindowRouting
             } else {
                 #if os(macOS)
-                self.usesMacWindowRouting = true
+                resolvedMacWindowRouting = true
                 #else
-                self.usesMacWindowRouting = false
+                resolvedMacWindowRouting = false
+                #endif
+            }
+            self.usesMacWindowRouting = resolvedMacWindowRouting
+
+            if let usesSplitViewSettings {
+                self.usesSplitViewSettings = usesSplitViewSettings
+            } else if let usesMacWindowRouting {
+                self.usesSplitViewSettings = usesMacWindowRouting
+            } else {
+                #if os(macOS) || os(visionOS)
+                self.usesSplitViewSettings = true
+                #else
+                self.usesSplitViewSettings = false
+                #endif
+            }
+
+            if let presentsLoginAsSheet {
+                self.presentsLoginAsSheet = presentsLoginAsSheet
+            } else if usesMacWindowRouting != nil {
+                self.presentsLoginAsSheet = false
+            } else {
+                #if os(visionOS)
+                self.presentsLoginAsSheet = true
+                #else
+                self.presentsLoginAsSheet = false
                 #endif
             }
         }
@@ -127,6 +164,7 @@ public struct SettingReducer: Sendable {
         case path(StackActionOf<SettingPath>)
         case settingRowTapped(RootScreen)
         case selectMacScreen(RootScreen)
+        case selectSidebarScreen(RootScreen?)
         case prepareStandaloneLogin
         case pushLogin
         case macAccount(AccountSettingReducer.Action)

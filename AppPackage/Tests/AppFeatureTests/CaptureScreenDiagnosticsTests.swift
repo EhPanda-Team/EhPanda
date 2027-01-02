@@ -18,7 +18,7 @@ import SwiftUI
 import Testing
 import TestingSupport
 
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 
@@ -344,7 +344,7 @@ struct CaptureScreenDiagnosticsTests {
         expectNoDifference(toast.blockers, ["A toast shows"])
     }
 
-    #if canImport(UIKit)
+    #if os(iOS)
     @MainActor
     @Test
     func renderingNamesEachTraitAsCoordinatesDo() {

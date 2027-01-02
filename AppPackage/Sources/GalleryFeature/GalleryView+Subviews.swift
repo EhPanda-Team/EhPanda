@@ -269,20 +269,12 @@ extension DescriptionSection {
 // Section-scoped previews: the full GalleryView preview pays the NavigationStack + ScrollView
 // scaffolding cost on every canvas update, so iterate on a single section here instead.
 #Preview("Description") {
-    DescriptionSection(
-        gallery: .preview,
-        galleryDetail: .preview,
-        navigateGalleryInfoAction: {}
-    )
+    DescriptionSection(gallery: .preview, galleryDetail: .preview, navigateGalleryInfoAction: {})
 }
 
 #Preview("Description, accessibility size") {
-    DescriptionSection(
-        gallery: .preview,
-        galleryDetail: .preview,
-        navigateGalleryInfoAction: {}
-    )
-    .environment(\.dynamicTypeSize, .accessibility5)
+    DescriptionSection(gallery: .preview, galleryDetail: .preview, navigateGalleryInfoAction: {})
+        .environment(\.dynamicTypeSize, .accessibility5)
 }
 
 // MARK: ActionSection
@@ -353,33 +345,23 @@ struct ActionSection: View {
     }
 
     @ContentBuilder private var actionButtons: some View {
-        Button(action: showUserRatingAction) {
-            Label {
-                Text(ratingButtonTitle)
-                    .bold()
-            } icon: {
-                Image(systemSymbol: .squareAndPencil)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
-        }
-        #if os(macOS)
-        .buttonStyle(.plain)
-        #else
-        .buttonStyle(.borderless)
-        #endif
-        .font(.callout)
-        .foregroundStyle(isRatingEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-        .tint(.primary)
-        .interactiveHover(.highlight, in: HoverTextCapsule())
-        .platformHoverEffectDisabled(!isRatingEnabled)
-        .disabled(!isRatingEnabled)
+        actionButton(title: ratingButtonTitle, symbol: .squareAndPencil, action: showUserRatingAction)
+            .foregroundStyle(isRatingEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+            .platformHoverEffectDisabled(!isRatingEnabled)
+            .disabled(!isRatingEnabled)
 
-        Button(action: findSimilarAction) {
+        actionButton(title: .findSimilar, symbol: .photoOnRectangleAngled, action: findSimilarAction)
+            .foregroundStyle(.primary)
+    }
+
+    private func actionButton(
+        title: LocalizedStringResource, symbol: SFSymbol, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
             Label {
-                Text(.findSimilar).bold()
+                Text(title).bold()
             } icon: {
-                Image(systemSymbol: .photoOnRectangleAngled)
+                Image(systemSymbol: symbol)
             }
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
@@ -390,7 +372,6 @@ struct ActionSection: View {
         .buttonStyle(.borderless)
         #endif
         .font(.callout)
-        .foregroundStyle(.primary)
         .tint(.primary)
         .interactiveHover(.highlight, in: HoverTextCapsule())
     }
@@ -402,51 +383,40 @@ struct ActionSection: View {
     var galleryDetail = GalleryDetail.preview
     galleryDetail.userRating = siteUserRating
     galleryDetail.userRatingTint = userRatingTint
-    return ActionSection(
-        galleryDetail: galleryDetail,
-        userRating: userRating,
-        showUserRating: showUserRating,
-        showUserRatingAction: {},
-        updateRatingAction: { _ in },
-        confirmRatingAction: { _ in },
-        findSimilarAction: {}
-    )
+    return withDependencies {
+        $0.cookieClient = .previewLoggedIn
+    } operation: {
+        ActionSection(
+            galleryDetail: galleryDetail, userRating: userRating, showUserRating: showUserRating,
+            showUserRatingAction: {}, updateRatingAction: { _ in }, confirmRatingAction: { _ in },
+            findSimilarAction: {}
+        )
+    }
 }
 
 #Preview("Actions") {
-    withDependencies {
-        $0.cookieClient = .previewLoggedIn
-    } operation: {
-        previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 0, showUserRating: false)
-    }
+    previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 0, showUserRating: false)
 }
 
 #Preview("Actions (rating shown)") {
-    withDependencies {
-        $0.cookieClient = .previewLoggedIn
-    } operation: {
-        previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 7, showUserRating: true)
-    }
+    previewActionSection(siteUserRating: 0, userRatingTint: nil, userRating: 7, showUserRating: true)
 }
 
 #Preview("Actions (rated)") {
-    withDependencies {
-        $0.cookieClient = .previewLoggedIn
-    } operation: {
-        previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: false)
-    }
+    previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: false)
 }
 
 #Preview("Actions (rated, rating shown)") {
-    withDependencies {
-        $0.cookieClient = .previewLoggedIn
-    } operation: {
-        previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: true)
-    }
+    previewActionSection(siteUserRating: 3.5, userRatingTint: .green, userRating: 7, showUserRating: true)
 }
 
 // MARK: TagsSection
 struct TagsSection: View {
+    #if os(visionOS)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    #endif
+
     let tags: [GalleryTag]
     let showsImages: Bool
     /// The account's cached My Tags, whose tags carry their symbol (design approved 2026-11-22).
@@ -467,30 +437,14 @@ struct TagsSection: View {
     let copyTextAction: (String) -> Void
 
     var body: some View {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(tags) { tag in
-                TagRow(
-                    tag: tag, showsImages: showsImages, myTags: myTags,
-                    galleryHost: galleryHost,
-                    voteTagAction: voteTagAction,
-                    addToMyTagsAction: addToMyTagsAction,
-                    editInMyTagsAction: editInMyTagsAction,
-                    removeFromMyTagsAction: removeFromMyTagsAction,
-                    navigateSearchAction: navigateSearchAction,
-                    navigateTagDetailAction: navigateTagDetailAction,
-                    translateAction: translateAction,
-                    copyTextAction: copyTextAction
-                )
-            }
+            tagRows
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 12)
         .padding(.horizontal, 16)
-        .background(
-            Color(light: Color.black.opacity(0.025), dark: Color.white.opacity(0.04)),
-            in: .rect(cornerRadius: 12, style: .continuous)
-        )
+        .background(cardSurfaceStyle, in: .rect(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Color(system: .separator), lineWidth: 1)
@@ -498,24 +452,40 @@ struct TagsSection: View {
         }
         #else
         VStack(alignment: .leading) {
-            ForEach(tags) { tag in
-                TagRow(
-                    tag: tag, showsImages: showsImages, myTags: myTags,
-                    galleryHost: galleryHost,
-                    voteTagAction: voteTagAction,
-                    addToMyTagsAction: addToMyTagsAction,
-                    editInMyTagsAction: editInMyTagsAction,
-                    removeFromMyTagsAction: removeFromMyTagsAction,
-                    navigateSearchAction: navigateSearchAction,
-                    navigateTagDetailAction: navigateTagDetailAction,
-                    translateAction: translateAction,
-                    copyTextAction: copyTextAction
-                )
-            }
+            tagRows
         }
         .padding(.horizontal)
         #endif
     }
+
+    private var tagRows: some View {
+        ForEach(tags) { tag in
+            TagRow(
+                tag: tag, showsImages: showsImages, myTags: myTags,
+                galleryHost: galleryHost, voteTagAction: voteTagAction,
+                addToMyTagsAction: addToMyTagsAction, editInMyTagsAction: editInMyTagsAction,
+                removeFromMyTagsAction: removeFromMyTagsAction,
+                navigateSearchAction: navigateSearchAction,
+                navigateTagDetailAction: navigateTagDetailAction,
+                translateAction: translateAction, copyTextAction: copyTextAction
+            )
+        }
+    }
+
+    #if os(macOS) || os(visionOS)
+    private var cardSurfaceStyle: AnyShapeStyle {
+        #if os(visionOS)
+        let isOpaque = GalleryInspectorView.usesOpaqueSurface(
+            reduceTransparency: reduceTransparency, colorSchemeContrast: colorSchemeContrast
+        )
+        return isOpaque
+            ? AnyShapeStyle(GalleryInspectorView.inspectorSurfaceBackground)
+            : AnyShapeStyle(.regularMaterial)
+        #else
+        return AnyShapeStyle(Color(light: Color.black.opacity(0.025), dark: Color.white.opacity(0.04)))
+        #endif
+    }
+    #endif
 }
 
 extension TagsSection {
@@ -542,7 +512,7 @@ extension TagsSection {
         private var reversedPrimary: Color { colorScheme == .light ? .white : .black }
         private var backgroundColor: Color { Color(system: .gray5) }
         private var padding: EdgeInsets {
-            #if os(macOS)
+            #if os(macOS) || os(visionOS)
             .init(top: 3, leading: 8, bottom: 3, trailing: 8)
             #else
             .init(top: 5, leading: 14, bottom: 5, trailing: 14)
@@ -564,15 +534,19 @@ extension TagsSection {
         /// its children are one group, and the gap has to read as smaller than the space separating
         /// this row from the next one.
         @ContentBuilder var body: some View {
-            #if os(macOS)
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(tag.namespace.map({ String(localized: $0.value) }) ?? tag.rawNamespace)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(width: 72, alignment: .trailing)
-
-                tagCloud
+            #if os(macOS) || os(visionOS)
+            if usesStackedTagRow {
+                VStack(alignment: .leading, spacing: 8) {
+                    namespaceText
+                    tagCloud
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    namespaceText
+                        .lineLimit(1)
+                        .frame(width: namespaceColumnWidth, alignment: .trailing)
+                    tagCloud
+                }
             }
             #else
             if dynamicTypeSize.isAccessibilitySize {
@@ -589,8 +563,36 @@ extension TagsSection {
             #endif
         }
 
+        private var namespaceDisplayName: String {
+            tag.namespace.map({ String(localized: $0.value) }) ?? tag.rawNamespace
+        }
+
+        #if os(macOS) || os(visionOS)
+        private var usesStackedTagRow: Bool {
+            #if os(visionOS)
+            dynamicTypeSize.isAccessibilitySize
+            #else
+            false
+            #endif
+        }
+
+        private var namespaceColumnWidth: CGFloat {
+            #if os(visionOS)
+            76
+            #else
+            72
+            #endif
+        }
+
+        private var namespaceText: some View {
+            Text(namespaceDisplayName)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        #endif
+
         private var namespaceChip: some View {
-            Text(tag.namespace.map({ String(localized: $0.value) }) ?? tag.rawNamespace)
+            Text(namespaceDisplayName)
                 .font(.subheadline.bold())
                 .foregroundStyle(reversedPrimary)
                 .padding(padding)
@@ -599,7 +601,7 @@ extension TagsSection {
         }
 
         private var chipFont: Font {
-            #if os(macOS)
+            #if os(macOS) || os(visionOS)
             .caption
             #else
             .subheadline
@@ -818,17 +820,11 @@ extension TagsSection {
                     .init(rawNamespace: "artist", text: "Anonymous", isVotedUp: false, isVotedDown: false)
                 ])
             ],
-            showsImages: false,
-            myTags: nil,
-            galleryHost: .ehentai,
-            voteTagAction: { _, _ in },
-            addToMyTagsAction: { _ in },
-            editInMyTagsAction: { _ in },
-            removeFromMyTagsAction: { _ in },
-            navigateSearchAction: { _, _ in },
-            navigateTagDetailAction: { _ in },
-            translateAction: { .init(text: $0, translation: nil) },
-            copyTextAction: { _ in }
+            showsImages: false, myTags: nil, galleryHost: .ehentai,
+            voteTagAction: { _, _ in }, addToMyTagsAction: { _ in },
+            editInMyTagsAction: { _ in }, removeFromMyTagsAction: { _ in },
+            navigateSearchAction: { _, _ in }, navigateTagDetailAction: { _ in },
+            translateAction: { .init(text: $0, translation: nil) }, copyTextAction: { _ in }
         )
     }
 }
@@ -977,9 +973,7 @@ private func previewComment(
                 )
             ],
             moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
-            moderationAlert: { _ in .constant(nil) },
-            navigateCommentAction: {},
-            voteAction: { _, _ in }
+            moderationAlert: { _ in .constant(nil) }, navigateCommentAction: {}, voteAction: { _, _ in }
         )
     }
 }
@@ -991,9 +985,7 @@ private func previewComment(
         CommentsSection(
             comments: [],
             moderationStore: Store(initialState: .init(galleryURL: nil), reducer: CommentModerationReducer.init),
-            moderationAlert: { _ in .constant(nil) },
-            navigateCommentAction: {},
-            voteAction: { _, _ in }
+            moderationAlert: { _ in .constant(nil) }, navigateCommentAction: {}, voteAction: { _, _ in }
         )
     }
 }

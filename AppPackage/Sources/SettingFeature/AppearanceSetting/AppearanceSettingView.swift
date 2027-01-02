@@ -21,6 +21,8 @@ struct AppearanceSettingView: View {
             Section {
                 themePicker
             }
+            #elseif os(visionOS)
+            // visionOS has a single glass appearance and supports neither alternate app icons nor privacy mask.
             #else
             Section {
                 themePicker
@@ -84,6 +86,7 @@ struct AppearanceSettingView: View {
         }
     }
 
+    #if !os(visionOS)
     private var themePicker: some View {
         Picker(
             .theme,
@@ -97,6 +100,7 @@ struct AppearanceSettingView: View {
         .pickerStyle(.menu)
         .cellRowHover()
     }
+    #endif
 }
 
 // MARK: SelectAppIconView

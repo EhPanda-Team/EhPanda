@@ -104,7 +104,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
     }
 
     private var effectiveDisplayMode: GalleryListDisplayMode {
-        #if os(macOS)
+        #if os(macOS) || os(visionOS)
         .grid
         #else
         displayMode
@@ -119,6 +119,14 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         loadingState.is(\.failed)
             || (filteredEmptyState != nil && loadingState == .idle)
             || (showsCustomEmpty && loadingState == .idle && filteredEmptyState == nil)
+    }
+
+    private var effectiveSelection: GalleryListSelection? {
+        #if os(visionOS)
+        nil
+        #else
+        selection
+        #endif
     }
 
     public var body: some View {
@@ -142,7 +150,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: selection,
+                    selection: effectiveSelection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition,
@@ -164,7 +172,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
                     readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: selection,
+                    selection: effectiveSelection,
                     downloadBadges: downloadBadges,
                     galleryFocus: focusedGalleryID,
                     scrollPositionID: scrollPosition,
@@ -590,8 +598,6 @@ private enum GridListMetrics {
     /// The sides on which the scroll view's content has its own margin.
     static let contentMarginEdges: Edge.Set = .trailing
     #endif
-    /// The gap between grid rows, and the space above and below the notice.
-    static let rowSpacing: CGFloat = 16
 }
 
 // MARK: GridList
@@ -685,19 +691,19 @@ private struct GridList<Header: View>: View {
     }
 
     @ViewBuilder private var scrollContent: some View {
-        VStack(spacing: GridListMetrics.rowSpacing) {
+        VStack(spacing: GalleryGridLayout.rowSpacing) {
             if showsHeader {
                 header
                     .padding(GridListMetrics.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: notice == nil ? noticeBottom : nil))
-                    .padding(.top, GridListMetrics.rowSpacing)
+                    .padding(.top, GalleryGridLayout.rowSpacing)
             }
             if let notice {
                 ListNoticeView(notice: notice)
                     .padding(GridListMetrics.contentMarginEdges)
                     .modifier(NoticeBottomReporter(bottom: noticeBottom))
                     // After the reporter, so the bottom it reports stays the label's own.
-                    .padding(.top, showsHeader ? 0 : GridListMetrics.rowSpacing)
+                    .padding(.top, showsHeader ? 0 : GalleryGridLayout.rowSpacing)
             }
             grid
         }
@@ -974,7 +980,7 @@ private struct GridList<Header: View>: View {
         #if os(macOS)
         8
         #else
-        GridListMetrics.rowSpacing
+        GalleryGridLayout.rowSpacing
         #endif
     }
 }

@@ -5,7 +5,9 @@ import Foundation
 @testable import LiveTextTranslation
 import Observation
 import Testing
+#if !os(visionOS)
 import Translation
+#endif
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -15,7 +17,7 @@ struct LiveTextTranslatorTests {
 
     private static func translator(
         preferred: [Locale.Language] = [japanese],
-        status: LanguageAvailability.Status = .installed
+        status: LiveTextTranslationAvailability = .installed
     ) -> LiveTextTranslator {
         withDependencies {
             $0.liveTextTranslationClient = LiveTextTranslationClient(
@@ -91,8 +93,8 @@ struct LiveTextTranslatorTests {
         return batch.sources.map(\.text)
     }
 
-    @Test(arguments: [LanguageAvailability.Status.installed, .supported])
-    func aSupportedPairUsesTheViewSession(status: LanguageAvailability.Status) async throws {
+    @Test(arguments: [LiveTextTranslationAvailability.installed, .supported])
+    func aSupportedPairUsesTheViewSession(status: LiveTextTranslationAvailability) async throws {
         let translator = Self.translator(status: status)
         let groups = try Self.groups("Where are you going?", "I told you to stay here!")
         translator.translate(groups, on: try Self.image(), page: 3, recognitionLanguages: ["en-US"])
@@ -190,7 +192,9 @@ struct LiveTextTranslatorTests {
         try Self.queue("First page", page: 1, with: translator)
         _ = try await Self.complete(translator)
         let work = try #require(translator.session)
+        #if !os(visionOS)
         let configuration = translator.configuration
+        #endif
         let waiting = Task {
             var iterator = work.requests.makeAsyncIterator()
             return await iterator.next()
@@ -199,7 +203,9 @@ struct LiveTextTranslatorTests {
         let batch = try #require(await waiting.value)
         #expect(batch.sources.map(\.text) == ["Later page"])
         #expect(translator.session?.id == work.id)
+        #if !os(visionOS)
         #expect(translator.configuration == configuration)
+        #endif
         translator.finish(batch, in: work.id, with: .success([:]))
         translator.endActivation()
     }
@@ -209,12 +215,16 @@ struct LiveTextTranslatorTests {
         let translator = Self.translator()
         try Self.queue("First page", page: 1, with: translator)
         let (oldWork, oldBatch) = try await Self.next(translator)
+        #if !os(visionOS)
         let oldConfiguration = translator.configuration
+        #endif
         translator.endActivation()
         try Self.queue("First page", page: 1, with: translator)
         let (newWork, newBatch) = try await Self.next(translator)
         #expect(newWork.id != oldWork.id)
+        #if !os(visionOS)
         #expect(translator.configuration != oldConfiguration)
+        #endif
 
         let oldTranslations = Dictionary(uniqueKeysWithValues: oldBatch.sources.map({ ($0.groupID, "Old result") }))
         translator.finish(oldBatch, in: oldWork.id, with: .success(oldTranslations))
@@ -265,7 +275,7 @@ struct LiveTextTranslatorTests {
     @Test
     func turningOffDuringLanguageResolutionCannotStartASessionLater() async throws {
         let started = AsyncStream<Void>.makeStream()
-        let release = AsyncStream<LanguageAvailability.Status>.makeStream()
+        let release = AsyncStream<LiveTextTranslationAvailability>.makeStream()
         let translator = withDependencies {
             $0.liveTextTranslationClient = LiveTextTranslationClient(
                 preferredLanguages: { [Locale.Language(identifier: "ja")] },

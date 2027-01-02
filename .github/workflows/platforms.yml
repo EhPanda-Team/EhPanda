@@ -3,7 +3,8 @@ name: Platforms
 # warning in this repository's code (Scripts/lint/platform_build_check.py: Debug, unsigned, the `AppFeature` and
 # `EhPanda` schemes; a warning inside a fetched third-party package is listed and allowed). `Build macOS` then runs
 # the `FeatureTests-macOS` unit test plan (including `AppToolsTests`, `AppComponentsTests`, and
-# `QuickSearchFeatureTests` per `IN-02`); `Build visionOS` builds only until Phase 33. After the builds, the same
+# `QuickSearchFeatureTests` per `IN-02`); `Build visionOS` then runs the `FeatureTests-visionOS` unit test plan on
+# `platform=visionOS Simulator,name=Apple Vision Pro`. After the builds, the same
 # script checks that no public declaration of a shared module names a UIKit or AppKit type
 # (Scripts/lint/public_api_check.py, read from the build products). Each job first checks that the runner image has
 # the SDK of its platform, so a missing SDK cannot read as a pass.
@@ -85,6 +86,14 @@ jobs:
         run: xcodebuild -version
       - name: Build the package and the app for the visionOS Simulator
         run: python3 Scripts/lint/platform_build_check.py --platform visionos --output "$RUNNER_TEMP/platforms"
+      - name: Run FeatureTests-visionOS
+        run: >-
+          xcodebuild test -project EhPanda.xcodeproj -scheme EhPanda-visionOS -testPlan FeatureTests-visionOS
+          -destination "platform=visionOS Simulator,name=Apple Vision Pro"
+          -derivedDataPath "$RUNNER_TEMP/platforms/derived-data"
+          -resultBundlePath "$RUNNER_TEMP/platforms/FeatureTests-visionOS.xcresult"
+          -skipMacroValidation -skipPackagePluginValidation -onlyUsePackageVersionsFromResolvedFile
+          CODE_SIGNING_ALLOWED=NO
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v7.0.2

@@ -31,7 +31,6 @@ public struct LibraryNavigationTitle: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .navigationTitle(displayedTitle)
-            // visionOS has no navigation subtitle; Phase 33 designs the Library title there.
             #if !os(visionOS)
             .navigationSubtitle(activeMenu.map({ String(localized: $0.sourceTitle) }) ?? "")
             #endif

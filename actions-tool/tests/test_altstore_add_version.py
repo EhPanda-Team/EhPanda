@@ -327,5 +327,96 @@ class PALEntryTests(unittest.TestCase):
         self.assertIn("sha256", result.stderr)
 
 
+@unittest.skipUnless(shutil.which("jq"), "jq is not installed")
+class MultiAppSelectionTests(unittest.TestCase):
+    @staticmethod
+    def multi_app_source():
+        return {
+            "name": "EhPanda",
+            "identifier": "app.ehpanda.altstore",
+            "subtitle": "Subtitle.",
+            "description": "Description.",
+            "iconURL": "https://example.com/icon.png",
+            "apps": [
+                {
+                    "name": "EhPanda",
+                    "bundleIdentifier": "app.ehpanda",
+                    "developerName": "EhPanda Team",
+                    "subtitle": "iOS subtitle.",
+                    "localizedDescription": "iOS description.",
+                    "iconURL": "https://example.com/icon.png",
+                    "versions": [{
+                        "version": "3.1.0",
+                        "buildVersion": "170",
+                        "marketingVersion": "3.1.0",
+                        "date": "2026-11-30T09:08:46Z",
+                        "localizedDescription": "iOS notes.",
+                        "downloadURL": "https://example.com/3.1.0/EhPanda-AltStore.ipa",
+                        "size": 100,
+                        "sha256": "aa" * 32,
+                        "minOSVersion": "27.0",
+                    }],
+                    "appPermissions": {"entitlements": [], "privacy": {"NSPhotoLibraryAddUsageDescription": "Save."}},
+                },
+                {
+                    "name": "EhPanda (Vision Pro)",
+                    "bundleIdentifier": "app.ehpanda.visionos",
+                    "developerName": "EhPanda Team",
+                    "subtitle": "Vision Pro subtitle.",
+                    "localizedDescription": "Vision Pro description.",
+                    "iconURL": "https://example.com/icon.png",
+                    "versions": [],
+                    "appPermissions": {"entitlements": [], "privacy": {"NSPhotoLibraryAddUsageDescription": "Save."}},
+                },
+            ],
+        }
+
+    @staticmethod
+    def args_for(bundle_id, ipa_name):
+        return [
+            "--arg", "bundleIdentifier", bundle_id,
+            "--arg", "version", "3.2.0",
+            "--arg", "buildVersion", "171",
+            "--arg", "marketingVersion", "3.2.0",
+            "--arg", "date", "2027-01-01T00:00:00Z",
+            "--arg", "localizedDescription", NOTES["en"],
+            "--argjson", "localizedDescriptions", json.dumps(NOTES, ensure_ascii=False),
+            "--arg", "downloadURL", f"https://example.com/3.2.0/{ipa_name}",
+            "--arg", "sha256", "bb" * 32,
+            "--arg", "minOSVersion", "27.0",
+            "--argjson", "size", "200",
+            "--argjson", "privacy", json.dumps({"NSPhotoLibraryAddUsageDescription": "Save."}),
+            "--argjson", "entitlements", "[]",
+            "--argjson", "releaseVersions", "null",
+        ]
+
+    def test_updating_second_app_leaves_first_app_byte_identical(self):
+        source = self.multi_app_source()
+        result = run_filter(self.args_for("app.ehpanda.visionos", "EhPanda-VisionOS.ipa"), json.dumps(source))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        updated = json.loads(result.stdout)
+        self.assertEqual(json.dumps(updated["apps"][0], sort_keys=False),
+                         json.dumps(source["apps"][0], sort_keys=False))
+        self.assertEqual(len(updated["apps"][1]["versions"]), 1)
+        self.assertEqual(updated["apps"][1]["versions"][0]["downloadURL"],
+                         "https://example.com/3.2.0/EhPanda-VisionOS.ipa")
+
+    def test_updating_first_app_leaves_second_app_byte_identical(self):
+        source = self.multi_app_source()
+        result = run_filter(self.args_for("app.ehpanda", "EhPanda-AltStore.ipa"), json.dumps(source))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        updated = json.loads(result.stdout)
+        self.assertEqual(json.dumps(updated["apps"][1], sort_keys=False),
+                         json.dumps(source["apps"][1], sort_keys=False))
+        self.assertEqual(len(updated["apps"][0]["versions"]), 2)
+        self.assertEqual(updated["apps"][0]["versions"][0]["version"], "3.2.0")
+
+    def test_unknown_bundle_identifier_fails(self):
+        source = self.multi_app_source()
+        result = run_filter(self.args_for("app.ehpanda.unknown", "EhPanda-Unknown.ipa"), json.dumps(source))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("bundle identifier mismatch", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

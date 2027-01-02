@@ -13,7 +13,7 @@ import SystemNotification
 
 struct CommentsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if os(macOS)
+    #if os(macOS) || os(visionOS)
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     #endif
@@ -59,7 +59,7 @@ struct CommentsView: View {
                     }
                     // The moderation alert sits on the row that asked for it (AGENTS.md alert placement).
                     .appAlert(moderationAlert(for: comment))
-                    #if os(macOS)
+                    #if os(macOS) || os(visionOS)
                     .listRowBackground(Color.clear)
                     #endif
             }
@@ -85,7 +85,7 @@ struct CommentsView: View {
                     }
                 }
             }
-            #if os(macOS)
+            #if os(macOS) || os(visionOS)
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .contentMargins(.bottom, didLogin ? 8 : 0, for: .scrollContent)
@@ -97,7 +97,7 @@ struct CommentsView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if didLogin {
-                    #if os(macOS)
+                    #if os(macOS) || os(visionOS)
                     VStack(spacing: 0) {
                         Divider()
                         commentComposer
@@ -124,7 +124,7 @@ struct CommentsView: View {
         .sheet(item: $store.scope(\.$destination, action: \.destination).reportForm) { store in
             ReportFormView(store: store)
                 .privacyMask()
-                #if os(macOS)
+                #if os(macOS) || os(visionOS)
                 .frame(minWidth: 440, idealWidth: 500, minHeight: 500, idealHeight: 580)
                 #endif
         }
@@ -227,6 +227,11 @@ struct CommentsView: View {
         ))
     }
 
+    private var isComposerSendDisabled: Bool {
+        store.commentContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || store.isPostingComment
+    }
+
     private var commentComposer: some View {
         CommentComposer(
             content: $store.commentContent,
@@ -237,6 +242,23 @@ struct CommentsView: View {
             postAction: { store.send(.postTapped) },
             cancelEditAction: { store.send(.cancelEditing) }
         )
+        #if os(macOS) || os(visionOS)
+        .background {
+            Button(.commentComposerSend) {
+                store.send(.postTapped)
+            }
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(isComposerSendDisabled)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onKeyPress(.escape) {
+            guard store.editingCommentID != nil else { return .ignored }
+            store.send(.cancelEditing)
+            return .handled
+        }
+        #endif
     }
 
     private var emptyStateView: some View {
