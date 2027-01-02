@@ -34,10 +34,7 @@ enum PreviewsViewSnapshot: SnapshotProvider {
                         landscape: .init(xSmall: 1323, large: 1344, accessibility5: 1648)
                     )
                 ),
-                factory: .init(
-                    make: { try GalleryScenarios.previews(loaded: false) }, prepare: artwork,
-                    still: GalleryScenarios.holdStill
-                )
+                factory: .init(make: { try GalleryScenarios.previews(loaded: false) }, prepare: artwork)
             )
         ]
     }

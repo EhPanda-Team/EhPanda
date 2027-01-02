@@ -76,6 +76,12 @@ struct GalleryDetailBodySkeletonView: View {
     @ScaledMetric(relativeTo: .caption) private var scaledColumnMinWidth: CGFloat = 80
     @ScaledMetric(relativeTo: .body) private var commentCardHeight = CommentCardMetrics.baseHeight
 
+    private let suppressesAccessibilityContainer: Bool
+
+    init(suppressesAccessibilityContainer: Bool = false) {
+        self.suppressesAccessibilityContainer = suppressesAccessibilityContainer
+    }
+
     private var descriptionColumnMinWidth: CGFloat {
         max(scaledColumnMinWidth, 80)
     }
@@ -97,7 +103,7 @@ struct GalleryDetailBodySkeletonView: View {
     }
 
     var body: some View {
-        SkeletonContainer {
+        SkeletonContainer(suppressesAccessibilityContainer: suppressesAccessibilityContainer) {
             VStack(spacing: 30) {
                 descriptionSkeleton
                 actionSkeleton
@@ -339,6 +345,7 @@ struct MacGalleryDetailBodySkeletonView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let isInspectorPresented: Bool
+    var suppressesAccessibilityContainer = false
 
     private var previewColumnCount: Int {
         PreviewsSection.macColumnCount(isInspectorPresented: isInspectorPresented)
@@ -382,7 +389,7 @@ struct MacGalleryDetailBodySkeletonView: View {
     }
 
     var body: some View {
-        SkeletonContainer {
+        SkeletonContainer(suppressesAccessibilityContainer: suppressesAccessibilityContainer) {
             VStack(alignment: .leading, spacing: 16) {
                 tagsCardSkeleton
                     .padding(.horizontal, 20)

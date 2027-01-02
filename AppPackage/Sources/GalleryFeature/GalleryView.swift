@@ -289,7 +289,10 @@ private extension GalleryView {
                 MacGalleryDetailBodySkeletonView(isInspectorPresented: store.inspector != nil)
             } else if loadingMode == .coldFullPage {
                 MacGalleryHeroHeaderSkeletonView()
-                MacGalleryDetailBodySkeletonView(isInspectorPresented: store.inspector != nil)
+                MacGalleryDetailBodySkeletonView(
+                    isInspectorPresented: store.inspector != nil,
+                    suppressesAccessibilityContainer: true
+                )
             }
         }
         #else
@@ -357,7 +360,7 @@ private extension GalleryView {
             } else if loadingMode == .coldFullPage {
                 GalleryHeaderSkeletonView()
                     .padding(.horizontal)
-                GalleryDetailBodySkeletonView()
+                GalleryDetailBodySkeletonView(suppressesAccessibilityContainer: true)
             }
         }
         #endif

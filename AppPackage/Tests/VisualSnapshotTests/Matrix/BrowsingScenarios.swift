@@ -1,3 +1,4 @@
+import AppComponents
 @testable import AppFeature
 import AppModels
 import ComposableArchitecture
@@ -51,9 +52,12 @@ enum BrowsingScenarios {
         state.toplistsLoadingState = Dictionary(
             uniqueKeysWithValues: ToplistsType.allCases.map({ ($0.categoryIndex, loading) })
         )
-        return AnyView(NavigationStack {
-            HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                HomeView(store: Store(initialState: state, reducer: HomeReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, loading == .loading)
+        )
     }
 
     // MARK: List pages
@@ -90,9 +94,12 @@ enum BrowsingScenarios {
         var state = FrontPageReducer.State()
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
-        return AnyView(NavigationStack {
-            FrontPageView(store: Store(initialState: state, reducer: FrontPageReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                FrontPageView(store: Store(initialState: state, reducer: FrontPageReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     enum FilteredFrontPage {
@@ -160,9 +167,12 @@ enum BrowsingScenarios {
         var state = PopularReducer.State()
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
-        return AnyView(NavigationStack {
-            PopularView(store: Store(initialState: state, reducer: PopularReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                PopularView(store: Store(initialState: state, reducer: PopularReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     static func watched(_ content: ListContent) -> AnyView {
@@ -170,9 +180,12 @@ enum BrowsingScenarios {
         var state = WatchedReducer.State()
         state.galleries = content.galleries()
         state.loadingState = content.loadingState
-        return AnyView(NavigationStack {
-            WatchedView(store: Store(initialState: state, reducer: WatchedReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                WatchedView(store: Store(initialState: state, reducer: WatchedReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     /// Toplists keeps three galleries per period (the six-per-period rule is dropped, owner decision).
@@ -181,9 +194,12 @@ enum BrowsingScenarios {
         var state = ToplistsReducer.State()
         state.rawGalleries[state.type] = content.galleries(3)
         state.rawLoadingState[state.type] = content.loadingState
-        return AnyView(NavigationStack {
-            ToplistsView(store: Store(initialState: state, reducer: ToplistsReducer.init))
-        })
+        return AnyView(
+            NavigationStack {
+                ToplistsView(store: Store(initialState: state, reducer: ToplistsReducer.init))
+            }
+            .environment(\.skeletonAnimationDisabled, content.loadingState == .loading)
+        )
     }
 
     /// History with the synthetic galleries viewed one hour apart, or with nothing viewed (`mode` nil).
