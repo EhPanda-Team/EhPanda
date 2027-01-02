@@ -619,7 +619,6 @@ private struct GridList<Header: View>: View {
         footerLoadingState: LoadingState, isSkipCapped: Bool, notice: LocalizedStringResource? = nil,
         showsHeader: Bool = false,
         noticeBottom: Binding<CGFloat?>? = nil,
-        heroScope: GalleryHeroScope? = nil,
         fetchMoreAction: (() -> Void)?,
         loadMoreAction: (() -> Void)?,
         navigateAction: ((Gallery) -> Void)? = nil,
@@ -643,7 +642,6 @@ private struct GridList<Header: View>: View {
         self.notice = notice
         self.showsHeader = showsHeader
         self.noticeBottom = noticeBottom
-        self.heroScope = heroScope
         self.fetchMoreAction = fetchMoreAction
         self.loadMoreAction = loadMoreAction
         self.navigateAction = navigateAction
