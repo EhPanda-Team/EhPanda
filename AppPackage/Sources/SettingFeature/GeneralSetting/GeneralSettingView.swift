@@ -3,6 +3,7 @@ import AppModels
 import AppTools
 import AutomationIdentifiers
 import ComposableArchitecture
+import Foundation
 import Resources
 import SFSafeSymbols
 import Sharing
@@ -35,8 +36,22 @@ struct GeneralSettingView: View {
     }
 
     private var language: String {
-        Locale.current.language.languageCode.map(\.identifier).flatMap(Locale.current.localizedString(forLanguageCode:))
-            ?? String(localized: .defaultLanguageDescription)
+        Self.displayLanguageName(
+            preferredLocalizations: Bundle.main.preferredLocalizations,
+            locale: .current
+        ) ?? String(localized: .defaultLanguageDescription)
+    }
+
+    /// Resolves the localized display name for the active app localization, preserving script and
+    /// region qualifiers such as `zh-Hans`, `zh-Hant`, and `pt-BR`.
+    static func displayLanguageName(preferredLocalizations: [String], locale: Locale) -> String? {
+        if let preferred = preferredLocalizations.first,
+           !preferred.isEmpty,
+           let localized = locale.localizedString(forIdentifier: preferred),
+           !localized.isEmpty {
+            return localized
+        }
+        return locale.localizedString(forIdentifier: locale.identifier)
     }
 
     var body: some View {
@@ -61,30 +76,18 @@ struct GeneralSettingView: View {
                 #endif
                 .cellRowHover()
                 #else
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack {
-                        Text(.RLocalizable.language)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                AdaptiveStack(hSpaceBetween: true) {
+                    Text(.RLocalizable.language)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                        Button(language) {
-                            store.send(.navigateToSystemSetting)
-                        }
-                        .foregroundStyle(.tint)
-                        .interactiveHover(.highlight, in: HoverTextCapsule())
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Button(language) {
+                        store.send(.navigateToSystemSetting)
                     }
-                } else {
-                    HStack {
-                        Text(.RLocalizable.language)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Button(language) {
-                            store.send(.navigateToSystemSetting)
-                        }
-                        .foregroundStyle(.tint)
-                        .interactiveHover(.highlight, in: HoverTextCapsule())
-                    }
+                    .foregroundStyle(.tint)
+                    .multilineTextAlignment(.leading)
+                    .interactiveHover(.highlight, in: HoverTextCapsule())
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 #endif
                 Button {
                     store.send(.delegate(.pushAppActivityLogs))
@@ -214,15 +217,18 @@ struct GeneralSettingView: View {
                 Button {
                     store.send(.clearImageCacheButtonTapped)
                 } label: {
-                    HStack {
+                    AdaptiveStack(hSpaceBetween: true) {
                         Text(.clearImageCache)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         cacheSizeText
                             .foregroundStyle(.tint)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
                 }
                 .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
                 .confirmationDialog(
                     $store.scope(\.$clearCacheDialog, action: \.clearCacheDialog)
                 )

@@ -26,6 +26,7 @@ public struct ReadingView: View {
     @Dependency(\.hapticsClient) private var hapticsClient
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) var locale
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -336,7 +337,11 @@ public struct ReadingView: View {
             setting: Binding($setting),
             enablesLiveText: $bindableLiveTextHandler.enablesLiveText,
             autoPlayHandler: autoPlayHandler,
-            title: "\(max(Int(store.sliderValue), 1)) / \(store.gallery.pageCount)",
+            title: ReaderReadout.compact(
+                pages: [max(Int(store.sliderValue), 1)],
+                total: store.gallery.pageCount,
+                locale: locale
+            ),
             isLandscape: isLandscape,
             forcesVerticalReading: store.forcesVerticalReading,
             dismissAction: { store.send(.onPerformDismiss) },

@@ -19,6 +19,7 @@ public struct DownloadBadgeLabel: View {
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .animation(.default, value: badge.progress.displayCompletedPageCount)
+                .environment(\.layoutDirection, .leftToRight)
         }
         .foregroundStyle(badge.color)
         .padding(.horizontal, 8)

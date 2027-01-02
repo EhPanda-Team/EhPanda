@@ -64,10 +64,10 @@ class Fixture:
     def catalog(self, strings, relative=CATALOG):
         self.write(relative, json.dumps({'sourceLanguage': 'en', 'strings': strings, 'version': '1.0'}))
 
-    def run(self):
+    def run(self, *extra_args):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            status = check_catalogs.main(['--root', str(self.root)])
+            status = check_catalogs.main(['--root', str(self.root), *extra_args])
         return status, out.getvalue().splitlines(), err.getvalue()
 
 
@@ -272,6 +272,14 @@ class SpecifierTests(unittest.TestCase):
         fixture.catalog({'a': {'localizations': localizations}}, SHARED)
         self.assertEqual(fixture.run()[0], 0)
 
+    def test_a_category_may_not_repeat_a_specifier_more_times_than_other(self):
+        fixture = Fixture(self)
+        localizations = every_locale('%lld days')
+        localizations['en'] = plural(one='%lld %lld day', other='%lld days')
+        localizations['de'] = plural(one='%lld Tag', other='%lld Tage')
+        fixture.catalog({'a': {'localizations': localizations}}, SHARED)
+        self.assertEqual(rules(fixture.run()[1]), [('en', 'specifier-mismatch')])
+
     def test_a_days_style_key_passes(self):
         fixture = Fixture(self)
         localizations = {locale: plural(other='%lld日') for locale in LOCALES}
@@ -364,6 +372,155 @@ class PluralCategoryTests(unittest.TestCase):
         status, lines, _ = self.run_with(ja=plural(zero='none'))
         self.assertEqual(status, 1)
         self.assertEqual(sorted({rule for _, rule in rules(lines)}), ['plural-categories'])
+
+
+class CLDRPluralGroupTests(unittest.TestCase):
+    """All 7 Xcode 27.3 CLDR plural groups across the 47 target locales and CLI override options."""
+
+    GROUPS = (
+        ('other', ('id', 'ja', 'ko', 'ms', 'th', 'vi', 'zh-Hans', 'zh-Hant'), {'other'}),
+        ('one_other', (
+            'bg', 'bn', 'ca', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'gu', 'hi', 'hu', 'it',
+            'kk', 'kn', 'ml', 'mr', 'nb', 'nl', 'or', 'pa', 'pt-BR', 'sv', 'ta', 'te', 'tr', 'ur',
+        ), {'one', 'other'}),
+        ('one_few_other', ('hr', 'ro'), {'one', 'few', 'other'}),
+        ('one_few_many_other', ('cs', 'lt', 'pl', 'ru', 'sk', 'uk'), {'one', 'few', 'many', 'other'}),
+        ('one_two_few_other', ('sl',), {'one', 'two', 'few', 'other'}),
+        ('one_two_many_other', ('he',), {'one', 'two', 'many', 'other'}),
+        ('six_forms', ('ar',), {'zero', 'one', 'two', 'few', 'many', 'other'}),
+    )
+
+    def test_expected_table_covers_all_47_locales(self):
+        self.assertEqual(len(check_catalogs.ALL_47_LOCALES), 47)
+        self.assertEqual(len(check_catalogs.EXPECTED_PLURAL_CATEGORIES), 47)
+        for locale in check_catalogs.ALL_47_LOCALES:
+            self.assertIn('other', check_catalogs.EXPECTED_PLURAL_CATEGORIES[locale])
+
+    def test_all_7_cldr_plural_groups_pass_for_top_level_and_substitution_plurals(self):
+        regions = tuple(f'"{loc}"' if '-' in loc else loc for loc in check_catalogs.ALL_47_LOCALES)
+        fixture = Fixture(self, regions=regions)
+        top_localizations = {
+            locale: plural(**{category: '%lld' for category in check_catalogs.EXPECTED_PLURAL_CATEGORIES[locale]})
+            for locale in check_catalogs.ALL_47_LOCALES
+        }
+        sub_localizations = {
+            locale: substituted(
+                '%#@count@',
+                **{category: '%arg' for category in check_catalogs.EXPECTED_PLURAL_CATEGORIES[locale]}
+            )
+            for locale in check_catalogs.ALL_47_LOCALES
+        }
+        fixture.catalog({'days': {'localizations': top_localizations}}, SHARED)
+        fixture.catalog({'items': {'localizations': sub_localizations}})
+        self.assertEqual(fixture.run(), (0, ['0 problems in 2 catalogs, 2 keys'], ''))
+
+    def test_missing_required_categories_fail_for_each_group(self):
+        cases = (
+            ('ar', ('one', 'two', 'few', 'many', 'other')),
+            ('ar', ('zero', 'one', 'few', 'many', 'other')),
+            ('ar', ('zero', 'one', 'two', 'many', 'other')),
+            ('ar', ('zero', 'one', 'two', 'few', 'other')),
+            ('he', ('one', 'two', 'other')),
+            ('sl', ('one', 'few', 'other')),
+            ('ru', ('one', 'few', 'other')),
+            ('ru', ('one', 'many', 'other')),
+            ('pl', ('one', 'other')),
+            ('uk', ('one', 'few', 'other')),
+            ('cs', ('one', 'few', 'other')),
+            ('sk', ('one', 'few', 'other')),
+            ('lt', ('one', 'few', 'other')),
+            ('hr', ('one', 'other')),
+            ('ro', ('one', 'other')),
+            ('fr', ('other',)),
+            ('pt-BR', ('other',)),
+            ('nb', ('other',)),
+            ('ur', ('other',)),
+        )
+        for locale, incomplete in cases:
+            with self.subTest(locale=locale, incomplete=incomplete):
+                fixture = Fixture(self, regions=('en', f'"{locale}"' if '-' in locale else locale))
+                fixture.catalog({
+                    'items': {'localizations': {
+                        'en': substituted('%#@count@', one='%arg item', other='%arg items'),
+                        locale: substituted('%#@count@', **{category: '%arg' for category in incomplete}),
+                    }}
+                })
+                status, lines, _ = fixture.run()
+                self.assertEqual(status, 1)
+                self.assertEqual(rules(lines), [(locale, 'plural-categories')])
+
+    def test_extraneous_categories_fail_including_icu_many_in_romance_and_one_in_other_only(self):
+        cases = (
+            ('id', ('one', 'other')),
+            ('ms', ('one', 'other')),
+            ('th', ('one', 'other')),
+            ('vi', ('one', 'other')),
+            ('fr', ('one', 'many', 'other')),
+            ('es', ('one', 'many', 'other')),
+            ('pt-BR', ('one', 'many', 'other')),
+            ('he', ('one', 'two', 'few', 'many', 'other')),
+        )
+        for locale, extra in cases:
+            with self.subTest(locale=locale, extra=extra):
+                fixture = Fixture(self, regions=('en', f'"{locale}"' if '-' in locale else locale))
+                fixture.catalog({
+                    'items': {'localizations': {
+                        'en': substituted('%#@count@', one='%arg item', other='%arg items'),
+                        locale: substituted('%#@count@', **{category: '%arg' for category in extra}),
+                    }}
+                })
+                status, lines, _ = fixture.run()
+                self.assertEqual(status, 1)
+                self.assertEqual(rules(lines), [(locale, 'plural-categories')])
+
+    def test_non_plural_english_slot_allows_other_or_full_expected_and_rejects_partial(self):
+        fixture = Fixture(self, regions=('en', 'ru'))
+        fixture.catalog({
+            'page_other': {'localizations': {
+                'en': substituted('Page %#@page@', name='page', other='%arg'),
+                'ru': substituted('Str %#@page@', name='page', other='%arg'),
+            }},
+            'page_full': {'localizations': {
+                'en': substituted('Page %#@page@', name='page', other='%arg'),
+                'ru': substituted(
+                    'Str %#@page@', name='page', one='%arg', few='%arg', many='%arg', other='%arg'
+                ),
+            }},
+        })
+        self.assertEqual(fixture.run()[0], 0)
+
+        bad = Fixture(self, regions=('en', 'ru'))
+        bad.catalog({
+            'page_partial': {'localizations': {
+                'en': substituted('Page %#@page@', name='page', other='%arg'),
+                'ru': substituted('Str %#@page@', name='page', one='%arg', other='%arg'),
+            }}
+        })
+        status, lines, _ = bad.run()
+        self.assertEqual(status, 1)
+        self.assertEqual(rules(lines), [('ru', 'plural-categories')])
+
+    def test_unknown_locale_fails_closed(self):
+        fixture = Fixture(self, regions=('en', 'zz'))
+        fixture.catalog({'a': {'localizations': {'en': unit('A'), 'zz': unit('Z')}}})
+        status, lines, _ = fixture.run()
+        self.assertEqual(status, 1)
+        self.assertEqual(rules(lines), [('zz', 'plural-categories')])
+
+    def test_locales_and_all_47_cli_options(self):
+        fixture = Fixture(self)
+        fixture.catalog({'a': {'localizations': {
+            'en': unit('A'),
+            'ar': unit('A'),
+            'de': unit('A'),
+        }}})
+        self.assertEqual(fixture.run('--locales', 'en,ar')[0], 0)
+        status, lines, _ = fixture.run('--all-47')
+        self.assertEqual(status, 1)
+        self.assertEqual(len(lines) - 1, 44)
+        with self.assertRaises(SystemExit) as exited:
+            fixture.run('--locales', 'en,,ar')
+        self.assertEqual(exited.exception.code, 2)
 
 
 class NoExemptionTests(unittest.TestCase):

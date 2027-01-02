@@ -6,6 +6,7 @@ public struct SkeletonBlock<S: Shape>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.skeletonShimmerPhase) private var shimmerPhase
 
     private let shape: S
@@ -56,21 +57,31 @@ public struct SkeletonBlock<S: Shape>: View {
             .accessibilityHidden(true)
     }
 
-    private func shimmerOverlay(phase: Double) -> some View {
+    /// Computes the diagonal shimmer gradient endpoints, mirroring the tilt slope in RTL layout direction.
+    public static func shimmerGradientPoints(
+        phase: Double,
+        layoutDirection: LayoutDirection
+    ) -> (startPoint: UnitPoint, endPoint: UnitPoint) {
         // Sweep across [-0.4, 1.4] in UnitPoint coordinates at a 20 deg diagonal tilt.
         let bandHalfWidth = 0.28
         let tiltOffset = 0.364 * bandHalfWidth
+        let signedTilt = layoutDirection == .rightToLeft ? -tiltOffset : tiltOffset
         let center = -0.4 + phase * 1.8
-        let startPoint = UnitPoint(x: center - bandHalfWidth, y: 0.5 - tiltOffset)
-        let endPoint = UnitPoint(x: center + bandHalfWidth, y: 0.5 + tiltOffset)
+        let startPoint = UnitPoint(x: center - bandHalfWidth, y: 0.5 - signedTilt)
+        let endPoint = UnitPoint(x: center + bandHalfWidth, y: 0.5 + signedTilt)
+        return (startPoint: startPoint, endPoint: endPoint)
+    }
+
+    private func shimmerOverlay(phase: Double) -> some View {
+        let points = Self.shimmerGradientPoints(phase: phase, layoutDirection: layoutDirection)
         return LinearGradient(
             stops: [
                 .init(color: .clear, location: 0),
                 .init(color: highlightColor, location: 0.5),
                 .init(color: .clear, location: 1)
             ],
-            startPoint: startPoint,
-            endPoint: endPoint
+            startPoint: points.startPoint,
+            endPoint: points.endPoint
         )
     }
 }

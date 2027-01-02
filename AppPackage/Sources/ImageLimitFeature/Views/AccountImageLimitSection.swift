@@ -158,6 +158,7 @@ public struct AccountImageLimitSection: View {
             .monospacedDigit()
             .foregroundStyle(.secondary)
             .contentTransition(.numericText())
+            .environment(\.layoutDirection, .leftToRight)
     }
 
     @ViewBuilder

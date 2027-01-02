@@ -320,6 +320,34 @@ class SliceTests(AdvisoryCase):
         self.assertEqual(self.document()['header']['skippedPicks'], ['rtl: ar has no test-plan configuration'])
         self.assertFalse(any('ar-' in entry for _, entry in self.passes()))
 
+    def test_stress_locale_picks_outside_baseline_configurations_are_reported_cleanly_alongside_de(self):
+        self.picks = {
+            'schema': 1,
+            'locales': ['en', 'de', 'ar', 'ur', 'ml'],
+            'counts': {'large': {}, 'accessibility5': {
+                'widest': {'ml': 18, 'de': 12},
+                'tallest': {'ur': 25, 'de': 2},
+                'rtl': {'ar': 9, 'ur': 4},
+            }},
+        }
+        status, _, err = self.advise('--scenarios', ABOUT, '--base', BASE_SHA, '--with-picks')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(
+            self.document()['header']['skippedPicks'],
+            [
+                'widest: ml has no test-plan configuration',
+                'tallest: ur has no test-plan configuration',
+                'rtl: ar has no test-plan configuration',
+            ],
+        )
+        entries = [entry for name, entry in self.passes() if name == 'head1']
+        self.assertEqual(entries, [
+            'phone-en-large-portrait-light',
+            'pad-en-large-portrait-light',
+            'phone-de-accessibility5-portrait-dark',
+        ])
+        self.assertEqual(advisory.STRESS_LOCALES, ('ar', 'he', 'ur', 'de', 'ru', 'el', 'ml', 'th', 'ja', 'zh-Hans'))
+
 
 class SidesTests(AdvisoryCase):
     def test_one_commit_exports_one_tree_and_two_commits_two(self):

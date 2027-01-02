@@ -78,6 +78,7 @@ public struct ReadingSettingView: View {
                             Text(.alwaysReadWebtoonsVertically)
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .accessibilityHidden(true)
 
@@ -157,7 +158,7 @@ public struct ReadingSettingView: View {
             .scrollIndicators(.automatic)
             .platformScrollEdgeEffect(.soft, for: .top)
         }
-        .frame(width: 320)
+        .frame(minWidth: 356, idealWidth: 368)
         .frame(maxHeight: 440)
         .onExitCommand(perform: dismiss.callAsFunction)
     }
@@ -170,6 +171,7 @@ public struct ReadingSettingView: View {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             picker()
                 .controlSize(.small)
@@ -184,6 +186,7 @@ public struct ReadingSettingView: View {
             HStack {
                 Text(.landscapePageWidth)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(percentage.wrappedValue, format: .percent)
                     .font(.subheadline)
@@ -213,6 +216,7 @@ public struct ReadingSettingView: View {
             HStack {
                 Text(title)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(.Constant.scaleFactor(scaleFactor.wrappedValue.roundedString()))
                     .font(.subheadline)

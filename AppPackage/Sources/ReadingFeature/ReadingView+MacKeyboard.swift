@@ -1,4 +1,5 @@
 import AppModels
+import Foundation
 import SwiftUI
 
 enum MacVerticalScrollStep: Equatable, Sendable {
@@ -9,11 +10,13 @@ enum MacVerticalScrollStep: Equatable, Sendable {
 }
 
 enum ReaderReadout {
-    static func compact(pages: [Int], total: Int) -> String {
+    static func compact(pages: [Int], total: Int, locale: Locale = .current) -> String {
+        let style = IntegerFormatStyle<Int>.number.grouping(.never).locale(locale)
+        let formattedTotal = total.formatted(style)
         if pages.count >= 2, let first = pages.first, let last = pages.last {
-            return "\(first)-\(last) / \(total)"
+            return "\(first.formatted(style))-\(last.formatted(style)) / \(formattedTotal)"
         }
-        return "\(pages.first ?? 1) / \(total)"
+        return "\((pages.first ?? 1).formatted(style)) / \(formattedTotal)"
     }
 }
 

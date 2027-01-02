@@ -101,6 +101,7 @@ struct ReadingToolbar: ToolbarContent {
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .lineLimit(1)
+                    .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
             }
             .frame(maxWidth: 420)
@@ -150,6 +151,7 @@ struct ReadingToolbar: ToolbarContent {
                 .fixedSize(horizontal: true, vertical: false)
                 .monospacedDigit()
                 .contentTransition(.numericText())
+                .environment(\.layoutDirection, .leftToRight)
                 .accessibilityIdentifier(AccessibilityIdentifiers.readingPageIndicator)
                 .animation(.default, value: title)
                 .padding(.horizontal, 12)

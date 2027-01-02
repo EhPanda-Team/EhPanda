@@ -40,7 +40,7 @@ public struct CategoryLabel: View {
 
     public init(
         text: LocalizedStringResource, color: Color, textStyle: Font.TextStyle = .footnote,
-        insets: EdgeInsets = .init(top: 1, leading: 3, bottom: 1, trailing: 3),
+        insets: EdgeInsets = .init(top: 2, leading: 4, bottom: 2, trailing: 4),
         cornerRadius: CGFloat = 2,
         fillsHeight: Bool = false
     ) {
@@ -73,6 +73,7 @@ public struct CategoryLabel: View {
             // matching `Font` constant, so naming the style costs the call sites nothing.
             .font(.system(textStyle).bold())
             .lineLimit(lineLimit)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.white)
             .padding(scaledInsets)
             .frame(maxHeight: fillsHeight ? .infinity : nil)
@@ -193,15 +194,10 @@ private struct CategoryCell: View {
         self.category = category
     }
 
-    /// The name is the cell's only label, and the colour beside it is not a name: at and below the
-    /// default size the designed single line is kept verbatim, and above it the cap is lifted so a
-    /// name that still does not fit its widened column wraps rather than losing its tail (P-10).
+    /// Allow up to two lines at and below the default size so long localized category names wrap
+    /// cleanly instead of truncating, and lift the cap above `.large`.
     private var nameLineLimit: Int? {
-        dynamicTypeSize <= .large ? 1 : nil
-    }
-
-    private var horizontalInset: CGFloat {
-        dynamicTypeSize <= .large ? .zero : wrappedNameInset
+        dynamicTypeSize <= .large ? 2 : nil
     }
 
     private var tileColor: Color {
@@ -216,10 +212,12 @@ private struct CategoryCell: View {
             Text(category.value)
                 .bold()
                 .foregroundStyle(.white)
-                .padding(.vertical, verticalInset)
-                .padding(.horizontal, horizontalInset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .multilineTextAlignment(.center)
                 .lineLimit(nameLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, verticalInset)
+                .padding(.horizontal, wrappedNameInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {
                     Rectangle()
                         .animation(.default) {

@@ -3,6 +3,7 @@ import AppComponents
 import AppModels
 import AppTools
 import AutomationIdentifiers
+import Foundation
 import Resources
 import SwiftUI
 
@@ -20,6 +21,13 @@ struct MacReaderThumbnailItem: Identifiable, Equatable, Sendable {
 
     var badgeText: String {
         isSpread ? "\(lowPage)-\(highPage)" : "\(lowPage)"
+    }
+
+    func badgeText(locale: Locale) -> String {
+        let style = IntegerFormatStyle<Int>.number.grouping(.never).locale(locale)
+        return isSpread
+            ? "\(lowPage.formatted(style))-\(highPage.formatted(style))"
+            : lowPage.formatted(style)
     }
 
     var accessibilityLabel: LocalizedStringResource {
@@ -322,6 +330,7 @@ struct MacReaderThumbnailStrip: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .lineLimit(1)
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(minWidth: 52, alignment: .trailing)
         }
         .accessibilityElement(children: .contain)
@@ -369,6 +378,7 @@ struct MacReaderThumbnailStrip: View {
 }
 
 private struct MacReaderThumbnailTile: View {
+    @Environment(\.locale) private var locale
     let item: MacReaderThumbnailItem
     let isActive: Bool
     let isHovered: Bool
@@ -392,6 +402,7 @@ private struct MacReaderThumbnailTile: View {
                         .clipped()
                 }
             }
+            .environment(\.layoutDirection, .leftToRight)
             .clipShape(.rect(cornerRadius: 6, style: .continuous))
             .padding(4)
             .overlay {
@@ -407,7 +418,7 @@ private struct MacReaderThumbnailTile: View {
                 }
             }
 
-            Text(item.badgeText)
+            Text(item.badgeText(locale: locale))
                 .font(.caption2.weight(isActive ? .semibold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(isActive ? Self.activeBadgeLabel : Color.secondary)

@@ -55,8 +55,22 @@ ROOT = HERE.parents[1]
 SOURCES = ROOT / 'AppPackage/Sources'
 PARSER_FIXTURES = SOURCES / 'TestingSupport/Resources/Parser'
 VISUAL_FIXTURES = (SOURCES / 'VisualSnapshotSupport', ROOT / 'AppPackage/Tests/VisualSnapshotTests')
-LANGUAGES = {'en': ['en-US'], 'de': ['de-DE', 'en-US'], 'ja': ['ja-JP', 'en-US'], 'ko': ['ko-KR', 'en-US'],
-             'zh-Hans': ['zh-Hans', 'en-US'], 'zh-Hant': ['zh-Hant', 'en-US']}
+STRESS_LOCALES = ('ar', 'he', 'ur', 'de', 'ru', 'el', 'ml', 'th', 'ja', 'zh-Hans')
+LANGUAGES = {
+    'en': ['en-US'],
+    'de': ['de-DE', 'en-US'],
+    'ja': ['ja-JP', 'en-US'],
+    'ko': ['ko-KR', 'en-US'],
+    'zh-Hans': ['zh-Hans', 'en-US'],
+    'zh-Hant': ['zh-Hant', 'en-US'],
+    'ar': ['ar-SA', 'en-US'],
+    'he': ['he-IL', 'en-US'],
+    'ur': ['ur-PK', 'en-US'],
+    'ru': ['ru-RU', 'en-US'],
+    'el': ['el-GR', 'en-US'],
+    'ml': ['ml-IN', 'en-US'],
+    'th': ['th-TH', 'en-US'],
+}
 CHECKS = ('unreadable', 'uniform', 'placeholder', 'size-outlier', 'committed-height', 'same-as',
           'same-in-both-themes', 'truncated', 'untranslated', 'real-content')
 SHEET_SIZE = 16

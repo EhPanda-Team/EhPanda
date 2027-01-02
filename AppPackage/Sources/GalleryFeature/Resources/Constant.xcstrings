@@ -5,7 +5,37 @@
       "extractionState": "manual",
       "shouldTranslate": false,
       "localizations": {
-        "en": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "You must have a H@H client assigned to your account to use this feature."
@@ -17,13 +47,229 @@
             "value": "You must have a H@H client assigned to your account to use this feature."
           }
         },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "You must have a H@H client assigned to your account to use this feature."
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must have a H@H client assigned to your account to use this feature."
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "You must have a H@H client assigned to your account to use this feature."
@@ -47,7 +293,37 @@
       "extractionState": "manual",
       "shouldTranslate": false,
       "localizations": {
-        "en": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "Your H@H client appears to be offline. Turn it on, then try again."
@@ -59,13 +335,229 @@
             "value": "Your H@H client appears to be offline. Turn it on, then try again."
           }
         },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "Your H@H client appears to be offline. Turn it on, then try again."
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your H@H client appears to be offline. Turn it on, then try again."
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Your H@H client appears to be offline. Turn it on, then try again."
@@ -89,7 +581,37 @@
       "extractionState": "manual",
       "shouldTranslate": false,
       "localizations": {
-        "en": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "The requested gallery cannot be downloaded with the selected resolution."
@@ -101,13 +623,229 @@
             "value": "The requested gallery cannot be downloaded with the selected resolution."
           }
         },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "The requested gallery cannot be downloaded with the selected resolution."
           }
         },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested gallery cannot be downloaded with the selected resolution."
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "The requested gallery cannot be downloaded with the selected resolution."

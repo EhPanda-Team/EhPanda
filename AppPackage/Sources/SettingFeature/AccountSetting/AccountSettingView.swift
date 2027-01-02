@@ -277,6 +277,7 @@ private struct CookieSection: View {
 // MARK: CookieRow
 private struct CookieRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @Binding private var cookieState: CookieState
 
     init(cookieState: Binding<CookieState>) {
@@ -334,7 +335,8 @@ private struct CookieRow: View {
             .frame(maxWidth: 220)
             .submitLabel(.done)
             .autocorrectionDisabled(true)
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(layoutDirection == .rightToLeft ? .leading : .trailing)
+            .environment(\.layoutDirection, .leftToRight)
 
             validityGlyph
         }
@@ -352,8 +354,9 @@ private struct CookieRow: View {
                 .labelsHidden()
                 .submitLabel(.done)
                 .autocorrectionDisabled(true)
-                .multilineTextAlignment(.trailing)
+                .multilineTextAlignment(layoutDirection == .rightToLeft ? .leading : .trailing)
                 .platformTextInputAutocapitalization(nil)
+                .environment(\.layoutDirection, .leftToRight)
 
                 validityGlyph
             }
@@ -376,6 +379,7 @@ private struct CookieRow: View {
                 .autocorrectionDisabled(true)
                 .platformTextInputAutocapitalization(nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .environment(\.layoutDirection, .leftToRight)
             }
         }
         #endif
@@ -390,6 +394,7 @@ private struct CookieRow: View {
     /// "valid" or "invalid" as its value — the same fact the glyph's shape and colour convey.
     private var keyLabel: some View {
         Text(cookieState.key)
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityValue(validityValue)
     }
 

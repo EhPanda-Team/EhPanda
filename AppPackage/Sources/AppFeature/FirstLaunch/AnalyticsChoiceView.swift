@@ -145,7 +145,7 @@ struct AnalyticsChoiceView: View {
             Link(destination: url) {
                 HStack(spacing: 4) {
                     Text(.RLocalizable.consentPrivacyLink)
-                    Image(systemSymbol: .arrowUpRight)
+                    Image(systemSymbol: .arrowUpForward)
                         .imageScale(.small)
                         .accessibilityHidden(true)
                 }
@@ -310,7 +310,7 @@ struct AnalyticsChoiceView: View {
             Link(destination: url) {
                 HStack(spacing: 4) {
                     Text(.RLocalizable.consentPrivacyLink)
-                    Image(systemSymbol: .arrowUpRight)
+                    Image(systemSymbol: .arrowUpForward)
                         .imageScale(.small)
                         .accessibilityHidden(true)
                 }

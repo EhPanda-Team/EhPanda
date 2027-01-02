@@ -184,6 +184,17 @@ class CheckTests(unittest.TestCase):
         self.assertNotIn(name, self.run_checks({name: probe(width=1, height=1)}))
         self.assertIn('committed-height', snapshot_precheck.CHECKS)
 
+    def test_every_stress_locale_has_a_valid_ocr_language_hint_mapping(self):
+        expected = ('ar', 'he', 'ur', 'de', 'ru', 'el', 'ml', 'th', 'ja', 'zh-Hans')
+        self.assertEqual(snapshot_precheck.STRESS_LOCALES, expected)
+        for locale in snapshot_precheck.STRESS_LOCALES:
+            with self.subTest(locale=locale):
+                hints = snapshot_precheck.LANGUAGES.get(locale)
+                self.assertIsInstance(hints, list)
+                self.assertGreaterEqual(len(hints), 2)
+                self.assertEqual(hints[-1], 'en-US')
+                self.assertTrue(all(isinstance(code, str) and code for code in hints))
+
     def test_the_sheet_plan_shows_every_picture_once_sixteen_a_sheet_in_slice_order(self):
         names = [key(scenario=f's{number:02d}', locale=locale) for number in range(20)
                  for locale in ('ja', 'en')]

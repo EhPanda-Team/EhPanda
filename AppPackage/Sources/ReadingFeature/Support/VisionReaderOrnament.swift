@@ -138,10 +138,11 @@ private struct VisionSliderPreviewTray: View {
     }
 
     private var previewsIndices: [Int] {
-        let currentIndex = Int(sliderValue)
-        let distance = (previewCount - 1) / 2
-        let indices = Array((currentIndex - distance)...(currentIndex + distance))
-        return isReversed ? indices.reversed() : indices
+        ControlPanel.previewPageOrder(
+            current: Int(sliderValue),
+            count: previewCount,
+            isReversed: isReversed
+        )
     }
 
     private func isValidIndex(_ index: Int) -> Bool {
@@ -164,6 +165,7 @@ private struct VisionSliderPreviewTray: View {
                 .visible(isValidIndex(page))
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
         .onChange(of: previewsIndices, initial: true) { _, pages in
             for page in pages where previewURLs[page] == nil && isValidIndex(page) {
                 fetchPreviewURLsAction(page)
@@ -200,7 +202,11 @@ extension ReadingView {
     }
 
     var visionReadoutText: String {
-        ReaderReadout.compact(pages: visionDisplayedPages, total: store.gallery.pageCount)
+        ReaderReadout.compact(
+            pages: visionDisplayedPages,
+            total: store.gallery.pageCount,
+            locale: locale
+        )
     }
 
     func visionReadingToolbar() -> some ToolbarContent {

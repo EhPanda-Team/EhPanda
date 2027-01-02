@@ -168,17 +168,28 @@ struct GalleryInspectorView: View {
         tabStrip
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 8)
-            .frame(height: 52)
+            .padding(.vertical, 10)
+            .frame(minHeight: 52)
     }
 
     private var tabStrip: some View {
-        HStack(spacing: 2) {
-            ForEach(GalleryInspectorTab.allCases) { tab in
-                tabButton(for: tab)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                ForEach(GalleryInspectorTab.allCases) { tab in
+                    tabButton(for: tab, fillsWidth: true)
+                }
             }
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    ForEach(GalleryInspectorTab.allCases) { tab in
+                        tabButton(for: tab, fillsWidth: false)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
         }
         .padding(2)
-        .frame(height: 32)
+        .frame(minHeight: 32)
         .background(Color(system: .tertiaryFill), in: .capsule)
         .overlay {
             Capsule()
@@ -189,7 +200,7 @@ struct GalleryInspectorView: View {
         .accessibilityLabel(.inspectorTabsLabel)
     }
 
-    private func tabButton(for tab: GalleryInspectorTab) -> some View {
+    private func tabButton(for tab: GalleryInspectorTab, fillsWidth: Bool) -> some View {
         let isSelected = activeTab == tab
         return Button {
             guard !isSelected else { return }
@@ -198,10 +209,13 @@ struct GalleryInspectorView: View {
             Text(tab.title)
                 .font(.subheadline.weight(isSelected ? .semibold : .medium))
                 .foregroundStyle(isSelected ? Self.selectedTabLabelColor : Self.unselectedTabLabelColor)
-                .lineLimit(1)
-                .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity)
-                .frame(height: 28)
+                .lineLimit(fillsWidth ? 2 : 1)
+                .allowsTightening(true)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: !fillsWidth, vertical: true)
+                .padding(.horizontal, fillsWidth ? 6 : 10)
+                .padding(.vertical, 5)
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 28)
                 .background {
                     if isSelected {
                         activeTabPill

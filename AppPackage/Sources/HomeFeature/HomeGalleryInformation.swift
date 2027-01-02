@@ -360,7 +360,7 @@ struct HomeDestinationCard: View {
                 Text(type.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Image(systemSymbol: .arrowUpRight)
+                Image(systemSymbol: .arrowUpForward)
                     .accessibilityHidden(true)
             }
             .font(.caption)

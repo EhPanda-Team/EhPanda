@@ -16,6 +16,9 @@ struct LiveTextView: View {
     @State private var hoveredGroupID: UUID?
     #endif
     @Environment(LiveTextTranslator.self) private var translator: LiveTextTranslator?
+    #if !os(visionOS)
+    @Environment(\.layoutDirection) private var uiLayoutDirection
+    #endif
     @Environment(\.readerZoom) private var readerZoom
 
     init(
@@ -30,6 +33,27 @@ struct LiveTextView: View {
 
     var body: some View {
         let translatedPage = translator?.translatedPage(of: liveTextGroups)
+        liveTextContent(translatedPage: translatedPage)
+            // Vision bounding coordinates and SwiftUI `.position` hit boxes are physical LTR.
+            .environment(\.layoutDirection, .leftToRight)
+            // The system's translation of the tapped group. One state decides whether it is showing, so a
+            // second tap while it is cannot present it again.
+            #if !os(visionOS)
+            // visionOS has no system translation popover; Phase 33 decides its reader (D-22).
+            .translationPresentation(
+                isPresented: $translation.isPresented,
+                text: translation.text,
+                attachmentAnchor: .rect(.rect(translation.anchor))
+            )
+            .environment(\.layoutDirection, uiLayoutDirection)
+            #endif
+            .onGeometryChange(for: CGSize.self, of: \.size) {
+                size = $0
+            }
+    }
+
+    @ViewBuilder
+    private func liveTextContent(translatedPage: LiveTextTranslatedPage?) -> some View {
         Canvas { context, canvasSize in
             context.fill(
                 Path(CGRect(origin: .zero, size: canvasSize)),
@@ -146,19 +170,6 @@ struct LiveTextView: View {
                         .position(x: frame.midX, y: frame.midY)
                 }
             }
-        }
-        // The system's translation of the tapped group. One state decides whether it is showing, so a
-        // second tap while it is cannot present it again.
-        #if !os(visionOS)
-        // visionOS has no system translation popover; Phase 33 decides its reader (D-22).
-        .translationPresentation(
-            isPresented: $translation.isPresented,
-            text: translation.text,
-            attachmentAnchor: .rect(.rect(translation.anchor))
-        )
-        #endif
-        .onGeometryChange(for: CGSize.self, of: \.size) {
-            size = $0
         }
     }
 }

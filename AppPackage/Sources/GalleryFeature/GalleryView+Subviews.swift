@@ -14,7 +14,6 @@ import TagTranslationFeature
 
 // MARK: DescriptionSection
 struct DescriptionSection: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
 
     let gallery: Gallery
@@ -44,7 +43,7 @@ struct DescriptionSection: View {
         DescScrollInfo(
             title: .favorited,
             description: String(localized: .favoritedUnit(count: galleryDetail.favoritedCount)),
-            value: .init(galleryDetail.favoritedCount)
+            value: galleryDetail.favoritedCount.formatted(.number.locale(locale))
         ),
         DescScrollInfo(
             title: .RLocalizable.language,
@@ -59,7 +58,7 @@ struct DescriptionSection: View {
         DescScrollInfo(
             title: .pageCount,
             description: String(localized: .pageCountUnit(count: galleryDetail.pageCount)),
-            value: .init(galleryDetail.pageCount)
+            value: galleryDetail.pageCount.formatted(.number.locale(locale))
         ),
         DescScrollInfo(
             title: .fileSize,
@@ -79,17 +78,13 @@ struct DescriptionSection: View {
     /// whole budget is capped at ``columnWidthFraction`` of the container: a column grows into that
     /// budget and its text wraps inside it, instead of being clipped by it.
     ///
-    /// The designed height is a pin at and below the default size and a floor above it, so a
-    /// caption that wrapped inside its column makes the strip taller rather than being cut off by
-    /// it. At the default size the scaled floor is its literal 80, the cap cannot bind — it only
-    /// could on a container narrower than 89 pt — and the content is shorter than the pin, so the
-    /// strip renders exactly as designed, which is what default-size parity requires.
-    @ContentBuilder var body: some View {
-        if dynamicTypeSize <= .large {
-            strip.frame(height: rowHeight)
-        } else {
-            strip.frame(minHeight: rowHeight)
-        }
+    /// The designed height is a floor at every size, so a caption or tall-script label that wraps
+    /// inside its column makes the strip taller rather than being cut off by it. At the default
+    /// size the scaled floor is its literal 80, and single-line English/CJK content fits within
+    /// the 60 pt floor, preserving default-size parity while supporting tall scripts and wrapped
+    /// localized headers.
+    var body: some View {
+        strip.frame(minHeight: rowHeight)
     }
 
     private var strip: some View {
@@ -178,8 +173,6 @@ extension DescriptionSection {
         var accessibilityDescription: String?
     }
     struct DescScrollItem: View {
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
         let title: LocalizedStringResource
         let value: String
         let description: String
@@ -203,7 +196,6 @@ extension DescriptionSection {
                 Text(value)
                     .fontWeight(.medium)
                     .font(.title3)
-                    .lineLimit(valueLineLimit)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.default, value: value)
@@ -213,17 +205,9 @@ extension DescriptionSection {
                     .accessibilityLabel(accessibilityDescription ?? description)
             }
         }
-
-        /// The designed single line is kept at and below the default size, where the strip's height
-        /// is pinned and a second line would be cut off. Above it the column grew with the text and
-        /// the strip's height became a floor, so the cap is lifted: a count that has lost digits is
-        /// a value removed, while a wrapped one is merely taller.
-        private var valueLineLimit: Int? {
-            dynamicTypeSize <= .large ? 1 : nil
-        }
     }
     struct DescScrollRatingItem: View {
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        @Environment(\.locale) private var locale
 
         let title: LocalizedStringResource
         let rating: Float
@@ -233,11 +217,10 @@ extension DescriptionSection {
                 Text(title)
                     .textCase(.uppercase)
                     .font(.caption)
-                    .lineLimit(titleLineLimit)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.default, value: title)
-                Text(rating, format: .number.precision(.fractionLength(2)).grouping(.never))
+                Text(rating, format: .number.locale(locale).precision(.fractionLength(2)).grouping(.never))
                     .fontWeight(.medium)
                     .font(.title3)
                     .monospacedDigit()
@@ -255,13 +238,6 @@ extension DescriptionSection {
             // accessibility element, which the audit reports as a hit region too small (16-24);
             // read together, count, value and stars are one fact anyway.
             .accessibilityElement(children: .combine)
-        }
-
-        /// The caption carries the rating count, so it is a value as much as a label, and it holds
-        /// two words that can share the column or take a line each. It keeps the designed single
-        /// line where the strip's height is pinned, and wraps above that.
-        private var titleLineLimit: Int? {
-            dynamicTypeSize <= .large ? 1 : nil
         }
     }
 }
@@ -284,13 +260,15 @@ struct ActionSection: View {
     #endif
     @SharedReader(.didLogin) private var didLogin: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     let galleryDetail: GalleryDetail
     let userRating: Int
     let showUserRating: Bool
     let showUserRatingAction: () -> Void
-    let updateRatingAction: (DragGesture.Value) -> Void
-    let confirmRatingAction: (DragGesture.Value) -> Void
+    let updateRatingAction: (Int) -> Void
+    let confirmRatingAction: (Int) -> Void
     let findSimilarAction: () -> Void
+    @State private var ratingViewWidth: CGFloat = 0
     // 24pt at default (.large); scales with Dynamic Type relative to the nearest text style (.title2, 22pt).
     @ScaledMetric(relativeTo: .title2) private var userRatingSymbolSize: CGFloat = 24
 
@@ -332,10 +310,29 @@ struct ActionSection: View {
                         .foregroundStyle(
                             galleryDetail.userRatingTint.map({ AnyShapeStyle($0.color) }) ?? AnyShapeStyle(.foreground)
                         )
+                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+                            ratingViewWidth = width
+                        }
                         .gesture(
                             DragGesture(minimumDistance: 0)
-                                .onChanged(updateRatingAction)
-                                .onEnded(confirmRatingAction)
+                                .onChanged { value in
+                                    updateRatingAction(
+                                        GalleryReducer.ratingValue(
+                                            locationX: value.location.x,
+                                            width: ratingViewWidth,
+                                            layoutDirection: layoutDirection
+                                        )
+                                    )
+                                }
+                                .onEnded { value in
+                                    confirmRatingAction(
+                                        GalleryReducer.ratingValue(
+                                            locationX: value.location.x,
+                                            width: ratingViewWidth,
+                                            layoutDirection: layoutDirection
+                                        )
+                                    )
+                                }
                         )
                 }
                 .padding(.top, 10)
@@ -542,9 +539,15 @@ extension TagsSection {
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    namespaceText
-                        .lineLimit(1)
-                        .frame(width: namespaceColumnWidth, alignment: .trailing)
+                    NamespaceColumnLayout(
+                        minWidth: namespaceColumnWidth,
+                        maxWidth: 112
+                    ) {
+                        namespaceText
+                            .lineLimit(2)
+                            .multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     tagCloud
                 }
             }
@@ -569,11 +572,7 @@ extension TagsSection {
 
         #if os(macOS) || os(visionOS)
         private var usesStackedTagRow: Bool {
-            #if os(visionOS)
             dynamicTypeSize.isAccessibilitySize
-            #else
-            false
-            #endif
         }
 
         private var namespaceColumnWidth: CGFloat {
