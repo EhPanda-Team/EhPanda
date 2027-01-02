@@ -16,17 +16,20 @@ struct TorrentsView: View {
     @Bindable private var store: StoreOf<TorrentsReducer>
     private let gid: String
     private let token: String
+    private let isDetailLoading: Bool
     private let embedsNavigationStack: Bool
 
     init(
         store: StoreOf<TorrentsReducer>,
         gid: String,
         token: String,
+        isDetailLoading: Bool = false,
         embedsNavigationStack: Bool = true
     ) {
         self.store = store
         self.gid = gid
         self.token = token
+        self.isDetailLoading = isDetailLoading
         self.embedsNavigationStack = embedsNavigationStack
     }
 
@@ -38,6 +41,14 @@ struct TorrentsView: View {
         } else {
             torrentsBody
         }
+    }
+
+    static func showsSkeleton(
+        torrentsIsEmpty: Bool,
+        loadingState: LoadingState,
+        isDetailLoading: Bool
+    ) -> Bool {
+        torrentsIsEmpty && (loadingState == .loading || isDetailLoading)
     }
 
     private var torrentsBody: some View {
@@ -80,11 +91,14 @@ struct TorrentsView: View {
         .scrollContentBackground(.hidden)
         #endif
         .platformScrollEdgeEffect(.soft, for: .top)
-        .overlay {
-            LoadingView()
-                .animation(.default) {
-                    $0.visible(store.loadingState == .loading && store.torrents.isEmpty)
-                }
+        .skeletonOverlay(
+            isShowing: Self.showsSkeleton(
+                torrentsIsEmpty: store.torrents.isEmpty,
+                loadingState: store.loadingState,
+                isDetailLoading: isDetailLoading
+            )
+        ) {
+            TorrentsSkeletonView()
         }
         .overlay {
             let error = store.loadingState.failed

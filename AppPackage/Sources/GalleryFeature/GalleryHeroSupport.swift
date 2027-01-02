@@ -15,8 +15,10 @@ enum GalleryHeroHelper {
         displayJapaneseTitle: Bool
     ) -> String {
         var titledGallery = gallery
-        titledGallery.title = galleryDetail.title
-        titledGallery.jpnTitle = galleryDetail.jpnTitle
+        if !galleryDetail.title.isEmpty {
+            titledGallery.title = galleryDetail.title
+            titledGallery.jpnTitle = galleryDetail.jpnTitle
+        }
         return titledGallery.displayTitle(prefersJapanese: displayJapaneseTitle)
     }
 

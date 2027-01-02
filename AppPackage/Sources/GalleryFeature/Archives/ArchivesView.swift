@@ -65,8 +65,7 @@ struct ArchivesView: View {
         } else if let galleryURL, let archiveURL {
             loadedArchiveBody(galleryURL: galleryURL, archiveURL: archiveURL)
         } else if isDetailLoading {
-            LoadingView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ArchivesSkeletonView()
                 .navigationTitle(.archives)
         } else {
             ErrorView(error: .notFound)
@@ -135,8 +134,7 @@ struct ArchivesView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if store.loadingState == .loading {
-                LoadingView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ArchivesSkeletonView()
             } else {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -297,31 +295,45 @@ struct ArchivesView: View {
         return (galleryPoints: galleryPoints, credits: credits)
     }
 
+    static func showsSkeleton(
+        hathArchivesIsEmpty: Bool,
+        loadingState: LoadingState,
+        hasArchiveURL: Bool,
+        isDetailLoading: Bool
+    ) -> Bool {
+        hathArchivesIsEmpty && (loadingState == .loading || (!hasArchiveURL && isDetailLoading))
+    }
+
     private func iosArchiveBody(galleryURL: URL, archiveURL: URL) -> some View {
-        sheetContent(archiveURL: archiveURL)
-            .padding(.horizontal)
-            .revealed(!store.hathArchives.isEmpty)
-            .overlay {
-                LoadingView()
-                    .animation(.default) {
-                        $0.visible(store.loadingState == .loading && store.hathArchives.isEmpty)
-                    }
-            }
-            .overlay {
-                let error = store.loadingState.failed
-                ErrorView(error: error ?? .unknown) {
-                    store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
-                }
-                .animation(.default) {
-                    $0.visible(error != nil && store.hathArchives.isEmpty)
-                }
-            }
-            .platformScrollEdgeEffect(.soft, for: .top)
-            .toast(
-                $store.scope(\.$toast, action: \.toast),
-                bottomInset: dynamicTypeSize.isAccessibilitySize ? 0 : pinnedFooterHeight
+        SkeletonSwapView(
+            isShowingSkeleton: Self.showsSkeleton(
+                hathArchivesIsEmpty: store.hathArchives.isEmpty,
+                loadingState: store.loadingState,
+                hasArchiveURL: true,
+                isDetailLoading: isDetailLoading
             )
-            .navigationTitle(.archives)
+        ) {
+            ArchivesSkeletonView()
+        } content: {
+            sheetContent(archiveURL: archiveURL)
+                .padding(.horizontal)
+                .revealed(!store.hathArchives.isEmpty)
+        }
+        .overlay {
+            let error = store.loadingState.failed
+            ErrorView(error: error ?? .unknown) {
+                store.send(.fetchArchive(gid: gid, galleryURL: galleryURL, archiveURL: archiveURL))
+            }
+            .animation(.default) {
+                $0.visible(error != nil && store.hathArchives.isEmpty)
+            }
+        }
+        .platformScrollEdgeEffect(.soft, for: .top)
+        .toast(
+            $store.scope(\.$toast, action: \.toast),
+            bottomInset: dynamicTypeSize.isAccessibilitySize ? 0 : pinnedFooterHeight
+        )
+        .navigationTitle(.archives)
     }
 
     /// The sheet has two arrangements, and the choice between them is an explicit size read rather

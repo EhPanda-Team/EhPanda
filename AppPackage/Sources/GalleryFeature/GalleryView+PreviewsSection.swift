@@ -33,8 +33,12 @@ struct PreviewsSection: View {
         GalleryLayout.previewWidth(regular: horizontalSizeClass == .regular)
     }
     private var height: CGFloat { width / Defaults.ImageSize.previewAspect }
-    private var macColumnCount: Int {
+    static func macColumnCount(isInspectorPresented: Bool) -> Int {
         isInspectorPresented ? 5 : 6
+    }
+
+    private var macColumnCount: Int {
+        Self.macColumnCount(isInspectorPresented: isInspectorPresented)
     }
     private var macGridColumns: [GridItem] {
         Array(

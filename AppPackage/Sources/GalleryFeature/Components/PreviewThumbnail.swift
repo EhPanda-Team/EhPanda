@@ -8,11 +8,18 @@ struct PreviewThumbnail: View {
     let url: URL?
 
     var body: some View {
-        Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground)
-            .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
-            .overlay {
-                PreviewImageView(originalURL: url)
+        if let url {
+            Color(system: colorScheme == .dark ? .gray5 : .secondaryBackground)
+                .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
+                .overlay {
+                    PreviewImageView(originalURL: url)
+                }
+                .clipShape(GalleryCover.clipShape)
+        } else {
+            SkeletonContainer(suppressesAccessibilityContainer: true) {
+                SkeletonBlock(.rect(cornerRadius: GalleryCover.cornerRadius, style: .continuous))
+                    .aspectRatio(Defaults.ImageSize.previewAspect, contentMode: .fit)
             }
-            .clipShape(GalleryCover.clipShape)
+        }
     }
 }

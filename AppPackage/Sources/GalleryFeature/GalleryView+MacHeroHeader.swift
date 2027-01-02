@@ -169,6 +169,7 @@ struct MacGalleryHeroHeader: View {
     let confirmRatingAction: (DragGesture.Value) -> Void
     let findSimilarAction: () -> Void
     let onHeroTitleVisibilityChange: (Bool) -> Void
+    var isDetailLoading = false
     var onExtractedColorsChange: (MacHeroAmbientColors?) -> Void = { _ in }
     var macOpenDownloadMenuRequestID = 0
     var macOpenFavoriteMenuRequestID = 0
@@ -254,8 +255,15 @@ struct MacGalleryHeroHeader: View {
                             .interactiveHover(.highlight, in: HoverTextCapsule())
                     }
 
-                    statsRail
+                    if isDetailLoading {
+                        SkeletonContainer(suppressesAccessibilityContainer: true) {
+                            MacStatsRailSkeletonView()
+                        }
                         .padding(.top, 2)
+                    } else {
+                        statsRail
+                            .padding(.top, 2)
+                    }
 
                     Spacer(minLength: 4)
 
@@ -339,7 +347,13 @@ struct MacGalleryHeroHeader: View {
                 fillsHeight: true
             )
 
-            languagePill
+            if isDetailLoading {
+                SkeletonContainer(suppressesAccessibilityContainer: true) {
+                    SkeletonPill(width: 84, height: 20, relativeTo: .caption, usesSecondaryFill: true)
+                }
+            } else {
+                languagePill
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -692,14 +706,15 @@ struct MacGalleryHeroHeader: View {
         let title: LocalizedStringResource = galleryDetail.userRating > 0
             ? .editRating
             : .galleryRateShort
+        let rateEnabled = isRatingEnabled && !isDetailLoading
         return Button(action: showUserRatingAction) {
             HStack(spacing: 6) {
                 Image(systemSymbol: galleryDetail.userRating > 0 ? .starFill : .star)
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(isRatingEnabled ? .primary : .secondary)
+                    .foregroundStyle(rateEnabled ? .primary : .secondary)
                 Text(title)
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(isRatingEnabled ? .primary : .secondary)
+                    .foregroundStyle(rateEnabled ? .primary : .secondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 4)
@@ -709,18 +724,19 @@ struct MacGalleryHeroHeader: View {
         .platformGlassButtonStyle(.regular.interactive())
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
-        .disabled(!isRatingEnabled)
+        .disabled(!rateEnabled)
     }
 
     private var findSimilarPill: some View {
-        Button(action: findSimilarAction) {
+        let findSimilarEnabled = !isDetailLoading
+        return Button(action: findSimilarAction) {
             HStack(spacing: 6) {
                 Image(systemSymbol: .photoOnRectangleAngled)
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(findSimilarEnabled ? .primary : .secondary)
                 Text(.findSimilar)
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(findSimilarEnabled ? .primary : .secondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 4)
@@ -730,6 +746,7 @@ struct MacGalleryHeroHeader: View {
         .platformGlassButtonStyle(.regular.interactive())
         .buttonBorderShape(.capsule)
         .interactiveHover(.highlight, in: .capsule)
+        .disabled(!findSimilarEnabled)
     }
 
     // MARK: Command Popovers
