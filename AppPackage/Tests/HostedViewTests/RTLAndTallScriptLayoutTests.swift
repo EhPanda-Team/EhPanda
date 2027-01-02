@@ -4,7 +4,7 @@ import AppModels
 import AutomationIdentifiers
 import ComposableArchitecture
 import CookieClient
-import DateSeekFeature
+@testable import DateSeekFeature
 import Foundation
 @testable import GalleryFeature
 import GalleryListComponents
@@ -22,9 +22,9 @@ import UIKit
 @Suite(.accessibilityRuntime)
 struct RTLAndTallScriptLayoutTests {
     private static let phoneWidth: CGFloat = 390
-    private static let rtlLocales = ["ar", "he", "ur"]
+    nonisolated private static let rtlLocales = ["ar", "he", "ur"]
 
-    private struct TallScriptFixture: Sendable, CustomTestStringConvertible {
+    struct TallScriptFixture: Sendable, CustomTestStringConvertible {
         let localeIdentifier: String
         let sampleTitle: String
         let layoutDirection: LayoutDirection
@@ -32,7 +32,7 @@ struct RTLAndTallScriptLayoutTests {
         var testDescription: String { localeIdentifier }
     }
 
-    private struct DateSeekCase: Sendable, CustomTestStringConvertible {
+    struct DateSeekCase: Sendable, CustomTestStringConvertible {
         let direction: LayoutDirection
         let localeIdentifier: String
 

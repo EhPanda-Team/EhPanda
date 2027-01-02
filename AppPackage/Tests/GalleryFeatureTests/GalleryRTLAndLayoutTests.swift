@@ -98,12 +98,18 @@ struct GalleryRTLAndLayoutTests {
             encoding: .utf8
         )
 
+        let subviews = try String(
+            contentsOf: galleryDir.appending(path: "GalleryView+Subviews.swift"),
+            encoding: .utf8
+        )
+
         #expect(!heroHeader.contains(".tracking("))
         #expect(!heroHeader.contains(#""\(ratingText) (\(ratingsLabel))""#))
         #expect(heroHeader.contains(".galleryRatingWithCount(ratingText, ratingsLabel)"))
         #expect(heroHeader.contains(".formatted(locale: locale)"))
         #expect(heroHeader.contains("NamespaceColumnLayout"))
-        #expect(heroHeader.contains("maxWidth: 112"))
+        #expect(subviews.contains("NamespaceColumnLayout("))
+        #expect(subviews.contains("maxWidth: 112"))
     }
 
     @Test
@@ -150,7 +156,13 @@ struct GalleryRTLAndLayoutTests {
             encoding: .utf8
         )
         let footerRange = try #require(archives.range(of: "private struct MacDownloadFooterButton"))
-        let footerSection = String(archives[footerRange.lowerBound...].prefix(600))
+        let styleRange = try #require(
+            archives.range(
+                of: "private struct MacArchiveDownloadButtonStyle",
+                range: footerRange.upperBound..<archives.endIndex
+            )
+        )
+        let footerSection = String(archives[footerRange.lowerBound..<styleRange.lowerBound])
         #expect(!footerSection.contains(".frame(height: 30)"))
         #expect(footerSection.contains("minHeight: 30"))
     }
