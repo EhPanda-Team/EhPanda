@@ -29,6 +29,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
     private let pageNumber: PageNumber?
     private let loadingState: LoadingState
     private let footerLoadingState: LoadingState
+    private let isOpeningReader: Bool
     private let notice: LocalizedStringResource?
     private let showsHeader: Bool
     private let showsCustomEmpty: Bool
@@ -53,7 +54,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         displayMode: GalleryListDisplayMode,
         showsGridRating: Bool = true,
         galleries: [Gallery], pageNumber: PageNumber?,
-        loadingState: LoadingState, footerLoadingState: LoadingState,
+        loadingState: LoadingState, footerLoadingState: LoadingState, isOpeningReader: Bool = false,
         notice: LocalizedStringResource? = nil,
         showsHeader: Bool = false,
         showsCustomEmpty: Bool = false,
@@ -80,6 +81,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         self.pageNumber = pageNumber
         self.loadingState = loadingState
         self.footerLoadingState = footerLoadingState
+        self.isOpeningReader = isOpeningReader
         self.displayMode = displayMode
         self.showsGridRating = showsGridRating
         self.notice = notice
@@ -129,53 +131,52 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         #endif
     }
 
+    private var showsSkeletons: Bool {
+        GalleryListLoadingPresentation.showsSkeletons(galleriesIsEmpty: galleries.isEmpty, loadingState: loadingState)
+    }
+
+    private var showsOpeningOverlay: Bool {
+        GalleryListLoadingPresentation.showsOpeningOverlay(isOpeningReader: isOpeningReader)
+    }
+
     public var body: some View {
         let focusedGalleryID = galleryFocus ?? $localFocusedGalleryID
         let scrollPosition = externalScrollPositionID ?? $localScrollPositionID
         let measuredNoticeBottom = hasTopElement && showsOverlay ? $noticeBottom : nil
-        VStack(spacing: 0) {
+        SkeletonSwapView(isShowingSkeleton: showsSkeletons) {
+            GalleryListSkeleton(
+                displayMode: effectiveDisplayMode, showsGridRating: showsGridRating,
+                notice: notice, showsHeader: showsHeader
+            ) {
+                header
+            }
+        } content: {
             switch effectiveDisplayMode {
             case .row:
                 DetailList(
-                    galleries: galleries,
-                    pageNumber: pageNumber,
-                    footerLoadingState: footerLoadingState,
-                    isSkipCapped: isSkipCapped,
-                    notice: notice,
-                    showsHeader: showsHeader,
-                    noticeBottom: measuredNoticeBottom,
-                    fetchMoreAction: fetchMoreAction,
-                    loadMoreAction: loadMoreAction,
-                    navigateAction: navigateAction,
-                    readAction: readAction,
+                    galleries: galleries, pageNumber: pageNumber,
+                    footerLoadingState: footerLoadingState, isSkipCapped: isSkipCapped,
+                    notice: notice, showsHeader: showsHeader, noticeBottom: measuredNoticeBottom,
+                    fetchMoreAction: fetchMoreAction, loadMoreAction: loadMoreAction,
+                    navigateAction: navigateAction, readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: effectiveSelection,
-                    downloadBadges: downloadBadges,
-                    galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition,
+                    selection: effectiveSelection, downloadBadges: downloadBadges,
+                    galleryFocus: focusedGalleryID, scrollPositionID: scrollPosition,
                     header: header
                 )
             case .grid:
                 GridList(
                     showsRating: showsGridRating,
-                    galleries: galleries,
-                    pageNumber: pageNumber,
-                    footerLoadingState: footerLoadingState,
-                    isSkipCapped: isSkipCapped,
-                    notice: notice,
-                    showsHeader: showsHeader,
-                    noticeBottom: measuredNoticeBottom,
-                    fetchMoreAction: fetchMoreAction,
-                    loadMoreAction: loadMoreAction,
-                    navigateAction: navigateAction,
-                    readAction: readAction,
+                    galleries: galleries, pageNumber: pageNumber,
+                    footerLoadingState: footerLoadingState, isSkipCapped: isSkipCapped,
+                    notice: notice, showsHeader: showsHeader, noticeBottom: measuredNoticeBottom,
+                    fetchMoreAction: fetchMoreAction, loadMoreAction: loadMoreAction,
+                    navigateAction: navigateAction, readAction: readAction,
                     translateAction: translateAction,
                     favoriteActions: favoriteActions,
-                    selection: effectiveSelection,
-                    downloadBadges: downloadBadges,
-                    galleryFocus: focusedGalleryID,
-                    scrollPositionID: scrollPosition,
+                    selection: effectiveSelection, downloadBadges: downloadBadges,
+                    galleryFocus: focusedGalleryID, scrollPositionID: scrollPosition,
                     header: header
                 )
             }
@@ -184,7 +185,7 @@ public struct GalleryList<Header: View, CustomEmpty: View>: View {
         .overlay {
             LoadingView()
                 .animation(.default) {
-                    $0.visible(loadingState == .loading)
+                    $0.visible(showsOpeningOverlay)
                 }
         }
         // VoiceOver reads the list, and with it the notice/header, before the overlay over it.
@@ -306,7 +307,7 @@ extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
         displayMode: GalleryListDisplayMode,
         showsGridRating: Bool = true,
         galleries: [Gallery], pageNumber: PageNumber?,
-        loadingState: LoadingState, footerLoadingState: LoadingState,
+        loadingState: LoadingState, footerLoadingState: LoadingState, isOpeningReader: Bool = false,
         notice: LocalizedStringResource? = nil,
         fetchAction: (() -> Void)? = nil,
         fetchMoreAction: (() -> Void)? = nil,
@@ -330,6 +331,7 @@ extension GalleryList where Header == EmptyView, CustomEmpty == EmptyView {
             pageNumber: pageNumber,
             loadingState: loadingState,
             footerLoadingState: footerLoadingState,
+            isOpeningReader: isOpeningReader,
             notice: notice,
             showsHeader: false,
             showsCustomEmpty: false,
