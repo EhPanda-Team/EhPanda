@@ -13,9 +13,9 @@ public enum TitleWidowGuard {
 
     /// `title` with its last two words joined by a no-break space when `fits` says the joined pair fits on one line;
     /// otherwise `title` unchanged, so a pair wider than the line is never broken mid-word. Titles of one word, and
-    /// titles in Japanese and Chinese, whose lines break between characters, are returned unchanged.
+    /// titles in Japanese, Chinese, and Thai (where spaces do not delimit words), are returned unchanged.
     public static func guarded(_ title: String, languageCode: String?, fits: (String) -> Bool) -> String {
-        guard !["ja", "zh"].contains(languageCode),
+        guard !["ja", "zh", "th"].contains(languageCode),
               let lastSpace = title.lastIndex(of: " ")
         else { return title }
         let pairStart = title[..<lastSpace].lastIndex(of: " ").map(title.index(after:)) ?? title.startIndex

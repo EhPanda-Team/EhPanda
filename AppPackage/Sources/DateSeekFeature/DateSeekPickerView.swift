@@ -59,27 +59,35 @@ public struct DateSeekPickerView: View {
                 navigation: navigation
             )
 
-            HStack(spacing: 8) {
-                MacSeekButton(
-                    symbol: .chevronLeftChevronLeftDotted,
-                    title: .seekOlder,
-                    reversedIconTitlePosition: false,
-                    isDisabled: navigation.olderURL == nil,
-                    action: { seekAction(.older) }
-                )
+            let olderButton = MacSeekButton(
+                symbol: .chevronLeftChevronLeftDotted,
+                title: .seekOlder,
+                reversedIconTitlePosition: false,
+                isDisabled: navigation.olderURL == nil,
+                action: { seekAction(.older) }
+            )
+            let newerButton = MacSeekButton(
+                symbol: .chevronRightDottedChevronRight,
+                title: .seekNewer,
+                reversedIconTitlePosition: true,
+                isDisabled: navigation.newerURL == nil,
+                action: { seekAction(.newer) }
+            )
 
-                MacSeekButton(
-                    symbol: .chevronRightDottedChevronRight,
-                    title: .seekNewer,
-                    reversedIconTitlePosition: true,
-                    isDisabled: navigation.newerURL == nil,
-                    action: { seekAction(.newer) }
-                )
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    olderButton
+                    newerButton
+                }
+                VStack(spacing: 8) {
+                    olderButton
+                    newerButton
+                }
             }
             .padding(.top, 4)
         }
         .padding(16)
-        .frame(width: 296)
+        .frame(minWidth: 340, idealWidth: 340)
         .onExitCommand { dismiss() }
     }
     #endif
@@ -292,7 +300,7 @@ private struct MacCalendarGrid: View {
                         displayedMonth = previousMonth
                     }
                 } label: {
-                    Image(systemSymbol: .chevronLeft)
+                    Image(systemSymbol: .chevronBackward)
                         .font(.caption.weight(.semibold))
                         .frame(width: 14, height: 14)
                         .contentShape(.rect)
@@ -321,7 +329,7 @@ private struct MacCalendarGrid: View {
                         displayedMonth = nextMonth
                     }
                 } label: {
-                    Image(systemSymbol: .chevronRight)
+                    Image(systemSymbol: .chevronForward)
                         .font(.caption.weight(.semibold))
                         .frame(width: 14, height: 14)
                         .contentShape(.rect)
@@ -407,18 +415,23 @@ private struct MacSeekButton: View {
                 if reversedIconTitlePosition {
                     Text(title)
                     Image(systemSymbol: symbol)
+                        .flipsForRightToLeftLayoutDirection(true)
                         .accessibilityHidden(true)
                 } else {
                     Image(systemSymbol: symbol)
+                        .flipsForRightToLeftLayoutDirection(true)
                         .accessibilityHidden(true)
                     Text(title)
                 }
             }
             .font(.body.weight(isDisabled ? .medium : .semibold))
             .foregroundStyle(isDisabled ? Color.secondary : Color(light: .white, dark: .black))
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 28)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
@@ -482,6 +495,7 @@ private struct SeekButton: View {
 
     var symbolImage: some View {
         Image(systemSymbol: symbol)
+            .flipsForRightToLeftLayoutDirection(true)
     }
 
     var titleLabel: some View {

@@ -111,49 +111,67 @@ struct DownloadInspectorView: View {
 
             Divider()
 
-            HStack(spacing: 8) {
-                macActionButton(
-                    title: inspection.download.inspectorPauseResumeTitle,
-                    symbol: inspection.download.inspectorPauseResumeSymbol,
-                    isDisabled: isPauseResumeDisabled
-                ) {
-                    store.send(.toggleDownloadPause)
-                }
+            let pauseResumeButton = macActionButton(
+                title: inspection.download.inspectorPauseResumeTitle,
+                symbol: inspection.download.inspectorPauseResumeSymbol,
+                isDisabled: isPauseResumeDisabled
+            ) {
+                store.send(.toggleDownloadPause)
+            }
+            let retryButton = macActionButton(
+                title: .retryShort,
+                symbol: .arrowClockwise,
+                isDisabled: isRetryPagesDisabled
+            ) {
+                store.send(.retryPages(inspection.retryablePageIndices))
+            }
+            let verifyButton = macVerifyButton(isDisabled: isVerifyImagesDisabled)
 
-                macActionButton(
-                    title: .retryShort,
-                    symbol: .arrowClockwise,
-                    isDisabled: isRetryPagesDisabled
-                ) {
-                    store.send(.retryPages(inspection.retryablePageIndices))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    pauseResumeButton
+                    retryButton
+                    verifyButton
                 }
-
-                Button {
-                    store.send(.verifyImages)
-                } label: {
-                    HStack(spacing: 4) {
-                        if store.isVerifyingImages {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Image(systemSymbol: .checkmarkShield)
-                        }
-                        Text(.verifyShort)
-                            .lineLimit(1)
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        pauseResumeButton
+                        retryButton
                     }
-                    .font(.caption.weight(.medium))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 28)
+                    verifyButton
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .disabled(isVerifyImagesDisabled)
-                .interactiveHover(.highlight, in: .capsule)
-                .accessibilityLabel(store.isVerifyingImages ? .verifyingImages : .verifyImages)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
+    }
+
+    private func macVerifyButton(isDisabled: Bool) -> some View {
+        Button {
+            store.send(.verifyImages)
+        } label: {
+            HStack(spacing: 4) {
+                if store.isVerifyingImages {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemSymbol: .checkmarkShield)
+                }
+                Text(.verifyShort)
+            }
+            .font(.caption.weight(.medium))
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 28)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .disabled(isDisabled)
+        .interactiveHover(.highlight, in: .capsule)
+        .accessibilityLabel(store.isVerifyingImages ? .verifyingImages : .verifyImages)
     }
 
     private func macActionButton(
@@ -165,9 +183,12 @@ struct DownloadInspectorView: View {
         Button(action: action) {
             Label(title, systemSymbol: symbol)
                 .font(.caption.weight(.medium))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .frame(height: 28)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 28)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)

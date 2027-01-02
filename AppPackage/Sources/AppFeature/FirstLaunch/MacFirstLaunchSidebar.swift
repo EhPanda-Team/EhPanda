@@ -66,10 +66,11 @@ struct MacFirstLaunchSidebar: View {
                 Text(verbatim: progressText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 16)
-            .frame(height: 52)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .accessibilityHidden(true)
         }
         .frame(width: 215)
@@ -91,10 +92,11 @@ struct MacFirstLaunchSidebar: View {
                 Text(verbatim: progressText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
-            .frame(height: 84)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
             .accessibilityHidden(true)
         }
         .frame(width: 320)
@@ -316,17 +318,15 @@ struct MacSetupStepLayout<Content: View, Bottom: View>: View {
                 bottom
             }
             .padding(.horizontal, 28)
-            .frame(height: 51)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 51)
             #else
             HStack(spacing: 16) {
                 bottom
             }
             .padding(.horizontal, 48)
-            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 16 : 0)
-            .frame(height: dynamicTypeSize.isAccessibilitySize ? nil : 84)
-            .frame(minHeight: 84)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 16 : 10)
+            .frame(maxWidth: .infinity, minHeight: 84)
             #endif
         }
     }

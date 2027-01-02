@@ -172,22 +172,25 @@ struct ExcludedLanguagesSection: View {
         }
     }
 
+    static let languageColumnWidthRatio: CGFloat = 0.30
+
     private var columnHeader: some View {
-        HStack {
+        HStack(alignment: .center) {
             // Blank corner above the language column; the hidden label names the column and
-            // supplies the row's line height (the category cells below are height-less Color.clear).
+            // supplies a baseline row height alongside the category headers.
             Text(.RLocalizable.language)
                 .hidden()
-                .containerRelativeFrame(.horizontal) { width, _ in width * 0.25 }
+                .containerRelativeFrame(.horizontal) { width, _ in
+                    width * Self.languageColumnWidthRatio
+                }
 
             ForEach(EhSetting.ExcludedLanguagesCategory.allCases) { category in
-                Color.clear
-                    .overlay {
-                        Text(category.value)
-                            .lineLimit(1)
-                            .font(.subheadline)
-                            .fixedSize()
-                    }
+                Text(category.value)
+                    .font(.subheadline)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
             }
         }
     }
@@ -212,8 +215,12 @@ struct ExcludeRow: View {
         HStack {
             Text(title)
                 .font(.subheadline)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .containerRelativeFrame(.horizontal) { width, _ in width * 0.25 }
+                .containerRelativeFrame(.horizontal) { width, _ in
+                    width * ExcludedLanguagesSection.languageColumnWidthRatio
+                }
 
             ForEach(bindings.enumerated(), id: \.offset) { offset, binding in
                 if isFirstRow && offset == 0 {

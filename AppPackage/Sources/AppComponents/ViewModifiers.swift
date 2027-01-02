@@ -37,7 +37,7 @@ extension View {
 
             // A disclosure chevron restates the row's own affordance, so it is never announced —
             // not even when drawn, which is why this is unconditional rather than a `visible(_:)`.
-            Image(systemSymbol: .chevronRight)
+            Image(systemSymbol: .chevronForward)
                 .foregroundStyle(.secondary)
                 .imageScale(.small)
                 .opacity(isVisible ? 0.5 : 0)
@@ -53,7 +53,7 @@ extension View {
         HStack {
             self
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemSymbol: .arrowUpRight)
+            Image(systemSymbol: .arrowUpForward)
                 .imageScale(.small)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
