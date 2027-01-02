@@ -4,6 +4,7 @@ import CookieClient
 @testable import FavoritesFeature
 import Foundation
 import GalleryClient
+import GalleryFeature
 import NetworkingFeature
 import Testing
 import TestingSupport
