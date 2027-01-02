@@ -128,6 +128,7 @@ struct HomeSkeletonView: View {
                         .padding(.vertical)
                     #endif
                 }
+                .frame(minWidth: 0, maxWidth: .infinity)
             }
             .platformScrollEdgeEffect(.soft, for: .top)
         }
@@ -369,7 +370,7 @@ struct HomeFrontPageWallSkeleton: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, HomeSkeletonMetrics.frontPageLeadingMargin)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .clipped()
         #else
         HomeFrontPageSkeletonWallContent(
@@ -458,7 +459,7 @@ private struct HomeFrontPageSkeletonWallContent: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, HomeSkeletonMetrics.frontPageLeadingMargin)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .clipped()
     }
 
